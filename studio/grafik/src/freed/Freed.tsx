@@ -32,7 +32,7 @@ const TEMA = [
 const BEAT = 60 / 129.2;
 const NK = [0, 1, 2, 3].map((k) => 44.52 + 8 * BEAT * k);
 const nak = (k: number, o: [number, number, number], ry: number, g1: Giris, k1: Kam, g2: Giris, k2: Kam, o2: [number, number, number], ry2: number): Sahne[] => {
-  const F = NK[k];
+  const F = typeof k === "number" && k < 10 ? NK[k] : k;
   return [
     { a: F - 0.08, b: F + 2.05, o, ry, tema: 3, giris: g1, kam: k1, nabiz: true, vurgu: [2],
       satir: [[["FREED", F]], [["FROM", F + 0.94]], [["DESIRE", F + 1.3]]] },
@@ -140,7 +140,7 @@ function harfAnim(h: Harf, s: Sahne, t: number, fps: number) {
     case "slide": { const k = sp(15); p.x += (1 - k) * 12; r.y = -(1 - k) * 1.2; break; }
     case "pop": { const k = sp(8); sc *= k; r.z = (1 - k) * 0.5; break; }
   }
-  if (s.nabiz) { const f = ((t - NK[0]) % BEAT + BEAT) % BEAT; sc *= 1 + 0.06 * Math.exp(-f * 9); }
+  if (s.nabiz) { const f = ((t - s.satir[0][0][1]) % BEAT + BEAT) % BEAT; sc *= 1 + 0.06 * Math.exp(-f * 9); }
   if (s.patla !== undefined && t > s.patla) {
     const e = t - s.patla; const a = rnd(h.id + 5) * Math.PI * 2;
     p.add(V(Math.cos(a) * e * 9, e * 6 - e * e * 9 + rnd(h.id + 6) * e * 4, Math.sin(a) * e * 9 + e * 5));
@@ -169,31 +169,31 @@ function kamYerel(s: Sahne, d: Duzen, t: number) {
 }
 
 const TR0 = 0.12, TR1 = 0.24;
-function sahneNo(t: number) { let i = 0; while (i < SAHNELER.length - 1 && t >= SAHNELER[i + 1].a) i++; return i; }
+function sahneNo(t: number, L: Sahne[]) { let i = 0; while (i < L.length - 1 && t >= L[i + 1].a) i++; return i; }
 
-function kamera(t: number, D: Duzen[]) {
-  const i = sahneNo(t);
+function kamera(t: number, D: Duzen[], L: Sahne[]) {
+  const i = sahneNo(t, L);
   // geçiş: önceki sahneden bir sonrakine uçuş
-  const sonraki = i + 1 < SAHNELER.length && t > SAHNELER[i + 1].a - TR0 ? i + 1 : i;
+  const sonraki = i + 1 < L.length && t > L[i + 1].a - TR0 && L[i].b > L[i + 1].a - 0.5 ? i + 1 : i;
   const j = sonraki;
-  const s = SAHNELER[j];
-  if (j > 0 && t < s.a + TR1 && t > s.a - TR0) {
+  const s = L[j];
+  if (j > 0 && L[j - 1].b > s.a - 0.5 && t < s.a + TR1 && t > s.a - TR0) {
     const k = eio(kel((t - (s.a - TR0)) / (TR0 + TR1)));
-    const A = kamYerel(SAHNELER[j - 1], D[j - 1], t), B = kamYerel(s, D[j], s.a + TR1);
+    const A = kamYerel(L[j - 1], D[j - 1], t), B = kamYerel(s, D[j], s.a + TR1);
     const pos = A.pos.clone().lerp(B.pos, k); pos.y += Math.sin(k * Math.PI) * 2;
     const bak = A.bak.clone().lerp(B.bak, eo(kel((t - (s.a - TR0)) / (TR0 + TR1)) * 1.5));
     return { pos, bak, roll: Math.sin(k * Math.PI) * 0.35 * (j % 2 ? 1 : -1), j, k, onceki: j - 1 };
   }
-  const c = kamYerel(SAHNELER[i], D[i], t);
+  const c = kamYerel(L[i], D[i], t);
   return { ...c, roll: 0, j: i, k: 1, onceki: i };
 }
 
 // ---------- 3D bileşenler ----------
-const Sahnem: React.FC<{ t: number; font: Font; D: Duzen[] }> = ({ t, font, D }) => {
+const Sahnem: React.FC<{ t: number; font: Font; D: Duzen[]; L: Sahne[] }> = ({ t, font, D, L }) => {
   const { fps } = useVideoConfig();
   const { camera, scene } = useThree();
-  const kam = kamera(t, D);
-  const tA = TEMA[SAHNELER[kam.onceki].tema], tB = TEMA[SAHNELER[kam.j].tema];
+  const kam = kamera(t, D, L);
+  const tA = TEMA[L[kam.onceki].tema], tB = TEMA[L[kam.j].tema];
   const renk = (a: string, b: string) => new THREE.Color(a).lerp(new THREE.Color(b), kam.k);
   const bg = renk(tA.bg, tB.bg), zemin = renk(tA.zemin, tB.zemin), cizgi = renk(tA.cizgi, tB.cizgi);
   useLayoutEffect(() => {
@@ -229,7 +229,7 @@ const Sahnem: React.FC<{ t: number; font: Font; D: Duzen[] }> = ({ t, font, D })
         <meshStandardMaterial color={zemin} emissive={zemin} emissiveIntensity={0.45} roughness={0.9} />
       </mesh>
       <Izgara renk={cizgi} />
-      {SAHNELER.map((s, si) => gorunur.has(si) && (
+      {L.map((s, si) => gorunur.has(si) && (
         <group key={si} position={s.o} rotation-y={s.ry}>
           {D[si].harfler.map((h) => {
             const a = harfAnim(h, s, t, fps); if (!a || a.sc <= 0.001) return null;
@@ -306,9 +306,44 @@ export const Freed: React.FC = () => {
     <AbsoluteFill style={{ background: "#000" }}>
       {font && D && (
         <ThreeCanvas width={width} height={height} shadows flat camera={{ fov: 48, near: 0.1, far: 200 }} gl={{ antialias: true }}>
-          <Sahnem t={t} font={font} D={D} />
+          <Sahnem t={t} font={font} D={D} L={SAHNELER} />
         </ThreeCanvas>
       )}
     </AbsoluteFill>
+  );
+};
+
+// ---------- tam şarkı videosu için 3D bölümler (verse 1, nakarat 1, pre-chorus 2) ----------
+const P2 = (a: number, b: number, o: [number, number, number], ry: number, tema: number, giris: Giris, kam: Kam, satir: Satir[], vurgu: number[]): Sahne =>
+  ({ a, b, o, ry, tema, giris, kam, satir, vurgu });
+export const SAHNELER_TAM: Sahne[] = [
+  ...SAHNELER.slice(0, 4),
+  ...SAHNELER.slice(13),
+  ...[
+    P2(103.45, 105.75, [0, 0, -1500], 0.2, 2, "pop", "dollyback", [[["WANT", 103.66]], [["MORE", 104.22]], [["AND", 104.5]], [["MORE", 104.7]]], [3]),
+    P2(105.75, 107.72, [-40, 0, -1530], 0.8, 2, "slide", "track", [[["PEOPLE", 105.86], ["JUST", 106.42]], [["WANT", 106.8], ["MORE", 107.06]], [["AND", 107.34], ["MORE", 107.52]]], [2]),
+    P2(107.72, 109.85, [-70, 0, -1570], 0.4, 2, "assemble", "spin", [[["FREEDOM", 107.8]], [["AND", 108.18]], [["LOVE", 108.4]]], [2]),
+    P2(109.85, 111.4, [-80, 0, -1615], 0, 2, "pop", "dive", [[["WHAT", 109.94], ["HE'S", 110.5]], [["LOOKING", 110.76]], [["FOR", 111.02]]], [1]),
+    P2(111.4, 113.5, [-74, 0, -1660], -0.3, 1, "drop", "tilt", [[["WANT", 111.5], ["MORE", 111.8]], [["AND", 111.98], ["MORE", 112.16]]], [1]),
+    P2(113.5, 115.15, [-40, 0, -1690], -0.8, 1, "fly", "orbit", [[["PEOPLE", 113.6], ["JUST", 113.88]], [["WANT", 114.26], ["MORE", 114.52]], [["AND", 114.8], ["MORE", 114.98]]], [2]),
+    P2(115.15, 117.42, [-6, 0, -1720], -0.4, 1, "flip", "spin", [[["FREEDOM", 115.22]], [["AND", 115.68]], [["LOVE", 115.85]]], [2]),
+    P2(117.42, 118.9, [14, 0, -1760], 0, 1, "rise", "dive", [[["WHAT", 117.52], ["HE'S", 118.02]], [["LOOKING", 118.24]], [["FOR", 118.5]]], [1]),
+  ].map((s) => ({ ...s, o: [s.o[0] * 0.5, 0, s.o[2] * 0.5] as [number, number, number] })),
+];
+
+/** dış kompozisyonun içine gömülen 3D dünya (t = şarkı saniyesi) */
+export const Dunya3D: React.FC<{ t: number; L: Sahne[] }> = ({ t, L }) => {
+  const { width, height } = useVideoConfig();
+  const [font, setFont] = useState<Font | null>(null);
+  const [h] = useState(() => delayRender("font3d"));
+  useEffect(() => {
+    fetch(staticFile("freed/anton.json")).then((r) => r.json()).then((j) => { setFont(new FontLoader().parse(j)); continueRender(h); });
+  }, [h]);
+  const D = useMemo(() => (font ? L.map((s, i) => duzenle(font, s, i)) : null), [font, L]);
+  if (!font || !D) return null;
+  return (
+    <ThreeCanvas width={width} height={height} shadows flat camera={{ fov: 48, near: 0.1, far: 200 }} gl={{ antialias: true }}>
+      <Sahnem t={t} font={font} D={D} L={L} />
+    </ThreeCanvas>
   );
 };
