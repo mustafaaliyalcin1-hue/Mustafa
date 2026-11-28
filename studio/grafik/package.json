@@ -3,12 +3,20 @@
   "private": true,
   "description": "Konuşan kafa modu için hareketli grafik katmanları (Remotion, şeffaf çıktı)",
   "dependencies": {
+    "@fontsource/inter": "5.2.8",
+    "@fontsource/unbounded": "5.2.8",
+    "@react-three/fiber": "9.8.2",
     "@remotion/cli": "4.0.538",
-    "remotion": "4.0.538",
+    "@remotion/three": "4.0.538",
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "@fontsource/unbounded": "5.2.8",
-    "@fontsource/inter": "5.2.8"
+    "remotion": "4.0.538",
+    "three": "0.186.1"
   },
-  "devDependencies": { "@types/react": "19.2.2", "typescript": "5.9.3" }
+  "devDependencies": {
+    "@types/react": "19.2.2",
+    "@types/three": "0.186.0",
+    "opentype.js": "1.3.4",
+    "typescript": "5.9.3"
+  }
 }
