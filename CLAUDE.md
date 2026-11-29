@@ -24,4 +24,5 @@
   süre (1. sınıf 75 sn, 2. sınıf 60 sn), yanlış −3 sn, kimse düşmez. Kelimeler benzer ses çiftleri + resimli kelimeler ("öl" hariç).
 - Arena 2030 (3B stadyum bilet demosu, kullanıcı istedi): `stadyum/` (tek sayfa, derlemesiz; three.js `stadyum/vendor/three`).
   Geometri `js/stadium.js`, loca iç mekânı `js/vip.js` (Khronos modelleri, lisanslar `assets/models/lisanslar/`), uygulama/kamera/tur `js/app.js`.
+  Yayın: GitHub Pages `claude/turkish-pronunciation-app-ddy6r6` dalından yapılır (main'den değil) → https://mustafaaliyalcin1-hue.github.io/Mustafa/stadyum/ ; o dal da güncel tutulmalı.
   `?tur` demo turunu oynatır, `?capture` kare kare çekim içindir: `node video/scripts/stadyum_cekim.cjs <kare-klasörü>` (yerel sunucu 8765). Künye `stadyum/KUNYE.md`.
