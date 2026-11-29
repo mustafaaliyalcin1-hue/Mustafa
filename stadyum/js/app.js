@@ -584,7 +584,13 @@ modal.addEventListener('click', (e) => { if (e.target === modal) closeTicket(); 
 function startIntro(dur = 4.8) {
   S.mode = 'intro';
   introCam = { t0: T, dur };
-  tweenMix(0, 0.01);
+  flight = null; mixTween = null;
+  S.mapMix = 0;
+  if (stadium) { applyMapMix(); recolorAll(); }
+  // arayüz anında gizlensin (geçiş animasyonu olmadan)
+  document.body.classList.add('ui-off');
+  for (const a of document.getAnimations()) a.finish();
+  const p = introPose(0); cam.pos.copy(p.pos); cam.look.copy(p.look); cam.fov = p.fov;
 }
 function introPose(f) {
   const az = lerp(-0.95, -0.38, f), r = lerp(430, 330, f), y = lerp(150, 105, f);
