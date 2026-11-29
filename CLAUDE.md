@@ -22,3 +22,5 @@
   dinle-resmi bul, resme bak-kelime seç, hece diz, eksik harf; İngilizcede anlam). İlerleme `store.adventure(lang)` / `finishStation`.
 - Köprü Oyunu: `js/activities/bridge.js` (`#/kopru`): söylenen kelime sol mu sağ taşta mı, ←/→ tuşları ya da dokunma; 10 basamak,
   süre (1. sınıf 75 sn, 2. sınıf 60 sn), yanlış −3 sn, kimse düşmez. Kelimeler benzer ses çiftleri + resimli kelimeler ("öl" hariç).
+- Mola/bakım: `kapali.json` {"until": ms} → o saate kadar bütün cihazlarda "Kısa bir mola" ekranı (`js/maintenance.js`, 30 sn'de bir kontrol).
+  Kumandada "Uygulamayı 10 dk kapat" yalnızca kodlu cihazı kapatır (chaos `bakim`). Açmak için kapali.json'da until: 0.

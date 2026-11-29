@@ -78,6 +78,7 @@
       <button id="random">🎲 Rastgele hata</button>
     </div>
     <div class="row">
+      <button id="pause10">⏸️ Uygulamayı 10 dk kapat</button>
       <button class="danger" id="allOff">🧯 Hepsini kapat</button>
     </div>
 
@@ -186,6 +187,12 @@
       });
     }
     document.getElementById("allOff").onclick = function () { save({}); };
+    document.getElementById("pause10").onclick = function () {
+      var s = read();
+      s.bakim = Date.now() + 10 * 60 * 1000;
+      save(s);
+      info("⏸️ Uygulama 10 dakika kapalı kalacak (" + new Date(s.bakim).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + "'e kadar). Açmak için “Hepsini kapat”.", true);
+    };
     document.getElementById("random").onclick = function () {
       var s = read();
       var off = ALL.filter(function (b) { return !s[b[0]]; });

@@ -1039,3 +1039,13 @@ body.setup-dark .muted, html:not(.is-dark) body.setup-dark .muted { color: var(-
 .br-tile.ok { padding-right: 52px; }
 .br-buddy-spot { left: auto; right: 4px; top: 50%; transform: translateY(-50%); }
 .br-buddy-spot .br-who, .br-buddy-spot .br-who .owl { width: 44px; height: 44px; }
+
+/* Mola / bakım ekranı */
+.pause-screen { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: var(--bg); }
+.pause-box { max-width: 380px; text-align: center; display: grid; gap: 10px; justify-items: center; padding: 28px 22px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.pause-box svg { color: var(--primary); }
+.pause-box h2 { margin: 4px 0 0; }
+.pause-box p { margin: 0; color: var(--muted); }
+.pause-time { font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); margin: 6px 0; }
+.pause-note { font-size: 15px; }
