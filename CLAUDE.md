@@ -24,3 +24,9 @@
   süre (1. sınıf 75 sn, 2. sınıf 60 sn), yanlış −3 sn, kimse düşmez. Kelimeler benzer ses çiftleri + resimli kelimeler ("öl" hariç).
 - Mola/bakım: `kapali.json` {"until": ms} → o saate kadar bütün cihazlarda "Kısa bir mola" ekranı (`js/maintenance.js`, 30 sn'de bir kontrol).
   Kumandada "Uygulamayı 10 dk kapat" yalnızca kodlu cihazı kapatır (chaos `bakim`). Açmak için kapali.json'da until: 0.
+- Arena 2030 (3B stadyum bilet demosu, kullanıcı istedi): `stadyum/` (tek sayfa, derlemesiz; three.js `stadyum/vendor/three`).
+  Geometri `js/stadium.js`, loca iç mekânı `js/vip.js` (Khronos modelleri, lisanslar `assets/models/lisanslar/`), uygulama/kamera/tur `js/app.js`.
+  Yayın: GitHub Pages `claude/turkish-pronunciation-app-ddy6r6` dalından yapılır (main'den değil) → https://mustafaaliyalcin1-hue.github.io/Mustafa/stadyum/ ; o dal da güncel tutulmalı.
+  `?tur` demo turunu oynatır, `?capture` kare kare çekim içindir: `node video/scripts/stadyum_cekim.cjs <kare-klasörü>` (yerel sunucu 8765). Künye `stadyum/KUNYE.md`.
+  Tanıtım: kurgu `video/src/fragman/Stadyum.tsx` + `video/src/reels/StadyumReels.tsx`, çıktı `stadyum/video/arena2030.mp4` ve `arena2030-reels.mp4`.
+  Telefonda dokunma: canvas boyu JS ile innerHeight'a sabit (100vh adres çubuğu yüzünden kayıyordu), parmak toleransı + en yakın koltuk seçimi (`clickAt`), stadyum panel ile fiyat şeridi arasındaki boş alana sığar (`poseOverviewPhone`).
