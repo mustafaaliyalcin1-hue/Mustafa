@@ -113,7 +113,30 @@ let secAz = 0, secZoom = 1;
 let flight = null, mixTween = null, introCam = null;
 let lastInput = 0;
 
+// Telefon: stadyum, üstteki fiyat şeridi ile alttaki panel arasındaki boş alana sığsın
+let freeArea = null;
+function measureFree() {
+  if (W > 860) return null;
+  const lg = $('#legend').getBoundingClientRect(), pr = panel.getBoundingClientRect();
+  const top = Math.max(56, lg.bottom + 6);
+  const bottom = pr.height > 0 ? Math.min(H - 8, pr.top - 6) : H - 8;
+  return { top, bottom: Math.max(top + 140, bottom) };
+}
+// süperelips planın (PLAN a=66 b=43 n=4.6) cephe ofsetli destek fonksiyonu: d yönündeki yarı genişlik
+const supQ = 4.6 / 3.6;
+const planSupport = (dx, dz) => (Math.abs(66 * dx) ** supQ + Math.abs(43 * dz) ** supQ) ** (1 / supQ) + 47.6;
+function poseOverviewPhone() {
+  const fa = freeArea || measureFree();
+  const fh = fa.bottom - fa.top, fov = 40, t = Math.tan((fov * Math.PI) / 360);
+  const az = orbit.az + (W / fh < 1.15 ? Math.PI / 2 : 0), p = orbit.polar;
+  const hx = planSupport(Math.cos(az), Math.sin(az)), hd = planSupport(Math.sin(az), Math.cos(az));
+  const hy = hd * Math.cos(p) + 24 * Math.sin(p);
+  const r = Math.max(hx / (t * (W / H)), hy / (t * (fh / H))) * 1.08 * (orbit.r / 440);
+  const sp = Math.sin(p);
+  return { pos: new V3(orbit.target.x + sp * Math.sin(az) * r, orbit.target.y + Math.cos(p) * r, orbit.target.z + sp * Math.cos(az) * r), look: orbit.target.clone(), fov };
+}
 function poseOverview() {
+  if (W <= 860) return poseOverviewPhone();
   const portrait = W / H < 1;
   const fov = portrait ? 42 : orbit.fov;
   // dikey ekranda stadyumun eni sığsın
@@ -296,8 +319,8 @@ function panelOverview() {
     <div class="eyebrow">Adım 1 · Blok seçimi</div>
     <div class="title">Nereden izlemek istersin?</div>
     <p class="lead">Haritada bir bloğa dokun. Renk fiyat kategorisini, parlayan noktalar boş koltukları gösterir.</p>
-    <div class="sep"></div>
-    <div class="kv"><div><small>Kapasite</small><strong>${nf(total)}</strong></div><div><small>Boş koltuk</small><strong>${nf(free)}</strong></div><div><small>Loca</small><strong>${stadium.nBoxes}</strong></div></div>
+    <div class="sep m-hide"></div>
+    <div class="kv m-hide"><div><small>Kapasite</small><strong>${nf(total)}</strong></div><div><small>Boş koltuk</small><strong>${nf(free)}</strong></div><div><small>Loca</small><strong>${stadium.nBoxes}</strong></div></div>
     <div class="sep"></div>
     <div class="eyebrow">Hızlı seçim</div>
     <div class="picks" style="margin-top:10px">
@@ -315,8 +338,8 @@ function panelSection(sec) {
     <p class="lead"><span class="cat-dot" style="background:${CATS[sec.cat].color}"></span>${CATS[sec.cat].name} · ${tierName(sec)} · ${zoneName(sec)}</p>
     <div class="sep"></div>
     <div class="price">${fmt(sec.price)}<small>kişi başı</small></div>
-    <div class="kv" style="margin-top:14px"><div><small>Boş koltuk</small><strong>${sec.available}</strong></div><div><small>Sıra</small><strong>1–${rows}</strong></div><div><small>Giriş</small><strong>Kapı ${gateOf(sec)}</strong></div></div>
-    <div class="legend-mini" style="margin-top:14px"><span><i style="background:${CATS[sec.cat].color}"></i>Boş</span><span><i style="background:#2a2e38"></i>Satıldı</span><span><i style="background:#fff"></i>Seçili</span></div>
+    <div class="kv m-hide" style="margin-top:14px"><div><small>Boş koltuk</small><strong>${sec.available}</strong></div><div><small>Sıra</small><strong>1–${rows}</strong></div><div><small>Giriş</small><strong>Kapı ${gateOf(sec)}</strong></div></div>
+    <div class="legend-mini m-hide" style="margin-top:14px"><span><i style="background:${CATS[sec.cat].color}"></i>Boş</span><span><i style="background:#2a2e38"></i>Satıldı</span><span><i style="background:#fff"></i>Seçili</span></div>
     <div class="sep"></div>
     <button class="btn primary" data-act="recommend">Benim için en iyisini seç</button>
     <div class="hint">${ICON.hand}Bir koltuğa dokun, sahayı oradan gör.</div>`;
@@ -451,15 +474,27 @@ function goBack() {
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let pickMeshes = [];
-function setRay(x, y) { ndc.set((x / W) * 2 - 1, -(y / H) * 2 + 1); camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera); }
-function pickSection(x, y) {
+// ekran koordinatı → canvas kutusu (çekimde W×H)
+function viewRect() {
+  if (CAPTURE) return { l: 0, t: 0, w: W, h: H };
+  const r = canvas.getBoundingClientRect();
+  return r.width && r.height ? { l: r.left, t: r.top, w: r.width, h: r.height } : { l: 0, t: 0, w: W, h: H };
+}
+function setRay(x, y) {
+  const v = viewRect();
+  ndc.set(((x - v.l) / v.w) * 2 - 1, -((y - v.t) / v.h) * 2 + 1);
+  camera.updateMatrixWorld(); ray.setFromCamera(ndc, camera);
+}
+function pickSection(x, y, tol = 0) {
   setRay(x, y);
   const hits = ray.intersectObjects(pickMeshes, false);
   for (const h of hits) { const s = stadium.sectionAt(h.point); if (s) return s; }
+  // parmakla dokunuşta biraz ıskalamaya izin ver
+  if (tol) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, s = pickSection(x + Math.cos(a) * tol, y + Math.sin(a) * tol); if (s) return s; }
   return null;
 }
-const _sph = new THREE.Sphere(), _hit = new V3();
-function pickSeat(x, y, sec) {
+const _sph = new THREE.Sphere(), _hit = new V3(), _pv = new V3();
+function pickSeat(x, y, sec, tol = 0) {
   if (!sec) return -1;
   setRay(x, y);
   let best = -1, bt = 1e9;
@@ -468,6 +503,17 @@ function pickSeat(x, y, sec) {
     _sph.center.set(seat.pos[i * 3], seat.pos[i * 3 + 1] + (prem ? 0.55 : 0.55), seat.pos[i * 3 + 2]);
     _sph.radius = prem ? 0.38 : 0.3;
     if (ray.ray.intersectSphere(_sph, _hit)) { const t = _hit.distanceTo(ray.ray.origin); if (t < bt) { bt = t; best = i; } }
+  }
+  if (best >= 0 || !tol) return best;
+  // telefonda koltuklar parmaktan küçük: ekranda dokunuşa en yakın boş koltuk
+  const v = viewRect();
+  let bd = tol * tol;
+  for (const i of sec.seats) {
+    if (seat.sold[i]) continue;
+    _pv.set(seat.pos[i * 3], seat.pos[i * 3 + 1] + 0.55, seat.pos[i * 3 + 2]).project(camera);
+    if (_pv.z > 1) continue;
+    const dx = v.l + ((_pv.x + 1) / 2) * v.w - x, dy = v.t + ((1 - _pv.y) / 2) * v.h - y, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = i; }
   }
   return best;
 }
@@ -493,13 +539,23 @@ function hoverAt(x, y) {
     else hideTip();
   }
 }
-function clickAt(x, y) {
-  if (flight || modal.classList.contains('on')) return;
-  if (S.mode === 'overview') { const s = pickSection(x, y); if (s) selectSection(s); }
-  else if (S.mode === 'section') {
-    const i = pickSeat(x, y, S.sel);
+// dokunma toleransları (px): parmak fareden kaba
+const TAP_SLOP = { mouse: 6, pen: 10, touch: 14 };
+const PICK_TOL = { mouse: 0, pen: 12, touch: 24 };
+function clickAt(x, y, type = 'mouse') {
+  if (modal.classList.contains('on')) return;
+  // uçuş sırasında da dokunuş geçerli; yalnızca blok görünümüne uçarken son ana kadar bekle
+  const busy = flight && (T - flight.t0) / flight.dur < 0.75;
+  const tol = PICK_TOL[type] ?? 12;
+  if (S.mode === 'overview') { const s = pickSection(x, y, tol * 0.6); if (s) selectSection(s); }
+  else if (S.mode === 'section' && !busy) {
+    let i = pickSeat(x, y, S.sel);
+    if (i < 0) {
+      const s = pickSection(x, y);
+      if (s && s !== S.sel) return selectSection(s);
+      i = pickSeat(x, y, S.sel, tol);
+    }
     if (i >= 0) selectSeat(i);
-    else { const s = pickSection(x, y); if (s && s !== S.sel) selectSection(s); }
   }
 }
 
@@ -509,7 +565,8 @@ let downAt = null, dragging = false, pinch0 = 0;
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 1) { downAt = { x: e.clientX, y: e.clientY }; dragging = false; }
+  // girişi geçen dokunuş aynı zamanda blok seçmesin
+  if (pointers.size === 1) { downAt = { x: e.clientX, y: e.clientY, skip: S.mode === 'intro' }; dragging = false; }
   if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
   lastInput = T;
   if (S.mode === 'intro') skipIntro();
@@ -526,17 +583,17 @@ canvas.addEventListener('pointermove', (e) => {
     if (pinch0) zoomBy(pinch0 / d);
     pinch0 = d; dragging = true; return;
   }
-  if (!dragging && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) { dragging = true; canvas.classList.add('dragging'); hideTip(); }
+  if (!dragging && downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > (TAP_SLOP[e.pointerType] ?? 8)) { dragging = true; canvas.classList.add('dragging'); hideTip(); }
   if (dragging) dragBy(dx, dy);
 });
-const endPointer = (e) => {
+const endPointer = (e, cancel = false) => {
   const had = pointers.has(e.pointerId);
   pointers.delete(e.pointerId);
-  if (had && !dragging && downAt && pointers.size === 0) { clickAt(e.clientX, e.clientY); if (e.pointerType !== 'mouse') later(0.05, () => hideTip()); }
+  if (!cancel && had && !dragging && downAt && !downAt.skip && pointers.size === 0) { clickAt(e.clientX, e.clientY, e.pointerType); if (e.pointerType !== 'mouse') later(0.05, () => hideTip()); }
   if (pointers.size === 0) { dragging = false; downAt = null; canvas.classList.remove('dragging'); }
 };
-canvas.addEventListener('pointerup', endPointer);
-canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerup', (e) => endPointer(e));
+canvas.addEventListener('pointercancel', (e) => endPointer(e, true));
 canvas.addEventListener('pointerleave', () => { if (S.mode === 'overview' && S.hoverSec) { const p = S.hoverSec; S.hoverSec = null; recolor(p); } hideTip(); });
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); lastInput = T; zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') goBack(); });
@@ -683,9 +740,14 @@ function updateUI() {
 }
 
 let lastFrameReal = performance.now(), slowTime = 0;
+let backBottom = '';
 function update(dt) {
   // zamanlayıcılar
   for (let k = timers.length - 1; k >= 0; k--) if (timers[k].at <= T) { const f = timers[k].fn; timers.splice(k, 1); f(); }
+  // telefonda boş alan + Geri düğmesi panelin hemen üstünde
+  freeArea = measureFree();
+  const bb = freeArea ? Math.round(H - freeArea.bottom + 4) + 'px' : '';
+  if (bb !== backBottom) { backBottom = bb; backBtn.style.bottom = bb; }
   // tur
   if (tour) {
     const tt = T - tour.t0;
@@ -733,7 +795,7 @@ function update(dt) {
   // lens kaydırma: sahne paneli değil boş alanı ortalasın
   const desk = W > 860;
   const lf = { overview: 1, section: 1, seat: 0.55, vip: 0.55 }[S.mode] ?? 0;
-  const tx = desk ? 198 * lf : 0, ty = desk ? 0 : H * 0.22 * lf;
+  const tx = desk ? 198 * lf : 0, ty = desk || !freeArea ? 0 : (H / 2 - (freeArea.top + freeArea.bottom) / 2) * lf;
   const kz = flight || introCam ? 1 - Math.exp(-dt * 3) : 1 - Math.exp(-dt * 6);
   lens.x = lerp(lens.x, tx, dt > 1 ? 1 : kz); lens.y = lerp(lens.y, ty, dt > 1 ? 1 : kz);
   if (Math.abs(lens.x) > 0.5 || Math.abs(lens.y) > 0.5) camera.setViewOffset(W + 2 * lens.x, H + 2 * lens.y, 2 * lens.x, 2 * lens.y, W, H);
@@ -778,6 +840,8 @@ function resize() {
   camera.aspect = W / H; camera.updateProjectionMatrix();
   renderer.setPixelRatio(PR); renderer.setSize(W, H, false);
   composer.setPixelRatio(PR); composer.setSize(W, H);
+  // canvas tam görünür alan kadar olsun (telefonda 100vh adres çubuğunun altına taşar, dokunuşlar kayar)
+  if (!CAPTURE) { canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; }
 }
 addEventListener('resize', () => { capPR(); resize(); });
 
