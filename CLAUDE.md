@@ -22,3 +22,6 @@
   dinle-resmi bul, resme bak-kelime seç, hece diz, eksik harf; İngilizcede anlam). İlerleme `store.adventure(lang)` / `finishStation`.
 - Köprü Oyunu: `js/activities/bridge.js` (`#/kopru`): söylenen kelime sol mu sağ taşta mı, ←/→ tuşları ya da dokunma; 10 basamak,
   süre (1. sınıf 75 sn, 2. sınıf 60 sn), yanlış −3 sn, kimse düşmez. Kelimeler benzer ses çiftleri + resimli kelimeler ("öl" hariç).
+- Arena 2030 (3B stadyum bilet demosu, kullanıcı istedi): `stadyum/` (tek sayfa, derlemesiz; three.js `stadyum/vendor/three`).
+  Geometri `js/stadium.js`, loca iç mekânı `js/vip.js` (Khronos modelleri, lisanslar `assets/models/lisanslar/`), uygulama/kamera/tur `js/app.js`.
+  `?tur` demo turunu oynatır, `?capture` kare kare çekim içindir: `node video/scripts/stadyum_cekim.cjs <kare-klasörü>` (yerel sunucu 8765). Künye `stadyum/KUNYE.md`.
