@@ -37,11 +37,13 @@ const NAK2 = [0, 1, 2, 3].map((k) => 118.96 + 8 * BEAT * k);
 const NAK2_STIL: [Stil, Stil][] = [["isik", "serit"], ["desen", "kinetik"], ["derinlik", "morf"]];
 
 export const ZAMAN: G[] = [
-  { a: 0, b: 4.83, stil: "baslik", satir: sat("FREED|FROM|DESIRE", [1.05, 2.07, 3.0]) },
-  { a: 4.83, b: 9.0, stil: "kinetik", satir: sat("FREED FROM DESIRE", [4.83, 6.41, 7.66]), gecis: "kes" },
-  { a: 9.0, b: 13.35, stil: "desen", satir: sat("FREED|FROM|DESIRE", [9.01, 10.43, 11.75]) },
-  { a: 13.35, b: 21.25, stil: "3d", gecis: "top" },
-  { a: 21.25, b: 29.05, stil: "derinlik", satir: sat("FREED FROM DESIRE FREED FROM DESIRE", [21.97, 22.9, 23.85, 25.77, 26.66, 27.56]) },
+  // giriş: söz yok, yalnız başlık kartı
+  { a: 0, b: 13.35, stil: "baslik", satir: sat("FREED|FROM|DESIRE", [1.05, 2.07, 3.0]) },
+  { a: 13.35, b: 21.2, stil: "3d", gecis: "top" },
+  { a: 21.2, b: 23.25, stil: "derinlik", satir: sat("MY LOVE HAS GOT NO FAME", [21.26, 21.78, 22.18, 22.36, 22.62, 22.8]) },
+  { a: 23.25, b: 24.9, stil: "isik", satir: sat("HE'S GOT HIS|STRONG|BELIEFS", [23.3, 23.82, 24.02, 24.2, 24.5]) },
+  { a: 24.9, b: 26.95, stil: "kinetik", v: 1, satir: sat("MY LOVE HAS GOT NO MONEY", [24.98, 25.56, 25.88, 26.08, 26.32, 26.52]) },
+  { a: 26.95, b: 29.05, stil: "morf", satir: sat("HE'S GOT HIS|STRONG|BELIEFS", [27.02, 27.58, 27.78, 27.94, 28.24]) },
   { a: 29.05, b: 31.65, stil: "desen", v: 1, satir: sat("WANT|MORE|AND MORE", [29.18, 29.78, 30.08, 30.26]) },
   { a: 31.65, b: 33.2, stil: "kinetik", satir: sat("PEOPLE JUST WANT MORE AND MORE", [31.72, 32.02, 32.36, 32.62, 32.9, 33.04]) },
   { a: 33.2, b: 35.55, stil: "serit", satir: sat("freedom|and love", [33.28, 33.58, 33.98]) },
@@ -67,8 +69,8 @@ export const ZAMAN: G[] = [
       satir: sat(NAK2_STIL[k][1] === "serit" ? "mind and|senses|purified" : "MIND AND|SENSES|PURIFIED", [F + 2.12, F + 2.8, F + 3.04, F + 3.3]) },
   ]),
   { a: NAK2[3] - 0.06, b: 132.4, stil: "baslik", v: 1, satir: sat("FREED|FROM|DESIRE", [NAK2[3], NAK2[3] + 0.94, NAK2[3] + 1.3]) },
-  { a: 132.4, b: 144.9, stil: "derinlik", v: 3, gecis: "zoom",
-    satir: [VURUS.filter((x) => x > 132.5 && x < 144.5).filter((_, i) => i % 4 === 0).map((x, i) => [["FREED", "FROM", "DESIRE"][i % 3], x] as [string, number])] },
+  // enstrümantal yükseliş: söz yok, yalnız tünel ve top
+  { a: 132.4, b: 144.9, stil: "derinlik", v: 3, gecis: "zoom", satir: [] },
   ...na(144.9, 175.0),
   { a: 175.0, b: 177.8, stil: "top" },
   ...na(177.8, 205.0),

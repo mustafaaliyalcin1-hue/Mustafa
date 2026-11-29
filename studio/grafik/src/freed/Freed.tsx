@@ -48,11 +48,17 @@ const SAHNE_HAM: Sahne[] = [
     satir: [[["HE'S", 16.12], ["GOT", 16.4], ["HIS", 16.6]], [["STRONG", 16.76]], [["BELIEFS", 17.06]]] },
   { a: 17.45, b: 19.85, o: [60, 0, -46], ry: -0.9, tema: 0, giris: "fly", kam: "track", vurgu: [2],
     satir: [[["MY", 17.52], ["LOVE", 18.12]], [["HAS", 18.46], ["GOT", 18.64]], [["NO", 18.88], ["POWER", 19.06]]] },
-  { a: 19.85, b: 21.25, o: [70, 0, -88], ry: -1.4, tema: 0, giris: "flip", kam: "low", vurgu: [1], patla: 21.05,
+  { a: 19.85, b: 21.2, o: [70, 0, -88], ry: -1.4, tema: 0, giris: "flip", kam: "low", vurgu: [1],
     satir: [[["HE'S", 19.92], ["GOT", 20.16], ["HIS", 20.36]], [["STRONG", 20.52]], [["BELIEFS", 20.82]]] },
-  // enstrümantal: gece temasına geçiş, başlık parçacıklardan toplanır, sonda patlar
-  { a: 21.25, b: 29.05, o: [52, 0, -140], ry: -0.4, tema: 1, giris: "assemble", kam: "crane", patla: 28.5, vurgu: [2],
-    satir: [[["FREED", 21.97]], [["FROM", 22.9]], [["DESIRE", 23.83]]] },
+  // kıtanın 3. ve 4. satırı (gece teması)
+  { a: 21.2, b: 23.25, o: [58, 0, -118], ry: -0.6, tema: 1, giris: "pop", kam: "crane", vurgu: [2],
+    satir: [[["MY", 21.26], ["LOVE", 21.78]], [["HAS", 22.18], ["GOT", 22.36]], [["NO", 22.62], ["FAME", 22.8]]] },
+  { a: 23.25, b: 24.9, o: [40, 0, -138], ry: -0.1, tema: 1, giris: "assemble", kam: "orbit", vurgu: [1],
+    satir: [[["HE'S", 23.3], ["GOT", 23.82], ["HIS", 24.02]], [["STRONG", 24.2]], [["BELIEFS", 24.5]]] },
+  { a: 24.9, b: 26.95, o: [56, 0, -158], ry: 0.4, tema: 1, giris: "slide", kam: "track", vurgu: [2],
+    satir: [[["MY", 24.98], ["LOVE", 25.56]], [["HAS", 25.88], ["GOT", 26.08]], [["NO", 26.32], ["MONEY", 26.52]]] },
+  { a: 26.95, b: 29.05, o: [36, 0, -170], ry: 0, tema: 1, giris: "drop", kam: "push", patla: 28.75, vurgu: [1],
+    satir: [[["HE'S", 27.02], ["GOT", 27.58], ["HIS", 27.78]], [["STRONG", 27.94]], [["BELIEFS", 28.24]]] },
   { a: 29.05, b: 31.65, o: [18, 0, -176], ry: 0.3, tema: 2, giris: "pop", kam: "dollyback", vurgu: [3],
     satir: [[["WANT", 29.18]], [["MORE", 29.78]], [["AND", 30.08]], [["MORE", 30.26]]] },
   { a: 31.65, b: 33.2, o: [-22, 0, -186], ry: 0.9, tema: 2, giris: "slide", kam: "track", vurgu: [2],
@@ -317,8 +323,8 @@ export const Freed: React.FC = () => {
 const P2 = (a: number, b: number, o: [number, number, number], ry: number, tema: number, giris: Giris, kam: Kam, satir: Satir[], vurgu: number[]): Sahne =>
   ({ a, b, o, ry, tema, giris, kam, satir, vurgu });
 export const SAHNELER_TAM: Sahne[] = [
-  ...SAHNELER.slice(0, 4),
-  ...SAHNELER.slice(13),
+  ...SAHNELER.filter((x) => x.a < 21),
+  ...SAHNELER.filter((x) => x.a >= 44.4),
   ...[
     P2(103.45, 105.75, [0, 0, -1500], 0.2, 2, "pop", "dollyback", [[["WANT", 103.66]], [["MORE", 104.22]], [["AND", 104.5]], [["MORE", 104.7]]], [3]),
     P2(105.75, 107.72, [-40, 0, -1530], 0.8, 2, "slide", "track", [[["PEOPLE", 105.86], ["JUST", 106.42]], [["WANT", 106.8], ["MORE", 107.06]], [["AND", 107.34], ["MORE", 107.52]]], [2]),
