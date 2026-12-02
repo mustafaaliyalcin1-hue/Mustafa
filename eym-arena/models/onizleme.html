@@ -1,0 +1,97 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Model önizleme</title>
+<style>body{margin:0;background:#11131a;font:13px system-ui,sans-serif;color:#fff}canvas{display:block}#lb{position:absolute;inset:0;pointer-events:none}#lb div{position:absolute;padding:3px 7px;background:rgba(0,0,0,.6);border-radius:4px}</style></head><body>
+<!--
+  Kullanım (yerel sunucu 8765):
+    onizleme.html?f=silah-0-tabanca.js&gun=0      → varyantlar + oyun içi görünüm + yan/üst görünüm
+    onizleme.html?f=bot.js&bot                     → önden, 3/4, yandan, arkadan, yürürken, kafa
+    onizleme.html?f=sargi.js&bandage               → sargı bezi
+  İsteğe bağlı: &az=0.6 (dönüş açısı), &w=1600&h=900
+  Çizim bitince window.HAZIR = true; window.BILGI = mesh/üçgen sayıları.
+-->
+<div id="lb"></div>
+<script src="../vendor/three.min.js"></script><script src="ortak.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const files = (Q.get('f') || '').split(',').filter(Boolean);
+Promise.all(files.map((f) => new Promise((res) => { const s = document.createElement('script'); s.src = f + '?_=' + Date.now(); s.onload = res; s.onerror = () => { console.error('yüklenemedi: ' + f); res(); }; document.head.appendChild(s); })))
+  .then(run).catch((e) => { console.error(e); window.HAZIR = 'hata'; });
+
+const RC = ['#9aa3ad', '#4b8bff', '#a855f7', '#f5a524', '#ff3b5c'], RN = ['Sıradan', 'Nadir', 'Destansı', 'Efsanevi', 'Mitik'];
+const VN = { 0: 'Dengeli', 1: 'Hafif', 2: 'İsabetli', 3: 'Ağır', 9: 'Eym Dr. (Mitik özel)', 10: 'Imposter' };
+function stats(o) { let m = 0, t = 0; o.traverse((c) => { if (c.isMesh) { m++; const g = c.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (c.isInstancedMesh ? c.count : 1); } }); return { mesh: m, tri: Math.round(t) }; }
+function lights(sc) { sc.add(new THREE.HemisphereLight(0xffffff, 0x555566, 0.7)); const d = new THREE.DirectionalLight(0xfff2dd, 0.8); d.position.set(3, 6, 4); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); Object.assign(d.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 20 }); sc.add(d); return d; }
+// oyundaki önizleme kartıyla aynı: ortala, 2.4 birime ölçekle
+function fit(g) { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); g.position.sub(c); const w = new THREE.Group(); w.add(g); w.scale.setScalar(2.4 / Math.max(s.x, s.y, s.z)); return { w, size: s }; }
+
+function run() {
+  const W = +Q.get('w') || 1600, H = +Q.get('h') || 900, az = Q.has('az') ? +Q.get('az') : 0.6;
+  const ren = new THREE.WebGLRenderer({ antialias: true }); ren.setSize(W, H); ren.shadowMap.enabled = true; ren.setScissorTest(true); document.body.appendChild(ren.domElement);
+  const cells = [], info = [];
+  const lab = (x, y, t) => { const d = document.createElement('div'); d.style.left = x + 6 + 'px'; d.style.top = y + 6 + 'px'; d.textContent = t; document.getElementById('lb').appendChild(d); };
+  const grid = (cols, rows) => { const cw = W / cols, ch = H / rows; return (i) => ({ x: (i % cols) * cw, y: Math.floor(i / cols) * ch, w: cw, h: ch }); };
+
+  if (Q.has('gun')) {
+    const t = +Q.get('gun'), B = EYM.guns[t];
+    if (!B) { console.error('EYM.guns[' + t + '] tanımlı değil'); window.HAZIR = 'hata'; return; }
+    const vs = t === 0 ? [0, 1, 2, 3, 9, 10] : [0, 1, 2, 3], at = grid(3, 3);
+    let k = 0;
+    const turntable = (v, r, rotY, rotX, title) => {
+      const sc = new THREE.Scene(); sc.background = new THREE.Color(0x1b1f2b); lights(sc);
+      const g = B(v, EYM.gunMats(v === 10 ? '#c51111' : RC[r], r)); const st = stats(g); const { w, size } = fit(g); w.rotation.set(rotX, rotY, 0); sc.add(w);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0, 0.5, 4.2); cam.lookAt(0, 0, 0);
+      const c = at(k++); cells.push({ sc, cam, ...c });
+      lab(c.x, c.y, `${title} · ${st.mesh} mesh · ${st.tri} üçgen · ${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)} m · namlu ${g.userData.muzzle ? g.userData.muzzle.toArray().map((n) => n.toFixed(2)).join(',') : 'YOK'}`);
+      info.push({ v, ...st, size: size.toArray().map((n) => +n.toFixed(3)), muzzle: g.userData.muzzle ? g.userData.muzzle.toArray() : null });
+    };
+    vs.forEach((v, i) => turntable(v, v >= 9 ? 4 : [1, 2, 3, 4][i], az, 0.15, `v${v} ${VN[v]} · ${v >= 9 ? 'Mitik' : RN[[1, 2, 3, 4][i]]}`));
+    // oyun içi görünüm (kamera fov 75, silah kameraya göre (.25,-.24,-.5)), çöl rengi arka plan
+    { const sc = new THREE.Scene(); sc.background = new THREE.Color(0xe8c88a); sc.fog = new THREE.Fog(0xe8c88a, 25, 90); lights(sc);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0xc9a66b, roughness: 0.95 })); fl.rotation.x = -Math.PI / 2; sc.add(fl);
+      const c = at(k++), cam = new THREE.PerspectiveCamera(75, c.w / c.h, 0.05, 100); cam.position.set(0, 1.6, 0); sc.add(cam);
+      const g = B(0, EYM.gunMats(RC[3], 3)); const gun = new THREE.Group(); gun.position.set(0.25, -0.24, -0.5); gun.add(g); cam.add(gun);
+      if (g.userData.muzzle) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffdd66 })); f.position.copy(g.userData.muzzle); gun.add(f); }
+      cells.push({ sc, cam, ...c }); lab(c.x, c.y, 'Oyun içi (v0 Efsanevi) · sarı top = namlu ucu');
+    }
+    turntable(0, 3, Math.PI / 2, 0, 'Yandan (v0)');
+    turntable(0, 3, 0, Math.PI / 2, 'Üstten (v0)');
+  } else if (Q.has('bot')) {
+    if (!EYM.bot) { console.error('EYM.bot tanımlı değil'); window.HAZIR = 'hata'; return; }
+    const at = grid(3, 2); let k = 0;
+    const shot = (i, rotY, walk, camPos, look, title) => {
+      const sc = new THREE.Scene(); sc.background = new THREE.Color(0xe8c88a); lights(sc);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0xc9a66b, roughness: 0.95 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
+      const g = new THREE.Group(), P = EYM.bot(g, i); g.rotation.y = rotY; sc.add(g);
+      if (walk) { P.l.rotation.x = Math.sin(walk) * 0.6; P.r.rotation.x = -Math.sin(walk) * 0.6; }
+      const ref = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.75, 0.05), new THREE.MeshBasicMaterial({ color: 0xff00ff })); ref.position.set(0.9, 0.875, 0); sc.add(ref);
+      const c = at(k++), cam = new THREE.PerspectiveCamera(35, c.w / c.h, 0.05, 50); cam.position.set(...camPos); cam.lookAt(...look);
+      cells.push({ sc, cam, ...c }); const st = stats(g); const hb = new THREE.Box3(); P.hs.forEach((m) => hb.expandByObject(m));
+      lab(c.x, c.y, `${title} · ${st.mesh} mesh · ${st.tri} üçgen · ms=${P.ms.length} hs=${P.hs.length} · kafa y ${hb.min.y.toFixed(2)}–${hb.max.y.toFixed(2)} · pembe çubuk 1.75 m`);
+      info.push({ i, ...st, ms: P.ms.length, hs: P.hs.length });
+    };
+    // botun önü -Z: önden bakmak için kamera -Z tarafında
+    shot(0, 0, 0, [0, 1.2, -4.2], [0, 0.95, 0], 'Önden (renk 0)');
+    shot(1, 0, 0, [2.6, 1.6, -3.2], [0, 0.95, 0], '3/4 (renk 1)');
+    shot(2, 0, 0, [4.2, 1.1, 0], [0, 0.95, 0], 'Yandan (renk 2)');
+    shot(3, 0, 0, [0, 1.3, 4.2], [0, 0.95, 0], 'Arkadan (renk 3)');
+    shot(4, 0, 1.2, [3.2, 1.2, -2.6], [0, 0.95, 0], 'Yürürken (renk 4)');
+    shot(5, 0, 0, [0.5, 1.6, -1.3], [0, 1.45, 0], 'Kafa yakın (renk 5)');
+  } else if (Q.has('bandage')) {
+    if (!EYM.bandage) { console.error('EYM.bandage tanımlı değil'); window.HAZIR = 'hata'; return; }
+    const at = grid(3, 1); let k = 0;
+    const shot = (camPos, look, title, world) => {
+      const sc = new THREE.Scene(); sc.background = new THREE.Color(world ? 0xe8c88a : 0x1b1f2b); lights(sc);
+      const fl = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: world ? 0xc9a66b : 0x262b38, roughness: 0.95 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; sc.add(fl);
+      const o = new THREE.Group(); o.add(EYM.bandage()); o.position.set(0, 0.5, 0); o.rotation.y = 0.6; sc.add(o);
+      if (world) { const ref = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.75, 0.3), new THREE.MeshStandardMaterial({ color: 0x3a5a3a })); ref.position.set(1.2, 0.875, 0); sc.add(ref); }
+      const c = at(k++), cam = new THREE.PerspectiveCamera(35, c.w / c.h, 0.05, 50); cam.position.set(...camPos); cam.lookAt(...look);
+      cells.push({ sc, cam, ...c }); const st = stats(o); const s = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+      lab(c.x, c.y, `${title} · ${st.mesh} mesh · ${st.tri} üçgen · ${s.x.toFixed(2)}×${s.y.toFixed(2)}×${s.z.toFixed(2)} m`); info.push(st);
+    };
+    shot([1.1, 0.95, 1.1], [0, 0.5, 0], 'Yakın');
+    shot([0, 1.7, 0.01], [0, 0.5, 0], 'Üstten');
+    shot([3.5, 2.2, 3.5], [0.6, 0.6, 0], 'Oyunda (yanında 1.75 m bot)', true);
+  }
+  for (const c of cells) { c.cam.aspect = c.w / c.h; c.cam.updateProjectionMatrix(); ren.setViewport(c.x, H - c.y - c.h, c.w, c.h); ren.setScissor(c.x, H - c.y - c.h, c.w, c.h); ren.render(c.sc, c.cam); }
+  window.BILGI = info; window.HAZIR = true;
+}
+</script></body></html>

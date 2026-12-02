@@ -1,0 +1,145 @@
+// Eym Dr. Arena 3D tanıtımı için oyundan kare kare çekim (sanal zaman, 30 fps, 1280x720 @1.5 = 1920x1080).
+// Kullanım: node video/scripts/eym_cekim.cjs <sahne> <kare-klasörü> [kare-sayısı]
+//   sahne: col (Çöl Kalesi maçı) · neon (Neon Depo maçı) · kasa (kasa açılışı) · foto (menü/envanter/market/sonuç/telefon ekranları)
+// Yerel sunucu: python3 -m http.server 8765 (depo kökünden). Kaldığı yerden devam etmez; klasörü boş başlatın.
+const { chromium, devices } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+
+const SCENE = process.argv[2] || 'col';
+const OUT = process.argv[3] || path.join(__dirname, '..', 'public', 'eym', 'kare-' + SCENE);
+const N = +(process.argv[4] || (SCENE === 'kasa' ? 225 : 270));
+const URL = process.env.EYM_URL || 'http://127.0.0.1:8765/eym-arena/index.html';
+const FPS = 30, STEP = 1000 / FPS;
+
+// Sanal zaman: performance.now / Date / rAF / zamanlayıcılar / CSS animasyonları yalnızca __step(ms) ile ilerler.
+const VIRTUAL = () => {
+  let vt = 0, s = 20261202;
+  const base = Date.UTC(2026, 11, 2, 15, 0, 0), RD = Date;
+  performance.now = () => vt;
+  class VD extends RD { constructor(...a) { if (a.length) super(...a); else super(base + vt); } static now() { return base + vt; } }
+  window.Date = VD;
+  Math.random = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  window.__seed = (v) => { s = v >>> 0; };
+  let raf = [], rid = 0, timers = [], tid = 0;
+  window.requestAnimationFrame = (cb) => { raf.push({ id: ++rid, cb }); return rid; };
+  window.cancelAnimationFrame = (id) => { raf = raf.filter((r) => r.id !== id); };
+  window.setTimeout = (cb, ms, ...a) => { timers.push({ id: ++tid, at: vt + Math.max(0, +ms || 0), cb, a }); return tid; };
+  window.setInterval = (cb, ms, ...a) => { const iv = Math.max(1, +ms || 0); timers.push({ id: ++tid, at: vt + iv, cb, a, iv }); return tid; };
+  window.clearTimeout = window.clearInterval = (id) => { timers = timers.filter((t) => t.id !== id); };
+  window.__step = (ms) => {
+    const end = vt + ms;
+    for (;;) {
+      timers.sort((a, b) => a.at - b.at);
+      const t = timers[0];
+      if (!t || t.at > end) break;
+      vt = Math.max(vt, t.at);
+      if (t.iv) t.at += t.iv; else timers.shift();
+      try { if (typeof t.cb === 'function') t.cb(...t.a); } catch (e) { console.error(e); }
+    }
+    vt = end;
+    const q = raf; raf = [];
+    for (const r of q) { try { r.cb(vt); } catch (e) { console.error(e); } }
+    for (const a of document.getAnimations()) { if (a.__vt === undefined) { a.__vt = 0; a.pause(); } a.__vt += ms; a.currentTime = a.__vt; }
+  };
+};
+
+// Otomatik nişancı: görünen en uygun bota döner, hizalanınca ateş eder, uzaksa yürür, yakındaysa yana kayar.
+const PILOT = () => {
+  const rc = new THREE.Raycaster();
+  let tt = 0;
+  const wrap = (a) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  // önü (yaw + açı yönünde) 2.4 m boş mu
+  const free = (da) => { const p = G.p, y = yaw + da; rc.set(new THREE.Vector3(p.x, p.y + 0.6, p.z), new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y))); rc.far = 2.4; return !rc.intersectObjects(G.wm).length; };
+  window.__pilot = (ms) => {
+    const g = G; if (!g || g.over) return;
+    const p = g.p, dt = ms / 1000; tt += dt;
+    p.hp = Math.max(p.hp, 78 + Math.round(Math.sin(tt * 0.7) * 6));
+    const eye = new THREE.Vector3(p.x, 1.6 + p.y, p.z);
+    let best = null, bs = 1e9;
+    for (const b of g.bots) {
+      const ty = gh(b.x, b.z) + 1.38, t = new THREE.Vector3(b.x, ty, b.z), dir = t.clone().sub(eye), L = dir.length();
+      dir.normalize(); rc.set(eye, dir); rc.far = Math.max(0.1, L - 0.7);
+      if (L > 55 || rc.intersectObjects(g.wm).length) continue;
+      const ya = Math.atan2(-(b.x - p.x), -(b.z - p.z)), dy = wrap(ya - yaw), sc = L + Math.abs(dy) * 14;
+      if (sc < bs) { bs = sc; best = { ya, pa: Math.atan2(ty - eye.y, Math.hypot(b.x - p.x, b.z - p.z)), L, dy }; }
+    }
+    keys.a = keys.d = keys.w = 0; fire = 0;
+    if (best) {
+      const k = Math.min(1, dt * 9), mx = 3.6 * dt, thr = Math.max(0.012, Math.atan2(0.28, best.L));
+      yaw += Math.max(-mx, Math.min(mx, best.dy * k));
+      pitch += Math.max(-mx, Math.min(mx, (best.pa - pitch) * k));
+      if (Math.abs(wrap(best.ya - yaw)) < thr && Math.abs(best.pa - pitch) < thr * 1.6 && best.L < 45) fire = 1;
+      if (best.L > 17 && free(0)) keys.w = 1;
+      else if (Math.sin(tt * 1.6) > 0) { if (free(-Math.PI / 2)) keys.d = 1; } else if (free(Math.PI / 2)) keys.a = 1;
+    } else {
+      // görünen yok: yürümeden en yakın bota dön (botlar zaten oyuncuya gelir), hafifçe yana kay
+      let nb = null, nd = 1e9;
+      for (const b of g.bots) { const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < nd) { nd = d; nb = b; } }
+      if (nb) { yaw += wrap(Math.atan2(-(nb.x - p.x), -(nb.z - p.z)) - yaw) * Math.min(1, dt * 2); pitch *= 1 - Math.min(1, dt * 3); }
+      if (Math.sin(tt * 1.1) > 0) { if (free(-Math.PI / 2)) keys.d = 1; } else if (free(Math.PI / 2)) keys.a = 1;
+    }
+  };
+};
+
+const SAVE = { m: 12850, inv: [
+  { t: 0, r: 4, v: 9 }, { t: 1, r: 3, v: 2 }, { t: 2, r: 2, v: 3 }, { t: 3, r: 3, v: 0 }, { t: 4, r: 2, v: 1 },
+  { t: 3, r: 1, v: 2 }, { t: 1, r: 0, v: 0 }, { t: 2, r: 1, v: 0 }, { t: 4, r: 3, v: 3 }, { t: 0, r: 2, v: 1 },
+  { t: 3, r: 2, v: 3 }, { t: 2, r: 0, v: 1 }, { t: 4, r: 0, v: 0 }, { t: 0, r: 1, v: 2 }, { t: 1, r: 2, v: 1 },
+], eq: [0, 1, 2, 3, 4], code: 1 };
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const mob = SCENE === 'telefon';
+  const ctx = mob ? await b.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 3 }) : await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => console.log('SAYFA HATASI:', e.message));
+  p.on('console', (m) => { if (m.type() === 'error') console.log('KONSOL:', m.text()); });
+  await p.addInitScript(`(${VIRTUAL})();try{localStorage.setItem('eym',${JSON.stringify(JSON.stringify({ ...SAVE, mute: 1 }))})}catch(e){}`);
+  await p.goto(URL, { timeout: 300000 });
+  await p.waitForFunction(() => typeof start === 'function' && window.EYM, null, { timeout: 300000 });
+  await p.evaluate(`(${PILOT})()`);
+  const step = (ms) => p.evaluate((ms) => { window.__pilot(ms); window.__step(ms); }, ms);
+  const shot = (f, o = {}) => p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 93, timeout: 900000, ...o });
+  const t0 = Date.now();
+  const frames = async (n, before) => {
+    for (let i = 0; i < n; i++) {
+      if (before) await p.evaluate(before, i);
+      await step(STEP);
+      await shot(`f${String(i).padStart(5, '0')}.jpg`);
+      if ((i + 1) % 15 === 0 || i === n - 1) { const per = (Date.now() - t0) / 1000 / (i + 1); console.log(`${SCENE}: kare ${i + 1}/${n} · ${per.toFixed(1)} sn/kare · kalan ~${Math.round(((n - i - 1) * per) / 60)} dk`); }
+    }
+  };
+
+  if (SCENE === 'col' || SCENE === 'neon' || SCENE === 'telefon') {
+    const mi = SCENE === 'neon' ? 1 : 0;
+    // boss (başka oyunun karakteri) çıkmasın: tohumu boss gelmeyene kadar değiştir
+    await p.evaluate(({ mi, w }) => {
+      for (let sd = 7; ; sd++) { __seed(sd * 7919); if (G) quit(); start(0, mi); if (!G.bf && !G.bots.some((b) => b.am)) break; }
+      document.body.classList.add('cap'); G.p.x = mi ? -20 : -16; sw(w);
+    }, { mi, w: SCENE === 'neon' ? 4 : 3 });
+    for (let i = 0; i < 40; i++) await step(STEP); // ısınma (kayıt yok)
+    if (SCENE === 'telefon') { await shot('telefon.jpg'); }
+    else await frames(N);
+  } else if (SCENE === 'kasa') {
+    await p.evaluate(() => { show('cases'); rc(); });
+    for (let i = 0; i < 20; i++) await step(STEP);
+    await frames(N, (i) => {
+      if (i === 12) { // kazanan: Mitik Taramalı Tüfek (İsabetli); diğer kartlar normal çekiliş
+        const R0 = window.roll; let first = 1;
+        window.roll = () => { if (first) { first = 0; return { t: 3, r: 4, v: 2 }; } return R0(); };
+        openCase(); window.roll = R0;
+      }
+    });
+  } else if (SCENE === 'foto') {
+    const ss = async (n, fn, ms = 600) => { await p.evaluate(fn); for (let i = 0; i < ms / STEP; i++) await step(STEP); await shot(n + '.jpg'); };
+    await ss('menu', () => show('menu'));
+    await ss('envanter', () => { show('inv'); rInv(); });
+    await p.evaluate(() => scrollTo(0, 0));
+    await ss('market', () => { show('market'); rMk(); });
+    await ss('sonuc', () => { __seed(77); start(0, 0); G.k = 8; G.bots.forEach((b) => { b.dead = 1; sc.remove(b.g); }); G.bots = []; }, 1500);
+  }
+  console.log('BİTTİ', SCENE, ((Date.now() - t0) / 60000).toFixed(1), 'dk');
+  await b.close();
+})();

@@ -28,3 +28,8 @@
   `?tur` demo turunu oynatır, `?capture` kare kare çekim içindir: `node video/scripts/stadyum_cekim.cjs <kare-klasörü>` (yerel sunucu 8765). Künye `stadyum/KUNYE.md`.
   Tanıtım: kurgu `video/src/fragman/Stadyum.tsx` + `video/src/reels/StadyumReels.tsx`, çıktı `stadyum/video/arena2030.mp4` ve `arena2030-reels.mp4`.
   Telefonda dokunma: canvas boyu JS ile innerHeight'a sabit (100vh adres çubuğu yüzünden kayıyordu), parmak toleransı + en yakın koltuk seçimi (`clickAt`), stadyum panel ile fiyat şeridi arasındaki boş alana sığar (`poseOverviewPhone`).
+- Eym Dr. Arena 3D (kullanıcının kendi oyunu, arayüzü yenilendi): `eym-arena/index.html` (tek sayfa, derlemesiz; three.js r128 `eym-arena/vendor`,
+  yazı tipleri `eym-arena/fonts`, ikonlar Lucide). 3B modeller ayrı dosyalarda `eym-arena/models/` (`ortak.js` kayıt defteri `window.EYM`:
+  silah-0..4, bot, sargi, harita-0-col, harita-1-neon); dosya yoksa/hata verirse oyun eski basit modele döner. Önizleme: `models/onizleme.html?f=<dosya>&gun=<t>` (ya da `&bot`, `&bandage`).
+  Among Us karakterleri (boss/Imposter) başka oyunun karakteri olduğu için yeniden modellenmedi. Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/eym-arena/
+  Tanıtım: çekim `video/scripts/eym_cekim.cjs <col|neon|kasa|foto>` (sanal zaman + otomatik nişancı), kurgu `video/src/fragman/EymArena.tsx`, çıktı `eym-arena/tanitim.mp4`.

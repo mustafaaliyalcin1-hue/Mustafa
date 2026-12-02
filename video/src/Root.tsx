@@ -25,6 +25,7 @@ import { TanitimDE, DE_LEN } from "./fragman/TanitimDE";
 import { TanitimReels, REELS_LEN } from "./reels/TanitimReels";
 import { Stadyum, STADYUM_LEN } from "./fragman/Stadyum";
 import { StadyumReels } from "./reels/StadyumReels";
+import { EymArena, EYM_LEN } from "./fragman/EymArena";
 
 export const Root: React.FC = () => {
   return (
@@ -62,6 +63,7 @@ export const Root: React.FC = () => {
     <Composition id="TanitimReels" component={TanitimReels} durationInFrames={REELS_LEN} fps={30} width={1080} height={1920} />
     <Composition id="Stadyum" component={Stadyum} durationInFrames={STADYUM_LEN} fps={30} width={1920} height={1080} />
     <Composition id="StadyumReels" component={StadyumReels} durationInFrames={STADYUM_LEN} fps={30} width={1080} height={1920} />
+    <Composition id="EymArena" component={EymArena} durationInFrames={EYM_LEN} fps={30} width={1920} height={1080} />
     </>
   );
 };
