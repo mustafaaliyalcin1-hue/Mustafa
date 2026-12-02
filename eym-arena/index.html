@@ -561,12 +561,12 @@ else if(v==3)o.push([.07,.16,.09,0,-.17,-.05,'d'],[.045,.045,.08,0,.01,e-.02,'a'
 else if(v==9)o.push([.03,.03,.3,0,.07,-.12,'a'],[.035,.035,.1,0,.02,e-.05,'a',1]);
 else if(v==10)o.push([.075,.05,.13,0,.045,-.12,'v'],[.07,.06,.09,0,.04,.1,'a'],[.03,.07,.04,-.025,-.17,.06,'a'],[.03,.07,.04,.025,-.17,.06,'a']);
 return o}
-const gth={};function gunThumb(t,r,v){const k=t+'-'+r+'-'+v;if(gth[k])return gth[k];try{const m=gunModel(t,r,v);if(pm!==m){if(pm)ps.remove(pm);ps.add(m);pm=m}m.rotation.set(.12,-Math.PI/2,0);pr.render(ps,pc);return gth[k]=pr.domElement.toDataURL()}catch(e){return ''}}
+const gth={};function gunThumb(t,r,v){const k=t+'-'+r+'-'+v;if(gth[k])return gth[k];try{const m=gunModel(t,r,v);if(pm!==m){if(pm)ps.remove(pm);ps.add(m);pm=m}m.rotation.set(.12,Math.PI/2,0);pr.render(ps,pc);return gth[k]=pr.domElement.toDataURL()}catch(e){return ''}}
 function gunModel(t,r,v){const k=(t*5+r)*20+v;if(gm[k])return gm[k];const g=buildGun(t,r,v);
 const b=new THREE.Box3().setFromObject(g),ct=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());g.position.sub(ct);const w=new THREE.Group();w.add(g);w.scale.setScalar(2.4/Math.max(sz.x,sz.y,sz.z));return gm[k]=w}
 function pvLoop(t){requestAnimationFrame(pvLoop);if($('game').classList.contains('on'))return;const vh=innerHeight;
 document.querySelectorAll('canvas.gc').forEach(c=>{if(!c.offsetParent)return;const r=c.getBoundingClientRect();if(r.bottom<0||r.top>vh)return;const rw=c.closest('#rw');if(rw){const q=rw.getBoundingClientRect();if(r.right<q.left||r.left>q.right)return}
-const m=gunModel(+c.dataset.t,+c.dataset.r,+c.dataset.v);if(pm!==m){if(pm)ps.remove(pm);ps.add(m);pm=m}m.rotation.y=-Math.PI/2+Math.sin(t/1100+(+c.dataset.t)*1.7)*.5;m.rotation.x=.12;pr.render(ps,pc);const x=c.getContext('2d');x.clearRect(0,0,360,220);x.drawImage(pr.domElement,0,0,360,220)})}
+const m=gunModel(+c.dataset.t,+c.dataset.r,+c.dataset.v);if(pm!==m){if(pm)ps.remove(pm);ps.add(m);pm=m}m.rotation.y=Math.PI/2+Math.sin(t/1100+(+c.dataset.t)*1.7)*.5;m.rotation.x=.12;pr.render(ps,pc);const x=c.getContext('2d');x.clearRect(0,0,360,220);x.drawImage(pr.domElement,0,0,360,220)})}
 requestAnimationFrame(pvLoop);
 </script>
 </body></html>

@@ -310,7 +310,7 @@
     const S = (o) => new T.MeshStandardMaterial(o);
     const em = 0x0d6a3a;
     const mat = {
-      side: S({ map: texSide(), roughness: 0.82, metalness: 0, emissive: em, emissiveIntensity: 0.25 }),
+      side: S({ map: texSide(), roughness: 0.82, metalness: 0, emissive: em, emissiveIntensity: 0.34 }),
       cap: S({ map: texCap(), roughness: 0.85, metalness: 0, emissive: em, emissiveIntensity: 0.2 }),
       gauze: S({ map: texGauze(), roughness: 0.95, metalness: 0, emissive: 0x403d34, emissiveIntensity: 0.22 }),
       strap: S({ color: 0x2a2e36, roughness: 0.9, metalness: 0.05 }),

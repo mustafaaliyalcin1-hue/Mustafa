@@ -208,7 +208,7 @@
         add(head.V, new THREE.BoxGeometry(0.122, 0.022, 0.012), T(Math.sin(f) * 0.212, 1.594, HZ - Math.cos(f) * 0.229, 0, -f, h * 0.2));
       });
       [-1, 1].forEach((s) => add(head.M, cyl(0.05, 0.05, 0.05, 8), T(s * 0.19, 1.575, 0.02, 0, 0, Math.PI / 2)));     // kulaklık
-      [-1, 1].forEach((s) => add(head.C, cyl(0.026, 0.026, 0.012, 8), T(s * 0.218, 1.575, 0.02, 0, 0, Math.PI / 2))); // kulak ışığı
+      [-1, 1].forEach((s) => add(head.C, cyl(0.026, 0.026, 0.012, 8), T(s * 0.212, 1.575, 0.02, 0, 0, Math.PI / 2))); // kulak ışığı
       // tepe sırtı: kask yüzeyini izleyen yay (koyu zırh) + üstünde ince vurgu çizgisi
       add(head.A2, new THREE.TorusGeometry(0.196, 0.016, 4, 10, 2.3), new M4().compose(new V3(0, HY, HZ), new QT().setFromEuler(new EU(0.55, Math.PI / 2, 0)), new V3(1.08, 0.93, 1)));
       add(head.C, new THREE.TorusGeometry(0.206, 0.006, 3, 9, 1.7), new M4().compose(new V3(0, HY, HZ), new QT().setFromEuler(new EU(0.85, Math.PI / 2, 0)), new V3(1.08, 0.93, 1)));
