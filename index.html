@@ -36,6 +36,31 @@
 
   <noscript><p style="padding:16px">Bu uygulama için JavaScript gereklidir.</p></noscript>
   <script>
+    // Bakım modu: uygulama kodu yüklenmeden önce, önbelleği atlayarak kontrol et (eski sürüm önbellekte kalsa bile çalışır)
+    (function () {
+      function show() {
+        if (document.getElementById("bakimErken")) return;
+        var d = document.createElement("div");
+        d.id = "bakimErken";
+        d.setAttribute("role", "alertdialog");
+        d.style.cssText = "position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:24px;background:#f6f6fa;color:#1d1b2f;font-family:Lexend,system-ui,sans-serif;text-align:center";
+        d.innerHTML = '<div style="max-width:380px;background:#fff;border:1px solid #e4e2ee;border-radius:20px;padding:28px 22px">' +
+          '<div style="font-size:22px;font-weight:700;margin-bottom:8px">Bakımdayız</div>' +
+          '<div style="color:#5d5a72;line-height:1.55">Uygulamayı senin için daha da güzelleştiriyoruz. Kısa süre sonra yeniden açılacak.</div>' +
+          '<div style="color:#5d5a72;font-size:15px;margin-top:10px">İlerlemen ve yıldızların güvende.</div></div>';
+        (document.body || document.documentElement).appendChild(d);
+      }
+      function check() {
+        fetch("kapali.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+          var el = document.getElementById("bakimErken");
+          if (j && j.bakim === true) show(); else if (el) el.remove();
+        }).catch(function () {});
+      }
+      check();
+      setInterval(check, 30000);
+    })();
+  </script>
+  <script>
     // Uygulama açılamazsa ekran boş kalmasın: hatayı göster (ekran görüntüsüyle sebep bulunur).
     window.addEventListener("error", function (e) {
       var app = document.getElementById("app");

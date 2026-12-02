@@ -12,6 +12,7 @@ import "./activities/adventure.js";
 import "./activities/bridge.js";
 import { applySettings, openMenu } from "./menu.js";
 import "./chaos.js";
+import "./maintenance.js";
 
 applySettings();
 document.getElementById("menuBtn").addEventListener("click", openMenu);
