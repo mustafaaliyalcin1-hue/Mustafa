@@ -32,9 +32,13 @@
   Telefonda dokunma: canvas boyu JS ile innerHeight'a sabit (100vh adres çubuğu yüzünden kayıyordu), parmak toleransı + en yakın koltuk seçimi (`clickAt`), stadyum panel ile fiyat şeridi arasındaki boş alana sığar (`poseOverviewPhone`).
 - Eym Dr. Arena 3D (kullanıcının kendi oyunu, arayüzü yenilendi): `eym-arena/index.html` (tek sayfa, derlemesiz; three.js r128 `eym-arena/vendor`,
   yazı tipleri `eym-arena/fonts`, ikonlar Lucide). 3B modeller ayrı dosyalarda `eym-arena/models/` (`ortak.js` kayıt defteri `window.EYM`:
-  silah-0..4, bot, sargi, harita-0-col, harita-1-neon); dosya yoksa/hata verirse oyun eski basit modele döner. Önizleme: `models/onizleme.html?f=<dosya>&gun=<t>` (ya da `&bot`, `&bandage`).
+  silah-0..4, bot, sargi, harita-0-col, harita-1-neon, harita-2-tas, golem (Taş Golem boss), kalkan (kalkanlı bot), silah-3-golem-topu (v=18),
+  kaplamalar (`EYM.skin(v)` v 11–17, fotoğraf değil kodla çizilmiş doku)); dosya yoksa/hata verirse oyun eski basit modele döner. Önizleme: `models/onizleme.html?f=<dosya>&gun=<t>` (ya da `&bot`, `&bandage`).
+  Arkadaşın sürümleri (Görevler, Taş Golem, kalkanlı bot, kaplamalar) bizim arayüz ve modellerle birleştirilir; arkadaşın modelleri/emoji yazıları alınmaz,
+  Kasa ekranı ayrı kalır. Dürbün: sağ tık/L2, yakınlaştırma 2×·4×·8×·12× (tekerlek, +/−, yön ↑↓, telefonda +/− düğmeleri). Oyun kumandası (Gamepad API,
+  PlayStation/Xbox standart düzen): oyunda ve menülerde çalışır (`gpGame`, `gpMenu` index.html sonunda).
   Among Us karakterleri (boss/Imposter) başka oyunun karakteri olduğu için yeniden modellenmedi. Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/eym-arena/
-  Tanıtım: çekim `video/scripts/eym_cekim.cjs <col|neon|kasa|foto>` (sanal zaman + otomatik nişancı), kurgu `video/src/fragman/EymArena.tsx`, çıktı `eym-arena/tanitim.mp4`.
+  Tanıtım: çekim `video/scripts/eym_cekim.cjs <col|neon|golem|durbun|kasa|foto>` (sanal zaman + otomatik nişancı), kurgu `video/src/fragman/EymArena.tsx`, çıktı `eym-arena/tanitim.mp4`.
   Online 1v1 GitHub sayfasında da çalışır (kullanıcı istedi): `eym-arena/oda.js` → `window.EYMNET.join()` (Claude 'room' ile aynı arayüz: presence/peers/leave),
   herkese açık MQTT sunucularına (EMQX, HiveMQ, Mosquitto; WSS) aynı anda bağlanır, durum sıra numarasıyla ayıklanır. Davet bağlantısı `?oda=KOD`;
   yerel test için `?mqtt=ws://127.0.0.1:9001` (aedes + ws ile yerel sunucu, iki tarayıcı bağlamı).

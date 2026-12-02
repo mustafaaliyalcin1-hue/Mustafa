@@ -3,22 +3,23 @@ import { AbsoluteFill, Img, OffthreadVideo, Sequence, interpolate, staticFile, u
 import { BODY, DISPLAY, useStadyumFonts } from "./Stadyum";
 
 // Eym Dr. Arena 3D tanıtımı (yatay 1920x1080, 42 sn).
-// Görüntü: oyundan sanal zamanlı kare kare çekim (video/scripts/eym_cekim.cjs) → public/eym/{col,neon,kasa}.mp4
-// ve ekran görüntüleri public/eym/{envanter,market,sonuc}.jpg. Müzik render sonrası ffmpeg ile eklenir (public/fragman/muzik.mp3).
+// Görüntü: oyundan sanal zamanlı kare kare çekim (video/scripts/eym_cekim.cjs) → public/eym/{col,golem,durbun,kasa}.mp4
+// ve ekran görüntüleri public/eym/{gorevler,envanter,sonuc}.jpg. Müzik render sonrası ffmpeg ile eklenir (public/fragman/muzik.mp3).
 
 export const EYM_FPS = 30;
 export const RED = "#ff3b5c";
 export const GOLDE = "#ffc94a";
 const X = 10; // geçiş (kare)
 
-// sahneler: [başlangıç, süre]. Klipler geçiş payıyla çekilir: col 280, neon 260, kasa 245 kare.
+// sahneler: [başlangıç, süre]. Klipler geçiş payıyla çekilir: col 280, golem 275, durbun 215, kasa 245 kare.
 export const SEG = {
-  col: [0, 270],
-  neon: [270, 240],
-  kasa: [510, 225],
-  env: [735, 165],
-  market: [900, 135],
-  son: [1035, 225],
+  col: [0, 225],
+  golem: [225, 255],
+  durbun: [480, 195],
+  kasa: [675, 195],
+  gorev: [870, 105],
+  env: [975, 105],
+  son: [1080, 180],
 } as const;
 export const EYM_LEN = 1260;
 
@@ -26,11 +27,12 @@ const c01 = (x: number) => Math.max(0, Math.min(1, x));
 const out3 = (x: number) => 1 - Math.pow(1 - c01(x), 3);
 
 export const CAPS: { a: number; b: number; n: string; t: string; s: string }[] = [
-  { a: 4.2, b: 8.4, n: "01", t: "Botları temizle", s: "Çöl Kalesi · 8 rakip, kafadan vuruş 2× hasar" },
-  { a: 9.5, b: 16.3, n: "02", t: "Neon Depo", s: "Gece haritasında neon ışıklar altında çatışma" },
-  { a: 17.5, b: 24.0, n: "03", t: "Kasa aç", s: "Sıradan'dan Mitik'e beş enderlik" },
-  { a: 24.9, b: 29.5, n: "04", t: "Envanterini kur", s: "Her türden bir silah kuşan, kopyaları sat" },
-  { a: 30.4, b: 34.1, n: "05", t: "Günlük market", s: "Her gün üç yeni silah vitrinde" },
+  { a: 4.2, b: 7.0, n: "01", t: "Botları temizle", s: "Çöl Kalesi · 8 rakip, kafadan vuruş 2× hasar" },
+  { a: 8.0, b: 15.3, n: "02", t: "Taş Golem", s: "Yeni boss · 5.000 can, yere vuruşundan zıplayarak kaç" },
+  { a: 16.4, b: 22.0, n: "03", t: "Dürbünle yakınlaştır", s: "Keskin nişancıda 2× · 4× · 8× · 12×" },
+  { a: 23.0, b: 28.5, n: "04", t: "Kasa aç", s: "Sıradan'dan Mitik'e, şimdi Golem kasası da var" },
+  { a: 29.4, b: 32.0, n: "05", t: "Günlük görevler", s: "Her gün 3 görev, tamamla ve ödülünü al" },
+  { a: 32.9, b: 35.5, n: "06", t: "Yeni kaplamalar", s: "Lav, buz, alev ve gökkuşağı silahlar" },
 ];
 export const capAt = (f: number) => {
   const t = f / EYM_FPS;
@@ -63,10 +65,11 @@ const Still: React.FC<{ src: string; s: readonly [number, number]; z?: [number, 
 export const Footage: React.FC = () => (
   <>
     <Seg s={SEG.col}><Clip src="eym/col.mp4" /></Seg>
-    <Seg s={SEG.neon}><Clip src="eym/neon.mp4" /></Seg>
+    <Seg s={SEG.golem}><Clip src="eym/golem.mp4" /></Seg>
+    <Seg s={SEG.durbun}><Clip src="eym/durbun.mp4" /></Seg>
     <Seg s={SEG.kasa}><Clip src="eym/kasa.mp4" zoom={1.32} origin="50% 27%" /></Seg>
+    <Seg s={SEG.gorev}><Still src="eym/gorevler.jpg" s={SEG.gorev} z={[1.12, 1.17]} y={[-70, -76]} origin="38% 0%" scrim /></Seg>
     <Seg s={SEG.env}><Still src="eym/envanter.jpg" s={SEG.env} z={[1.0, 1.05]} y={[-84, -90]} origin="50% 0%" scrim /></Seg>
-    <Seg s={SEG.market}><Still src="eym/market.jpg" s={SEG.market} z={[1.22, 1.3]} origin="50% 34%" /></Seg>
     <Seg s={SEG.son}><Still src="eym/sonuc.jpg" s={SEG.son} z={[1.0, 1.05]} /></Seg>
   </>
 );
@@ -115,7 +118,7 @@ export const EymEnd: React.FC<{ scale?: number; bottom?: number }> = ({ scale = 
       <div style={{ position: "absolute", inset: 0, background: `rgba(5,6,10,${0.84 * v})`, backdropFilter: `blur(${10 * v}px)` }} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: bottom * scale, textAlign: "center", opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
         <div style={{ font: `700 ${168 * scale}px/1 ${DISPLAY}`, letterSpacing: "0.03em", color: "#fff" }}>EYM DR. <span style={{ color: RED }}>ARENA 3D</span></div>
-        <div style={{ font: `400 ${36 * scale}px ${BODY}`, color: "#dfe3ea", marginTop: 18 * scale }}>Tarayıcıda oyna · bilgisayarda ve telefonda</div>
+        <div style={{ font: `400 ${36 * scale}px ${BODY}`, color: "#dfe3ea", marginTop: 18 * scale }}>Tarayıcıda oyna · bilgisayar, telefon ve oyun kumandası</div>
         <div style={{ display: "inline-block", marginTop: 34 * scale, padding: `${14 * scale}px ${28 * scale}px`, borderRadius: 999, background: RED, color: "#fff", font: `700 ${30 * scale}px ${DISPLAY}`, letterSpacing: "0.06em" }}>
           mustafaaliyalcin1-hue.github.io/Mustafa/eym-arena
         </div>

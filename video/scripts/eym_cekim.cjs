@@ -1,6 +1,7 @@
 // Eym Dr. Arena 3D tanıtımı için oyundan kare kare çekim (sanal zaman, 30 fps, 1280x720 @1.5 = 1920x1080).
 // Kullanım: node video/scripts/eym_cekim.cjs <sahne> <kare-klasörü> [kare-sayısı]
-//   sahne: col (Çöl Kalesi maçı) · neon (Neon Depo maçı) · kasa (kasa açılışı) · foto (menü/envanter/market/sonuç/telefon ekranları)
+//   sahne: col (Çöl Kalesi maçı) · neon (Neon Depo maçı) · golem (Taş Golem savaşı) · durbun (keskin nişancı dürbünü, 2×→12×)
+//          kasa (kasa açılışı) · foto (menü/envanter/görevler/market/sonuç ekranları)
 // Yerel sunucu: python3 -m http.server 8765 (depo kökünden). Kaldığı yerden devam etmez; klasörü boş başlatın.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -8,7 +9,7 @@ const path = require('path');
 
 const SCENE = process.argv[2] || 'col';
 const OUT = process.argv[3] || path.join(__dirname, '..', 'public', 'eym', 'kare-' + SCENE);
-const N = +(process.argv[4] || (SCENE === 'kasa' ? 225 : 270));
+const N = +(process.argv[4] || ({ kasa: 225, durbun: 215, golem: 275 }[SCENE] || 270));
 const URL = process.env.EYM_URL || 'http://127.0.0.1:8765/eym-arena/index.html';
 const FPS = 30, STEP = 1000 / FPS;
 
@@ -51,6 +52,17 @@ const PILOT = () => {
   const wrap = (a) => ((a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
   // önü (yaw + açı yönünde) 2.4 m boş mu
   const free = (da) => { const p = G.p, y = yaw + da; rc.set(new THREE.Vector3(p.x, p.y + 0.6, p.z), new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y))); rc.far = 2.4; return !rc.intersectObjects(G.wm).length; };
+  // Golem savaşı: göğse nişan al, sürekli ateş et, yana kay; vuruş halkası çıkınca zıpla
+  const golemPilot = (g, p, dt, eye) => {
+    const o = g.gl; if (!o || o.dead) return;
+    const ty = gh(o.x, o.z) + 4.4, ya = Math.atan2(-(o.x - p.x), -(o.z - p.z)), pa = Math.atan2(ty - eye.y, Math.hypot(o.x - p.x, o.z - p.z)), k = Math.min(1, dt * 7);
+    yaw += wrap(ya - yaw) * k; pitch += (pa - pitch) * k;
+    if (Math.abs(wrap(ya - yaw)) < 0.08) fire = 1;
+    if (o.ring && o.ring.visible && p.y < 0.05) jump();
+    // z=0 şeridinde kal: hedef z = ±2 m salınım; sağ vektör (cos yaw, -sin yaw)
+    const dz = Math.sin(tt * 1.4) * 2 - p.z, pr = -Math.sin(yaw) * dz;
+    if (pr > 0.3 && free(-Math.PI / 2)) keys.d = 1; else if (pr < -0.3 && free(Math.PI / 2)) keys.a = 1;
+  };
   window.__pilot = (ms) => {
     const g = G; if (!g || g.over) return;
     const p = g.p, dt = ms / 1000; tt += dt;
@@ -65,11 +77,12 @@ const PILOT = () => {
       if (sc < bs) { bs = sc; best = { ya, pa: Math.atan2(ty - eye.y, Math.hypot(b.x - p.x, b.z - p.z)), L, dy }; }
     }
     keys.a = keys.d = keys.w = 0; fire = 0;
+    if (window.__golem) return golemPilot(g, p, dt, eye);
     if (best) {
       const k = Math.min(1, dt * 9), mx = 3.6 * dt, thr = Math.max(0.012, Math.atan2(0.28, best.L));
       yaw += Math.max(-mx, Math.min(mx, best.dy * k));
       pitch += Math.max(-mx, Math.min(mx, (best.pa - pitch) * k));
-      if (Math.abs(wrap(best.ya - yaw)) < thr && Math.abs(best.pa - pitch) < thr * 1.6 && best.L < 45) fire = 1;
+      if (Math.abs(wrap(best.ya - yaw)) < thr && Math.abs(best.pa - pitch) < thr * 1.6 && best.L < 45 && !window.__nofire) fire = 1;
       if (best.L > 17 && !window.__stay && free(0)) keys.w = 1;
       else if (window.__stay) { /* yerinde kal */ }
       else if (Math.sin(tt * 1.6) > 0) { if (free(-Math.PI / 2)) keys.d = 1; } else if (free(Math.PI / 2)) keys.a = 1;
@@ -85,9 +98,10 @@ const PILOT = () => {
   };
 };
 
-const SAVE = { m: 12850, inv: [
-  { t: 0, r: 4, v: 9 }, { t: 1, r: 3, v: 2 }, { t: 2, r: 2, v: 3 }, { t: 3, r: 3, v: 0 }, { t: 4, r: 2, v: 1 },
-  { t: 3, r: 1, v: 2 }, { t: 1, r: 0, v: 0 }, { t: 2, r: 1, v: 0 }, { t: 4, r: 3, v: 3 }, { t: 0, r: 2, v: 1 },
+// envanterin ilk satırları: yeni kaplamalar ve Golem Topu
+const SAVE = { m: 12850, gc: 1, q0: { n: 2, c: 0 }, inv: [
+  { t: 0, r: 4, v: 9 }, { t: 1, r: 3, v: 14 }, { t: 2, r: 3, v: 12 }, { t: 3, r: 4, v: 18 }, { t: 4, r: 3, v: 17 },
+  { t: 3, r: 4, v: 16 }, { t: 0, r: 1, v: 15 }, { t: 4, r: 1, v: 13 }, { t: 3, r: 2, v: 11 }, { t: 1, r: 3, v: 2 },
   { t: 3, r: 2, v: 3 }, { t: 2, r: 0, v: 1 }, { t: 4, r: 0, v: 0 }, { t: 0, r: 1, v: 2 }, { t: 1, r: 2, v: 1 },
 ], eq: [0, 1, 2, 3, 4], code: 1 };
 
@@ -119,7 +133,8 @@ const SAVE = { m: 12850, inv: [
     const mi = SCENE === 'neon' ? 1 : 0;
     // boss (başka oyunun karakteri) çıkmasın: tohumu boss gelmeyene kadar değiştir
     await p.evaluate(({ mi, w }) => {
-      for (let sd = 7; ; sd++) { __seed(sd * 7919); if (G) quit(); start(0, mi); if (!G.bf && !G.bots.some((b) => b.am)) break; }
+      for (let sd = 7; ; sd++) { __seed(sd * 7919); if (G) quit(); gOnly = 0; bossOnly = 0; start(0, mi); if (!G.bf && !G.gf && !G.bots.some((b) => b.am)) break; }
+      clearTimeout(bt); $('bn').style.display = 'none';
       document.body.classList.add('cap'); sw(w);
       if (mi) {
         // Neon Depo: güney orta şeritte (z≈-10, 50 m açık görüş) dur, botları şeride diz (tanıtım için sahneleme)
@@ -130,6 +145,31 @@ const SAVE = { m: 12850, inv: [
     for (let i = 0; i < 40; i++) await step(STEP); // ısınma (kayıt yok)
     if (SCENE === 'telefon') { await shot('telefon.jpg'); }
     else await frames(N);
+  } else if (SCENE === 'golem') {
+    await p.evaluate(() => {
+      __seed(4242); if (G) quit(); gOnly = 1; start(0, 0); document.body.classList.add('cap'); sw(3);
+      G.p.x = 3; G.p.z = 0; window.__golem = 1; // z=0 şeridi: golemle arada engel yok
+    });
+    for (let i = 0; i < 12; i++) await step(STEP); // kısa ısınma: "Taş Golem!" duyurusu kayda girsin
+    await frames(N, (i) => { if (i === 120 && G.gl && G.gl.hp > 2560) G.gl.hp = 2560; });
+  } else if (SCENE === 'durbun') {
+    // Neon Depo güney şeridi (50 m açık görüş): tek bot uzakta, diğerleri kuzeyde; dürbün 2×→4×→8×→12×, sonra atış
+    await p.evaluate(() => {
+      for (let sd = 3; ; sd++) { __seed(sd * 104729); if (G) quit(); gOnly = 0; bossOnly = 0; start(0, 1); if (!G.bf && !G.gf && !G.bots.some((b) => b.am || b.sh)) break; }
+      clearTimeout(bt); $('bn').style.display = 'none';
+      document.body.classList.add('cap'); sw(1);
+      G.p.x = -28; G.p.z = -9.8; yaw = -Math.PI / 2; window.__stay = 1; window.__home = yaw; window.__nofire = 1;
+      G.bots.forEach((b, i) => { if (i) { b.x = -20 + i * 6; b.z = 24; } else { b.x = 15; b.z = -9.6; } b.hx = null; b.cd = 6; });
+    });
+    for (let i = 0; i < 30; i++) await step(STEP);
+    await frames(N, (i) => {
+      if (i === 24) { SC = 1; SZ = 0; }
+      if (i === 60) zoomScope(1);
+      if (i === 92) zoomScope(1);
+      if (i === 124) zoomScope(1);
+      if (i === 150) window.__nofire = 0;
+      if (i === 190) SC = 0;
+    });
   } else if (SCENE === 'kasa') {
     // tanıtımda kasa sahnesi yakınlaştırılır: alttaki şans çipleri altyazıyla çakışmasın diye gizlenir
     await p.evaluate(() => { show('cases'); rc(); const o = document.getElementById('odds'); o.style.display = 'none'; o.previousElementSibling.style.display = 'none'; });
@@ -146,6 +186,7 @@ const SAVE = { m: 12850, inv: [
     await ss('menu', () => show('menu'));
     await ss('envanter', () => { show('inv'); rInv(); });
     await p.evaluate(() => scrollTo(0, 0));
+    await ss('gorevler', () => { const D = dq(); D.p = D.q.map((x, i) => (i === 0 ? QP[x].n : Math.round(QP[x].n * [0, 0.6, 0.3][i]))); S.q0 = { n: 2, c: 0 }; show('quests'); });
     await ss('market', () => { show('market'); rMk(); });
     await ss('sonuc', () => { __seed(77); start(0, 0); G.k = 8; G.bots.forEach((b) => { b.dead = 1; sc.remove(b.g); }); G.bots = []; }, 1500);
   }
