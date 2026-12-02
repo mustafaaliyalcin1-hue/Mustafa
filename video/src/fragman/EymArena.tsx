@@ -49,19 +49,24 @@ const Seg: React.FC<{ s: readonly [number, number]; children: React.ReactNode }>
   );
 };
 const Clip: React.FC<{ src: string; zoom?: number; origin?: string }> = ({ src, zoom = 1, origin = "50% 50%" }) => <OffthreadVideo src={staticFile(src)} muted style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})`, transformOrigin: origin }} />;
-const Still: React.FC<{ src: string; s: readonly [number, number]; z?: [number, number]; y?: [number, number] }> = ({ src, s, z = [1, 1.06], y = [0, 0] }) => {
+const Still: React.FC<{ src: string; s: readonly [number, number]; z?: [number, number]; y?: [number, number]; origin?: string; scrim?: boolean }> = ({ src, s, z = [1, 1.06], y = [0, 0], origin = "50% 40%", scrim = false }) => {
   const f = useCurrentFrame();
   const k = c01((f - s[0] + X) / (s[1] + X));
-  return <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `translateY(${interpolate(k, [0, 1], y)}px) scale(${interpolate(k, [0, 1], z)})`, transformOrigin: "50% 40%" }} />;
+  return (
+    <>
+      <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `translateY(${interpolate(k, [0, 1], y)}px) scale(${interpolate(k, [0, 1], z)})`, transformOrigin: origin }} />
+      {scrim && <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(7,8,13,0) 78%, rgba(7,8,13,0.92) 92%)" }} />}
+    </>
+  );
 };
 
 export const Footage: React.FC = () => (
   <>
     <Seg s={SEG.col}><Clip src="eym/col.mp4" /></Seg>
     <Seg s={SEG.neon}><Clip src="eym/neon.mp4" /></Seg>
-    <Seg s={SEG.kasa}><Clip src="eym/kasa.mp4" zoom={1.32} origin="50% 18%" /></Seg>
-    <Seg s={SEG.env}><Still src="eym/envanter.jpg" s={SEG.env} z={[1.04, 1.1]} y={[0, -30]} /></Seg>
-    <Seg s={SEG.market}><Still src="eym/market.jpg" s={SEG.market} z={[1.02, 1.08]} /></Seg>
+    <Seg s={SEG.kasa}><Clip src="eym/kasa.mp4" zoom={1.32} origin="50% 27%" /></Seg>
+    <Seg s={SEG.env}><Still src="eym/envanter.jpg" s={SEG.env} z={[1.0, 1.05]} y={[-84, -90]} origin="50% 0%" scrim /></Seg>
+    <Seg s={SEG.market}><Still src="eym/market.jpg" s={SEG.market} z={[1.22, 1.3]} origin="50% 34%" /></Seg>
     <Seg s={SEG.son}><Still src="eym/sonuc.jpg" s={SEG.son} z={[1.0, 1.05]} /></Seg>
   </>
 );
@@ -103,11 +108,11 @@ const Caption: React.FC = () => {
 
 export const EymEnd: React.FC<{ scale?: number; bottom?: number }> = ({ scale = 1, bottom = 170 }) => {
   const f = useCurrentFrame();
-  const v = out3((f - SEG.son[0] - 6) / 26);
+  const v = out3((f - SEG.son[0] - 30) / 26);
   if (v <= 0) return null;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
-      <div style={{ position: "absolute", inset: 0, background: "rgba(5,6,10,0.78)", opacity: v }} />
+      <div style={{ position: "absolute", inset: 0, background: `rgba(5,6,10,${0.84 * v})`, backdropFilter: `blur(${10 * v}px)` }} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: bottom * scale, textAlign: "center", opacity: v, transform: `translateY(${(1 - v) * 24}px)` }}>
         <div style={{ font: `700 ${168 * scale}px/1 ${DISPLAY}`, letterSpacing: "0.03em", color: "#fff" }}>EYM DR. <span style={{ color: RED }}>ARENA 3D</span></div>
         <div style={{ font: `400 ${36 * scale}px ${BODY}`, color: "#dfe3ea", marginTop: 18 * scale }}>Tarayıcıda oyna · bilgisayarda ve telefonda</div>

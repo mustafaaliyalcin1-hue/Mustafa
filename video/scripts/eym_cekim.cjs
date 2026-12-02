@@ -70,14 +70,17 @@ const PILOT = () => {
       yaw += Math.max(-mx, Math.min(mx, best.dy * k));
       pitch += Math.max(-mx, Math.min(mx, (best.pa - pitch) * k));
       if (Math.abs(wrap(best.ya - yaw)) < thr && Math.abs(best.pa - pitch) < thr * 1.6 && best.L < 45) fire = 1;
-      if (best.L > 17 && free(0)) keys.w = 1;
+      if (best.L > 17 && !window.__stay && free(0)) keys.w = 1;
+      else if (window.__stay) { /* yerinde kal */ }
       else if (Math.sin(tt * 1.6) > 0) { if (free(-Math.PI / 2)) keys.d = 1; } else if (free(Math.PI / 2)) keys.a = 1;
     } else {
       // görünen yok: yürümeden en yakın bota dön (botlar zaten oyuncuya gelir), hafifçe yana kay
       let nb = null, nd = 1e9;
       for (const b of g.bots) { const d = Math.hypot(b.x - p.x, b.z - p.z); if (d < nd) { nd = d; nb = b; } }
-      if (nb) { yaw += wrap(Math.atan2(-(nb.x - p.x), -(nb.z - p.z)) - yaw) * Math.min(1, dt * 2); pitch *= 1 - Math.min(1, dt * 3); }
-      if (Math.sin(tt * 1.1) > 0) { if (free(-Math.PI / 2)) keys.d = 1; } else if (free(Math.PI / 2)) keys.a = 1;
+      if (window.__stay) { yaw += wrap(window.__home - yaw) * Math.min(1, dt * 2); pitch *= 1 - Math.min(1, dt * 3); }
+      else if (nb) { yaw += wrap(Math.atan2(-(nb.x - p.x), -(nb.z - p.z)) - yaw) * Math.min(1, dt * 2); pitch *= 1 - Math.min(1, dt * 3); }
+      if (window.__stay) { /* yerinde kal */ }
+      else if (Math.sin(tt * 1.1) > 0) { if (free(-Math.PI / 2)) keys.d = 1; } else if (free(Math.PI / 2)) keys.a = 1;
     }
   };
 };
@@ -117,13 +120,19 @@ const SAVE = { m: 12850, inv: [
     // boss (başka oyunun karakteri) çıkmasın: tohumu boss gelmeyene kadar değiştir
     await p.evaluate(({ mi, w }) => {
       for (let sd = 7; ; sd++) { __seed(sd * 7919); if (G) quit(); start(0, mi); if (!G.bf && !G.bots.some((b) => b.am)) break; }
-      document.body.classList.add('cap'); G.p.x = mi ? -20 : -16; sw(w);
+      document.body.classList.add('cap'); sw(w);
+      if (mi) {
+        // Neon Depo: güney orta şeritte (z≈-10, 50 m açık görüş) dur, botları şeride diz (tanıtım için sahneleme)
+        G.p.x = -28; G.p.z = -9.8; yaw = -Math.PI / 2; window.__stay = 1; window.__home = yaw;
+        [[-15, -9.4], [-8, -10.4], [0, -9.6], [9, -10.2], [17, -9.5]].forEach((q, i) => { const b = G.bots[i]; if (!b) return; b.x = q[0]; b.z = q[1]; b.hx = null; b.cd = 1 + i * 0.4; });
+      } else G.p.x = -16;
     }, { mi, w: SCENE === 'neon' ? 4 : 3 });
     for (let i = 0; i < 40; i++) await step(STEP); // ısınma (kayıt yok)
     if (SCENE === 'telefon') { await shot('telefon.jpg'); }
     else await frames(N);
   } else if (SCENE === 'kasa') {
-    await p.evaluate(() => { show('cases'); rc(); });
+    // tanıtımda kasa sahnesi yakınlaştırılır: alttaki şans çipleri altyazıyla çakışmasın diye gizlenir
+    await p.evaluate(() => { show('cases'); rc(); const o = document.getElementById('odds'); o.style.display = 'none'; o.previousElementSibling.style.display = 'none'; });
     for (let i = 0; i < 20; i++) await step(STEP);
     await frames(N, (i) => {
       if (i === 12) { // kazanan: Mitik Taramalı Tüfek (İsabetli); diğer kartlar normal çekiliş
