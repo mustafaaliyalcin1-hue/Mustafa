@@ -423,7 +423,7 @@ function rm(i){const it=S.inv[i];S.inv.splice(i,1);S.m+=SP[it.r];for(let k=0;k<5
 function sell(i){if(cnt(S.inv[i])<2)return;snd('buy');rm(i);save();upd();rInv()}
 function sellDup(){let n=0;const g=S.m;for(let i=S.inv.length-1;i>=0;i--){if(cnt(S.inv[i])>1&&S.eq[S.inv[i].t]!=i){rm(i);n++}}save();upd();rInv();$('im').innerHTML=n?`${n} kopya satıldı: +${S.m-g} ${COIN}`:'Satılacak kopya yok.'}
 function eqp(i){S.eq[S.inv[i].t]=i;save();rInv()}
-function redeem(){const v=$('code').value.trim().toUpperCase();let t;if(v=='EYM'){if(S.code)t='Bu kod zaten kullanıldı.';else{S.code=1;S.inv.push({t:0,r:4,v:9});save();t='Mitik “Eym Dr.” tabancası envanterine eklendi!'}}else if(v=='ADMIN'){const all=[];for(let t=0;t<5;t++)for(let r=0;r<5;r++)for(let v=0;v<4;v++)all.push({t,r,v});all.push({t:0,r:4,v:9},{t:0,r:4,v:10},{t:3,r:2,v:11},{t:2,r:3,v:12},{t:4,r:1,v:13},{t:1,r:3,v:14},{t:0,r:1,v:15},{t:3,r:4,v:16},{t:4,r:3,v:17},{t:3,r:4,v:18});let n=0;all.forEach(x=>{if(!S.inv.some(y=>same(y,x))){S.inv.push(x);n++}});save();t='Admin: '+n+' silah eklendi, hepsi açıldı.'}else if(v=='KAYA'){gOnly=1;t='Golem savaşı başlıyor... Bol şans!';setTimeout(()=>start(0,0),900)}else if(v=='IMPOSTER'){if(1){bossOnly=1;setTimeout(()=>start(0,Math.floor(Math.random()*2)),900);t='Imposter boss savaşı başlıyor... Onu yenersen silahı kazanırsın!'}}else t='Geçersiz kod.';$('mm').textContent=t}
+function redeem(){const v=$('code').value.trim().toUpperCase();let t;if(v=='EYM'){if(S.code)t='Bu kod zaten kullanıldı.';else{S.code=1;S.inv.push({t:0,r:4,v:9});save();t='Mitik “Eym Dr.” tabancası envanterine eklendi!'}}else if(v=='ADMIN'){const all=[];for(let t=0;t<5;t++)for(let r=0;r<5;r++)for(let v=0;v<4;v++)all.push({t,r,v});all.push({t:0,r:4,v:9},{t:0,r:4,v:10},{t:3,r:2,v:11},{t:2,r:3,v:12},{t:4,r:1,v:13},{t:1,r:3,v:14},{t:0,r:1,v:15},{t:3,r:4,v:16},{t:4,r:3,v:17},{t:3,r:4,v:18});let n=0;all.forEach(x=>{if(!S.inv.some(y=>same(y,x))){S.inv.push(x);n++}});save();t='Admin: '+n+' silah eklendi, hepsi açıldı.'}else if(v=='KAYA'){gOnly=1;t='Golem savaşı başlıyor... Bol şans!';setTimeout(()=>start(0,0),900)}else if(v=='IMPOSTER'){if(1){bossOnly=1;setTimeout(()=>start(0,Math.floor(Math.random()*2)),900);t='Imposter boss savaşı başlıyor... Onu yenersen silahı kazanırsın!'}}else if(aimKod(v)){S.aim=S.aim?0:1;save();t=S.aim?'Nişan yardımı açıldı: bot maçlarında ve boss savaşlarında nişangâh en yakın hedefin kafasına kilitlenir. Kapatmak için kodu tekrar gir.':'Nişan yardımı kapatıldı.'}else t='Geçersiz kod.';$('mm').textContent=t}
 function roll(){const x=Math.random()*100,t=Math.floor(Math.random()*5),r=x<60?0:x<85?1:x<95?2:x<99?3:4;let v=t==0&&r==4?9:Math.floor(Math.random()*4);const sk=SKIN.find(s=>s.t==t&&s.r==r);if(sk&&Math.random()<.35)v=sk.v;return{t,r,v}}
 let busy=0;function rc(){gcu();$('st').innerHTML=Array.from({length:12},()=>card(roll())).join('');$('st').style.transition='none';$('st').style.transform='none'}
 function openCase(gc){if(busy)return;if(gc){if(!S.gc)return}else if(S.m<500){$('cm').textContent='Yetersiz para! Bot maçı oynayıp kazan.';return}
@@ -664,7 +664,7 @@ if(mpFz(g)){mx=0;my=0}const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}const fx=-Ma
 p.sc-=dt;if(p.st>0){if(p.st==.4){p.sx=l?vx/l:fx;p.sz=l?vz/l:fz}p.st-=dt;vx=p.sx;vz=p.sz;sp=13}
 const ox=p.x,oz=p.z;p.x+=vx*sp*dt;p.z+=vz*sp*dt;push(p,.4);if(gp(p.x,p.z)-p.y>.5){if(gp(p.x,oz)-p.y<=.5)p.z=oz;else if(gp(ox,p.z)-p.y<=.5)p.x=ox;else{p.x=ox;p.z=oz}}
 p.vy-=18*dt;p.y+=p.vy*dt;const gr=gp(p.x,p.z);if(p.y<gr||(p.vy<=0&&p.y<gr+.3)){p.y=gr;p.vy=0}
-const eye=1.6+p.y-(p.st>0?.7:0);g.sh=Math.max(0,(g.sh||0)-dt*1.5);cam.position.set(p.x+rnd()*g.sh*.3,eye+rnd()*g.sh*.3,p.z);cam.rotation.y=yaw;cam.rotation.x=pitch;
+const eye=1.6+p.y-(p.st>0?.7:0);g.sh=Math.max(0,(g.sh||0)-dt*1.5);cam.position.set(p.x+rnd()*g.sh*.3,eye+rnd()*g.sh*.3,p.z);aimAssist(g,dt,eye);cam.rotation.y=yaw;cam.rotation.x=pitch;
 p.cd-=dt;p.kick=Math.max(0,p.kick-dt*4);gun.position.z=-.5+p.kick*.12;if(gun.userData.f)gun.userData.f.visible=p.kick>.6;
 const it=S.inv[S.eq[p.w]],w=W[it.t];
 const sn=it.t==1;if(!sn)SC=0;const fv=SC?zfov(ZM[SZ]):75;if(Math.abs(cam.fov-fv)>.1){cam.fov+=(fv-cam.fov)*Math.min(1,dt*14);cam.updateProjectionMatrix()}gun.visible=!SC;$('sco').style.display=SC?'block':'none';$('xh').style.display=SC?'none':'block';$('bz').classList.toggle('on',sn);$('gv').classList.toggle('sc',!!SC);if(SC&&scoK!==SZ){scoK=SZ;$('szl').innerHTML=ZM.map((m,i)=>`<i class="${i==SZ?'on':''}">${m}×</i>`).join('')}
@@ -764,5 +764,15 @@ GP.b=p.buttons.map((q,i)=>gpB(p,i))}
 addEventListener('mousedown',()=>document.body.classList.remove('gpnav'));addEventListener('touchstart',()=>document.body.classList.remove('gpnav'),{passive:true});
 qtl();
 {const q=new URLSearchParams(location.search),c=(q.get('oda')||'').trim().toLowerCase();if(/^[a-z0-9]{5}$/.test(c)){q.delete('oda');try{history.replaceState(null,'',location.pathname+(q+''?'?'+q:''))}catch(e){}online();$('jc').value=c.toUpperCase();joinRoom()}}
+// ===== Nişan yardımı (özel kod) =====
+const aimKod=v=>{let h=2166136261;for(const c of v)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h===3674141610};
+const aimR=new THREE.Raycaster(),aimE=new THREE.Vector3(),aimD=new THREE.Vector3(),aimT=new THREE.Vector3();
+function aimAssist(g,dt,eye){if(!S.aim||g.mp)return;const p=g.p,wr=a=>((a+Math.PI*3)%(Math.PI*2))-Math.PI;aimE.set(p.x,eye,p.z);let best=null,bs=1e9;
+const test=t=>{aimD.copy(t).sub(aimE);const L=aimD.length();if(L>75||L<.6)return;const ya=Math.atan2(-aimD.x,-aimD.z),pa=Math.asin(cl(aimD.y/L,-1,1)),da=Math.hypot(wr(ya-yaw),pa-pitch);if(da>1.05)return;
+aimD.normalize();aimR.set(aimE,aimD);aimR.far=L-.7;if(aimR.intersectObjects(g.wm).length)return;const s=da*20+L*.05;if(s<bs){bs=s;best={ya,pa}}};
+const head=(ms,x,z,y)=>{const h=ms&&ms.find(m=>m.userData.head);if(h)h.getWorldPosition(aimT);else aimT.set(x,gh(x,z)+y,z);return aimT};
+g.bots.forEach(b=>{if(!b.dead&&b.hp>0)test(head(b.ms,b.x,b.z,1.58))});
+if(g.gl&&!g.gl.dead)test(head(g.gl.ms,g.gl.x,g.gl.z,6.8));
+if(!best||!(dt>0))return;const k=1-Math.exp(-Math.min(dt,.05)*14);yaw+=wr(best.ya-yaw)*k;pitch=cl(pitch+(best.pa-pitch)*k,-1.4,1.4)}
 </script>
 </body></html>

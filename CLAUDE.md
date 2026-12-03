@@ -35,7 +35,9 @@
   silah-0..4, bot, sargi, harita-0-col, harita-1-neon, harita-2-tas, golem (Taş Golem boss), kalkan (kalkanlı bot), silah-3-golem-topu (v=18),
   kaplamalar (`EYM.skin(v)` v 11–17, fotoğraf değil kodla çizilmiş doku)); dosya yoksa/hata verirse oyun eski basit modele döner. Önizleme: `models/onizleme.html?f=<dosya>&gun=<t>` (ya da `&bot`, `&bandage`).
   Arkadaşın sürümleri (Görevler, Taş Golem, kalkanlı bot, kaplamalar) bizim arayüz ve modellerle birleştirilir; arkadaşın modelleri/emoji yazıları alınmaz,
-  Kasa ekranı ayrı kalır. Ana menüde "Boss savaşı" düğmeleri (Taş Golem: gOnly, Imposter: bossOnly; kullanıcı istedi). Dürbün: sağ tık/L2, yakınlaştırma 2×·4×·8×·12× (tekerlek, +/−, yön ↑↓, telefonda +/− düğmeleri). Oyun kumandası (Gamepad API,
+  Kasa ekranı ayrı kalır. Ana menüde "Boss savaşı" düğmeleri (Taş Golem: gOnly, Imposter: bossOnly; kullanıcı istedi).
+  Kullanıcıya özel nişan yardımı kodu (aç/kapa, `S.aim`, `aimAssist`): kod sayfada düz yazı değil, FNV-1a özetiyle (`aimKod`) denetlenir;
+  kodu depoya/commit'e yazma. Online 1v1'de çalışmaz. Dürbün: sağ tık/L2, yakınlaştırma 2×·4×·8×·12× (tekerlek, +/−, yön ↑↓, telefonda +/− düğmeleri). Oyun kumandası (Gamepad API,
   PlayStation/Xbox standart düzen): oyunda ve menülerde çalışır (`gpGame`, `gpMenu` index.html sonunda).
   Among Us karakterleri (boss/Imposter) başka oyunun karakteri olduğu için yeniden modellenmedi. Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/eym-arena/
   Tanıtım: çekim `video/scripts/eym_cekim.cjs <col|neon|golem|durbun|kasa|foto>` (sanal zaman + otomatik nişancı), kurgu `video/src/fragman/EymArena.tsx`, çıktı `eym-arena/tanitim.mp4`.
