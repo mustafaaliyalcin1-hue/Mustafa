@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TRACKS, buildTrack, HALF_W, posAt, sampleAt, wrapS } from './track.js';
 import { buildWorld, envScene } from './world.js';
 import { CarVisuals } from './car.js';
+import { Effects } from './izler.js';
 import { loadModels } from './modeller.js';
 import { Race, makeEntrants, fmtTime } from './sim.js';
 import { TEAMS, DRIVERS, COMPOUNDS, DIFFS, POINTS, LAP_OPTIONS } from './data.js';
@@ -82,7 +83,7 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 // durum
 const built = {};
 const getTrack = (id) => (built[id] ||= buildTrack(TRACKS.find((t) => t.id === id) || TRACKS[0]));
-let track = null, world = null, cars = null, race = null, envRT = null;
+let track = null, world = null, cars = null, race = null, envRT = null, fx = null;
 let session = null;       // { kind: 'demo'|'race'|'quali'|'tt', ... }
 let paused = false, frozen = false;
 let camMode = S.ayar.cam | 0;
@@ -110,7 +111,7 @@ async function loadTrack(id) {
   loading(false);
 }
 
-function clearCars() { if (cars) { cars.dispose(); cars = null; } race = null; }
+function clearCars() { if (fx) { fx.dispose(); fx = null; } if (cars) { cars.dispose(); cars = null; } race = null; }
 
 function assists() {
   const a = S.ayar;
@@ -126,6 +127,7 @@ function startSession(kind, cfg = {}) {
     compound: cfg.comp || 'M', assists: assists(), grid: cfg.grid,
   });
   cars = new CarVisuals(scene, race.cars, TEAMS, envRT.texture);
+  fx = new Effects(scene, cars.wheels, S.ayar.kalite);
   race.cars.forEach((c, i) => cars.setCompound(i, COMPOUNDS[c.comp].color));
   session = { kind, cfg, entrants: ent, t: 0, done: false, endT: 0 };
   if (race.player && Q.has('oto')) race.player.auto = true;
@@ -830,6 +832,7 @@ function frame(now) {
     const inp = session.kind !== 'demo' ? input.read(dt) : null;
     for (let k = 0; k < TS; k++) { race.update(dt, inp); handleEvents(); }
     if (session.endT > 0) { session.endT -= rawDt; if (session.endT <= 0 && !session.done) showResults(); }
+    if (fx) fx.update(session.kind !== 'demo' ? race.player : null, dt * TS);
   }
   cars.update();
   shake = Math.max(0, shake - dt * 1.5);
