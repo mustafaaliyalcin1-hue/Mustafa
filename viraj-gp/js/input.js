@@ -38,7 +38,7 @@ export class Input {
       }
       return null;
     };
-    const layer = map.left.parentElement.parentElement;
+    const layer = map.left.closest('#ctl') || map.left.parentElement.parentElement;
     const down = (e) => {
       const k = hit(e.clientX, e.clientY);
       if (!k) return;

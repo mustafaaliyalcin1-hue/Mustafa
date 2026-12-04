@@ -13,6 +13,24 @@ const SURF = { ASFALT: 0, KERB: 1, CIM: 2, CAKIL: 3, PIT: 4 };
 const SURF_GRIP = [1, 0.97, 0.6, 0.48, 1];
 const SURF_DRAG = [0, 0, 0.3, 0.62, 0];
 
+// oyuncu aracı: tek iz (bisiklet) modeli, Pacejka benzeri lastik eğrisi, yük aktarımı, sürtünme çemberi
+const VEH = {
+  m: 800, Iz: 1050, wb: 3.62, a: 3.62 * 0.55, b: 3.62 * 0.45, h: 0.3,
+  wf: 0.45,          // statik ağırlığın ön payı
+  af: 0.44,          // yere basma kuvvetinin ön payı
+  kR: 1.04,          // arka lastikler daha geniş: biraz daha fazla tutunma (sınırda araç önden kayar, kararlı)
+  C: 1.3,            // lastik eğrisinin biçimi (tepeden sonra kuvvet ~%89'a iner)
+  pkF: 0.105, pkR: 0.095, // en yüksek yanal kuvvetin kayma açısı (rad)
+  lock: 0.32,        // en büyük teker açısı (rad)
+  bMax: 4.6,         // tam frende istenen kuvvet (ağırlığın katı): yüksek hızda sınırda, hız düştükçe teker kilitlenir
+  bias: 0.58,        // fren dengesi (ön pay)
+  slideMu: 0.82,     // kayan (kilitli/patinajdaki) tekerin tutunma oranı
+  engBrake: 1.4,     // gaz kesilince motor freni (m/s²)
+  yawDamp: 0.35,     // küçük aerodinamik sapma sönümü
+};
+VEH.BF = Math.tan(Math.PI / (2 * VEH.C)) / VEH.pkF;
+VEH.BR = Math.tan(Math.PI / (2 * VEH.C)) / VEH.pkR;
+
 const wrapD = (L, x) => { x %= L; if (x > L / 2) x -= L; else if (x < -L / 2) x += L; return x; };
 
 export function fmtTime(t, plus = false) {
@@ -71,7 +89,7 @@ export class Race {
     const team = e.team, rating = team.rating;
     const c = {
       ...e, idx: k, gridPos: k + 1,
-      s: 0, d: 0, x: 0, z: 0, h: 0, v: 0, yawRate: 0, lap: 0, prevS: 0, hint: -1,
+      s: 0, d: 0, x: 0, z: 0, h: 0, v: 0, vy: 0, r: 0, ax: 0, yawRate: 0, lap: 0, prevS: 0, hint: -1,
       steerVis: 0, roll: 0, pitch: 0, spin: 0, slip: 0, surf: 0,
       power: 1 - (1 - rating) * 0.8, gripK: 1 - (1 - rating) * 0.45,
       pace: 1, comp: o.compound || 'M', wear: 0, damage: 0,
@@ -175,7 +193,7 @@ export class Race {
       if (!run && this.mode === 'race') { c.v = 0; continue; }
       if (run && this.mode === 'race' && this.time < c.react && !c.isPlayer) continue;
       if (c.isPlayer && !c.pit && !c.autoPit && !c.cruise) this.stepPlayer(c, input || {}, dt);
-      else this.stepAI(c, dt);
+      else { this.stepAI(c, dt); c.vy = 0; c.r = c.yawRate; c.ax = 0; }
     }
     this.collide(dt);
     for (const c of this.cars) if (!c.hidden) this.timing(c);
@@ -220,12 +238,20 @@ export class Race {
     const a = Math.atan2(Math.sin(ang), Math.cos(ang));
     const kap = (2 * Math.sin(a)) / Ld;
     const k = this.gripOf(c);
-    const steer = Math.max(-1, Math.min(1, (kap * v * v) / latMax(v, k)));
+    const steer = Math.max(-1, Math.min(1, (VEH.wb * kap) / this.steerFull(v, k)));
     const vt = sampleAt(t, c.s + v * 0.08, t.V) * Math.sqrt(Math.min(1.04, k)) * 0.985;
     let thr = 1, brk = 0;
     if (c.v > vt + 0.5) { thr = 0; brk = Math.min(1, (c.v - vt) / 3); }
     else if (c.v > vt - 0.3) thr = 0.4;
+    const latUse = Math.abs((c.r || c.yawRate || 0) * v) / latMax(v, k);
+    if (latUse > 0.8) thr = Math.min(thr, Math.max(0.25, 1.6 - latUse * 1.4)); // sınırda gazı yumuşak ver
     return { steer, throttle: thr, brake: brk };
+  }
+  // tam direksiyonda teker açısı (rad): kinematik açı (en büyük yanal ivmede) + küçük pay
+  steerFull(v, k) {
+    const dfac = Math.min(CAR.cd * v * v, CAR.latCap / CAR.mu - 1);
+    const ayMax = CAR.mu * k * (1 + dfac) * G;
+    return Math.min(VEH.lock, (VEH.wb * ayMax) / Math.max(v * v, 4) + 0.035);
   }
   gripOf(c) {
     return c.gripK * COMPOUNDS[c.comp].grip * wearGrip(c.wear) * (1 - 0.16 * c.damage);
@@ -242,83 +268,133 @@ export class Race {
     const surf = this.surface(c, lim);
     c.surf = surf;
     const k0 = this.gripOf(c), k = k0 * SURF_GRIP[surf];
-    const v = c.v, va = Math.abs(v);
+    let vx = c.v, vy = c.vy || 0, r = c.r || 0;
+    const va = Math.abs(vx);
     let steer = inp.steer || 0, thr = inp.throttle || 0, brk = inp.brake || 0;
-    if (c.auto) { const a = this.autoInput(c); steer = a.steer; thr = a.throttle; brk = a.brake; }
-    else {
+    let tc = as.tc !== false, abs = as.abs !== false;
+    const beta = va > 4 ? Math.atan2(vy, va) : 0; // gövde kayma açısı (+: araç sağa kayıyor)
+    if (c.auto) {
+      const a = this.autoInput(c); steer = a.steer + 1.6 * beta; thr = a.throttle; brk = a.brake; tc = abs = true;
+    } else {
       if (as.autoThrottle && brk < 0.05) thr = 1;
-      // fren yardımı
+      // fren yardımı: virajın güvenli hızını aşınca fren basar
       if (as.brake && as.brake !== 'kapali' && va > 8 && surf !== SURF.PIT) {
         const m = as.brake === 'tam' ? 1.0 : 1.07;
         const vt = sampleAt(t, c.s + va * 0.06, t.V) * Math.sqrt(Math.min(1.04, k0)) * m;
         if (va > vt) { thr = 0; brk = Math.max(brk, Math.min(1, (va - vt) / 2.5)); }
         else if (as.brake === 'tam' && va > vt - 1) thr = Math.min(thr, 0.5);
       }
-      // direksiyon yardımı (yarış çizgisine ve pist içine hafif çekiş)
+      // direksiyon yardımı: yarış çizgisine hafif çekiş, kayınca karşı direksiyon, pist içinde tutma
       if (as.steer && va > 6) {
         const a = this.autoInput(c);
-        const g = 0.38 * (1 - Math.min(0.7, Math.abs(steer)));
-        steer = Math.max(-1, Math.min(1, steer + (a.steer - steer) * g));
+        const g = 0.32 * (1 - Math.min(0.7, Math.abs(steer)));
+        steer = steer + (a.steer - steer) * g + 1.2 * beta;
         if (Math.abs(c.d) > HALF_W - 1) {
           const out = Math.sign(c.d);
-          const fwd = { x: Math.cos(c.h), z: Math.sin(c.h) };
           const tp = posAt(t, c.s, 0, {});
-          const lat = -tp.tz * fwd.x + tp.tx * fwd.z; // + = sağa gidiyor
+          const lat = -tp.tz * Math.cos(c.h) + tp.tx * Math.sin(c.h); // + = sağa gidiyor
           if (Math.sign(lat) === out) steer -= out * 0.25;
         }
       }
+      steer = Math.max(-1, Math.min(1, steer));
     }
+    if (brk > 0.05 && va > 2) thr = 0;
     // pit yolu hız sınırlayıcı
     const limiter = lim.inLane || (lim.pz.core && surf === SURF.PIT);
+    if (limiter && vx > PIT_V - 0.5) thr = 0;
 
-    // dönüş: istenen yanal ivme tutunma sınırına göre
-    let yawT = (steer * latMax(va, k)) / Math.max(va, 5.5);
-    const wheelLim = (va * 0.45) / 3.6;
-    yawT = Math.max(-wheelLim, Math.min(wheelLim, yawT));
-    yawT *= 1 - 0.28 * brk * Math.min(1, va / 30);
-    if (v < 0) yawT = -yawT;
-    c.yawRate += (yawT - c.yawRate) * Math.min(1, dt * 11);
+    const P = VEH, m = P.m, W = m * G;
+    // --- yükler: ağırlık + yere basma kuvveti + boyuna yük aktarımı
+    const dfac = Math.min(CAR.cd * vx * vx, CAR.latCap / CAR.mu - 1);
+    const Fa = W * dfac, dT = (m * (c.ax || 0) * P.h) / P.wb;
+    const Fzf = Math.max(0.12 * W, W * P.wf + Fa * P.af - dT), Fzr = Math.max(0.12 * W, W * (1 - P.wf) + Fa * (1 - P.af) + dT);
+    const mu = CAR.mu * k, FmF = mu * Fzf, FmR = mu * Fzr * P.kR; // aks başına en büyük sürtünme kuvveti
+    // --- direksiyon: tam basış, o hızdaki en sert virajı biraz aşan teker açısı
+    const delta = steer * this.steerFull(vx, k);
 
-    // boyuna
-    const drag = CAR.drag * (c.drsOpen ? 0.78 : 1) * (c.tow ? 0.9 : 1) * (1 + 0.08 * c.damage);
-    let a;
-    if (brk > 0.03 && v > 0.4) {
-      a = -brk * brkMax(va, k);
-      c.revT = 0;
-    } else if (brk > 0.5 && v <= 0.4) {
-      c.revT = (c.revT || 0) + dt;
-      a = c.revT > 0.4 ? (c.v > -7 ? -4 : 0) : -c.v / dt;
-      thr = 0;
-    } else if (v < -0.1) {
-      a = 6; // geri giderken gaz = durdur
+    let ax = 0, ay = 0, slip = 0, spin = 0, lock = 0;
+    const reverse = vx < 0.4 && (brk > 0.5 || vx < -0.1);
+    if (this.mode === 'race' && this.phase !== 'run') { vx = 0; vy = 0; r = 0; c.revT = 0; }
+    else if (reverse) {
+      // düşük hızda geri vites / durma (kinematik)
+      if (brk > 0.5 && vx <= 0.4) { c.revT = (c.revT || 0) + dt; ax = c.revT > 0.4 ? (vx > -7 ? -4 : 0) : -vx / dt; }
+      else ax = thr > 0 ? 6 : 3;
+      vx += ax * dt; if (vx > 0 && !(brk > 0.5)) vx = Math.min(vx, 0.5);
+      vy = 0; r = (vx * Math.tan(delta)) / P.wb;
     } else {
-      const trac = CAR.mu * 0.5 * k * (1 + CAR.cd * va * va) * G;
-      a = thr * Math.min(trac, (CAR.pm * c.power * (1 - 0.04 * c.damage)) / Math.max(va, 1));
       c.revT = 0;
+            // --- boyuna istekler
+      let drive = 0;
+      if (thr > 0) drive = thr * m * Math.min((CAR.pm * c.power * (1 - 0.04 * c.damage)) / Math.max(vx, 2), 2.4 * G);
+      else if (vx > 3 && brk < 0.05) drive = -m * P.engBrake;
+      if (surf === SURF.CAKIL) drive = Math.min(drive, m * 2);
+      const bReq = brk * P.bMax * W;
+      let bF = bReq * P.bias, bR = bReq * (1 - P.bias);
+      const fyF0 = c.fyF || 0, fyR0 = c.fyR || 0;
+      if (abs && bReq > 0) {
+        // ABS: ön teker sınırın hemen altında, arka teker kararlılık için daha erken bırakır
+        bF = Math.min(bF, 0.95 * Math.sqrt(Math.max(0.04 * FmF * FmF, FmF * FmF - fyF0 * fyF0)));
+        bR = Math.min(bR, 0.78 * Math.sqrt(Math.max(0.04 * FmR * FmR, FmR * FmR - fyR0 * fyR0)));
+      }
+      if (tc && drive > 0) drive = Math.min(drive, Math.max(0.15 * FmR, 0.88 * Math.sqrt(Math.max(0, FmR * FmR - fyR0 * fyR0))));
+      // --- sürtünme çemberi: istenen boyuna kuvvet sınırı aşarsa teker kayar (patinaj / kilit)
+      const axle = (req, Fm) => {
+        if (Math.abs(req) <= Fm) return [req, Math.sqrt(Fm * Fm - req * req), 0];
+        const Fs = Fm * P.slideMu, fx = Math.sign(req) * Fs * 0.93;
+        return [fx, Math.sqrt(Fs * Fs - fx * fx), 1];
+      };
+      const [fxF, dyF, lkF] = axle(-bF, FmF);
+      const [fxR, dyR, lkR] = axle(drive - bR, FmR);
+      lock = lkF || (lkR && drive - bR < 0) ? 1 : 0; spin = lkR && drive - bR > 0 ? 1 : 0;
+      // --- yanal kuvvetler (lastik eğrisi) ve hareket: düşük hızda lastik çok "sert" olduğu için küçük alt adımlar
+      const cs = Math.cos(delta), sn = Math.sin(delta);
+      const res = m * (CAR.drag * (c.drsOpen ? 0.78 : 1) * (c.tow ? 0.9 : 1) * (1 + 0.08 * c.damage) * vx * vx + CAR.roll + SURF_DRAG[surf] * vx);
+      const ns = vx < 8 ? 8 : vx < 25 ? 4 : 2, h = dt / ns;
+      let aF = 0, aR = 0, fyF = 0, fyR = 0;
+      for (let i = 0; i < ns; i++) {
+        const u = Math.max(vx, 0.5);
+        aF = delta - Math.atan2(vy + P.a * r, u);
+        aR = -Math.atan2(vy - P.b * r, u);
+        fyF = dyF * Math.sin(P.C * Math.atan(P.BF * aF));
+        fyR = dyR * Math.sin(P.C * Math.atan(P.BR * aR));
+        const FX = fxF * cs - fyF * sn + fxR - res;
+        const FY = fxF * sn + fyF * cs + fyR - m * SURF_DRAG[surf] * vy;
+        const MZ = P.a * (fxF * sn + fyF * cs) - P.b * fyR - P.yawDamp * r * m;
+        ax = FX / m; ay = FY / m;
+        const nvx = vx + (ax + r * vy) * h;
+        vy += (ay - r * vx) * h;
+        r += (MZ / P.Iz) * h;
+        vx = nvx;
+      }
+      c.fyF = fyF; c.fyR = fyR;
+      if (bReq > 0 && vx < 0) vx = 0;
+      // çok düşük hızda tek iz modelinden kinematik modele geç
+      const lam = Math.max(0, Math.min(1, (vx - 1.5) / 3));
+      if (lam < 1) { r = lam * r + (1 - lam) * ((vx * Math.tan(delta)) / P.wb); vy *= 0.5 + 0.5 * lam; }
+      slip = Math.max(0, Math.abs(aF) / P.pkF - 1) + Math.max(0, Math.abs(aR) / P.pkR - 1);
     }
-    a -= Math.sign(v) * (drag * v * v + (va > 0.2 ? CAR.roll : 0) + SURF_DRAG[surf] * va);
-    if (limiter && c.v > PIT_V) a = Math.min(a, -8);
-    if (surf === SURF.CAKIL) a = Math.min(a, 2);
-    c.v += a * dt;
-    if (this.mode === 'race' && this.phase !== 'run') c.v = 0;
-    c.h += c.yawRate * dt;
+    if (limiter && vx > PIT_V) vx = Math.max(PIT_V, vx - 8 * dt);
+    c.ax += (ax - (c.ax || 0)) * Math.min(1, dt * 20);
+    c.v = vx; c.vy = vy; c.r = r; c.yawRate = r;
+    c.h += r * dt;
     // çarpışma itmesi (sönümlü)
     c.ex *= Math.exp(-dt * 5); c.ez *= Math.exp(-dt * 5);
-    c.x += Math.cos(c.h) * c.v * dt + c.ex * dt;
-    c.z += Math.sin(c.h) * c.v * dt + c.ez * dt;
+    const ch = Math.cos(c.h), sh = Math.sin(c.h);
+    c.x += (ch * vx - sh * vy + c.ex) * dt;
+    c.z += (sh * vx + ch * vy + c.ez) * dt;
     this.reproject(c);
     this.walls(c);
 
-    // lastik aşınması
+    // lastik aşınması: kayma ve patinaj hızlandırır
     const life = tyreLifeLaps(c.comp, this.mode === 'race' ? this.laps : 5);
-    if (this.mode === 'race') c.wear = Math.min(1, c.wear + ((va * dt) / (life * t.L)) * (1 + 0.6 * brk * (va > 30 ? 1 : 0) + (surf >= 2 ? 0.5 : 0)));
+    if (this.mode === 'race') c.wear = Math.min(1, c.wear + ((va * dt) / (life * t.L)) * (1 + 0.5 * Math.min(2, slip) + 1.5 * (spin + lock) + (surf >= 2 ? 0.5 : 0)));
 
-    // görsel
-    c.steerVis = -steer * 0.3;
-    c.roll = Math.max(-0.05, Math.min(0.05, -c.yawRate * va * 0.0016));
-    c.pitch = Math.max(-0.02, Math.min(0.03, -a * 0.0011));
-    const latUse = Math.abs(c.yawRate * va) / Math.max(1, latMax(va, k));
-    c.slip = (brk > 0.75 && va > 15 ? (brk - 0.75) * 3 : 0) + (latUse > 0.93 && va > 20 ? (latUse - 0.93) * 8 : 0);
+    // görsel ve ses
+    c.steerVis = -delta;
+    c.roll = Math.max(-0.05, Math.min(0.05, -ay * 0.0015));
+    c.pitch = Math.max(-0.02, Math.min(0.03, -(c.ax || 0) * 0.0011));
+    c.slip = va > 8 ? Math.min(1.5, slip * 1.5 + spin * 0.8 + lock * 0.9) : 0;
+    c.spinning = spin; c.locked = lock;
     c.kerb = surf === SURF.KERB ? 1 : surf >= 2 && surf <= 3 ? 0.6 : 0;
     c.drive = { steer, thr, brk };
 
@@ -326,8 +402,9 @@ export class Race {
     if (this.phase === 'run') {
       const tg = posAt(t, c.s, 0, {});
       const dot = Math.cos(c.h) * tg.tx + Math.sin(c.h) * tg.tz;
-      if (dot < -0.2 && va > 3) { c.wrongT += dt; if (c.wrongT > 2 && c.wrongT - dt <= 2) this.emit('wrong', { car: c }); } else c.wrongT = 0;
-      if (va < 1.5 && (Math.abs(c.d) > HALF_W + 2 || dot < 0.3)) c.stuckT += dt; else c.stuckT = 0;
+      const vm = Math.hypot(vx, vy);
+      if (dot < -0.2 && vm > 3) { c.wrongT += dt; if (c.wrongT > 2 && c.wrongT - dt <= 2) this.emit('wrong', { car: c }); } else c.wrongT = 0;
+      if (vm < 1.5 && (Math.abs(c.d) > HALF_W + 2 || dot < 0.3)) c.stuckT += dt; else c.stuckT = 0;
       if (c.stuckT > 3.5) this.respawn(c);
     }
   }
@@ -348,19 +425,34 @@ export class Race {
     const p = posAt(t, c.s, target, {});
     // duvar normali (piste doğru)
     const nx = -side * -p.tz, nz = -side * p.tx; // sağ = (-tz, tx)
-    let vx = Math.cos(c.h) * c.v + c.ex, vz = Math.sin(c.h) * c.v + c.ez;
+    const ch = Math.cos(c.h), sh = Math.sin(c.h), vy = c.vy || 0;
+    let vx = ch * c.v - sh * vy + c.ex, vz = sh * c.v + ch * vy + c.ez;
     const vn = vx * nx + vz * nz; // < 0: duvara doğru
     c.x = p.x; c.z = p.z; c.d = target;
     if (vn < 0) {
-      vx -= nx * vn * 1.25; vz -= nz * vn * 1.25;
-      const sp = Math.hypot(vx, vz) * (vn < -3 ? 0.86 : 0.97);
-      const hNew = Math.atan2(vz, vx);
-      let dh = Math.atan2(Math.sin(hNew - c.h), Math.cos(hNew - c.h));
-      if (c.v < 0) dh = 0;
-      c.h += dh * 0.55;
-      c.v = Math.sign(c.v || 1) * sp * Math.max(0.3, Math.cos(dh * 0.45));
-      c.ex = nx * Math.min(4, -vn * 0.3); c.ez = nz * Math.min(4, -vn * 0.3);
       const hit = -vn;
+      if (c.isPlayer && c.vy != null) {
+        // esnek olmayan çarpma: normal hız %25 geri seker, duvar boyunca sürtünme hız kaybettirir
+        vx -= nx * vn * 1.25; vz -= nz * vn * 1.25;
+        const tx = -nz, tz = nx, vt = vx * tx + vz * tz, fr = Math.min(0.5, 0.012 * hit);
+        vx -= tx * vt * fr; vz -= tz * vt * fr;
+        c.v = vx * ch + vz * sh; c.vy = -vx * sh + vz * ch;
+        c.ex = c.ez = 0;
+        // çarpma noktası burun ya da arka: araç döner
+        const front = ch * nx + sh * nz < 0;
+        const lever = front ? VEH.a : -VEH.b, nRight = -sh * nx + ch * nz;
+        c.r = (c.r || 0) * 0.6 + Math.max(-2.5, Math.min(2.5, (lever * VEH.m * 1.25 * hit * nRight) / VEH.Iz)) * 0.5;
+        c.yawRate = c.r;
+      } else {
+        vx -= nx * vn * 1.25; vz -= nz * vn * 1.25;
+        const sp = Math.hypot(vx, vz) * (vn < -3 ? 0.86 : 0.97);
+        const hNew = Math.atan2(vz, vx);
+        let dh = Math.atan2(Math.sin(hNew - c.h), Math.cos(hNew - c.h));
+        if (c.v < 0) dh = 0;
+        c.h += dh * 0.55;
+        c.v = Math.sign(c.v || 1) * sp * Math.max(0.3, Math.cos(dh * 0.45));
+        c.ex = nx * Math.min(4, -vn * 0.3); c.ez = nz * Math.min(4, -vn * 0.3);
+      }
       if (hit > 2) {
         if (c.isPlayer && hit > 6) c.damage = Math.min(1, c.damage + (hit - 6) * 0.018);
         this.emit('wall', { car: c, hit });
@@ -372,7 +464,7 @@ export class Race {
     const t = this.t;
     c.s = wrapS(t, c.s - 15); c.d = sampleAt(t, c.s, t.line);
     const p = posAt(t, c.s, c.d, {});
-    c.x = p.x; c.z = p.z; c.h = Math.atan2(p.tz, p.tx); c.v = 6; c.yawRate = 0; c.ex = c.ez = 0;
+    c.x = p.x; c.z = p.z; c.h = Math.atan2(p.tz, p.tx); c.v = 6; c.yawRate = 0; c.ex = c.ez = 0; c.vy = 0; c.r = 0; c.ax = 0; c.fyF = c.fyR = 0;
     c.stuckT = 0; c.hint = -1; c.lapValid = false;
     this.reproject(c);
     c.prevS = c.s;

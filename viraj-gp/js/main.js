@@ -44,13 +44,15 @@ const store = {
 const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const isPhone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (isTouch && Math.min(screen.width, screen.height) < 820);
 const S = {
-  ayar: store.get('ayar', { kontrol: 'dokunma', sens: 1, autoThrottle: isTouch, brake: isTouch ? 'kismi' : 'kapali', steer: isTouch, cam: 0, kalite: isPhone ? 'orta' : 'yuksek', ses: 0.8 }),
+  ayar: store.get('ayar', { v: 2, kontrol: 'dokunma', sens: 1, autoThrottle: false, brake: isTouch ? 'kismi' : 'kapali', steer: isTouch, abs: true, tc: true, cam: 0, kalite: isPhone ? 'orta' : 'yuksek', ses: 0.8 }),
   pilot: store.get('pilot', { name: 'Sen', code: 'SEN', num: 26, teamId: 'volta', helmet: '#ff3d2e' }),
   kurulum: store.get('kurulum', { track: 'bogaz', laps: 5, diff: 'orta', quali: true, comp: 'M' }),
   rekor: store.get('rekor', {}),
   sezon: store.raw('sezon'),
 };
 const save = (k) => store.set(k, S[k]);
+// eski kayıt: gaz düğmesi artık ekranda (sağda), otomatik gaz varsayılan olarak kapalı
+if ((S.ayar.v || 1) < 2) { S.ayar.v = 2; S.ayar.autoThrottle = false; save('ayar'); }
 
 // ---------------------------------------------------------------------------
 // çizim
@@ -108,7 +110,7 @@ function clearCars() { if (cars) { cars.dispose(); cars = null; } race = null; }
 
 function assists() {
   const a = S.ayar;
-  return { autoThrottle: a.autoThrottle, brake: a.brake, steer: a.steer };
+  return { autoThrottle: a.autoThrottle, brake: a.brake, steer: a.steer, abs: a.abs !== false, tc: a.tc !== false };
 }
 
 function startSession(kind, cfg = {}) {
@@ -722,8 +724,10 @@ function openSettings(back) {
     $('#ctl').classList.toggle('tilt', v === 'egim');
   });
   const sens = $('#aSens'); sens.value = a.sens; sens.oninput = () => { a.sens = +sens.value; input.sens = a.sens; save('ayar'); };
-  seg($('#aGaz'), [[1, 'Otomatik'], [0, 'Elle (GAZ düğmesi)']], a.autoThrottle ? 1 : 0, (v) => { a.autoThrottle = v === '1'; save('ayar'); $('#tG').classList.toggle('hide', a.autoThrottle); if (race) race.opts.assists = assists(); });
+  seg($('#aGaz'), [[0, 'GAZ düğmesi (sağda)'], [1, 'Otomatik']], a.autoThrottle ? 1 : 0, (v) => { a.autoThrottle = v === '1'; save('ayar'); $('#tG').classList.toggle('hide', a.autoThrottle); if (race) race.opts.assists = assists(); });
   seg($('#aFren'), [['kapali', 'Kapalı'], ['kismi', 'Kısmi'], ['tam', 'Tam']], a.brake, (v) => { a.brake = v; save('ayar'); if (race) race.opts.assists = assists(); });
+  seg($('#aAbs'), [[1, 'Açık'], [0, 'Kapalı']], a.abs !== false ? 1 : 0, (v) => { a.abs = v === '1'; save('ayar'); if (race) race.opts.assists = assists(); });
+  seg($('#aTc'), [[1, 'Açık'], [0, 'Kapalı']], a.tc !== false ? 1 : 0, (v) => { a.tc = v === '1'; save('ayar'); if (race) race.opts.assists = assists(); });
   seg($('#aDir'), [[1, 'Açık'], [0, 'Kapalı']], a.steer ? 1 : 0, (v) => { a.steer = v === '1'; save('ayar'); if (race) race.opts.assists = assists(); });
   seg($('#aKam'), [[0, 'Takip'], [1, 'Yakın'], [2, 'Araç üstü']], camMode, (v) => { camMode = +v; a.cam = camMode; save('ayar'); camInit = true; });
   seg($('#aKal'), [['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']], a.kalite, (v) => { a.kalite = v; save('ayar'); resize(); });

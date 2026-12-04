@@ -49,5 +49,8 @@
   sahne `js/world.js`, araç görselleri `js/car.js`, menü/HUD/kamera/şampiyona `js/main.js`, giriş (dokunma, eğim, klavye, kumanda) `js/input.js`, ses `js/audio.js`.
   3B modeller ayrı dosyalarda `models/` (kullanıcı istedi: her modeli ayrı ajan yapar): arac, teker, start, tribun, pit, doga, sehir; her dosyanın başında
   değiştirilmemesi gereken SÖZLEŞME yorumu var. Önizleme `models/onizleme.html?m=<ad>`. Kayıtlar localStorage `virajgp:` önekiyle.
+  Oyuncu aracı gerçekçi fizikle sürer (kullanıcı istedi): `sim.js` `VEH` tek iz modeli, lastik eğrisi, yük aktarımı, sürtünme çemberi, patinaj/kilitlenme,
+  ABS ve çekiş kontrolü (Ayarlar). Hız profili (`track.js` speedProfile) de sürtünme çemberiyle hesaplanır; yapay zekâ ve fren yardımı onu kullanır.
+  Dokunmatik düzen (kullanıcı istedi): solda ◀ ▶ ve üstünde FREN, sağda GAZ; otomatik gaz varsayılan kapalı.
   Test parametreleri: `?yaris|siralama|zk&pist=<id>&tur=N&oto&hiz=N` (oto: otomatik pilot, hiz: zaman hızlandırma). Künye `viraj-gp/KUNYE.md`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/viraj-gp/

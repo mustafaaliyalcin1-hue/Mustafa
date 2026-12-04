@@ -268,22 +268,30 @@ function buildRacingLine(t) {
 export function speedProfile(t, k = 1, power = 1) {
   const { N, LK, LS } = t;
   const V = new Float64Array(N);
+  const LAT = 0.95; // gerçek araçta bir aks önce sınıra gelir, çekiş de pay ister: en yüksek yanal ivmenin %95'i
   for (let i = 0; i < N; i++) {
     const r = 1 / Math.max(1e-5, Math.abs(LK[i]));
     let v = 120;
     // v² = r·a(v) çözümü (sabit noktalı yineleme)
-    for (let j = 0; j < 12; j++) v = Math.min(120, Math.sqrt(r * latMax(v, k)));
+    for (let j = 0; j < 12; j++) v = Math.min(120, Math.sqrt(r * latMax(v, k) * LAT));
     V[i] = v;
   }
+  // sürtünme çemberi: virajda kullanılan yanal tutunma, fren ve çekiş için kalan payı azaltır
+  const left = (v, i) => {
+    const q = Math.min(1, (v * v * Math.abs(LK[i])) / (latMax(v, k) * LAT));
+    return Math.sqrt(Math.max(0.05, 1 - q * q));
+  };
   for (let rep = 0; rep < 3; rep++) {
     for (let i = 0; i < N; i++) {
-      const j = (i + 1) % N;
-      const vmax = Math.sqrt(V[i] * V[i] + 2 * Math.max(0, accMax(V[i], power, k)) * LS[i]);
+      const j = (i + 1) % N, v = V[i];
+      const trac = CAR.mu * 0.5 * k * (1 + CAR.cd * v * v) * G * left(v, i);
+      const a = Math.min(trac, (CAR.pm * power) / Math.max(v, 1)) - CAR.drag * v * v - CAR.roll;
+      const vmax = Math.sqrt(v * v + 2 * Math.max(0, a) * LS[i]);
       if (V[j] > vmax) V[j] = vmax;
     }
     for (let i = N - 1; i >= 0; i--) {
       const j = (i + 1) % N;
-      const vmax = Math.sqrt(V[j] * V[j] + 2 * brkMax(V[j], k) * 0.92 * LS[i]);
+      const vmax = Math.sqrt(V[j] * V[j] + 2 * brkMax(V[j], k) * 0.92 * left(V[j], j) * LS[i]);
       if (V[i] > vmax) V[i] = vmax;
     }
   }
