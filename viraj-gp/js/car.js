@@ -34,6 +34,7 @@ export class CarVisuals {
       flap.position.set(...FLAP_POS);
       m.add(flap);
       m.matrixAutoUpdate = true;
+      m.castShadow = flap.castShadow = true;
       scene.add(m);
       this.meshes.push({ body: m, flap });
     }
@@ -42,7 +43,7 @@ export class CarVisuals {
     this.tyreR = new THREE.InstancedMesh(buildTyre(0.41), this.tyreF.material, cars.length * 2);
     this.rimF = new THREE.InstancedMesh(buildRim(0.37), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.6, envMap }), cars.length * 2);
     this.rimR = new THREE.InstancedMesh(buildRim(0.41), this.rimF.material, cars.length * 2);
-    for (const im of [this.tyreF, this.tyreR, this.rimF, this.rimR]) { im.frustumCulled = false; scene.add(im); }
+    for (const im of [this.tyreF, this.tyreR, this.rimF, this.rimR]) { im.frustumCulled = false; im.castShadow = true; scene.add(im); }
     const sg = new THREE.PlaneGeometry(2.6, 6.4); sg.rotateX(-Math.PI / 2);
     this.shadow = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), cars.length);
     this.shadow.frustumCulled = false; this.shadow.renderOrder = 1;

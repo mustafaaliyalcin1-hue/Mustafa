@@ -60,6 +60,8 @@ const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.25, 7000);
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -90,13 +92,14 @@ input.mode = S.ayar.kontrol; input.sens = S.ayar.sens;
 function loading(on, text = 'Yükleniyor') { const y = $('#yuk'); y.textContent = text; y.classList.toggle('off', !on); }
 
 async function loadTrack(id) {
-  if (track && track.id === id && world) return;
+  if (track && track.id === id && world && world.quality === S.ayar.kalite) return;
   loading(true);
   await nextFrame(); await nextFrame();
   clearCars();
   if (world) { scene.remove(world.root); world.dispose(); world = null; }
   track = getTrack(id);
   world = buildWorld(track, S.ayar.kalite);
+  world.quality = S.ayar.kalite;
   scene.add(world.root);
   scene.fog = world.fog;
   scene.background = new THREE.Color(world.theme.fog);
@@ -834,7 +837,12 @@ function frame(now) {
   shake = Math.max(shake, kerbShake);
   if (session.kind === 'demo' || session.done || frozen) directorCam(dt, garage ? S.pilot.teamId : null);
   else chaseCam(p, dt, camMode);
-  world.update(camera);
+  if (camOverride) {
+    const o = camOverride;
+    camera.position.set(...o.pos); camera.lookAt(...o.look);
+    camera.fov = o.fov || 60; camera.near = o.near || 0.25; camera.updateProjectionMatrix();
+  }
+  world.update(camera, now / 1000);
   renderer.render(scene, camera);
   if (session.kind !== 'demo' && !session.done && !frozen && p) {
     hud(dt);
@@ -847,7 +855,15 @@ function frame(now) {
 
 // ---------------------------------------------------------------------------
 // açılış
-window.VGP = { get race() { return race; }, get session() { return session; }, get track() { return track; }, camera, renderer, S };
+// test/çekim: VGP.cam = { pos:[x,y,z], look:[x,y,z], fov } kamerayı sabitler (null: oyun kamerası); ?foto arayüzü gizler
+let camOverride = null;
+if (Q.has('foto')) document.body.classList.add('foto');
+window.VGP = {
+  get race() { return race; }, get session() { return session; }, get track() { return track; }, get world() { return world; },
+  get cam() { return camOverride; }, set cam(v) { camOverride = v; },
+  posAt: (s, d) => posAt(track, s, d, {}),
+  camera, renderer, S,
+};
 (async () => {
   resize();
   await loadTrack(Q.get('pist') || S.kurulum.track);
