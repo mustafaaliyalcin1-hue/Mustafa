@@ -4,15 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF_W, pitLaneD, posAt, wrapS, gridSlot } from './track.js';
 import { TEAMS } from './data.js';
 import { ribbon, wallGeo } from './serit.js';
-import { buildGantry } from '../models/start.js';
-import { buildGrandstand } from '../models/tribun.js';
-import { buildGarage } from '../models/pit.js';
-import { propGeo, KINDS } from '../models/doga.js';
-import * as SEHIR from '../models/sehir.js';
-import * as GOK from '../models/gokyuzu.js';
-import { buildTerrain } from '../models/arazi.js';
-import * as ZEMIN from '../models/zemin.js';
-import { buildTrackside } from '../models/kenar.js';
+import { M, use, val } from './modeller.js';
 
 export const THEMES = {
   sehir: {
@@ -43,11 +35,6 @@ export const THEMES = {
 };
 
 // ---------------------------------------------------------------------------
-// model dosyası hata verirse oyun yine açılsın (hata konsola yazılır)
-function safe(name, fn, fallback) {
-  try { return fn(); } catch (e) { console.error(`model "${name}" hata verdi:`, e); return fallback(); }
-}
-
 function checkerTex() {
   const c = document.createElement('canvas'); c.width = 64; c.height = 16;
   const x = c.getContext('2d');
@@ -160,8 +147,8 @@ export function buildWorld(t, quality = 'orta') {
   // gölge veren/alan nesneler
   const caster = (o) => { o.traverse((m) => { if (m.isMesh && !m.userData.noShadow) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
   // yüzey malzemesi (models/zemin.js); katmanlar derinlik yazmaz, sıra renderOrder ile
-  const surf = (name, color) => {
-    const m = safe('zemin.' + name, () => ZEMIN[name](), () => new THREE.MeshLambertMaterial({ color }));
+  const surf = (name) => {
+    const m = use('zemin', name);
     m.depthWrite = false;
     return m;
   };
@@ -185,12 +172,12 @@ export function buildWorld(t, quality = 'orta') {
   }
 
   // gökyüzü (models/gokyuzu.js)
-  const sky = safe('gokyuzu', () => GOK.buildSky(th, { quality, id: ctx.id }), () => ({ object: new THREE.Group(), update() {} }));
+  const sky = use('gokyuzu', 'buildSky', [th, { quality, id: ctx.id }]);
   root.add(sky.object);
   const fog = new THREE.Fog(th.fog, ctx.fogNear, ctx.fogFar);
 
   // zemin (models/zemin.js)
-  const gmat = safe('zemin.groundMaterial', () => ZEMIN.groundMaterial(th, gsize), () => new THREE.MeshLambertMaterial({ color: th.grass }));
+  const gmat = use('zemin', 'groundMaterial', [th, gsize]);
   gmat.depthWrite = false;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(gsize, gsize), gmat);
   ground.rotation.x = -Math.PI / 2; ground.position.set(cx0, 0, cz0);
@@ -199,14 +186,14 @@ export function buildWorld(t, quality = 'orta') {
 
   // yol
   const vPer = t.L / Math.round(t.L / 9);
-  const roadMat = safe('zemin.roadMaterial', () => ZEMIN.roadMaterial(), () => new THREE.MeshLambertMaterial({ color: '#3e4146' }));
+  const roadMat = use('zemin', 'roadMaterial');
   const road = new THREE.Mesh(ribbon(t, 0, t.N, -HALF_W, HALF_W, 0.02, 0.02, vPer, { flat: true }), roadMat);
   road.receiveShadow = true;
   root.add(road);
 
   // çakıl havuzları + pist kenarı asfalt bandı
   {
-    const gm = surf('gravelMaterial', '#c4b08a');
+    const gm = surf('gravelMaterial');
     const parts = [];
     for (const sg of [-1, 1]) {
       const arr = sg < 0 ? t.gravelL : t.gravelR, wall = sg < 0 ? t.wallL : t.wallR;
@@ -220,14 +207,14 @@ export function buildWorld(t, quality = 'orta') {
       }
     }
     if (parts.length) { const m = new THREE.Mesh(mergeGeometries(parts), gm); m.renderOrder = -3; m.receiveShadow = true; root.add(m); }
-    const am = surf('runoffMaterial', '#56595e');
+    const am = surf('runoffMaterial');
     const bands = [ribbon(t, 0, t.N, -HALF_W - 2.6, -HALF_W, 0.01, 0.01, 9, { flat: true }), ribbon(t, 0, t.N, HALF_W, HALF_W + 2.6, 0.01, 0.01, 9, { flat: true })];
     const bm = new THREE.Mesh(mergeGeometries(bands), am); bm.renderOrder = -4; bm.receiveShadow = true; root.add(bm);
   }
 
   // kerbler, bariyerler, çit, pist kenarı detayları (models/kenar.js)
   {
-    const g = safe('kenar', () => buildTrackside({ ...ctx, rng: rng(ctx.seed + 202) }), () => new THREE.Group());
+    const g = use('kenar', 'buildTrackside', [{ ...ctx, rng: rng(ctx.seed + 202) }]);
     root.add(caster(g));
   }
 
@@ -268,7 +255,7 @@ export function buildWorld(t, quality = 'orta') {
   {
     const p = {};
     posAt(t, 2, 0, p);
-    const gy = buildGantry(HALF_W);
+    const gy = use('start', 'buildGantry', [HALF_W]);
     gy.group.position.set(p.x, 0, p.z);
     gy.group.rotation.y = Math.atan2(p.tx, p.tz);
     root.add(caster(gy.group));
@@ -279,12 +266,16 @@ export function buildWorld(t, quality = 'orta') {
   {
     const i0 = Math.floor(wrapS(t, pit.sIn) / t.step), cnt = Math.round(pit.span / t.step);
     const lane = ribbon(t, i0, cnt, (i, s) => pitLaneD(t, wrapS(t, s - pit.sIn)) - 4.2, (i, s) => pitLaneD(t, wrapS(t, s - pit.sIn)) + 4.2, 0.015, 0.015, vPer, { flat: true });
-    const lm = surf('pitLaneMaterial', '#4d5056');
+    const lm = surf('pitLaneMaterial');
     const lmesh = new THREE.Mesh(lane, lm); lmesh.renderOrder = -2; lmesh.receiveShadow = true; root.add(lmesh);
     // çekirdek bölgede yol ile pit yolu arasını kapla
     const c0 = Math.floor(wrapS(t, pit.core0) / t.step), cc = Math.round((pit.span - 2 * pit.ramp) / t.step);
     const fill = ribbon(t, c0, cc, side > 0 ? HALF_W : -(HALF_W + 6), side > 0 ? HALF_W + 6 : -HALF_W, 0.014, 0.014, 9, { flat: true });
     const fm = new THREE.Mesh(fill, lm); fm.renderOrder = -2; fm.receiveShadow = true; root.add(fm);
+    // garaj önü beton alan (pit yolu ile garajlar arası)
+    const ld = Math.abs(pit.laneD) + 4.2, ad = HALF_W + 15.5 + 0.5;
+    const apron = ribbon(t, c0, cc, side > 0 ? ld : -ad, side > 0 ? ad : -ld, 0.016, 0.016, 9, { flat: true });
+    const am = new THREE.Mesh(apron, lm); am.renderOrder = -2; am.receiveShadow = true; root.add(am);
     // pit duvarı (beton)
     const wd = Math.abs(pit.wallD);
     const pw = [];
@@ -301,7 +292,7 @@ export function buildWorld(t, quality = 'orta') {
     const fd = HALF_W + 15.5;
     pit.boxS.forEach((s0, k) => {
       posAt(t, s0, side * fd, p);
-      const g = buildGarage(TEAMS[k], 26.5);
+      const g = use('pit', 'buildGarage', [TEAMS[k], 26.5]);
       g.position.set(p.x, 0, p.z);
       const ox = -p.tz * side, oz = p.tx * side; // +Z → pistten dışarı
       g.rotation.y = Math.atan2(ox, oz);
@@ -325,7 +316,7 @@ export function buildWorld(t, quality = 'orta') {
       const wall = st.sg < 0 ? t.wallL : t.wallR;
       const i = Math.floor(wrapS(t, st.s) / t.step);
       posAt(t, st.s, st.sg * (wall[i] + 4), p);
-      const grp = buildGrandstand(st.len);
+      const grp = use('tribun', 'buildGrandstand', [st.len]);
       const ox = -p.tz * st.sg, oz = p.tx * st.sg; // sağ = (-tz, tx); +Z → dışarı
       grp.rotation.y = Math.atan2(ox, oz);
       grp.position.set(p.x, 0, p.z);
@@ -336,7 +327,7 @@ export function buildWorld(t, quality = 'orta') {
   // ağaçlar ve tema nesneleri: 800 m'lik parçalara bölünür (görüş ve gölge için ayrı ayrı elenir)
   const CH = 800;
   const placeProps = (kind, count, minD, maxD, scaleMin, scaleMax, extraTest) => {
-    const geo = propGeo(kind);
+    const geo = use('doga', 'propGeo', [kind]);
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
     const chunks = new Map();
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
@@ -380,16 +371,17 @@ export function buildWorld(t, quality = 'orta') {
   const notSea = (x, z, q) => z < seaZ - 40 && notMain(x, z, q);
   for (const [kind, frac] of th.trees) placeProps(kind, Math.round(th.treeCount * frac * qf), 30, 520, kind === 'rock' ? 0.8 : 0.9, kind === 'rock' ? 2.6 : 1.5, notSea);
   if (th.chimneys) {
-    const tri = KINDS.includes('chimneys') ? 0.35 : 0;
+    const tri = val('doga', 'KINDS', []).includes('chimneys') ? 0.35 : 0;
     placeProps('chimney', Math.round(th.chimneys * (1 - tri) * qf), 40, 700, 0.7, 1.8, notMain);
     if (tri) placeProps('chimneys', Math.round(th.chimneys * tri * qf), 60, 700, 0.7, 1.5, notMain);
   }
 
   // uzak arazi, sahilde deniz (models/arazi.js)
-  root.add(safe('arazi', () => buildTerrain({ ...ctx, rng: rng(ctx.seed + 101) }), () => new THREE.Group()));
+  root.add(use('arazi', 'buildTerrain', [{ ...ctx, rng: rng(ctx.seed + 101) }]));
 
   // şehir binaları ve köprü (models/sehir.js)
-  if (th.city) {
+  const SEHIR = M.sehir;
+  if (th.city && SEHIR) try {
     const nv = Math.max(1, SEHIR.BUILDING_VARIANTS || 1);
     const total = Math.round(220 * qf);
     const mat = new THREE.MeshLambertMaterial({ map: SEHIR.windowTexture(), vertexColors: true });
@@ -431,7 +423,7 @@ export function buildWorld(t, quality = 'orta') {
         root.add(lm);
       }
     }
-  }
+  } catch (e) { console.error('model "sehir" hata verdi:', e); }
 
   // gölge alanı kameranın baktığı yeri izler (doku pikseline oturtulur, kenarlar titremesin)
   const fwd = new THREE.Vector3(), ctr = new THREE.Vector3();
@@ -470,5 +462,5 @@ export function buildWorld(t, quality = 'orta') {
 
 // ortam yansıması için küçük gökyüzü sahnesi (models/gokyuzu.js)
 export function envScene(theme) {
-  return GOK.envScene(theme);
+  return use('gokyuzu', 'envScene', [theme]);
 }

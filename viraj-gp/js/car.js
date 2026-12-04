@@ -1,9 +1,11 @@
 // Viraj GP · araçların sahnedeki görselleri (modeller: models/arac.js, models/teker.js)
 import * as THREE from 'three';
-import { buildBody, buildFlap, WHEELS, FLAP_POS } from '../models/arac.js';
-import { buildTyre, buildRim } from '../models/teker.js';
+import { use, val } from './modeller.js';
 
-export { WHEELS };
+const WHEELS0 = [
+  { x: 0.8, y: 0.36, z: 1.78, front: true, w: 0.37 }, { x: -0.8, y: 0.36, z: 1.78, front: true, w: 0.37 },
+  { x: 0.78, y: 0.36, z: -1.84, front: false, w: 0.41 }, { x: -0.78, y: 0.36, z: -1.84, front: false, w: 0.41 },
+];
 
 // gölge dokusu
 export function shadowTexture() {
@@ -27,11 +29,11 @@ export class CarVisuals {
     for (const c of cars) {
       const team = c.team;
       const key = team.id + ':' + c.helmet;
-      if (!bodyGeo[key]) bodyGeo[key] = buildBody(team, c.helmet);
-      if (!flapGeo[team.id]) flapGeo[team.id] = buildFlap(team);
+      if (!bodyGeo[key]) bodyGeo[key] = use('arac', 'buildBody', [team, c.helmet]);
+      if (!flapGeo[team.id]) flapGeo[team.id] = use('arac', 'buildFlap', [team]);
       const m = new THREE.Mesh(bodyGeo[key], this.mat);
       const flap = new THREE.Mesh(flapGeo[team.id], this.mat);
-      flap.position.set(...FLAP_POS);
+      flap.position.set(...val('arac', 'FLAP_POS', [0, 1.02, -2.685]));
       m.add(flap);
       m.matrixAutoUpdate = true;
       m.castShadow = flap.castShadow = true;
@@ -39,10 +41,12 @@ export class CarVisuals {
       this.meshes.push({ body: m, flap });
     }
     const n = cars.length * 4;
-    this.tyreF = new THREE.InstancedMesh(buildTyre(0.37), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 }), cars.length * 2);
-    this.tyreR = new THREE.InstancedMesh(buildTyre(0.41), this.tyreF.material, cars.length * 2);
-    this.rimF = new THREE.InstancedMesh(buildRim(0.37), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.6, envMap }), cars.length * 2);
-    this.rimR = new THREE.InstancedMesh(buildRim(0.41), this.rimF.material, cars.length * 2);
+    this.wheels = val('arac', 'WHEELS', WHEELS0);
+    const wF = (this.wheels.find((w) => w.front) || WHEELS0[0]).w || 0.37, wR = (this.wheels.find((w) => !w.front) || WHEELS0[2]).w || 0.41;
+    this.tyreF = new THREE.InstancedMesh(use('teker', 'buildTyre', [wF]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0 }), cars.length * 2);
+    this.tyreR = new THREE.InstancedMesh(use('teker', 'buildTyre', [wR]), this.tyreF.material, cars.length * 2);
+    this.rimF = new THREE.InstancedMesh(use('teker', 'buildRim', [wF]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.6, envMap }), cars.length * 2);
+    this.rimR = new THREE.InstancedMesh(use('teker', 'buildRim', [wR]), this.rimF.material, cars.length * 2);
     for (const im of [this.tyreF, this.tyreR, this.rimF, this.rimR]) { im.frustumCulled = false; im.castShadow = true; scene.add(im); }
     const sg = new THREE.PlaneGeometry(2.6, 6.4); sg.rotateX(-Math.PI / 2);
     this.shadow = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), cars.length);
@@ -73,7 +77,7 @@ export class CarVisuals {
       // tekerlekler
       const fi = i * 2;
       let k = 0;
-      for (const wdef of WHEELS) {
+      for (const wdef of this.wheels) {
         M.makeRotationX(c.spin || 0);
         if (wdef.front) { W.makeRotationY(c.steerVis || 0); M.premultiply(W); }
         M.setPosition(wdef.x, wdef.y, wdef.z);

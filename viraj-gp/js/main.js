@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TRACKS, buildTrack, HALF_W, posAt, sampleAt, wrapS } from './track.js';
 import { buildWorld, envScene } from './world.js';
 import { CarVisuals } from './car.js';
+import { loadModels } from './modeller.js';
 import { Race, makeEntrants, fmtTime } from './sim.js';
 import { TEAMS, DRIVERS, COMPOUNDS, DIFFS, POINTS, LAP_OPTIONS } from './data.js';
 import { Sound } from './audio.js';
@@ -866,6 +867,7 @@ window.VGP = {
 };
 (async () => {
   resize();
+  await loadModels();
   await loadTrack(Q.get('pist') || S.kurulum.track);
   requestAnimationFrame(frame);
   if (Q.has('yaris') || Q.has('siralama') || Q.has('zk')) {
