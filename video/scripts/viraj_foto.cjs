@@ -8,6 +8,8 @@
 //   pit     pit yolundan garajlara                              tribun pistten ana tribüne
 //   k=s,d,h,ls,ld,lh[,fov]  özel: pistte s (m), d (sağa m), h (yükseklik) → bakılan nokta ls, ld, lh
 // Çıktı: <klasör>/<pist>_<görünüş>.png ; her görünüş için çizim çağrısı/üçgen sayısı; sonda konsol hataları.
+// Model önizlemesi: node video/scripts/viraj_foto.cjs model "<sorgu>" <çıktı.png>
+//   örn. "m=arac&yaw=30&pitch=15&zoom=1.2" (onizleme.html parametreleri); üçgen/çizim sayısını ve hataları yazar.
 // Kendi yerel sunucusunu açar (depo kökü), dışarıya bağlanmaz.
 const http = require('http');
 const fs = require('fs');
@@ -37,10 +39,23 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
-  fs.mkdirSync(out, { recursive: true });
+  if (pist !== 'model') fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const mob = !!opt.mob;
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: mob, hasTouch: mob, userAgent: mob ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' : undefined });
+  if (pist === 'model') {
+    const [, q, file] = pos;
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+    await p.goto(`http://127.0.0.1:${port}/viraj-gp/models/onizleme.html?${q}`);
+    await p.waitForFunction(() => window.HAZIR || window.HATA, null, { timeout: 120000 });
+    const info = await p.evaluate(() => ({ ucgen: window.TRIS, cizim: window.DRAWS, hata: window.HATA }));
+    await p.screenshot({ path: file });
+    console.log(JSON.stringify(info), '→', file);
+    console.log(errs.length ? 'HATALAR:\n' + errs.join('\n') : 'hata yok');
+    await b.close(); server.close(); return;
+  }
   const kal = opt.kalite || 'yuksek';
   await ctx.addInitScript((k) => {
     try { const a = JSON.parse(localStorage.getItem('virajgp:ayar') || 'null') || {}; a.kalite = k; a.v = 2; localStorage.setItem('virajgp:ayar', JSON.stringify(a)); } catch (e) {}

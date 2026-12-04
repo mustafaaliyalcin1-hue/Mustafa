@@ -15,6 +15,9 @@
 //   - sahil: seaZ ötesinde deniz (y≈0.04), kıyıda kum; birkaç tekne. Deniz düzlemi depthWrite:false olabilir.
 //   - Bütçe: ≲ 8 çizim çağrısı, ≲ 90 bin üçgen ('yuksek'); 'dusuk'ta yarısı. MeshLambert/MeshStandard, sis açık.
 //   - Gölge vermez (castShadow false); receiveShadow isteğe bağlı.
+//   - group.userData.heightAt(x, z) → y (isteğe bağlı, önerilir): araziniz o noktada ne kadar yüksek. Oyun ağaçları (pistten
+//     30–520 m), peri bacalarını (≤ 700 m) ve şehir binalarını (merkezden span*0.45+300…+1200 m) bu yüksekliğe oturtur.
+//     distAt < 250 m'de 0 döndürmeli; ucuz olmalı (binlerce kez çağrılır; aynı gürültü fonksiyonunu kullan ya da ızgaradan oku).
 //  preview({ THREE, env, q }) → Object3D (models/onizleme.html?m=arazi&pist=<pist id>)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

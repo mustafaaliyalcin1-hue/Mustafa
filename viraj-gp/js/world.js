@@ -324,6 +324,12 @@ export function buildWorld(t, quality = 'orta') {
     }
   }
 
+  // uzak arazi, sahilde deniz (models/arazi.js); heightAt varsa ağaçlar/binalar yamaca oturur
+  const terrain = use('arazi', 'buildTerrain', [{ ...ctx, rng: rng(ctx.seed + 101) }]);
+  root.add(terrain);
+  const hf = terrain.userData && terrain.userData.heightAt;
+  const hAt = (x, z) => { if (!hf) return 0; const y = hf(x, z); return Number.isFinite(y) ? y : 0; };
+
   // ağaçlar ve tema nesneleri: 800 m'lik parçalara bölünür (görüş ve gölge için ayrı ayrı elenir)
   const CH = 800;
   const placeProps = (kind, count, minD, maxD, scaleMin, scaleMax, extraTest) => {
@@ -344,7 +350,9 @@ export function buildWorld(t, quality = 'orta') {
       const sc = scaleMin + R() * (scaleMax - scaleMin);
       Q.setFromAxisAngle(Y, R() * Math.PI * 2);
       S.set(sc * (0.85 + R() * 0.3), sc, sc * (0.85 + R() * 0.3));
-      P.set(x, 0, z);
+      // yamaçta: gövde toprağa gömülsün diye en alçak köşeye göre
+      const r = 2.5 * sc, y = Math.min(hAt(x, z), hAt(x + r, z), hAt(x - r, z), hAt(x, z + r), hAt(x, z - r));
+      P.set(x, y - 0.15 * (y > 0.5), z);
       M.compose(P, Q, S);
       col.setHSL(0, 0, 0.82 + R() * 0.3);
       const key = Math.floor(x / CH) + ':' + Math.floor(z / CH);
@@ -376,9 +384,6 @@ export function buildWorld(t, quality = 'orta') {
     if (tri) placeProps('chimneys', Math.round(th.chimneys * tri * qf), 60, 700, 0.7, 1.5, notMain);
   }
 
-  // uzak arazi, sahilde deniz (models/arazi.js)
-  root.add(use('arazi', 'buildTerrain', [{ ...ctx, rng: rng(ctx.seed + 101) }]));
-
   // şehir binaları ve köprü (models/sehir.js)
   const SEHIR = M.sehir;
   if (th.city && SEHIR) try {
@@ -401,7 +406,8 @@ export function buildWorld(t, quality = 'orta') {
         const h = hv ? hv.h[0] + Math.pow(R(), 1.6) * (hv.h[1] - hv.h[0]) : 18 + Math.pow(R(), 2.2) * 140;
         const w = hv ? hv.w[0] + R() * (hv.w[1] - hv.w[0]) : 18 + R() * 30;
         Qn.setFromAxisAngle(Y, R() * Math.PI);
-        S3.set(w, h, w * (0.7 + R() * 0.6)); P3.set(x, 0, z);
+        const dw = w * 0.5, by = Math.min(hAt(x, z), hAt(x + dw, z + dw), hAt(x - dw, z - dw), hAt(x + dw, z - dw), hAt(x - dw, z + dw));
+        S3.set(w, h, w * (0.7 + R() * 0.6)); P3.set(x, by - (by > 0.5 ? 2 : 0), z);
         M.compose(P3, Qn, S3); im.setMatrixAt(n, M);
         if (SEHIR.buildingTint) SEHIR.buildingTint(v, R(), col); else col.setHSL(0.58 + R() * 0.08, 0.08, 0.82 + R() * 0.18);
         im.setColorAt(n, col);
@@ -413,12 +419,14 @@ export function buildWorld(t, quality = 'orta') {
     }
     const br = SEHIR.buildBridge();
     br.position.set(cx0 + span * 0.2, 0, df.minz - 1700);
+    br.position.y = hAt(br.position.x, br.position.z);
     br.rotation.y = 0.25;
     root.add(br);
     if (SEHIR.buildLandmark) {
       for (const [ax, az] of [[-0.35, -1500], [0.75, -1250]]) {
         const lm = SEHIR.buildLandmark();
         lm.position.set(cx0 + span * ax, 0, df.minz + az);
+        lm.position.y = hAt(lm.position.x, lm.position.z);
         lm.rotation.y = R() * 0.6 - 0.3;
         root.add(lm);
       }
