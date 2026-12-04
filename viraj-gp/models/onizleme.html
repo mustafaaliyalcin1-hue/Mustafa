@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viraj GP · model önizleme</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#a9c8e6;font:13px system-ui;color:#fff}canvas{display:block}#b{position:fixed;left:8px;top:6px;text-shadow:0 1px 2px #000}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
+</head><body><div id="b"></div>
+<script type="module">
+// Kullanım: onizleme.html?m=<model dosyası adı>&yaw=35&pitch=18&zoom=1&olcek&w=1280&h=720  (+ modele özel parametreler)
+// Fare ile sürükle: döndür, tekerlek: yakınlaştır. Hazır olunca window.HAZIR = true ve window.TRIS (üçgen sayısı).
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const name = q.get('m') || 'arac';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(innerWidth, innerHeight);
+r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#a9c8e6');
+// gökyüzü yansıması (oyundakine benzer)
+const es = new THREE.Scene();
+{ const g = new THREE.SphereGeometry(10, 32, 16), n = g.attributes.position.count, col = new Float32Array(n * 3), c = new THREE.Color();
+  const top = new THREE.Color('#4a8ad4'), hor = new THREE.Color('#d6e6f2'), gr = new THREE.Color('#2f4a25');
+  for (let i = 0; i < n; i++) { const y = g.attributes.position.getY(i) / 10; if (y >= 0) c.copy(hor).lerp(top, Math.pow(y, .6)); else c.copy(hor).lerp(gr, Math.min(1, -y * 4)); col.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(.9, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 3.8, 3.4) })); sun.position.set(.45, .62, .35).normalize().multiplyScalar(8); es.add(sun); }
+const env = new THREE.PMREMGenerator(r).fromScene(es, 0.03).texture;
+scene.add(new THREE.HemisphereLight('#d5e6ff', '#55623f', 1.25));
+const sun = new THREE.DirectionalLight('#fff2df', 2.6); sun.position.set(45, 62, 35); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: '#5d6066' }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const grid = new THREE.GridHelper(200, 200, '#7c8088', '#6a6e75'); grid.position.y = 0.005; scene.add(grid);
+let obj;
+try {
+  const m = await import('./' + name + '.js?v=' + Date.now());
+  obj = await m.preview({ THREE, env, q });
+} catch (e) { document.getElementById('b').textContent = 'HATA: ' + e.message; window.HATA = String(e.stack || e); throw e; }
+scene.add(obj);
+if (q.has('olcek')) { // 1.8 m insan ölçeği
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 1.8, 10), new THREE.MeshLambertMaterial({ color: '#ff8a1f' })); p.position.set(-3.2, .9, 0); scene.add(p);
+}
+let tris = 0, draws = 0;
+obj.traverse((o) => { if (o.isMesh) { draws++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+window.TRIS = Math.round(tris); window.DRAWS = draws;
+const box = new THREE.Box3().setFromObject(obj), ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+const rad = Math.max(size.x, size.y, size.z) * 0.62 + 0.3;
+document.getElementById('b').textContent = `${name} · ${window.TRIS} üçgen · ${draws} çizim · ${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)} m`;
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 40), innerWidth / innerHeight, 0.05, 20000);
+let yaw = +(q.get('yaw') ?? 35), pitch = +(q.get('pitch') ?? 18), zoom = +(q.get('zoom') || 1);
+const place = () => {
+  const d = (rad / Math.tan((cam.fov * Math.PI) / 360)) / zoom;
+  const y = (yaw * Math.PI) / 180, p = (pitch * Math.PI) / 180;
+  cam.position.set(ctr.x + Math.sin(y) * Math.cos(p) * d, ctr.y + Math.sin(p) * d, ctr.z + Math.cos(y) * Math.cos(p) * d);
+  cam.lookAt(ctr); cam.updateProjectionMatrix();
+};
+place();
+let drag = null;
+addEventListener('pointerdown', (e) => (drag = [e.clientX, e.clientY]));
+addEventListener('pointerup', () => (drag = null));
+addEventListener('pointermove', (e) => { if (!drag) return; yaw -= (e.clientX - drag[0]) * 0.4; pitch = Math.max(-5, Math.min(89, pitch + (e.clientY - drag[1]) * 0.3)); drag = [e.clientX, e.clientY]; place(); });
+addEventListener('wheel', (e) => { zoom *= e.deltaY < 0 ? 1.1 : 0.9; place(); });
+addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; place(); });
+const loop = () => { r.render(scene, cam); requestAnimationFrame(loop); };
+loop();
+setTimeout(() => (window.HAZIR = true), 300);
+</script></body></html>

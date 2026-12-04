@@ -44,3 +44,10 @@
   Online 1v1 GitHub sayfasında da çalışır (kullanıcı istedi): `eym-arena/oda.js` → `window.EYMNET.join()` (Claude 'room' ile aynı arayüz: presence/peers/leave),
   herkese açık MQTT sunucularına (EMQX, HiveMQ, Mosquitto; WSS) aynı anda bağlanır, durum sıra numarasıyla ayıklanır. Davet bağlantısı `?oda=KOD`;
   yerel test için `?mqtt=ws://127.0.0.1:9001` (aedes + ws ile yerel sunucu, iki tarayıcı bağlamı).
+- Viraj GP (kullanıcı istedi: Monoposto türünde mobil yarış oyunu, özgün; takım/pilot/pist adları hayalî): `viraj-gp/` (tek sayfa, derlemesiz; three.js `viraj-gp/vendor/three`).
+  Pist geometrisi + hız profili `js/track.js` (Node'da da çalışır), yarış/fizik/yapay zekâ/pit/DRS/lastik `js/sim.js`, takım/pilot/hamur verisi `js/data.js`,
+  sahne `js/world.js`, araç görselleri `js/car.js`, menü/HUD/kamera/şampiyona `js/main.js`, giriş (dokunma, eğim, klavye, kumanda) `js/input.js`, ses `js/audio.js`.
+  3B modeller ayrı dosyalarda `models/` (kullanıcı istedi: her modeli ayrı ajan yapar): arac, teker, start, tribun, pit, doga, sehir; her dosyanın başında
+  değiştirilmemesi gereken SÖZLEŞME yorumu var. Önizleme `models/onizleme.html?m=<ad>`. Kayıtlar localStorage `virajgp:` önekiyle.
+  Test parametreleri: `?yaris|siralama|zk&pist=<id>&tur=N&oto&hiz=N` (oto: otomatik pilot, hiz: zaman hızlandırma). Künye `viraj-gp/KUNYE.md`.
+  Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/viraj-gp/

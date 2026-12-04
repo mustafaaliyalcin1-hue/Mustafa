@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Viraj GP">
+<meta name="description" content="Viraj GP: telefonda oynanan 3B tek kişilik araç yarışı. Sıralama turu, pit stop, lastik stratejisi, şampiyona.">
+<title>Viraj GP</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff3d2e'/%3E%3Cpath d='M7 22 L16 8 L25 22' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF}
+:root{color-scheme:dark;--bg:#0b0d12;--pn:rgba(13,16,23,.94);--pn2:#171b25;--pn3:#222836;--ln:rgba(255,255,255,.08);--ln2:rgba(255,255,255,.16);--tx:#f1f3f7;--mu:#97a0b3;--ac:#ff3d2e;--ok:#38d98a;--pu:#b36bff;--ye:#ffd23f;--d:'Barlow Condensed','Arial Narrow',sans-serif;--b:Inter,system-ui,-apple-system,sans-serif;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:15px/1.4 var(--b);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas#c{position:fixed;left:0;top:0;display:block;touch-action:none}
+.i{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;margin:0;border:0;border-radius:14px;background:var(--ac);color:#fff;font:700 19px/1 var(--d);letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:transform .08s,filter .15s,background-color .15s}
+button:active{transform:translateY(1px);filter:brightness(.92)}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.g{background:var(--pn3);box-shadow:inset 0 0 0 1px var(--ln2)}
+button.sm{min-height:38px;padding:0 14px;font-size:16px;border-radius:12px}
+button.ib{width:44px;min-height:44px;padding:0;border-radius:12px;background:rgba(13,16,23,.8);box-shadow:inset 0 0 0 1px var(--ln2)}
+button:disabled{opacity:.4}
+.scr{position:fixed;inset:0;display:none;z-index:5}
+.scr.on{display:block}
+/* menü katmanı: sol tarafta koyu geçiş, sahne arkada görünür */
+.side{position:absolute;left:0;top:0;bottom:0;width:min(560px,100%);padding:calc(18px + var(--st)) 22px calc(18px + var(--sb)) calc(22px + var(--sl));background:linear-gradient(90deg,rgba(11,13,18,.96) 0,rgba(11,13,18,.9) 70%,rgba(11,13,18,0));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.full{position:absolute;inset:0;padding:calc(14px + var(--st)) calc(18px + var(--sr)) calc(14px + var(--sb)) calc(18px + var(--sl));background:rgba(11,13,18,.95);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px/1 var(--d);letter-spacing:.06em}
+.brand .lg{width:34px;height:34px;border-radius:10px;background:var(--ac);display:grid;place-items:center}
+.brand .lg svg{width:22px;height:22px}
+.brand b{color:var(--ac)}
+.eyebrow{font:600 13px var(--d);letter-spacing:.22em;text-transform:uppercase;color:var(--ac)}
+h1{margin:16px 0 6px;font:700 clamp(38px,7vw,64px)/.92 var(--d);text-transform:uppercase;letter-spacing:.01em}
+.lead{margin:0 0 18px;color:var(--mu);max-width:420px}
+.mm{display:grid;gap:10px;max-width:380px}
+.mm button{justify-content:flex-start;min-height:52px;font-size:21px}
+.mm button .i{width:22px;height:22px}
+.mm small{margin-left:auto;font:500 13px var(--b);letter-spacing:0;text-transform:none;opacity:.7}
+.hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.hd h2{margin:0;font:700 28px/1 var(--d);text-transform:uppercase;letter-spacing:.03em}
+.hd .sp{flex:1}
+.label{margin:16px 0 8px;font:600 13px var(--d);letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:0 14px;font-size:17px;border-radius:12px;background:var(--pn2);box-shadow:inset 0 0 0 1px var(--ln2);color:var(--tx)}
+.seg button.on{background:var(--tx);color:#0b0d12;box-shadow:none}
+.tracks{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.tcard{flex:none;width:168px;scroll-snap-align:start;padding:10px 12px 12px;border-radius:20px;background:var(--pn2);box-shadow:inset 0 0 0 1px var(--ln2);text-align:left;display:block;font:inherit;letter-spacing:0;text-transform:none;color:var(--tx);min-height:0}
+.tcard.on{box-shadow:inset 0 0 0 2px var(--ac);background:#1d2130}
+.tcard svg{display:block;width:100%;height:84px}
+.tcard b{display:block;margin-top:6px;font:700 19px/1.05 var(--d);text-transform:uppercase;letter-spacing:.02em}
+.tcard small{display:block;color:var(--mu);font-size:12.5px}
+.row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-start}
+.row>div{min-width:0}
+.go{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+.go button.big{min-height:54px;padding:0 28px;font-size:22px}
+.note{color:var(--mu);font-size:13.5px;margin:8px 0 0}
+/* garaj */
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.team{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--pn2);box-shadow:inset 0 0 0 1px var(--ln2);text-align:left;font:inherit;text-transform:none;letter-spacing:0;color:var(--tx);min-height:0;justify-content:flex-start}
+.team.on{box-shadow:inset 0 0 0 2px var(--ac);background:#1d2130}
+.team .sw{width:14px;height:40px;border-radius:5px;flex:none}
+.team b{display:block;font:700 18px/1.05 var(--d);text-transform:uppercase}
+.team small{display:block;color:var(--mu);font-size:12px}
+.bar{height:5px;border-radius:3px;background:var(--pn3);margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.fld{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.fld label{display:grid;gap:5px;font:600 13px var(--d);letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
+input[type=text],input[type=number]{height:44px;width:170px;background:var(--pn2);color:var(--tx);border:1px solid var(--ln2);border-radius:12px;padding:0 12px;font:600 18px var(--b);outline:none;-webkit-user-select:text;user-select:text}
+input[type=number]{width:90px}
+input:focus{border-color:var(--ac)}
+.hel{display:flex;gap:6px}
+.hel button{width:36px;min-height:36px;padding:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.hel button.on{box-shadow:0 0 0 3px var(--tx)}
+input[type=range]{width:200px;accent-color:var(--ac)}
+/* tablolar */
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{font:600 12px var(--d);letter-spacing:.16em;text-transform:uppercase;color:var(--mu);text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln2)}
+td{padding:7px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td.n{font:700 18px var(--d);width:34px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr.me td{background:rgba(255,61,46,.14)}
+.tc{display:inline-block;width:4px;height:16px;border-radius:2px;vertical-align:-3px;margin-right:8px}
+.pu{color:var(--pu)}
+.tabs{display:flex;gap:6px;margin:4px 0 10px}
+.card{padding:14px 16px;border-radius:20px;background:var(--pn2);box-shadow:inset 0 0 0 1px var(--ln2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* ---------------- yarış göstergesi ---------------- */
+#hud{position:fixed;inset:0;display:none;z-index:4;pointer-events:none;font-family:var(--d)}
+#hud.on{display:block}
+#hud .tl{position:absolute;left:calc(10px + var(--sl));top:calc(10px + var(--st));display:grid;gap:6px;width:176px}
+.box{background:var(--pn);border-radius:14px;box-shadow:inset 0 0 0 1px var(--ln)}
+.posb{display:flex;align-items:center;gap:10px;padding:6px 12px}
+.posb .p{font:700 40px/1 var(--d)}
+.posb .p small{font-size:18px;color:var(--mu)}
+.posb .lp{font:600 15px/1.1 var(--d);letter-spacing:.08em;color:var(--mu);text-transform:uppercase}
+.posb .lp b{display:block;color:var(--tx);font-size:21px;letter-spacing:.02em}
+.tower{padding:4px 0;font:600 15px/1 var(--d);font-variant-numeric:tabular-nums}
+.tower div{display:flex;align-items:center;gap:6px;height:22px;padding:0 10px}
+.tower div.me{background:rgba(255,255,255,.12)}
+.tower .n{width:18px;text-align:right;color:var(--mu)}
+.tower .c{width:3px;height:14px;border-radius:2px}
+.tower .k{flex:1;letter-spacing:.04em}
+.tower .g{color:var(--mu);font-size:14px}
+.tower .g.pit{color:var(--ye)}
+.tower .sep{height:6px}
+#hud .tr{position:absolute;right:calc(10px + var(--sr));top:calc(10px + var(--st));display:grid;gap:6px;justify-items:end}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.lapb{padding:6px 12px;min-width:176px;text-align:right}
+.lapb .cur{font:700 30px/1 var(--d);font-variant-numeric:tabular-nums}
+.lapb .sub{display:flex;justify-content:space-between;gap:10px;font:600 14px/1.3 var(--d);color:var(--mu);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.lapb .sub b{color:var(--tx);font-weight:600}
+.secs{display:flex;gap:3px;margin-top:4px}
+.secs i{flex:1;height:4px;border-radius:2px;background:var(--pn3)}
+.secs i.sari{background:var(--ye)}.secs i.yesil{background:var(--ok)}.secs i.mor{background:var(--pu)}
+.delta{display:inline-block;margin-top:3px;padding:2px 7px;border-radius:7px;font:700 15px var(--d);background:var(--pn3)}
+.delta.ok{background:rgba(56,217,138,.25);color:#7ef2b5}.delta.bad{background:rgba(255,61,46,.25);color:#ff9a90}
+#mini{display:block;width:150px;height:112px}
+.center{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);display:grid;justify-items:center;gap:8px}
+.lights{display:none;gap:8px;padding:10px 14px}
+.lights.on{display:flex}
+.lights i{width:30px;height:30px;border-radius:50%;background:#2a1111;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+.lights i.r{background:#ff2a2a;box-shadow:0 0 18px rgba(255,40,40,.8)}
+.msg{padding:8px 18px;font:700 24px/1 var(--d);letter-spacing:.06em;text-transform:uppercase;opacity:0;transition:opacity .2s;white-space:nowrap}
+.msg.on{opacity:1}
+.msg.mor{color:#d6a9ff}.msg.yesil{color:#8af0bd}.msg.sari{color:var(--ye)}.msg.kirmizi{color:#ff8a80}
+.cluster{position:absolute;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px}
+.spd{padding:6px 14px 8px;text-align:center;min-width:150px}
+.revs{display:flex;gap:2px;justify-content:center;margin-bottom:5px}
+.revs i{width:7px;height:5px;border-radius:2px;background:#2a2f3b}
+.revs i.g{background:#2ee06b}.revs i.r{background:#ff3b3b}.revs i.b{background:#4aa3ff}
+.spd .v{display:flex;align-items:baseline;justify-content:center;gap:10px}
+.spd .v b{font:700 42px/1 var(--d);font-variant-numeric:tabular-nums;min-width:76px;text-align:right}
+.spd .v span{font:600 13px var(--d);color:var(--mu);letter-spacing:.1em}
+.spd .gear{font:700 34px/1 var(--d);width:34px;text-align:center;color:var(--ye)}
+.side2{display:grid;gap:6px}
+.tyre{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.tyre .ring{width:30px;height:30px;border-radius:50%;border:4px solid var(--ye);display:grid;place-items:center;font:700 15px var(--d)}
+.tyre b{font:700 18px var(--d)}
+.tyre small{display:block;font:600 11px var(--d);color:var(--mu);letter-spacing:.1em}
+.drs{padding:5px 10px;font:700 17px var(--d);letter-spacing:.08em;color:#596173;text-align:center}
+.drs.av{color:var(--ok)}.drs.op{background:var(--ok);color:#06210f}
+.dmg{padding:5px 10px;font:700 15px var(--d);color:#ff8a80;display:none;align-items:center;gap:5px}
+.dmg.on{display:flex}
+/* dokunmatik kontroller */
+#ctl{position:fixed;inset:0;z-index:3;display:none;touch-action:none}
+#ctl.on{display:block}
+#ctl .lft,#ctl .rgt{position:absolute;bottom:calc(14px + var(--sb));display:flex;gap:14px;align-items:flex-end}
+#ctl .lft{left:calc(14px + var(--sl))}
+#ctl .rgt{right:calc(14px + var(--sr))}
+.tb{width:92px;height:92px;border-radius:50%;background:rgba(13,16,23,.46);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);display:grid;place-items:center;color:#fff;font:700 18px var(--d);letter-spacing:.08em;transition:background-color .06s}
+.tb .i{width:40px;height:40px;stroke-width:2.6}
+.tb.on{background:rgba(255,255,255,.34)}
+.tb.brk{width:104px;height:104px;background:rgba(255,61,46,.4)}
+.tb.brk.on{background:rgba(255,61,46,.78)}
+.tb.gas{background:rgba(56,217,138,.3)}
+.tb.gas.on{background:rgba(56,217,138,.6)}
+.tb.hide{display:none}
+.pitb{position:absolute;right:calc(14px + var(--sr));bottom:calc(132px + var(--sb));min-height:40px;padding:0 14px;font-size:16px;border-radius:12px;background:rgba(13,16,23,.7);box-shadow:inset 0 0 0 1px var(--ln2);pointer-events:auto}
+.pitb.on{background:var(--ye);color:#1a1400}
+#ctl.tilt .lft{display:none}
+/* pit menüsü */
+#pitm{position:fixed;right:calc(14px + var(--sr));bottom:calc(180px + var(--sb));z-index:6;display:none;padding:12px;width:250px}
+#pitm.on{display:block}
+#pitm .seg{margin:6px 0 10px}
+#pitm .seg button{flex:1;padding:0}
+/* duraklatma, uyarılar */
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92vw);padding:18px;display:grid;gap:10px}
+.modal h2{margin:0 0 4px;font:700 30px/1 var(--d);text-transform:uppercase}
+.modal p{margin:0;color:var(--mu)}
+#rot{position:fixed;inset:0;z-index:20;background:rgba(11,13,18,.97);display:none;place-items:center;text-align:center;padding:24px}
+#rot.on{display:grid}
+#rot svg{width:64px;height:64px;transform:rotate(90deg);margin:0 auto 12px;display:block;stroke:var(--tx)}
+#yuk{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;font:700 22px var(--d);letter-spacing:.2em;text-transform:uppercase;color:var(--mu);transition:opacity .3s}
+#yuk.off{opacity:0;pointer-events:none}
+.ql{display:none;pointer-events:auto;min-height:40px;padding:0 16px;font-size:17px;border-radius:12px}
+.ql.on{display:inline-flex}
+@media (max-height:460px){
+  .posb .p{font-size:32px}
+  .tower div{height:19px;font-size:14px}
+  #mini{width:118px;height:88px}
+  .lapb .cur{font-size:25px}
+  .tb{width:78px;height:78px}.tb.brk{width:88px;height:88px}
+  .spd .v b{font-size:34px}
+  .pitb{bottom:calc(112px + var(--sb))}
+  #pitm{bottom:calc(158px + var(--sb))}
+  .side{padding-top:calc(10px + var(--st))}
+  h1{margin:10px 0 4px;font-size:34px}h1 br{display:none}
+  .lead{margin-bottom:10px;font-size:14px}
+  .mm{gap:7px}.mm button{min-height:44px;font-size:19px}
+}
+@media (max-height:420px){.lead{display:none}.mm button{min-height:42px}}
+@media (orientation:portrait) and (max-width:600px){
+  .cluster{bottom:calc(122px + var(--sb))}
+  #hud .tl{width:150px}
+  .lapb{min-width:150px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- ana menü -->
+<section id="menu" class="scr">
+  <div class="side">
+    <div class="brand"><span class="lg" data-ic="flag"></span>VİRAJ <b>GP</b></div>
+    <h1>Pist senin.<br>Viraj senin.</h1>
+    <p class="lead">Tek kişilik yarış aracıyla sıralama turu at, lastik stratejini kur, pitte doğru anı yakala.</p>
+    <nav class="mm">
+      <button data-go="hizli"><span data-ic="play"></span>Hızlı yarış</button>
+      <button class="g" data-go="sezon"><span data-ic="trophy"></span>Şampiyona<small id="mmSezon"></small></button>
+      <button class="g" data-go="tt"><span data-ic="timer"></span>Zamana karşı</button>
+      <button class="g" data-go="garaj"><span data-ic="car"></span>Garaj<small id="mmTakim"></small></button>
+      <button class="g" data-go="ayar"><span data-ic="settings"></span>Ayarlar</button>
+    </nav>
+  </div>
+</section>
+
+<!-- yarış kurulumu -->
+<section id="kurulum" class="scr">
+  <div class="side" style="width:min(720px,100%)">
+    <div class="hd"><button class="ib" data-back><span data-ic="left"></span></button><h2 id="kTitle">Hızlı yarış</h2></div>
+    <div class="tracks" id="kTracks"></div>
+    <div id="kOpts">
+      <div class="row">
+        <div><div class="label">Tur sayısı</div><div class="seg" id="kLaps"></div></div>
+        <div><div class="label">Rakipler</div><div class="seg" id="kDiff"></div></div>
+      </div>
+      <div class="row">
+        <div><div class="label">Sıralama turu</div><div class="seg" id="kQuali"></div></div>
+        <div><div class="label">Başlangıç lastiği</div><div class="seg" id="kComp"></div></div>
+      </div>
+    </div>
+    <div class="go"><button class="big" id="kGo"><span data-ic="play"></span>Başla</button></div>
+    <p class="note" id="kNote"></p>
+  </div>
+</section>
+
+<!-- garaj -->
+<section id="garaj" class="scr">
+  <div class="side" style="width:min(760px,100%)">
+    <div class="hd"><button class="ib" data-back><span data-ic="left"></span></button><h2>Garaj</h2></div>
+    <div class="fld">
+      <label>Adın<input type="text" id="gName" maxlength="14"></label>
+      <label>Numara<input type="number" id="gNum" min="1" max="99"></label>
+      <label>Kask<div class="hel" id="gHel"></div></label>
+    </div>
+    <div class="label">Takım</div>
+    <div class="teams" id="gTeams"></div>
+    <p class="note" id="gNote"></p>
+  </div>
+</section>
+
+<!-- ayarlar -->
+<section id="ayar" class="scr">
+  <div class="side" style="width:min(640px,100%)">
+    <div class="hd"><button class="ib" data-back><span data-ic="left"></span></button><h2>Ayarlar</h2></div>
+    <div class="label">Direksiyon</div><div class="seg" id="aKontrol"></div>
+    <div class="label">Hassasiyet</div><input type="range" id="aSens" min="0.6" max="1.6" step="0.1">
+    <div class="label">Gaz</div><div class="seg" id="aGaz"></div>
+    <div class="label">Fren yardımı</div><div class="seg" id="aFren"></div>
+    <div class="label">Direksiyon yardımı</div><div class="seg" id="aDir"></div>
+    <div class="label">Kamera</div><div class="seg" id="aKam"></div>
+    <div class="label">Grafik</div><div class="seg" id="aKal"></div>
+    <div class="label">Ses</div><input type="range" id="aSes" min="0" max="1" step="0.05">
+    <p class="note">Klavye: ok tuşları ya da WASD, boşluk fren, P pit, C kamera, Esc duraklat. Oyun kumandası: sol çubuk, R2 gaz, L2 fren, Kare pit, Üçgen kamera.</p>
+  </div>
+</section>
+
+<!-- şampiyona -->
+<section id="sezon" class="scr">
+  <div class="full">
+    <div class="hd"><button class="ib" data-back><span data-ic="left"></span></button><h2>Şampiyona</h2><span class="sp"></span></div>
+    <div class="grid2">
+      <div>
+        <div class="tabs"><div class="seg" id="sTab"></div></div>
+        <div id="sTable"></div>
+      </div>
+      <div class="card" id="sNext"></div>
+    </div>
+  </div>
+</section>
+
+<!-- sonuçlar -->
+<section id="sonuc" class="scr">
+  <div class="full">
+    <div class="hd"><h2 id="rTitle">Sonuçlar</h2><span class="sp"></span><div id="rBtns" class="go" style="margin:0"></div></div>
+    <p class="note" id="rNote" style="margin:0 0 10px"></p>
+    <div id="rTable"></div>
+  </div>
+</section>
+
+<!-- duraklatma -->
+<section id="dur" class="scr" style="background:rgba(11,13,18,.6)">
+  <div class="modal box">
+    <h2>Duraklatıldı</h2>
+    <p id="dInfo"></p>
+    <button id="dDevam"><span data-ic="play"></span>Devam</button>
+    <button class="g" id="dBitir"><span data-ic="flag"></span>Sıralamayı bitir</button>
+    <button class="g" id="dYeniden"><span data-ic="restart"></span>Yeniden başlat</button>
+    <button class="g" id="dAyar"><span data-ic="settings"></span>Ayarlar</button>
+    <button class="g" id="dMenu"><span data-ic="home"></span>Ana menü</button>
+  </div>
+</section>
+
+<!-- yarış göstergesi -->
+<section id="hud">
+  <div class="tl">
+    <div class="box posb"><div class="p" id="hPos">P1<small>/20</small></div><div class="lp" id="hLap">Tur<b>1/5</b></div></div>
+    <div class="box tower" id="hTower"></div>
+  </div>
+  <div class="center">
+    <div class="box lights" id="hLights"><i></i><i></i><i></i><i></i><i></i></div>
+    <button class="ql g" id="hQuit">Sıralamayı bitir</button>
+    <div class="box msg" id="hMsg"></div>
+  </div>
+  <div class="tr">
+    <div class="btns"><button class="ib" id="hCam" aria-label="Kamera"><span data-ic="video"></span></button><button class="ib" id="hPause" aria-label="Duraklat"><span data-ic="pause"></span></button></div>
+    <div class="box lapb">
+      <div class="cur" id="hTime">0:00.000</div>
+      <div class="secs"><i id="hS0"></i><i id="hS1"></i><i id="hS2"></i></div>
+      <div class="sub"><span>Son</span><b id="hLast">—</b></div>
+      <div class="sub"><span>En iyi</span><b id="hBest">—</b></div>
+      <span class="delta" id="hDelta" style="display:none"></span>
+    </div>
+    <canvas id="mini" class="box"></canvas>
+  </div>
+  <div class="cluster">
+    <div class="side2">
+      <div class="box tyre"><div class="ring" id="hComp">O</div><div><b id="hWear">100%</b><small>LASTİK</small></div></div>
+      <div class="box dmg" id="hDmg"><span data-ic="wrench"></span><span id="hDmgV">0%</span></div>
+    </div>
+    <div class="box spd">
+      <div class="revs" id="hRevs"></div>
+      <div class="v"><b id="hSpd">0</b><span>KM/S</span><div class="gear" id="hGear">N</div></div>
+    </div>
+    <div class="side2">
+      <div class="box drs" id="hDrs">DRS</div>
+    </div>
+  </div>
+</section>
+
+<!-- dokunmatik kontroller -->
+<div id="ctl">
+  <div class="lft"><div class="tb" id="tL"><span data-ic="cl"></span></div><div class="tb" id="tR"><span data-ic="cr"></span></div></div>
+  <div class="rgt"><div class="tb gas" id="tG">GAZ</div><div class="tb brk" id="tB">FREN</div></div>
+  <button class="pitb" id="tPit"><span data-ic="wrench"></span>PİT</button>
+</div>
+<div id="pitm" class="box">
+  <div class="label" style="margin-top:0">Pit stop · lastik</div>
+  <div class="seg" id="pComp"></div>
+  <div class="seg" id="pRep"></div>
+  <div style="display:flex;gap:6px"><button id="pOk" style="flex:1">Pite gir</button><button class="g" id="pNo">İptal</button></div>
+</div>
+
+<div id="rot"><div><svg class="i" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg><h2 style="font:700 28px var(--d);text-transform:uppercase;margin:0 0 6px">Telefonu yan çevir</h2><p style="color:var(--mu);margin:0 0 16px">Yarış yatay ekranda daha rahat oynanır.</p><button class="g" id="rotOk">Böyle devam et</button></div></div>
+<div id="yuk">Yükleniyor</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
