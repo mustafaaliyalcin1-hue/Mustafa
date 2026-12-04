@@ -17,8 +17,8 @@ const SURF_DRAG = [0, 0, 0.3, 0.62, 0];
 const VEH = {
   m: 800, Iz: 1050, wb: 3.62, a: 3.62 * 0.55, b: 3.62 * 0.45, h: 0.3,
   wf: 0.45,          // statik ağırlığın ön payı
-  af: 0.44,          // yere basma kuvvetinin ön payı
-  kR: 1.04,          // arka lastikler daha geniş: biraz daha fazla tutunma (sınırda araç önden kayar, kararlı)
+  af: 0.42,          // yere basma kuvvetinin ön payı
+  kF: 1.02, kR: 1.06, // arka lastikler daha geniş: arka daha çok tutunur, sınırda araç önden kayar (kararlı)
   C: 1.3,            // lastik eğrisinin biçimi (tepeden sonra kuvvet ~%89'a iner)
   pkF: 0.105, pkR: 0.095, // en yüksek yanal kuvvetin kayma açısı (rad)
   lock: 0.32,        // en büyük teker açısı (rad)
@@ -251,7 +251,7 @@ export class Race {
   steerFull(v, k) {
     const dfac = Math.min(CAR.cd * v * v, CAR.latCap / CAR.mu - 1);
     const ayMax = CAR.mu * k * (1 + dfac) * G;
-    return Math.min(VEH.lock, (VEH.wb * ayMax) / Math.max(v * v, 4) + 0.035);
+    return Math.min(VEH.lock, (VEH.wb * ayMax) / Math.max(v * v, 4) + 0.05);
   }
   gripOf(c) {
     return c.gripK * COMPOUNDS[c.comp].grip * wearGrip(c.wear) * (1 - 0.16 * c.damage);
@@ -279,7 +279,7 @@ export class Race {
       if (as.autoThrottle && brk < 0.05) thr = 1;
       // fren yardımı: virajın güvenli hızını aşınca fren basar
       if (as.brake && as.brake !== 'kapali' && va > 8 && surf !== SURF.PIT) {
-        const m = as.brake === 'tam' ? 1.0 : 1.07;
+        const m = as.brake === 'tam' ? 0.97 : 1.0;
         const vt = sampleAt(t, c.s + va * 0.06, t.V) * Math.sqrt(Math.min(1.04, k0)) * m;
         if (va > vt) { thr = 0; brk = Math.max(brk, Math.min(1, (va - vt) / 2.5)); }
         else if (as.brake === 'tam' && va > vt - 1) thr = Math.min(thr, 0.5);
@@ -308,7 +308,7 @@ export class Race {
     const dfac = Math.min(CAR.cd * vx * vx, CAR.latCap / CAR.mu - 1);
     const Fa = W * dfac, dT = (m * (c.ax || 0) * P.h) / P.wb;
     const Fzf = Math.max(0.12 * W, W * P.wf + Fa * P.af - dT), Fzr = Math.max(0.12 * W, W * (1 - P.wf) + Fa * (1 - P.af) + dT);
-    const mu = CAR.mu * k, FmF = mu * Fzf, FmR = mu * Fzr * P.kR; // aks başına en büyük sürtünme kuvveti
+    const mu = CAR.mu * k, FmF = mu * Fzf * P.kF, FmR = mu * Fzr * P.kR; // aks başına en büyük sürtünme kuvveti
     // --- direksiyon: tam basış, o hızdaki en sert virajı biraz aşan teker açısı
     const delta = steer * this.steerFull(vx, k);
 
@@ -390,7 +390,7 @@ export class Race {
     if (this.mode === 'race') c.wear = Math.min(1, c.wear + ((va * dt) / (life * t.L)) * (1 + 0.5 * Math.min(2, slip) + 1.5 * (spin + lock) + (surf >= 2 ? 0.5 : 0)));
 
     // görsel ve ses
-    c.steerVis = -delta;
+    c.steerVis = -(delta * 0.6 + steer * 0.2); // görselde teker dönüşü biraz abartılı: basınca belli olsun
     c.roll = Math.max(-0.05, Math.min(0.05, -ay * 0.0015));
     c.pitch = Math.max(-0.02, Math.min(0.03, -(c.ax || 0) * 0.0011));
     c.slip = va > 8 ? Math.min(1.5, slip * 1.5 + spin * 0.8 + lock * 0.9) : 0;
