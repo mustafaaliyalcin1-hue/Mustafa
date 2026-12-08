@@ -255,6 +255,29 @@ html.acik .ayar .s{border-bottom-color:#eef1f5}
 html.acik .alan input,html.acik .alan textarea{background:#fff;border-color:#d9dee4}
 html.acik .hata,html.acik .kopuk{background:#ffe9e7;color:#b42318}
 html.acik #bildirim{background:#1d2329;color:#fff}
+
+/* ===== KUMANDA (TV uzaktan kumandası) ===== */
+.kum{width:400px;max-width:100%;margin:0 auto 6px;text-align:center}
+.dpad{position:relative;width:236px;height:236px;margin:6px auto 14px;border-radius:118px;background:#262c33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.dpad .dp{position:absolute;width:72px;height:72px;line-height:72px;text-align:center;border-radius:36px;color:#c4c8cc}
+.dpad .dp:active{background:rgba(255,255,255,.08)}
+.dpad .dp .ic{width:34px;height:34px}
+.dpad .u{left:82px;top:4px}.dpad .d{left:82px;bottom:4px}.dpad .l{left:4px;top:82px}.dpad .r{right:4px;top:82px}
+.dpad .ok{left:68px;top:68px;width:100px;height:100px;line-height:100px;border-radius:50px;background:#f5b84a;color:#1a1a1a;font-size:20px;font-weight:500;box-shadow:0 4px 14px rgba(245,184,74,.3)}
+.kum .yuv{display:-webkit-flex;display:flex;-webkit-justify-content:center;justify-content:center;margin:0 -5px 6px}
+.kum .yuv .btn{width:64px;min-width:0;height:64px;padding:0;line-height:64px;border-radius:32px;font-size:0;margin:5px 9px}
+.kum .yuv .btn .ic{width:26px;height:26px;margin:0;vertical-align:middle}
+.kum .yuv .btn.kguc{background:#e5484d;color:#fff}
+.cift{display:inline-block;vertical-align:middle;width:72px;margin:4px 8px;background:#262c33;border-radius:36px;overflow:hidden}
+.cift button{display:block;width:72px;height:60px;line-height:60px;text-align:center}
+.cift button:active{background:rgba(255,255,255,.08)}
+.cift button .ic{width:26px;height:26px}
+.cift span{display:block;font-size:13px;color:#9aa0a6;line-height:20px}
+html.acik .dpad,html.acik .cift{background:#eef1f5;box-shadow:inset 0 0 0 1px #e1e5ea}
+html.acik .dpad .dp,html.acik .cift button{color:#3b434b}
+html.acik .dpad .ok{background:#f5b84a;color:#1a1a1a}
+html.acik .dpad .dp:active,html.acik .cift button:active{background:rgba(0,0,0,.06)}
+html.acik .kum .yuv .btn.kguc{background:#e5484d;color:#fff}
 </style>
 </head>
 <body>
@@ -267,7 +290,7 @@ html.acik #bildirim{background:#1d2329;color:#fff}
 'use strict';
 
 /* ================= Temel yardımcılar ================= */
-var SURUM = '1.1.0';
+var SURUM = '1.2.0';
 var IK = {"lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />","lightbulb-off":"<path d=\"M16.8 11.2c.8-.9 1.2-2 1.2-3.2a6 6 0 0 0-9.3-5\" /><path d=\"m2 2 20 20\" /><path d=\"M6.3 6.3a4.67 4.67 0 0 0 1.2 5.2c.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />","plug":"<path d=\"M12 22v-5\" /><path d=\"M15 8V2\" /><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\" /><path d=\"M9 8V2\" />","power":"<path d=\"M12 2v10\" /><path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\" />","thermometer":"<path d=\"M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0\" />","thermometer-sun":"<path d=\"M12 2v2\" /><path d=\"M12 8a4 4 0 0 0-1.645 7.647\" /><path d=\"M2 12h2\" /><path d=\"M20 14.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"m6.34 17.66-1.41 1.41\" />","droplets":"<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\" /><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\" />","fan":"<path d=\"M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618z\" /><path d=\"M12 12v.01\" />","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","lock-open":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 9.9-1\" />","shield":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />","shield-alert":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />","camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /><circle cx=\"12\" cy=\"13\" r=\"3\" />","blinds":"<path d=\"M3 3h18\" /><path d=\"M20 7H8\" /><path d=\"M20 11H8\" /><path d=\"M10 19h10\" /><path d=\"M8 15h12\" /><path d=\"M4 3v14\" /><circle cx=\"4\" cy=\"19\" r=\"2\" />","tv":"<path d=\"m17 2-5 5-5-5\" /><rect width=\"20\" height=\"15\" x=\"2\" y=\"7\" rx=\"2\" />","music":"<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\" /><circle cx=\"18\" cy=\"16\" r=\"3\" /><circle cx=\"6\" cy=\"19\" r=\"3\" />","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\" />","cloud-sun":"<path d=\"M12 2v2\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"M20 12h2\" /><path d=\"m19.07 4.93-1.41 1.41\" /><path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\" /><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6\" />","cloud-rain":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" /><path d=\"M16 14v6\" /><path d=\"M8 14v6\" /><path d=\"M12 16v6\" />","cloud-snow":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" /><path d=\"M8 15h.01\" /><path d=\"M8 19h.01\" /><path d=\"M12 17h.01\" /><path d=\"M12 21h.01\" /><path d=\"M16 15h.01\" /><path d=\"M16 19h.01\" />","cloud-lightning":"<path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\" /><path d=\"m13 12-3 5h4l-3 5\" />","cloud-fog":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" /><path d=\"M16 17H7\" /><path d=\"M17 21H9\" />","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\" /><path d=\"M12 2v2\" /><path d=\"M12 20v2\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"m17.66 17.66 1.41 1.41\" /><path d=\"M2 12h2\" /><path d=\"M20 12h2\" /><path d=\"m6.34 17.66-1.41 1.41\" /><path d=\"m19.07 4.93-1.41 1.41\" />","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />","wind":"<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\" /><path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\" /><path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\" />","door-open":"<path d=\"M10 21H2\" /><path d=\"M10 3H7a2 2 0 0 0-2 2v16\" /><path d=\"M14 12h.01\" /><path d=\"M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z\" /><path d=\"M22 21h-3\" />","door-closed":"<path d=\"M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16\" /><path d=\"M2 21h20\" /><path d=\"M9 12h.01\" />","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />","gauge":"<path d=\"m12 14 4-4\" /><path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />","activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />","zap":"<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />","x":"<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />","chevron-left":"<path d=\"m15 18-6-6 6-6\" />","chevron-right":"<path d=\"m9 18 6-6-6-6\" />","chevron-up":"<path d=\"m18 15-6-6-6 6\" />","chevron-down":"<path d=\"m6 9 6 6 6-6\" />","plus":"<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />","minus":"<path d=\"M5 12h14\" />","play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />","pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" /><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" />","skip-forward":"<path d=\"M21 4v16\" /><path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\" />","skip-back":"<path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\" /><path d=\"M3 20V4\" />","volume-2":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /><path d=\"M16 9a5 5 0 0 1 0 6\" /><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />","volume-x":"<path d=\"M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z\" /><path d=\"m16.5 14.5 5-5\" /><path d=\"m16.5 9.5 5 5\" />","square":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" />","circle-dot":"<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"12\" cy=\"12\" r=\"10\" />","flame":"<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />","snowflake":"<path d=\"m10 20-1.25-2.5L6 18\" /><path d=\"M10 4 8.75 6.5 6 6\" /><path d=\"m14 20 1.25-2.5L18 18\" /><path d=\"m14 4 1.25 2.5L18 6\" /><path d=\"m17 21-3-6h-4\" /><path d=\"m17 3-3 6 1.5 3\" /><path d=\"M2 12h6.5L10 9\" /><path d=\"m20 10-1.5 2 1.5 2\" /><path d=\"M22 12h-6.5L14 15\" /><path d=\"m4 10 1.5 2L4 14\" /><path d=\"m7 21 3-6-1.5-3\" /><path d=\"m7 3 3 6h4\" />","bot":"<path d=\"M12 8V4H8\" /><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" /><path d=\"M2 14h2\" /><path d=\"M20 14h2\" /><path d=\"M15 13v2\" /><path d=\"M9 13v2\" />","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /><path d=\"M20 2v4\" /><path d=\"M22 4h-4\" /><circle cx=\"4\" cy=\"20\" r=\"2\" />","layout-grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />","video":"<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\" /><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\" />","log-out":"<path d=\"m16 17 5-5-5-5\" /><path d=\"M21 12H9\" /><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" />","wifi-off":"<path d=\"M12 20h.01\" /><path d=\"M8.5 16.429a5 5 0 0 1 7 0\" /><path d=\"M5 12.859a10 10 0 0 1 5.17-2.69\" /><path d=\"M19 12.859a10 10 0 0 0-2.007-1.523\" /><path d=\"M2 8.82a15 15 0 0 1 4.177-2.643\" /><path d=\"M22 8.82a15 15 0 0 0-11.288-3.764\" /><path d=\"m2 2 20 20\" />","battery-medium":"<path d=\"M10 14v-4\" /><path d=\"M22 14v-4\" /><path d=\"M6 14v-4\" /><rect x=\"2\" y=\"6\" width=\"16\" height=\"12\" rx=\"2\" />","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /><circle cx=\"12\" cy=\"7\" r=\"4\" />","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />","toggle-left":"<circle cx=\"9\" cy=\"12\" r=\"3\" /><rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"7\" />","list":"<path d=\"M3 5h.01\" /><path d=\"M3 12h.01\" /><path d=\"M3 19h.01\" /><path d=\"M8 5h13\" /><path d=\"M8 12h13\" /><path d=\"M8 19h13\" />","clapperboard":"<path d=\"m12.296 3.464 3.02 3.956\" /><path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\" /><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" /><path d=\"m6.18 5.276 3.1 3.899\" />","scroll-text":"<path d=\"M15 12h-5\" /><path d=\"M15 8h-5\" /><path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />","siren":"<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\" /><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\" /><path d=\"M21 12h1\" /><path d=\"M18.5 4.5 18 5\" /><path d=\"M2 12h1\" /><path d=\"M12 2v1\" /><path d=\"m4.929 4.929.707.707\" /><path d=\"M12 12v6\" />","cpu":"<path d=\"M12 20v2\" /><path d=\"M12 2v2\" /><path d=\"M17 20v2\" /><path d=\"M17 2v2\" /><path d=\"M2 12h2\" /><path d=\"M2 17h2\" /><path d=\"M2 7h2\" /><path d=\"M20 12h2\" /><path d=\"M20 17h2\" /><path d=\"M20 7h2\" /><path d=\"M7 20v2\" /><path d=\"M7 2v2\" /><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" /><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\" />","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" />"};
 function icon(n, cls) {
   return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (IK[n] || IK['circle-dot']) + '</svg>';
@@ -368,7 +391,7 @@ var DOM = {
   fan: { ic: 'fan', tog: 1, o: 4 }, climate: { ic: 'thermometer', dlg: 1, o: 5 }, water_heater: { ic: 'flame', dlg: 1, o: 6 },
   humidifier: { ic: 'droplets', tog: 1, o: 7 }, cover: { ic: 'blinds', dlg: 1, o: 8 }, media_player: { ic: 'tv', dlg: 1, o: 9 },
   lock: { ic: 'lock', dlg: 1, o: 10 }, alarm_control_panel: { ic: 'shield', dlg: 1, o: 11 }, vacuum: { ic: 'bot', dlg: 1, o: 12 },
-  siren: { ic: 'siren', tog: 1, o: 13 }, valve: { ic: 'droplets', dlg: 1, o: 14 }, remote: { ic: 'tv', tog: 1, o: 15 },
+  siren: { ic: 'siren', tog: 1, o: 13 }, valve: { ic: 'droplets', dlg: 1, o: 14 }, remote: { ic: 'tv', dlg: 1, o: 15 },
   lawn_mower: { ic: 'bot', dlg: 1, o: 16 }, camera: { ic: 'camera', cam: 1, o: 17 },
   scene: { ic: 'sparkles', akt: 1, o: 20 }, script: { ic: 'scroll-text', akt: 1, o: 21 },
   button: { ic: 'circle-dot', akt: 1, o: 22 }, input_button: { ic: 'circle-dot', akt: 1, o: 22 },
@@ -930,6 +953,49 @@ function svcDugme(d, s, veri, yazi, sinif, ik) {
 function gucDugme(st) {
   return '<button class="guc' + (aktifMi(st) ? ' on' : '') + '" data-act="degistir">' + icon('power') + '</button>';
 }
+/* Kumanda: TV'nin remote varlığına (ya da LG webOS'ta media_player'ına) tuş gönderir.
+   Tuş adları entegrasyona göre değişir; tanınmayan entegrasyonda Android TV adları denenir. */
+var KUMANDA = {
+  androidtv_remote: { u: 'DPAD_UP', d: 'DPAD_DOWN', l: 'DPAD_LEFT', r: 'DPAD_RIGHT', ok: 'DPAD_CENTER', geri: 'BACK', ev: 'HOME', menu: 'MENU', sesA: 'VOLUME_UP', sesK: 'VOLUME_DOWN', sessiz: 'MUTE', kanA: 'CHANNEL_UP', kanK: 'CHANNEL_DOWN' },
+  samsungtv: { u: 'KEY_UP', d: 'KEY_DOWN', l: 'KEY_LEFT', r: 'KEY_RIGHT', ok: 'KEY_ENTER', geri: 'KEY_RETURN', ev: 'KEY_HOME', menu: 'KEY_MENU', sesA: 'KEY_VOLUP', sesK: 'KEY_VOLDOWN', sessiz: 'KEY_MUTE', kanA: 'KEY_CHUP', kanK: 'KEY_CHDOWN' },
+  roku: { u: 'up', d: 'down', l: 'left', r: 'right', ok: 'select', geri: 'back', ev: 'home', menu: 'info', sesA: 'volume_up', sesK: 'volume_down', sessiz: 'volume_mute', kanA: 'channel_up', kanK: 'channel_down' },
+  apple_tv: { u: 'up', d: 'down', l: 'left', r: 'right', ok: 'select', geri: 'menu', ev: 'home', menu: 'top_menu', sesA: 'volume_up', sesK: 'volume_down' },
+  philips_js: { u: 'CursorUp', d: 'CursorDown', l: 'CursorLeft', r: 'CursorRight', ok: 'Confirm', geri: 'Back', ev: 'Home', menu: 'Options', sesA: 'VolumeUp', sesK: 'VolumeDown', sessiz: 'Mute', kanA: 'ChannelStepUp', kanK: 'ChannelStepDown' },
+  webostv: { u: 'UP', d: 'DOWN', l: 'LEFT', r: 'RIGHT', ok: 'ENTER', geri: 'BACK', ev: 'HOME', menu: 'MENU', sesA: 'VOLUMEUP', sesK: 'VOLUMEDOWN', sessiz: 'MUTE', kanA: 'CHANNELUP', kanK: 'CHANNELDOWN' }
+};
+function platformu(id) { var r = S.reg[id]; return r && r.platform ? r.platform : ''; }
+function kardes(id, alan) {
+  var r = S.reg[id], bul = null;
+  if (!r || !r.device_id) return null;
+  each(S.reg, function (k, x) { if (!bul && x.device_id === r.device_id && dom(k) === alan && S.states[k] && gorunur2(k)) bul = k; });
+  return bul;
+}
+function kumandaHedef(id) {
+  var d = dom(id), uz = d === 'remote' ? id : (d === 'media_player' ? kardes(id, 'remote') : null);
+  if (uz) return { id: uz, tur: 'remote', tus: KUMANDA[platformu(uz)] || KUMANDA.androidtv_remote, mp: d === 'media_player' ? id : kardes(id, 'media_player') };
+  if (d === 'media_player' && platformu(id) === 'webostv') return { id: id, tur: 'webostv', tus: KUMANDA.webostv, mp: id };
+  return null;
+}
+function tusGonder(id, k) {
+  var h = kumandaHedef(id); if (!h) return;
+  var c = h.tus[k], SES = { sesA: 'volume_up', sesK: 'volume_down' };
+  if (!c && SES[k] && h.mp) { servis('media_player', SES[k], null, h.mp); return; }
+  if (!c) { bildir('Bu televizyon bu tuşu desteklemiyor.'); return; }
+  if (h.tur === 'webostv') servis('webostv', 'button', { button: c }, h.id);
+  else servis('remote', 'send_command', { command: c }, h.id);
+}
+function kumandaHtml(id) {
+  function t(k, sinif, ic, yazi) { return '<button class="' + sinif + '" data-act="tus" data-k="' + k + '">' + (ic ? icon(ic) : esc(yazi)) + '</button>'; }
+  var h = kumandaHedef(id), guc = h ? h.id : id;
+  return '<div class="kum">' +
+    '<div class="yuv">' + dugme('kumguc', '', ' data-k="' + esc(guc) + '"', 'kguc', 'power') + t('ev', 'btn', 'house') + t('menu', 'btn', 'list') + '</div>' +
+    '<div class="dpad">' + t('u', 'dp u', 'chevron-up') + t('l', 'dp l', 'chevron-left') + t('ok', 'dp ok', '', 'OK') + t('r', 'dp r', 'chevron-right') + t('d', 'dp d', 'chevron-down') + '</div>' +
+    '<div class="cift">' + t('sesA', '', 'plus') + '<span>Ses</span>' + t('sesK', '', 'minus') + '</div>' +
+    '<div class="cift">' + t('geri', '', 'chevron-left') + '<span>Geri</span></div>' +
+    '<div class="cift">' + t('sessiz', '', 'volume-x') + '<span>Sessiz</span></div>' +
+    '<div class="cift">' + t('kanA', '', 'chevron-up') + '<span>Kanal</span>' + t('kanK', '', 'chevron-down') + '</div>' +
+    '</div>';
+}
 function dlgIc(st) {
   var d = dom(st.entity_id), a = st.attributes, s = st.state, h = '';
   if (s === 'unavailable') return '<p class="ipucu" style="text-align:center;padding:30px 0">Bu cihaza şu an ulaşılamıyor. Elektriği ya da bağlantısı kesik olabilir.</p>';
@@ -990,6 +1056,7 @@ function dlgIc(st) {
     if (a.available_modes) h += '<div class="satir">' + a.available_modes.map(function (m) { return svcDugme('humidifier', 'set_mode', { mode: m }, TR[m] || m, a.mode === m ? 'sec' : ''); }).join('') + '</div>';
     return h;
   }
+  if (d === 'remote') return kumandaHtml(st.entity_id);
   if (d === 'media_player') {
     var res = a.entity_picture ? (S.demo ? '' : S.url + a.entity_picture) : '';
     h += '<div class="medya">' + (res ? '<img src="' + esc(res) + '" alt="">' : '<div class="yb" style="width:110px;height:110px;line-height:110px;margin-right:16px">' + icon('music') + '</div>') +
@@ -1001,6 +1068,7 @@ function dlgIc(st) {
     if (a.volume_level != null) h += kaydirici('ses', 0, 100, 1, Math.round(a.volume_level * 100), 'Ses', '%');
     h += '<div class="satir">' + (a.is_volume_muted != null ? svcDugme('media_player', 'volume_mute', { is_volume_muted: !a.is_volume_muted }, a.is_volume_muted ? 'Sesi aç' : 'Sessiz', '', a.is_volume_muted ? 'volume-2' : 'volume-x') : '') +
       svcDugme('media_player', 'turn_off', null, 'Kapat', '', 'power') + '</div>';
+    if (kumandaHedef(st.entity_id)) h += '<h3>Kumanda</h3>' + kumandaHtml(st.entity_id);
     if (a.source_list && a.source_list.length) h += '<h3>Kaynak</h3><div class="satir">' + a.source_list.slice(0, 16).map(function (k) { return svcDugme('media_player', 'select_source', { source: k }, k, a.source === k ? 'sec' : ''); }).join('') + '</div>';
     return h;
   }
@@ -1273,6 +1341,12 @@ function eylem(el, e) {
   }
   if (a === 'degistir') { degistir(id); return; }
   if (a === 'calistir') { calistir(id); dlgKapat(); bildir(ad(id) + ' çalıştırıldı.'); return; }
+  if (a === 'tus') { tusGonder(id, el.getAttribute('data-k')); return; }
+  if (a === 'kumguc') {
+    var gi = el.getAttribute('data-k'), gs = S.states[gi], gd = dom(gi);
+    if (gs) servis(gd, gs.state === 'off' ? 'turn_on' : 'turn_off', null, gi);
+    return;
+  }
   if (a === 'svc') {
     var x = el.getAttribute('data-x'), v = null;
     if (x) try { v = JSON.parse(x); } catch (er) {}
@@ -1480,7 +1554,8 @@ var Demo = (function () {
     e('switch.salon_tv_priz', 'on', { friendly_name: 'TV prizi', device_class: 'outlet' }); r('switch.salon_tv_priz', 'salon');
     e('climate.salon_klima', 'cool', { friendly_name: 'Salon Klima', current_temperature: 25.4, temperature: 23, hvac_modes: ['off', 'cool', 'heat', 'dry', 'fan_only', 'auto'], fan_modes: ['auto', 'low', 'medium', 'high'], fan_mode: 'auto', min_temp: 16, max_temp: 30, target_temp_step: 1, hvac_action: 'cooling' }); r('climate.salon_klima', 'salon');
     e('cover.salon_perde', 'open', { friendly_name: 'Salon Perde', current_position: 70, device_class: 'curtain' }); r('cover.salon_perde', 'salon');
-    e('media_player.salon_tv', 'playing', { friendly_name: 'Salon TV', media_title: 'Akşam haberleri', app_name: 'TV', volume_level: 0.3, is_volume_muted: false, source_list: ['TV', 'HDMI 1', 'YouTube', 'Netflix'], source: 'TV' }); r('media_player.salon_tv', 'salon');
+    e('media_player.salon_tv', 'playing', { friendly_name: 'Salon TV', media_title: 'Akşam haberleri', app_name: 'TV', volume_level: 0.3, is_volume_muted: false, source_list: ['TV', 'HDMI 1', 'YouTube', 'Netflix'], source: 'TV' }); r('media_player.salon_tv', 'salon'); reg['media_player.salon_tv'].device_id = 'tv1';
+    e('remote.salon_tv', 'on', { friendly_name: 'Salon TV Kumanda' }); r('remote.salon_tv', 'salon'); reg['remote.salon_tv'].device_id = 'tv1'; reg['remote.salon_tv'].platform = 'androidtv_remote';
     e('sensor.salon_sicaklik', '22.8', { friendly_name: 'Salon Sıcaklık', device_class: 'temperature', unit_of_measurement: '°C' }); r('sensor.salon_sicaklik', 'salon');
     e('sensor.salon_nem', '48', { friendly_name: 'Salon Nem', device_class: 'humidity', unit_of_measurement: '%' }); r('sensor.salon_nem', 'salon');
     e('binary_sensor.salon_pencere', 'on', { friendly_name: 'Salon Pencere', device_class: 'window' }); r('binary_sensor.salon_pencere', 'salon');
