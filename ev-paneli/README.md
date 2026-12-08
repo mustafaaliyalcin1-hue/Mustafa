@@ -20,6 +20,8 @@ Bağlanmadan denemek için: `panel.html?demo`
    "Yalnızca yerel ağdan giriş yapabilir" seçeneğini aç, yönetici yapma.
 3. **Tablette aç.** Tablet evin Wi-Fi ağına bağlıyken tarayıcıya şu adresi yaz (IP'yi kendi Home Assistant adresinle değiştir):
    `http://192.168.1.50:8123/local/panel.html`
+   Home Assistant 80 portunda çalışıyorsa adresi port olmadan, `http://` ile tam yaz (örnek `http://192.168.1.106/local/panel.html`);
+   çıplak IP yazılırsa panel ve kiosk uygulaması varsayılan 8123 portunu ekler.
    Kullanıcı adı ve şifreyle giriş yap. Oturum tablette açık kalır.
    - `https` yerine `http` ve yerel IP kullan: eski tablet yeni HTTPS sertifikalarını tanımaz.
    - İstersen giriş ekranındaki "Jetonla bağlan" ile uzun ömürlü erişim jetonu da kullanabilirsin

@@ -86,11 +86,13 @@ public class Ayarlar extends Activity {
     static String duzelt(String g) {
         String a = g.trim().replace(" ", "");
         if (a.length() == 0) return null;
-        if (!a.startsWith("http://") && !a.startsWith("https://")) a = "http://" + a;
+        // Çıplak IP yazıldıysa varsayılan 8123 portu eklenir; "http://..." diye tam yazıldıysa porta dokunulmaz (80 olabilir).
+        boolean ciplak = !a.startsWith("http://") && !a.startsWith("https://");
+        if (ciplak) a = "http://" + a;
         int yolBasi = a.indexOf('/', a.indexOf("//") + 2);
         String sunucu = yolBasi < 0 ? a : a.substring(0, yolBasi);
         String yol = yolBasi < 0 ? "" : a.substring(yolBasi);
-        if (sunucu.startsWith("http://") && sunucu.indexOf(':', 7) < 0) sunucu += ":8123";
+        if (ciplak && sunucu.indexOf(':', 7) < 0) sunucu += ":8123";
         if (yol.length() <= 1) yol = "/local/panel.html";
         return sunucu + yol;
     }

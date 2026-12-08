@@ -1290,8 +1290,9 @@ function girisGoster(hata) {
 function girisHata(t) { S.mfa = null; girisGoster(t); }
 function girisYap() {
   var url = ($('#g-url').value || '').replace(/\s+/g, '').replace(/\/+$/, '');
-  if (!/^https?:\/\//.test(url)) url = 'http://' + url;
-  if (!/:\d+$/.test(url.replace(/^https?:\/\//, '')) && url.indexOf('https') !== 0) url += ':8123';
+  /* Yalnızca çıplak IP yazıldıysa (http:// yok, port yok) Home Assistant'ın varsayılan 8123 portunu ekle.
+     http://192.168.1.106 gibi tam adres yazıldıysa dokunma: o kurulum 80 portunda çalışıyor olabilir. */
+  if (!/^https?:\/\//.test(url)) { url = 'http://' + url; if (!/:\d+$/.test(url.replace(/^https?:\/\//, ''))) url += ':8123'; }
   yaz('sonadres', url);
   if (S.jetonModu) {
     var j = ($('#g-jeton').value || '').replace(/\s+/g, '');
