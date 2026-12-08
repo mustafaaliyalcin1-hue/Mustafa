@@ -28,6 +28,20 @@ Bağlanmadan denemek için: `panel.html?demo`
 5. **Tablet ayarları.** *Ayarlar → Ekran → Ekran zaman aşımı* en uzun değere ayarlansın.
    Paneldeki ekran koruyucu (*Ayarlar* sayfası) saati gösterir ve geceleri ekranı karartır.
 
+## Kiosk uygulaması (isteğe bağlı, önerilir)
+
+Kiosk uygulaması paneli gerçek bir duvar paneline çevirir:
+tam ekran açar (üst ve alt çubuklar gizli), ekranı hiç kapatmaz, tablet açılınca kendiliğinden başlar, geri tuşu çıkarmaz,
+Wi-Fi'ı uyutmaz, bağlantı yoksa 15 saniyede bir yeniden dener. Gece ve ekran koruyucuda **ekran ışığını gerçekten kısar**.
+
+Kurulum: tablette *Ayarlar → Güvenlik → Bilinmeyen kaynaklar* seçeneğini aç, APK dosyasını tablete indirip dokun, "Yükle"ye bas
+(root gerekmez). İlk açılışta Home Assistant'ın IP adresini yaz (örnek `192.168.1.50`); uygulama
+`http://192.168.1.50:8123/local/panel.html` adresini açar. Ayarlara dönmek için: sol üst köşeye 3 saniye içinde 5 kez dokun
+ya da panelde *Ayarlar → Kiosk ayarları*.
+
+Kaynak `kiosk/` (Java, kütüphanesiz, minSdk 19). Derleme: Android Studio/Gradle ile `assembleRelease` ya da SDK'sız
+`EVPANELI_SIFRE=... kiosk/derle.sh`. İmza anahtarı depoda tutulmaz.
+
 ## İpuçları
 
 - Menüdeki odalar, Home Assistant'taki **Alanlar**dan gelir (*Ayarlar → Alanlar ve bölgeler*). Cihazı bir alana atarsan o odada görünür.

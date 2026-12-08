@@ -1076,6 +1076,7 @@ function ayarHtml() {
   if (!S.areas.length) h += '<div class="s"><span>Home Assistant\'ta oda tanımlı değil<small>Ayarlar → Alanlar bölümünden oda ekleyip cihazları odalara atarsan menü odalara göre dizilir</small></span></div>';
   h += '</div><h3>Bağlantı</h3><div class="ayar">';
   h += '<div class="s"><span>Home Assistant<small>' + esc(S.demo ? 'Demo modu (gerçek eve bağlı değil)' : (o.url || '') + (o.uzun ? ' · uzun ömürlü jeton' : ' · kullanıcı girişi')) + '</small></span>' + dugme('yenile', 'Sayfayı yenile', '', '', 'refresh-cw') + dugme('cikis', S.demo ? 'Demodan çık' : 'Çıkış yap', '', 'kirmizi', 'log-out') + '</div>';
+  if (Kiosk.var) h += '<div class="s"><span>Kiosk uygulaması<small>Home Assistant adresi, açılışta başlatma, uygulamadan çıkış</small></span>' + dugme('kioskayar', 'Kiosk ayarları', '', '', 'settings') + '</div>';
   h += '<div class="s"><span>Ev Paneli ' + SURUM + '<small>' + esc(Kiosk.var ? 'Kiosk uygulaması bağlı (ekran parlaklığı panelden yönetiliyor)' : 'Tarayıcıda çalışıyor') + ' · ' + esc(navigator.userAgent.replace(/^.*?(Chrome\/[\d.]+|Android [\d.]+).*$/, '$1')) + '</small></span></div>';
   return h + '</div>';
 }
@@ -1084,6 +1085,7 @@ function ayarHtml() {
 var Kiosk = {
   var: !!window.EvPaneliKiosk,
   parlaklik: function (p) { try { if (window.EvPaneliKiosk) window.EvPaneliKiosk.parlaklik(p); } catch (e) {} },
+  ayarlar: function () { try { window.EvPaneliKiosk.ayarlar(); } catch (e) {} },
   ekranUyut: function (u) { try { if (window.EvPaneliKiosk && window.EvPaneliKiosk.ekran) window.EvPaneliKiosk.ekran(!u); } catch (e) {} }
 };
 
@@ -1117,7 +1119,7 @@ function geceUygula(zorla) {
   if (g === sonGece && !zorla) return;
   sonGece = g;
   $('#gece').style.opacity = g && !Kiosk.var ? '0.55' : '0';
-  Kiosk.parlaklik(g ? AYAR.geceParlak : 100);
+  Kiosk.parlaklik(g ? AYAR.geceParlak : -1);
 }
 
 /* ================= Bildirim ================= */
@@ -1233,6 +1235,7 @@ function eylem(el, e) {
     ayarYaz(); dizinKur(); ciz(); return;
   }
   if (a === 'yenile') { location.reload(); return; }
+  if (a === 'kioskayar') { Kiosk.ayarlar(); return; }
   if (a === 'koruyucu') { if (AYAR.koruyucu) Koruyucu.ac(); return; }
   if (a === 'cikis') {
     if (S.demo) { location.href = location.pathname; return; }
