@@ -18,7 +18,7 @@ al $C/com/jakewharton/android/repackaged/dalvik-dx/16.0.1/dalvik-dx-16.0.1.jar d
   -alias evpaneli -keyalg RSA -keysize 2048 -validity 20000 -dname "CN=Ev Paneli"
 
 O=build/elle; rm -rf "$O"; mkdir -p "$O/sinif" "$O/gen"
-sed 's|<manifest |<manifest package="com.evpaneli.kiosk" android:versionCode="1" android:versionName="1.0" |' \
+sed 's|<manifest |<manifest package="com.evpaneli.kiosk" android:versionCode="2" android:versionName="1.1" |' \
   src/main/AndroidManifest.xml > "$O/AndroidManifest.xml"
 "$ARAC/aapt2" compile --dir src/main/res -o "$O/res.zip"
 "$ARAC/aapt2" link -o "$O/imzasiz.apk" -I "$ARAC/android-19.jar" --manifest "$O/AndroidManifest.xml" \

@@ -78,6 +78,7 @@ public class AnaEkran extends Activity {
         });
         web.setHapticFeedbackEnabled(false);
         setContentView(web);
+        adresKomutu(getIntent());
 
         WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         if (wm != null) {
@@ -109,9 +110,20 @@ public class AnaEkran extends Activity {
         web.onPause();
     }
 
+    /** Bilgisayardan adb ile adres vermek için: am start -n com.evpaneli.kiosk/.AnaEkran --es adres http://IP/local/panel.html */
+    private void adresKomutu(Intent i) {
+        String a = i == null ? null : i.getStringExtra("adres");
+        if (a == null) return;
+        String d = Ayarlar.duzelt(a);
+        if (d == null) return;
+        getSharedPreferences(TERCIH, MODE_PRIVATE).edit().putString("adres", d).commit();
+        adres = null; // onResume yeni adresi yükler
+    }
+
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        adresKomutu(i);
         if (i != null && i.getBooleanExtra("yenile", false)) {
             adres = null; // onResume yeniden yükler
             web.clearCache(true);
@@ -231,6 +243,6 @@ public class AnaEkran extends Activity {
         }
 
         @JavascriptInterface
-        public String surum() { return "1.0"; }
+        public String surum() { return "1.1"; }
     }
 }

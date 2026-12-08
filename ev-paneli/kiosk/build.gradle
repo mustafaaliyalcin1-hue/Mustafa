@@ -9,8 +9,8 @@ android {
         minSdk 19
         // 19 bilerek: eski tablet için yazıldı, çalışma zamanı izinleri yok.
         targetSdk 19
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
     }
     // İmza anahtarı depoda DEĞİL. anahtar.properties (storeFile, storePassword, keyAlias, keyPassword) varsa
     // onunla imzalanır; yoksa Gradle'ın kendi debug anahtarı kullanılır. Güncelleme aynı anahtarla imzalanmalı,
