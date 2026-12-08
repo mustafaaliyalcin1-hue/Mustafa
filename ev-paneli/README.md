@@ -6,6 +6,7 @@ Samsung Galaxy Tab E (SM-T560, Android 4.4.4) gibi eski tabletlerde Home Assista
 - Odaları ve cihazları Home Assistant'tan **kendisi bulur**. Yeni cihaz aldığında bir şey yapman gerekmez; Home Assistant'ta bir odaya atadığın anda panelde görünür.
 - Işık (parlaklık, renk), priz, klima ve kombi, perde ve panjur, TV ve müzik, kilit, alarm (şifre tuşlu), kamera, robot süpürge, vantilatör, sulama, sensörler (24 saatlik grafik), hava durumu, kişiler ve sahneler.
 - Dokun: aç/kapa. **Basılı tut:** ayrıntılar. Ayrıntı penceresindeki yıldız, cihazı "Evim" sayfasına ekler.
+- Aydınlık ve karanlık görünüm: "Otomatik" seçiliyken gün batınca karanlık, gün doğunca aydınlık olur (Home Assistant'ın `sun.sun` bilgisi; yoksa 07:00–20:00 aydınlık). *Ayarlar → Görünüm*.
 - Ekran koruyucu (büyük saat), gece karartma, 2 dakika sonra ana sayfaya dönüş.
 - Bağlantı koparsa kendisi yeniden bağlanır.
 
