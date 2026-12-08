@@ -4,6 +4,8 @@ Samsung Galaxy Tab E (SM-T560, Android 4.4.4) gibi eski tabletlerde Home Assista
 `panel.html` bu tabletlerin eski tarayıcısında da çalışan, tek dosyalık bir kontrol paneli.
 
 - Odaları ve cihazları Home Assistant'tan **kendisi bulur**. Yeni cihaz aldığında bir şey yapman gerekmez; Home Assistant'ta bir odaya atadığın anda panelde görünür.
+- TV kumandası (yön tuşları, OK, geri, ana ekran, ses, kanal, güç): TV'nin entegrasyonu otomatik tanınır
+  (Android TV Remote, Samsung, LG webOS, Roku, Apple TV, Sony Bravia, Philips); tanınmazsa yalnızca ses ve güç.
 - Işık (parlaklık, renk), priz, klima ve kombi, perde ve panjur, TV ve müzik, kilit, alarm (şifre tuşlu), kamera, robot süpürge, vantilatör, sulama, sensörler (24 saatlik grafik), hava durumu, kişiler ve sahneler.
 - Dokun: aç/kapa. **Basılı tut:** ayrıntılar. Ayrıntı penceresindeki yıldız, cihazı "Evim" sayfasına ekler.
 - Ekran koruyucu (büyük saat), gece karartma, 2 dakika sonra ana sayfaya dönüş.

@@ -57,6 +57,6 @@
 - Ev Paneli (kullanıcının Samsung SM-T560 tableti, Android 4.4.4 → Home Assistant duvar paneli): `ev-paneli/panel.html` (tek dosya, derlemesiz).
   Eski WebView için bilerek ES5 + `-webkit-` önekli flex; değişiklikten sonra acorn `ecmaVersion:5` ile denetle. Kurulum kılavuzu `ev-paneli/README.md`.
   HA'nın `config/www/` klasörüne konur → `http://<HA-IP>:8123/local/panel.html`; giriş HA login_flow (kullanıcı/şifre) ya da uzun ömürlü jeton.
-  Odalar/cihazlar HA alan kayıtlarından otomatik gelir. Demo: `panel.html?demo`. Kiosk köprüsü `window.EvPaneliKiosk` (parlaklik(-1|0-100), ekran, ayarlar, yenile).
+  Odalar/cihazlar HA alan kayıtlarından otomatik gelir. Demo: `panel.html?demo`. TV kumandası (Universal Remote Card yerine, özgün): `KUMANDA` tablosu, entegrasyon `S.reg[..].platform`'dan, aynı cihazdaki remote/media_player eşlenir. Kiosk köprüsü `window.EvPaneliKiosk` (parlaklik(-1|0-100), ekran, ayarlar, yenile).
   Kiosk APK kaynağı `ev-paneli/kiosk/` (Java, minSdk/targetSdk 19, kütüphanesiz; Gradle `assembleRelease` ya da SDK'sız `derle.sh`).
   İmza anahtarı depoya KONMAZ (.gitignore). dl.google.com bu ortamda kapalı; indirilen derleme araçlarını çalıştırmak izin ister.
