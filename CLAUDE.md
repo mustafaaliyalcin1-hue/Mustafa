@@ -54,3 +54,7 @@
   Dokunmatik düzen (kullanıcı istedi): solda ◀ ▶ ve üstünde FREN, sağda GAZ; otomatik gaz varsayılan kapalı.
   Test parametreleri: `?yaris|siralama|zk&pist=<id>&tur=N&oto&hiz=N` (oto: otomatik pilot, hiz: zaman hızlandırma). Künye `viraj-gp/KUNYE.md`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/viraj-gp/
+- Ev Paneli (kullanıcının Samsung SM-T560 tableti, Android 4.4.4 → Home Assistant duvar paneli): `ev-paneli/panel.html` (tek dosya, derlemesiz).
+  Eski WebView için bilerek ES5 + `-webkit-` önekli flex; değişiklikten sonra acorn `ecmaVersion:5` ile denetle. Kurulum kılavuzu `ev-paneli/README.md`.
+  HA'nın `config/www/` klasörüne konur → `http://<HA-IP>:8123/local/panel.html`; giriş HA login_flow (kullanıcı/şifre) ya da uzun ömürlü jeton.
+  Odalar/cihazlar HA alan kayıtlarından otomatik gelir. Demo: `panel.html?demo`. Kiosk köprüsü `window.EvPaneliKiosk` (APK henüz yok).

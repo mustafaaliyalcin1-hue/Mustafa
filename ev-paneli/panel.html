@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1215">
+<title>Ev Paneli</title>
+<!--
+  Ev Paneli — eski Android tabletler (4.4 KitKat) için Home Assistant duvar paneli.
+  Tek dosya, derlemesiz. Bilerek ES5 JavaScript ve eski tarayıcıların anladığı CSS ile yazıldı:
+  let/const, ok fonksiyonu, Promise, fetch, CSS değişkeni, grid, gap KULLANMA.
+  Kurulum: bu dosyayı Home Assistant'ta config/www/ klasörüne koy → http://<HA-IP>:8123/local/panel.html
+  Demo: panel.html?demo
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:rgba(0,0,0,0)}
+html,body{margin:0;height:100%;background:#0f1215;color:#e8eaed;font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:16px;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+.ic{width:24px;height:24px;display:inline-block;vertical-align:middle;-webkit-flex:none;flex:none}
+#app{height:100%}
+.root{display:-webkit-box;display:-webkit-flex;display:flex;height:100%}
+
+/* Sol menü */
+.nav{width:210px;-webkit-flex:none;flex:none;background:#14181c;border-right:1px solid #22272d;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
+.saat{padding:22px 20px 14px}
+.saat b{display:block;font-size:46px;font-weight:300;letter-spacing:1px;line-height:1}
+.saat span{display:block;color:#9aa0a6;font-size:15px;margin-top:6px}
+.menu{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px}
+.mi{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;width:100%;text-align:left;padding:13px 12px;border-radius:14px;color:#c4c8cc;font-size:17px;margin-bottom:2px}
+.mi .ic{margin-right:12px;width:22px;height:22px}
+.mi .ad{-webkit-flex:1;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi .say{background:#3a3220;color:#f5b84a;border-radius:10px;font-size:13px;padding:2px 8px;margin-left:6px}
+.mi.sec{background:#262c33;color:#fff}
+.nav .alt{padding:10px;border-top:1px solid #22272d}
+
+/* İçerik */
+.ana{-webkit-flex:1;flex:1;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;min-width:0}
+.ust{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:16px 24px 6px;min-height:68px}
+.ust h1{-webkit-flex:1;flex:1;margin:0;font-size:26px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.durum{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;color:#9aa0a6;font-size:15px}
+.durum .ic{width:22px;height:22px;margin-right:6px}
+.durum .hv{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-left:18px;color:#e8eaed;font-size:18px}
+.nokta{width:10px;height:10px;border-radius:5px;background:#e5484d;display:inline-block;margin-right:8px}
+.nokta.ok{background:#3fb950}
+.icerik{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 18px 24px}
+h3{font-size:14px;font-weight:500;color:#9aa0a6;text-transform:uppercase;letter-spacing:1px;margin:18px 6px 6px}
+.ipucu{color:#7d848b;font-size:15px;padding:6px 6px 0;line-height:1.5}
+
+/* Kart ızgarası (gap yok: kenar boşluğu ile) */
+.grid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0}
+.cell{width:20%;padding:6px}
+.cell.w2{width:40%}
+.cell.w3{width:60%}
+.cell.w5{width:100%}
+@media (max-width:1100px){.cell{width:25%}.cell.w2{width:50%}.cell.w3{width:75%}}
+@media (max-width:860px){.cell{width:33.333%}.cell.w2,.cell.w3{width:66.666%}.nav{width:170px}}
+@media (max-width:620px){.cell{width:50%}.cell.w2,.cell.w3{width:100%}}
+
+.tile{position:relative;height:118px;background:#1c2127;border-radius:20px;padding:14px 16px;overflow:hidden;cursor:pointer;-webkit-transition:background .2s;transition:background .2s}
+.tile:active{background:#262c33}
+.tile .ti{width:44px;height:44px;border-radius:22px;background:#262c33;color:#9aa0a6;text-align:center;line-height:44px}
+.tile .ti .ic{width:24px;height:24px}
+.tile .st{position:absolute;top:16px;right:16px;left:70px;text-align:right;color:#9aa0a6;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .nm{position:absolute;left:16px;right:14px;bottom:12px;font-size:16px;line-height:1.25;max-height:40px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile.on{background:#2a2f36}
+.tile.on .ti{background:#4a4030;color:#f5b84a}
+.tile.on.d-climate .ti,.tile.on.d-water_heater .ti{background:#4a3426;color:#ff9a5a}
+.tile.on.cool .ti{background:#23394d;color:#6cb6ff}
+.tile.on.d-cover .ti,.tile.on.d-media_player .ti,.tile.on.d-vacuum .ti,.tile.on.d-fan .ti,.tile.on.d-humidifier .ti,.tile.on.d-valve .ti{background:#23394d;color:#6cb6ff}
+.tile.on.d-lock .ti{background:#4a2a2a;color:#ff7b72}
+.tile.kilitli .ti{background:#1f3a2a;color:#56d364}
+.tile.alarm .ti{background:#4a2a2a;color:#ff7b72}
+.tile.alarm{background:#33231f}
+.tile.yok{opacity:.45}
+.tile.bekle .ti{opacity:.5}
+.tile .deg{position:absolute;right:16px;bottom:12px;font-size:26px;font-weight:300}
+.tile .bar{position:absolute;left:0;bottom:0;height:4px;background:#f5b84a;border-radius:0 2px 2px 0}
+
+/* Sensör kartları */
+.tile.sens{height:92px}
+.tile.sens .ti{width:36px;height:36px;line-height:36px;border-radius:18px}
+.tile.sens .ti .ic{width:20px;height:20px}
+.tile.sens .st{left:60px;top:14px;color:#e8eaed;font-size:22px;font-weight:300}
+.tile.sens .nm{font-size:14px;color:#9aa0a6;bottom:10px}
+.tile.sens.uzun .st{font-size:17px;top:20px}
+
+/* Kamera */
+.tile.cam{height:250px;padding:0;background:#000}
+.tile.cam img{width:100%;height:100%;display:block;object-fit:cover}
+.tile.cam .nm{left:0;right:0;bottom:0;padding:24px 16px 12px;max-height:none;background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.75));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.75))}
+
+/* Sahne */
+.tile.akt{height:72px;padding:14px 16px}
+.tile.akt .ti{width:44px;height:44px;float:left;margin-right:12px}
+.tile.akt .nm{position:static;display:block;line-height:44px;max-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.akt.parla{background:#3a3424}
+
+/* Özet */
+.hava{height:252px;background:#1c2127;border-radius:20px;padding:20px 24px;cursor:pointer;position:relative;overflow:hidden}
+.hava .bas{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.hava .bas .ic{width:64px;height:64px;color:#f5b84a;margin-right:18px}
+.hava .der{font-size:56px;font-weight:300;line-height:1}
+.hava .ack{color:#9aa0a6;margin-top:6px}
+.hava .ek{margin-left:auto;text-align:right;color:#9aa0a6;font-size:15px;line-height:1.7}
+.tahmin{display:-webkit-flex;display:flex;margin-top:22px}
+.tahmin div{-webkit-flex:1;flex:1;text-align:center;font-size:14px;color:#9aa0a6}
+.tahmin .ic{width:28px;height:28px;margin:6px 0;color:#c4c8cc}
+.tahmin b{display:block;color:#e8eaed;font-weight:400;font-size:16px}
+.kisi{height:252px;background:#1c2127;border-radius:20px;padding:16px 20px;overflow:hidden}
+.kisi .k{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:8px 0;font-size:17px}
+.kisi .av{width:40px;height:40px;border-radius:20px;background:#262c33;margin-right:12px;text-align:center;line-height:40px;font-weight:500;overflow:hidden}
+.kisi .av img{width:40px;height:40px}
+.kisi .k.ev .av{box-shadow:0 0 0 2px #3fb950}
+.kisi .k small{display:block;color:#9aa0a6;font-size:14px}
+.ozetler{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:0 6px}
+.oz{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;background:#1c2127;border-radius:14px;padding:12px 16px;margin:0 10px 10px 0;font-size:16px}
+.oz .ic{margin-right:10px;color:#9aa0a6}
+.oz.on .ic{color:#f5b84a}
+.oz.uyari .ic{color:#ff7b72}
+
+/* Pencere (detay) */
+.dlgbg{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:20;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.dlg{background:#1c2127;border-radius:20px;width:560px;max-width:94%;max-height:94%;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px}
+.dlg.genis{width:900px}
+.dlg .bas{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:16px}
+.dlg .bas h2{-webkit-flex:1;flex:1;margin:0 12px;font-size:21px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlg .bas h2 small{display:block;font-size:14px;color:#9aa0a6;font-weight:400;margin-top:2px}
+.yb{width:48px;height:48px;border-radius:14px;background:#262c33;text-align:center;line-height:48px;-webkit-flex:none;flex:none}
+.yb.on{color:#f5b84a}
+.buyuk{text-align:center;font-size:44px;font-weight:300;margin:6px 0 14px}
+.buyuk small{display:block;font-size:15px;color:#9aa0a6;margin-top:4px}
+.satir{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-justify-content:center;justify-content:center;margin:0 -5px 10px}
+.btn{background:#262c33;border-radius:14px;padding:14px 18px;margin:5px;min-width:96px;text-align:center;font-size:16px;white-space:nowrap}
+.btn .ic{margin-right:6px;width:20px;height:20px;vertical-align:-4px}
+.btn.sec{background:#f5b84a;color:#1a1a1a}
+.btn.ana{background:#f5b84a;color:#1a1a1a;font-weight:500}
+.btn.kirmizi{background:#5a2626;color:#fff}
+.btn.genis{-webkit-flex:1;flex:1}
+.guc{display:block;margin:4px auto 16px;width:120px;height:120px;border-radius:60px;background:#262c33;text-align:center}
+.guc .ic{width:52px;height:52px}
+.guc.on{background:#f5b84a;color:#1a1a1a}
+.kay{margin:8px 4px 18px}
+.kay .et{display:-webkit-flex;display:flex;color:#9aa0a6;font-size:15px;margin-bottom:8px}
+.kay .et span{-webkit-flex:1;flex:1}
+.kay .et b{color:#e8eaed;font-weight:400}
+input[type=range]{-webkit-appearance:none;width:100%;height:44px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:#30363d}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:17px;background:#f5b84a;margin-top:-11px;border:0}
+.renk{width:52px;height:52px;border-radius:26px;margin:6px;display:inline-block;border:2px solid #30363d}
+.adim{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;margin:6px 0 14px}
+.adim .btn{min-width:0;width:72px;height:72px;border-radius:36px;padding:0;line-height:72px;font-size:0}
+.adim .btn .ic{width:32px;height:32px;margin:0;vertical-align:middle}
+.adim .deg{width:200px;text-align:center;font-size:58px;font-weight:300}
+.adim .deg small{display:block;font-size:14px;color:#9aa0a6}
+.tus{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;width:300px;margin:0 auto 10px}
+.tus .btn{width:90px;min-width:0;font-size:24px;padding:12px 0}
+.kod{text-align:center;font-size:30px;letter-spacing:8px;height:40px;margin-bottom:8px}
+.kamtam{width:100%;display:block;border-radius:14px;background:#000;min-height:200px}
+.medya{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:14px}
+.medya img{width:110px;height:110px;border-radius:14px;margin-right:16px;object-fit:cover;background:#262c33}
+.medya b{display:block;font-size:20px;font-weight:500}
+.medya span{color:#9aa0a6}
+.grafik{background:#14181c;border-radius:14px;padding:10px;margin:6px 0 10px}
+.grafik svg{display:block;width:100%;height:170px}
+.liste div{display:-webkit-flex;display:flex;padding:9px 4px;border-bottom:1px solid #262c33;font-size:15px}
+.liste div span{-webkit-flex:1;flex:1;color:#9aa0a6}
+
+/* Giriş ve ayarlar */
+.giris{max-width:460px;margin:0 auto;padding:40px 20px;height:100%;overflow-y:auto}
+.giris h1{font-weight:400;font-size:28px;margin:0 0 6px}
+.giris p{color:#9aa0a6;line-height:1.5;margin:0 0 18px}
+.alan{display:block;margin-bottom:14px}
+.alan span{display:block;color:#9aa0a6;font-size:14px;margin-bottom:6px}
+.alan input,.alan textarea{width:100%;background:#1c2127;border:1px solid #30363d;border-radius:14px;padding:14px 16px;font-size:18px;-webkit-user-select:text;user-select:text;outline:none}
+.alan textarea{height:110px;font-size:14px}
+.alan input:focus,.alan textarea:focus{border-color:#f5b84a}
+.hata{background:#3a2222;color:#ffb4ae;border-radius:14px;padding:12px 16px;margin-bottom:14px;line-height:1.45}
+.bag{color:#9aa0a6;text-decoration:underline;padding:10px 0;display:inline-block;margin-right:18px}
+.ayar{background:#1c2127;border-radius:20px;padding:6px 20px;margin:6px 6px 14px}
+.ayar .s{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #262c33}
+.ayar .s:last-child{border-bottom:0}
+.ayar .s>span{-webkit-flex:1;flex:1;min-width:200px;font-size:17px}
+.ayar .s>span small{display:block;color:#9aa0a6;font-size:14px;margin-top:2px}
+.ayar .btn{padding:10px 14px;min-width:64px;font-size:15px}
+
+/* Ekran koruyucu, gece, uyarı */
+#koruyucu{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:50;display:none;color:#c9cdd1}
+#koruyucu .ks{position:absolute;text-align:center;-webkit-transition:left 2s,top 2s;transition:left 2s,top 2s}
+#koruyucu b{display:block;font-size:150px;font-weight:200;line-height:1}
+#koruyucu span{display:block;font-size:26px;color:#80868b;margin-top:8px}
+#koruyucu .ic{width:34px;height:34px;color:#80868b;vertical-align:-6px;margin-right:8px}
+#gece{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none;z-index:40;-webkit-transition:opacity 2s;transition:opacity 2s}
+#bildirim{position:fixed;left:50%;bottom:24px;width:420px;margin-left:-210px;background:#30363d;color:#fff;border-radius:14px;padding:14px 18px;text-align:center;z-index:60;display:none}
+.kopuk{background:#3a2222;color:#ffb4ae;border-radius:14px;padding:10px 16px;margin:6px 6px 4px;display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="gece"></div>
+<div id="koruyucu"><div class="ks"></div></div>
+<div id="bildirim"></div>
+<script>
+(function () {
+'use strict';
+
+/* ================= Temel yardımcılar ================= */
+var SURUM = '1.0.0';
+var IK = {"lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />","lightbulb-off":"<path d=\"M16.8 11.2c.8-.9 1.2-2 1.2-3.2a6 6 0 0 0-9.3-5\" /><path d=\"m2 2 20 20\" /><path d=\"M6.3 6.3a4.67 4.67 0 0 0 1.2 5.2c.7.7 1.3 1.5 1.5 2.5\" /><path d=\"M9 18h6\" /><path d=\"M10 22h4\" />","plug":"<path d=\"M12 22v-5\" /><path d=\"M15 8V2\" /><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\" /><path d=\"M9 8V2\" />","power":"<path d=\"M12 2v10\" /><path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\" />","thermometer":"<path d=\"M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0\" />","thermometer-sun":"<path d=\"M12 2v2\" /><path d=\"M12 8a4 4 0 0 0-1.645 7.647\" /><path d=\"M2 12h2\" /><path d=\"M20 14.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"m6.34 17.66-1.41 1.41\" />","droplets":"<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\" /><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\" />","fan":"<path d=\"M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618z\" /><path d=\"M12 12v.01\" />","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","lock-open":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 9.9-1\" />","shield":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />","shield-alert":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />","camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\" /><circle cx=\"12\" cy=\"13\" r=\"3\" />","blinds":"<path d=\"M3 3h18\" /><path d=\"M20 7H8\" /><path d=\"M20 11H8\" /><path d=\"M10 19h10\" /><path d=\"M8 15h12\" /><path d=\"M4 3v14\" /><circle cx=\"4\" cy=\"19\" r=\"2\" />","tv":"<path d=\"m17 2-5 5-5-5\" /><rect width=\"20\" height=\"15\" x=\"2\" y=\"7\" rx=\"2\" />","music":"<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\" /><circle cx=\"18\" cy=\"16\" r=\"3\" /><circle cx=\"6\" cy=\"19\" r=\"3\" />","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\" />","cloud-sun":"<path d=\"M12 2v2\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"M20 12h2\" /><path d=\"m19.07 4.93-1.41 1.41\" /><path d=\"M15.947 12.65a4 4 0 0 0-5.925-4.128\" /><path d=\"M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6\" />","cloud-rain":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" /><path d=\"M16 14v6\" /><path d=\"M8 14v6\" /><path d=\"M12 16v6\" />","cloud-snow":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" /><path d=\"M8 15h.01\" /><path d=\"M8 19h.01\" /><path d=\"M12 17h.01\" /><path d=\"M12 21h.01\" /><path d=\"M16 15h.01\" /><path d=\"M16 19h.01\" />","cloud-lightning":"<path d=\"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973\" /><path d=\"m13 12-3 5h4l-3 5\" />","cloud-fog":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" /><path d=\"M16 17H7\" /><path d=\"M17 21H9\" />","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\" /><path d=\"M12 2v2\" /><path d=\"M12 20v2\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"m17.66 17.66 1.41 1.41\" /><path d=\"M2 12h2\" /><path d=\"M20 12h2\" /><path d=\"m6.34 17.66-1.41 1.41\" /><path d=\"m19.07 4.93-1.41 1.41\" />","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />","wind":"<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\" /><path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\" /><path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\" />","door-open":"<path d=\"M10 21H2\" /><path d=\"M10 3H7a2 2 0 0 0-2 2v16\" /><path d=\"M14 12h.01\" /><path d=\"M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z\" /><path d=\"M22 21h-3\" />","door-closed":"<path d=\"M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16\" /><path d=\"M2 21h20\" /><path d=\"M9 12h.01\" />","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" /><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />","gauge":"<path d=\"m12 14 4-4\" /><path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />","activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />","zap":"<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />","x":"<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />","chevron-left":"<path d=\"m15 18-6-6 6-6\" />","chevron-right":"<path d=\"m9 18 6-6-6-6\" />","chevron-up":"<path d=\"m18 15-6-6-6 6\" />","chevron-down":"<path d=\"m6 9 6 6 6-6\" />","plus":"<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />","minus":"<path d=\"M5 12h14\" />","play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />","pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" /><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" />","skip-forward":"<path d=\"M21 4v16\" /><path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\" />","skip-back":"<path d=\"M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z\" /><path d=\"M3 20V4\" />","volume-2":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /><path d=\"M16 9a5 5 0 0 1 0 6\" /><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />","volume-x":"<path d=\"M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z\" /><path d=\"m16.5 14.5 5-5\" /><path d=\"m16.5 9.5 5 5\" />","square":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" />","circle-dot":"<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"12\" cy=\"12\" r=\"10\" />","flame":"<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />","snowflake":"<path d=\"m10 20-1.25-2.5L6 18\" /><path d=\"M10 4 8.75 6.5 6 6\" /><path d=\"m14 20 1.25-2.5L18 18\" /><path d=\"m14 4 1.25 2.5L18 6\" /><path d=\"m17 21-3-6h-4\" /><path d=\"m17 3-3 6 1.5 3\" /><path d=\"M2 12h6.5L10 9\" /><path d=\"m20 10-1.5 2 1.5 2\" /><path d=\"M22 12h-6.5L14 15\" /><path d=\"m4 10 1.5 2L4 14\" /><path d=\"m7 21 3-6-1.5-3\" /><path d=\"m7 3 3 6h4\" />","bot":"<path d=\"M12 8V4H8\" /><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" /><path d=\"M2 14h2\" /><path d=\"M20 14h2\" /><path d=\"M15 13v2\" /><path d=\"M9 13v2\" />","sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /><path d=\"M20 2v4\" /><path d=\"M22 4h-4\" /><circle cx=\"4\" cy=\"20\" r=\"2\" />","layout-grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />","video":"<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\" /><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\" />","log-out":"<path d=\"m16 17 5-5-5-5\" /><path d=\"M21 12H9\" /><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" />","wifi-off":"<path d=\"M12 20h.01\" /><path d=\"M8.5 16.429a5 5 0 0 1 7 0\" /><path d=\"M5 12.859a10 10 0 0 1 5.17-2.69\" /><path d=\"M19 12.859a10 10 0 0 0-2.007-1.523\" /><path d=\"M2 8.82a15 15 0 0 1 4.177-2.643\" /><path d=\"M22 8.82a15 15 0 0 0-11.288-3.764\" /><path d=\"m2 2 20 20\" />","battery-medium":"<path d=\"M10 14v-4\" /><path d=\"M22 14v-4\" /><path d=\"M6 14v-4\" /><rect x=\"2\" y=\"6\" width=\"16\" height=\"12\" rx=\"2\" />","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /><circle cx=\"12\" cy=\"7\" r=\"4\" />","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />","toggle-left":"<circle cx=\"9\" cy=\"12\" r=\"3\" /><rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"7\" />","list":"<path d=\"M3 5h.01\" /><path d=\"M3 12h.01\" /><path d=\"M3 19h.01\" /><path d=\"M8 5h13\" /><path d=\"M8 12h13\" /><path d=\"M8 19h13\" />","clapperboard":"<path d=\"m12.296 3.464 3.02 3.956\" /><path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z\" /><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" /><path d=\"m6.18 5.276 3.1 3.899\" />","scroll-text":"<path d=\"M15 12h-5\" /><path d=\"M15 8h-5\" /><path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />","siren":"<path d=\"M7 18v-6a5 5 0 1 1 10 0v6\" /><path d=\"M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z\" /><path d=\"M21 12h1\" /><path d=\"M18.5 4.5 18 5\" /><path d=\"M2 12h1\" /><path d=\"M12 2v1\" /><path d=\"m4.929 4.929.707.707\" /><path d=\"M12 12v6\" />","cpu":"<path d=\"M12 20v2\" /><path d=\"M12 2v2\" /><path d=\"M17 20v2\" /><path d=\"M17 2v2\" /><path d=\"M2 12h2\" /><path d=\"M2 17h2\" /><path d=\"M2 7h2\" /><path d=\"M20 12h2\" /><path d=\"M20 17h2\" /><path d=\"M20 7h2\" /><path d=\"M7 20v2\" /><path d=\"M7 2v2\" /><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\" /><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\" />","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" />"};
+function icon(n, cls) {
+  return '<svg class="ic' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (IK[n] || IK['circle-dot']) + '</svg>';
+}
+var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+function $(s, r) { return (r || document).querySelector(s); }
+function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+function yukari(el, attr) { while (el && el.nodeType === 1) { if (el.hasAttribute(attr)) return el; el = el.parentNode; } return null; }
+function each(o, f) { for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) f(k, o[k]); }
+function ext(a, b) { each(b, function (k, v) { a[k] = v; }); return a; }
+function iki(n) { return (n < 10 ? '0' : '') + n; }
+function simdi() { return new Date().getTime(); }
+function bas(s, p) { return String(s).indexOf(p) === 0; }
+
+var ON = 'evpaneli:';
+function oku(k, d) { try { var v = localStorage.getItem(ON + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+function yaz(k, v) { try { if (v == null) localStorage.removeItem(ON + k); else localStorage.setItem(ON + k, JSON.stringify(v)); } catch (e) {} }
+
+var GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+var AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+function sayi(v, ondalik) {
+  var n = Number(v);
+  if (isNaN(n)) return String(v);
+  if (ondalik == null) ondalik = Math.abs(n) >= 100 ? 0 : (Math.round(n) === n ? 0 : 1);
+  return n.toFixed(ondalik).replace('.', ',');
+}
+function zamanYazi(iso) {
+  var d = new Date(iso); if (isNaN(d.getTime())) return iso;
+  var fark = (simdi() - d.getTime()) / 1000;
+  var saat = iki(d.getHours()) + ':' + iki(d.getMinutes());
+  if (fark >= 0 && fark < 60) return 'az önce';
+  if (fark >= 0 && fark < 3600) return Math.floor(fark / 60) + ' dk önce';
+  var bugun = new Date(); if (d.toDateString() === bugun.toDateString()) return 'bugün ' + saat;
+  return d.getDate() + ' ' + AYLAR[d.getMonth()] + ' ' + saat;
+}
+
+/* ================= Durum ================= */
+var S = {
+  demo: /[?&]demo\b/.test(location.search),
+  url: '', states: {}, areas: [], areaAd: {}, dev: {}, reg: {},
+  byArea: {}, noArea: [], alanSirasi: [],
+  sayfa: 'ozet', dlg: null, dlgVeri: {}, mesgul: false, tahmin: null, havaId: null,
+  bagli: false, hazir: false, sonDokunma: simdi(), hepsi: {}
+};
+var AYAR = ext({ koruyucu: 3, gece: '23-7', geceParlak: 35, anaDon: true, fav: [], gizliAlan: [] }, oku('ayar', {}));
+function ayarYaz() { yaz('ayar', AYAR); }
+
+/* ================= Çeviriler ================= */
+var TR = {
+  on: 'Açık', off: 'Kapalı', unavailable: 'Ulaşılamıyor', unknown: 'Bilinmiyor',
+  open: 'Açık', closed: 'Kapalı', opening: 'Açılıyor', closing: 'Kapanıyor', stopped: 'Durdu',
+  locked: 'Kilitli', unlocked: 'Kilidi açık', locking: 'Kilitleniyor', unlocking: 'Açılıyor', jammed: 'Sıkıştı', open_: 'Açık',
+  playing: 'Çalıyor', paused: 'Duraklatıldı', idle: 'Boşta', standby: 'Beklemede', buffering: 'Yükleniyor',
+  home: 'Evde', not_home: 'Dışarıda',
+  armed_home: 'Evde modu', armed_away: 'Dışarı modu', armed_night: 'Gece modu', armed_vacation: 'Tatil modu',
+  armed_custom_bypass: 'Özel mod', disarmed: 'Devre dışı', triggered: 'ALARM', arming: 'Kuruluyor', pending: 'Bekliyor', disarming: 'Kapanıyor',
+  cleaning: 'Temizliyor', docked: 'İstasyonda', returning: 'Dönüyor', error: 'Hata',
+  heat: 'Isıtma', cool: 'Soğutma', auto: 'Otomatik', heat_cool: 'Isıtma/Soğutma', dry: 'Nem alma', fan_only: 'Fan',
+  eco: 'Ekonomi', electric: 'Elektrik', gas: 'Gaz', heat_pump: 'Isı pompası', performance: 'Performans', high_demand: 'Yüksek',
+  low: 'Düşük', medium: 'Orta', high: 'Yüksek', middle: 'Orta', quiet: 'Sessiz', turbo: 'Turbo', away: 'Dışarıda', sleep: 'Uyku',
+  comfort: 'Konfor', boost: 'Güçlü', none: 'Yok', activity: 'Aktivite', diffuse: 'Yayılı', focus: 'Odaklı',
+  above_horizon: 'Gündüz', below_horizon: 'Gece'
+};
+var HAVA = {
+  'clear-night': ['Açık', 'moon'], cloudy: ['Bulutlu', 'cloud'], exceptional: ['Olağanüstü', 'shield-alert'],
+  fog: ['Sisli', 'cloud-fog'], hail: ['Dolu', 'cloud-snow'], lightning: ['Şimşekli', 'cloud-lightning'],
+  'lightning-rainy': ['Gök gürültülü', 'cloud-lightning'], partlycloudy: ['Parçalı bulutlu', 'cloud-sun'],
+  pouring: ['Sağanak', 'cloud-rain'], rainy: ['Yağmurlu', 'cloud-rain'], snowy: ['Karlı', 'cloud-snow'],
+  'snowy-rainy': ['Karla karışık', 'cloud-snow'], sunny: ['Güneşli', 'sun'], windy: ['Rüzgârlı', 'wind'],
+  'windy-variant': ['Rüzgârlı, bulutlu', 'wind']
+};
+/* İkili sensörler: sınıf → [açık yazısı, kapalı yazısı, ikon, uyarı mı] */
+var IKILI = {
+  door: ['Açık', 'Kapalı', 'door-open', 1, 'door-closed'], garage_door: ['Açık', 'Kapalı', 'door-open', 1, 'door-closed'],
+  window: ['Açık', 'Kapalı', 'square', 1], opening: ['Açık', 'Kapalı', 'door-open', 1, 'door-closed'],
+  motion: ['Hareket var', 'Hareket yok', 'activity', 1], occupancy: ['Biri var', 'Boş', 'user', 1], presence: ['Evde', 'Yok', 'user', 0],
+  moisture: ['Su var!', 'Kuru', 'droplets', 1], smoke: ['Duman!', 'Normal', 'flame', 1], gas: ['Gaz!', 'Normal', 'flame', 1],
+  carbon_monoxide: ['CO!', 'Normal', 'siren', 1], safety: ['Tehlike', 'Güvenli', 'shield-alert', 1], problem: ['Sorun var', 'Sorun yok', 'shield-alert', 1],
+  tamper: ['Kurcalandı', 'Normal', 'shield-alert', 1], battery: ['Pil zayıf', 'Pil iyi', 'battery-medium', 1],
+  battery_charging: ['Şarj oluyor', 'Şarj olmuyor', 'zap', 0], connectivity: ['Bağlı', 'Bağlı değil', 'wifi-off', 0],
+  plug: ['Takılı', 'Takılı değil', 'plug', 0], power: ['Elektrik var', 'Elektrik yok', 'zap', 0], light: ['Işık var', 'Karanlık', 'sun', 0],
+  lock: ['Kilidi açık', 'Kilitli', 'lock-open', 1, 'lock'], vibration: ['Titreşim', 'Sakin', 'activity', 1], sound: ['Ses var', 'Sessiz', 'volume-2', 0],
+  heat: ['Sıcak', 'Normal', 'thermometer-sun', 1], cold: ['Soğuk', 'Normal', 'snowflake', 1], running: ['Çalışıyor', 'Durdu', 'activity', 0],
+  update: ['Güncelleme var', 'Güncel', 'refresh-cw', 0], moving: ['Hareket ediyor', 'Duruyor', 'activity', 0]
+};
+var SENSOR_IK = {
+  temperature: 'thermometer', humidity: 'droplets', moisture: 'droplets', power: 'zap', energy: 'zap', current: 'zap', voltage: 'zap',
+  battery: 'battery-medium', illuminance: 'sun', pressure: 'gauge', atmospheric_pressure: 'gauge', carbon_dioxide: 'wind',
+  pm25: 'wind', pm10: 'wind', pm1: 'wind', volatile_organic_compounds: 'wind', aqi: 'wind', gas: 'flame', signal_strength: 'wifi-off',
+  timestamp: 'activity', wind_speed: 'wind', precipitation: 'cloud-rain', speed: 'gauge'
+};
+
+/* Alan türleri: ikon, açma/kapama, sıra */
+var DOM = {
+  light: { ic: 'lightbulb', tog: 1, o: 1 }, 'switch': { ic: 'plug', tog: 1, o: 2 }, input_boolean: { ic: 'toggle-left', tog: 1, o: 3 },
+  fan: { ic: 'fan', tog: 1, o: 4 }, climate: { ic: 'thermometer', dlg: 1, o: 5 }, water_heater: { ic: 'flame', dlg: 1, o: 6 },
+  humidifier: { ic: 'droplets', tog: 1, o: 7 }, cover: { ic: 'blinds', dlg: 1, o: 8 }, media_player: { ic: 'tv', dlg: 1, o: 9 },
+  lock: { ic: 'lock', dlg: 1, o: 10 }, alarm_control_panel: { ic: 'shield', dlg: 1, o: 11 }, vacuum: { ic: 'bot', dlg: 1, o: 12 },
+  siren: { ic: 'siren', tog: 1, o: 13 }, valve: { ic: 'droplets', dlg: 1, o: 14 }, remote: { ic: 'tv', tog: 1, o: 15 },
+  lawn_mower: { ic: 'bot', dlg: 1, o: 16 }, camera: { ic: 'camera', cam: 1, o: 17 },
+  scene: { ic: 'sparkles', akt: 1, o: 20 }, script: { ic: 'scroll-text', akt: 1, o: 21 },
+  button: { ic: 'circle-dot', akt: 1, o: 22 }, input_button: { ic: 'circle-dot', akt: 1, o: 22 },
+  select: { ic: 'list', dlg: 1, o: 23 }, input_select: { ic: 'list', dlg: 1, o: 23 },
+  number: { ic: 'gauge', dlg: 1, o: 24 }, input_number: { ic: 'gauge', dlg: 1, o: 24 },
+  sensor: { ic: 'activity', sens: 1, o: 30 }, binary_sensor: { ic: 'circle-dot', sens: 1, o: 31 }
+};
+function dom(id) { return id.substring(0, id.indexOf('.')); }
+
+/* ================= Durum yorumlama ================= */
+function ad(id) { var st = S.states[id]; return st && st.attributes.friendly_name || id; }
+function kisaAd(id, alan) {
+  var a = ad(id);
+  if (alan && a.length > alan.length + 1 && a.toLowerCase().indexOf(alan.toLowerCase() + ' ') === 0) a = a.substring(alan.length + 1);
+  return a.charAt(0).toUpperCase() + a.substring(1);
+}
+function aktifMi(st) {
+  if (!st) return false;
+  var d = dom(st.entity_id), s = st.state;
+  if (d === 'climate' || d === 'water_heater') return s !== 'off' && s !== 'unavailable' && s !== 'unknown';
+  if (d === 'lock') return s === 'unlocked' || s === 'open' || s === 'jammed';
+  if (d === 'alarm_control_panel') return s !== 'disarmed' && s !== 'unavailable';
+  if (d === 'vacuum' || d === 'lawn_mower') return s === 'cleaning' || s === 'mowing' || s === 'returning';
+  return s === 'on' || s === 'open' || s === 'opening' || s === 'closing' || s === 'playing' || s === 'paused' || s === 'buffering';
+}
+function ikiliBilgi(st) { return IKILI[st.attributes.device_class] || ['Açık', 'Kapalı', 'circle-dot', 0]; }
+function uyariMi(st) {
+  var d = dom(st.entity_id);
+  if (d === 'binary_sensor') { var b = ikiliBilgi(st); return st.state === 'on' && b[3] === 1; }
+  if (d === 'alarm_control_panel') return st.state === 'triggered';
+  if (d === 'lock') return st.state === 'jammed';
+  return false;
+}
+function ikonu(st) {
+  var d = dom(st.entity_id), a = st.attributes, dc = a.device_class;
+  if (d === 'binary_sensor') { var b = ikiliBilgi(st); return st.state === 'off' && b[4] ? b[4] : b[2]; }
+  if (d === 'sensor') return SENSOR_IK[dc] || 'activity';
+  if (d === 'light') return st.state === 'on' ? 'lightbulb' : 'lightbulb-off';
+  if (d === 'lock') return st.state === 'locked' ? 'lock' : 'lock-open';
+  if (d === 'alarm_control_panel') return st.state === 'disarmed' ? 'shield' : (st.state === 'triggered' ? 'shield-alert' : 'shield-check');
+  if (d === 'media_player') return dc === 'speaker' ? 'music' : 'tv';
+  if (d === 'cover') return dc === 'garage' || dc === 'door' || dc === 'gate' ? (st.state === 'closed' ? 'door-closed' : 'door-open') : 'blinds';
+  if (d === 'climate') return st.state === 'cool' ? 'snowflake' : (st.state === 'heat' ? 'flame' : 'thermometer');
+  if (d === 'switch' && dc === 'outlet') return 'plug';
+  if (d === 'weather') return (HAVA[st.state] || ['', 'cloud-sun'])[1];
+  return (DOM[d] || {}).ic || 'circle-dot';
+}
+function durumYazi(st) {
+  if (!st) return '';
+  var d = dom(st.entity_id), s = st.state, a = st.attributes;
+  if (s === 'unavailable') return 'Ulaşılamıyor';
+  if (s === 'unknown') return '—';
+  if (d === 'sensor') {
+    if (a.device_class === 'timestamp') return zamanYazi(s);
+    if (!isNaN(Number(s)) && s !== '') return sayi(s) + (a.unit_of_measurement ? (a.unit_of_measurement === '%' || bas(a.unit_of_measurement, '°') ? '' : ' ') + a.unit_of_measurement : '');
+    return TR[s] || s;
+  }
+  if (d === 'binary_sensor') { var b = ikiliBilgi(st); return s === 'on' ? b[0] : b[1]; }
+  if (d === 'light' && s === 'on' && a.brightness != null) return '%' + Math.round(a.brightness / 2.55);
+  if (d === 'fan' && s === 'on' && a.percentage) return '%' + a.percentage;
+  if (d === 'cover' && a.current_position != null && s !== 'opening' && s !== 'closing') return a.current_position === 0 ? 'Kapalı' : (a.current_position === 100 ? 'Açık' : '%' + a.current_position + ' açık');
+  if (d === 'climate' || d === 'water_heater') {
+    var t = a.current_temperature != null ? sayi(a.current_temperature) + '°' : '';
+    return (TR[s] || s) + (t ? ' · ' + t : '');
+  }
+  if (d === 'media_player' && (s === 'playing' || s === 'paused') && a.media_title) return a.media_title;
+  if (d === 'weather') return (HAVA[s] || [s])[0];
+  if (d === 'vacuum' && a.battery_level != null) return (TR[s] || s) + ' · %' + a.battery_level;
+  if (d === 'scene' || d === 'button' || d === 'input_button') return '';
+  if (d === 'script') return s === 'on' ? 'Çalışıyor' : '';
+  if ((d === 'number' || d === 'input_number') && a.unit_of_measurement) return sayi(s) + ' ' + a.unit_of_measurement;
+  return TR[s] || s;
+}
+
+/* ================= Alan dizini ================= */
+function alanOf(id) {
+  var r = S.reg[id];
+  if (!r) return null;
+  if (r.area_id) return r.area_id;
+  if (r.device_id && S.dev[r.device_id]) return S.dev[r.device_id].area_id || null;
+  return null;
+}
+function gorunur(id) {
+  var d = dom(id), r = S.reg[id], st = S.states[id];
+  if (!DOM[d] || !st) return false;
+  if (r && (r.hidden_by || r.entity_category || r.disabled_by)) return false;
+  if (st.attributes.hidden) return false;
+  return true;
+}
+function sirala(a, b) {
+  var oa = DOM[dom(a)].o, ob = DOM[dom(b)].o;
+  if (oa !== ob) return oa - ob;
+  var x = ad(a).toLowerCase(), y = ad(b).toLowerCase();
+  return x < y ? -1 : (x > y ? 1 : 0);
+}
+function dizinKur() {
+  var by = {}, yok = [];
+  each(S.states, function (id) {
+    if (!gorunur(id)) return;
+    var al = alanOf(id);
+    if (al && S.areaAd[al]) { (by[al] = by[al] || []).push(id); } else yok.push(id);
+  });
+  each(by, function (k, l) { l.sort(sirala); });
+  yok.sort(sirala);
+  S.byArea = by; S.noArea = yok;
+  S.alanSirasi = S.areas.filter(function (ar) { return by[ar.area_id] && AYAR.gizliAlan.indexOf(ar.area_id) < 0; })
+    .map(function (ar) { return ar.area_id; });
+  var hv = null;
+  each(S.states, function (id) { if (!hv && dom(id) === 'weather' && gorunur2(id)) hv = id; });
+  if (hv !== S.havaId) { S.havaId = hv; S.tahmin = null; if (hv) tahminAbone(hv); }
+}
+function gorunur2(id) { var r = S.reg[id]; return !(r && (r.hidden_by || r.disabled_by)); }
+function hepsi(f) { var l = []; each(S.states, function (id, st) { if (gorunur(id) && f(id, st)) l.push(id); }); return l.sort(sirala); }
+
+/* ================= Bağlantı (Home Assistant WebSocket) ================= */
+var C = { ws: null, no: 1, bek: {}, abone: {}, deneme: 0, ping: null, pong: 0, zaman: null };
+
+function oturum() { return oku('oturum', null); }
+function istek(metot, url, govde, tur, cb) {
+  var x = new XMLHttpRequest();
+  x.open(metot, url, true);
+  if (tur) x.setRequestHeader('Content-Type', tur);
+  try { x.timeout = 20000; } catch (e) {}
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) return;
+    var d = null; try { d = JSON.parse(x.responseText); } catch (e) {}
+    cb(x.status, d, x.responseText);
+  };
+  x.send(govde || null);
+}
+function form(o) { var p = []; each(o, function (k, v) { p.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); }); return p.join('&'); }
+
+function jeton(cb) {
+  var o = oturum();
+  if (!o) return cb(null, 'giris');
+  if (o.uzun) return cb(o.access_token);
+  if (o.bitis - 60000 > simdi()) return cb(o.access_token);
+  istek('POST', o.url + '/auth/token', form({ grant_type: 'refresh_token', refresh_token: o.refresh_token, client_id: o.client_id }),
+    'application/x-www-form-urlencoded', function (kod, d) {
+      if (kod === 200 && d && d.access_token) {
+        o.access_token = d.access_token; o.bitis = simdi() + (d.expires_in || 1800) * 1000; yaz('oturum', o);
+        cb(o.access_token);
+      } else if (kod === 400 || kod === 401 || kod === 403) cb(null, 'giris');
+      else cb(null, 'ag');
+    });
+}
+
+function baglan() {
+  if (S.demo) { Demo.baslat(); return; }
+  var o = oturum();
+  if (!o) { girisGoster(); return; }
+  S.url = o.url;
+  jeton(function (tok, hata) {
+    if (!tok) {
+      if (hata === 'giris') { yaz('oturum', null); girisGoster('Oturumun süresi dolmuş, yeniden giriş yap.'); }
+      else yenidenDene();
+      return;
+    }
+    var ws;
+    try { ws = new WebSocket(S.url.replace(/^http/, 'ws') + '/api/websocket'); } catch (e) { yenidenDene(); return; }
+    C.ws = ws; C.no = 1; C.bek = {}; C.abone = {};
+    ws.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m instanceof Array) { for (var i = 0; i < m.length; i++) mesaj(m[i], tok); } else mesaj(m, tok);
+    };
+    ws.onclose = function () {
+      if (C.ws !== ws) return;
+      C.ws = null; bagliDurum(false); yenidenDene();
+    };
+    ws.onerror = function () {};
+  });
+}
+function mesaj(m, tok) {
+  if (m.type === 'auth_required') { C.ws.send(JSON.stringify({ type: 'auth', access_token: tok })); return; }
+  if (m.type === 'auth_ok') { C.deneme = 0; baglandi(); return; }
+  if (m.type === 'auth_invalid') {
+    var o = oturum();
+    if (o && o.uzun) { yaz('oturum', null); girisGoster('Jeton geçersiz. Yeni bir jeton oluştur ya da kullanıcı adınla giriş yap.'); C.ws.onclose = null; C.ws.close(); C.ws = null; return; }
+    if (o) { o.bitis = 0; yaz('oturum', o); }
+    C.ws.close(); return;
+  }
+  if (m.type === 'pong') { C.pong = simdi(); return; }
+  if (m.type === 'result') { var f = C.bek[m.id]; delete C.bek[m.id]; if (f) f(m.success ? null : (m.error || {}), m.result); return; }
+  if (m.type === 'event') { var a = C.abone[m.id]; if (a) a(m.event); }
+}
+function gonder(msg, cb) {
+  if (S.demo) { Demo.gonder(msg, cb); return; }
+  if (!C.ws || C.ws.readyState !== 1) { if (cb) cb({ message: 'Bağlantı yok' }); return; }
+  msg.id = C.no++;
+  if (cb) C.bek[msg.id] = cb;
+  C.ws.send(JSON.stringify(msg));
+  return msg.id;
+}
+function abone(msg, f, cb) {
+  if (S.demo) { Demo.abone(msg, f, cb); return; }
+  var id = gonder(msg, cb || function () {});
+  if (id) C.abone[id] = f;
+}
+function yenidenDene() {
+  bagliDurum(false);
+  clearTimeout(C.zaman);
+  var bek = Math.min(30, Math.pow(2, C.deneme)) * 1000; C.deneme++;
+  C.zaman = setTimeout(baglan, bek);
+}
+function baglandi() {
+  var kalan = 4, hata = null;
+  function bitti() { if (--kalan > 0) return; S.hazir = true; dizinKur(); bagliDurum(true); ciz(); }
+  abone({ type: 'subscribe_events', event_type: 'state_changed' }, function (ev) { durumDegisti(ev.data); });
+  gonder({ type: 'get_states' }, function (e, r) {
+    S.states = {}; if (r) for (var i = 0; i < r.length; i++) S.states[r[i].entity_id] = r[i];
+    bitti();
+  });
+  gonder({ type: 'config/area_registry/list' }, function (e, r) {
+    S.areas = (r || []).slice().sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+    S.areaAd = {}; S.areas.forEach(function (a) { S.areaAd[a.area_id] = a.name; });
+    bitti();
+  });
+  gonder({ type: 'config/device_registry/list' }, function (e, r) {
+    S.dev = {}; (r || []).forEach(function (d) { S.dev[d.id] = { area_id: d.area_id, name: d.name_by_user || d.name }; });
+    bitti();
+  });
+  gonder({ type: 'config/entity_registry/list' }, function (e, r) {
+    S.reg = {}; (r || []).forEach(function (x) { S.reg[x.entity_id] = x; });
+    bitti();
+  });
+  ['area_registry_updated', 'entity_registry_updated', 'device_registry_updated'].forEach(function (t) {
+    abone({ type: 'subscribe_events', event_type: t }, function () { clearTimeout(C.kayit); C.kayit = setTimeout(kayitYenile, 3000); });
+  });
+  clearInterval(C.ping); C.pong = simdi();
+  C.ping = setInterval(function () {
+    if (!C.ws) return;
+    if (simdi() - C.pong > 75000) { try { C.ws.close(); } catch (e) {} return; }
+    gonder({ type: 'ping' });
+  }, 30000);
+}
+function kayitYenile() {
+  gonder({ type: 'config/area_registry/list' }, function (e, r) {
+    if (e) return;
+    S.areas = r.slice().sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+    S.areaAd = {}; S.areas.forEach(function (a) { S.areaAd[a.area_id] = a.name; });
+    gonder({ type: 'config/device_registry/list' }, function (e2, r2) {
+      if (!e2) { S.dev = {}; r2.forEach(function (d) { S.dev[d.id] = { area_id: d.area_id, name: d.name_by_user || d.name }; }); }
+      gonder({ type: 'config/entity_registry/list' }, function (e3, r3) {
+        if (!e3) { S.reg = {}; r3.forEach(function (x) { S.reg[x.entity_id] = x; }); }
+        dizinKur(); ciz();
+      });
+    });
+  });
+}
+function tahminAbone(id) {
+  abone({ type: 'weather/subscribe_forecast', forecast_type: 'daily', entity_id: id }, function (ev) {
+    S.tahmin = ev.forecast || null; ozetTazele();
+  }, function (e) {
+    if (e) abone({ type: 'weather/subscribe_forecast', forecast_type: 'hourly', entity_id: id }, function (ev) { S.tahmin = ev.forecast || null; ozetTazele(); });
+  });
+}
+function bagliDurum(ok) {
+  S.bagli = ok;
+  var n = $('#bagnokta'); if (n) n.className = 'nokta' + (ok ? ' ok' : '');
+  var k = $('#kopuk'); if (k) k.style.display = ok || !S.hazir ? 'none' : 'block';
+  if (!S.hazir && !ok) { var a = $('#app'); if (a && !$('.giris')) a.innerHTML = '<div class="giris"><h1>Bağlanıyor…</h1><p>Home Assistant\'a bağlanılıyor: ' + esc(S.url) + '</p><button class="bag" data-act="cikis">Başka bir adres gir</button></div>'; }
+}
+
+/* Durum değişimleri toplu işlenir (eski tablet yorulmasın) */
+var kirli = {}, kirliZ = null, yeniVar = false;
+function durumDegisti(d) {
+  if (!d) return;
+  if (d.new_state) { if (!S.states[d.entity_id]) yeniVar = true; S.states[d.entity_id] = d.new_state; }
+  else { delete S.states[d.entity_id]; yeniVar = true; }
+  kirli[d.entity_id] = 1;
+  if (!kirliZ) kirliZ = setTimeout(temizle, 250);
+}
+function temizle() {
+  kirliZ = null;
+  var l = kirli; kirli = {};
+  if (yeniVar) { yeniVar = false; dizinKur(); ciz(); return; }
+  var ozet = false;
+  each(l, function (id) {
+    $$('[data-e="' + id + '"]').forEach(function (el) { kartGuncelle(el, id); });
+    if (S.dlg === id) dlgTazele();
+    var d = dom(id);
+    if (d === 'light' || d === 'binary_sensor' || d === 'person' || d === 'weather' || d === 'alarm_control_panel' || d === 'sensor' || d === 'lock') ozet = true;
+  });
+  if (ozet) { ozetTazele(); menuSay(); ustTazele(); }
+}
+
+/* ================= Servis çağrısı ================= */
+function servis(d, s, veri, id, cb) {
+  var m = { type: 'call_service', domain: d, service: s, service_data: veri || {} };
+  if (id) m.target = { entity_id: id };
+  if (id) $$('[data-e="' + id + '"]').forEach(function (el) { el.className += ' bekle'; });
+  gonder(m, function (e) {
+    if (id) setTimeout(function () { $$('[data-e="' + id + '"]').forEach(function (el) { kartGuncelle(el, id); }); }, 400);
+    if (e) bildir('Yapılamadı: ' + (e.message || 'bilinmeyen hata'));
+    if (cb) cb(e);
+  });
+}
+function degistir(id) {
+  var d = dom(id), st = S.states[id];
+  if (!st || st.state === 'unavailable') { bildir(ad(id) + ' şu an ulaşılamıyor.'); return; }
+  if (d === 'cover') servis('cover', st.state === 'closed' || st.state === 'closing' ? 'open_cover' : 'close_cover', null, id);
+  else if (d === 'lock') servis('lock', st.state === 'locked' ? 'unlock' : 'lock', null, id);
+  else if (d === 'valve') servis('valve', st.state === 'closed' ? 'open_valve' : 'close_valve', null, id);
+  else if (d === 'media_player') servis('media_player', 'media_play_pause', null, id);
+  else servis(DOM[d] && DOM[d].tog ? d : 'homeassistant', st.state === 'on' ? 'turn_off' : 'turn_on', null, id);
+}
+function calistir(id, el) {
+  var d = dom(id);
+  if (d === 'scene') servis('scene', 'turn_on', null, id);
+  else if (d === 'script') servis('script', 'turn_on', null, id);
+  else servis(d, 'press', null, id);
+  if (el) { el.className += ' parla'; setTimeout(function () { el.className = el.className.replace(/ ?parla/g, ''); }, 900); }
+}
+
+/* ================= Kartlar ================= */
+function kamResim(st, akis) {
+  if (S.demo) return Demo.kamera(st.entity_id);
+  var a = st.attributes;
+  if (akis && a.access_token) return S.url + '/api/camera_proxy_stream/' + st.entity_id + '?token=' + a.access_token;
+  return a.entity_picture ? S.url + a.entity_picture + (a.entity_picture.indexOf('?') < 0 ? '?' : '&') + 't=' + Math.floor(simdi() / 10000) : '';
+}
+function kartIc(id, alan) {
+  var st = S.states[id], d = dom(id), m = DOM[d] || {};
+  if (!st) return { c: 'tile yok', h: '<div class="nm">' + esc(id) + '</div>' };
+  var c = 'tile d-' + d, nm = esc(kisaAd(id, alan));
+  if (st.state === 'unavailable') c += ' yok';
+  if (m.cam) {
+    return { c: c + ' cam', h: '<img src="' + esc(kamResim(st)) + '" alt=""><div class="nm">' + nm + '</div>' };
+  }
+  if (m.akt) {
+    return { c: c + ' akt' + (st.state === 'on' ? ' on' : ''), h: '<div class="ti">' + icon(ikonu(st)) + '</div><div class="nm">' + nm + '</div>' };
+  }
+  var akt = aktifMi(st);
+  if (akt) c += ' on';
+  if (d === 'climate' && st.state === 'cool') c += ' cool';
+  if (d === 'lock' && st.state === 'locked') c += ' kilitli';
+  if (uyariMi(st)) c += ' alarm';
+  if (m.sens) {
+    if (durumYazi(st).length > 8) c += ' uzun';
+    return { c: c + ' sens', h: '<div class="ti">' + icon(ikonu(st)) + '</div><div class="st">' + esc(durumYazi(st)) + '</div><div class="nm">' + nm + '</div>' };
+  }
+  var h = '<div class="ti">' + icon(ikonu(st)) + '</div><div class="st">' + esc(durumYazi(st)) + '</div><div class="nm">' + nm + '</div>';
+  if (d === 'climate' || d === 'water_heater') {
+    var hedef = st.attributes.temperature;
+    if (hedef == null && st.attributes.target_temp_low != null) hedef = st.attributes.target_temp_low;
+    if (hedef != null && st.state !== 'off') h = '<div class="ti">' + icon(ikonu(st)) + '</div><div class="st">' + esc(TR[st.state] || st.state) + '</div><div class="nm" style="right:80px">' + nm + '</div><div class="deg">' + sayi(hedef) + '°</div>';
+  }
+  if (d === 'light' && akt && st.attributes.brightness != null) h += '<div class="bar" style="width:' + Math.round(st.attributes.brightness / 2.55) + '%"></div>';
+  if (d === 'cover' && st.attributes.current_position != null) h += '<div class="bar" style="background:#6cb6ff;width:' + st.attributes.current_position + '%"></div>';
+  return { c: c, h: h };
+}
+function kart(id, alan, genis) {
+  var k = kartIc(id, alan), d = dom(id);
+  var w = genis || (DOM[d] && DOM[d].cam ? ' w2' : '');
+  return '<div class="cell' + w + '"><div class="' + k.c + '" data-e="' + esc(id) + '"' + (alan ? ' data-alan="' + esc(alan) + '"' : '') + '>' + k.h + '</div></div>';
+}
+function kartGuncelle(el, id) {
+  var k = kartIc(id, el.getAttribute('data-alan'));
+  if (el.className !== k.c) el.className = k.c;
+  if (DOM[dom(id)] && DOM[dom(id)].cam) {
+    var img = el.getElementsByTagName('img')[0], src = k.h.match(/src="([^"]*)"/);
+    if (img && src) { var y = src[1].replace(/&amp;/g, '&'); if (img.getAttribute('src') !== y) img.setAttribute('src', y); return; }
+  }
+  el.innerHTML = k.h;
+}
+function izgara(ids, alan, sinir) {
+  if (!ids.length) return '';
+  var h = '<div class="grid">', n = sinir && ids.length > sinir ? sinir : ids.length;
+  for (var i = 0; i < n; i++) h += kart(ids[i], alan);
+  h += '</div>';
+  if (n < ids.length) h += '<div class="satir"><button class="btn" data-act="hepsini" data-k="' + esc(alan || 'diger') + '">Tümünü göster (' + ids.length + ')</button></div>';
+  return h;
+}
+function bolumler(ids, alan, anahtar) {
+  var kon = [], kam = [], akt = [], sen = [], h = '';
+  ids.forEach(function (id) {
+    var m = DOM[dom(id)];
+    if (m.cam) kam.push(id); else if (m.akt) akt.push(id); else if (m.sens) sen.push(id); else kon.push(id);
+  });
+  var sinir = S.hepsi[anahtar] ? 0 : 40;
+  if (kon.length) h += '<h3>Kontroller</h3>' + izgara(kon, alan, sinir);
+  if (kam.length) h += '<h3>Kameralar</h3>' + izgara(kam, alan);
+  if (akt.length) h += '<h3>Sahneler ve düğmeler</h3>' + izgara(akt, alan, sinir);
+  if (sen.length) h += '<h3>Sensörler</h3>' + izgara(sen, alan, sinir);
+  return h;
+}
+
+/* ================= Sayfalar ================= */
+function sayfaAd() {
+  if (S.sayfa === 'ozet') return 'Evim';
+  if (S.sayfa === 'diger') return 'Diğer cihazlar';
+  if (S.sayfa === 'kamera') return 'Kameralar';
+  if (S.sayfa === 'ayar') return 'Ayarlar';
+  return S.areaAd[S.sayfa] || 'Evim';
+}
+function ciz() {
+  var app = $('#app');
+  if (!S.hazir) return;
+  if (S.sayfa !== 'ozet' && S.sayfa !== 'diger' && S.sayfa !== 'kamera' && S.sayfa !== 'ayar' && !S.byArea[S.sayfa]) S.sayfa = 'ozet';
+  var sc = $('.icerik'), kay = sc && S.sonSayfa === S.sayfa ? sc.scrollTop : 0;
+  app.innerHTML = '<div class="root"><div class="nav"><div class="saat" data-act="koruyucu"><b id="saat"></b><span id="tarih"></span></div><div class="menu" id="menu"></div>' +
+    '<div class="alt">' + menuOge('ayar', 'Ayarlar', 'settings') + '</div></div>' +
+    '<div class="ana"><div class="ust"><h1>' + esc(sayfaAd()) + '</h1><div class="durum" id="durum"></div></div>' +
+    '<div class="kopuk" id="kopuk">Home Assistant ile bağlantı koptu, yeniden bağlanılıyor…</div>' +
+    '<div class="icerik" id="icerik">' + icerik() + '</div></div></div>';
+  S.sonSayfa = S.sayfa;
+  if (kay) $('.icerik').scrollTop = kay;
+  menuCiz(); saatTazele(); ustTazele(); bagliDurum(S.bagli);
+  if (S.dlg) dlgCiz();
+}
+function menuOge(id, adi, ik, say) {
+  return '<button class="mi' + (S.sayfa === id ? ' sec' : '') + '" data-nav="' + esc(id) + '">' + icon(ik) + '<span class="ad">' + esc(adi) + '</span>' + (say ? '<span class="say">' + say + '</span>' : '') + '</button>';
+}
+function acikSay(ids) { var n = 0; ids.forEach(function (id) { var d = dom(id); if ((d === 'light' || d === 'switch' || d === 'fan' || d === 'media_player') && aktifMi(S.states[id])) n++; }); return n; }
+function menuCiz() {
+  var m = $('#menu'); if (!m) return;
+  var h = menuOge('ozet', 'Evim', 'house');
+  S.alanSirasi.forEach(function (al) { h += menuOge(al, S.areaAd[al], 'door-open', acikSay(S.byArea[al])); });
+  if (S.noArea.length) h += menuOge('diger', 'Diğer', 'layout-grid', acikSay(S.noArea));
+  if (hepsi(function (id) { return dom(id) === 'camera'; }).length) h += menuOge('kamera', 'Kameralar', 'video');
+  m.innerHTML = h;
+}
+function menuSay() { var m = $('#menu'); if (m) { var t = m.scrollTop; menuCiz(); m.scrollTop = t; } }
+function icerik() {
+  if (S.sayfa === 'ozet') return '<div id="ozet">' + ozetHtml() + '</div>';
+  if (S.sayfa === 'ayar') return ayarHtml();
+  if (S.sayfa === 'kamera') { var k = hepsi(function (id) { return dom(id) === 'camera'; }); return '<div class="grid">' + k.map(function (id) { return kart(id, null, ' w2'); }).join('') + '</div>'; }
+  if (S.sayfa === 'diger') return bolumler(S.noArea, null, 'diger') || '<p class="ipucu">Burada gösterilecek cihaz yok.</p>';
+  return bolumler(S.byArea[S.sayfa] || [], S.areaAd[S.sayfa], S.sayfa) || '<p class="ipucu">Bu odada cihaz yok.</p>';
+}
+
+/* --- Özet sayfası --- */
+function havaHtml() {
+  var st = S.states[S.havaId];
+  if (!st) return '';
+  var a = st.attributes, b = HAVA[st.state] || [st.state, 'cloud-sun'];
+  var h = '<div class="hava" data-ac="' + esc(S.havaId) + '"><div class="bas">' + icon(b[1]) + '<div><div class="der">' + (a.temperature != null ? sayi(a.temperature, 0) + '°' : '—') + '</div><div class="ack">' + esc(b[0]) + '</div></div>' +
+    '<div class="ek">' + (a.humidity != null ? 'Nem %' + Math.round(a.humidity) + '<br>' : '') + (a.wind_speed != null ? 'Rüzgâr ' + sayi(a.wind_speed, 0) + ' ' + esc(a.wind_speed_unit || 'km/sa') + '<br>' : '') + (a.pressure != null ? esc(sayi(a.pressure, 0) + ' ' + (a.pressure_unit || 'hPa')) : '') + '</div></div>';
+  var t = S.tahmin || a.forecast;
+  if (t && t.length) {
+    h += '<div class="tahmin">';
+    var gun = t.length > 0 && t[1] && (new Date(t[1].datetime) - new Date(t[0].datetime)) > 7200000;
+    for (var i = 0; i < Math.min(6, t.length); i++) {
+      var f = t[i], dt = new Date(f.datetime), hb = HAVA[f.condition] || ['', 'cloud'];
+      var bas2 = gun ? (i === 0 && dt.toDateString() === new Date().toDateString() ? 'Bugün' : GUNLER[dt.getDay()].substring(0, 3)) : iki(dt.getHours()) + ':00';
+      h += '<div>' + bas2 + '<br>' + icon(hb[1]) + '<b>' + sayi(f.temperature, 0) + '°</b>' + (f.templow != null ? sayi(f.templow, 0) + '°' : '') + '</div>';
+    }
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+function kisilerHtml() {
+  var k = [];
+  each(S.states, function (id) { if (dom(id) === 'person' && gorunur2(id)) k.push(id); });
+  var al = hepsi(function (id) { return dom(id) === 'alarm_control_panel'; });
+  if (!k.length && !al.length) return '';
+  var h = '<div class="kisi">';
+  k.slice(0, al.length ? 3 : 5).forEach(function (id) {
+    var st = S.states[id], ev = st.state === 'home', a = st.attributes;
+    var yer = ev ? 'Evde' : (st.state === 'not_home' ? 'Dışarıda' : (st.state === 'unknown' ? 'Bilinmiyor' : st.state));
+    var res = a.entity_picture && !S.demo ? '<img src="' + esc(S.url + a.entity_picture) + '" alt="">' : esc((a.friendly_name || '?').charAt(0));
+    h += '<div class="k' + (ev ? ' ev' : '') + '"><div class="av">' + res + '</div><div>' + esc(a.friendly_name || id) + '<small>' + esc(yer) + '</small></div></div>';
+  });
+  al.forEach(function (id) {
+    var st = S.states[id];
+    h += '<div class="k" data-ac="' + esc(id) + '" style="cursor:pointer"><div class="av" style="color:' + (st.state === 'disarmed' ? '#9aa0a6' : (st.state === 'triggered' ? '#ff7b72' : '#56d364')) + '">' + icon(ikonu(st)) + '</div><div>' + esc(ad(id)) + '<small>' + esc(durumYazi(st)) + '</small></div></div>';
+  });
+  return h + '</div>';
+}
+function ozetHtml() {
+  var h = '', hv = havaHtml(), ks = kisilerHtml();
+  if (hv || ks) h += '<div class="grid">' + (hv ? '<div class="cell w3">' + hv + '</div>' : '') + (ks ? '<div class="cell w2">' + ks + '</div>' : '') + '</div>';
+  /* Durum özetleri */
+  var isik = hepsi(function (id, st) { return dom(id) === 'light' && st.state === 'on'; });
+  var acik = hepsi(function (id, st) { var dc = st.attributes.device_class; return dom(id) === 'binary_sensor' && st.state === 'on' && (dc === 'door' || dc === 'window' || dc === 'garage_door' || dc === 'opening'); });
+  var tehlike = hepsi(function (id, st) { var dc = st.attributes.device_class; return dom(id) === 'binary_sensor' && st.state === 'on' && (dc === 'smoke' || dc === 'gas' || dc === 'moisture' || dc === 'carbon_monoxide' || dc === 'safety'); });
+  var kilit = hepsi(function (id, st) { return dom(id) === 'lock' && st.state !== 'locked'; });
+  var sic = hepsi(function (id, st) { return dom(id) === 'sensor' && st.attributes.device_class === 'temperature' && !isNaN(Number(st.state)) && alanOf(id); });
+  var oz = '';
+  if (tehlike.length) oz += '<div class="oz uyari" data-liste="tehlike">' + icon('siren') + esc(tehlike.map(ad).join(', ')) + '</div>';
+  oz += '<div class="oz' + (isik.length ? ' on' : '') + '" data-liste="isik">' + icon(isik.length ? 'lightbulb' : 'lightbulb-off') + (isik.length ? isik.length + ' ışık açık' : 'Bütün ışıklar kapalı') + '</div>';
+  if (acik.length) oz += '<div class="oz uyari" data-liste="acik">' + icon('door-open') + acik.length + ' kapı/pencere açık</div>';
+  if (kilit.length) oz += '<div class="oz uyari" data-liste="kilit">' + icon('lock-open') + kilit.length + ' kilit açık</div>';
+  if (sic.length) {
+    var top = 0; sic.forEach(function (id) { top += Number(S.states[id].state); });
+    oz += '<div class="oz" data-liste="sicaklik">' + icon('thermometer') + 'Ev ortalaması ' + sayi(top / sic.length, 1) + '°</div>';
+  }
+  h += '<h3>Durum</h3><div class="ozetler">' + oz + '</div>';
+  var fav = AYAR.fav.filter(function (id) { return S.states[id]; });
+  h += '<h3>Sık kullanılanlar</h3>';
+  if (fav.length) h += '<div class="grid">' + fav.map(function (id) { return kart(id, null); }).join('') + '</div>';
+  else h += '<p class="ipucu">Bir cihazın kartına basılı tutup açılan pencerede yıldıza dokunursan burada görünür.</p>';
+  var ik = hepsi(function (id) { var d = dom(id); return (d === 'climate' || d === 'water_heater') && AYAR.fav.indexOf(id) < 0; });
+  if (ik.length) h += '<h3>Isıtma ve soğutma</h3>' + izgara(ik, null);
+  var sh = hepsi(function (id) { var d = dom(id); return (d === 'scene' || d === 'script') && AYAR.fav.indexOf(id) < 0; });
+  if (sh.length) h += '<h3>Sahneler</h3>' + izgara(sh, null, 10);
+  return h;
+}
+var ozZ = null;
+function ozetTazele() {
+  if (S.sayfa !== 'ozet') return;
+  clearTimeout(ozZ);
+  ozZ = setTimeout(function () { var o = $('#ozet'); if (o) o.innerHTML = ozetHtml(); }, 300);
+}
+
+/* --- Üst çubuk ve saat --- */
+function ustTazele() {
+  var d = $('#durum'); if (!d) return;
+  var h = '<span class="nokta' + (S.bagli ? ' ok' : '') + '" id="bagnokta"></span>';
+  var st = S.states[S.havaId];
+  if (st && S.sayfa !== 'ozet') h += '<span class="hv">' + icon((HAVA[st.state] || ['', 'cloud-sun'])[1]) + (st.attributes.temperature != null ? sayi(st.attributes.temperature, 0) + '°' : '') + '</span>';
+  var al = hepsi(function (id) { return dom(id) === 'alarm_control_panel'; })[0];
+  if (al) h += '<span class="hv" data-ac="' + esc(al) + '" style="cursor:pointer">' + icon(ikonu(S.states[al])) + esc(durumYazi(S.states[al])) + '</span>';
+  d.innerHTML = h;
+}
+function saatTazele() {
+  var t = new Date(), s = iki(t.getHours()) + ':' + iki(t.getMinutes()), g = GUNLER[t.getDay()] + ', ' + t.getDate() + ' ' + AYLAR[t.getMonth()];
+  var a = $('#saat'); if (a) a.textContent = s;
+  var b = $('#tarih'); if (b) b.textContent = g;
+  var k = $('#koruyucu .ks');
+  if (k && Koruyucu.acik) {
+    var st = S.states[S.havaId], hv = '';
+    if (st && st.attributes.temperature != null) hv = icon((HAVA[st.state] || ['', 'cloud-sun'])[1]) + sayi(st.attributes.temperature, 0) + '° · ' + esc((HAVA[st.state] || [st.state])[0]);
+    k.innerHTML = '<b>' + s + '</b><span>' + esc(g) + '</span>' + (hv ? '<span>' + hv + '</span>' : '');
+  }
+}
+
+/* ================= Ayrıntı penceresi ================= */
+function dlgAc(id) { S.dlg = id; S.dlgVeri = {}; dlgCiz(); if (dom(id) === 'sensor' || dom(id) === 'binary_sensor') gecmisYukle(id); }
+function dlgKapat() { S.dlg = null; S.dlgVeri = {}; var b = $('.dlgbg'); if (b) b.parentNode.removeChild(b); }
+function dlgCiz() {
+  var id = S.dlg, st = S.states[id];
+  var b = $('.dlgbg');
+  if (!st) { dlgKapat(); return; }
+  if (!b) { b = document.createElement('div'); b.className = 'dlgbg'; b.setAttribute('data-act', 'kapatbg'); document.body.appendChild(b); }
+  var d = dom(id), fav = AYAR.fav.indexOf(id) >= 0, alan = alanOf(id);
+  var genis = d === 'camera' || d === 'sensor' || d === 'binary_sensor' || d === 'weather';
+  b.innerHTML = '<div class="dlg' + (genis ? ' genis' : '') + '"><div class="bas"><div class="yb">' + icon(ikonu(st)) + '</div><h2>' + esc(ad(id)) + '<small>' + esc((alan && S.areaAd[alan] ? S.areaAd[alan] + ' · ' : '') + (durumYazi(st) || '')) + '</small></h2>' +
+    (d === 'weather' ? '' : '<button class="yb' + (fav ? ' on' : '') + '" data-act="fav" title="Sık kullanılanlara ekle">' + icon('star-ic') + '</button> ') +
+    '<button class="yb" data-act="kapat" style="margin-left:8px">' + icon('x') + '</button></div><div id="dlgic">' + dlgIc(st) + '</div></div>';
+  var g = $('#gecmis'); if (g && S.dlgVeri.gecmis) g.innerHTML = gecmisCiz(S.dlgVeri.gecmis, st);
+}
+var dlgZ = null;
+function dlgTazele() {
+  if (S.mesgul) { S.bekleyen = true; return; }
+  clearTimeout(dlgZ);
+  dlgZ = setTimeout(function () { if (S.dlg && !S.mesgul) dlgCiz(); }, 100);
+}
+function kaydirici(tur, min, max, adim, deger, etiket, birim) {
+  return '<div class="kay"><div class="et"><span>' + esc(etiket) + '</span><b class="slv">' + esc(sayi(deger)) + esc(birim || '') + '</b></div>' +
+    '<input type="range" min="' + min + '" max="' + max + '" step="' + adim + '" value="' + deger + '" data-sl="' + tur + '" data-birim="' + esc(birim || '') + '"></div>';
+}
+function dugme(act, yazi, ek, sinif, ik) {
+  return '<button class="btn' + (sinif ? ' ' + sinif : '') + '" data-act="' + act + '"' + (ek || '') + '>' + (ik ? icon(ik) : '') + esc(yazi) + '</button>';
+}
+function svcDugme(d, s, veri, yazi, sinif, ik) {
+  return dugme('svc', yazi, ' data-d="' + d + '" data-s="' + s + '"' + (veri ? " data-x='" + esc(JSON.stringify(veri)) + "'" : ''), sinif, ik);
+}
+function gucDugme(st) {
+  return '<button class="guc' + (aktifMi(st) ? ' on' : '') + '" data-act="degistir">' + icon('power') + '</button>';
+}
+function dlgIc(st) {
+  var d = dom(st.entity_id), a = st.attributes, s = st.state, h = '';
+  if (s === 'unavailable') return '<p class="ipucu" style="text-align:center;padding:30px 0">Bu cihaza şu an ulaşılamıyor. Elektriği ya da bağlantısı kesik olabilir.</p>';
+  if (d === 'light') {
+    h += gucDugme(st);
+    var modlar = a.supported_color_modes || [];
+    var parlak = modlar.length && !(modlar.length === 1 && modlar[0] === 'onoff');
+    if (parlak) h += kaydirici('parlak', 1, 100, 1, s === 'on' && a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 0, 'Parlaklık', '%');
+    if (modlar.indexOf('color_temp') >= 0) {
+      var mn = a.min_color_temp_kelvin || 2200, mx = a.max_color_temp_kelvin || 6500;
+      h += '<div class="satir">' + [['Sıcak', mn], ['Doğal', Math.round((mn + mx) / 2)], ['Soğuk', mx]].map(function (x) {
+        return svcDugme('light', 'turn_on', { color_temp_kelvin: x[1] }, x[0]);
+      }).join('') + '</div>';
+    }
+    var renkli = modlar.filter(function (m) { return m === 'hs' || m === 'xy' || m === 'rgb' || m === 'rgbw' || m === 'rgbww'; }).length;
+    if (renkli) {
+      h += '<div style="text-align:center">' + [[255, 147, 41], [255, 255, 255], [255, 60, 40], [255, 140, 0], [255, 220, 0], [60, 220, 80], [40, 200, 255], [40, 90, 255], [160, 60, 255], [255, 60, 170]].map(function (c) {
+        return '<button class="renk" data-act="svc" data-d="light" data-s="turn_on" data-x=\'{"rgb_color":[' + c.join(',') + ']}\' style="background:rgb(' + c.join(',') + ')"></button>';
+      }).join('') + '</div>';
+    }
+    return h;
+  }
+  if (d === 'climate' || d === 'water_heater') {
+    var cur = a.current_temperature;
+    if (cur != null) h += '<div class="buyuk" style="font-size:20px;color:#9aa0a6">Şu an ' + sayi(cur, 1) + '°' + (a.current_humidity != null ? ' · Nem %' + Math.round(a.current_humidity) : '') + (a.hvac_action ? ' · ' + esc(({ heating: 'ısıtıyor', cooling: 'soğutuyor', idle: 'beklemede', off: 'kapalı', drying: 'nem alıyor', fan: 'fan çalışıyor' })[a.hvac_action] || a.hvac_action) : '') + '</div>';
+    var anah = a.temperature != null ? ['temperature'] : (a.target_temp_low != null ? ['target_temp_low', 'target_temp_high'] : []);
+    anah.forEach(function (k) {
+      var v = S.dlgVeri[k] != null ? S.dlgVeri[k] : a[k];
+      h += '<div class="adim"><button class="btn" data-act="derece" data-k="' + k + '" data-y="-1">' + icon('minus') + '</button><div class="deg">' + sayi(v, a.target_temp_step && a.target_temp_step >= 1 ? 0 : 1) + '°' +
+        (k !== 'temperature' ? '<small>' + (k === 'target_temp_low' ? 'en düşük' : 'en yüksek') + '</small>' : '') + '</div><button class="btn" data-act="derece" data-k="' + k + '" data-y="1">' + icon('plus') + '</button></div>';
+    });
+    var mods = d === 'climate' ? (a.hvac_modes || []) : (a.operation_list || []);
+    if (mods.length) h += '<div class="satir">' + mods.map(function (m) {
+      return d === 'climate' ? svcDugme('climate', 'set_hvac_mode', { hvac_mode: m }, TR[m] || m, s === m ? 'sec' : '') : svcDugme('water_heater', 'set_operation_mode', { operation_mode: m }, TR[m] || m, s === m ? 'sec' : '');
+    }).join('') + '</div>';
+    if (d === 'water_heater' && !mods.length) h += '<div class="satir">' + svcDugme('water_heater', s === 'off' ? 'turn_on' : 'turn_off', null, s === 'off' ? 'Aç' : 'Kapat', 'genis', 'power') + '</div>';
+    if (a.fan_modes && a.fan_modes.length) h += '<h3>Fan</h3><div class="satir">' + a.fan_modes.map(function (m) { return svcDugme('climate', 'set_fan_mode', { fan_mode: m }, TR[m] || m, a.fan_mode === m ? 'sec' : ''); }).join('') + '</div>';
+    if (a.preset_modes && a.preset_modes.length) h += '<h3>Mod</h3><div class="satir">' + a.preset_modes.map(function (m) { return svcDugme('climate', 'set_preset_mode', { preset_mode: m }, TR[m] || m, a.preset_mode === m ? 'sec' : ''); }).join('') + '</div>';
+    if (a.swing_modes && a.swing_modes.length > 1) h += '<h3>Kanat</h3><div class="satir">' + a.swing_modes.map(function (m) { return svcDugme('climate', 'set_swing_mode', { swing_mode: m }, m === 'off' ? 'Sabit' : (m === 'on' || m === 'vertical' ? 'Salınım' : (TR[m] || m)), a.swing_mode === m ? 'sec' : ''); }).join('') + '</div>';
+    return h;
+  }
+  if (d === 'cover') {
+    h += '<div class="buyuk">' + esc(durumYazi(st)) + '</div>';
+    h += '<div class="satir">' + svcDugme('cover', 'open_cover', null, 'Aç', 'genis', 'chevron-up') + svcDugme('cover', 'stop_cover', null, 'Durdur', 'genis', 'square') + svcDugme('cover', 'close_cover', null, 'Kapat', 'genis', 'chevron-down') + '</div>';
+    if (a.current_position != null) h += kaydirici('konum', 0, 100, 1, a.current_position, 'Açıklık', '%');
+    return h;
+  }
+  if (d === 'fan') {
+    h += gucDugme(st);
+    if (a.percentage != null || a.percentage_step) h += kaydirici('fan', 0, 100, a.percentage_step || 1, a.percentage || 0, 'Hız', '%');
+    if (a.preset_modes && a.preset_modes.length) h += '<div class="satir">' + a.preset_modes.map(function (m) { return svcDugme('fan', 'set_preset_mode', { preset_mode: m }, TR[m] || m, a.preset_mode === m ? 'sec' : ''); }).join('') + '</div>';
+    if (a.oscillating != null) h += '<div class="satir">' + svcDugme('fan', 'oscillate', { oscillating: !a.oscillating }, a.oscillating ? 'Salınımı durdur' : 'Salınım', 'genis') + '</div>';
+    return h;
+  }
+  if (d === 'humidifier') {
+    h += gucDugme(st);
+    if (a.humidity != null) h += kaydirici('nem', a.min_humidity || 0, a.max_humidity || 100, 1, a.humidity, 'Hedef nem', '%');
+    if (a.available_modes) h += '<div class="satir">' + a.available_modes.map(function (m) { return svcDugme('humidifier', 'set_mode', { mode: m }, TR[m] || m, a.mode === m ? 'sec' : ''); }).join('') + '</div>';
+    return h;
+  }
+  if (d === 'media_player') {
+    var res = a.entity_picture ? (S.demo ? '' : S.url + a.entity_picture) : '';
+    h += '<div class="medya">' + (res ? '<img src="' + esc(res) + '" alt="">' : '<div class="yb" style="width:110px;height:110px;line-height:110px;margin-right:16px">' + icon('music') + '</div>') +
+      '<div><b>' + esc(a.media_title || (TR[s] || s)) + '</b><span>' + esc(a.media_artist || a.app_name || a.source || '') + '</span></div></div>';
+    if (s === 'off') return h + '<div class="satir">' + svcDugme('media_player', 'turn_on', null, 'Aç', 'ana genis', 'power') + '</div>';
+    h += '<div class="satir">' + svcDugme('media_player', 'media_previous_track', null, '', '', 'skip-back') +
+      svcDugme('media_player', 'media_play_pause', null, '', 'ana', s === 'playing' ? 'pause' : 'play') +
+      svcDugme('media_player', 'media_next_track', null, '', '', 'skip-forward') + '</div>';
+    if (a.volume_level != null) h += kaydirici('ses', 0, 100, 1, Math.round(a.volume_level * 100), 'Ses', '%');
+    h += '<div class="satir">' + (a.is_volume_muted != null ? svcDugme('media_player', 'volume_mute', { is_volume_muted: !a.is_volume_muted }, a.is_volume_muted ? 'Sesi aç' : 'Sessiz', '', a.is_volume_muted ? 'volume-2' : 'volume-x') : '') +
+      svcDugme('media_player', 'turn_off', null, 'Kapat', '', 'power') + '</div>';
+    if (a.source_list && a.source_list.length) h += '<h3>Kaynak</h3><div class="satir">' + a.source_list.slice(0, 16).map(function (k) { return svcDugme('media_player', 'select_source', { source: k }, k, a.source === k ? 'sec' : ''); }).join('') + '</div>';
+    return h;
+  }
+  if (d === 'lock') {
+    h += '<div class="buyuk">' + esc(TR[s] || s) + '</div><div class="satir">' + svcDugme('lock', 'lock', null, 'Kilitle', s === 'locked' ? 'sec genis' : 'genis', 'lock') + svcDugme('lock', 'unlock', null, 'Kilidi aç', s === 'unlocked' ? 'sec genis' : 'genis', 'lock-open') +
+      ((a.supported_features || 0) & 1 ? svcDugme('lock', 'open', null, 'Kapıyı aç', 'genis', 'door-open') : '') + '</div>';
+    return h;
+  }
+  if (d === 'alarm_control_panel') {
+    var f = a.supported_features == null ? 63 : a.supported_features, kod = S.dlgVeri.kod || '';
+    h += '<div class="buyuk">' + esc(TR[s] || s) + '</div>';
+    if (a.code_format) {
+      h += '<div class="kod">' + (kod ? new Array(kod.length + 1).join('•') : '<span style="color:#7d848b;font-size:16px;letter-spacing:0">Şifre</span>') + '</div><div class="tus">';
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'sil', '0', 'x'].forEach(function (t) {
+        h += t === 'sil' ? dugme('kodsil', '', '', '', 'chevron-left') : (t === 'x' ? dugme('kodtemiz', 'C') : dugme('kod', t, ' data-k="' + t + '"'));
+      });
+      h += '</div>';
+    }
+    h += '<div class="satir">';
+    if (s !== 'disarmed') h += dugme('alarm', 'Devre dışı bırak', ' data-s="alarm_disarm"', 'ana genis', 'shield');
+    else {
+      if (f & 1) h += dugme('alarm', 'Evdeyim', ' data-s="alarm_arm_home"', 'genis', 'house');
+      if (f & 2) h += dugme('alarm', 'Dışarıdayım', ' data-s="alarm_arm_away"', 'genis', 'log-out');
+      if (f & 4) h += dugme('alarm', 'Gece', ' data-s="alarm_arm_night"', 'genis', 'moon');
+      if (f & 32) h += dugme('alarm', 'Tatil', ' data-s="alarm_arm_vacation"', 'genis', 'sun');
+    }
+    return h + '</div>';
+  }
+  if (d === 'vacuum' || d === 'lawn_mower') {
+    h += '<div class="buyuk">' + esc(TR[s] || s) + (a.battery_level != null ? '<small>Pil %' + a.battery_level + '</small>' : '') + '</div><div class="satir">';
+    if (d === 'vacuum') h += svcDugme('vacuum', 'start', null, 'Başlat', 'ana', 'play') + svcDugme('vacuum', 'pause', null, 'Duraklat', '', 'pause') + svcDugme('vacuum', 'return_to_base', null, 'İstasyona dön', '', 'house') + svcDugme('vacuum', 'locate', null, 'Bul', '', 'volume-2');
+    else h += svcDugme('lawn_mower', 'start_mowing', null, 'Başlat', 'ana', 'play') + svcDugme('lawn_mower', 'pause', null, 'Duraklat', '', 'pause') + svcDugme('lawn_mower', 'dock', null, 'Yuvaya dön', '', 'house');
+    h += '</div>';
+    if (a.fan_speed_list && a.fan_speed_list.length) h += '<h3>Emiş gücü</h3><div class="satir">' + a.fan_speed_list.map(function (m) { return svcDugme('vacuum', 'set_fan_speed', { fan_speed: m }, TR[m] || m, a.fan_speed === m ? 'sec' : ''); }).join('') + '</div>';
+    return h;
+  }
+  if (d === 'valve') {
+    h += '<div class="buyuk">' + esc(durumYazi(st)) + '</div><div class="satir">' + svcDugme('valve', 'open_valve', null, 'Aç', 'genis', 'chevron-up') + svcDugme('valve', 'close_valve', null, 'Kapat', 'genis', 'chevron-down') + '</div>';
+    if (a.current_position != null) h += kaydirici('vana', 0, 100, 1, a.current_position, 'Açıklık', '%');
+    return h;
+  }
+  if (d === 'select' || d === 'input_select') {
+    return '<div class="satir">' + (a.options || []).map(function (o) { return svcDugme(d, 'select_option', { option: o }, TR[o] || o, s === o ? 'sec' : ''); }).join('') + '</div>';
+  }
+  if (d === 'number' || d === 'input_number') {
+    return '<div class="buyuk">' + esc(durumYazi(st)) + '</div>' + kaydirici('sayi', a.min != null ? a.min : 0, a.max != null ? a.max : 100, a.step || 1, Number(s) || 0, 'Değer', a.unit_of_measurement ? ' ' + a.unit_of_measurement : '');
+  }
+  if (d === 'camera') {
+    return '<img class="kamtam" id="kamtam" src="' + esc(kamResim(st, true)) + '" alt="">';
+  }
+  if (d === 'scene' || d === 'script' || d === 'button' || d === 'input_button') {
+    return '<div class="satir" style="margin-top:20px">' + dugme('calistir', d === 'scene' ? 'Sahneyi başlat' : 'Çalıştır', '', 'ana genis', 'play') + '</div>';
+  }
+  if (d === 'sensor' || d === 'binary_sensor') {
+    return '<div class="buyuk">' + esc(durumYazi(st)) + '<small>Son değişim ' + esc(zamanYazi(st.last_changed)) + '</small></div><div class="grafik" id="gecmis"><p class="ipucu">Son 24 saat yükleniyor…</p></div>';
+  }
+  if (d === 'weather') {
+    var t = S.tahmin || a.forecast || [];
+    h += '<div class="liste">';
+    t.slice(0, 10).forEach(function (f) {
+      var dt = new Date(f.datetime), hb = HAVA[f.condition] || [f.condition, 'cloud'];
+      h += '<div><span>' + GUNLER[dt.getDay()] + ' ' + iki(dt.getHours()) + ':' + iki(dt.getMinutes()) + '</span>' + icon(hb[1]) + '&nbsp; ' + esc(hb[0]) + ' &nbsp; <b>' + sayi(f.temperature, 0) + '°</b>' + (f.templow != null ? ' / ' + sayi(f.templow, 0) + '°' : '') + (f.precipitation ? ' · ' + sayi(f.precipitation) + ' mm' : '') + '</div>';
+    });
+    return h + '</div>';
+  }
+  if (DOM[d] && DOM[d].tog) return gucDugme(st);
+  return '<div class="buyuk">' + esc(durumYazi(st)) + '</div>';
+}
+
+/* Sensör geçmişi (son 24 saat) */
+function gecmisYukle(id) {
+  var bas2 = new Date(simdi() - 86400000).toISOString();
+  gonder({ type: 'history/history_during_period', start_time: bas2, entity_ids: [id], minimal_response: true, no_attributes: true, significant_changes_only: false }, function (e, r) {
+    if (S.dlg !== id) return;
+    var l = (r && r[id]) || [];
+    S.dlgVeri.gecmis = l.map(function (x) {
+      return { s: x.s != null ? x.s : x.state, t: x.lu != null ? x.lu * 1000 : new Date(x.last_changed || x.last_updated).getTime() };
+    });
+    var g = $('#gecmis'); if (g) g.innerHTML = gecmisCiz(S.dlgVeri.gecmis, S.states[id]);
+  });
+}
+function gecmisCiz(l, st) {
+  if (!l || !l.length) return '<p class="ipucu">Geçmiş bilgisi yok.</p>';
+  var W = 860, H = 170, t0 = simdi() - 86400000, t1 = simdi(), d = dom(st.entity_id);
+  function x(t) { return Math.max(0, (t - t0) / (t1 - t0) * W); }
+  var sayisal = l.filter(function (p) { return p.s !== '' && !isNaN(Number(p.s)); });
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">';
+  if (d === 'sensor' && sayisal.length > 1) {
+    var mn = Infinity, mx = -Infinity;
+    sayisal.forEach(function (p) { var v = Number(p.s); if (v < mn) mn = v; if (v > mx) mx = v; });
+    if (mx === mn) { mx += 1; mn -= 1; }
+    var pay = (mx - mn) * 0.12; mn -= pay; mx += pay;
+    var y = function (v) { return H - 18 - (v - mn) / (mx - mn) * (H - 36); };
+    var nok = sayisal.map(function (p) { return x(p.t).toFixed(1) + ',' + y(Number(p.s)).toFixed(1); });
+    nok.push(W + ',' + y(Number(sayisal[sayisal.length - 1].s)).toFixed(1));
+    svg += '<polyline points="' + nok.join(' ') + '" fill="none" stroke="#f5b84a" stroke-width="3" stroke-linejoin="round"/>';
+    var birim = st.attributes.unit_of_measurement || '';
+    svg += '<text x="6" y="16" fill="#9aa0a6" font-size="14">' + esc(sayi(mx - pay, 1) + birim) + '</text><text x="6" y="' + (H - 4) + '" fill="#9aa0a6" font-size="14">' + esc(sayi(mn + pay, 1) + birim) + '</text>';
+    svg += '<text x="' + (W - 6) + '" y="' + (H - 4) + '" fill="#9aa0a6" font-size="14" text-anchor="end">şimdi</text><text x="' + (W / 2) + '" y="' + (H - 4) + '" fill="#9aa0a6" font-size="14" text-anchor="middle">12 saat önce</text>';
+    return svg + '</svg>';
+  }
+  /* Açık/kapalı zaman çizelgesi + son değişiklikler */
+  for (var i = 0; i < l.length; i++) {
+    var a = x(Math.max(l[i].t, t0)), b = i + 1 < l.length ? x(l[i + 1].t) : W;
+    var on = l[i].s === 'on' || l[i].s === 'open' || l[i].s === 'unlocked';
+    svg += '<rect x="' + a.toFixed(1) + '" y="40" width="' + Math.max(1, b - a).toFixed(1) + '" height="60" fill="' + (on ? '#f5b84a' : '#30363d') + '"/>';
+  }
+  svg += '<text x="0" y="130" fill="#9aa0a6" font-size="14">24 saat önce</text><text x="' + W + '" y="130" fill="#9aa0a6" font-size="14" text-anchor="end">şimdi</text></svg>';
+  var son = l.slice(-8).reverse(), lst = '<div class="liste">';
+  son.forEach(function (p) {
+    var sahte = { entity_id: st.entity_id, state: p.s, attributes: st.attributes };
+    var dt = new Date(p.t);
+    lst += '<div><span>' + iki(dt.getHours()) + ':' + iki(dt.getMinutes()) + '</span>' + esc(durumYazi(sahte)) + '</div>';
+  });
+  return svg + lst + '</div>';
+}
+
+/* ================= Ayarlar sayfası ================= */
+function secenek(anahtar, deger, yazi) {
+  return '<button class="btn' + (String(AYAR[anahtar]) === String(deger) ? ' sec' : '') + '" data-act="ayar" data-k="' + anahtar + '" data-v="' + esc(deger) + '">' + esc(yazi) + '</button>';
+}
+function ayarHtml() {
+  var o = oturum() || {}, h = '<div class="ayar">';
+  h += '<div class="s"><span>Ekran koruyucu<small>Dokunulmadığında saat ekranına geçer</small></span>' + secenek('koruyucu', 0, 'Kapalı') + secenek('koruyucu', 1, '1 dk') + secenek('koruyucu', 3, '3 dk') + secenek('koruyucu', 10, '10 dk') + '</div>';
+  h += '<div class="s"><span>Gece karartma<small>Bu saatler arasında ekran kısılır</small></span>' + secenek('gece', '', 'Kapalı') + secenek('gece', '22-7', '22:00–07:00') + secenek('gece', '23-7', '23:00–07:00') + secenek('gece', '0-7', '00:00–07:00') + '</div>';
+  h += '<div class="s"><span>Ana sayfaya dön<small>2 dakika dokunulmazsa Evim sayfasına döner</small></span>' + secenek('anaDon', true, 'Açık') + secenek('anaDon', false, 'Kapalı') + '</div>';
+  h += '</div><h3>Odalar</h3><div class="ayar">';
+  S.areas.forEach(function (ar) {
+    if (!S.byArea[ar.area_id]) return;
+    var gizli = AYAR.gizliAlan.indexOf(ar.area_id) >= 0;
+    h += '<div class="s"><span>' + esc(ar.name) + '<small>' + S.byArea[ar.area_id].length + ' cihaz</small></span><button class="btn' + (gizli ? '' : ' sec') + '" data-act="alangizle" data-k="' + esc(ar.area_id) + '">' + (gizli ? 'Gizli' : 'Menüde') + '</button></div>';
+  });
+  if (!S.areas.length) h += '<div class="s"><span>Home Assistant\'ta oda tanımlı değil<small>Ayarlar → Alanlar bölümünden oda ekleyip cihazları odalara atarsan menü odalara göre dizilir</small></span></div>';
+  h += '</div><h3>Bağlantı</h3><div class="ayar">';
+  h += '<div class="s"><span>Home Assistant<small>' + esc(S.demo ? 'Demo modu (gerçek eve bağlı değil)' : (o.url || '') + (o.uzun ? ' · uzun ömürlü jeton' : ' · kullanıcı girişi')) + '</small></span>' + dugme('yenile', 'Sayfayı yenile', '', '', 'refresh-cw') + dugme('cikis', S.demo ? 'Demodan çık' : 'Çıkış yap', '', 'kirmizi', 'log-out') + '</div>';
+  h += '<div class="s"><span>Ev Paneli ' + SURUM + '<small>' + esc(Kiosk.var ? 'Kiosk uygulaması bağlı (ekran parlaklığı panelden yönetiliyor)' : 'Tarayıcıda çalışıyor') + ' · ' + esc(navigator.userAgent.replace(/^.*?(Chrome\/[\d.]+|Android [\d.]+).*$/, '$1')) + '</small></span></div>';
+  return h + '</div>';
+}
+
+/* ================= Kiosk köprüsü (Android uygulaması varsa) ================= */
+var Kiosk = {
+  var: !!window.EvPaneliKiosk,
+  parlaklik: function (p) { try { if (window.EvPaneliKiosk) window.EvPaneliKiosk.parlaklik(p); } catch (e) {} },
+  ekranUyut: function (u) { try { if (window.EvPaneliKiosk && window.EvPaneliKiosk.ekran) window.EvPaneliKiosk.ekran(!u); } catch (e) {} }
+};
+
+/* ================= Ekran koruyucu ve gece ================= */
+var Koruyucu = {
+  acik: false,
+  ac: function () {
+    if (Koruyucu.acik) return;
+    Koruyucu.acik = true; $('#koruyucu').style.display = 'block'; saatTazele(); Koruyucu.kaydir();
+    Kiosk.parlaklik(geceMi() ? 3 : 20);
+  },
+  kapat: function () {
+    if (!Koruyucu.acik) return;
+    Koruyucu.acik = false; $('#koruyucu').style.display = 'none'; geceUygula(true);
+  },
+  kaydir: function () {
+    var k = $('#koruyucu .ks'); if (!k) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    k.style.left = Math.round(Math.random() * Math.max(10, w - 560)) + 'px';
+    k.style.top = Math.round(40 + Math.random() * Math.max(10, h - 340)) + 'px';
+  }
+};
+function geceMi() {
+  if (!AYAR.gece) return false;
+  var p = AYAR.gece.split('-'), a = Number(p[0]), b = Number(p[1]), s = new Date().getHours();
+  return a > b ? (s >= a || s < b) : (s >= a && s < b);
+}
+var sonGece = null;
+function geceUygula(zorla) {
+  var g = geceMi();
+  if (g === sonGece && !zorla) return;
+  sonGece = g;
+  $('#gece').style.opacity = g && !Kiosk.var ? '0.55' : '0';
+  Kiosk.parlaklik(g ? AYAR.geceParlak : 100);
+}
+
+/* ================= Bildirim ================= */
+var bilZ = null;
+function bildir(t) {
+  var b = $('#bildirim'); b.textContent = t; b.style.display = 'block';
+  clearTimeout(bilZ); bilZ = setTimeout(function () { b.style.display = 'none'; }, 3500);
+}
+
+/* ================= Dokunma: kısa bas / uzun bas ================= */
+var BAS = { el: null, z: null, uzun: false, x: 0, y: 0 };
+function basla(e) {
+  S.sonDokunma = simdi();
+  if (Koruyucu.acik) { Koruyucu.kapat(); e.preventDefault(); BAS.yut = !e.touches; return; }
+  if (e.target && e.target.type === 'range') { S.mesgul = true; return; }
+  var t = yukari(e.target, 'data-e');
+  BAS.uzun = false; BAS.el = t;
+  var p = e.touches ? e.touches[0] : e; BAS.x = p.clientX; BAS.y = p.clientY;
+  clearTimeout(BAS.z);
+  if (t) BAS.z = setTimeout(function () { BAS.uzun = true; dlgAc(t.getAttribute('data-e')); }, 550);
+}
+function hareket(e) {
+  if (!BAS.z) return;
+  var p = e.touches ? e.touches[0] : e;
+  if (Math.abs(p.clientX - BAS.x) > 12 || Math.abs(p.clientY - BAS.y) > 12) { clearTimeout(BAS.z); BAS.z = null; }
+}
+function birak() { clearTimeout(BAS.z); BAS.z = null; }
+function tikla(e) {
+  if (BAS.yut) { BAS.yut = false; e.preventDefault(); return; }
+  if (BAS.uzun) { BAS.uzun = false; return; }
+  var el;
+  if ((el = yukari(e.target, 'data-nav'))) { git(el.getAttribute('data-nav')); return; }
+  if ((el = yukari(e.target, 'data-act'))) { eylem(el, e); return; }
+  if ((el = yukari(e.target, 'data-ac'))) { dlgAc(el.getAttribute('data-ac')); return; }
+  if ((el = yukari(e.target, 'data-liste'))) { listeAc(el.getAttribute('data-liste')); return; }
+  if ((el = yukari(e.target, 'data-e'))) {
+    var id = el.getAttribute('data-e'), d = dom(id), m = DOM[d] || {};
+    if (m.tog) degistir(id);
+    else if (m.akt) calistir(id, el);
+    else dlgAc(id);
+  }
+}
+function git(s) {
+  S.sayfa = s; dlgKapat(); ciz();
+  var i = $('.icerik'); if (i) i.scrollTop = 0;
+}
+function listeAc(tur) {
+  var l = [], baslik = '';
+  if (tur === 'isik') { l = hepsi(function (id, st) { return dom(id) === 'light' && st.state === 'on'; }); baslik = 'Açık ışıklar'; }
+  if (tur === 'acik') { l = hepsi(function (id, st) { var dc = st.attributes.device_class; return dom(id) === 'binary_sensor' && st.state === 'on' && (dc === 'door' || dc === 'window' || dc === 'garage_door' || dc === 'opening'); }); baslik = 'Açık kapı ve pencereler'; }
+  if (tur === 'kilit') { l = hepsi(function (id, st) { return dom(id) === 'lock' && st.state !== 'locked'; }); baslik = 'Açık kilitler'; }
+  if (tur === 'tehlike') { l = hepsi(function (id, st) { var dc = st.attributes.device_class; return dom(id) === 'binary_sensor' && st.state === 'on' && (dc === 'smoke' || dc === 'gas' || dc === 'moisture' || dc === 'carbon_monoxide' || dc === 'safety'); }); baslik = 'Uyarılar'; }
+  if (tur === 'sicaklik') { l = hepsi(function (id, st) { return dom(id) === 'sensor' && st.attributes.device_class === 'temperature' && !isNaN(Number(st.state)) && alanOf(id); }); baslik = 'Odaların sıcaklığı'; }
+  if (tur === 'isik' && !l.length) { bildir('Açık ışık yok.'); return; }
+  S.dlg = '__liste'; S.dlgVeri = { liste: l };
+  var b = $('.dlgbg');
+  if (!b) { b = document.createElement('div'); b.className = 'dlgbg'; b.setAttribute('data-act', 'kapatbg'); document.body.appendChild(b); }
+  var h = '<div class="dlg genis"><div class="bas"><h2 style="margin-left:0">' + esc(baslik) + '</h2>' +
+    (tur === 'isik' ? dugme('hepsikapat', 'Hepsini kapat', '', 'ana', 'power') : '') +
+    '<button class="yb" data-act="kapat" style="margin-left:8px">' + icon('x') + '</button></div><div class="grid">' +
+    l.map(function (id) { var al = alanOf(id); return kart(id, null).replace('<div class="nm">', '<div class="nm">' + (al && S.areaAd[al] ? '<span style="color:#9aa0a6">' + esc(S.areaAd[al]) + ' · </span>' : '')); }).join('') + '</div></div>';
+  b.innerHTML = h;
+}
+function eylem(el, e) {
+  var a = el.getAttribute('data-act'), id = S.dlg;
+  if (a === 'kapatbg') { if (e.target === el) dlgKapat(); return; }
+  if (a === 'kapat') { dlgKapat(); return; }
+  if (a === 'fav') {
+    var i = AYAR.fav.indexOf(id); if (i >= 0) AYAR.fav.splice(i, 1); else AYAR.fav.push(id);
+    ayarYaz(); dlgCiz(); ozetTazele(); bildir(i >= 0 ? 'Sık kullanılanlardan çıkarıldı.' : 'Evim sayfasına eklendi.'); return;
+  }
+  if (a === 'degistir') { degistir(id); return; }
+  if (a === 'calistir') { calistir(id); dlgKapat(); bildir(ad(id) + ' çalıştırıldı.'); return; }
+  if (a === 'svc') {
+    var x = el.getAttribute('data-x'), v = null;
+    if (x) try { v = JSON.parse(x); } catch (er) {}
+    servis(el.getAttribute('data-d'), el.getAttribute('data-s'), v, id); return;
+  }
+  if (a === 'derece') {
+    var st = S.states[id], k = el.getAttribute('data-k'), at = st.attributes;
+    var adim = at.target_temp_step || (at.temperature_unit === '°F' ? 1 : 0.5);
+    var cur = S.dlgVeri[k] != null ? S.dlgVeri[k] : at[k];
+    if (cur == null) cur = at.current_temperature || 21;
+    cur = Math.round((cur + adim * Number(el.getAttribute('data-y'))) * 10) / 10;
+    cur = Math.max(at.min_temp != null ? at.min_temp : 5, Math.min(at.max_temp != null ? at.max_temp : 35, cur));
+    S.dlgVeri[k] = cur; $('#dlgic').innerHTML = dlgIc(st);
+    clearTimeout(S.dlgVeri.z);
+    S.dlgVeri.z = setTimeout(function () {
+      var veri = {};
+      ['temperature', 'target_temp_low', 'target_temp_high'].forEach(function (kk) { if (at[kk] != null || S.dlgVeri[kk] != null) veri[kk] = S.dlgVeri[kk] != null ? S.dlgVeri[kk] : at[kk]; });
+      servis(dom(id), 'set_temperature', veri, id, function () { S.dlgVeri.temperature = S.dlgVeri.target_temp_low = S.dlgVeri.target_temp_high = null; });
+    }, 900);
+    return;
+  }
+  if (a === 'kod') { S.dlgVeri.kod = (S.dlgVeri.kod || '') + el.getAttribute('data-k'); $('#dlgic').innerHTML = dlgIc(S.states[id]); return; }
+  if (a === 'kodsil') { S.dlgVeri.kod = (S.dlgVeri.kod || '').slice(0, -1); $('#dlgic').innerHTML = dlgIc(S.states[id]); return; }
+  if (a === 'kodtemiz') { S.dlgVeri.kod = ''; $('#dlgic').innerHTML = dlgIc(S.states[id]); return; }
+  if (a === 'alarm') {
+    var veri2 = S.dlgVeri.kod ? { code: S.dlgVeri.kod } : null;
+    S.dlgVeri.kod = '';
+    servis('alarm_control_panel', el.getAttribute('data-s'), veri2, id); return;
+  }
+  if (a === 'hepsikapat') { servis('light', 'turn_off', null, S.dlgVeri.liste); dlgKapat(); return; }
+  if (a === 'hepsini') { S.hepsi[el.getAttribute('data-k')] = 1; ciz(); return; }
+  if (a === 'ayar') {
+    var k2 = el.getAttribute('data-k'), v2 = el.getAttribute('data-v');
+    AYAR[k2] = v2 === 'true' ? true : (v2 === 'false' ? false : (k2 === 'koruyucu' ? Number(v2) : v2));
+    ayarYaz(); geceUygula(true); ciz(); return;
+  }
+  if (a === 'alangizle') {
+    var ai = AYAR.gizliAlan.indexOf(el.getAttribute('data-k'));
+    if (ai >= 0) AYAR.gizliAlan.splice(ai, 1); else AYAR.gizliAlan.push(el.getAttribute('data-k'));
+    ayarYaz(); dizinKur(); ciz(); return;
+  }
+  if (a === 'yenile') { location.reload(); return; }
+  if (a === 'koruyucu') { if (AYAR.koruyucu) Koruyucu.ac(); return; }
+  if (a === 'cikis') {
+    if (S.demo) { location.href = location.pathname; return; }
+    var o = oturum();
+    if (o && o.refresh_token) istek('POST', o.url + '/auth/token', form({ action: 'revoke', token: o.refresh_token }), 'application/x-www-form-urlencoded', function () {});
+    yaz('oturum', null);
+    if (C.ws) { C.ws.onclose = null; try { C.ws.close(); } catch (er2) {} C.ws = null; }
+    clearTimeout(C.zaman); S.hazir = false; girisGoster(); return;
+  }
+  if (a === 'giris') { girisYap(); return; }
+  if (a === 'jetonla') { S.jetonModu = !S.jetonModu; girisGoster(); return; }
+  if (a === 'demo') { location.href = location.pathname + '?demo'; return; }
+}
+function kaydiriciDegisti(el, son) {
+  var tur = el.getAttribute('data-sl'), v = Number(el.value), id = S.dlg;
+  var lbl = el.parentNode.querySelector('.slv'); if (lbl) lbl.textContent = sayi(v) + el.getAttribute('data-birim');
+  if (!son) return;
+  if (tur === 'parlak') servis('light', v > 0 ? 'turn_on' : 'turn_off', v > 0 ? { brightness_pct: v } : null, id);
+  if (tur === 'konum') servis('cover', 'set_cover_position', { position: v }, id);
+  if (tur === 'vana') servis('valve', 'set_valve_position', { position: v }, id);
+  if (tur === 'fan') servis('fan', 'set_percentage', { percentage: v }, id);
+  if (tur === 'nem') servis('humidifier', 'set_humidity', { humidity: v }, id);
+  if (tur === 'ses') servis('media_player', 'volume_set', { volume_level: v / 100 }, id);
+  if (tur === 'sayi') servis(dom(id), 'set_value', { value: v }, id);
+  setTimeout(function () { S.mesgul = false; if (S.bekleyen) { S.bekleyen = false; dlgTazele(); } }, 1500);
+}
+
+/* ================= Giriş ================= */
+function adresTahmini() {
+  var o = oturum() || oku('sonadres', null);
+  if (o && o.url) return o.url;
+  if (typeof o === 'string') return o;
+  if (location.protocol.indexOf('http') === 0) return location.protocol + '//' + location.host;
+  return 'http://192.168.1.';
+}
+function girisGoster(hata) {
+  S.hazir = false;
+  var h = '<div class="giris"><h1>Ev Paneli</h1><p>Home Assistant hesabınla giriş yap. Panel bu tablette oturumu açık tutar.</p>';
+  if (hata) h += '<div class="hata">' + esc(hata) + '</div>';
+  h += '<label class="alan"><span>Home Assistant adresi</span><input id="g-url" type="url" value="' + esc(adresTahmini()) + '" autocapitalize="off" autocorrect="off"></label>';
+  if (S.jetonModu) {
+    h += '<label class="alan"><span>Uzun ömürlü erişim jetonu (Profil → Güvenlik bölümünden oluşturulur)</span><textarea id="g-jeton" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>';
+  } else {
+    h += '<label class="alan"><span>Kullanıcı adı</span><input id="g-kul" type="text" autocapitalize="off" autocorrect="off" value="' + esc(oku('sonkul', '')) + '"></label>' +
+      '<label class="alan"><span>Şifre</span><input id="g-sif" type="password"></label>' +
+      (S.mfa ? '<label class="alan"><span>Doğrulama kodu (iki adımlı doğrulama)</span><input id="g-kod" type="tel"></label>' : '');
+  }
+  h += '<div class="satir" style="-webkit-justify-content:flex-start;justify-content:flex-start;margin-left:-5px">' + dugme('giris', 'Bağlan', '', 'ana', 'log-out') + '</div>';
+  h += '<button class="bag" data-act="jetonla">' + (S.jetonModu ? 'Kullanıcı adı ve şifreyle giriş' : 'Jetonla bağlan') + '</button><button class="bag" data-act="demo">Demoyu göster</button></div>';
+  $('#app').innerHTML = h;
+}
+function girisHata(t) { S.mfa = null; girisGoster(t); }
+function girisYap() {
+  var url = ($('#g-url').value || '').replace(/\s+/g, '').replace(/\/+$/, '');
+  if (!/^https?:\/\//.test(url)) url = 'http://' + url;
+  if (!/:\d+$/.test(url.replace(/^https?:\/\//, '')) && url.indexOf('https') !== 0) url += ':8123';
+  yaz('sonadres', url);
+  if (S.jetonModu) {
+    var j = ($('#g-jeton').value || '').replace(/\s+/g, '');
+    if (j.length < 20) { girisGoster('Jeton çok kısa görünüyor.'); return; }
+    yaz('oturum', { url: url, access_token: j, uzun: true });
+    S.url = url; baglan(); return;
+  }
+  var kul = $('#g-kul').value.replace(/^\s+|\s+$/g, ''), sif = $('#g-sif').value, kodEl = $('#g-kod');
+  yaz('sonkul', kul);
+  var cid = url + '/', ru = url + '/?auth_callback=1';
+  var dugmeEl = $('[data-act="giris"]'); if (dugmeEl) dugmeEl.textContent = 'Bağlanıyor…';
+  function hataMesaj(kod) {
+    if (kod === 0) return 'Home Assistant\'a ulaşılamadı. Adres doğru mu, tablet aynı Wi-Fi ağında mı? Bu sayfa Home Assistant\'ın içinden (…:8123/local/panel.html) açılmalı.';
+    if (kod === 429) return 'Çok fazla deneme yapıldı. Biraz bekleyip yeniden dene.';
+    return 'Giriş başarısız (' + kod + ').';
+  }
+  function kodAl(akisId, veri) {
+    veri.client_id = cid;
+    istek('POST', url + '/auth/login_flow/' + akisId, JSON.stringify(veri), 'application/json', function (k, d) {
+      if (k !== 200 || !d) { girisHata(hataMesaj(k)); return; }
+      if (d.type === 'create_entry') { jetonAl(d.result); return; }
+      if (d.type === 'form' && d.step_id === 'mfa') {
+        if (kodEl && veri.code) { girisHata('Doğrulama kodu yanlış.'); return; }
+        S.mfa = akisId; girisGoster('Telefonundaki doğrulama uygulamasındaki kodu gir.'); return;
+      }
+      if (d.errors && d.errors.base === 'invalid_auth') { girisHata('Kullanıcı adı ya da şifre yanlış.'); return; }
+      if (d.type === 'abort') { girisHata('Giriş iptal edildi: ' + (d.reason || '')); return; }
+      girisHata('Giriş tamamlanamadı (' + (d.errors && d.errors.base || d.type) + ').');
+    });
+  }
+  function jetonAl(kod) {
+    istek('POST', url + '/auth/token', form({ grant_type: 'authorization_code', code: kod, client_id: cid }), 'application/x-www-form-urlencoded', function (k, d) {
+      if (k !== 200 || !d || !d.access_token) { girisHata('Jeton alınamadı (' + k + ').'); return; }
+      yaz('oturum', { url: url, client_id: cid, access_token: d.access_token, refresh_token: d.refresh_token, bitis: simdi() + (d.expires_in || 1800) * 1000 });
+      S.mfa = null; S.url = url; baglan();
+    });
+  }
+  if (S.mfa && kodEl) { kodAl(S.mfa, { code: kodEl.value.replace(/\s+/g, '') }); return; }
+  istek('GET', url + '/auth/providers', null, null, function (k, d) {
+    if (k !== 200) { girisHata(hataMesaj(k)); return; }
+    var l = d && d.providers ? d.providers : (d || []), sag = null;
+    for (var i = 0; i < l.length; i++) if (l[i].type === 'homeassistant') sag = l[i];
+    if (!sag) sag = l[0] || { type: 'homeassistant', id: null };
+    istek('POST', url + '/auth/login_flow', JSON.stringify({ client_id: cid, handler: [sag.type, sag.id || null], redirect_uri: ru }), 'application/json', function (k2, d2) {
+      if (k2 !== 200 || !d2 || !d2.flow_id) { girisHata(hataMesaj(k2)); return; }
+      if (d2.type === 'create_entry') { jetonAl(d2.result); return; }
+      kodAl(d2.flow_id, { username: kul, password: sif });
+    });
+  });
+}
+
+/* ================= Olaylar ve zamanlayıcılar ================= */
+var app = document.body;
+app.addEventListener('touchstart', basla, false);
+app.addEventListener('mousedown', function (e) { if (!BAS.dokunma) basla(e); }, false);
+app.addEventListener('touchstart', function () { BAS.dokunma = true; }, false);
+app.addEventListener('touchmove', hareket, false);
+app.addEventListener('mousemove', hareket, false);
+app.addEventListener('touchend', birak, false);
+app.addEventListener('mouseup', birak, false);
+app.addEventListener('click', tikla, false);
+app.addEventListener('keydown', function (e) {
+  S.sonDokunma = simdi(); Koruyucu.kapat();
+  if (e.keyCode === 13 && e.target && e.target.id && e.target.id.indexOf('g-') === 0) girisYap();
+  if (e.keyCode === 27) dlgKapat();
+}, false);
+app.addEventListener('input', function (e) { if (e.target.type === 'range') { S.mesgul = true; kaydiriciDegisti(e.target, false); } }, false);
+app.addEventListener('change', function (e) { if (e.target.type === 'range') kaydiriciDegisti(e.target, true); }, false);
+app.addEventListener('touchend', function (e) { if (e.target && e.target.type === 'range') setTimeout(function () { if (S.mesgul) kaydiriciDegisti(e.target, true); }, 50); }, false);
+
+/* Kamera görüntülerini tazele (yalnızca ekrandakiler) */
+setInterval(function () {
+  if (Koruyucu.acik) return;
+  $$('.tile.cam').forEach(function (el) { kartGuncelle(el, el.getAttribute('data-e')); });
+}, 10000);
+/* Saat, koruyucu, gece, ana sayfaya dönüş */
+var sonKaydir = 0;
+setInterval(function () {
+  saatTazele(); geceUygula(false);
+  var bos = simdi() - S.sonDokunma;
+  if (S.hazir && AYAR.koruyucu && !Koruyucu.acik && bos > AYAR.koruyucu * 60000 && !(S.dlg && dom(S.dlg) === 'camera')) { dlgKapat(); Koruyucu.ac(); }
+  if (S.hazir && AYAR.anaDon && S.sayfa !== 'ozet' && S.sayfa !== 'ayar' && bos > 120000 && !S.dlg) git('ozet');
+  if (Koruyucu.acik && simdi() - sonKaydir > 60000) { sonKaydir = simdi(); Koruyucu.kaydir(); }
+  /* Eski tarayıcılar uzun süre açık kalınca şişer: gece 04:00'te, kimse dokunmuyorsa yenile */
+  var t = new Date();
+  if (t.getHours() === 4 && t.getMinutes() === 0 && bos > 600000 && simdi() - BASLANGIC > 3600000) location.reload();
+}, 5000);
+var BASLANGIC = simdi();
+/* Tablet uykudan uyanınca bağlantıyı hemen dene */
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && !S.demo && !C.ws && oturum()) { clearTimeout(C.zaman); C.deneme = 0; baglan(); }
+}, false);
+
+/* ================= Demo (gerçek eve bağlanmadan dene) ================= */
+var Demo = (function () {
+  var st = {}, abl = [], tahminF = null;
+  function e(id, s, a) { a = a || {}; st[id] = { entity_id: id, state: s, attributes: a, last_changed: new Date(simdi() - Math.random() * 7200000).toISOString() }; }
+  var alanlar = [['salon', 'Salon'], ['mutfak', 'Mutfak'], ['yatak', 'Yatak odası'], ['cocuk', 'Çocuk odası'], ['banyo', 'Banyo'], ['bahce', 'Bahçe'], ['giris', 'Giriş']];
+  var reg = {};
+  function r(id, al) { reg[id] = { entity_id: id, area_id: al }; }
+  function kur() {
+    e('light.salon_avize', 'on', { friendly_name: 'Salon Avize', brightness: 200, supported_color_modes: ['color_temp'], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500 }); r('light.salon_avize', 'salon');
+    e('light.salon_led', 'on', { friendly_name: 'Salon LED şerit', brightness: 90, supported_color_modes: ['rgb'] }); r('light.salon_led', 'salon');
+    e('light.salon_lambader', 'off', { friendly_name: 'Salon Lambader', supported_color_modes: ['brightness'] }); r('light.salon_lambader', 'salon');
+    e('switch.salon_tv_priz', 'on', { friendly_name: 'TV prizi', device_class: 'outlet' }); r('switch.salon_tv_priz', 'salon');
+    e('climate.salon_klima', 'cool', { friendly_name: 'Salon Klima', current_temperature: 25.4, temperature: 23, hvac_modes: ['off', 'cool', 'heat', 'dry', 'fan_only', 'auto'], fan_modes: ['auto', 'low', 'medium', 'high'], fan_mode: 'auto', min_temp: 16, max_temp: 30, target_temp_step: 1, hvac_action: 'cooling' }); r('climate.salon_klima', 'salon');
+    e('cover.salon_perde', 'open', { friendly_name: 'Salon Perde', current_position: 70, device_class: 'curtain' }); r('cover.salon_perde', 'salon');
+    e('media_player.salon_tv', 'playing', { friendly_name: 'Salon TV', media_title: 'Akşam haberleri', app_name: 'TV', volume_level: 0.3, is_volume_muted: false, source_list: ['TV', 'HDMI 1', 'YouTube', 'Netflix'], source: 'TV' }); r('media_player.salon_tv', 'salon');
+    e('sensor.salon_sicaklik', '22.8', { friendly_name: 'Salon Sıcaklık', device_class: 'temperature', unit_of_measurement: '°C' }); r('sensor.salon_sicaklik', 'salon');
+    e('sensor.salon_nem', '48', { friendly_name: 'Salon Nem', device_class: 'humidity', unit_of_measurement: '%' }); r('sensor.salon_nem', 'salon');
+    e('binary_sensor.salon_pencere', 'on', { friendly_name: 'Salon Pencere', device_class: 'window' }); r('binary_sensor.salon_pencere', 'salon');
+    e('binary_sensor.salon_hareket', 'off', { friendly_name: 'Salon Hareket', device_class: 'motion' }); r('binary_sensor.salon_hareket', 'salon');
+    e('light.mutfak_tavan', 'off', { friendly_name: 'Mutfak Tavan', supported_color_modes: ['onoff'] }); r('light.mutfak_tavan', 'mutfak');
+    e('light.mutfak_tezgah', 'on', { friendly_name: 'Mutfak Tezgah', brightness: 255, supported_color_modes: ['brightness'] }); r('light.mutfak_tezgah', 'mutfak');
+    e('switch.mutfak_kettle', 'off', { friendly_name: 'Su ısıtıcı', device_class: 'outlet' }); r('switch.mutfak_kettle', 'mutfak');
+    e('binary_sensor.mutfak_su', 'off', { friendly_name: 'Mutfak Su kaçağı', device_class: 'moisture' }); r('binary_sensor.mutfak_su', 'mutfak');
+    e('sensor.mutfak_sicaklik', '21.5', { friendly_name: 'Mutfak Sıcaklık', device_class: 'temperature', unit_of_measurement: '°C' }); r('sensor.mutfak_sicaklik', 'mutfak');
+    e('vacuum.robot', 'docked', { friendly_name: 'Robot süpürge', battery_level: 100, fan_speed_list: ['quiet', 'medium', 'turbo'], fan_speed: 'medium' }); r('vacuum.robot', 'mutfak');
+    e('light.yatak_tavan', 'off', { friendly_name: 'Yatak odası Tavan', supported_color_modes: ['brightness'] }); r('light.yatak_tavan', 'yatak');
+    e('light.yatak_abajur', 'off', { friendly_name: 'Yatak odası Abajur', supported_color_modes: ['rgb', 'color_temp'] }); r('light.yatak_abajur', 'yatak');
+    e('cover.yatak_panjur', 'closed', { friendly_name: 'Yatak odası Panjur', current_position: 0, device_class: 'shutter' }); r('cover.yatak_panjur', 'yatak');
+    e('sensor.yatak_sicaklik', '20.9', { friendly_name: 'Yatak odası Sıcaklık', device_class: 'temperature', unit_of_measurement: '°C' }); r('sensor.yatak_sicaklik', 'yatak');
+    e('light.cocuk_tavan', 'on', { friendly_name: 'Çocuk odası Tavan', brightness: 120, supported_color_modes: ['brightness'] }); r('light.cocuk_tavan', 'cocuk');
+    e('light.cocuk_gece', 'off', { friendly_name: 'Çocuk odası Gece lambası', supported_color_modes: ['rgb'] }); r('light.cocuk_gece', 'cocuk');
+    e('fan.cocuk_vantilator', 'off', { friendly_name: 'Vantilatör', percentage: 0, percentage_step: 33.3, oscillating: false }); r('fan.cocuk_vantilator', 'cocuk');
+    e('sensor.cocuk_sicaklik', '22.1', { friendly_name: 'Çocuk odası Sıcaklık', device_class: 'temperature', unit_of_measurement: '°C' }); r('sensor.cocuk_sicaklik', 'cocuk');
+    e('light.banyo', 'off', { friendly_name: 'Banyo Işık', supported_color_modes: ['onoff'] }); r('light.banyo', 'banyo');
+    e('switch.banyo_havlupan', 'on', { friendly_name: 'Havlupan' }); r('switch.banyo_havlupan', 'banyo');
+    e('sensor.banyo_nem', '67', { friendly_name: 'Banyo Nem', device_class: 'humidity', unit_of_measurement: '%' }); r('sensor.banyo_nem', 'banyo');
+    e('climate.kombi', 'heat', { friendly_name: 'Kombi', current_temperature: 21.6, temperature: 22, hvac_modes: ['off', 'heat'], min_temp: 10, max_temp: 30, target_temp_step: 0.5, hvac_action: 'heating', preset_modes: ['comfort', 'eco', 'away'], preset_mode: 'comfort' }); r('climate.kombi', 'banyo');
+    e('light.bahce', 'off', { friendly_name: 'Bahçe Aydınlatma', supported_color_modes: ['onoff'] }); r('light.bahce', 'bahce');
+    e('valve.bahce_sulama', 'closed', { friendly_name: 'Bahçe Sulama' }); r('valve.bahce_sulama', 'bahce');
+    e('camera.bahce', 'idle', { friendly_name: 'Bahçe Kamerası' }); r('camera.bahce', 'bahce');
+    e('sensor.dis_sicaklik', '9.4', { friendly_name: 'Bahçe Sıcaklık', device_class: 'temperature', unit_of_measurement: '°C' }); r('sensor.dis_sicaklik', 'bahce');
+    e('lock.kapi', 'locked', { friendly_name: 'Giriş Kapı kilidi', supported_features: 1 }); r('lock.kapi', 'giris');
+    e('camera.kapi', 'idle', { friendly_name: 'Giriş Kapı zili' }); r('camera.kapi', 'giris');
+    e('binary_sensor.kapi', 'off', { friendly_name: 'Giriş Kapı', device_class: 'door' }); r('binary_sensor.kapi', 'giris');
+    e('light.antre', 'off', { friendly_name: 'Giriş Antre', supported_color_modes: ['onoff'] }); r('light.antre', 'giris');
+    e('alarm_control_panel.ev', 'disarmed', { friendly_name: 'Ev alarmı', code_format: 'number', supported_features: 39 });
+    e('weather.ev', 'partlycloudy', { friendly_name: 'Hava', temperature: 9, humidity: 72, wind_speed: 14, wind_speed_unit: 'km/h', pressure: 1016, pressure_unit: 'hPa' });
+    e('person.anne', 'home', { friendly_name: 'Ayşe' }); e('person.baba', 'not_home', { friendly_name: 'Mustafa' }); e('person.cocuk', 'home', { friendly_name: 'Ela' });
+    e('scene.sinema', 'unknown', { friendly_name: 'Sinema' }); e('scene.aksam', 'unknown', { friendly_name: 'Akşam yemeği' }); e('scene.uyku', 'unknown', { friendly_name: 'İyi geceler' });
+    e('script.evden_cikis', 'off', { friendly_name: 'Evden çıkış' }); e('script.eve_gelis', 'off', { friendly_name: 'Eve geliş' });
+    e('sensor.elektrik', '412', { friendly_name: 'Anlık tüketim', device_class: 'power', unit_of_measurement: 'W' });
+    e('sensor.gunluk_enerji', '7.31', { friendly_name: 'Bugünkü enerji', device_class: 'energy', unit_of_measurement: 'kWh' });
+  }
+  function yay(id, eski) { var d = { entity_id: id, old_state: eski, new_state: st[id] }; abl.forEach(function (f) { f({ data: d }); }); }
+  function degis(id, f) {
+    var s = st[id]; if (!s) return;
+    var eski = JSON.parse(JSON.stringify(s)), y = JSON.parse(JSON.stringify(s));
+    f(y, y.attributes); if (y.state !== eski.state) y.last_changed = new Date().toISOString();
+    st[id] = y; setTimeout(function () { yay(id, eski); }, 150);
+  }
+  function servisi(m) {
+    var ids = m.target && m.target.entity_id ? m.target.entity_id : [];
+    if (typeof ids === 'string') ids = [ids];
+    var v = m.service_data || {}, s = m.service;
+    ids.forEach(function (id) {
+      degis(id, function (y, a) {
+        if (s === 'turn_on') { y.state = 'on'; if (v.brightness_pct) a.brightness = Math.round(v.brightness_pct * 2.55); else if (a.supported_color_modes && a.supported_color_modes[0] !== 'onoff' && a.brightness == null) a.brightness = 255; if (m.domain === 'climate') y.state = a.hvac_modes[1]; if (m.domain === 'media_player') y.state = 'playing'; }
+        if (s === 'turn_off') { y.state = 'off'; a.brightness = null; }
+        if (s === 'toggle') y.state = y.state === 'on' ? 'off' : 'on';
+        if (s === 'set_temperature') ext(a, v);
+        if (s === 'set_hvac_mode') { y.state = v.hvac_mode; a.hvac_action = v.hvac_mode === 'off' ? 'off' : (v.hvac_mode === 'cool' ? 'cooling' : 'heating'); }
+        if (s === 'set_fan_mode') a.fan_mode = v.fan_mode;
+        if (s === 'set_preset_mode') a.preset_mode = v.preset_mode;
+        if (s === 'open_cover') { y.state = 'open'; a.current_position = 100; }
+        if (s === 'close_cover') { y.state = 'closed'; a.current_position = 0; }
+        if (s === 'set_cover_position') { a.current_position = v.position; y.state = v.position ? 'open' : 'closed'; }
+        if (s === 'lock') y.state = 'locked';
+        if (s === 'unlock' || s === 'open') y.state = 'unlocked';
+        if (s === 'open_valve') y.state = 'open';
+        if (s === 'close_valve') y.state = 'closed';
+        if (s === 'media_play_pause') y.state = y.state === 'playing' ? 'paused' : 'playing';
+        if (s === 'volume_set') a.volume_level = v.volume_level;
+        if (s === 'volume_mute') a.is_volume_muted = v.is_volume_muted;
+        if (s === 'select_source') a.source = v.source;
+        if (s === 'set_percentage') { a.percentage = v.percentage; y.state = v.percentage ? 'on' : 'off'; }
+        if (s === 'oscillate') a.oscillating = v.oscillating;
+        if (s === 'start') y.state = 'cleaning';
+        if (s === 'pause') y.state = 'idle';
+        if (s === 'return_to_base') y.state = 'returning';
+        if (s === 'set_fan_speed') a.fan_speed = v.fan_speed;
+        if (bas(s, 'alarm_arm_')) y.state = 'armed_' + s.substring(10);
+        if (s === 'alarm_disarm') y.state = 'disarmed';
+        if (s === 'select_option') y.state = v.option;
+      });
+    });
+  }
+  return {
+    baslat: function () {
+      kur(); S.url = '';
+      setTimeout(function () {
+        S.states = st; S.areas = alanlar.map(function (a) { return { area_id: a[0], name: a[1] }; });
+        S.areaAd = {}; S.areas.forEach(function (a) { S.areaAd[a.area_id] = a.name; });
+        S.reg = reg; S.dev = {}; S.hazir = true;
+        abl.push(function (ev) { durumDegisti(ev.data); });
+        dizinKur(); bagliDurum(true); ciz();
+        setInterval(function () { degis('sensor.elektrik', function (y) { y.state = String(380 + Math.round(Math.random() * 90)); }); }, 5000);
+      }, 200);
+    },
+    gonder: function (m, cb) {
+      var sonuc = null;
+      if (m.type === 'call_service') servisi(m);
+      if (m.type === 'history/history_during_period') {
+        var id = m.entity_ids[0], s = st[id], l = [], t = simdi() / 1000 - 86400, v = Number(s.state);
+        if (!isNaN(v)) for (var i = 0; i <= 96; i++) l.push({ s: String(Math.round((v + Math.sin(i / 9) * 2 + Math.random() * 0.6 - 1) * 10) / 10), lu: t + i * 900 });
+        else for (var k = 0; k < 12; k++) l.push({ s: k % 2 ? 'on' : 'off', lu: t + k * 7000 + Math.random() * 3000 });
+        sonuc = {}; sonuc[id] = l;
+      }
+      if (cb) setTimeout(function () { cb(null, sonuc); }, 60);
+    },
+    abone: function (m, f, cb) {
+      if (m.type === 'weather/subscribe_forecast') {
+        var g = [], d0 = new Date(); d0.setHours(12, 0, 0, 0);
+        var kos = ['partlycloudy', 'rainy', 'cloudy', 'sunny', 'sunny', 'snowy', 'partlycloudy'];
+        for (var i = 0; i < 7; i++) g.push({ datetime: new Date(d0.getTime() + i * 86400000).toISOString(), condition: kos[i], temperature: 10 - i % 3 + (i === 3 ? 4 : 0), templow: 3 + i % 2 });
+        setTimeout(function () { f({ forecast: g }); }, 300);
+      }
+      if (cb) cb(null);
+    },
+    kamera: function (id) {
+      var bahce = id === 'camera.bahce', z = new Date(), y = iki(z.getHours()) + ':' + iki(z.getMinutes()) + ':' + iki(z.getSeconds());
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (bahce ? '#3b5568' : '#4b4038') + '"/><stop offset="1" stop-color="' + (bahce ? '#2c3b24' : '#2a2520') + '"/></linearGradient></defs>' +
+        '<rect width="640" height="360" fill="url(#g)"/>' + (bahce ? '<rect y="230" width="640" height="130" fill="#34482a"/><rect x="420" y="120" width="150" height="120" fill="#5b4a3a"/><polygon points="410,120 495,60 580,120" fill="#6d3b30"/><circle cx="140" cy="210" r="60" fill="#2d4a2a"/><rect x="134" y="230" width="12" height="40" fill="#3b2d20"/>' :
+        '<rect x="230" y="60" width="180" height="300" fill="#5c4632"/><circle cx="385" cy="215" r="8" fill="#c9a650"/><rect x="0" y="320" width="640" height="40" fill="#3a332c"/>') +
+        '<text x="16" y="30" fill="#fff" font-family="monospace" font-size="18">' + y + '</text></svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+  };
+})();
+
+/* ================= Başlat ================= */
+IK['star-ic'] = '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>';
+geceUygula(true);
+if (S.demo || oturum()) { bagliDurum(false); baglan(); } else girisGoster();
+saatTazele();
+})();
+</script>
+</body>
+</html>
