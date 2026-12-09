@@ -751,6 +751,8 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
 import {XRControllerModelFactory} from 'three/addons/webxr/XRControllerModelFactory.js';
 import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
+import {facadeMaterials} from './models/binalar/cephe.js?v=1';
+import * as BINA_DIS from './models/binalar/dis.js?v=1';
 
 /* ===== DİL / SPRACHE: Türkçe ↔ Deutsch =====
    Oyunun yazıları Türkçe yazılı; Almanca seçilince ekrana çıkan her yazı (HTML, mesajlar, tuval tabelaları, sesli anlatım)
@@ -1174,7 +1176,9 @@ const CITY=(()=>{
   // walls have brick / concrete / plaster relief, windows sit in a recess with a frame and sill, glass is glossy and mirrors the sky
   /* MODEL SLOT — city buildings: instanced unit boxes in 5 groups (0 brick, 1 concrete, 2 plaster, 3 tall glass, 4 stone; see put()). The old facades were removed;
      a new facade is a material per group (UV is free: the box is scaled per instance, world-space mapping works best). */
-  const mats=[0xa39a92,0x9aa0a8,0xc4c2bd,0x7f8a96,0xb8ad99].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}));
+  const mats=facadeMaterials(THREE,{lite:isTouch});
+  // facade details (storefronts, awnings, parapets, roof gear, AC units, balconies, fire escapes): models/binalar/dis.js
+  const DIS=BINA_DIS.create(THREE,{lite:isTouch});group.add(DIS.group);const disLots=[];
   const box=new THREE.BoxGeometry(1,1,1),o=new THREE.Object3D(),MAXB=SPAN*SPAN*10;
   const bIM=mats.map(m=>{const im=new THREE.InstancedMesh(box,m,MAXB);im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;group.add(im);return im;});
   const roofIM=new THREE.InstancedMesh(new THREE.SphereGeometry(.35,8,6),M.red,MAXB);roofIM.frustumCulled=false;group.add(roofIM);
@@ -1328,6 +1332,7 @@ const CITY=(()=>{
     for(let i=I-R;i<=I+R+1;i++)for(let j=J-R;j<=J+R+1;j++)for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){if(waterAt(nx(i)+sx*8.2,nz(j)+sz*8.2,-1))continue;heads.push({i,j,axis:sx===sz?0:1,x:nx(i)+sx*8.2,z:nz(j)+sz*8.2});}
     o.rotation.set(0,0,0);
     lots.forEach((arr,k)=>{arr.forEach((b,n)=>{o.position.set(b[0],b[4]/2,b[1]);o.scale.set(b[2],b[4],b[3]);o.updateMatrix();bIM[k].setMatrixAt(n,o.matrix);});bIM[k].count=arr.length;bIM[k].instanceMatrix.needsUpdate=true;});
+    disLots.length=0;lots.forEach((arr,k)=>{for(const b of arr)disLots.push([b[0],b[1],b[2],b[3],b[4],k]);});DIS.update(disLots);
     o.scale.set(1,1,1);
     roofs.forEach((p,n)=>{o.position.set(p[0],p[1],p[2]);o.updateMatrix();roofIM.setMatrixAt(n,o.matrix);});roofIM.count=roofs.length;roofIM.instanceMatrix.needsUpdate=true;
     trees.forEach((t,n)=>{o.position.set(t[0],1.5,t[1]);o.scale.set(1,1,1);o.updateMatrix();trunkIM.setMatrixAt(n,o.matrix);o.position.y=3.6*t[2]+1.2;o.scale.setScalar(t[2]);o.updateMatrix();crownIM.setMatrixAt(n,o.matrix);});
