@@ -3212,6 +3212,19 @@ function cbTurretMesh(){const g=new THREE.Group(),m=new THREE.MeshStandardMateri
   const b=new THREE.Mesh(new THREE.BoxGeometry(.9,.14,.14),m);b.position.x=.45;spin.add(b);
   g.userData={yaw,pitch,spin,mz:{minigun:new V3(.9,0,0),laser:new V3(.5,.12,-.32),rpg:new V3(.4,.1,.36)}};g.scale.setScalar(.001);return g;}
 const TUR=(()=>{const m=cbTurretMesh();CARS.voltra.g.add(m);m.position.set(-1.05,.82,0);return m;})();
+/* realistic weapon models (rampa/models/silahlar/*.js, one file per weapon, see ortak.js for the contract); until they load, or if one fails, the placeholders are used */
+const SIL={W:null,c:{},kick:0};
+const SIL_ARM=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0,-1,0),new V3(1,0,0),new V3(0,0,1)));// model +x barrel → arm -y, model +y top → arm +x
+function silGun(k,arms){const W=SIL.W;if(!W||!W[k])return false;let r=SIL.c[k];if(r===undefined){try{r=SIL.c[k]=W[k]();}catch(e){console.warn(e);SIL.c[k]=null;}}if(!r)return false;
+  GUN.add(r.object);GUN.userData.mzL=r.muzzle.clone();GUN.userData.ejL=r.eject?r.eject.clone():null;const P=GUN.userData.parts=r.parts||{};if(P.rocket)P.rocket.visible=true;
+  if(k==='rpg'){GUN.position.set(-.08,1.6,.24);FOOT.g.add(GUN);}
+  else{GUN.quaternion.copy(SIL_ARM);GUN.position.set(.01,-.6,0);arms[0].add(GUN);}return true;}
+function silKick(dt){const P=GUN.userData.parts;SIL.kick=Math.max(0,SIL.kick-dt*7);if(!P)return;const e=SIL.kick*SIL.kick;
+  if(P.slide)P.slide.position.x=-.028*e;if(P.bolt&&CB.wpn==='taramali')P.bolt.position.x=-.05*e;
+  if(P.pump){const t=1-SIL.kick;P.pump.position.x=SIL.kick>0?-.075*Math.sin(Math.min(1,t*1.3)*Math.PI):0;}
+  if(P.rocket)P.rocket.visible=!(CB.relT>WPN.rpg.rel*.3);}
+import('./models/silahlar/index.js').then(m=>m.loadWeapons(THREE,'1')).then(W=>{SIL.W=W;if(CB.wpn)cbGunMesh();
+  if(W.taret)try{const t=W.taret(),sc=TUR.scale.x;TUR.clear();TUR.add(t.object);TUR.userData={yaw:t.yaw,pitch:t.pitch,spin:t.spin,mz:t.mz};TUR.scale.setScalar(sc);}catch(e){console.warn(e);}}).catch(e=>console.warn('silah modelleri yüklenemedi',e));
 function turWorld(mode,out){const U=TUR.userData;TUR.updateMatrixWorld(true);return out.copy(U.mz[mode]).applyMatrix4(U.pitch.matrixWorld);}
 function turOwner(){return FOOT.on?FOOT.pos:car.pos;}
 function turPick(){const list=[...cbTargets(),...(CB.trafOK?cbTrafTargets():[])],o=car.pos;
@@ -3243,8 +3256,9 @@ function turTick(dt){const on=CB.turret&&isVoltra()&&S.mode==='serbest'&&!S.menu
 function cbEquip(k){if(k&&!CB.own.has(k)){pop(WPN[k].name+' sende yok · kaçakçıdan al');return;}CB.wpn=k;CB.zoom=false;CB.relT=0;if(k&&CB.clip[k]==null)CB.clip[k]=WPN[k].mag;cbGunMesh();cbUi();if(k)gsfx('click');}
 function cbCycle(){const L=WKEYS.filter(k=>CB.own.has(k));if(!L.length){pop('Silahın yok · kaçakçıya git');return;}const i=L.indexOf(CB.wpn);cbEquip(i<0?L[0]:i+1<L.length?L[i+1]:null);pop(CB.wpn?WPN[CB.wpn].name:'Silah bıraktın');}
 const GUN=(()=>{const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x1b1c1f,metalness:.6,roughness:.4}),wood=new THREE.MeshStandardMaterial({color:0x6b4426,roughness:.8});g.userData={m,wood};return g;})();
-/* MODEL SLOT — hand weapons (placeholder): a dark block along the arm (barrel = local -y from the hand). The RPG sits on the shoulder. */
+/* MODEL SLOT — hand weapons: realistic models in rampa/models/silahlar/<name>.js (silGun below); this dark block along the arm is only the fallback while they load (barrel = local -y from the hand). The RPG sits on the shoulder. */
 function cbGunMesh(){while(GUN.children.length)GUN.remove(GUN.children[0]);const k=CB.wpn,arms=FOOT.g.userData.arms,{m}=GUN.userData;if(GUN.parent)GUN.parent.remove(GUN);if(!k)return;
+  GUN.userData.mzL=GUN.userData.ejL=GUN.userData.parts=null;GUN.quaternion.identity();if(silGun(k,arms))return;// realistic model (rampa/models/silahlar); the block below is the fallback
   if(k==='rpg'){GUN.add(new THREE.Mesh(new THREE.BoxGeometry(1.2,.13,.13),m));GUN.position.set(.05,1.58,.2);FOOT.g.add(GUN);return;}
   const len={tabanca:.22,taramali:.75,pompali:.8,sniper:1.0}[k]||.5,o=new THREE.Mesh(new THREE.BoxGeometry(.07,len,.05),m);o.position.set(0,-.6-len/2+.05,0);o.castShadow=true;GUN.add(o);
   arms[0].add(GUN);GUN.position.set(0,0,0);}
@@ -3263,10 +3277,10 @@ function cbFire(dt){const k=CB.wpn,w=WPN[k];CB.fireT-=dt;if(CB.relT>0){CB.relT-=
   if(!(CB.trig||keys.fire||touchK.fire||padK.fire)||CB.fireT>0)return;if(CB.clip[k]<=0){CB.relT=w.rel;gsfx('click');pop('Şarjör değişiyor…');return;}
   CB.fireT=1/w.rate;CB.clip[k]--;cbUi();if(CB.clip[k]<=0)CB.relT=w.rel;
   const o=camera.position.clone(),d=new V3();camera.getWorldDirection(d);const list=[...cbTargets(),...(CB.trafOK?cbTrafTargets():[])];cbAssist(o,d,(CB.zoom?.6:isTouch?7:2.5)*Math.PI/180,list);
-  const arms=FOOT.g.userData.arms,mz=new V3(k==='rpg'?.9:0,k==='rpg'?0:-.62-(w.len||0)+.12,0);(k==='rpg'?GUN:arms[0]).localToWorld(mz);if(k==='rpg')mz.copy(GUN.localToWorld(new V3(.9,0,0)));
+  const arms=FOOT.g.userData.arms,mz=new V3(k==='rpg'?.9:0,k==='rpg'?0:-.62-(w.len||0)+.12,0);(k==='rpg'?GUN:arms[0]).localToWorld(mz);if(k==='rpg')mz.copy(GUN.localToWorld(new V3(.9,0,0)));if(GUN.userData.mzL){FOOT.g.updateMatrixWorld(true);mz.copy(GUN.userData.mzL).applyMatrix4(GUN.matrixWorld);}SIL.kick=1;
   S.shake=Math.max(S.shake,k==='sniper'||k==='rpg'?.35:k==='pompali'?.25:.08);CB.rec+=k==='sniper'?.06:k==='rpg'?.05:k==='pompali'?.04:.012;
   if(w.rocket){fxRocket(mz,d,w,true);cbSend({k:'rk',a:v3a(mz),v:[r1(d.x*10),r1(d.y*10),r1(d.z*10)]});polNear();return;}
-  gsfx(w.snd);fxMuzzle(mz,k!=='tabanca');SHELL.light.position.copy(mz);SHELL.lt=k==='sniper'||k==='pompali'?.07:.045;if(k!=='pompali')cbShell(mz,d);const n=w.pel||1,sp=CB.zoom&&w.zspread?w.zspread:w.spread;
+  gsfx(w.snd);fxMuzzle(mz,k!=='tabanca');SHELL.light.position.copy(mz);SHELL.lt=k==='sniper'||k==='pompali'?.07:.045;if(k!=='pompali')cbShell(GUN.userData.ejL?GUN.userData.ejL.clone().applyMatrix4(GUN.matrixWorld).addScaledVector(d,.25):mz,d);const n=w.pel||1,sp=CB.zoom&&w.zspread?w.zspread:w.spread;
   for(let p=0;p<n;p++){const dd=d.clone().add(new V3((Math.random()-.5)*sp*2,(Math.random()-.5)*sp*2,(Math.random()-.5)*sp*2)).normalize();
     const h=rayPick(o,dd,w.range,list),wall=rayBoxes(o,dd,h.t),t=Math.min(h.t,wall),end=o.clone().addScaledVector(dd,t);
     if(h.q&&h.t<=wall)cbHit(h.q,w.dmg*(k==='pompali'?Math.max(.3,1-h.t/w.range):1),w.name);else if(t<w.range){emit(end.x,end.y,end.z,(Math.random()-.5)*2,Math.random()*2,(Math.random()-.5)*2,.25,1,.75,.4,.12,-6,.5);smoke(end.x,end.y,end.z,-dd.x*.8,.3,-dd.z*.8,1.1,.72,.55,.35,2.2);}
@@ -3284,7 +3298,7 @@ function cbTick(simDt,dt){const live=S.mode==='serbest'&&!S.menuDemo;$('cbHud').
   CB.hurtT+=dt;if(CB.hurtT>5&&CB.hp<100&&!CB.dead&&INJ.st==='off'&&!INT.on&&!LIFE.sick&&LIFE.hun>0)CB.hp=Math.min(100,CB.hp+dt*6);$('cbHp').textContent=Math.ceil(CB.hp);$('cbHpBar').style.width=CB.hp+'%';$('cbHpBar').className=CB.hp<35?'low':'';
   turTick(simDt||0);
   if(cbArmed()){const arms=FOOT.g.userData.arms,k=CB.wpn;if(k!=='rpg'){arms[0].rotation.z=Math.PI/2+CB.pitch*.8;arms[1].rotation.z=1.3+CB.pitch*.8;arms[1].rotation.x=-.5;}else{arms[0].rotation.z=1.45;arms[1].rotation.z=1.15;arms[1].rotation.x=-.35;}
-    if(simDt>0)cbFire(simDt);FOOT.cam=FOOT.yaw;}CB.rec*=Math.max(0,1-dt*6);if(FOOT.on&&!FOOT.inTaxi)FOOT.g.visible=!(cbArmed()&&CB.zoom);if(document.pointerLockElement===canvas&&!cbArmed())document.exitPointerLock();
+    if(simDt>0)cbFire(simDt);silKick(dt);FOOT.cam=FOOT.yaw;}CB.rec*=Math.max(0,1-dt*6);if(FOOT.on&&!FOOT.inTaxi)FOOT.g.visible=!(cbArmed()&&CB.zoom);if(document.pointerLockElement===canvas&&!cbArmed())document.exitPointerLock();
   else if(FOOT.on){FOOT.g.userData.arms[1].rotation.x=0;}
   cbUi();}
 /* ================= NEWS: what happened in the game today, on the phone and the car screen ================= */
@@ -5053,7 +5067,7 @@ function applySet(){
   if(LOW!==SET.low){LOW=SET.low;mirror.visible=!LOW&&S.mode!=='serbest';floorMat.opacity=LOW?1:.8;renderer.shadowMap.enabled=!LOW;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});resize();}
 }
 
-window.__tt={scene,camera,renderer,DYN,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
+window.__tt={scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
 
 document.querySelectorAll('#vehSeg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v==='voltra'&&!SET.voltraOpen){openGarage('menu','free');garMsg('Voltra R kilitli. Kodu yazıp aç.');return;}SET.lo.veh=b.dataset.v;saveSet();applySet();}));
 $('bFpv').addEventListener('click',()=>{if(S.mode!=='serbest'){pop('FPV drone serbest sürüş ve kargoda');return;}setCamMode(S.camMode===4?5:S.camMode===5?0:4);});
