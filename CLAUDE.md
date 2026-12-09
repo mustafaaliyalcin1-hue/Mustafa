@@ -4,6 +4,9 @@
 - Tepetaklak Rampa oyunu: `rampa/index.html` (tek dosya). Her önemli güncellemeden sonra kısa bir tanıtım videosu yap
   (kullanıcı istedi): oyundan sahne sahne çekim `video/scripts/*_cekim.cjs`, kurgu `video/src/fragman/*.tsx` (Remotion),
   müzik `video/public/fragman/muzik.mp3`, çıktı `rampa/<ad>.mp4`; videoyu kullanıcıya dosya olarak gönder.
+- Tepetaklak ana araba (Araba): `buildCar` → gövde ve cam `carLoft`/`carGeo` ile kesitlerden örülür (çamurluk boşlukları, farlar/stoplar gövdeye yapışık), ölçüler eski araçla aynı (kit/spoiler uyumlu).
+  Masaüstünde ikincil düğmeler `.sec` sınıfıyla gizli, "Diğer" (`#bMore`) → `#tmenu`. Otomatik kalite `DYN` (önce AO, sonra çözünürlük; `__noAO` çekimde kapatır).
+  Çekim yerel sunucusuz da olur: `video/scripts/guncelleme20_cekim.cjs` (Playwright istek yakalama, three.js 0.170 `npm pack` ile).
 - Dikey Instagram tanıtımı (1080x1920): `video/src/reels/TanitimReels.tsx`. Claude Stüdyo eklentileri kullanılmıyor (kullanıcı kapattırdı);
   videolar her zamanki gibi oyundan çekim + Remotion kurgusuyla yapılır.
 - İl simgeleri: `LANDM.defs` (plaka → yerler), modeller `LMK`. Diyarbakır'a (21) hiçbir şey konmayacak (kullanıcı istedi).
