@@ -20,7 +20,13 @@ const person=(sh,pa,sk,ex)=>{const g=new THREE.Group(),m=c=>new THREE.MeshStanda
   const arm=z=>{const p=new THREE.Group();p.position.set(0,1.4,z);const a=b(.12,.6,.12,sh,0,0,0);p.add(a);a.position.set(0,-.3,0);g.add(p);return p;};g.userData.arms=[arm(-.31),arm(.31)];return g;};
 let api,lots;const info=document.getElementById('i');
 try{const M=await import('./'+f+'.js');
-  if(f==='dis'){api=M.create(THREE,{lite});S.add(api.group);
+  const doku=(ad,rx=1,ry=1)=>{const L=new THREE.TextureLoader(),T=(n,c)=>{const t=L.load('./doku/'+ad+'_'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(c)t.colorSpace=THREE.SRGBColorSpace;return t;},m=T('m');return new THREE.MeshStandardMaterial({map:T('c',1),normalMap:T('n'),aoMap:m,roughnessMap:m,metalnessMap:m,roughness:1,metalness:1});};
+  if(f.startsWith('simge')){const tip=Q.get('tip'),o=JSON.parse(Q.get('o')||'{}');const r=M.build(THREE,tip,o,{lite,doku});S.add(r.g);
+    const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x8f9297,roughness:.9}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
+    r.g.traverse(q=>{if(q.isMesh){q.castShadow=q.receiveShadow=true;}});const bb=new THREE.Box3().setFromObject(r.g),sz=bb.getSize(new THREE.Vector3()),R0=Math.max(sz.x,sz.y,sz.z);
+    const a=+(Q.get('a')||.7),rr=+(Q.get('r')||R0*1.5+10),h=+(Q.get('h')||sz.y*.6+6);cam.position.set(Math.cos(a)*rr,h,Math.sin(a)*rr);cam.lookAt(0,sz.y*.4,0);api={acts:[],cams:[],W:r.boxes};
+    const hb=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,.4),new THREE.MeshBasicMaterial({color:0xff0000}));hb.position.y=r.label;S.add(hb);}
+  else if(f==='dis'){api=M.create(THREE,{lite});S.add(api.group);
     // örnek şehir: oyundaki gibi 70 m bloklar, 14 m yollar
     const gr=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x3a3d43,roughness:.9}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
     const rnd=(a=>()=>(a=Math.imul(a^a>>>15,a|1)+0x6d2b79f5|0,((a^a>>>14)>>>0)/4294967296))(7);lots=[];

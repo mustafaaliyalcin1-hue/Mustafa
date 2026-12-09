@@ -754,6 +754,9 @@ import {XRControllerModelFactory} from 'three/addons/webxr/XRControllerModelFact
 import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
 import {facadeMaterials} from './models/binalar/cephe.js?v=1';
 import * as BINA_DIS from './models/binalar/dis.js?v=1';
+import * as SIM_YAPI from './models/binalar/simge-yapi.js?v=1';
+import * as SIM_KALE from './models/binalar/simge-kale.js?v=1';
+import * as SIM_DOGA from './models/binalar/simge-doga.js?v=1';
 import * as IC_MARKET from './models/binalar/ic-market.js?v=1';
 import * as IC_KAFE from './models/binalar/ic-kafe.js?v=1';
 import * as IC_SPOR from './models/binalar/ic-spor.js?v=1';
@@ -2996,13 +2999,18 @@ function lmFlag(){const c=document.createElement('canvas');c.width=192;c.height=
    A new builder returns {g (Group, centred on the block, y=0 ground), boxes:[{x0,x1,z0,z1,h}] (collision, local), label (sign height)}. */
 function phLandmark(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:PH.grey,roughness:.8}),o=new THREE.Mesh(new THREE.BoxGeometry(20,12,20),m);o.position.y=6;o.castShadow=o.receiveShadow=true;g.add(o);
   return {g,boxes:[{x0:-10,x1:10,z0:-10,z1:10,h:12}],label:16};}
-const LMK={ankara:phLandmark,harput:phLandmark};
+/* İl simgeleri: models/binalar/simge-{yapi,kale,doga}.js (sözleşme binalar/SOZLESME.md). Hazır CC0 PBR dokular binalar/doku/. */
+const SIMT=new Map(),SIMG={};for(const M of [SIM_YAPI,SIM_KALE,SIM_DOGA])for(const t of M.TIPLER)if(!SIMG[t])SIMG[t]=M;
+function simDoku(ad,rx=1,ry=1){const k=ad+'|'+rx+'|'+ry;let T=SIMT.get(k);if(!T){const L=new THREE.TextureLoader(),f=(n,c)=>{const t=L.load('./models/binalar/doku/'+ad+'_'+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=isTouch?4:8;if(c)t.colorSpace=THREE.SRGBColorSpace;return t;};T={c:f('c',1),n:f('n'),m:f('m')};SIMT.set(k,T);}
+  return new THREE.MeshStandardMaterial({map:T.c,normalMap:T.n,aoMap:T.m,roughnessMap:T.m,metalnessMap:T.m,roughness:1,metalness:1});}
+function simge(tip,o){const M=SIMG[tip];if(!M)return phLandmark();try{const r=M.build(THREE,tip,o||{},{lite:isTouch,doku:simDoku});r.g.traverse(q=>{if(q.isMesh&&q.material&&q.material.envMapIntensity==null)q.material.envMapIntensity=1;});return r;}catch(e){console.warn('simge',tip,e);return phLandmark();}}
+const LMK={ankara:()=>simge('castle',{rock:1,r:13,n:7,c:0xb0a08a,rc:0x8a7e70}),harput:()=>simge('castle',{rock:1,r:12,n:5,c:0xb8a48c,rc:0x8e8070})};
 const LANDM={defs:{
   6:[{id:'ankara',name:'Ankara Kalesi',dat:"Ankara Kalesi'ne",key:/ankara kale|hisar|ankaradaki kale/,near:[2,1],build:LMK.ankara}],
   23:[{id:'harput',name:'Harput Kalesi',dat:"Harput Kalesi'ne",key:/harput|sut kale|elazig kale|elazigdaki kale/,near:[2,1],build:LMK.harput}]},
   key:'',spots:[],map:new Map(),mesh:{},seen:''};
 for(const p in LANDM.defs)for(const d of LANDM.defs[p])d.plate=+p;
-const LMK2=new Proxy({},{get:()=>phLandmark});
+const LMK2=new Proxy({},{get:(_,tip)=>o=>simge(tip,o)});
 const LMDEF=[
  [1,'adana','Sabancı Merkez Camii','sabanci|merkez cami|adana cami','mosque',{minarets:6,mh:30,cascade:1}],
  [2,'nemrut','Nemrut Dağı','nemrut','mountain',{h:30,snow:false,c:0x9c8466,heads:1}],
@@ -5089,7 +5097,7 @@ function applySet(){
   if(LOW!==SET.low){LOW=SET.low;mirror.visible=!LOW&&S.mode!=='serbest';floorMat.opacity=LOW?1:.8;renderer.shadowMap.enabled=!LOW;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});resize();}
 }
 
-window.__tt={scene,camera,renderer,DYN,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,INT,BLD,ICAM,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
+window.__tt={IL,ilApply,LANDM,landSpots,landTick,scene,camera,renderer,DYN,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,INT,BLD,ICAM,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
 
 document.querySelectorAll('#vehSeg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v==='voltra'&&!SET.voltraOpen){openGarage('menu','free');garMsg('Voltra R kilitli. Kodu yazıp aç.');return;}SET.lo.veh=b.dataset.v;saveSet();applySet();}));
 $('bFpv').addEventListener('click',()=>{if(S.mode!=='serbest'){pop('FPV drone serbest sürüş ve kargoda');return;}setCamMode(S.camMode===4?5:S.camMode===5?0:4);});

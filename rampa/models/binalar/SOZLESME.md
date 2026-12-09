@@ -68,3 +68,23 @@ food-and-kitchen, containers-and-storage, office-and-stationery; adlar github.co
 `R.modeller = [{ ad:'sofa_02', x, y, z, ry, s }]` — `ad` = ph/ içindeki dosya adı (uzantısız), `ry` radyan, `s` ölçek (vars. 1).
 Oyun ve önizleme bu listeyi **içeri girildiğinde** yükleyip `R.g`'ye ekler (build eşzamanlı kalır). Aynı eşya için kodla
 çizilmiş kopyayı kaldır; çarpışmayı yine `W` ile ver. Bir iç mekânda en fazla ~12 farklı model (her biri 150–900 kB).
+
+## İl simgeleri: `simge-<grup>.js`
+
+Oyunda her ilin tanınmış yapısı (kale, cami, saat kulesi, dağ…) şehirde bir bloğun ortasında durur (`index.html` → `LMDEF`, `LMK2[type](o)`).
+Her grup dosyası:
+```js
+export const TIPLER = ['castle','seacastle', ...];               // bu dosyanın yaptığı tipler
+export function build(THREE, tip, o, opt) { return { g, boxes, label }; }
+```
+- `o` = LMDEF'teki seçenekler (ör. castle `{rock:1,r:13,n:6,c:0x6f6458,rc:0x4f4640}`, mosque `{minarets:6,mh:30,cascade:1}`); hepsi isteğe bağlı, yoksa makul varsayılan.
+- `opt.lite` telefon; `opt.doku(ad, tekrarX, tekrarY)` → hazır PBR `MeshStandardMaterial` (dokular `doku/<ad>_c|_n|_m.jpg`; yeni doku
+  `video/scripts/acg_doku.sh <repo> <Varlık> <ad>` ile ambientCG'den gelir; mevcut: tugla, beton, siva, cam, tas (cephe), sonra eklenenler).
+  Önizleme ve oyun aynı `doku` işlevini verir; UV'leri metreye göre ayarla (kutu/silindir UV'si 0–1, gerekirse `tekrar` ver ya da geometri UV'sini ölçekle).
+- `g` : THREE.Group, bloğun ortasında, zemin y=0. Ayak izi en fazla 52×52 m (blok 56 m, kaldırım payı). Yükseklik serbest (dağ 50 m olabilir).
+- `boxes` : çarpışma `[{x0,x1,z0,z1,h}]` yerel; araba bu kutuların içine giremez. Yürünür/sürülür alan bırakılabilir.
+- `label` : tabela yüksekliği (m), yapının tepesinin biraz üstü.
+- Gerçek yapıyı **tanınır ama özgün** biçimde modelle (oranlar, minare sayısı, kubbe dizilişi, kule biçimi doğru; birebir kopya değil).
+  Gerçekçi: PBR taş/tuğla/mermer/kurşun kubbe dokuları, pah, kornişler, pencere boşlukları, hafif yaşlanma. Oyuncak gibi durmasın.
+- Bütçe: tek simge ~40 bin üçgen, ~40 mesh (aynı malzemeyi birleştir); lite'ta yarısı. Gerçek ışık yok.
+- Önizleme: `onizleme.html?f=simge-<grup>&tip=<tip>&o=<JSON>` (ör. `&o={"minarets":4}`), `&a=<açı>&r=<uzaklık>&h=<yükseklik>`.
