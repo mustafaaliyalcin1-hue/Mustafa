@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Karakter önizleme</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#1a1d22;overflow:hidden;font:14px system-ui;color:#ddd}#i{position:fixed;left:10px;top:8px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><div id="i"></div>
+<script type="module">
+// Kullanım: karakter-onizleme.html?k=kerem|zeynep|ikisi &anim=dur|yuru|kos|silah|otur &cam=on|yan|yuz|arka|ucceyrek &t=saniye
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const Q=new URLSearchParams(location.search),kid=Q.get('k')||'kerem',anim=Q.get('anim')||'dur',camK=Q.get('cam')||'ucceyrek';
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(2,devicePixelRatio));R.setSize(innerWidth,innerHeight);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x2a2f36);const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
+const sun=new THREE.DirectionalLight(0xfff1e0,2.6);sun.position.set(4,6,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=sun.shadow.camera.bottom=-3;sun.shadow.camera.right=sun.shadow.camera.top=3;sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;S.add(sun);
+const rim=new THREE.DirectionalLight(0xbfd6ff,1.2);rim.position.set(-4,3,-3);S.add(rim);
+const gr=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshStandardMaterial({color:0x4a4f55,roughness:.9}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.02,100);
+const ctl=new OrbitControls(cam,R.domElement);
+const {olustur,KARAKTERLER}=await import('./karakterler.js');
+const ids=kid==='ikisi'?KARAKTERLER.map(c=>c.id):[kid];const figs=[];
+ids.forEach((id,k)=>{const g=olustur(THREE,id);g.position.z=(k-(ids.length-1)/2)*.9;g.rotation.y=-Math.PI/2*(camK==='yan'?0:1)*0;S.add(g);figs.push(g);});
+// kamera: karakter +x'e bakar
+const hy=ids.length>1?1.0:1.0,C={on:[[4.2,1.1,0],[0,.95,0]],yan:[[0,1.1,4.2],[0,.95,0]],arka:[[-4.2,1.2,0],[0,.95,0]],ucceyrek:[[3.2,1.3,2.3],[0,.95,0]],
+ yuz:[[.75,1.66,.22],[0,1.62,0]],ust:[[1.6,1.5,1.2],[0,1.2,0]],ayak:[[1.1,.35,.9],[0,.12,0]],el:[[.6,1.0,.9],[0,.85,.25]]};
+const [p,t]=C[camK]||C.ucceyrek;if(ids.length>1&&camK!=='yuz'){p[0]*=1.3;p[2]*=1.3;}
+const fy=Q.get('fy');if(fy&&camK==='yuz'){p[1]=+fy+.04;t[1]=+fy;}
+cam.position.set(...p);ctl.target.set(...t);ctl.update();
+document.getElementById('i').textContent=ids.join(' + ')+' · '+anim;
+let T=+(Q.get('t')||0);const clock=new THREE.Clock();
+function pose(g,t,dt){const a=g.userData.arms,l=g.userData.legs;if(!a)return;let sp=0,run=false,armed=false;
+  if(anim==='yuru'||anim==='kos'){run=anim==='kos';const f=run?9*2.9:9,amp=.6;const sw=Math.sin(t*f*.5*(run?1:1))*amp;sp=run?6.7:2.3;a[0].rotation.z=sw;a[1].rotation.z=-sw;l[0].rotation.z=-sw*.75;l[1].rotation.z=sw*.75;g.position.y=Math.abs(Math.sin(t*f*.5))*.05;}
+  else if(anim==='silah'){armed=true;a[0].rotation.z=Math.PI/2;a[1].rotation.z=1.3;a[1].rotation.x=-.5;l[0].rotation.z=l[1].rotation.z=0;}
+  else if(anim==='otur'){l[0].rotation.z=l[1].rotation.z=1.45;a[0].rotation.z=a[1].rotation.z=.3;g.position.y=-.14;}
+  else{a[0].rotation.z=a[1].rotation.z=0;l[0].rotation.z=l[1].rotation.z=0;}
+  g.userData.tick&&g.userData.tick(dt,{sp,run,armed});}
+// sabit adımla ileri sar (ekran görüntüsü için tekrarlanabilir)
+for(let i=0;i<Math.round(T*60);i++)figs.forEach(g=>pose(g,i/60,1/60));
+window.__ready=true;
+function loop(){const dt=Math.min(clock.getDelta(),.05);if(!Q.has('dur'))T+=dt;figs.forEach(g=>pose(g,T,dt));ctl.update();R.render(S,cam);requestAnimationFrame(loop);}loop();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);});
+</script></body></html>
