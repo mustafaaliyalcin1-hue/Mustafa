@@ -24,6 +24,7 @@ import { Guncelleme20, G20_LEN } from "./fragman/Guncelleme20";
 import { AcikDunya, AD_LEN } from "./fragman/AcikDunya";
 import { Surprizler, SRP_LEN } from "./fragman/Surprizler";
 import { KameraKaza, KK_LEN } from "./fragman/KameraKaza";
+import { KacakPlaka, KP_LEN } from "./fragman/KacakPlaka";
 import { TanitimTR, TR_LEN } from "./fragman/TanitimTR";
 import { TanitimDE, DE_LEN } from "./fragman/TanitimDE";
 import { TanitimReels, REELS_LEN } from "./reels/TanitimReels";
@@ -66,6 +67,7 @@ export const Root: React.FC = () => {
     <Composition id="AcikDunya" component={AcikDunya} durationInFrames={AD_LEN} fps={30} width={1280} height={720} />
     <Composition id="Surprizler" component={Surprizler} durationInFrames={SRP_LEN} fps={30} width={1280} height={720} />
     <Composition id="KameraKaza" component={KameraKaza} durationInFrames={KK_LEN} fps={30} width={1280} height={720} />
+    <Composition id="KacakPlaka" component={KacakPlaka} durationInFrames={KP_LEN} fps={30} width={1920} height={1080} />
     <Composition id="TanitimTR" component={TanitimTR} durationInFrames={TR_LEN} fps={30} width={1920} height={1080} />
     <Composition id="TanitimDE" component={TanitimDE} durationInFrames={DE_LEN} fps={30} width={1920} height={1080} />
     <Composition id="TanitimReels" component={TanitimReels} durationInFrames={REELS_LEN} fps={30} width={1080} height={1920} />
