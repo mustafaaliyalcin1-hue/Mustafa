@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yayalar · önizleme</title>
+<style>html,body{margin:0;height:100%;background:#cfd6dc;overflow:hidden;font-family:system-ui,sans-serif}#info{position:fixed;left:12px;top:10px;background:#fffd;padding:8px 12px;border-radius:10px;font-size:14px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body><div id="info">Yayalar önizleme · <b>?rol=polis</b> · <b>?poz=walk|run|idle|phone|talk|wave</b> · <b>?sivil=24</b> · <b>?yakin</b></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as Y from './yayalar.js';
+const q = new URLSearchParams(location.search);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, innerHeight);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xcfd6dc); scene.fog = new THREE.Fog(0xcfd6dc, 25, 60);
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 200);
+scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x6b5a48, 1.4));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.6); sun.position.set(6, 10, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 10, bottom: -4 }); scene.add(sun);
+const fl = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x9aa3a8, roughness: .9 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
+const list = [];
+const rol = q.get('rol'), nC = +q.get('sivil') || 0, poz = q.get('poz') || 'idle';
+let people = [];
+if (rol) people = [Y.createPerson({ role: rol, seed: +q.get('tohum') || 3 })];
+else if (nC) for (let i = 0; i < nC; i++) people.push(Y.createPerson(Y.randomPed(i + 1)));
+else people = Y.ROLES.map((r, i) => Y.createPerson({ role: r, seed: i + 2 }));
+const cols = Math.min(people.length, +q.get('sutun') || 9), gap = 0.95;
+people.forEach((p, i) => { const c = i % cols, r = Math.floor(i / cols); p.position.set(-r * 2.2, 0, (c - (cols - 1) / 2) * gap); p.rotation.y = -0.3 + (i % 3 - 1) * 0.25; scene.add(p); list.push(p); });
+const rows = Math.ceil(people.length / cols);
+if (q.has('yakin')) { cam.position.set(1.4, 1.6, 0.9); } else cam.position.set(cols * 0.75 + 2.5, 1.7 + rows * .4, 0.3);
+const ctl = new OrbitControls(cam, R.domElement); ctl.target.set(q.has('yakin') ? 0 : -(rows - 1) * 1.1, q.has('yakin') ? 1.45 : .95, 0); ctl.update();
+let last = performance.now();
+const poses = ['idle', 'walk', 'phone', 'talk', 'wave', 'run'];
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (poz !== 'dur') list.forEach((p, i) => p.userData.pose(poz === 'karisik' ? poses[i % poses.length] : poz, dt, poz === 'run' ? 4 : 1.35));
+  scene.updateMatrixWorld(); Y.idleTick(dt, cam.position); R.render(scene, cam); requestAnimationFrame(frame); }
+window.__adv = (ms) => { for (let k = 0; k < ms / 16; k++) if (poz !== 'dur') list.forEach((p, i) => p.userData.pose(poz === 'karisik' ? poses[i % poses.length] : poz, .016, poz === 'run' ? 4 : 1.35)); R.render(scene, cam); };
+window.__ready = true; requestAnimationFrame(frame);
+addEventListener('resize', () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+</script></body></html>
