@@ -10,6 +10,8 @@
   Çekim yerel sunucusuz da olur: `video/scripts/guncelleme20_cekim.cjs` (Playwright istek yakalama, three.js 0.170 `npm pack` ile).
 - Dikey Instagram tanıtımı (1080x1920): `video/src/reels/TanitimReels.tsx`. Claude Stüdyo eklentileri kullanılmıyor (kullanıcı kapattırdı);
   videolar her zamanki gibi oyundan çekim + Remotion kurgusuyla yapılır.
+- Tepetaklak silahları: her silah ayrı dosyada `rampa/models/silahlar/<ad>.js` (tabanca, taramali, pompali, sniper, rpg, taret), ortak malzeme/doku kiti ve SÖZLEŞME `ortak.js`, yükleyici `index.js`;
+  index.html `silGun`/`SIL` ile yükler (yüklenmezse gri yer tutucu). Önizleme `node video/scripts/silah_onizleme.cjs <ad> <klasör>`, oyunda elde çekim `video/scripts/silah_oyun_test.cjs`.
 - İl simgeleri: `LANDM.defs` (plaka → yerler), modeller `LMK`. Diyarbakır'a (21) hiçbir şey konmayacak (kullanıcı istedi).
 - Fütüristik tasarım ana uygulamaya taşındı (kullanıcı ayrı panel istemedi): ana ekran "komuta merkezi" `js/activities/home.js`,
   tema `styles.css` sonundaki "FÜTÜRİSTİK TEMA" bölümü (bulanıklık yok, iPhone siyah ekran yapıyordu). Öğrenme paneli de
@@ -58,3 +60,7 @@
   Dokunmatik düzen (kullanıcı istedi): solda ◀ ▶ ve üstünde FREN, sağda GAZ; otomatik gaz varsayılan kapalı.
   Test parametreleri: `?yaris|siralama|zk&pist=<id>&tur=N&oto&hiz=N` (oto: otomatik pilot, hiz: zaman hızlandırma). Künye `viraj-gp/KUNYE.md`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/viraj-gp/
+- Hikaye modu "Kırık Pusula" (Kaçak Plaka): `rampa/oyun/hikaye.js` (ayrı modül; index.html yalnızca `window.__tt` köprüsü + `<script src="oyun/hikaye.js">`
+  + `cbTargets/cbHit` içinde `window.__dusman` kancası). İki ana karakter id `kerem` (Kerem Aksoy) ve `zeynep` (Zeynep Arslan); modeller `window.KARAKTER.sec(id)`.
+  Görevler `GOREVLER` dizisinde adım listesi (git, bekle, kovala, takip, kac, catisma, havada, hiz, konus, karakter). Panel: "Hikaye" düğmesi / J. Kayıt `tepetaklak2.hikaye`.
+  Test: `window.HIKAYE.baslat('g3')`, `HIKAYE.atla()`. Ton ciddi suç/aksiyon (kullanıcı istedi: "Tepetaklak ruhunu unut"), çatışma ve GTA tarzı kovalamaca olsun.
