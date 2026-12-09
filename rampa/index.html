@@ -755,6 +755,8 @@ import {XRControllerModelFactory} from 'three/addons/webxr/XRControllerModelFact
 import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
 // gerçekçi yayalar/NPC'ler ayrı modülde (rampa/models/yayalar.js); yüklenemezse gri yer tutucu kalır
 let YAYA=null;try{YAYA=await import('./models/yayalar.js');}catch(e){console.warn('yayalar yüklenemedi',e);}
+// hazır gerçekçi yayalar (Microsoft Rocketbox, MIT): arka planda iner, inince herkes aynı grupta gerçek modele döner
+if(YAYA)import('./models/yayalar-hazir.js').then(m=>m.baglan(YAYA)).catch(e=>console.warn('hazır yayalar yüklenemedi',e));
 
 /* ===== DİL / SPRACHE: Türkçe ↔ Deutsch =====
    Oyunun yazıları Türkçe yazılı; Almanca seçilince ekrana çıkan her yazı (HTML, mesajlar, tuval tabelaları, sesli anlatım)

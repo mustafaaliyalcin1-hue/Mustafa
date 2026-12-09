@@ -178,7 +178,7 @@ export function rolePed(role, seed = 1) {
 export const ROLES = ['polis', 'trafik', 'doktor', 'hemsire', 'saglik', 'satici', 'asci', 'garson', 'isci', 'kurye', 'is', 'ogrenci', 'turist', 'sporcu', 'emekli', 'cocuk', 'muhabir', 'gorevli'];
 
 // ---------- ölçüler (yetişkin, ölçek 1) ----------
-const HIP_Y = 0.94, THIGH = 0.44, SHIN = 0.40, SPINE_Y = 0.07, SH_Y = 0.40, UA = 0.28, FA = 0.25, NECK = 0.56;
+const HIP_Y0 = 0.94, HIP_Y = HIP_Y0, THIGH = 0.44, SHIN = 0.40, SPINE_Y = 0.07, SH_Y = 0.40, UA = 0.28, FA = 0.25, NECK = 0.56;
 
 const GEO = new Map(); // aynı görünüş → aynı geometriler
 export function geoCacheSize() { return GEO.size; }
@@ -499,6 +499,9 @@ function sig(o) {
 
 const REG = [];
 let FRAME = 0;
+// Hazır model sağlayıcısı (rampa/models/yayalar-hazir.js): kodla kurulan kişiyi aynı grupta gerçek modele çevirir
+let PROVIDER = null;
+export function setProvider(fn) { PROVIDER = fn; for (const g of REG) if (g.userData.yaya && !g.userData.yaya.hazir) try { fn(g); } catch (e) { console.warn('yaya yükseltme', e); } }
 
 // ---------- kişi ----------
 export function createPerson(opts = {}) {
@@ -537,6 +540,7 @@ export function createPerson(opts = {}) {
   g.userData.pose = (st, dt, sp) => pose(g, st, dt, sp);
   restPose(g);
   if (!REG.includes(g)) REG.push(g);
+  if (PROVIDER) try { PROVIDER(g); } catch (e) { console.warn('yaya yükseltme', e); }
   return g;
 }
 
@@ -548,10 +552,14 @@ function restPose(g) {
 
 // ---------- animasyon ----------
 export function pose(g, st, dt = 1 / 60, sp = 1.3) {
-  const R = g.userData.rig, Y = g.userData.yaya; if (!R) return;
+  const Y = g.userData.yaya; if (!Y || !g.userData.rig) return;
+  poseRaw(g, st, dt, sp); if (Y.after) Y.after(dt, st);
+}
+function poseRaw(g, st, dt, sp) {
+  const R = g.userData.rig, Y = g.userData.yaya; const HIP_Y = Y.hipY ?? HIP_Y0;
   Y.F = FRAME; dt = Math.min(dt, 0.1);
   const t = (Y.ph += dt), [L, Rt] = [0, 1];
-  R.phone.visible = st === 'phone';
+  if (R.phone) R.phone.visible = st === 'phone';
   const stoop = Y.old ? -0.16 : 0;
   if (st === 'walk' || st === 'run') {
     const run = st === 'run' || sp > 3;
@@ -606,12 +614,14 @@ export function idleTick(dt, camPos, maxD = 45) {
     const g = REG[i]; if (!g.visible || !g.parent) continue;
     const Y = g.userData.yaya, R = g.userData.rig; if (!R) continue;
     const e = g.matrixWorld.elements, dx = e[12] - camPos.x, dy = e[13] - camPos.y, dz = e[14] - camPos.z, d2 = dx * dx + dy * dy + dz * dz;
-    setLod(g, d2 < n2 ? 0 : d2 < s2 ? 1 : 2);
-    if (FRAME - Y.F < 3 || d2 > m2) continue;
+    if (Y.hazir) { Y.lodTick(d2, s2); if (FRAME - Y.F < 3) continue; if (d2 > m2) { if (d2 < 4 * m2 && (FRAME + i) % 4 === 0) Y.after(dt, null); continue; } }
+    else { setLod(g, d2 < n2 ? 0 : d2 < s2 ? 1 : 2); if (FRAME - Y.F < 3 || d2 > m2) continue; }
+    const HIP_Y = Y.hipY ?? HIP_Y0;
     const t = (Y.ph += dt), br = Math.sin(t * 1.7), sway = Math.sin(t * 0.37), stoop = Y.old ? -0.16 : 0;
     R.spine.rotation.z = 0.012 * br + stoop; R.spine.rotation.x = -0.015 * sway;
     R.head.rotation.y = Math.sin(t * 0.23) * 0.45 + Math.sin(t * 0.61) * 0.15; R.head.rotation.z = 0.03 - stoop * 0.6;
     R.hips.position.y = HIP_Y - 0.004 + 0.002 * br;
+    if (Y.after) Y.after(dt, null);
   }
 }
 export function people() { return REG; }
