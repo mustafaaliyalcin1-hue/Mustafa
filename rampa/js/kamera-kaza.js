@@ -165,21 +165,33 @@ export function kur(A) {
     CAR.g.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || !o.visible || isWheel(o) || o.userData.noDent) return;
       let g = o.geometry; const pa = g && g.attributes.position; if (!pa || pa.count < 24) return;
-      if (!DENT.has(o)) {   // aynı geometriyi başka araçlar da kullanabilir: önce kopyala
+      if (!DENT.has(o) || DENT.get(o).geo !== o.geometry) {   // aynı geometriyi başka araçlar da kullanabilir: önce kopyala (oyun geometriyi değiştirdiyse yeniden)
         o.geometry = g = g.clone();
-        DENT.set(o, { pos: g.attributes.position.array.slice(), nor: g.attributes.normal ? g.attributes.normal.array.slice() : null });
+        // özellikler iç içe (interleaved) olabilir: dizi kopyası yerine her köşeyi tek tek oku
+        const grab = a => { if (!a) return null; const out = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { out[i * 3] = a.getX(i); out[i * 3 + 1] = a.getY(i); out[i * 3 + 2] = a.getZ(i); } return out; };
+        DENT.set(o, { geo: g, pos: grab(g.attributes.position), nor: grab(g.attributes.normal) });
       }
       mp.copy(hitW); o.worldToLocal(mp); md.copy(tipW); o.worldToLocal(md); md.sub(mp).normalize().negate(); // içe doğru
-      const P = g.attributes.position, O = DENT.get(o).pos, MAXD = .42; let hit = false;
+      // ölçüler dünya metresinde; ölçekli modellerde (GLB vb.) yerel birime çevir, yoksa göçük metrelerce uzar
+      const ws = o.getWorldScale(_c), sc = Math.max(1e-6, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
+      const P = g.attributes.position, O = DENT.get(o).pos, MAXD = .42 / sc, RL = R / sc, DL = depth / sc; let hit = false;
       for (let i = 0; i < P.count; i++) {
-        v.fromBufferAttribute(P, i); const dd = v.distanceTo(mp); if (dd > R) continue;
-        const w = (1 - dd / R) ** 2, n = (Math.sin(v.x * 13.1 + v.y * 7.7) * Math.cos(v.z * 11.3)) * .35 + 1;
-        v.addScaledVector(md, -depth * w * n); v.y -= depth * w * .25;
+        v.fromBufferAttribute(P, i); const dd = v.distanceTo(mp); if (dd > RL) continue;
+        const w = (1 - dd / RL) ** 2, n = (Math.sin(v.x * 13.1 + v.y * 7.7) * Math.cos(v.z * 11.3)) * .35 + 1;
+        v.addScaledVector(md, -DL * w * n); v.y -= DL * w * .25;
         const ox = v.x - O[i * 3], oy = v.y - O[i * 3 + 1], oz = v.z - O[i * 3 + 2], ol = Math.hypot(ox, oy, oz);   // toplam göçük sınırlı
         if (ol > MAXD) v.set(O[i * 3] + ox * MAXD / ol, O[i * 3 + 1] + oy * MAXD / ol, O[i * 3 + 2] + oz * MAXD / ol);
         P.setXYZ(i, v.x, v.y, v.z); hit = true;
       }
-      if (hit) { P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); dented = true; }
+      if (hit) {
+        P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); dented = true;
+        // ezilen üçgenler sıfır normal bırakabilir: GPU'da normalize(0) NaN olur ve ışıltı (bloom) bütün ekranı karartır
+        const N = g.attributes.normal, ON = DENT.get(o).nor;
+        if (N) for (let i = 0; i < N.count; i++) {
+          const x = N.getX(i), y = N.getY(i), z = N.getZ(i), l = Math.hypot(x, y, z);
+          if (!(l > 1e-4)) { if (ON) N.setXYZ(i, ON[i * 3], ON[i * 3 + 1], ON[i * 3 + 2]); else N.setXYZ(i, 0, 1, 0); }
+        }
+      }
     });
     // kopan parçalar (tampon, far camı, kaporta)
     const n = Math.min(7, 1 + (kmh / 18 | 0)), col = paintColor();
@@ -210,9 +222,10 @@ export function kur(A) {
   }
 
   function repair() {
-    for (const [o, s] of DENT) { const g = o.geometry; g.attributes.position.array.set(s.pos); g.attributes.position.needsUpdate = true; if (s.nor && g.attributes.normal) { g.attributes.normal.array.set(s.nor); g.attributes.normal.needsUpdate = true; } }
+    const put = (a, src) => { if (!a || !src) return; for (let i = 0; i < a.count; i++) a.setXYZ(i, src[i * 3], src[i * 3 + 1], src[i * 3 + 2]); a.needsUpdate = true; };
+    for (const [o, s] of DENT) { const g = o.geometry; if (g !== s.geo) continue; put(g.attributes.position, s.pos); put(g.attributes.normal, s.nor); g.computeBoundingSphere(); }
     for (const [o, m] of GLASS) o.material = m;
-    GLASS.clear(); dented = false;
+    GLASS.clear(); DENT.clear(); dented = false;
   }
 
   /* ---------- çarpışma anı ---------- */
