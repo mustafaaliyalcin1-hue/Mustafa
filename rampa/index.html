@@ -746,6 +746,7 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
@@ -1635,12 +1636,12 @@ const COLORS=[['Beyaz','#eef0f2',0xeceef0],['Kırmızı','#b3121f',0x9c0f1b],['G
 const PH={grey:0x9aa0a8,dark:0x2a2d33};
 function phVeh(o={}){const L=o.L||4.6,W=o.W||1.9,H=o.H||.75,wr=o.wr||.37,wx=o.wx||[1.42,-1.36],wz=o.wz===undefined?.86:o.wz,ghost=!!o.ghost,lite=!!o.lite;
   const g=new THREE.Group();
-  const paint=ghost?new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:.2,depthWrite:false}):new THREE.MeshStandardMaterial({color:PH.grey,roughness:.6,metalness:.1});
+  const paint=o.paint||(ghost?new THREE.MeshBasicMaterial({color:0xbfe3ff,transparent:true,opacity:.2,depthWrite:false}):new THREE.MeshStandardMaterial({color:PH.grey,roughness:.6,metalness:.1}));
   const rim=new THREE.MeshStandardMaterial({color:PH.dark,roughness:.8}),tyre=ghost?paint:rim;
-  const box=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),paint);m.position.set(x,y,z);m.castShadow=!ghost;m.receiveShadow=!ghost;g.add(m);return m;};
+  const box=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),paint);m.position.set(x,y,z);m.castShadow=!ghost;m.receiveShadow=!ghost;m.userData.ph=1;g.add(m);return m;};
   box(L,H,W,0,wr*.7+H/2,0);if(o.cab!==false)box(L*(o.cabL||.48),o.cabH||.5,W*.86,o.cabX||-.2,wr*.7+H+(o.cabH||.5)/2,0);
   const wheels=[],front=[];
-  for(const x of wx)for(const z of (wz?[wz,-wz]:[0])){const piv=new THREE.Group();piv.position.set(x,wr,z);const w=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(wr,wr,o.ww||.26,16),tyre);t.rotation.x=Math.PI/2;t.castShadow=!ghost;w.add(t);piv.add(w);g.add(piv);wheels.push(w);if(x>0)front.push(piv);}
+  for(const x of wx)for(const z of (wz?[wz,-wz]:[0])){const piv=new THREE.Group();piv.position.set(x,wr,z);const w=new THREE.Group();const t=new THREE.Mesh(new THREE.CylinderGeometry(wr,wr,o.ww||.26,16),tyre);t.rotation.x=Math.PI/2;t.castShadow=!ghost;w.add(t);piv.add(w);piv.userData.ph=1;g.add(piv);wheels.push(w);if(x>0)front.push(piv);}
   let fanGlow=null;if(!ghost){fanGlow=new THREE.Mesh(new THREE.PlaneGeometry(L*.8,W*.9),new THREE.MeshBasicMaterial({map:glowTex,color:0x9fd4ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));fanGlow.rotation.x=Math.PI/2;fanGlow.position.y=.2;g.add(fanGlow);
     if(!lite){const head=new THREE.SpotLight(0xfff2e0,90,60,.5,.6,2);head.position.set(L/2-.2,.7,0);head.target.position.set(20,-1,0);g.add(head,head.target);}}
   scene.add(g);const hx=L/2,hz=W*.24;
@@ -1651,7 +1652,34 @@ function carTrafficGeo(type){const D={sedan:[4.5,1.8,.7],hatch:[4.0,1.75,.75],su
   if(type==='taxi')parts.push(new THREE.BoxGeometry(.5,.18,.22).translate(-.5,wr*.7+H+.57,0));
   const gb=mergeGeometries(parts.map(q=>q.toNonIndexed()));const ws=[];for(const x of [L*.31,-L*.3])for(const z of [W/2-.13,.13-W/2]){ws.push(new THREE.CylinderGeometry(wr,wr,.24,12).rotateX(Math.PI/2).translate(x,wr,z).toNonIndexed());}
   const gr=mergeGeometries(ws);const n=gr.attributes.position.count,c=new Float32Array(n*3).fill(.03);gr.setAttribute('color',new THREE.BufferAttribute(c,3));gr.deleteAttribute('uv');gb.deleteAttribute('uv');return {gb,gr};}
-function buildCar(ghost=false,lite=false){return phVeh({ghost,lite});}
+/* ready-made models (glTF, meshopt-compressed): loaded once, cloned per use. Licences: rampa/models/LISANSLAR.md */
+const GLB={loader:null,cache:{}};
+function glbLoad(url){if(!GLB.loader){GLB.loader=new GLTFLoader();GLB.loader.setMeshoptDecoder(MeshoptDecoder);}
+  return GLB.cache[url]||(GLB.cache[url]=new Promise((res,rej)=>GLB.loader.load(url,res,undefined,rej)));}
+/* hero car: "Car Concept" (Eric Chadwick / DGG, CC BY 4.0, Khronos logos removed). The placeholder rig is returned at once and the model
+   swaps in when it has loaded: paint keeps the rig's material (colour menu works), glass is see-through, wheels go into the rig's pivots. */
+function heroModel(rig){glbLoad('models/araba/kahraman.glb').then(gl=>{
+  const inner=gl.scene.clone(true),holder=new THREE.Group();holder.add(inner);
+  const glass=new THREE.MeshPhysicalMaterial({color:0x9fb3c4,metalness:0,roughness:.04,transparent:true,opacity:.28,clearcoat:1,envMapIntensity:1.4,depthWrite:false,side:THREE.DoubleSide});
+  const mc=new Map(),own=m=>{if(!mc.has(m))mc.set(m,m.clone());return mc.get(m);};
+  inner.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;o.material=own(o.material);const n=o.material&&o.material.name||'';
+    if(/^Paint 1/.test(n)){const m=o.material;rig.paint.roughness=Math.max(.22,m.roughness);rig.paint.metalness=Math.min(.45,m.metalness);o.material=rig.paint;}
+    else if(/Glass/.test(n)){o.material=glass;o.castShadow=false;o.renderOrder=2;}});
+  // turn so the front faces +x and put the axle midpoint where the rig expects it
+  const W={};inner.traverse(o=>{if(/^Wheel(Front|Rear)[LR]$/.test(o.name))W[o.name]=o;});holder.updateMatrixWorld(true);
+  const wp=k=>new V3().setFromMatrixPosition(W[k].matrixWorld),fc=wp('WheelFrontL').add(wp('WheelFrontR')).multiplyScalar(.5),rc=wp('WheelRearL').add(wp('WheelRearR')).multiplyScalar(.5);
+  inner.rotation.y=Math.atan2(fc.z-rc.z,fc.x-rc.x);holder.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(inner),f2=wp('WheelFrontL').add(wp('WheelFrontR')).multiplyScalar(.5),r2=wp('WheelRearL').add(wp('WheelRearR')).multiplyScalar(.5);
+  inner.position.set(.03-(f2.x+r2.x)/2,-box.min.y,-(f2.z+r2.z)/2);holder.updateMatrixWorld(true);
+  const wheels=[],front=[];for(const k of ['WheelFrontL','WheelFrontR','WheelRearL','WheelRearR']){const piv=new THREE.Group(),w=new THREE.Group();piv.position.copy(wp(k));piv.add(w);holder.add(piv);holder.updateMatrixWorld(true);w.attach(W[k]);wheels.push(w);if(/Front/.test(k))front.push(piv);}
+  for(const c of [...rig.g.children])if(c.userData.ph)rig.g.remove(c);
+  while(holder.children.length)rig.g.add(holder.children[0]);
+  rig.wheels.length=0;rig.wheels.push(...wheels);rig.front.length=0;rig.front.push(...front);rig.model='kahraman';
+  if(rig.main)try{rig.g.traverse(o=>{const m=o.material;if(o.isMesh&&m&&(m.metalness>.2||m.clearcoat>0||m.transparent)){CUBE.mats.add(m);if(CUBE.on){m.envMap=CUBE.rt.texture;m.needsUpdate=true;}}});}catch(_){}
+}).catch(e=>console.warn('araba modeli yüklenemedi',e));return rig;}
+let HERO_N=0;
+function buildCar(ghost=false,lite=false){if(ghost)return phVeh({ghost});const main=!HERO_N++;
+  return heroModel(Object.assign(phVeh({lite,paint:new THREE.MeshPhysicalMaterial({color:0x9c0f1b,metalness:.4,roughness:.3,clearcoat:1,clearcoatRoughness:.05})}),{main}));}
 function buildMoto(lite=false){return phVeh({lite,L:2.1,W:.45,H:.5,wr:.37,wx:[.86,-.84],wz:0,cabL:.3,cabH:.6,cabX:-.1,flags:{moto:true,riders:[]}});}
 function buildSkuter(lite=false){return phVeh({lite,L:1.1,W:.22,H:.08,wr:.13,wx:[.52,-.52],wz:0,ww:.07,cabL:.2,cabH:1.4,cabX:.0,flags:{moto:true,skuter:true,riders:[]}});}
 /* bumpers: level 1 steel bars, level 2 heavy bull bar */
