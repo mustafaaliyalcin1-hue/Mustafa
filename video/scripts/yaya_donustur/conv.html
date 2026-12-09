@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+const Q=new URLSearchParams(location.search),n=Q.get('n'),files=(Q.get('t')||'').split(','),max=+Q.get('max')||512,log=[];
+const mgr=new THREE.LoadingManager();
+mgr.setURLModifier(u=>{const m=u.match(/([A-Za-z0-9_]+)\.tga$/i);if(!m)return u;const b=m[1].toLowerCase(),f=files.find(x=>x.toLowerCase().startsWith(b+'.'));if(!f){log.push('notex '+b);return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';}return '/src/'+n+'/tex/'+f;});
+window.__dbg=['start'];const o=await new FBXLoader(mgr).loadAsync('/src/'+n+'/'+n+'.fbx');
+window.__dbg.push('fbx ok');await new Promise(r=>setTimeout(r,2500));const ok=t=>t&&t.image&&t.image.width>1?t:null;
+const TL=new THREE.TextureLoader(),texC={};const tex=async(b,srgb)=>{const f=files.find(x=>x.toLowerCase().startsWith(b.toLowerCase()+'.'));if(!f)return null;if(texC[f])return texC[f];const t=await TL.loadAsync('/src/'+n+'/tex/'+f);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.userData.mimeType=f.endsWith('.png')?'image/png':'image/jpeg';return texC[f]=t;};
+const allMats=new Set();o.traverse(m=>{if(m.isMesh)(Array.isArray(m.material)?m.material:[m.material]).forEach(x=>allMats.add(x));});
+const TX=new Map();for(const x of allMats){const v=x.name.match(/^(\w+?)_([A-Za-z])_(\w+)$/),alt=k=>v?v[1]+'_'+v[3]+'_'+k+'_'+v[2].toLowerCase():'';TX.set(x,{c:await tex(x.name+'_color',true)||(v&&await tex(alt('color'),true)),nm:await tex(x.name+'_normal',false)||(v&&await tex(alt('normal'),false))});}
+let tris=0;const mats=new Map();
+o.traverse(m=>{if(!m.isMesh)return;const ms=Array.isArray(m.material)?m.material:[m.material];
+ const nm=ms.map(x=>{if(mats.has(x))return mats.get(x);const name=x.name.toLowerCase(),op=name.includes('opacity');
+  
+  const s=new THREE.MeshStandardMaterial({name:x.name,map:TX.get(x).c,normalMap:TX.get(x).nm,roughness:name.includes('head')?.55:.8,alphaTest:op?.4:0,transparent:false,side:op?THREE.DoubleSide:THREE.FrontSide});
+  log.push('mat '+x.name+' map='+(TX.get(x).c?.image?.width||0)+' nrm='+(!!TX.get(x).nm)+' op='+op);mats.set(x,s);return s;});
+ m.material=nm.length===1?nm[0]:nm;
+ tris+=m.geometry.index?m.geometry.index.count/3:m.geometry.attributes.position.count/3;
+ for(const a of Object.keys(m.geometry.attributes))if(!['position','normal','uv','skinIndex','skinWeight'].includes(a))m.geometry.deleteAttribute(a);
+ log.push('mesh '+m.name+' '+(m.isSkinnedMesh?'skinned':'static'));});
+o.animations=[];
+const bones=[];o.traverse(b=>{if(b.isBone)bones.push(b.name);});
+window.__dbg.push('export');const glb=await new GLTFExporter().parseAsync(o,{binary:true,maxTextureSize:max});
+const u8=new Uint8Array(glb);let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));
+window.__glb=btoa(s);log.unshift('tris '+tris,'bones '+bones.length,'bytes '+u8.length);window.__log=log;window.__ready=true;
+</script></body></html>

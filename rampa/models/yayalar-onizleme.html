@@ -33,6 +33,7 @@ function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (poz !== 'dur') list.forEach((p, i) => p.userData.pose(poz === 'karisik' ? poses[i % poses.length] : poz, dt, poz === 'run' ? 4 : 1.35));
   scene.updateMatrixWorld(); Y.idleTick(dt, cam.position); R.render(scene, cam); requestAnimationFrame(frame); }
 window.__adv = (ms) => { for (let k = 0; k < ms / 16; k++) if (poz !== 'dur') list.forEach((p, i) => p.userData.pose(poz === 'karisik' ? poses[i % poses.length] : poz, .016, poz === 'run' ? 4 : 1.35)); R.render(scene, cam); };
+if (q.has('hazir')) { const H = await import('./yayalar-hazir.js'); await H.baglan(Y); }
 window.__ready = true; requestAnimationFrame(frame);
 addEventListener('resize', () => { R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
 </script></body></html>
