@@ -20,7 +20,7 @@ export const AD_LEN = SEG.reduce((a, s) => a + s.dur, 0) + 90;
 const Title: React.FC<{ text: string }> = ({ text }) => {
   const f = useCurrentFrame(); const { fps } = useVideoConfig();
   const s = spring({ frame: f - 2, fps, config: { damping: 14 } });
-  return <div style={{ position: "absolute", left: 40, bottom: 120, fontFamily: "BebasNeue", fontSize: 62, color: "#fff", background: "rgba(8,9,12,.86)", borderLeft: "8px solid #e11d2e", padding: "4px 24px", transform: `translateX(${(1 - s) * -900}px)` }}>{text}</div>;
+  return <div style={{ position: "absolute", left: 40, bottom: 120, fontFamily: "Kanit", fontWeight: 700, fontSize: 50, color: "#fff", background: "rgba(8,9,12,.86)", borderLeft: "8px solid #e11d2e", padding: "4px 24px", transform: `translateX(${(1 - s) * -900}px)` }}>{text}</div>;
 };
 
 const Plate: React.FC<{ scale?: number }> = ({ scale = 1 }) => (
@@ -36,7 +36,7 @@ const Intro: React.FC = () => {
   const o = interpolate(f, [30, 40], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 18, opacity: o, background: "rgba(0,0,0,.45)" }}>
     <div style={{ transform: `scale(${0.7 + s * 0.3})` }}><Plate /></div>
-    <div style={{ fontFamily: "BebasNeue", fontSize: 54, color: "#fff", letterSpacing: 4, opacity: s }}>YENİ: AÇIK DÜNYA SUÇ GÜNCELLEMESİ</div>
+    <div style={{ fontFamily: "Kanit", fontWeight: 700, fontSize: 42, color: "#fff", letterSpacing: 2, opacity: s }}>YENİ: AÇIK DÜNYA SUÇ GÜNCELLEMESİ</div>
   </AbsoluteFill>;
 };
 
@@ -47,7 +47,7 @@ const End: React.FC = () => {
   const fade = interpolate(f, [80, 90], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 26, opacity: fade }}>
     <div style={{ transform: `scale(${a})` }}><Plate scale={1.1} /></div>
-    <div style={{ fontFamily: "BebasNeue", fontSize: 50, color: "#fff", letterSpacing: 3, opacity: h, transform: `translateY(${(1 - h) * 40}px)` }}>Çal · sat · kaç · yarış · zengin ol</div>
+    <div style={{ fontFamily: "Kanit", fontWeight: 700, fontSize: 40, color: "#fff", letterSpacing: 2, opacity: h, transform: `translateY(${(1 - h) * 40}px)` }}>Çal · sat · kaç · yarış · zengin ol</div>
   </AbsoluteFill>;
 };
 

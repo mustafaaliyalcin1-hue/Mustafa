@@ -38,14 +38,14 @@ const tp=`(x,z,yaw,v)=>{const c=TT.car;c.pos.set(x,c.pos.y,z);c.yaw=yaw;TT.basis
     await p.evaluate(()=>{const F=TT.FOOT,L=[...SUC.mulk.M.signs.values()].filter(s=>!SUC.mulk.owned.has(s.id));const s=L.sort((a,b)=>b.ty.price-a.ty.price)[0];F.pos.set(s.x+1.2,0,s.z-2.6);F.yaw=F.cam=Math.PI/2;});await p.ff(20);
     await p.rec('mulk',100,`i=>{if(i===40)document.getElementById('mulkBtn').click();}`);}
   if(sc==='yaris'){await p.ff(5);await p.evaluate(()=>{const c=TT.car;const s=[...SUC.yaris.spots.values()].sort((a,b)=>Math.hypot(a.x-c.pos.x,a.z-c.pos.z)-Math.hypot(b.x-c.pos.x,b.z-c.pos.z))[0];__tp(s.x-3,s.z-3,0,0);});await p.ff(15);
-    await p.rec('yaris',170,`i=>{if(i===10)document.getElementById('yarisBtn').click();if(i>100)__tt.keys.gas=true;}`);await p.evaluate(()=>{__tt.keys.gas=false;});}
+    await p.rec('yaris',170,`i=>{if(i===10)document.getElementById('yarisBtn').click();if(i>98)__tt.keys.gas=true;}`);await p.evaluate(()=>{__tt.keys.gas=false;});}
   if(sc==='soygun'){await p.evaluate(()=>{TT.footToggle();});await p.ff(30);
     await p.evaluate(()=>{const F=TT.FOOT;const L=TT.REST.list.concat(TT.STORE.list).filter(r=>r.door);const r=L.sort((a,b)=>Math.hypot(a.door.x-F.pos.x,a.door.z-F.pos.z)-Math.hypot(b.door.x-F.pos.x,b.door.z-F.pos.z))[0];
-      const w=[...__tt.CB.own][0]||'tabanca';__tt.CB.own.add(w);__tt.cbEquip(w);F.pos.set(r.door.x+r.nx*4.8,0,r.door.z+r.nz*4.8);F.yaw=F.cam=Math.atan2(-r.nz,-r.nx);});await p.ff(15);
+      const w=[...__tt.CB.own][0]||'tabanca';__tt.CB.own.add(w);__tt.cbEquip(w);F.pos.set(r.door.x+r.nx*5.5,0,r.door.z+r.nz*5.5);F.yaw=F.cam=Math.atan2(-r.nz,-r.nx)+1.1;});await p.ff(15);
     await p.rec('soygun',140,`i=>{if(i===20)document.getElementById('soyBtn').click();const q=SUC.soygun.run;if(q&&i>30)q.t+=0.12;}`);}
-  if(sc==='barikat'){await p.ff(5);await p.evaluate(()=>{const C=TT.CITY,c=TT.car;const j=C.cj(c.pos.z);const z=C.nz(j)+3.5;let i=C.ci(c.pos.x);for(let k=0;k<20;k++){if(!C.edgeClosed(i+k,j,0)&&!C.edgeClosed(i+k+1,j,0)&&!C.edgeClosed(i+k+2,j,0)&&!C.edgeClosed(i+k+3,j,0)){i=i+k;break;}}
-      __tp(C.nx(i)+12,z,0,22);TT.polWant(3,'Silahlı soygun');SUC.soygun.barT=0;});
-    await p.rec('barikat',130,`i=>{TT.POL.wanted=3;const c=TT.car;if(i<95)c.v=Math.max(c.v,22);}`);}
+  if(sc==='barikat'){await p.ff(5);await p.evaluate(()=>{const C=TT.CITY,c=TT.car;const j=C.cj(c.pos.z);const z=C.nz(j)+1.0;let i=C.ci(c.pos.x);for(let k=0;k<20;k++){if(!C.edgeClosed(i+k,j,0)&&!C.edgeClosed(i+k+1,j,0)&&!C.edgeClosed(i+k+2,j,0)&&!C.edgeClosed(i+k+3,j,0)){i=i+k;break;}}
+      __tp(C.nx(i)+56,z,0,22);window.__z=z;TT.polWant(3,'Silahlı soygun');SUC.soygun.barT=0;});
+    await p.rec('barikat',130,`i=>{TT.POL.wanted=3;if(i<70)TT.bigMsg('','',1);const c=TT.car,b=SUC.soygun.bars[0];c.pos.z+=(__z-c.pos.z)*.3;c.yaw=0;c.steer=0;TT.basisQuat(c.q,new TT.THREE.Vector3(1,0,0),TT.AY);if(!b||c.pos.x<b.x-2)c.v=Math.max(c.v,22);c.vel.set(c.v,0,0);}`);}
   if(sc==='radyo'){await p.mouse.click(5,700);await p.ff(5);await p.evaluate(()=>{__tt.keys.gas=true;});
     await p.rec('radyo',90,`i=>{if(i===15||i===55)document.getElementById('radyoBtn').click();}`);await p.evaluate(()=>{__tt.keys.gas=false;});}
   console.log(sc,p.errs.slice(0,3));await b.close();})().catch(e=>{console.error('FAIL',e.message);process.exit(1);});
