@@ -1156,6 +1156,18 @@ const CITY=(()=>{
   const gt=new THREE.CanvasTexture(gc);gt.colorSpace=THREE.SRGBColorSpace;gt.anisotropy=8;gt.wrapS=gt.wrapT=THREE.RepeatWrapping;
   const GW=(SPAN+2)*B;gt.repeat.set(SPAN+2,SPAN+2);gn.repeat.set(SPAN+2,SPAN+2);
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(GW,GW),new THREE.MeshStandardMaterial({map:gt,normalMap:gn,normalScale:new THREE.Vector2(1.2,1.2),roughness:.74,metalness:.04,envMapIntensity:.5}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;group.add(ground);
+  // close-up detail: a 1.5 m tiling grain (asphalt aggregate / slab pores) layered over the block texture in the shader, so the road never turns to mush under the camera
+  {const DS=256,dc=document.createElement('canvas'),hc2=document.createElement('canvas');dc.width=dc.height=hc2.width=hc2.height=DS;const d=dc.getContext('2d'),q=hc2.getContext('2d'),r2=mulberry(77);
+    d.fillStyle='rgb(128,128,128)';d.fillRect(0,0,DS,DS);q.fillStyle='rgb(128,128,128)';q.fillRect(0,0,DS,DS);
+    for(let k=0;k<9000;k++){const x=r2()*DS,y=r2()*DS,rad=.6+r2()*1.8,v=r2();d.fillStyle=`rgb(${100+v*70|0},${100+v*70|0},${100+v*70|0})`;d.beginPath();d.arc(x,y,rad,0,TAU);d.fill();q.fillStyle=`rgb(${150+v*80|0},${150+v*80|0},${150+v*80|0})`;q.beginPath();q.arc(x,y,rad,0,TAU);q.fill();}
+    for(let k=0;k<1400;k++){const x=r2()*DS,y=r2()*DS;q.fillStyle='rgb(60,60,60)';q.fillRect(x,y,1.2,1.2);d.fillStyle='rgb(80,80,80)';d.fillRect(x,y,1.2,1.2);}
+    const dT=new THREE.CanvasTexture(dc);dT.wrapS=dT.wrapT=THREE.RepeatWrapping;dT.anisotropy=8;const dN=heightNormal(hc2,3);
+    const gm=ground.material;gm.onBeforeCompile=sh=>{sh.uniforms.uDet={value:dT};sh.uniforms.uDetN={value:dN};sh.uniforms.uDetR={value:B/1.5};
+      sh.fragmentShader='uniform sampler2D uDet,uDetN;uniform float uDetR;\n'+sh.fragmentShader
+        .replace('#include <map_fragment>','#include <map_fragment>\n{float dg=texture2D(uDet,vMapUv*uDetR).r;diffuseColor.rgb*=mix(.8,1.2,dg);}')
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(texture2D(uDet,vMapUv*uDetR).r-.5)*.25,.3,1.);')
+        .replace('#include <normal_fragment_maps>','vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.;vec3 detN=texture2D(uDetN,vNormalMapUv*uDetR).xyz*2.-1.;mapN.xy=mapN.xy*normalScale+detN.xy*.9;normal=normalize(tbn*mapN);');};
+    gm.customProgramCacheKey=()=>'groundDet';}
   // facades: daylight glass and concrete, windows still glow a little
   // facades: one window bay per tile (4 m wide, 3.6 m storey) mapped in metres, so every building gets real floors.
   // walls have brick / concrete / plaster relief, windows sit in a recess with a frame and sill, glass is glossy and mirrors the sky
