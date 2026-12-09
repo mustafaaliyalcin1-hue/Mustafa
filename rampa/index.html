@@ -1389,7 +1389,7 @@ function setEnv(day){
   scene.background=day?SKY:new THREE.Color(0x030405);
   scene.fog=day?new THREE.Fog(0xa9c6e6,(CITY.R*70+10)*.42,CITY.R*70+10):new THREE.Fog(0x030405,80,340);
   ENV.hemi.color.setHex(day?0xcfe3ff:0xb8c6dc);ENV.hemi.groundColor.setHex(day?0x5a5248:0x0b0c10);ENV.hemi.intensity=day?.45:.7;
-  key.intensity=day?3.6:2.2;key.color.setHex(day?0xfff3e0:0xffffff);
+  key.intensity=day?3.6:2.2;key.color.setHex(day?0xffe7c8:0xffffff);
   renderer.toneMappingExposure=day?.95:.95;bloom.strength=day?.15:.32;
   scene.environment=day?(HDR.env||SKYO.getEnv()):studioEnv;scene.environmentIntensity=day?(HDR.env?.7:.85):.55;
 }
@@ -2863,7 +2863,7 @@ function poseCar(simDt){
     if(c.boosting)for(const n of CAR.nozBoost){const p=_vc.copy(n).applyQuaternion(c.q).add(c.pos);for(let i=0;i<3;i++)emit(p.x,p.y,p.z,-fw.x*20+(Math.random()-.5)*2+c.vel.x*.7,-fw.y*20+(Math.random()-.5)*2+c.vel.y*.7,(Math.random()-.5)*2,.5+Math.random()*.3,.42,.46,.5,.45,0,2.4);}
     if(c.fanS>.3&&c.state==='ground'&&Math.random()<c.fanS*.6)emit(c.pos.x+(Math.random()-.5)*4,.05,(Math.random()-.5)*3,0,.6,(Math.random()-.5)*.5,.6,.12,.13,.15,.5,0,1);
   }
-  key.position.copy(c.pos).add(_vc.set(-18,40,22));key.target.position.copy(c.pos);
+  key.position.copy(c.pos).add(_vc.set(-34,30,26));key.target.position.copy(c.pos);
   const on=SET.forces&&!S.menuDemo;for(const k in arrows)arrows[k].visible=on;
   if(on){const o=_vc.copy(c.pos).addScaledVector(up,.7);
     arrows.g.position.copy(o);arrows.g.setDirection(_b0.set(0,-1,0));arrows.g.setLength(2.2,.5,.3);
@@ -3120,7 +3120,7 @@ const CARS={car:CAR,moto:buildMoto(),voltra:buildVoltra(),kartal:buildKartal(),b
 // a few Voltra R in traffic; they fan-hop over slow cars in front of them
 const TRV=(()=>{const cols=[0xa50f1d,0x15181e,0xf2f4f7,0x2350c4],out=[];for(let k=0;k<(isTouch?3:6);k++){const V=buildVoltra(true);V.paint.color.setHex(cols[k%cols.length]);CITY.group.add(V.g);const a=TRAF.cars[k];a.voltra=V;a.cruise=14+Math.random()*4;out.push(V);}return out;})();
 /* ================= REALISM: physical sky, sky reflections, live car reflections ================= */
-const SUNDIR=new V3(-18,40,22).normalize();
+const SUNDIR=new V3(-34,30,26).normalize();
 const SKYO=(()=>{const mk=()=>{const s=new Sky();s.scale.setScalar(1000);const u=s.material.uniforms;u.turbidity.value=2.2;u.rayleigh.value=2.1;u.mieCoefficient.value=.003;u.mieDirectionalG.value=.88;u.sunPosition.value.copy(SUNDIR);return s;};
   const sky=mk();sky.visible=false;scene.add(sky);let env=null;
   const getEnv=()=>{if(env)return env;const sc=new THREE.Scene(),s=mk();s.scale.setScalar(900);sc.add(s);
