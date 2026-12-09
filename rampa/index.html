@@ -737,6 +737,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 <script type="module" src="js/suc.js"></script>
 <script type="module" src="js/mulk.js"></script>
 <script type="module" src="js/yaris.js"></script>
+<script type="module" src="js/soygun.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -5073,7 +5074,7 @@ else{const L=$('loading'),go=$('kiGo');L.querySelector('.b').hidden=true;$('ldTx
   addEventListener('keydown',done,true);L.addEventListener('pointerdown',done);}
 // açık dünya eklentileri (js/suc.js: araba çalma, boyacı, hurdacı) oyunun içine bu köprüyle erişir
 window.TT={THREE,scene,TRAF,TCARS,TR,FOOT,POL,CITY,PREV,cam,S,SET,get CAREER(){return CAREER;},get car(){return car;},get CAR(){return CAR;},AY,
-  placeCar,polWant,polClear,pop,bigMsg,sfx,nf,saveCareer,buildPerson,heroLegs,basisQuat,footToggle,newsAdd,
+  placeCar,polWant,polClear,pop,bigMsg,sfx,nf,saveCareer,buildPerson,heroLegs,basisQuat,footToggle,newsAdd,REST,STORE,cbArmed,
   snap(){snapCam=true;},busy(){return TUN.on||INT.on||KAZA.st!=='off'||INJ.st!=='off'||!!PASS.id||FOOT.inTaxi||!!FOOT.sit||AP.on;}};
 requestAnimationFrame(frame);
 
