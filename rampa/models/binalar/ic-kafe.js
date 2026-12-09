@@ -277,6 +277,10 @@ export function build(THREE, opt = {}) {
   }
 
   const W = [];
+  // Hazır gerçekçi modeller (Poly Haven, CC0; rampa/models/binalar/ph). Yerel +z = modelin önü.
+  const MD = [];
+  const mod = (ad, x, y, z, ry = 0, s = 1) => MD.push({ ad, x, y, z, ry, s });
+  const yon = (dx, dz) => Math.atan2(dx, dz);   // +z önlü modeli (dx,dz) yönüne çevirir
   const wall = (x0, x1, z0, z1) => W.push({ x0, x1, z0, z1 });
 
   // ───────────────────────── zemin, duvarlar ─────────────────────────
@@ -315,9 +319,8 @@ export function build(THREE, opt = {}) {
   P(M.siyah, rbox(3.3, .1, .26, .01), 0, 2.5, Z + .02);
   P(M.pirinc, box(3.2, .015, .2), 0, .007, Z + .02);              // eşik
   P(M.paspas, plane(1.8, .9), 0, .006, Z - .7, -PI / 2);
-  // Duvar saati kapının üstünde
-  P(M.siyah, cyl(.2, .2, .04, 24), 0, 2.86, Z - .02, PI / 2);
-  P(M.saat, new THREE.CircleGeometry(.18, 24), 0, 2.86, Z - .045, 0, PI);
+  // Duvar saati kapının üstünde (model, 32 cm, merkezden asılı)
+  mod('wall_clock', 0, 2.86, Z - .03, PI, 1.15);
   wall(-X - .4, X + .4, -Z - .4, -Z); wall(-X - .4, -X, -Z, Z + .4); wall(X, X + .4, -Z, Z + .4);
   wall(-X, -1.6, Z, Z + .4); wall(1.6, X, Z, Z + .4);
 
@@ -417,8 +420,10 @@ export function build(THREE, opt = {}) {
     else if (k === 1) { P(M.cheese, cyl(.09, .09, .06, 20), x, y + .042, z); P(M.cikolata, cyl(.092, .088, .012, 20), x, y + .078, z, 0, 0, 0); }
     else { P(M.cikolata, cyl(.085, .09, .09, 20), x, y + .057, z); P(M.krema, torus(.065, .012, 6, 20), x, y + .1, z, PI / 2); }
   };
-  kek(-.42, .06, 0, 0); kek(0, .06, -.05, 1); kek(.42, .06, 0, 2);
-  for (let i = 0; i < 4; i++) P(M.kruvasan, torus(.05, .022, 8, 10, PI * 1.25), -.5 + i * .17, .335, .08 * (i % 2), -PI / 2, rr(0, 3));
+  kek(0, .06, -.05, 1);
+  { const vx = .15, vy = bh + .03, vz = (bzF + bzB) / 2 + .05;
+    for (const [dx, ad] of [[-.42, 'strawberry_chocolate_cake'], [.42, 'carrot_cake']]) { P(M.porselen, cyl(.135, .125, .012, 20), vx + dx, vy + .066, vz); mod(ad, vx + dx, vy + .072, vz, rr(0, 6), 1); }
+    for (let i = 0; i < 4; i++) mod('croissant', vx - .5 + i * .14, vy + .316, vz + .06 * (i % 2), rr(-.4, .4) + (i % 2) * PI, .85); }
   for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) P(M.cikolata, rbox(.07, .035, .07, .006), .18 + i * .1, .335, -.12 + k * .11);
   for (let i = 0; i < 7; i++) P(M.kurabiye, cyl(.035, .035, .01, 14), -.5 + i * .06, .33 + (i % 2) * .012, -.18, rr(-.2, .2), 0, rr(-.2, .2));
   at();
@@ -448,80 +453,51 @@ export function build(THREE, opt = {}) {
       P(M.ampul, sphere(.05, 12, 8), x, y - .04, z, 0, 0, 0, [1, 1.35, 1]);
     }
   };
-  for (const xx of [-5, -3.2, -1.4, .3]) lamba(xx, -3.35, 2.25, 0);
+  // Sarkıt lambalar: hanging_industrial_lamp (üstü y=0'da, 1.34 m aşağı sarkar) — kablo tavan hizasından
+  const LS = .85;                                       // 1.14 m boy
+  for (const xx of [-5, -3.2, -1.4, .3]) mod('hanging_industrial_lamp', xx, H + .02, -3.35, rr(0, 6), LS);
   const masalar = lite ? [[-4.4, -.6, 0], [-4.4, 2.4, .3], [3.0, 2.6, .5]] : [[-4.4, -.6, 0], [-4.4, 2.4, .3], [3.0, -.4, .2], [3.0, 2.6, .5]];
-  for (const [mx, mz] of masalar) lamba(mx, mz, 1.85, 1);
-  for (const [mx, mz] of masalar) P(M.havuz, plane(1.4, 1.4), mx, .79, mz, -PI / 2);
+  for (const [mx, mz] of masalar) mod('hanging_industrial_lamp', mx, H + .02, mz, rr(0, 6), LS);
+  const TS = .75, TT = 1.01 * TS;                       // round_wooden_table_01 → Ø1.05 m, üst .76 m
+  for (const [mx, mz] of masalar) P(M.havuz, plane(1.4, 1.4), mx, TT + .012, mz, -PI / 2);
   for (const xx of [-5, -3.2, -1.4]) P(M.havuz, plane(1.6, 1.6), xx, bh + .045, -3.3, -PI / 2);
 
   // ───────────────────────── masalar, sandalyeler ─────────────────────────
-  const masaUst = lathe([[0, -.005], [.36, -.005], [.375, 0], [.38, .015], [.375, .03], [.36, .035], [0, .035]], lite ? 20 : 32);
-  const masa = (x, z) => {
-    at(x, 0, z);
-    P(M.siyah, lathe([[0, 0], [.24, 0], [.24, .012], [.1, .03], [.04, .05], [0, .05]], 20), 0, 0, 0);
-    P(M.siyah, cyl(.028, .032, .66, 12), 0, .38, 0);
-    P(M.siyah, cyl(.11, .04, .03, 12), 0, .72, 0);
-    P(M.mese, masaUst, 0, .74, 0);
-    at();
-  };
-  // Thonet tarzı bükme sandalye: yerel +x masaya bakar
-  const sandalye = (x, z, ry) => {
-    at(x, 0, z, ry);
-    P(M.koyu, cyl(.2, .19, .04, 20), 0, .46, 0);
-    P(M.koyu, torus(.195, .015, 6, 20), 0, .455, 0, PI / 2);
-    for (const [lx, lz] of [[.13, .13], [.13, -.13]]) P(M.koyu, cyl(.014, .011, .45, 8), lx * 1.05, .22, lz * 1.05, lz > 0 ? .06 : -.06, 0, -.06);
-    for (const lz of [.12, -.12]) P(M.koyu, cyl(.015, .012, .93, 8), -.15, .46, lz, 0, 0, .09);            // arka ayak + dikme
-    P(M.koyu, torus(.14, .012, 6, 18, PI), -.19, .82, 0, 0, PI / 2);                                      // sırt kemeri
-    P(M.koyu, torus(.08, .009, 6, 14, PI * 2), -.18, .66, 0, 0, PI / 2, 0, [1, 1.4, 1]);                 // iç halka
-    P(M.koyu, torus(.17, .008, 6, 20), 0, .22, 0, PI / 2);                                              // ayak halkası
-    at();
-  };
   const sandalyeler = [];
-  for (const [mx, mz, a] of masalar) { masa(mx, mz); for (const s of [-1, 1]) { const cx = mx + s * .78 * Math.cos(a), cz = mz + s * .78 * Math.sin(a); const ry = Math.atan2(-(mz - cz), mx - cx); sandalye(cx, cz, ry); sandalyeler.push([cx, cz, ry]); } wall(mx - .45, mx + .45, mz - .45, mz + .45); }
+  for (const [mx, mz, a] of masalar) {
+    mod('round_wooden_table_01', mx, 0, mz, a, TS);
+    for (const s of [-1, 1]) { const cx = mx + s * .8 * Math.cos(a), cz = mz + s * .8 * Math.sin(a); const ry = Math.atan2(-(mz - cz), mx - cx); mod('dining_chair_02', cx, 0, cz, yon(mx - cx, mz - cz)); sandalyeler.push([cx, cz, ry]); }
+    wall(mx - .5, mx + .5, mz - .5, mz + .5);
+  }
   // masa başı fincanlar
-  const fincan = (x, z, r = M.porselen) => { P(M.porselen, cyl(.07, .065, .01, 16), x, .78, z); P(r, lathe([[0, 0], [.03, 0], [.042, .06], [.044, .065]], 14), x, .785, z); P(M.kahve, new THREE.CircleGeometry(.04, 14), x, .84, z, -PI / 2); P(r, torus(.018, .005, 5, 8), x + .045, .815, z, 0, 0, 0); };
+  const fincan = (x, z, r = M.porselen) => { const y = TT; P(M.porselen, cyl(.07, .065, .01, 16), x, y + .005, z); P(r, lathe([[0, 0], [.03, 0], [.042, .06], [.044, .065]], 14), x, y + .01, z); P(M.kahve, new THREE.CircleGeometry(.04, 14), x, y + .065, z, -PI / 2); P(r, torus(.018, .005, 5, 8), x + .045, y + .04, z, 0, 0, 0); };
   fincan(-4.65, -.55); fincan(-4.18, -.7, M.fincanR);
-  P(M.porselen, cyl(.1, .09, .012, 20), -4.35, .78, -.4); P(M.cheese, rbox(.08, .05, .07, .006), -4.35, .81, -.4, 0, .5);
+  P(M.porselen, cyl(.1, .09, .012, 20), -4.35, TT + .006, -.4); P(M.cheese, rbox(.08, .05, .07, .006), -4.35, TT + .037, -.4, 0, .5);
   if (masalar.length > 3) fincan(3.0, -.35, M.fincanR);
-  fincan(2.75, 2.6); P(M.porselen, cyl(.1, .09, .012, 20), 3.1, .78, 2.5); P(M.kruvasan, torus(.05, .022, 8, 10, PI * 1.25), 3.1, .81, 2.5, -PI / 2, .4);
+  fincan(2.75, 2.6); P(M.porselen, cyl(.1, .09, .012, 20), 3.1, TT + .006, 2.5); mod('croissant', 3.1, TT + .012, 2.5, .4);
   // kum saati gibi küçük peçetelik ve şekerlik her masada
-  for (const [mx, mz] of masalar) { P(M.cam, cyl(.03, .03, .08, 10), mx + .1, .815, mz + .12); P(M.krema, cyl(.025, .025, .04, 10), mx + .1, .795, mz + .12); }
+  for (const [mx, mz] of masalar) { P(M.cam, cyl(.03, .03, .08, 10), mx + .1, TT + .04, mz + .12); P(M.krema, cyl(.025, .025, .04, 10), mx + .1, TT + .02, mz + .12); }
 
   // Duvar bar tezgâhı (sağ duvar) + yüksek tabureler
   P(M.mese, rbox(.42, .05, 4.6, .01, 0, 2), X - .21, 1.06, 0);
   for (const zz of [-2, 0, 2]) P(M.siyah, rbox(.3, .03, .03, .005), X - .15, 1.02, zz, 0, 0, -.6);
-  const tabure = (x, z) => {
-    at(x, 0, z, rr(0, 6));
-    P(M.koyu, lathe([[0, 0], [.17, 0], [.18, .015], [.175, .035], [.16, .045], [0, .045]], 20), 0, .74, 0);
-    for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; P(M.siyah, cyl(.012, .014, .76, 8), Math.cos(a) * .15, .37, Math.sin(a) * .15, Math.sin(a) * .1, 0, -Math.cos(a) * .1); }
-    P(M.siyah, torus(.165, .01, 6, 20), 0, .28, 0, PI / 2);
-    at();
-  };
-  for (const zz of (lite ? [-1.2, 1.2] : [-1.8, -.6, .6, 1.8])) tabure(X - .75, zz);
+  // metal_stool_01 (.88 m) → .76 m oturak, 1.06 m bara uygun
+  for (const zz of (lite ? [-1.2, 1.2] : [-1.8, -.6, .6, 1.8])) mod('metal_stool_01', X - .75, 0, zz, rr(0, 6), .86);
   wall(X - .5, X, -2.35, 2.35);
   // Sağ duvar tabloları, sol duvar tabloları
+  // Tablolar: hanging_picture_frame_01 (merkezden asılı, .59 × .84 m); ortadaki yazılı pano kodla kalır
   const cerceve = (x, z, ry, k, s = 1) => { at(x, 0, z, ry); P(M.koyu, rbox(.56 * s, .74 * s, .03, .006), 0, 1.9, .015); P(M.krema, plane(.5 * s, .68 * s), 0, 1.9, .032); P(tablo[k], plane(.42 * s, .56 * s), 0, 1.9, .034); at(); };
-  cerceve(X, -1.2, -PI / 2, 0); cerceve(X, 0, -PI / 2, 2); cerceve(X, 1.2, -PI / 2, 1);
-  cerceve(-X, -.6, PI / 2, 1, 1.3); cerceve(-X, 2.4, PI / 2, 0, 1.3);
+  cerceve(X, 0, -PI / 2, 2);
+  for (const zz of [-1.25, 1.25]) mod('hanging_picture_frame_01', X - .012, 1.95, zz, -PI / 2, .9);
+  for (const zz of [-.6, 2.4]) mod('hanging_picture_frame_01', -X + .012, 1.95, zz, PI / 2, 1.1);
 
   // ───────────────────────── deri koltuk köşesi ─────────────────────────
   P(M.kilim, plane(2.6, 1.7), 5.45, .004, -4.25, -PI / 2, -.35);
-  const koltuk = (x, z, ry) => {
-    at(x, 0, z, ry);   // yerel +x = oturanın baktığı yön
-    for (const [lx, lz] of [[.33, .36], [.33, -.36], [-.35, .36], [-.35, -.36]]) P(M.koyu, cyl(.025, .018, .1, 8), lx, .05, lz);
-    P(M.deri, rbox(.84, .26, .9, .03, .05, 2), 0, .23, 0, 0, PI / 2);                      // taban
-    P(M.deri, rbox(.62, .14, .62, .045, .06, 3), .08, .42, 0, 0, PI / 2);                  // minder
-    P(M.deri, rbox(.9, .58, .2, .05, .09, 3), -.34, .62, 0, 0, PI / 2, -.12);              // sırt
-    for (const s of [-1, 1]) P(M.deri, rbox(.84, .28, .17, .05, .07, 3), .0, .52, s * .37, 0, 0, 0);    // kollar
-    for (const s of [-1, 1]) P(M.pirinc, sphere(.008, 6, 4), .42, .48, s * .37);
-    at();
-  };
-  koltuk(6.05, -4.55, -PI * .75);
-  if (!lite) koltuk(4.3, -4.75, -.95);
-  // yan sehpa + kitap + fincan, ayaklı lamba
-  P(M.ceviz, lathe([[0, 0], [.2, 0], [.21, .03], [.2, .045], [0, .045]], 24), 5.2, .5, -3.7);
-  P(M.siyah, cyl(.02, .02, .5, 10), 5.2, .25, -3.7); P(M.siyah, cyl(.16, .16, .015, 20), 5.2, .008, -3.7);
-  P(M.cikolata, rbox(.16, .03, .22, .004), 5.16, .56, -3.72, 0, .3); P(M.porselen, lathe([[0, 0], [.03, 0], [.042, .06], [.044, .065]], 14), 5.3, .545, -3.62);
+  // ArmChair_01 ×2 kilime bakar, arada CoffeeTable_01 + tea_set_01
+  mod('ArmChair_01', 6.0, 0, -4.5, yon(-.707, .707));
+  if (!lite) mod('ArmChair_01', 4.25, 0, -4.7, yon(.58, .81));
+  mod('CoffeeTable_01', 5.05, 0, -3.55, -.35, .72);
+  if (!lite) mod('tea_set_01', 5.05, .52 * .72, -3.55, -.35, .62);
   P(M.siyah, cyl(.012, .012, 1.55, 8), 6.65, .78, -5.15); P(M.siyah, cyl(.15, .15, .02, 20), 6.65, .01, -5.15);
   P(M.kumas, cyl(.13, .19, .24, 20, true), 6.65, 1.6, -5.15); P(M.ampul, sphere(.03, 8, 6), 6.65, 1.5, -5.15);
   // satış rafı (çekirdek kahve, kupalar, kitaplar)
@@ -630,5 +606,5 @@ export function build(THREE, opt = {}) {
   }
 
   g.visible = false;
-  return { g, W, entry, exitZ: Z - .3, acts, cams, update };
+  return { g, W, entry, exitZ: Z - .3, acts, cams, update, modeller: MD };
 }

@@ -194,7 +194,11 @@ export function build(THREE, opt = {}) {
     x.font = '600 26px Arial'; x.fillText('DEMİR SPOR KULÜBÜ', w / 2, 170);
   });
   const exitTex = cv(256, 96, (x, w, h) => { x.fillStyle = '#0d8a3a'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = 'bold 50px Arial'; x.textAlign = 'center'; x.fillText('ÇIKIŞ', w / 2 - 20, 66); x.beginPath(); x.moveTo(206, 30); x.lineTo(236, 48); x.lineTo(206, 66); x.fill(); x.fillRect(180, 42, 30, 12); });
-  const clockTex = cv(512, 128, (x, w, h) => { x.fillStyle = '#060606'; x.fillRect(0, 0, w, h); x.font = 'bold 92px "Courier New", monospace'; x.textAlign = 'center'; x.fillStyle = '#ff2a1a'; x.shadowColor = '#ff2a1a'; x.shadowBlur = 14; x.fillText('07:45', w * .33, 98); x.fillStyle = '#29e05a'; x.shadowColor = '#29e05a'; x.fillText('02:30', w * .8, 98); });
+  const fireTex = cv(200, 280, (x, w, h) => { x.fillStyle = '#c0231b'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(8, 8, w - 16, 4); x.font = 'bold 34px Arial'; x.textAlign = 'center'; x.fillText('YANGIN', w / 2, 214); x.fillText('TÜPÜ', w / 2, 252);
+    x.beginPath(); x.roundRect(78, 40, 44, 130, 16); x.fill(); x.fillRect(90, 24, 20, 20); x.fillRect(108, 28, 36, 8); x.fillStyle = '#c0231b'; x.fillRect(84, 90, 32, 30); });
+  // toz boya / kauçuk yüzey pürüzü (bump + roughness için, tekrar eden)
+  const grainTex = cv(256, 256, (x, w, h) => { x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); noise(x, w, h, 14000, .35); for (let i = 0; i < 400; i++) { x.fillStyle = `rgba(${rnd() < .5 ? 0 : 255},${rnd() < .5 ? 0 : 255},128,.08)`; x.beginPath(); x.arc(rnd() * w, rnd() * h, 2 + rnd() * 5, 0, PI * 2); x.fill(); } }, true);
+  grainTex.colorSpace = THREE.NoColorSpace; grainTex.repeat.set(6, 6);
   const beltTex = cv(256, 64, (x, w, h) => { x.fillStyle = '#18191a'; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 8) { x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(i, 0, 2, h); } noise(x, w, h, 2400, .25); }, true);
   beltTex.repeat.set(6, 1);
   const bagTex = cv(512, 512, (x, w, h) => {
@@ -244,13 +248,13 @@ export function build(THREE, opt = {}) {
     floor: std({ map: floorTex, roughness: .93, metalness: 0 }),
     wall: std({ map: wallTex, roughness: .9 }),
     shell: std({ color: 0x4a4c50, roughness: .9 }),
-    rubber: std({ color: 0x151516, roughness: .88 }),
-    chrome: std({ color: 0xd8dadd, metalness: 1, roughness: .2 }),
-    steel: std({ color: 0x25282c, metalness: .65, roughness: .42 }),
-    red: std({ color: 0xa3241a, metalness: .35, roughness: .38 }),
+    rubber: std({ color: 0x18181a, roughness: .9, bumpMap: grainTex, bumpScale: .6, roughnessMap: grainTex }),
+    chrome: std({ color: 0xc9ccd0, metalness: 1, roughness: .26 }),
+    steel: std({ color: 0x2a2d31, metalness: .55, roughness: .5, bumpMap: grainTex, bumpScale: .35, roughnessMap: grainTex }),
+    red: std({ color: 0x9a2219, metalness: .3, roughness: .45, bumpMap: grainTex, bumpScale: .3 }),
     alu: std({ color: 0xb4b8bd, metalness: .9, roughness: .34 }),
-    plastic: std({ color: 0x2a2c2f, roughness: .45 }),
-    leather: std({ color: 0x141416, roughness: .55 }),
+    plastic: std({ color: 0x26282b, roughness: .55, bumpMap: grainTex, bumpScale: .2 }),
+    leather: std({ color: 0x151517, roughness: .62, bumpMap: grainTex, bumpScale: .8 }),
     mirror: std({ color: 0xffffff, metalness: 1, roughness: .05, map: mirTex, emissive: 0xffffff, emissiveMap: mirTex, emissiveIntensity: .32 }),
     turf: std({ map: turfTex, roughness: 1 }),
     rope: std({ color: 0x2b2b2a, roughness: .95 }),
@@ -260,8 +264,9 @@ export function build(THREE, opt = {}) {
     white: std({ color: 0xebeae6, roughness: .4 }),
     galv: std({ color: 0x9da2a8, metalness: .85, roughness: .45 }),
     iron: std({ color: 0x1b1b1c, metalness: .55, roughness: .55 }),
-    pRed: std({ color: 0xb5261e, roughness: .7 }), pBlue: std({ color: 0x1f4fa8, roughness: .7 }),
-    pYel: std({ color: 0xd9a514, roughness: .7 }), pGreen: std({ color: 0x2f7d3a, roughness: .7 }),
+    // bumper plakalar: mat kauçuk, gerçek yarışma plakası tonları (soluk, aşınmış)
+    pRed: std({ color: 0x8f2119, roughness: .82, bumpMap: grainTex, bumpScale: .5 }), pBlue: std({ color: 0x1c3f7c, roughness: .82, bumpMap: grainTex, bumpScale: .5 }),
+    pYel: std({ color: 0xb98b16, roughness: .82, bumpMap: grainTex, bumpScale: .5 }), pGreen: std({ color: 0x255c2e, roughness: .82, bumpMap: grainTex, bumpScale: .5 }),
     wood: std({ map: woodTex, roughness: .55 }),
     graphic: std({ map: graphicTex, roughness: .8 }),
     locker: std({ map: lockerTex, metalness: .45, roughness: .45 }),
@@ -272,14 +277,14 @@ export function build(THREE, opt = {}) {
     scrIdle: new THREE.MeshBasicMaterial({ map: screenTex(['0.0', 'BAŞLAMAK İÇİN BAS', '♥ --', '00:00']) }),
     tv: new THREE.MeshBasicMaterial({ map: tvTex }),
     exit: new THREE.MeshBasicMaterial({ map: exitTex }),
-    clock: new THREE.MeshBasicMaterial({ map: clockTex }),
+    fire: std({ map: fireTex, roughness: .5 }),
     belt: std({ map: beltTex, roughness: .8 }),
     bag: std({ map: bagTex, roughness: .5 }),
     bottle: new THREE.MeshPhysicalMaterial({ color: 0x8fc3e8, roughness: .08, transmission: 0, transparent: true, opacity: .55, clearcoat: 1 }),
     ground: std({ color: 0x26272a, roughness: .95 }),
   };
   M.lamp.userData.noShadow = true; M.mirror.userData.noShadow = true; M.graphic.userData.noShadow = true; M.tv.userData.noShadow = true;
-  M.exit.userData.noShadow = true; M.clock.userData.noShadow = true; M.scrRun.userData.noShadow = true; M.scrIdle.userData.noShadow = true;
+  M.exit.userData.noShadow = true; M.fire.userData.noShadow = true; M.scrRun.userData.noShadow = true; M.scrIdle.userData.noShadow = true;
   M.floor.userData.noShadow = true; M.turf.userData.noShadow = true; M.mat.userData.noShadow = true; M.ground.userData.noShadow = true; M.wall.userData.noShadow = true;
   M.locker.userData.noShadow = true;
   const beltRun = M.belt.clone(); beltRun.map = beltTex.clone(); beltRun.map.needsUpdate = true;
@@ -348,7 +353,7 @@ export function build(THREE, opt = {}) {
   // çıkış tabelası + dijital saat
   put(M.plastic, cbox(.42, .18, .06, .01), 0, 2.78, HD - .05);
   put(M.exit, plane(.38, .14), 0, 2.78, HD - .081, 0, PI, 0);
-  if (!lite) { put(M.plastic, cbox(.92, .26, .06, .01), -5.3, 2.9, -HD + .03); put(M.clock, plane(.86, .21), -5.3, 2.9, -HD + .061); }
+  // duvar saati: hazır model (modeller)
 
   // ---------- lambalar (uzun şerit paneller, tel askılı) + I-kiriş + havalandırma kanalı ----------
   {
@@ -674,13 +679,15 @@ export function build(THREE, opt = {}) {
     }
     // yangın tüpü
     const fx = 2.1, fz = HD - .14;
-    put(M.pRed, cyl(.075, .075, .5, 14), fx, .55, fz); put(M.pRed, cyl(.05, .075, .06, 14), fx, .83, fz);
-    put(M.rubber, cyl(.02, .02, .08, 8), fx, .9, fz); put(M.chrome, cbox(.12, .02, .03, .005), fx + .02, .95, fz);
-    rod(M.rubber, .008, [fx + .05, .9, fz], [fx + .09, .5, fz - .05], 6);
-    put(M.steel, cbox(.1, .12, .02, .005), fx, .62, HD - .02);
+    // tüpün kendisi hazır model (modeller); burada duvar askısı + işaret levhası
+    put(M.steel, cbox(.1, .12, .02, .005), fx, .62, HD - .02); put(M.steel, cbox(.16, .02, .1, .005), fx, .31, HD - .06);
+    put(M.fire, plane(.2, .28), fx, 1.45, HD - .012, 0, PI, 0);
     // dezenfektan + kâğıt havlu (dambıl rafının yanında)
     put(M.white, cbox(.25, .3, .12, .02), -1.9, 1.25, -HD + .07); put(M.pBlue, cbox(.1, .14, .06, .01), -1.9, .95, -HD + .05);
   }
+
+  // hazır modellerin çarpışmaları
+  coll(9.1, HW, -.55, .9); coll(9.25, HW, 6.25, HD); coll(-.55, -.05, -HD, -HD + .55); coll(-2.42, -2.08, HD - 1.18, HD - .82);
 
   BK.flush(g);
 
@@ -735,5 +742,19 @@ export function build(THREE, opt = {}) {
     if (clerk && clerk.userData.arms) { const a = clerk.userData.arms; a[0].rotation.z = .85 + Math.sin(t * 8) * .04; a[1].rotation.z = .85 + Math.sin(t * 8 + 2) * .04; }
   };
 
-  return { g, W, entry: { x: 0, z: HD - 1.6 }, exitZ: HD - .3, acts, cams, update };
+  // ---------- hazır gerçekçi modeller (Poly Haven, CC0; ph/<ad>.glb, içeri girince yüklenir) ----------
+  const modeller = [
+    { ad: 'wall_clock', x: -5.3, y: 2.72, z: -HD + .005, ry: 0 },                       // ayna üstü duvar saati
+    { ad: 'korean_fire_extinguisher_01', x: 2.1, y: .32, z: HD - .17, ry: PI },        // askıdaki yangın tüpü
+    { ad: 'security_camera_01', x: HW - .25, y: 2.95, z: HD - .25, ry: -PI * .75 },    // köşe güvenlik kamerası
+    { ad: 'WetFloorSign_01', x: -2.25, y: 0, z: HD - 1.0, ry: .5 },                   // sebil yanı "ıslak zemin"
+    { ad: 'metal_stool_01', x: 4.45, y: 0, z: 5.55, ry: .4 },                          // resepsiyon taburesi
+    { ad: 'plastic_monobloc_chair_01', x: 9.45, y: 0, z: -.2, ry: -PI / 2 },           // bant yanı dinlenme
+    { ad: 'plastic_monobloc_chair_01', x: 9.45, y: 0, z: .55, ry: -PI / 2 - .15 },
+    { ad: 'cardboard_box_01', x: 9.55, y: 0, z: 6.6, ry: .3 },                         // resepsiyon arkası depo
+    { ad: 'plastic_crate_01', x: -.3, y: 0, z: -HD + .3, ry: PI / 2 },                 // aksesuar kasası
+  ];
+  if (lite) modeller.splice(0, modeller.length, ...modeller.filter(m => !/security_camera|cardboard_box|plastic_crate/.test(m.ad)));
+
+  return { g, W, entry: { x: 0, z: HD - 1.6 }, exitZ: HD - .3, acts, cams, update, modeller };
 }

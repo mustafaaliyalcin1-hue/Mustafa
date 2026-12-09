@@ -56,3 +56,15 @@ export function create(THREE, opt) { return { group, update(lots) }; }   // opt.
   önceden kurulan `InstancedMesh`'lerin matrislerini doldur, `count` ayarla. Detaylar `hash(x,z)` gibi
   konumdan türeyen sabit rastgelelikle seçilsin (aynı bina hep aynı görünsün).
 - En fazla ~600 bina gelir. Toplam çizim çağrısı ≤ 20, telefonda ≤ 12.
+
+## Hazır gerçekçi modeller (Poly Haven, CC0) — iç mekânda kullan
+
+Kullanıcı kodla çizilen eşyaları "oyuncak gibi" buldu: mümkün olan her yerde **gerçek taranmış Poly Haven modelleri** kullanılır.
+Hazır dosyalar `rampa/models/binalar/ph/<ad>.glb`, ölçüler `ph/KATALOG.md` (gerçek metre; model tabanı y≈0, merkezi x/z≈0;
+"taban y" negatifse model aşağı sarkar: avize/lamba, tavana asılacak şekilde y verilir). Yeni model gerekirse:
+`video/scripts/polyhaven_al.sh <repo> <ad>` (repo listesi: furniture, lighting, decor-and-art, electronics-and-appliances,
+food-and-kitchen, containers-and-storage, office-and-stationery; adlar github.com/zuujis-cc0/polyhaven-models-<repo> README'sinde).
+
+`R.modeller = [{ ad:'sofa_02', x, y, z, ry, s }]` — `ad` = ph/ içindeki dosya adı (uzantısız), `ry` radyan, `s` ölçek (vars. 1).
+Oyun ve önizleme bu listeyi **içeri girildiğinde** yükleyip `R.g`'ye ekler (build eşzamanlı kalır). Aynı eşya için kodla
+çizilmiş kopyayı kaldır; çarpışmayı yine `W` ile ver. Bir iç mekânda en fazla ~12 farklı model (her biri 150–900 kB).

@@ -826,5 +826,17 @@ export function build(THREE, opt = {}) {
     if (NPC.c1) NPC.c1.rotation.y = Math.PI + Math.sin(t * 0.4) * 0.25;
   }
 
-  return { g, W: Wc, entry: { x: 0, z: HD - 1.6 }, exitZ: HD - 0.3, acts, cams: CAMS, update };
+  // gerçek taranmış Poly Haven modelleri (CC0), içeri girilince yüklenir
+  const modeller = [
+    { ad: 'planter_pot_clay', x: -2.7, z: HD - 0.6, s: 2.2 }, { ad: 'planter_pot_clay', x: 2.7, z: HD - 0.6, s: 2.2 },
+    { ad: 'metal_trash_can', x: HW - 1.4, z: HD - 0.45, ry: Math.PI },
+    { ad: 'wall_clock', x: 0, y: 2.65, z: -HD + 0.06, s: 1.6 },
+    { ad: 'cardboard_box_01', x: HW - 0.6, z: -HD + 2.2, ry: 1.2 }, { ad: 'cardboard_box_01', x: HW - 0.65, y: 0.34, z: -HD + 2.25, ry: 0.4 },
+    { ad: 'cardboard_box_01', x: HW - 1.2, z: -HD + 2.0, ry: 2.6 }, { ad: 'wooden_crate_01', x: HW - 0.7, z: -HD + 3.1, ry: Math.PI / 2 },
+    { ad: 'plastic_crate_01', x: HW - 0.5, z: -HD + 3.9 }, { ad: 'plastic_crate_01', x: HW - 0.5, y: 0.26, z: -HD + 3.9, ry: 0.15 },
+    { ad: 'wicker_basket_01', x: 6.2, y: 0.92, z: 5.35, ry: 0.2 },
+    { ad: 'CashRegister_01', x: KB - 0.2, y: 0.89, z: CZ0 + 2.0, ry: Math.PI / 2, s: 0.7 },
+  ];
+  Wc.push({ x0: HW - 1.6, x1: HW, z0: -HD + 1.6, z1: -HD + 4.3 });
+  return { g, W: Wc, entry: { x: 0, z: HD - 1.6 }, exitZ: HD - 0.3, acts, cams: CAMS, update, modeller };
 }

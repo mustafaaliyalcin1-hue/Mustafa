@@ -450,83 +450,19 @@ export function build(THREE, opt = {}) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; f(cyl(.005, .005, .45, 3), M.green, Math.cos(a) * .1, 1.2, Math.sin(a) * .1, Math.sin(a) * .3, 0, -Math.cos(a) * .3); }
   }
 
-  // ---------- kristal küreli avizeler ----------
-  const _Y = new THREE.Vector3(0, 1, 0);
-  function rod(f, p0, p1, r, mat) {
-    const v0 = new THREE.Vector3(...p0), v1 = new THREE.Vector3(...p1), dir = v1.clone().sub(v0), L = dir.length();
-    const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(_Y, dir.normalize()));
-    f(cyl(r, r, 1, 4), mat, (v0.x + v1.x) / 2, (v0.y + v1.y) / 2, (v0.z + v1.z) / 2, e.x, e.y, e.z, 1, L, 1);
-  }
-  function chandelier(x, z, R, n, yLow) {
-    const f = frame(x, 0, z);
-    f(new THREE.TorusGeometry(R, .025, 6, lite ? 28 : 48), M.gold, 0, 3.55, 0, PI / 2);
-    f(new THREE.TorusGeometry(R * .55, .02, 6, lite ? 20 : 36), M.gold, 0, 3.55, 0, PI / 2);
-    for (let i = 0; i < 4; i++) { const a = i * PI / 2; f(bx(R * 2, .02, .02), M.gold, 0, 3.55, 0, 0, a / 2 + PI / 4); }
-    f(cyl(.018, .018, 1.25, 8), M.gold, 0, 4.17, 0); f(cyl(.05, .1, .12, 16), M.gold, 0, 4.25, 0); f(icoGeo(.04), M.gold, 0, 4.82, 0);
-    for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; rod(f, [Math.cos(a) * R, 3.56, Math.sin(a) * R], [0, 4.22, 0], .005, M.brass); }
-    for (let i = 0; i < n; i++) {
-      const ring = i % 3, a = i * 2.39996 + ring, rr = ring === 0 ? R : ring === 1 ? R * .55 : R * .2;
-      const y = yLow + (ring === 2 ? 0 : ring === 1 ? .25 : .5) + rnd() * .2, px = Math.cos(a) * rr, pz = Math.sin(a) * rr, r = .07 + rnd() * .05;
-      f(icoGeo(r), M.glow, px, y, pz, rnd(), rnd(), 0); halos.push(new THREE.Vector3(px, y, pz).applyMatrix4(f.F));
-      f(cyl(.003, .003, 3.55 - y - r, 3), M.brass, px, (3.55 + y + r) / 2, pz);
-      f(cyl(.018, .018, .03, 8), M.gold, px, y + r, pz);
-    }
-  }
-  chandelier(0, 1.4, 1.1, lite ? 12 : 27, 2.25);
-  if (!lite) chandelier(7.6, 2.0, .8, 15, 2.35);
+  // avizeler: hazır model (R.modeller → Chandelier_01 / Chandelier_02)
 
   // ---------- oturma grubu ----------
-  // Koltuk: yerel çerçevede +z öne bakar. seats=1 tekli, 3 üçlü.
-  function sofa(x, z, ry, seats) {
-    const f = frame(x, 0, z, ry), sw = .72, aw = .2, Wd = seats * sw + 2 * aw, Dp = .92;
-    f(rbox(Wd, .26, Dp, .05), M.leather, 0, .25, 0);
-    f(rbox(aw, .36, Dp, .07), M.leather, -Wd / 2 + aw / 2, .55, 0); f(rbox(aw, .36, Dp, .07), M.leather, Wd / 2 - aw / 2, .55, 0);
-    f(rbox(Wd - .02, .5, .2, .06), M.leather, 0, .62, -Dp / 2 + .1);
-    for (let i = 0; i < seats; i++) {
-      const cx = -seats * sw / 2 + sw * (i + .5);
-      f(rbox(sw - .02, .16, Dp - .26, .06), M.leather, cx, .45, .1);
-      f(rbox(sw - .04, .42, .18, .07), M.leather, cx, .74, -Dp / 2 + .27, -.16);
-      if (!lite) for (const ty of [.66, .84]) f(ico0(.012), M.brass, cx, ty, -Dp / 2 + .36 - (ty - .66) * .16);
-    }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) f(cyl(.025, .018, .12, 8), M.gold, sx * (Wd / 2 - .08), .06, sz * (Dp / 2 - .08));
-    // yastık (kumaş)
-    if (seats > 1) { f(rbox(.42, .4, .14, .06), M.fabric, -Wd / 2 + .42, .72, -.12, -.25, .3, 0); f(rbox(.42, .4, .14, .06), M.fabric, Wd / 2 - .42, .72, -.12, -.25, -.3, 0); }
-  }
   const SX = 7.6, SZ = 2.0;
   // halı
   A(pl(5.6, 4.4), M.rug, SX, .014, SZ, -PI / 2);
   A(bx(5.62, .012, 4.42), M.rugEdge, SX, .006, SZ);
-  sofa(10.15, SZ, -PI / 2, 3);
-  sofa(5.25, SZ - .95, PI / 2, 1); sofa(5.25, SZ + .95, PI / 2, 1);
-  // sehpa: koyu mermer üst, altın çerçeve; kitaplar ve kâse
-  { const f = frame(SX, 0, SZ, PI / 2);
-    f(rbox(1.4, .05, .8, .015), M.dark, 0, .43, 0); f(rbox(1.3, .015, .7, .005), M.gold, 0, .4, 0);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) f(bx(.03, .38, .03), M.gold, sx * .62, .2, sz * .32);
-    f(rbox(1.24, .02, .64, .005), M.granite, 0, .1, 0);
-    f(rbox(.32, .04, .24, .006), M.navy, -.3, .475, .1, 0, .2, 0); f(rbox(.28, .035, .21, .006), M.paper, -.3, .51, .1, 0, .1, 0);
-    f(lathe([[0, 0], [.08, 0], [.17, .07], [.18, .08], [0, .02]], 20), M.gold, .3, .455, -.05);
-    for (let i = 0; i < 3; i++) f(icoGeo(.035), [M.flowerR, M.tan, M.flowerR][i], .3 + (i - 1) * .05, .5, -.05 + (i % 2) * .04);
-  }
-  // yan sehpa + abajur (koltuk yanları)
-  for (const sz of [-1, 1]) {
-    const f = frame(10.25, 0, SZ + sz * 1.75);
-    f(cyl(.25, .25, .03, 24), M.dark, 0, .58, 0); f(cyl(.03, .03, .56, 8), M.gold, 0, .29, 0); f(cyl(.18, .2, .02, 24), M.gold, 0, .01, 0);
-    f(lathe([[0, 0], [.07, 0], [.09, .12], [.05, .26], [.02, .3], [0, .3]], 16), M.ceramic, 0, .595, 0);
-    f(cyl(.15, .2, .24, 20, true), M.shade, 0, 1.05, 0);
-    f(icoGeo(.03), M.glowWarm, 0, .97, 0);
-  }
+  // kanepe, tekli koltuklar, sehpa, yan sehpalar: hazır modeller (R.modeller)
 
   // ---------- sol duvar: tablo + konsol, sağ duvar tablo ----------
   { const f = frame(-hx, 0, 1.5, PI / 2);
     f(rbox(3.0, 1.9, .07, .02), M.gold, 0, 1.85, .035); f(bx(2.8, 1.7, .01), M.black, 0, 1.85, .07); f(pl(2.7, 1.6), M.paint, 0, 1.85, .077);
-    f(rbox(2.4, .05, .45, .012), M.white, 0, .82, .26);
-    for (const sx of [-1, 1]) { f(bx(.04, .8, .04), M.gold, sx * 1.1, .4, .42); f(bx(.04, .8, .04), M.gold, sx * 1.1, .4, .1); }
-    f(bx(2.24, .03, .04), M.gold, 0, .12, .42);
-    f(lathe([[0, 0], [.1, 0], [.14, .15], [.1, .32], [.04, .4], [0, .4]], 20), M.ceramic, -.8, .845, .26);
-    f(cyl(.17, .22, .26, 20, true), M.shade, -.8, 1.38, .26);
-    f(lathe([[0, 0], [.06, 0], [.12, .2], [.12, .32], [.05, .34], [0, .34]], 16), M.porcelain, .75, .845, .26);
-    for (let i = 0; i < 5; i++) f(cyl(.004, .004, .6, 3), M.green, .75 + (i - 2) * .02, 1.4, .26, 0, 0, (i - 2) * .12);
-    f(rbox(.36, .05, .26, .006), M.tan, .2, .87, .26);
+    // konsol + büst + vazo: hazır modeller (R.modeller)
   }
   sconce(-hx, -.6, PI / 2); sconce(-hx, 3.6, PI / 2);
   { const f = frame(hx, 0, SZ, -PI / 2);
@@ -621,10 +557,12 @@ export function build(THREE, opt = {}) {
     { x0: 1.6, x1: hx + .5, z0: hz - .1, z1: hz + .5 },
     { x0: RX - RL / 2 - .1, x1: RX + RL / 2 + .1, z0: -hz, z1: RZ + .45 },     // tezgâh + arkası
     { x0: -.85, x1: .85, z0: 1.4 - .85, z1: 1.4 + .85 },                    // orta masa
-    { x0: 9.6, x1: hx, z0: SZ - 2.1, z1: SZ + 2.1 },                        // kanepe + yan sehpalar
-    { x0: 4.75, x1: 5.75, z0: SZ - 1.45, z1: SZ + 1.45 },                    // tekli koltuklar
-    { x0: SX - .45, x1: SX + .45, z0: SZ - .75, z1: SZ + .75 },              // sehpa
-    { x0: -hx, x1: -hx + .6, z0: .2, z1: 2.8 },                              // konsol
+    { x0: 9.95, x1: hx, z0: SZ - 2.0, z1: SZ + 2.0 },                        // kanepe + yan sehpalar
+    { x0: 4.8, x1: 5.7, z0: SZ - 1.45, z1: SZ + 1.45 },                      // tekli koltuklar
+    { x0: SX - .5, x1: SX + .5, z0: SZ - .8, z1: SZ + .8 },                  // sehpa
+    { x0: -hx, x1: -hx + .65, z0: .7, z1: 2.3 },                             // konsol (sol duvar)
+    { x0: .2, x1: 1.8, z0: -hz, z1: -hz + .65 },                             // konsol + ayna (arka duvar)
+    { x0: 9.95, x1: 10.7, z0: -hz, z1: -hz + .55 },                          // ayaklı saat
     { x0: CX - .7, x1: CX + .7, z0: CZ - .5, z1: CZ + .5 },                  // bagaj arabası
     { x0: -3.05, x1: -2.35, z0: 5.6, z1: 6.2 },                              // pano
   ];
@@ -633,13 +571,40 @@ export function build(THREE, opt = {}) {
   if (g1) Wr.push({ x0: RX + 1.6, x1: RX + 2.6, z0: RZ + .45, z1: RZ + 1.4 });
   if (g2) Wr.push({ x0: 3.45, x1: 4.05, z0: -6.7, z1: -6.1 });
 
+  // ---------- hazır gerçekçi modeller (Poly Haven, CC0; ph/KATALOG.md) ----------
+  // Poly Haven modelleri yerelde +z'ye bakar; ry ile çevrilir.
+  const KX = 10.45, BZ = -hz;
+  const modeller = [
+    // avizeler: üst uçları duvar üst hizasında (3.2 m) asılı
+    { ad: 'Chandelier_01', x: 0, y: 3.2, z: 1.4, ry: 0, s: 1.3 },
+    // oturma grubu (halı üstü)
+    { ad: 'sofa_03', x: KX, y: 0, z: SZ, ry: -PI / 2 },
+    { ad: 'throw_pillows_01', x: KX + .05, y: .42, z: SZ, ry: -PI / 2 },
+    { ad: 'ArmChair_01', x: 5.25, y: 0, z: SZ - .95, ry: PI / 2 },
+    { ad: 'ArmChair_01', x: 5.25, y: 0, z: SZ + .95, ry: PI / 2 },
+    { ad: 'CoffeeTable_01', x: SX, y: 0, z: SZ, ry: PI / 2 },
+    { ad: 'side_table_01', x: KX + .1, y: 0, z: SZ - 1.72, ry: -PI / 2 },
+    { ad: 'side_table_01', x: KX + .1, y: 0, z: SZ + 1.72, ry: -PI / 2 },
+    { ad: 'brass_vase_01', x: KX + .1, y: .55, z: SZ - 1.72, ry: 0, s: .8 },
+    // sol duvar: konsol, büst, vazo (tablonun altında)
+    { ad: 'ClassicConsole_01', x: -hx + .32, y: 0, z: 1.5, ry: PI / 2 },
+    { ad: 'marble_bust_01', x: -hx + .3, y: .95, z: 2.0, ry: PI / 2 },
+    { ad: 'brass_vase_01', x: -hx + .3, y: .95, z: .95, ry: 0, s: .85 },
+    // arka duvar: konsol + ayna, ayaklı saat
+    { ad: 'ClassicConsole_01', x: 1.0, y: 0, z: BZ + .32, ry: 0 },
+    { ad: 'ornate_mirror_01', x: 1.0, y: 1.85, z: BZ + .03, ry: 0, s: 1.6 },
+    { ad: 'brass_vase_01', x: .45, y: .95, z: BZ + .3, ry: 0, s: .85 },
+    { ad: 'vintage_grandfather_clock_01', x: 10.3, y: 0, z: BZ + .25, ry: 0 },
+  ];
+  if (!lite) modeller.push({ ad: 'Chandelier_02', x: SX, y: 2.1, z: SZ, ry: 0, s: 1.2 });
+
   const R = {
-    g, W: Wr,
+    g, W: Wr, modeller,
     entry: { x: 0, z: hz - 1.6 },
     exitZ: hz - .3,
     acts: [
       { x: RX, z: RZ + 1.2, r: 1.7, label: 'ODA TUT · uyu ve dinlen', etki: { para: -150, can: 100, sure: 5, poz: 'ayakta', px: RX, pz: RZ + .9, yuz: PI / 2, mesaj: 'İyi dinlendin, can doldu' } },
-      { x: 9.0, z: SZ, r: 1.6, label: 'OTUR · dinlen', etki: { can: 15, sure: 4, poz: 'otur', px: 9.85, pz: SZ, yuz: PI } },
+      { x: 9.0, z: SZ, r: 1.6, label: 'OTUR · dinlen', etki: { can: 15, sure: 4, poz: 'otur', px: 10.2, pz: SZ, yuz: PI } },
       { x: 6.3, z: -6.6, r: 1.5, label: 'ASANSÖR · çatı manzarası', etki: { sure: 3, poz: 'ayakta', px: 6.3, pz: -7.0, yuz: PI / 2, mesaj: 'Çatı katı manzarası çok güzel' } },
     ],
     cams: [

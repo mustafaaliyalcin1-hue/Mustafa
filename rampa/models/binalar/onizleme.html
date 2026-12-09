@@ -8,6 +8,7 @@
 //           onizleme.html?f=dis&a=0.6&r=160&h=70  (dış cephe, örnek şehir blokları)  &lite telefon
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const Q=new URLSearchParams(location.search),f=Q.get('f')||'ic-market',lite=Q.has('lite');
 const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(Math.min(2,devicePixelRatio));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;document.body.appendChild(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(0x9fc3e6);const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
@@ -34,6 +35,7 @@ try{const M=await import('./'+f+'.js');
     const ci=Q.get('cam');if(ci!=null&&api.cams&&api.cams[+ci]){const c=api.cams[+ci];cam.position.set(...c.pos);cam.lookAt(...c.look);}
     else if(Q.has('omuz')){const e=api.entry;cam.position.set(e.x+.5,1.9,e.z+2.2);cam.lookAt(e.x,1.3,e.z-6);}
     else{const e=api.entry;cam.position.set(e.x,6.8+3,e.z+5.5);cam.lookAt(0,0,-1);}
+    if(api.modeller&&api.modeller.length){const GL=new GLTFLoader(),cache={};await Promise.all(api.modeller.map(async m=>{try{const gl=await (cache[m.ad]||(cache[m.ad]=GL.loadAsync('./ph/'+m.ad+'.glb')));const o=gl.scene.clone();o.position.set(m.x||0,m.y||0,m.z||0);o.rotation.y=m.ry||0;o.scale.setScalar(m.s||1);o.traverse(q=>{if(q.isMesh){q.castShadow=q.receiveShadow=true;}});api.g.add(o);}catch(e){console.error('model '+m.ad+': '+e.message);}}));}
     const p=person(0x1d3557,0x22223b,0xe0ac69,{hair:0x2b1d14});p.position.set(api.entry.x,0,api.entry.z);p.rotation.y=Math.PI/2;S.add(p);}
   let tri=0,mesh=0,calls=0;S.traverse(o=>{if(o.isMesh){mesh++;const n=o.geometry.index?o.geometry.index.count/3:o.geometry.attributes.position.count/3;tri+=n*(o.isInstancedMesh?o.count:1);}});
   window.__stats={tri:Math.round(tri),mesh,acts:api.acts?api.acts.length:0,cams:api.cams?api.cams.length:0,W:api.W?api.W.length:0};
