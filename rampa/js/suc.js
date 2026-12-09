@@ -102,6 +102,7 @@ function shopsTick(T,dt){const C=T.CITY,F=T.FOOT,c=T.car,px=F.on?F.pos.x:c.pos.x
   for(const s of ST.shops){const m=s.g.userData.pad.material;m.opacity=.22+.12*Math.sin(performance.now()/260);}}
 function shopUse(T,s){const P=T.POL,CR=T.CAREER;
   if(s.kind==='boya'){
+    if(SUC.soygun&&SUC.soygun.flat>0){SUC.fixTires();T.pop('Boyacı lastikleri değiştirdi','gold');}
     if(!P.wanted&&!(ST.cur&&ST.cur.hot)){T.pop('Boyacı: “Aranmıyorsun, boyaya gerek yok.”');return;}
     const cost=150+200*P.wanted;if(CR.money<cost){T.pop('Boyacı: “'+T.nf(cost)+' ₺ lazım, paran yetmiyor.”','red');return;}
     CR.money-=cost;T.saveCareer();if(P.wanted)T.polClear();
