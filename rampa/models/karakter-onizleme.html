@@ -18,7 +18,7 @@ const rim=new THREE.DirectionalLight(0xbfd6ff,1.2);rim.position.set(-4,3,-3);S.a
 const gr=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshStandardMaterial({color:0x4a4f55,roughness:.9}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
 const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.02,100);
 const ctl=new OrbitControls(cam,R.domElement);
-const {olustur,KARAKTERLER}=await import('./karakterler.js');
+const {olustur,KARAKTERLER,yukle}=await import('./karakterler.js');await yukle();
 const ids=kid==='ikisi'?KARAKTERLER.map(c=>c.id):[kid];const figs=[];
 ids.forEach((id,k)=>{const g=olustur(THREE,id);g.position.z=(k-(ids.length-1)/2)*.9;g.rotation.y=-Math.PI/2*(camK==='yan'?0:1)*0;S.add(g);figs.push(g);});
 // kamera: karakter +x'e bakar
