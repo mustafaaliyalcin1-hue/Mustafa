@@ -3153,6 +3153,7 @@ function cbTargets(){const out=[],vp=viewPos();
   for(const p of POL.cars)if(Math.hypot(p.x-vp.x,p.z-vp.z)<320)out.push({k:'pol',ref:p,name:'Polis aracı',c:new V3(p.x,.9,p.z),r:2.2});
   for(const p of PEDS)if(p.g.visible&&p.st!=='down'&&p.st!=='off'&&!p.acc&&Math.hypot(p.g.position.x-vp.x,p.g.position.z-vp.z)<200)out.push({k:'ped',ref:p,name:'Yaya',c:new V3(p.g.position.x,1,p.g.position.z),r:.5});
   for(const d of DUMMY)if(!d.down&&d.g.visible)out.push({k:'dum',ref:d,name:'Hedef tahtası',c:new V3(d.x,1.1,d.z),r:.55});
+  for(const d of (window.__dusman||[]))if(!d.down&&!d.siper&&d.g.visible)out.push({k:'dsm',ref:d,name:d.ad||'Düşman',c:new V3(d.x,d.y??1.1,d.z),r:d.r||.55});// hikaye görevlerindeki düşmanlar
   return out;}
 function cbTrafTargets(){const out=[],vp=viewPos();for(const a of TRAF.cars)if(Math.hypot(a.x-vp.x,a.z-vp.z)<260)out.push({k:'traf',ref:a,name:'Araç',c:new V3(a.x,(a.y||0)+.8,a.z),r:2.1});return out;}
 function rayBoxes(o,d,maxT){let best=maxT;for(const b of CITY.boxes){if(b.w)continue;let t0=0,t1=best;
@@ -3164,6 +3165,7 @@ function cbAssist(o,d,cone,list){let best=null,ba=cone;for(const q of list){cons
 
 /* --- damage --- */
 function cbHit(q,dmg,wname,at){if(!q)return;CB.hm=.18;gsfx('hit');
+  if(q.k==='dsm'){if(q.ref.hit)q.ref.hit(dmg,wname,q.c);return;}
   if(q.k==='net'){cbSend({k:'hit',to:q.id,d:Math.round(dmg),w:wname});return;}
   if(q.k==='ped'){const p=q.ref;if(p.st!=='down'){p.st='down';p.down=0;sparks(q.c,6,3);}polWant(Math.max(1,POL.wanted),'Yayaya ateş ettin');return;}
   if(q.k==='dum'){const d=q.ref;d.hp-=dmg;if(d.hp<=0){d.down=4;d.hp=100;pop('Hedef düştü','gold');}return;}
@@ -5054,6 +5056,8 @@ function applySet(){
 }
 
 window.__tt={scene,camera,renderer,DYN,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
+// hikaye/görev modülü (oyun/hikaye.js) için köprü
+Object.assign(window.__tt,{CB,WPN,cbEquip,cbSave,cbDamage,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,get FOOT(){return FOOT},CAREER,saveCareer,bigMsg,pop,say,sfx,polClear,buildCar,nameSprite,accSpot,newsAdd,PROF,get KAZA(){return KAZA},get INT(){return INT},get TUN(){return TUN}});
 
 document.querySelectorAll('#vehSeg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v==='voltra'&&!SET.voltraOpen){openGarage('menu','free');garMsg('Voltra R kilitli. Kodu yazıp aç.');return;}SET.lo.veh=b.dataset.v;saveSet();applySet();}));
 $('bFpv').addEventListener('click',()=>{if(S.mode!=='serbest'){pop('FPV drone serbest sürüş ve kargoda');return;}setCamMode(S.camMode===4?5:S.camMode===5?0:4);});
@@ -5077,6 +5081,7 @@ requestAnimationFrame(frame);
 
 {const f=$('osYtF');document.body.appendChild(f);}
 </script>
+<script type="module" src="oyun/hikaye.js"></script>
 
 </body>
 </html>
