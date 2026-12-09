@@ -1,0 +1,264 @@
+/* ============================================================
+   Tepetaklak · Kamera açıları ve gerçekçi kaza (ayrı modül)
+   index.html bunu yükler ve kur(api) ile içeri bağlar. index.html'e dokunan yerler:
+     camTarget  → window.__GTACAM.cam(...)  (0 dönerse oyunun kendi kamerası)
+     updateCamera → __GTACAM.noClip (bina kontrolü yok), __GTACAM.fov (görüş açısı)
+     ana döngü → __GTACAM.tick(dt) · carHit → __GTACAM.hit(kmh, engelX, engelZ)
+   Kamera (V tuşu, "Kamera" düğmesi, kumandada View):
+     arabada: Standart · Yakın takip · Uzak takip · Kaput · Tampon · İç kamera · Sinematik
+     yayayken: Standart · Omuz üstü · Uzak
+   Kaza: kaporta çarpılan yerden göçer, parçalar kopar, ağır hasarda camlar buzlanır,
+     sert kazada kısa ağır çekim + kaza kamerası. Garaj tamir edince hepsi düzelir.
+   ============================================================ */
+export function kur(A) {
+  const { THREE } = A;
+  const V3 = THREE.Vector3;
+  const AX = new V3(1, 0, 0), AY = new V3(0, 1, 0);
+  const CAR_VIEWS = [
+    { id: 'std', ad: 'Standart' }, { id: 'yakin', ad: 'Yakın takip' }, { id: 'uzak', ad: 'Uzak takip' },
+    { id: 'kaput', ad: 'Kaput kamerası' }, { id: 'tampon', ad: 'Tampon kamerası' }, { id: 'ic', ad: 'İç kamera' },
+    { id: 'sine', ad: 'Sinematik' },
+  ];
+  const FOOT_VIEWS = [{ id: 'std', ad: 'Standart' }, { id: 'omuz', ad: 'Omuz üstü' }, { id: 'uzak', ad: 'Uzak' }];
+  const saved = (() => { try { return JSON.parse(localStorage.getItem('tepe:kamera') || '{}'); } catch (_) { return {}; } })();
+  const G = {
+    on: true, noClip: false, fov: 0,
+    car: Math.min(CAR_VIEWS.length - 1, saved.car | 0), foot: Math.min(FOOT_VIEWS.length - 1, saved.foot | 0),
+    sine: { shot: -1, t: 0, fix: new V3(), side: 1 },
+    crash: { t: 0, real: 0, at: new V3(), yaw: 0, slowWas: false, cool: 0 },
+  };
+  const save = () => { try { localStorage.setItem('tepe:kamera', JSON.stringify({ car: G.car, foot: G.foot })); } catch (_) {} };
+  const _a = new V3(), _b = new V3(), _c = new V3();
+
+  const freeDrive = () => { const S = A.S; return S.mode === 'serbest' && !S.menuDemo && S.phase !== 'replay' && !A.TUN.on; };
+  const footFree = () => A.FOOT.on && A.footFree();
+
+  /* ---------- kamera değiştirme ---------- */
+  function cycle() {
+    const S = A.S;
+    if (!freeDrive()) { A.setCamMode((S.camMode + 1) % 4); return; }
+    if (A.FOOT.on) {
+      G.foot = (G.foot + 1) % FOOT_VIEWS.length; save(); A.snap(); A.pop('Kamera: ' + FOOT_VIEWS[G.foot].ad); return;
+    }
+    // FPV ya da yan görünüşten gelindiyse önce standarda dön
+    if (S.camMode !== 0 && S.camMode !== 3) { G.car = 0; A.setCamMode(0); save(); return; }
+    if (S.camMode === 3 && CAR_VIEWS[G.car].id !== 'ic') G.car = CAR_VIEWS.findIndex(v => v.id === 'ic');
+    G.car = (G.car + 1) % CAR_VIEWS.length; save();
+    const v = CAR_VIEWS[G.car];
+    if (v.id === 'ic') { A.setCamMode(3); return; }
+    if (S.camMode !== 0) { S.camMode = 0; const bc = document.getElementById('bCab'); if (bc) bc.setAttribute('aria-pressed', 'false'); }
+    G.sine.shot = -1; A.snap(); A.pop('Kamera: ' + v.ad);
+  }
+  G.cycle = cycle;
+
+  /* ---------- kamera hedefi ---------- */
+  G.cam = (dPos, dLook, dUp) => {
+    G.noClip = false; G.fov = 0;
+    if (!freeDrive()) return 0;
+    const S = A.S;
+    if (G.crash.t > 0 && !A.FOOT.on) return crashCam(dPos, dLook, dUp);
+    if (A.FOOT.on) {
+      if (!footFree()) return 0;
+      const id = FOOT_VIEWS[G.foot].id; if (id === 'std') return 0;
+      const F = A.FOOT, p = F.pos, fx = Math.cos(F.cam), fz = Math.sin(F.cam), rx = -fz, rz = fx;
+      dUp.set(0, 1, 0);
+      if (id === 'omuz') {
+        dPos.set(p.x - fx * 2.3 + rx * .75, p.y + 1.78, p.z - fz * 2.3 + rz * .75);
+        dLook.set(p.x + fx * 12 + rx * .5, p.y + 1.45, p.z + fz * 12 + rz * .5); G.fov = 58; return 10;
+      }
+      dPos.set(p.x - fx * 9, p.y + 5.2, p.z - fz * 9); dLook.set(p.x + fx * 3, p.y + 1, p.z + fz * 3); return 5;
+    }
+    if (S.camMode !== 0) return 0;
+    const c = A.car; if (c.state !== 'free') return 0;   // rampada/havada oyunun kendi açıları kalsın
+    const id = CAR_VIEWS[G.car].id; if (id === 'std' || id === 'ic') return 0;
+    const p = c.pos, fw = _a.copy(AX).applyQuaternion(c.q), up = _b.copy(AY).applyQuaternion(c.q);
+    const hd = A.cam.head ?? c.yaw, fx = Math.cos(hd), fz = Math.sin(hd), z = A.cam.zoom || 1;
+    if (id === 'yakin') {
+      const back = (5.6 + Math.min(2, Math.abs(c.v) * .03)) * z;
+      dPos.set(p.x - fx * back, p.y + 1.9 * z, p.z - fz * back); dLook.set(p.x + fx * 4, p.y + 1, p.z + fz * 4); return 7;
+    }
+    if (id === 'uzak') {
+      const back = (16 + Math.min(5, Math.abs(c.v) * .08)) * z;
+      dPos.set(p.x - fx * back, p.y + 6.5 * z, p.z - fz * back); dLook.set(p.x + fx * 6, p.y + 1, p.z + fz * 6); return 4;
+    }
+    if (id === 'kaput' || id === 'tampon') {
+      const k = id === 'kaput';
+      dPos.copy(p).addScaledVector(up, k ? 1.28 : .52).addScaledVector(fw, k ? .55 : 2.35);
+      dLook.copy(dPos).addScaledVector(fw, 30).addScaledVector(up, k ? -.6 : 0);
+      dUp.set(0, 1, 0).lerp(up, .6).normalize(); G.noClip = true; G.fov = k ? 68 : 74; return 60;
+    }
+    if (id === 'sine') return cineCam(dPos, dLook, dUp, c, fx, fz);
+    return 0;
+  };
+
+  /* Sinematik: GTA'daki gibi kendiliğinden kesilen çekimler — yol kenarı sabit kamera, helikopter, önden alçak, yandan tele */
+  function cineCam(dPos, dLook, dUp, c, fx, fz) {
+    const s = G.sine, p = c.pos, rx = -fz, rz = fx, sp = Math.hypot(c.vel.x, c.vel.z);
+    s.t += A.camDt();
+    const shotLen = [5, 6, 4.5, 4][Math.max(0, s.shot)] || 5;
+    let cut = s.shot < 0 || s.t > shotLen;
+    if (s.shot === 0 && _c.set(p.x - s.fix.x, 0, p.z - s.fix.z).length() > 27) cut = true;
+    if (cut) {
+      s.shot = s.shot < 0 ? 0 : (s.shot + 1 + (Math.random() < .3 ? 1 : 0)) % 4; s.t = 0; s.side = Math.random() < .5 ? -1 : 1;
+      if (s.shot === 0) { const ahead = Math.min(24, 8 + sp * 1.2); s.fix.set(p.x + fx * ahead + rx * 6 * s.side, p.y + 1.1, p.z + fz * ahead + rz * 6 * s.side); }
+      A.snap();
+    }
+    dUp.set(0, 1, 0);
+    if (s.shot === 0) { dPos.copy(s.fix); dLook.set(p.x, p.y + .9, p.z); G.fov = 42; return 80; }
+    if (s.shot === 1) {
+      const a = s.t * .25 + s.side; dPos.set(p.x + Math.cos(a) * 17, p.y + 15, p.z + Math.sin(a) * 17);
+      dLook.set(p.x + fx * 4, p.y, p.z + fz * 4); G.fov = 50; return 3;
+    }
+    if (s.shot === 2) {
+      dPos.set(p.x + fx * 7 + rx * 1.6 * s.side, p.y + .75, p.z + fz * 7 + rz * 1.6 * s.side);
+      dLook.set(p.x, p.y + .8, p.z); G.fov = 55; return 12;
+    }
+    dPos.set(p.x + rx * 13 * s.side - fx * 3, p.y + 1.8, p.z + rz * 13 * s.side - fz * 3);
+    dLook.set(p.x + fx * 1.5, p.y + .8, p.z + fz * 1.5); G.fov = 30; return 8;
+  }
+
+  /* Kaza kamerası: çarpışma noktasının çevresinde yavaşça dönen alçak açı */
+  function crashCam(dPos, dLook, dUp) {
+    const C = G.crash, p = A.car.pos, k = 1 - C.t / C.dur, a = C.yaw + k * .9;
+    dPos.set(C.at.x + Math.cos(a) * 7.5, C.at.y + 1.6 + k * .8, C.at.z + Math.sin(a) * 7.5);
+    dLook.set(p.x, p.y + .7, p.z); dUp.set(0, 1, 0); G.fov = 40; return C.first ? (C.first = false, 99) : 10;
+  }
+
+  /* ---------- hasar: göçük, kopan parça, buzlanan cam ---------- */
+  const DENT = new Map();   // mesh → { pos: orijinal konumlar, nor: orijinal normaller }
+  const GLASS = new Map();  // malzeme sahibi mesh → orijinal malzeme(ler)
+  const debris = [];
+  const debGeo = [new THREE.BoxGeometry(.34, .035, .2), new THREE.BoxGeometry(.2, .03, .15), new THREE.BoxGeometry(.42, .07, .09)];
+  let dented = false;
+
+  function isWheel(o) { const W = A.CAR.wheels || []; for (let q = o; q && q !== A.CAR.g; q = q.parent) if (W.includes(q)) return true; return false; }
+  function paintColor() {
+    let col = null; A.CAR.g.traverse(o => { if (col || !o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (m && m.color && !m.transparent && (m.clearcoat || m.metalness > .3)) col = m.color.getHex(); });
+    return col ?? 0x9a1b1b;
+  }
+
+  function dent(kmh, ox, oz) {
+    const CAR = A.CAR, c = A.car; CAR.g.updateMatrixWorld(true);
+    // çarpma yönü (araba yerel ekseninde, +x ön)
+    const inv = c.q.clone().invert();
+    let d;
+    if (ox != null) d = _a.set(ox - c.pos.x, 0, oz - c.pos.z); else d = _a.set(c.vel.x, 0, c.vel.z);
+    if (d.lengthSq() < 1e-4) d.copy(AX).applyQuaternion(c.q);
+    d.applyQuaternion(inv).setY(0).normalize();
+    const t = Math.min(2.25 / Math.max(1e-3, Math.abs(d.x)), .95 / Math.max(1e-3, Math.abs(d.z)));
+    const hitL = new V3(d.x * t, .62, d.z * t), dirL = d.clone();
+    const depth = Math.min(.32, .05 + kmh / 260), R = .75 + Math.min(.45, kmh / 160);
+    const hitW = CAR.g.localToWorld(hitL.clone()), tipW = CAR.g.localToWorld(hitL.clone().sub(dirL));
+    const mp = new V3(), md = new V3(), v = new V3();
+    CAR.g.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || !o.visible || isWheel(o) || o.userData.noDent) return;
+      let g = o.geometry; const pa = g && g.attributes.position; if (!pa || pa.count < 24) return;
+      if (!DENT.has(o)) {   // aynı geometriyi başka araçlar da kullanabilir: önce kopyala
+        o.geometry = g = g.clone();
+        DENT.set(o, { pos: g.attributes.position.array.slice(), nor: g.attributes.normal ? g.attributes.normal.array.slice() : null });
+      }
+      mp.copy(hitW); o.worldToLocal(mp); md.copy(tipW); o.worldToLocal(md); md.sub(mp).normalize().negate(); // içe doğru
+      const P = g.attributes.position, O = DENT.get(o).pos, MAXD = .42; let hit = false;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i); const dd = v.distanceTo(mp); if (dd > R) continue;
+        const w = (1 - dd / R) ** 2, n = (Math.sin(v.x * 13.1 + v.y * 7.7) * Math.cos(v.z * 11.3)) * .35 + 1;
+        v.addScaledVector(md, -depth * w * n); v.y -= depth * w * .25;
+        const ox = v.x - O[i * 3], oy = v.y - O[i * 3 + 1], oz = v.z - O[i * 3 + 2], ol = Math.hypot(ox, oy, oz);   // toplam göçük sınırlı
+        if (ol > MAXD) v.set(O[i * 3] + ox * MAXD / ol, O[i * 3 + 1] + oy * MAXD / ol, O[i * 3 + 2] + oz * MAXD / ol);
+        P.setXYZ(i, v.x, v.y, v.z); hit = true;
+      }
+      if (hit) { P.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); dented = true; }
+    });
+    // kopan parçalar (tampon, far camı, kaporta)
+    const n = Math.min(7, 1 + (kmh / 18 | 0)), col = paintColor();
+    for (let i = 0; i < n; i++) {
+      const glass = i % 3 === 2;
+      const m = new THREE.Mesh(debGeo[i % 3], new THREE.MeshStandardMaterial({ color: glass ? 0xcfe7ff : (i % 2 ? 0x15171a : col), metalness: .5, roughness: glass ? .1 : .4, transparent: glass, opacity: glass ? .7 : 1 }));
+      m.position.copy(hitW); m.castShadow = true;
+      const s = 3 + kmh / 18;
+      const o = .4 + Math.random() * .8;
+      m.userData = { vx: c.vel.x * .3 + (hitW.x - tipW.x) * s * o + (Math.random() - .5) * s, vy: 2 + Math.random() * s * .6,
+        vz: c.vel.z * .3 + (hitW.z - tipW.z) * s * o + (Math.random() - .5) * s, rx: (Math.random() - .5) * 18, ry: (Math.random() - .5) * 18, life: 9 };
+      A.scene.add(m); debris.push(m);
+      if (debris.length > 40) { const o = debris.shift(); A.scene.remove(o); o.material.dispose(); }
+    }
+    // cam kırıkları: parlak küçük parçalar
+    for (let i = 0; i < 18 + kmh / 3; i++) A.emit(hitW.x, hitW.y + .3, hitW.z, (Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6, .7 + Math.random() * .7, .85, .95, 1, .045, 9, 0);
+  }
+
+  function frostGlass() {
+    A.CAR.g.traverse(o => {
+      if (!o.isMesh || GLASS.has(o)) return;
+      const arr = Array.isArray(o.material) ? o.material : [o.material];
+      if (!arr.some(m => m && m.transparent && m.opacity < .9 && m.roughness < .2)) return;
+      GLASS.set(o, o.material);
+      const nm = arr.map(m => { if (!(m && m.transparent && m.opacity < .9 && m.roughness < .2)) return m; const k = m.clone(); k.roughness = .55; k.color.setHex(0x8d9aa6); k.opacity = .88; k.clearcoat = 0; return k; });
+      o.material = Array.isArray(o.material) ? nm : nm[0];
+    });
+  }
+
+  function repair() {
+    for (const [o, s] of DENT) { const g = o.geometry; g.attributes.position.array.set(s.pos); g.attributes.position.needsUpdate = true; if (s.nor && g.attributes.normal) { g.attributes.normal.array.set(s.nor); g.attributes.normal.needsUpdate = true; } }
+    for (const [o, m] of GLASS) o.material = m;
+    GLASS.clear(); dented = false;
+  }
+
+  /* ---------- çarpışma anı ---------- */
+  let lastHit = -9;
+  G.hit = (kmh, ox, oz) => {
+    if (!freeDrive() || A.FOOT.on) return;
+    const now = performance.now() / 1000; if (now - lastHit < .5) return; lastHit = now;
+    try { dent(kmh, ox, oz); } catch (e) { console.warn('göçük', e); }
+    if ((A.car.dmg || 0) >= 70) frostGlass();
+    glassSound(Math.min(1, kmh / 80));
+    const C = G.crash;
+    if (kmh >= 45 && C.cool <= 0 && A.S.camMode !== 3) {
+      C.dur = 1.5; C.t = C.dur; C.cool = 6; C.first = true; C.at.copy(A.car.pos);
+      C.yaw = Math.atan2(A.car.vel.z, A.car.vel.x) + Math.PI / 2 * (Math.random() < .5 ? 1 : -1);
+      C.slowWas = A.S.slow; A.S.slow = true;
+    }
+  };
+
+  /* cam kırılma sesi: kısa yüksek frekanslı gürültü + çınlamalar */
+  function glassSound(vol) {
+    const ctx = A.audio(); if (!ctx || A.muted()) return;
+    const t = ctx.currentTime, len = .5, buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) { const k = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3) * (Math.random() < .08 ? 1 : .35); }
+    const s = ctx.createBufferSource(); s.buffer = buf; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2800;
+    const g = ctx.createGain(); g.gain.value = .35 * vol; s.connect(hp).connect(g).connect(ctx.destination); s.start(t + .03);
+    for (let i = 0; i < 5; i++) {
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = 3000 + Math.random() * 4000;
+      const st = t + .04 + Math.random() * .25; og.gain.setValueAtTime(.05 * vol, st); og.gain.exponentialRampToValueAtTime(.0001, st + .25);
+      o.connect(og).connect(ctx.destination); o.start(st); o.stop(st + .3);
+    }
+  }
+
+  /* ---------- her kare ---------- */
+  G.tick = (dt) => {
+    const C = G.crash;
+    if (C.cool > 0) C.cool -= dt;
+    if (C.t > 0) { C.t -= dt; if (C.t <= 0) { A.S.slow = C.slowWas; A.snap(); } }
+    if (dented && !(A.car.dmg > 0)) repair();
+    const sd = dt * (A.S.slow ? .3 : 1);
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const m = debris[i], u = m.userData; u.life -= sd;
+      if (u.life <= 0) { A.scene.remove(m); m.material.dispose(); debris.splice(i, 1); continue; }
+      if (m.position.y > .04 || Math.abs(u.vy) > .3) {
+        u.vy -= 9.8 * sd; m.position.x += u.vx * sd; m.position.y += u.vy * sd; m.position.z += u.vz * sd;
+        m.rotation.x += u.rx * sd; m.rotation.y += u.ry * sd;
+        if (m.position.y < .04) { m.position.y = .04; u.vy = -u.vy * .25; u.vx *= .5; u.vz *= .5; u.rx *= .4; u.ry *= .4; if (Math.abs(u.vy) < .6) { u.vy = 0; m.rotation.x = 0; } }
+      }
+      if (u.life < 1) { m.material.transparent = true; m.material.opacity = u.life; }
+    }
+  };
+
+  /* ---------- düğme ve tuş ---------- */
+  const b = document.getElementById('bKam'); if (b) b.addEventListener('click', cycle);
+  addEventListener('keydown', e => {
+    if (e.code !== 'KeyV' || e.shiftKey || e.repeat) return;
+    const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    cycle();
+  });
+  window.__GTACAM = G;
+  return G;
+}
