@@ -5,12 +5,12 @@
    - Hurdacı: çalıntı arabayı satıp para kazanırsın.
    Oyunun içine index.html sonundaki window.TT köprüsüyle erişir; oyun SUC.frame / SUC.foot / SUC.mini'yi çağırır. */
 (()=>{
-const SUC={busy:false};window.SUC=SUC;
+const SUC={busy:false,mods:[]};window.SUC=SUC;// başka modüller (js/mulk.js …) SUC.mods'a {frame,mini} ekler
 const ST={cur:null,parked:[],own:null,flee:[],shops:[],shopT:0,restY:null,padIn:null,padCD:0,btn:null,btnTgt:null,scan:0};
 const NAMES={sedan:['Sedan',1400],hatch:['Hatchback',1100],suv:['SUV',2200],van:['Panelvan',1600],hero:['Spor coupe',3200],taxi:['Taksi',900]};
 const PAINT=[0xb3121f,0x1d4ed8,0x15803d,0xf59e0b,0x0f172a,0xe5e7eb,0x7c3aed,0x0e7490,0xbe185d,0x78350f];
 const SHOUT=['“Arabam! Hırsız var!”','“İmdat, arabamı çaldılar!”','“Polis çağırıyorum!”','“Dur, o benim arabam!”'];
-const live=T=>T.S.mode==='serbest'&&!T.S.menuDemo;
+const live=SUC.live=T=>T.S.mode==='serbest'&&!T.S.menuDemo;
 const dist=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
 
 /* ---------- çalınan arabanın görünüşü: trafikteki modelin aynısı ---------- */
@@ -123,6 +123,7 @@ function shopUse(T,s){const P=T.POL,CR=T.CAREER;
 function resetAll(T){if(ST.cur){T.scene.remove(ST.cur.mesh);ST.cur=null;}for(const e of ST.parked)T.scene.remove(e.mesh);ST.parked.length=0;ST.own=null;
   for(const p of ST.flee)T.scene.remove(p.g);ST.flee.length=0;T.CAR.g.visible=true;}
 SUC.frame=(simDt,dt)=>{const T=window.TT;if(!T)return;
+  for(const m of SUC.mods)try{m.frame&&m.frame(T,simDt,dt,live(T));}catch(e){console.error(e);}
   if(!live(T)){if(ST.cur||ST.parked.length)resetAll(T);for(const s of ST.shops)s.g.visible=false;showBtn(null);return;}
   if(ST.cur){T.CAR.g.visible=false;const m=ST.cur.mesh,G=T.CAR.g;m.position.copy(G.position);m.quaternion.copy(G.quaternion);m.translateY(-(ST.restY||0));m.visible=true;}
   // çok uzakta kalan çalıntı arabalar kaybolur (kendi araban hep yerinde)
@@ -146,7 +147,7 @@ function showBtn(tgt){let b=ST.btn;if(!b){if(!tgt)return;b=ST.btn=document.creat
   b.textContent=(k==='s'?'🚗 ARABAYI ÇAL':k==='o'?'🔑 KENDİ ARABANA BİN':'🚗 ÇALDIĞIN ARABAYA BİN')+(touch?'':' (Enter)');}
 
 /* ---------- küçük harita ---------- */
-SUC.mini=(x,P)=>{const T=window.TT;if(!T)return;x.save();x.textAlign='center';x.textBaseline='middle';
+SUC.mini=(x,P)=>{const T=window.TT;if(!T)return;for(const m of SUC.mods)try{m.mini&&m.mini(T,x,P);}catch(e){console.error(e);}x.save();x.textAlign='center';x.textBaseline='middle';
   for(const s of ST.shops){if(!s.g.visible)continue;const [u,v]=P(s.x,s.z),cu=Math.max(12,Math.min(288,u)),cv=Math.max(12,Math.min(288,v));
     x.fillStyle=s.kind==='boya'?'#1d4ed8':'#b45309';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(cu,cv,9,0,Math.PI*2);x.fill();x.stroke();
     x.fillStyle='#fff';x.font='900 11px system-ui,sans-serif';x.fillText(s.kind==='boya'?'B':'H',cu,cv+1);}
