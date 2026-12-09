@@ -13,7 +13,7 @@ async function page(b,ctxOpt){const ctx=await b.newContext(ctxOpt);
     return f?r.fulfill({status:404,body:''}):r.abort();});
   const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('console',m=>{if(m.type()==='warning'||m.type()==='error')p.errs.push(m.text());});
   await p.addInitScript(()=>{let T=0;const cbs=[];performance.now=()=>T;window.requestAnimationFrame=cb=>{cbs.push(cb);return cbs.length;};window.__noAO=true;window.__tick=ms=>{T+=ms;const l=cbs.splice(0);for(const cb of l)try{cb(T);}catch(e){console.error(e);}};try{localStorage.clear();}catch(_){}});
-  await p.goto('http://game.local/rampa/index.html',{waitUntil:'domcontentloaded',timeout:180000});await p.waitForFunction(()=>window.__tepeReady&&window.__GTACAM,null,{timeout:180000});
+  await p.goto('http://game.local/rampa/index.html',{waitUntil:'domcontentloaded',timeout:180000});await p.waitForFunction(()=>window.__tepeReady&&window.__GTACAM,null,{timeout:480000});
   await p.evaluate(()=>{for(let i=0;i<10;i++)__tick(33);});
   p.rec=async(name,n,each)=>{fs.rmSync(OUT+name,{recursive:true,force:true});fs.mkdirSync(OUT+name,{recursive:true});for(let i=0;i<n;i++){await p.evaluate(`(${each||'()=>{}'})(${i});__tick(1000/30)`);await p.screenshot({path:OUT+name+'/'+String(i).padStart(4,'0')+'.jpg',type:'jpeg',quality:88});}console.log(name,n);};
   p.ff=async n=>{for(let i=0;i<n;i++)await p.evaluate('__tick(1000/30)');};
@@ -34,7 +34,7 @@ const n=k=>Math.max(2,Math.round(k*N));
     await p.evaluate(()=>{document.getElementById('bFoot').click();__GTACAM.foot=0;});await p.ff(30);}
   if(!only||only==='kaza'){
     // en yakın trafik aracına 14 m geriden 75 km/s ile hedefle; çarpışma oyunun kendi fiziğiyle olur
-    for(const [k,view] of [[0,1],[1,2],[2,3]]){
+    for(const [k,view] of [[0,1],[1,2],[2,3]]){if(process.env.KAZA&&!process.env.KAZA.includes(String(k)))continue;
       await p.evaluate(v=>{const T=__tt,c=T.car;c.dmg=0;__GTACAM.car=v;T.keys.gas=0;c.v=0;c.vel.set(0,0,0);window.__ang=[0.5,1.3,0.9][v%3];},view);await p.ff(20);
       await p.rec('kaza'+k,n(160),`i=>{const T=__tt,c=T.car;if(i===0){const a=T.TRAF.cars.filter(a=>(a.y||0)<1&&a.v>1).sort((x,y)=>Math.hypot(x.x-c.pos.x,x.z-c.pos.z)-Math.hypot(y.x-c.pos.x,y.z-c.pos.z))[0];window.__vic=a;}
         const a=window.__vic;if(i<16&&a){const fx=Math.cos(a.yaw),fz=Math.sin(a.yaw),tx=a.x+fx*a.v*(16-i)/30,tz=a.z+fz*a.v*(16-i)/30;if(i===0){c.pos.x=tx-Math.cos(a.yaw+window.__ang)*14;c.pos.z=tz-Math.sin(a.yaw+window.__ang)*14;}
