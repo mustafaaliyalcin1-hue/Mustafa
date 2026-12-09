@@ -723,6 +723,7 @@ import {Sky} from 'three/addons/objects/Sky.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
 import {XRControllerModelFactory} from 'three/addons/webxr/XRControllerModelFactory.js';
 import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
 
@@ -1390,8 +1391,11 @@ function setEnv(day){
   ENV.hemi.color.setHex(day?0xcfe3ff:0xb8c6dc);ENV.hemi.groundColor.setHex(day?0x5a5248:0x0b0c10);ENV.hemi.intensity=day?.45:.7;
   key.intensity=day?3.6:2.2;key.color.setHex(day?0xfff3e0:0xffffff);
   renderer.toneMappingExposure=day?.95:.95;bloom.strength=day?.15:.32;
-  scene.environment=day?SKYO.getEnv():studioEnv;scene.environmentIntensity=day?.85:.55;
+  scene.environment=day?(HDR.env||SKYO.getEnv()):studioEnv;scene.environmentIntensity=day?(HDR.env?.7:.85):.55;
 }
+/* real-world light: a CC0 city HDRI (Poly Haven via @pmndrs/assets) lights and reflects the city in daytime; falls back to the procedural sky */
+var HDR={env:null};
+try{new EXRLoader().load('models/env/city.exr',t=>{try{t.mapping=THREE.EquirectangularReflectionMapping;HDR.env=pmrem.fromEquirectangular(t).texture;t.dispose();if(ENV.day){scene.environment=HDR.env;scene.environmentIntensity=.7;}}catch(e){}},undefined,()=>{});}catch(e){}
 
 /* traffic AI on the endless grid: lanes, lights, turns, gaps; far cars respawn near the player */
 const TRAF={cars:[],t:0};
