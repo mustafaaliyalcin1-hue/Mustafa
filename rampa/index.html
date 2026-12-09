@@ -419,13 +419,6 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
   #touch .grp:first-child .tb.sm .ic{width:16px;height:16px;margin-bottom:0}
 }
 
-/* kaza: kısa bir "hata" sarsıntısı (hastane yerine) */
-@keyframes glitch{0%{transform:translate(0,0);filter:none}12%{transform:translate(-14px,4px) skewX(6deg);filter:hue-rotate(90deg) saturate(3) contrast(1.4)}24%{transform:translate(10px,-6px);filter:invert(.15) hue-rotate(-60deg)}36%{transform:translate(-6px,0) skewX(-4deg);filter:saturate(0) contrast(2)}52%{transform:translate(4px,3px);filter:hue-rotate(160deg) saturate(2)}70%{transform:translate(-2px,-1px);filter:contrast(1.3)}100%{transform:none;filter:none}}
-@keyframes glitchBar{0%,100%{opacity:0}10%,60%{opacity:1}}
-body.glitch #c{animation:glitch .6s steps(1,end)}
-body.glitch::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:30;animation:glitchBar .6s steps(1,end);
-  background:repeating-linear-gradient(0deg,rgba(255,0,60,.0) 0 22px,rgba(255,0,60,.35) 22px 26px,rgba(0,220,255,.0) 26px 61px,rgba(0,220,255,.3) 61px 64px);mix-blend-mode:screen}
-@media (prefers-reduced-motion:reduce){body.glitch #c{animation:none}body.glitch::after{animation-duration:.3s}}
 </style>
 </head>
 <body>
@@ -2477,6 +2470,26 @@ const pMat=new THREE.ShaderMaterial({uniforms:{map:{value:puffTex},scale:{value:
   fragmentShader:'uniform sampler2D map;varying vec3 vC;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(vC*t.a,t.a);}'});
 const pts=new THREE.Points(pGeo,pMat);pts.frustumCulled=false;scene.add(pts);
 function emit(x,y,z,vx,vy,vz,life,r,g,b,size,grav=0,grow=1){if(parts.length>=PMAX)parts.shift();parts.push({x,y,z,vx,vy,vz,life,max:life,r,g,b,size,grav,grow});}
+/* smoke (normal blending, so it can be dark) and vehicle damage */
+const SMK=(()=>{const N=600,pos=new Float32Array(N*3),col=new Float32Array(N*4),sz=new Float32Array(N),list=[];const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('rgba',new THREE.BufferAttribute(col,4));g.setAttribute('size',new THREE.BufferAttribute(sz,1));
+  const m=new THREE.ShaderMaterial({uniforms:{map:{value:puffTex},scale:{value:600}},transparent:true,depthWrite:false,
+    vertexShader:'attribute float size;attribute vec4 rgba;varying vec4 vC;uniform float scale;void main(){vC=rgba;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*scale/max(.1,-mv.z);gl_Position=projectionMatrix*mv;}',
+    fragmentShader:'uniform sampler2D map;varying vec4 vC;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(vC.rgb,t.a*vC.a);}'});
+  const pt=new THREE.Points(g,m);pt.frustumCulled=false;pt.renderOrder=2;scene.add(pt);return {N,pos,col,sz,list,g,m};})();
+function smoke(x,y,z,vx,vy,vz,life,c,a,size,grow){const L=SMK.list;if(L.length>=SMK.N)L.shift();L.push({x,y,z,vx,vy,vz,life,max:life,c,a,size,grow});}
+function smokeTick(dt){const L=SMK.list;let n=0;SMK.m.uniforms.scale.value=pMat.uniforms.scale.value;
+  for(let i=L.length-1;i>=0;i--){const p=L[i];p.life-=dt;if(p.life<=0){L.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vx*=1-.6*dt;p.vz*=1-.6*dt;}
+  for(const p of L){const f=p.life/p.max;SMK.pos.set([p.x,p.y,p.z],n*3);SMK.col.set([p.c,p.c,p.c*1.02,p.a*Math.min(1,f*1.6)*Math.min(1,(1-f)*8)],n*4);SMK.sz[n]=p.size*(1+(1-f)*p.grow);n++;}
+  SMK.g.setDrawRange(0,n);SMK.g.attributes.position.needsUpdate=SMK.g.attributes.rgba.needsUpdate=SMK.g.attributes.size.needsUpdate=true;}
+/* damage: 0..100, builds up with crashes, stays until the garage repairs it. Over 35 the bonnet steams, over 70 it smokes black and flickers with fire */
+function carHit(kmh){const d0=car.dmg||0;car.dmg=Math.min(100,d0+Math.max(6,kmh*.55));const p=_vc.set(1.9,.7,0).applyQuaternion(car.q).add(car.pos);
+  for(let i=0;i<22;i++)emit(p.x,p.y,p.z,(Math.random()-.5)*5,Math.random()*3,(Math.random()-.5)*5,.5+Math.random()*.6,.75,.85,.9,.05,9,0);
+  sparks(car.pos,Math.min(40,kmh/2|0),9);for(let i=0;i<8;i++)smoke(p.x,p.y,p.z,(Math.random()-.5)*2,.6+Math.random(),(Math.random()-.5)*2,1.4,.55,.55,.6,2.5);
+  if(d0<70&&car.dmg>=70)setTimeout(()=>pop('Araba ağır hasarlı: Garaj\'da tamir et','red'),900);}
+function dmgTick(dt){const d=car.dmg||0;if(dt<=0||d<35||S.mode!=='serbest'||S.menuDemo)return;const heavy=d>=70,p=_vc.set(1.55,.98,0).applyQuaternion(car.q).add(car.pos),rate=heavy?26:10;
+  for(let k=0;k<4;k++)if(Math.random()<rate*dt)smoke(p.x+(Math.random()-.5)*.6,p.y,p.z+(Math.random()-.5)*.6,car.vel.x*.3+(Math.random()-.5)*.4,.9+Math.random()*.8,car.vel.z*.3+(Math.random()-.5)*.4,heavy?2.4:1.6,heavy?.09:.62,heavy?.65:.4,heavy?.7:.5,2.6);
+  if(d>=90&&Math.random()<30*dt)emit(p.x+(Math.random()-.5)*.5,p.y-.05,p.z+(Math.random()-.5)*.5,0,1.5+Math.random(),0,.35+Math.random()*.25,1,.45,.1,.35,-2,1.2);}
 function tickParticles(dt){let n=0;
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts.splice(i,1);continue;}const d=1-Math.exp(-2.5*dt);p.vx-=p.vx*d;p.vz-=p.vz*d;p.vy-=p.vy*d+p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.y<.02){p.y=.02;p.vy=Math.abs(p.vy)*.2;}}
   for(const p of parts){const f=p.life/p.max;pPos[n*3]=p.x;pPos[n*3+1]=p.y;pPos[n*3+2]=p.z;pCol[n*3]=p.r*f;pCol[n*3+1]=p.g*f;pCol[n*3+2]=p.b*f;pSize[n]=p.size*(1+(1-f)*p.grow);n++;}
@@ -2591,7 +2604,7 @@ let lastInp={gas:0};
 const MODE_NAME={rampa:'Rampa',atlama:'Atlama',gosteri:'Tam gösteri',serbest:'Serbest sürüş'};
 
 function newStats(){return {hang:0,releaseY:null,rolls:0,flips:0,land:null,landD:null,cars:0,maxG:1,step:0,crashed:false};}
-function startMode(mode,opts={}){
+function startMode(mode,opts={}){car.dmg=0;SMK.list.length=0;
   if(TUN.on||TUN.ph){TUN.on=false;TUN.ph='';TUN.fd=0;tunShow(false);$('tunPick').hidden=true;$('tunHud').hidden=true;fade(0,10);ELEV.rideP=null;}
   if(mode!=='serbest')S.cargo=false;
   if(AP.on)apStopNow();
@@ -2917,7 +2930,7 @@ function frame(now){
   if(bigT>0){bigT-=dt;if(bigT<=0){$('bigT').textContent='';$('bigS').textContent='';}}
   netTick(dt,simDt);if(!TUN.on){gateUpdate(dt);cargoTick(simDt,dt);peopleTick(simDt,dt);heliTick(simDt,dt);}elevTick(dt);tappTick(dt);taxiStep(simDt);shoreTick(dt);osTick(dt);tourTick(simDt);tunRender();tunPad();CITY.boatTick(dt,car.pos.x);pedTick(simDt,dt);skyTick(simDt);restTick(dt);landTick();passTick();footTick(simDt);cbTick(simDt,dt);accTick(simDt);intTick(simDt);injTick(simDt);naccTick(simDt);lifeTick(simDt);airTick(simDt);recTick(simDt);chkTick(simDt);gfxTick();
   if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on){CITY.update(FOOT.on?FOOT.pos.x:car.pos.x,FOOT.on?FOOT.pos.z:car.pos.z);trafficRender();polRender(now/1000);drawMinimap();ilLabel();if(S.free.recDirty&&Math.random()<.02){store.set('rec',REC);updateRecords();S.free.recDirty=false;}}
-  poseCar(simDt);updateCamera(dt);if(window.__camHook)window.__camHook(camera,CAR);cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));
+  poseCar(simDt);updateCamera(dt);if(window.__camHook)window.__camHook(camera,CAR);cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));smokeTick(paused?0:dt*(S.slow?.3:1));dmgTick(paused?0:simDt);
   hud();audioTick(!paused&&(S.phase==='play'||S.phase==='ended'||S.phase==='count'));
   realismTick();
   dynTick(now);
@@ -3410,7 +3423,7 @@ function drawNavScreen(x,W,H){const c=car,mw=Math.round(W*.64),s=1.5,yaw=c.yaw,c
 
 /* ---- garage UI ---- */
 const GAR={ctx:'free',from:'menu'};
-function openGarage(from,ctx){GAR.from=from;GAR.ctx=ctx||(S.cargo?'cargo':'free');if(from==='world'){car.v=0;car.vel.set(0,0,0);}renderGarage();openOverlay('garage');$('garage').scrollTop=0;sfx('chime');}
+function openGarage(from,ctx){if(car.dmg>0){car.dmg=0;setTimeout(()=>pop('Araban tamir edildi','gold'),300);}GAR.from=from;GAR.ctx=ctx||(S.cargo?'cargo':'free');if(from==='world'){car.v=0;car.vel.set(0,0,0);}renderGarage();openOverlay('garage');$('garage').scrollTop=0;sfx('chime');}
 function closeGarage(){applyLoadout();netLook();setModeLabel();closeOverlay();}
 function garLo(){return GAR.ctx==='cargo'?CAREER.lo:SET.lo;}
 function garSave(){if(GAR.ctx==='cargo')saveCareer();else saveSet();applyLoadout();renderGarage();}
@@ -4447,12 +4460,11 @@ function intGetWell(){if(!HOSP.near)return;accSay('pat',HOSP.patient?'Sağ ol, g
 
 /* ================= INJURIES: a car hits you, or you crash into another car: police + ambulance, hospital, you never die ================= */
 const INJ={st:'off',t:0,a:null,fault:false,both:false,kmh:0,pos:new V3(),P:ACCB.police(),A:ACCB.ambulance(),C:ACCB.cop(),M:[ACCB.medic(),ACCB.medic()],D:buildPerson(0x6c757d,0x343a40,0xc68642,{hair:0x2b1d14})};INJ.D.visible=false;
-/* crash = a short "glitch" jolt instead of the ambulance + hospital trip (user asked: no hospital after a crash, it should feel like a mistake) */
-function crashGlitch(){const b=document.body;b.classList.remove('glitch');void b.offsetWidth;b.classList.add('glitch');clearTimeout(crashGlitch.t);crashGlitch.t=setTimeout(()=>b.classList.remove('glitch'),700);}
+/* crash: no ambulance + hospital trip any more (user asked); the hit is felt in the car instead: jolt, sparks, glass, lasting damage and smoke until the garage repairs it */
 function injHit(a,kmh,fault,both){if(INJ.st!=='off'||KAZA.st!=='off'||INT.on||S.mode!=='serbest'||S.menuDemo||TUN.on||CB.dead)return;const dmg=clamp(Math.round(kmh*.6),5,40);CB.hp=Math.max(1,CB.hp-dmg);CB.hurtT=0;
-  if(!window.__hastane){$('hurt').style.opacity='.6';S.shake=.8;sfx('crash');crashGlitch();a.hitT=2.5;if(AP.on)apStop();
-    if(FOOT.on){FOOT.vel&&FOOT.vel.set(0,0,0);}else{car.v*=.25;car.vel.multiplyScalar(.25);}
-    bigMsg(both?'KAZA!':'ÇARPTI!','−'+dmg+' can',1300);return;}
+  if(!window.__hastane){$('hurt').style.opacity='.6';S.shake=Math.min(1,.4+kmh/90);sfx('crash');a.hitT=2.5;if(AP.on)apStop();
+    if(FOOT.on){FOOT.vel&&FOOT.vel.set(0,0,0);}else{car.v*=.25;car.vel.multiplyScalar(.25);carHit(kmh);}
+    pop('−'+dmg+' can','red');return;}
   $('hurt').style.opacity='.85';S.shake=.8;sfx('crash');Object.assign(INJ,{st:'wait',t:0,a,fault,both,kmh});a.hitT=999;a.v=0;
   const me=FOOT.on?FOOT.pos:car.pos;INJ.pos.copy(me);const R=accRoad(INJ.pos),on=(s,off)=>new V3(R.dir[0]?INJ.pos.x+s:R.lane+off,0,R.dir[1]?INJ.pos.z+s:R.lane+off);INJ.polFrom=on(-90,-1.9);INJ.polTo=on(-14,-1.9);INJ.ambFrom=on(95,1.9);INJ.ambTo=on(10,1.9);
   INJ.P.position.copy(INJ.polFrom);INJ.A.position.copy(INJ.ambFrom);INJ.P.visible=INJ.A.visible=true;INJ.D.position.set(a.x+Math.sin(a.yaw)*2,0,a.z-Math.cos(a.yaw)*2);INJ.D.visible=true;INJ.D.rotation.set(0,-a.yaw,0);
