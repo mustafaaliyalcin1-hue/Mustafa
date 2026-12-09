@@ -24,6 +24,10 @@ const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/jso
     const s=await p.evaluate(id=>{const s=__tt.landSpots().find(q=>q.d.id===id);if(!s)return null;__tt.car.pos.x=s.cx+40;__tt.car.pos.z=s.cz+40;return [s.cx,s.cz];},id);
     if(!s){res.push(id+': yer yok');continue;}
     await p.waitForTimeout(1500);for(let i=0;i<10;i++)await p.evaluate('__tick(33)');await p.waitForTimeout(2500);
+    if(process.env.ORBIT){const N=+process.env.ORBIT,dir=OUT+'/'+id;fs.mkdirSync(dir,{recursive:true});const [R0,Y0,R1,Y1]=JSON.parse(process.env.ORB||'[52,30,40,16]'),a0=Math.random()*0+0.8;
+      for(let k=0;k<N;k++){const t=k/(N-1),a=a0+t*1.1,r=R0+(R1-R0)*t,y=Y0+(Y1-Y0)*t;await p.evaluate(([s,a,r,y])=>{window.__camHook=cam=>{cam.position.set(s[0]+Math.cos(a)*r,y,s[1]+Math.sin(a)*r);cam.up.set(0,1,0);cam.lookAt(s[0],6,s[1]);};},[s,a,r,y]);
+        await p.evaluate('__tick(33)');await p.screenshot({path:dir+'/'+String(k).padStart(4,'0')+'.jpg',type:'jpeg',quality:88});}
+      res.push(id+': orbit '+N);continue;}
     let vi=0;for(const v of VIEWS){await p.evaluate(([s,v])=>{window.__camHook=cam=>{cam.position.set(s[0]+v[0],v[1],s[1]+v[2]);cam.up.set(0,1,0);cam.lookAt(s[0],v[3]!=null?v[3]:5,s[1]);};},[s,v]);
       for(let i=0;i<4;i++)await p.evaluate('__tick(33)');await p.screenshot({path:OUT+'/'+id+'_'+(vi++)+'.jpg',type:'jpeg',quality:85});}
     res.push(id+': ok '+pl);}

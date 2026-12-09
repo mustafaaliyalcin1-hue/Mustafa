@@ -38,8 +38,18 @@ const MD = {
   servi:  { c: 0x2a3a22, r: 0.95 },
   tunc:   { c: 0x7c5f36, m: 0.85, r: 0.42 },
   su:     { c: 0x2d4b52, m: 0.1, r: 0.08 },
-  bayrak: { c: 0xd8151f, r: 0.7, side: 1 },
+  bayrak: { c: 0xffffff, r: 0.7, side: 1, sc: 1, flag: 1 },
 };
+
+// Türk bayrağı dokusu (ay yıldız) ve 0..1 UV'li bayrak bezi
+function flagTex(THREE) {
+  const c = document.createElement('canvas'); c.width = 192; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#d8151f'; x.fillRect(0, 0, 192, 128); x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 32, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#d8151f'; x.beginPath(); x.arc(72, 64, 25.6, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6.4 : 16; x.lineTo(108 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+  x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function flagGeo(g) { g = g.clone(); g.userData.uvm = [1, 1]; return g; }
 
 function kit(THREE, opt) {
   const lite = !!opt.lite, Q = lite ? 0.5 : 1, SG = n => Math.max(4, Math.round(n * Q));
@@ -108,6 +118,7 @@ function kit(THREE, opt) {
       if (d.d) m.color.copy(norm(tints[k] ?? d.c)).multiplyScalar(0.62 * (d.b || 1));
     }
     if (d.side) m.side = THREE.DoubleSide;
+    if (d.flag && typeof document !== 'undefined') m.map = flagTex(THREE);
     m.name = 'simge-' + k; return m;
   }
   function done() {
@@ -902,7 +913,7 @@ function anitkabir(K, o) {
   }
   // bayrak direği
   K.put('siyah', K.cylG(0.08, 0.16, 22, 8), 14, 11, 16); K.put('trav', K.box(1.8, 1, 1.8), 14, 0.5, 16);
-  K.put('bayrak', K.box(4.6, 3, 0.03), 14 + 2.4, 20, 16);
+  K.put('bayrak', flagGeo(K.box(4.6, 3, 0.03)), 14 + 2.4, 20, 16);
   return { top: top + 3 };
 }
 
@@ -921,7 +932,7 @@ function obelisk(K, o) {
   K.put('tunc', K.cylG(0.05, 1.6, 3.2, 4, true), 0, y1 + h + 1.6, 0, PI / 4);
   // dört köşede alçak yazıt taşları ve iki yanda sancak direkleri
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { K.put('tas', K.box(2.2, 3, 1), sx * 8.5, y0 + 1.5, sz * 8.5, sx * sz * PI / 4); K.put('tunc', K.box(1.6, 1.6, 0.06), sx * 8.5 + sx * 0.36, y0 + 1.7, sz * 8.5 + sz * 0.36, sx * sz * PI / 4); }
-  for (const sx of [-1, 1]) { K.put('siyah', K.cylG(0.07, 0.12, 14, 8), sx * 12, y0 + 7, 0); K.put('bayrak', K.box(3, 2, 0.03), sx * 12 + 1.55, y0 + 12.6, 0); }
+  for (const sx of [-1, 1]) { K.put('siyah', K.cylG(0.07, 0.12, 14, 8), sx * 12, y0 + 7, 0); K.put('bayrak', flagGeo(K.box(3, 2, 0.03)), sx * 12 + 1.55, y0 + 12.6, 0); }
   K.col(-14, 14, -14, 14, y0);
   K.col(-3.5, 3.5, -3.5, 3.5, y1 + h);
   return { top: y1 + h + 5 };
