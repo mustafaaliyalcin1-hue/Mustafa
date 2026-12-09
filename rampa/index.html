@@ -562,7 +562,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
   <button type="button" data-for="bAuto">Otopilot</button>
   <button type="button" data-for="bAsk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Hey Tepetaklak</button>
   <button type="button" data-for="bApp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Tesla uygulaması</button>
-  <button type="button" data-for="bJob">Meslek</button><button type="button" data-for="bLook">Karakter</button><button type="button" data-for="bTour"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5l-2 4M13 5l-2 4M18 5l-2 4"/></svg>Sunum modu</button>
+  <button type="button" data-for="bJob">Meslek</button><button type="button" data-for="bLook">Karakter</button><button type="button" id="bHero">Karakter değiştir (X)</button><button type="button" data-for="bTour"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5l-2 4M13 5l-2 4M18 5l-2 4"/></svg>Sunum modu</button>
   <button type="button" data-for="bFoot">Arabadan in / bin</button>
   <button type="button" data-for="bCab">İç kamera</button>
   <button type="button" data-for="bFpv">FPV drone</button>
@@ -2251,6 +2251,7 @@ function frame(now){
   realismTick();
   if(window.SUC)SUC.frame(simDt,dt);
   dynTick(now);
+  {const hg=FOOT.g;if(hg.visible&&hg.userData.tick)hg.userData.tick(dt,{sp:FOOT.on?FOOT.sp||0:0,run:FOOT.run||!!(keys.boost||touchK.boost),armed:cbArmed()});}
   if(VR.on||VR.card)vrRender();else if(LOW)renderer.render(scene,camera);else composer.render();
   accCctvRender();newsTVRender();vidTick();
 }
@@ -4145,7 +4146,7 @@ function footTick(dt){if(!FOOT.on){enterCar();return;}if(FOOT.inTaxi)return;if(I
   const flo=CITY.onProm(FOOT.pos.x,FOOT.pos.z)&&CITY.waterAt(FOOT.pos.x,FOOT.pos.z,.4)?.3:0;
   if(k('lift')&&FOOT.pos.y<=flo+.001)FOOT.vy=4.2;FOOT.vy-=G*dt;FOOT.pos.y=Math.max(flo,FOOT.pos.y+FOOT.vy*dt);if(FOOT.pos.y===flo)FOOT.vy=Math.max(0,FOOT.vy);
   const g=FOOT.g,t=performance.now()/1000,mv=Math.abs(sp)>.1;g.position.copy(FOOT.pos);if(mv)g.position.y+=Math.abs(Math.sin(t*9*run))*.05;g.rotation.set(0,-FOOT.yaw,0);if(mv&&running)g.rotation.z=-.18;
-  const a=g.userData.arms,sw=mv?Math.sin(t*9*run)*.6:0;a[0].rotation.z=sw;a[1].rotation.z=-sw;heroLegs(g,sw);
+  const a=g.userData.arms,sw=mv?Math.sin(t*9*run)*.6:0;a[0].rotation.z=sw;a[1].rotation.z=-sw;heroLegs(g,sw);FOOT.sp=sp;
   FOOT.cam+=((FOOT.yaw-FOOT.cam+Math.PI*3)%TAU-Math.PI)*Math.min(1,dt*4);
   // walking into a restaurant door
   // the whole shop front counts as the door (the drawn door sits 2 m to one side); within a few metres an ENTER button shows
@@ -4199,8 +4200,17 @@ function faceDraw(g,W,H){g.fillStyle=hex6(LOOK.skin);g.fillRect(0,0,W,H);const i
     g.fillStyle='rgba(230,80,80,.16)';g.beginPath();g.ellipse(cx+s*W*.06,cy+H*.08,W*.03,H*.04,0,0,TAU);g.fill();}
   g.fillStyle='rgba(0,0,0,.12)';g.beginPath();g.ellipse(cx+W*.006,cy+H*.06,W*.012,H*.035,0,0,TAU);g.fill();
   g.strokeStyle='#7a3b33';g.lineWidth=H*.02;g.beginPath();g.moveTo(cx-W*.03,cy+H*.15);g.quadraticCurveTo(cx,cy+H*.19,cx+W*.03,cy+H*.15);g.stroke();}
-function heroApply(g){g=g||FOOT.g;const old=[...g.children].filter(o=>o!==GUN);for(const o of old){g.remove(o);o.traverse(m=>{if(m.geometry)m.geometry.dispose();const ms=m.material?(Array.isArray(m.material)?m.material:[m.material]):[];for(const q of ms){if(q.map)q.map.dispose();q.dispose();}});}
-  phBody(g,LOOK.c1);}
+function heroApply(g){g=g||FOOT.g;if(g.userData.dispose){g.userData.dispose();g.userData.dispose=g.userData.tick=null;g.userData.karakter=null;}const old=[...g.children].filter(o=>o!==GUN);for(const o of old){g.remove(o);o.traverse(m=>{if(m.geometry)m.geometry.dispose();const ms=m.material?(Array.isArray(m.material)?m.material:[m.material]):[];for(const q of ms){if(q.map)q.map.dispose();q.dispose();}});}
+  // MODEL SLOT dolu — oyuncu: ana karakterler (Kerem / Zeynep) rampa/models/karakterler.js; yüklenmezse gri yer tutucu
+  let ok=false;if(g===FOOT.g&&KARM){try{KARM.olustur(THREE,HERO.id,{},g);ok=true;}catch(e){console.warn('karakter',e);}}if(!ok)phBody(g,LOOK.c1);
+  if(g===FOOT.g&&CB.wpn)try{cbGunMesh();}catch(_){}}
+/* ANA KARAKTERLER: X tuşu / Diğer → Karakter değiştir; hikaye modülü window.KARAKTER.sec(id) çağırır, seçimde 'karakter' olayı atılır */
+const HERO={id:store.get('karakter','kerem')};let KARM=null;
+import('./models/karakterler.js').then(async m=>{await m.yukle();KARM=m;if(!m.KARAKTERLER.some(c=>c.id===HERO.id))HERO.id=m.KARAKTERLER[0].id;heroApply();}).catch(e=>console.warn('karakterler yüklenemedi',e));
+function heroSec(id,sessiz){if(!KARM){if(!sessiz)pop('Karakterler yükleniyor…');return;}const L=KARM.KARAKTERLER;if(!id){const i=L.findIndex(c=>c.id===HERO.id);id=L[(i+1)%L.length].id;}const C=L.find(c=>c.id===id);if(!C)return;
+  const same=id===HERO.id&&FOOT.g.userData.karakter===id;HERO.id=id;store.set('karakter',id);if(!same){heroApply();const f=$('fade');if(f&&!sessiz){f.style.transition='none';f.style.opacity='.85';requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity='0';});}}
+  if(!sessiz){bigMsg(C.ad.toLocaleUpperCase('tr-TR'),C.meslek,1800);sfx('chime');}dispatchEvent(new CustomEvent('karakter',{detail:{id}}));}
+window.KARAKTER={get aktif(){return HERO.id},get liste(){return KARM?KARM.KARAKTERLER.map(c=>({...c})):[]},sec:id=>heroSec(id)};
 const LIEQ=new THREE.Quaternion().setFromAxisAngle(new V3(1,1,0).normalize(),Math.PI);function heroLie(g){g.quaternion.copy(LIEQ);heroLegs(g,0);const a=g.userData.arms;if(a){a[0].rotation.z=a[1].rotation.z=0;}}
 function heroLegs(g,sw,sit){const L=g.userData.legs;if(!L)return;if(sit){L[0].rotation.z=L[1].rotation.z=1.45;return;}L[0].rotation.z=-sw*.75;L[1].rotation.z=sw*.75;}
 
@@ -5063,6 +5073,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyM'&&S.mode==='serbest')openMap();
   if(e.code==='Enter'&&S.ui==='play')footToggle();
   if(e.code==='KeyR'&&FOOT.on)footRun();
+  if(e.code==='KeyX'&&S.mode==='serbest')heroSec();
   if(e.code==='KeyU')tappOpen();
   if(e.code==='KeyO'){if(OS.open)osClose();else osOpen();}
   if(e.code==='Escape'&&OS.open)osClose();
@@ -5100,7 +5111,7 @@ document.addEventListener('dblclick',e=>{if(isTouch)e.preventDefault();});
 
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{audioInit();if(b.dataset.mode==='online'){openOnline();return;}if(b.dataset.mode==='sunum'){tourStart();return;}if(b.dataset.mode==='kargo'){S.auto=false;S.cargo=true;startMode('serbest');return;}S.cargo=false;if(b.dataset.mode==='auto'){S.auto=true;S.autoSeq=0;startMode('rampa');}else{S.auto=false;startMode(b.dataset.mode);}}));
 function openTMenu(){const m=$('tmenu');m.hidden=!m.hidden;if(m.hidden)return;releaseAll();m.querySelectorAll('[data-for]').forEach(b=>{const o=$(b.dataset.for);b.hidden=o.hidden;if(o.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',o.getAttribute('aria-pressed'));});}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmenu').hidden){$('tmenu').hidden=true;e.stopPropagation();}},true);$('tmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tmenu').hidden=true;if(b.dataset.for)$(b.dataset.for).click();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmenu').hidden){$('tmenu').hidden=true;e.stopPropagation();}},true);$('tmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tmenu').hidden=true;if(b.dataset.for)$(b.dataset.for).click();});$('bHero').addEventListener('click',()=>heroSec());
 function toggleSlow(){S.slow=!S.slow;$('bSlow').setAttribute('aria-pressed',String(S.slow));$('tbSlow').setAttribute('aria-pressed',String(S.slow));$('tbSlow').classList.toggle('on',S.slow);pop(S.slow?'Ağır çekim':'Normal hız');}
 $('bSlow').addEventListener('click',toggleSlow);
 $('bSide').addEventListener('click',()=>{S.side=!S.side;S.camMode=S.side?2:0;$('bSide').setAttribute('aria-pressed',String(S.side));snapCam=true;});

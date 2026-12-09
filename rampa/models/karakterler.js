@@ -142,7 +142,9 @@ export function olustur(THREE, id, opt = {}, g) {
   const lidRest = lids.map(b => b.position.clone());
 
   const A = { t: Math.random() * 10, prev: [0, 0], swing: [0, 0], blink: 2 + Math.random() * 3, blinkT: 0 };
-  g.userData.arms = R.arms; g.userData.legs = R.legs; g.userData.rig = R; g.userData.karakter = C.INFO.id;
+  // yaya modülünün (yayalar.js) kayıt bilgisi kalmışsa sil: onun userData.rig/yaya alanları bu iskeletle uyuşmaz
+  delete g.userData.rig; delete g.userData.yaya;
+  g.userData.arms = R.arms; g.userData.legs = R.legs; g.userData.anaRig = R; g.userData.karakter = C.INFO.id;
   g.userData.tick = (dt, st = {}) => {
     dt = Math.min(dt || 1 / 60, .1); A.t += dt;
     const sp = Math.abs(st.sp || 0), run = !!st.run && sp > 3, moving = sp > .1;
