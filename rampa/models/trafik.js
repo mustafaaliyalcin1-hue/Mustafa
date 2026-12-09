@@ -151,6 +151,7 @@ export function createTraffic(THREE, D, opt = {}) {
   /* ---------- materials (one per slot, shared by every vehicle) ---------- */
   const MAT = {
     paint: new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: .5, roughness: .28, clearcoat: 1, clearcoatRoughness: .07 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: 0, roughness: .03, clearcoat: 1, clearcoatRoughness: .02, transparent: true, opacity: .6, depthWrite: false, envMapIntensity: 1.6, specularIntensity: 1 }),
     gloss: new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: .55, roughness: .07, clearcoat: 1, clearcoatRoughness: .03 }),
     matte: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: .1, roughness: .72 }),
     lamp: new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true }),
@@ -161,12 +162,12 @@ export function createTraffic(THREE, D, opt = {}) {
     rim: new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, metalness: .9, roughness: .26, clearcoat: .6 }),
     shadow: null
   };
-  const SLOTS = ['paint', 'gloss', 'matte', 'lamp', 'tail', 'sigL', 'sigR', 'bcR', 'bcB', 'decal'];
-  const SLOT_MAT = { paint: 'paint', gloss: 'gloss', matte: 'matte', lamp: 'lamp', tail: 'tail', sigL: 'sig', sigR: 'sig', bcR: 'sig', bcB: 'sig', decal: 'decal' };
+  const SLOTS = ['paint', 'glass', 'gloss', 'matte', 'lamp', 'tail', 'sigL', 'sigR', 'bcR', 'bcB', 'decal'];
+  const SLOT_MAT = { paint: 'paint', glass: 'glass', gloss: 'gloss', matte: 'matte', lamp: 'lamp', tail: 'tail', sigL: 'sig', sigR: 'sig', bcR: 'sig', bcB: 'sig', decal: 'decal' };
 
   /* ---------- geometry helpers ---------- */
   const C = {
-    glass: [.035, .05, .065], trim: [.03, .03, .034], liner: [.012, .012, .014], seam: [.01, .01, .012], chrome: [.62, .64, .68],
+    glass: [.035, .05, .065], glassT: [.07, .09, .11], trim: [.03, .03, .034], liner: [.012, .012, .014], seam: [.01, .01, .012], chrome: [.62, .64, .68],
     head: [1, .98, .93], headIn: [.55, .58, .62], tail: [1, .05, .07], amber: [1, .55, .05], white: [1, 1, 1], rev: [.85, .85, .85],
     red: [1, .07, .1], blue: [.12, .35, 1], plastic: [.06, .062, .068], mirrorG: [.35, .4, .46]
   };
@@ -239,7 +240,7 @@ export function createTraffic(THREE, D, opt = {}) {
     const ao = (x, y, z) => { const k = y < S.sill ? .55 + .45 * Math.max(0, (y - (S.sill - .22)) / .22) : 1; return [k, k, k]; };
     const bodyCols = ['paint', C.liner, C.trim, C.head, C.tail], cabCols = ['paint', C.glass, C.trim];
     CG.body.groups.forEach((g, i) => { const part = groupPart(CG.body, i); if (!part) return; const c = bodyCols[i]; if (c === 'paint') add('paint', part, ao); else add(i === 3 ? 'lamp' : i === 4 ? 'tail' : 'matte', part, c); });
-    CG.cab.groups.forEach((g, i) => { const part = groupPart(CG.cab, i); if (!part) return; const c = cabCols[i]; if (c === 'paint') add('paint', part, ao); else add(i === 1 ? 'gloss' : 'matte', part, c); });
+    CG.cab.groups.forEach((g, i) => { const part = groupPart(CG.cab, i); if (!part) return; const c = cabCols[i]; if (c === 'paint') add('paint', part, ao); else add(i === 1 ? (lvl ? 'gloss' : 'glass') : 'matte', part, i === 1 && !lvl ? C.glassT : c); });
     for (const [geo, k] of CG.decals) { if (k === 'tail') continue; add(k === 'head' ? 'lamp' : 'matte', geo, k === 'head' ? C.head : C.trim); }
 
     // ---- projection onto the surface (the details follow the curved body) ----
@@ -276,6 +277,28 @@ export function createTraffic(THREE, D, opt = {}) {
     const xR = type === 'hero' ? null : Math.max(wx1 + ar + .06, Math.min(S.rr, pil - .9));
     const seamX = big ? [xF, pil] : xR !== null ? [xF, pil, xR] : [xF, pil - .25];
 
+    // ---- interior, seen through the glass: dark tub, seats, dashboard, steering wheel, a driver ----
+    if (!lvl) {
+      const tub = (() => { const save = tgt.splice(1, 1); const g = proj('y', 1, 10, 6, (u, v) => [S.cab[0] - .05 + (S.cab[1] + .08 - S.cab[0] + .05) * u, (v - .5) * 2 * hw(0) * S.cw[0] * .9], .012); tgt.push(...save); return g; })();
+      if (tub) add('matte', tub, [.035, .033, .032]);
+      const zL = -hw(0) * .42, sx = big ? S.ws - .35 : S.ws - .28, yb = Math.min(top(sx), top(sx) + carKf(sx, S.roof) - .72), seatC = [.07, .065, .06];
+      for (const z of [zL, -zL]) {
+        add('matte', box(.42, .14, .46, sx, yb - .1, z), seatC);
+        add('matte', box(.12, .55, .44, sx - .25, yb + .14, z, 0, -.2), seatC);
+        add('matte', box(.1, .14, .24, sx - .3, yb + .5, z, 0, -.15), seatC);
+      }
+      const rx = sx - .85; if (!big && type !== 'hero' && rx > S.cab[1] + .35) add('matte', box(.12, .45, hw(rx) * 1.5, rx - .2, top(rx) + .1, 0, 0, -.25), seatC);
+      if (big) for (const k of [1, 2]) { const bx = sx - .9 * k; if (bx > S.r + .6 && type !== 'amb') add('matte', box(.12, .5, hw(bx) * 1.6, bx - .2, top(bx) + .14, 0, 0, -.2), seatC); }
+      const dx = big ? S.ws + .25 : S.cab[0] - .3; add('matte', box(.42, .13, hw(dx) * 2 * S.cw[0] * .92, dx, top(dx) + .04, 0), [.05, .05, .055]);
+      const sw = new THREE.TorusGeometry(.17, .022, 6, 18); sw.rotateY(Math.PI / 2); sw.rotateZ(.45); sw.translate(dx - .32, top(dx) + .12, zL); add('matte', sw, [.03, .03, .03]);
+      // driver: shirt, neck, head, hair (neutral mannequin colours)
+      const shirt = [[.18, .22, .3], [.32, .32, .34], [.5, .14, .12], [.12, .26, .2], [.6, .6, .62]][Object.keys(TYPES).length % 5], skin = [[.72, .52, .4], [.55, .38, .27], [.85, .66, .52]][Object.keys(TYPES).length % 3];
+      const tor = new THREE.CylinderGeometry(.17, .2, .5, 10); tor.scale(.75, 1, 1); tor.rotateZ(-.2); tor.translate(sx - .14, yb + .2, zL); add('matte', tor, type === 'police' ? [.08, .14, .3] : type === 'amb' ? [.55, .08, .1] : shirt);
+      const head = new THREE.SphereGeometry(.105, 12, 10); head.scale(.95, 1.12, .85); head.translate(sx - .1, yb + .58, zL); add('matte', head, skin);
+      const hair = new THREE.SphereGeometry(.11, 12, 8, 0, Math.PI * 2, 0, Math.PI * .5); hair.scale(.98, 1.05, .9); hair.translate(sx - .115, yb + .6, zL); add('matte', hair, [.06, .045, .035]);
+      const arm = new THREE.CylinderGeometry(.045, .045, .42, 6); arm.rotateZ(Math.PI / 2 - .5); arm.translate(sx + .06, yb + .22, zL + .16); add('matte', arm, shirt); const arm2 = arm.clone(); arm2.translate(0, 0, -.32); add('matte', arm2, shirt);
+    }
+
     // ---- livery patches (paint slot with absolute colours; instance colour is white for these) ----
     const sides = [1, -1];
     if (type === 'police') for (const s of sides) {
@@ -305,10 +328,10 @@ export function createTraffic(THREE, D, opt = {}) {
 
     // ---- mirrors ----
     for (const s of sides) {
-      const mx = big ? S.ws + .05 : S.cab[0] - .14, my = top(mx) + (big ? .3 : .08), mz = s * (hw(mx) * S.cw[0] + .1);
+      const mx = big ? S.ws + .05 : S.cab[0] - .14, my = top(mx) + (big ? .3 : .08), mz = s * (hw(mx) * S.cw[0] + .07);
       const mh = new THREE.SphereGeometry(.1, 10, 8); mh.scale(1.05, .68, .95); mh.translate(mx, my, mz); add('paint', mh, ao);
       add('gloss', box(.012, .1, .15, mx - .095, my, mz), C.mirrorG);
-      add('matte', box(.07, .035, .14, mx + .01, my - .05, mz - s * .1), C.plastic);
+      add('matte', box(.06, .03, .08, mx + .01, my - .05, mz - s * .07), C.plastic);
     }
 
     // ---- lights: tail clusters wrapping the rear corners, indicators, reverse light, side repeaters ----
@@ -392,8 +415,8 @@ export function createTraffic(THREE, D, opt = {}) {
       if (!vc) continue;
       const nInst = cars.filter(h => TYPES[h.type].near[slot] || TYPES[h.type].far[slot]).length;
       const bm = new THREE.BatchedMesh(Math.max(1, nInst), vc, 0, MAT[SLOT_MAT[slot]]);
-      bm.castShadow = slot === 'paint' || slot === 'matte' || slot === 'gloss'; bm.receiveShadow = slot === 'paint' || slot === 'gloss';
-      bm.sortObjects = false; bm.name = 'trafik-' + slot;
+      bm.castShadow = slot === 'paint' || slot === 'matte' || slot === 'gloss'; if (slot === 'glass') { bm.sortObjects = true; bm.renderOrder = 2; } bm.receiveShadow = slot === 'paint' || slot === 'gloss';
+      bm.sortObjects = slot === 'glass'; bm.name = 'trafik-' + slot;
       const gid = {}; for (const t of used) for (const l of ['near', 'far']) { const g = TYPES[t][l][slot]; if (g) gid[t + l] = bm.addGeometry(g); }
       BAT[slot] = { bm, gid }; root.add(bm);
     }
@@ -473,7 +496,7 @@ export function createTraffic(THREE, D, opt = {}) {
     const T = typeData(type), g = new THREE.Group(), N = T.near;
     const paintM = GMAT.paint.clone(); paintM.color.setHex(o.color !== undefined ? o.color : (type === 'taxi' ? 0xf2c200 : 0xffffff));
     const mk = (slot, m) => { const geo = N[slot]; if (!geo) return null; const me = new THREE.Mesh(geo, m); me.castShadow = slot === 'paint' || slot === 'matte' || slot === 'gloss'; me.receiveShadow = slot === 'paint'; g.add(me); return me; };
-    mk('paint', paintM); mk('gloss', GMAT.gloss); mk('matte', GMAT.matte); mk('lamp', GMAT.lamp); mk('decal', GMAT.decal);
+    mk('paint', paintM); { const gm = mk('glass', GMAT.glass); if (gm) { gm.castShadow = false; gm.renderOrder = 2; } } mk('gloss', GMAT.gloss); mk('matte', GMAT.matte); mk('lamp', GMAT.lamp); mk('decal', GMAT.decal);
     const tailM = GMAT.tail.clone(); tailM.color.setScalar(.4); mk('tail', tailM);
     const offS = GMAT.sig.clone(); offS.color.setScalar(.12); mk('sigL', offS); mk('sigR', offS);
     const redM = GMAT.sig.clone(), blueM = GMAT.sig.clone(), offM = GMAT.sig.clone(); offM.color.setScalar(.15);
