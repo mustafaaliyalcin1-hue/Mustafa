@@ -3280,7 +3280,19 @@ function silKick(dt){const P=GUN.userData.parts;SIL.kick=Math.max(0,SIL.kick-dt*
   if(P.slide)P.slide.position.x=-.028*e;if(P.bolt&&CB.wpn==='taramali')P.bolt.position.x=-.05*e;
   if(P.pump){const t=1-SIL.kick;P.pump.position.x=SIL.kick>0?-.075*Math.sin(Math.min(1,t*1.3)*Math.PI):0;}
   if(P.rocket)P.rocket.visible=!(CB.relT>WPN.rpg.rel*.3);}
-import('./models/silahlar/index.js').then(m=>m.loadWeapons(THREE,'1')).then(W=>{SIL.W=W;if(CB.wpn)cbGunMesh();
+/* ready-made weapon models (Poly Haven, CC0) replace the coded ones where we have them; the coded ones stay for the rest.
+   Same contract as rampa/models/silahlar: metres, +x barrel, +y up, origin at the grip under the trigger finger. */
+const SILGLB={tabanca:{url:'models/silahlar/tabanca.glb',dx:-.045,dy:-.03,slide:/slide/},sniper:{url:'models/silahlar/sniper.glb',dx:-.07,dy:-.035}};
+function silGlb(k,gl){const S=SILGLB[k],root=gl.scene.clone(true),holder=new THREE.Group();holder.add(root);holder.updateMatrixWorld(true);
+  let trig=null;root.traverse(o=>{if(!trig&&o.isMesh&&/trigger/.test(o.name))trig=o;});const tc=trig?new THREE.Box3().setFromObject(trig).getCenter(new V3()):new V3();
+  root.position.set(-(tc.x+S.dx),-(tc.y+S.dy),-tc.z);holder.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(holder),v=new V3();let sy=0,sz=0,n=0;
+  holder.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.x>box.max.x-.012){sy+=v.y;sz+=v.z;n++;}}});
+  const muzzle=new V3(box.max.x,n?sy/n:0,n?sz/n:0),parts={};
+  if(S.slide){let sl=null;root.traverse(o=>{if(!sl&&S.slide.test(o.name))sl=o;});if(sl){const w=new THREE.Group();sl.parent.add(w);w.add(sl);parts.slide=w;}}
+  return {object:holder,muzzle,eject:new V3(Math.max(.02,muzzle.x*.25),box.max.y-.015,.02),parts};}
+import('./models/silahlar/index.js').then(m=>m.loadWeapons(THREE,'1')).then(W=>{SIL.W=W;
+  for(const k in SILGLB)glbLoad(SILGLB[k].url).then(gl=>{W[k]=()=>silGlb(k,gl);delete SIL.c[k];if(CB.wpn===k)cbGunMesh();}).catch(e=>console.warn('hazır silah modeli yüklenemedi',k,e));if(CB.wpn)cbGunMesh();
   if(W.taret)try{const t=W.taret(),sc=TUR.scale.x;TUR.clear();TUR.add(t.object);TUR.userData={yaw:t.yaw,pitch:t.pitch,spin:t.spin,mz:t.mz};TUR.scale.setScalar(sc);}catch(e){console.warn(e);}}).catch(e=>console.warn('silah modelleri yüklenemedi',e));
 function turWorld(mode,out){const U=TUR.userData;TUR.updateMatrixWorld(true);return out.copy(U.mz[mode]).applyMatrix4(U.pitch.matrixWorld);}
 function turOwner(){return FOOT.on?FOOT.pos:car.pos;}
