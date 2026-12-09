@@ -8,7 +8,7 @@ import { useFonts, Clip, FlipLetters, Place, Out } from "./Fragman";
 type Seg = { shot: string; dur: number; start?: number; titles: [number, string][] };
 const SEG: Seg[] = [
   { shot: "kaza0", dur: 150, start: 0, titles: [[0, "Gerçekçi kaza"], [70, "Ağır çekim + kaza kamerası"]] },
-  { shot: "v_sine", dur: 180, start: 20, titles: [[0, "Sinematik kamera"], [90, "Kendiliğinden açı değiştirir"]] },
+  { shot: "v_sine", dur: 150, start: 0, titles: [[0, "Sinematik kamera"], [90, "Kendiliğinden açı değiştirir"]] },
   { shot: "v_kaput", dur: 90, start: 10, titles: [[0, "Kaput kamerası"]] },
   { shot: "v_tampon", dur: 75, start: 10, titles: [[0, "Tampon kamerası"]] },
   { shot: "v_yakin", dur: 75, start: 10, titles: [[0, "Yakın takip"]] },
@@ -51,7 +51,7 @@ export const KameraKaza: React.FC = () => {
         const from = p.from + t + (p.from === 0 && t === 0 ? 40 : 0), dur = p.from + next - from;
         return dur > 0 ? <Sequence key={p.shot + k} from={from} durationInFrames={dur}><Out dur={dur}><Title text={text} /></Out></Sequence> : null;
       }))}
-      <Sequence from={at} durationInFrames={90}><Clip dir="kamerakaza" shot="v_sine" start={200} count={300} punch={false} blur={7} /><EndCard /></Sequence>
+      <Sequence from={at} durationInFrames={90}><Clip dir="kamerakaza" shot="kaza2" start={100} count={160} punch={false} blur={7} /><EndCard /></Sequence>
     </AbsoluteFill>
   );
 };

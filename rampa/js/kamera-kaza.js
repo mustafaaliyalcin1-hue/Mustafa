@@ -62,11 +62,12 @@ export function kur(A) {
       const id = FOOT_VIEWS[G.foot].id; if (id === 'std') return 0;
       const F = A.FOOT, p = F.pos, fx = Math.cos(F.cam), fz = Math.sin(F.cam), rx = -fz, rz = fx;
       dUp.set(0, 1, 0);
-      if (id === 'omuz') {
-        dPos.set(p.x - fx * 2.3 + rx * .75, p.y + 1.78, p.z - fz * 2.3 + rz * .75);
-        dLook.set(p.x + fx * 12 + rx * .5, p.y + 1.45, p.z + fz * 12 + rz * .5); G.fov = 58; return 10;
-      }
-      dPos.set(p.x - fx * 9, p.y + 5.2, p.z - fz * 9); dLook.set(p.x + fx * 3, p.y + 1, p.z + fz * 3); return 5;
+      const om = id === 'omuz', back = om ? 2.3 : 9, side = om ? .75 : 0, up = om ? 1.78 : 5.2;
+      // duvara yaslanınca kamera binanın içine girmesin: arkadaki boşluk kadar yaklaş
+      let k = 1; for (let t = .25; t <= 1.001; t += .25) { _c.set(p.x - fx * back * t + rx * side * t, p.y + up, p.z - fz * back * t + rz * side * t); if (A.inBuilding(_c)) { k = Math.max(.12, t - .25); break; } }
+      dPos.set(p.x - fx * back * k + rx * side * k, p.y + up, p.z - fz * back * k + rz * side * k);
+      if (om) { dLook.set(p.x + fx * 12 + rx * .5, p.y + 1.45, p.z + fz * 12 + rz * .5); G.fov = 58; return 10; }
+      dLook.set(p.x + fx * 3, p.y + 1, p.z + fz * 3); return 5;
     }
     if (S.camMode !== 0) return 0;
     const c = A.car; if (c.state !== 'free') return 0;   // rampada/havada oyunun kendi açıları kalsın
@@ -97,10 +98,14 @@ export function kur(A) {
     s.t += A.camDt();
     const shotLen = [5, 6, 4.5, 4][Math.max(0, s.shot)] || 5;
     let cut = s.shot < 0 || s.t > shotLen;
-    if (s.shot === 0 && _c.set(p.x - s.fix.x, 0, p.z - s.fix.z).length() > 27) cut = true;
+    if (s.shot === 0) { const dd = _c.set(p.x - s.fix.x, 0, p.z - s.fix.z).length(); if (dd > 27 || dd < 4) cut = true; }
     if (cut) {
       s.shot = s.shot < 0 ? 0 : (s.shot + 1 + (Math.random() < .3 ? 1 : 0)) % 4; s.t = 0; s.side = Math.random() < .5 ? -1 : 1;
-      if (s.shot === 0) { const ahead = Math.min(24, 8 + sp * 1.2); s.fix.set(p.x + fx * ahead + rx * 6 * s.side, p.y + 1.1, p.z + fz * ahead + rz * 6 * s.side); }
+      if (s.shot === 0) {   // yol kenarı kamerası: bina içine düşmeyen yakadan
+        const ahead = Math.min(24, 8 + sp * 1.2); let ok = false;
+        for (const sd of [s.side, -s.side]) { s.fix.set(p.x + fx * ahead + rx * 6 * sd, p.y + 1.1, p.z + fz * ahead + rz * 6 * sd); if (!A.inBuilding(s.fix)) { ok = true; break; } }
+        if (!ok) s.shot = 1;
+      }
       A.snap();
     }
     dUp.set(0, 1, 0);
