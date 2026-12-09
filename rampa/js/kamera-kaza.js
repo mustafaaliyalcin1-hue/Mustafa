@@ -117,10 +117,22 @@ export function kur(A) {
     dLook.set(p.x + fx * 1.5, p.y + .8, p.z + fz * 1.5); G.fov = 30; return 8;
   }
 
+  /* kaza kamerası için binaya girmeyen bir açı seç (kamera bina içine düşerse ekran kararır) */
+  function clearRay(yaw, sweep) {
+    const C = G.crash, p = C.at;
+    for (let k = 0; k <= 1.001; k += .5) { const a = yaw + sweep * k;
+      for (let t = .25; t <= 1.001; t += .25) { _c.set(p.x + Math.cos(a) * 8 * t, p.y + 2.2, p.z + Math.sin(a) * 8 * t); if (A.inBuilding(_c)) return false; } }
+    return true;
+  }
+  function pickCrashYaw(pref) {
+    for (let i = 0; i < 12; i++) { const y = pref + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6; if (clearRay(y, .9)) return y; }
+    return null;
+  }
+
   /* Kaza kamerası: çarpışma noktasının çevresinde yavaşça dönen alçak açı */
   function crashCam(dPos, dLook, dUp) {
     const C = G.crash, p = A.car.pos, k = 1 - C.t / C.dur, a = C.yaw + k * .9;
-    dPos.set(C.at.x + Math.cos(a) * 7.5, C.at.y + 1.6 + k * .8, C.at.z + Math.sin(a) * 7.5);
+    dPos.set(C.at.x + Math.cos(a) * 7.5, C.at.y + 1.9 + k * .7, C.at.z + Math.sin(a) * 7.5);
     dLook.set(p.x, p.y + .7, p.z); dUp.set(0, 1, 0); G.fov = 40; return C.first ? (C.first = false, 99) : 10;
   }
 
@@ -213,8 +225,10 @@ export function kur(A) {
     glassSound(Math.min(1, kmh / 80));
     const C = G.crash;
     if (kmh >= 45 && C.cool <= 0 && A.S.camMode !== 3) {
-      C.dur = 1.5; C.t = C.dur; C.cool = 6; C.first = true; C.at.copy(A.car.pos);
-      C.yaw = Math.atan2(A.car.vel.z, A.car.vel.x) + Math.PI / 2 * (Math.random() < .5 ? 1 : -1);
+      C.at.copy(A.car.pos); const yaw = pickCrashYaw(Math.atan2(A.car.vel.z, A.car.vel.x) + Math.PI / 2 * (Math.random() < .5 ? 1 : -1));
+      if (yaw === null) return;
+      C.dur = 1.5; C.t = C.dur; C.cool = 6; C.first = true;
+      C.yaw = yaw;
       C.slowWas = A.S.slow; A.S.slow = true;
     }
   };

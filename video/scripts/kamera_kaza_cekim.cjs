@@ -39,6 +39,6 @@ const n=k=>Math.max(2,Math.round(k*N));
       await p.rec('kaza'+k,n(160),`i=>{const T=__tt,c=T.car;if(i===0){const a=T.TRAF.cars.filter(a=>(a.y||0)<1&&a.v>1).sort((x,y)=>Math.hypot(x.x-c.pos.x,x.z-c.pos.z)-Math.hypot(y.x-c.pos.x,y.z-c.pos.z))[0];window.__vic=a;}
         const a=window.__vic;if(i<16&&a){const fx=Math.cos(a.yaw),fz=Math.sin(a.yaw),tx=a.x+fx*a.v*(16-i)/30,tz=a.z+fz*a.v*(16-i)/30;if(i===0){c.pos.x=tx-Math.cos(a.yaw+window.__ang)*14;c.pos.z=tz-Math.sin(a.yaw+window.__ang)*14;}
           c.yaw=Math.atan2(tz-c.pos.z,tx-c.pos.x);c.v=21;c.vel.set(Math.cos(c.yaw)*21,0,Math.sin(c.yaw)*21);}}`);
-      console.log('dmg',await p.evaluate(()=>__tt.car.dmg));}
+      console.log('dmg',await p.evaluate(()=>{let bad=[];__tt.scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position){const a=o.geometry.attributes.position.array;for(let i=0;i<a.length;i+=5)if(!isFinite(a[i])){bad.push(o.name||o.type);break;}}if(!isFinite(o.position.x)||!isFinite(o.scale.x))bad.push('pos:'+(o.name||o.type));});const c=__tt.camera;return [__tt.car.dmg,bad.slice(0,6).join(','),c.position.toArray().map(v=>v.toFixed(1)).join(' '),c.fov,c.near,__tt.car.pos.toArray().map(v=>v.toFixed(1)).join(' '),__tt.car.state,JSON.stringify(__tt.cam.look)].join(' | ');}));}
   }
   console.log(p.errs.slice(0,8));await b.close();})().catch(e=>{console.error('FAIL',e.message);process.exit(1);});

@@ -5202,7 +5202,7 @@ $('bGar').addEventListener('click',()=>openGarage(S.ui==='play'&&!S.menuDemo?'ga
 applySet();resize();updateRecords();
 toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
-import('./js/kamera-kaza.js').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
+import('./js/kamera-kaza.js').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
 /* intro: after loading, the title cards stay until a tap or key (skipped in capture runs) */
