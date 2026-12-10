@@ -9,7 +9,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%23050608%27/%3E%3Cpath d=%27M14 44 Q14 14 44 14 L50 14 L50 20 L44 20 Q20 20 20 44Z%27 fill=%27%23e3263b%27/%3E%3C/svg%3E">
-<style>html,body{margin:0}</style>
+<style>html,body{margin:0}body.m-serbest #tbLift{display:none!important}
+</style>
 <title>Kaçak Plaka</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -580,7 +581,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
     <div class="col"><button class="tb red" data-k="fire" type="button" id="tbFire" hidden aria-label="Ateş (J)">ATEŞ</button><button class="tb" data-k="zoom" type="button" id="tbZoom" hidden aria-label="Dürbün (Z)">NİŞAN</button></div>
     <div class="col"><button class="tb blue" data-k="retro" type="button" aria-label="Ön itici, hızlı fren">ÖN<br>İTİCİ</button></div>
     <div class="col"><button class="tb blue" data-k="fan" type="button" id="tbFan">FAN</button><button class="tb blue" data-k="boost" type="button">İTİCİ</button></div>
-    <div class="col"><button class="tb blue" data-k="lift" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>ZIPLA</button><button class="tb" data-k="brake" type="button">FREN</button></div>
+    <div class="col"><button class="tb blue" data-k="lift" type="button" id="tbLift"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>ZIPLA</button><button class="tb" data-k="brake" type="button">FREN</button></div>
     <button class="tb big" data-k="gas" type="button">GAZ</button>
   </div>
 </div>
@@ -701,7 +702,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 </div>
 <div id="mapov" class="overlay center" hidden>
   <div class="card mapcard">
-    <div class="ghead"><div><h3 id="mapTitle">Harita</h3></div><div class="seg" id="apMode"><button type="button" data-m="road" aria-pressed="true">Yoldan git</button><button type="button" data-m="fly" aria-pressed="false">Uçarak git</button></div></div>
+    <div class="ghead"><div><h3 id="mapTitle">Harita</h3></div><div class="seg" id="apMode"><button type="button" data-m="road" aria-pressed="true">Yoldan git</button><button type="button" data-m="fly" aria-pressed="false" hidden>Uçarak git</button></div></div>
     <div class="apopts"><span>Hız</span><span class="seg" id="apSpeed"><button type="button" data-s="0">Yavaş</button><button type="button" data-s="1">Normal</button><button type="button" data-s="2">Hızlı</button><button type="button" data-s="3">Aşırı</button></span></div>
     <div class="mapwrap"><canvas id="bigmap" width="900" height="520" aria-label="Şehir haritası"></canvas><div class="mapz"><button type="button" id="mapZin" aria-label="Yakınlaş">+</button><button type="button" id="mapZout" aria-label="Uzaklaş">−</button></div></div>
     <p class="fine" id="mapMsg"></p>
@@ -1942,7 +1943,7 @@ let lastInp={gas:0};
 const MODE_NAME={rampa:'Rampa',atlama:'Atlama',gosteri:'Tam gösteri',serbest:'Serbest sürüş'};
 
 function newStats(){return {hang:0,releaseY:null,rolls:0,flips:0,land:null,landD:null,cars:0,maxG:1,step:0,crashed:false};}
-function startMode(mode,opts={}){car.dmg=0;SMK.list.length=0;
+function startMode(mode,opts={}){car.dmg=0;document.body.classList.toggle('m-serbest',mode==='serbest');SMK.list.length=0;
   if(TUN.on||TUN.ph){TUN.on=false;TUN.ph='';TUN.fd=0;tunShow(false);$('tunPick').hidden=true;$('tunHud').hidden=true;fade(0,10);ELEV.rideP=null;}
   if(mode!=='serbest')S.cargo=false;
   if(AP.on)apStopNow();
@@ -1995,11 +1996,13 @@ let liftPrev=false;
 function gatherInput(){
   const o={gas:0,brake:0,lift:0,liftPress:0,boost:0,retro:0,rollL:0,rollR:0,pitchUp:0,pitchDown:0,yawL:0,yawR:0,assist:SET.assist||SET.easy};
   const k=n=>keys[n]||touchK[n]||padK[n]||xrK[n];
-  if(S.auto||S.menuDemo)botInput(o);
+  if(S.menuDemo&&S.mode==='serbest'){}// menü arka planı: araba şehirde park hâlinde, kamera etrafında döner
+  else if(S.auto||S.menuDemo)botInput(o);
   else if(fpvFree()||FOOT.on){o.gas=0;o.brake=0;o.boost=0;o.steer=0;if(car.state==="free"&&!AP.on){car.v=0;car.vel.set(0,0,0);}}
   else{
     o.gas=k('gas')?1:0;o.brake=k('brake')?1:0;if(PAD.on){if(!keys.gas&&!touchK.gas&&PAD.gas>.2)o.gas=Math.min(1,PAD.gas*1.15);if(!keys.brake&&!touchK.brake&&PAD.brake>.2)o.brake=Math.min(1,PAD.brake*1.15);}o.lift=k('lift')?1:0;o.boost=k('boost')?1:0;o.retro=k('retro')?1:0;
     if(car.state==='air'){o.rollL=k('left')?1:0;o.rollR=k('right')?1:0;if(!SET.easy){o.pitchDown=o.gas;o.pitchUp=o.brake;}o.yawL=k('yawL')?1:0;o.yawR=k('yawR')?1:0;if(PAD.on){if(PAD.ly<-.4)o.pitchDown=1;if(PAD.ly>.4)o.pitchUp=1;}}
+    if(S.mode==='serbest'&&car.state!=='framp')o.lift=0;// uçan araba yok (kullanıcı istedi): şehirde kaldırma iticisi kapalı
     o.liftPress=o.lift&&!liftPrev?1:0;liftPrev=!!o.lift;
     if(S.mode==='serbest'){if(car.state==='framp'&&SET.easy&&car.rr.kind==='hwy'){const f=car.fr;if(f.th<2.6)cruise(o,car.v,f.th>1.2?8:12);else if(f.th<3.6&&!o.brake)cruise(o,car.v,car.rr.long?19:14);}
       else if(car.state==='framp'&&SET.easy){const f=car.fr;if(f.th>2.6){if(!o.brake)cruise(o,car.v,1.4);}else cruise(o,car.v,f.th>1.2?7:11);}
@@ -2238,7 +2241,9 @@ function showUI(w){
   $('touch').hidden=!(isTouch&&w==='play');document.body.classList.toggle('tplay',isTouch&&w==='play');$('tmenu').hidden=true;$('rec').hidden=w!=='replay';$('rotate').hidden=!(isTouch&&w==='play');
   if(w!=='play')$('autoTag').hidden=true;else $('autoTag').hidden=!S.auto;
 }
-function toMenu(){polClear();if(NET.on)netLeave('Odadan çıktın');if(S.mode==='serbest'){store.set('rec',REC);updateRecords();}S.auto=false;startMode('gosteri',{demo:true});showUI('menu');}
+// menü arka planı (kullanıcı istedi: eski rampa sahnesi yerine şehir): park hâlindeki arabanın etrafında yavaş dönen kamera
+function menuCam(){const c=car,t=performance.now()/1000,a=t*.12+2.2,r=isTouch?8.5:7.6;camera.position.set(c.pos.x+Math.cos(a)*r,1.55+Math.sin(t*.3)*.25,c.pos.z+Math.sin(a)*r);camera.up.set(0,1,0);camera.lookAt(c.pos.x-(isTouch?0:Math.sin(a)*1.6),.75,c.pos.z+(isTouch?0:Math.cos(a)*1.6));}
+function toMenu(){polClear();if(NET.on)netLeave('Odadan çıktın');if(S.mode==='serbest'){store.set('rec',REC);updateRecords();}S.auto=false;startMode('serbest',{demo:true});showUI('menu');}
 function nextAuto(){S.autoSeq=(S.autoSeq+1)%3;startMode(['rampa','atlama','gosteri'][S.autoSeq]);}
 function takeControl(){if(S.auto){S.auto=false;$('autoTag').hidden=true;$('bAuto').setAttribute('aria-pressed','false');pop('Kontrol sende');}}
 
@@ -2263,13 +2268,13 @@ function frame(now){
     simDt=steps*H;PREV.a=steps?clamp(acc/H,0,1):1;
     if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on){trafficTick(simDt);if(S.phase==='play')polTick(simDt);}
     if(S.phase==='play'){if(!TUN.on)modeTick(simDt);if(steps)record();}
-    else if(S.menuDemo||S.auto){S.endT+=dt;if(S.endT>2.2){if(S.menuDemo)startMode('gosteri',{demo:true});else nextAuto();}}
+    else if(S.menuDemo||S.auto){S.endT+=dt;if(S.endT>2.2){if(S.menuDemo)startMode('serbest',{demo:true});else nextAuto();}}
     ghostTick();
   }
   if(bigT>0){bigT-=dt;if(bigT<=0){$('bigT').textContent='';$('bigS').textContent='';}}
   netTick(dt,simDt);if(!TUN.on){gateUpdate(dt);cargoTick(simDt,dt);peopleTick(simDt,dt);if(YAYA)YAYA.idleTick(dt,camera.position);heliTick(simDt,dt);}elevTick(dt);tappTick(dt);taxiStep(simDt);shoreTick(dt);osTick(dt);tourTick(simDt);tunRender();tunPad();CITY.boatTick(dt,car.pos.x);pedTick(simDt,dt);skyTick(simDt);restTick(dt);homeTick(dt);landTick();passTick();footTick(simDt);cbTick(simDt,dt);accTick(simDt);intTick(simDt);injTick(simDt);naccTick(simDt);lifeTick(simDt);airTick(simDt);recTick(simDt);chkTick(simDt);gfxTick();
   if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on){CITY.update(FOOT.on?FOOT.pos.x:car.pos.x,FOOT.on?FOOT.pos.z:car.pos.z);trafficRender();polRender(now/1000);drawMinimap();ilLabel();if(S.free.recDirty&&Math.random()<.02){store.set('rec',REC);updateRecords();S.free.recDirty=false;}}
-  poseCar(simDt);updateCamera(dt);if(window.__GTACAM)window.__GTACAM.tick(paused?0:dt);if(window.__camHook)window.__camHook(camera,CAR);cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));smokeTick(paused?0:dt*(S.slow?.3:1));shellTick(paused?0:dt*(S.slow?.3:1));dmgTick(paused?0:simDt);
+  poseCar(simDt);updateCamera(dt);if(window.__GTACAM)window.__GTACAM.tick(paused?0:dt);if(window.__camHook)window.__camHook(camera,CAR);else if(S.menuDemo&&S.mode==='serbest')menuCam();cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));smokeTick(paused?0:dt*(S.slow?.3:1));shellTick(paused?0:dt*(S.slow?.3:1));dmgTick(paused?0:simDt);
   hud();audioTick(!paused&&(S.phase==='play'||S.phase==='ended'||S.phase==='count'));
   realismTick();
   if(window.SUC)SUC.frame(simDt,dt);
@@ -2437,6 +2442,7 @@ const HULL_C=HULL.map(p=>p.slice()),HULL_M=[[1.2,0,.12],[1.2,0,-.12],[-1.2,0,.12
 const MODS={motor:{name:'Elektrik motoru',max:3,price:[400,900,1600],lv:['Fabrika','Seviye 1','Seviye 2','Seviye 3'],desc:'Daha çok güç ve son hız, daha iyi lastik tutuşu'},
   air:{name:'Hava iticileri',max:3,price:[350,800,1500],lv:['Fabrika','Seviye 1','Seviye 2','Seviye 3'],desc:'Daha güçlü itici, zıplama ve fren; daha az hava harcar'},
   bumper:{name:'Koruma tamponu',max:2,price:[300,700],lv:['Yok','Çelik tampon','Ağır koruma'],desc:'Çarpınca daha az hasar, sert inişe dayanıklı (görsel tampon kitleri aşağıda, Görünüm bölümünde)'}};
+const UCAN=new Set(['kartal','bulut','kapsul']);// uçan araçlar kaldırıldı (kullanıcı istedi)
 const MOTO_PRICE=2000,VOLTRA_PRICE=12000,VEHS=['car','moto','voltra','kartal','bulut','kapsul','skuter'],VOLTRA_CODE='m@ybetaaraba';
 const vehName=v=>v==='moto'?'Fan motor':v==='voltra'?'Voltra R':NEWV[v]?NEWV[v].name:'Fan araba';
 const PAINTS=[0xffffff,0xeceef0,0xc9ccd1,0x9aa2ab,0x5c636c,0x2e3238,0x15181e,0x000000,0x9c0f1b,0xd62828,0xff3b30,0xff5a1f,0xff8c1a,0xe3a412,0xffd60a,0xf2e8a0,0xc5e000,0x7ac143,0x1f8a4c,0x0b5d3b,0x3d5a45,0x16b6c9,0x00c2ff,0x4aa3ff,0x2350c4,0x1d3557,0x0a1f44,0x7b2fd0,0x4b1d8f,0xb14fff,0xff4fa3,0xff86c8,0xa8326e,0x5a3a22,0x8b5a2b,0xc8a07a,0xb9a98d,0xd4af37,0xb87333,0x6b7480];
@@ -2449,12 +2455,12 @@ const fixLo=(lo,max)=>{lo=Object.assign({},LO0,lo||{});lo.veh=VEHS.includes(lo.v
   for(const [k,min] of [['kitCol',-1],['rimCol',-2],['spCol',-1],['neon',-1]]){const v=colOk(lo[k],min);lo[k]=v===null?LO0[k]:v;}return lo;};
 SET.lo=fixLo(SET.lo);
 const CAREER=Object.assign({money:0,moto:false,jobs:0,earned:0},store.get('career',{}));CAREER.lo=fixLo(CAREER.lo||{veh:'car',paint:0xeceef0});CAREER.money=Math.max(0,CAREER.money|0);
-if(!CAREER.moto&&CAREER.lo.veh==='moto')CAREER.lo.veh='car';for(const k in NEWV)if(CAREER.lo.veh===k&&!CAREER[k])CAREER.lo.veh='car';if(!CAREER.voltra&&CAREER.lo.veh==='voltra')CAREER.lo.veh='car';if(!SET.voltraOpen&&SET.lo.veh==='voltra')SET.lo.veh='car';
+if(!CAREER.moto&&CAREER.lo.veh==='moto')CAREER.lo.veh='car';for(const k in NEWV)if(CAREER.lo.veh===k&&(!CAREER[k]||UCAN.has(k)))CAREER.lo.veh='car';for(const k of UCAN)if(SET.lo&&SET.lo.veh===k)SET.lo.veh='car';if(!CAREER.voltra&&CAREER.lo.veh==='voltra')CAREER.lo.veh='car';if(!SET.voltraOpen&&SET.lo.veh==='voltra')SET.lo.veh='car';
 const saveCareer=()=>store.set('career',CAREER);
 const curLo=()=>S.cargo?CAREER.lo:SET.lo;
 const CARS={car:CAR,moto:buildMoto(),voltra:buildVoltra(),kartal:buildKartal(),bulut:buildBulut(),kapsul:buildKapsul(),skuter:buildSkuter()};for(const k in CARS)if(k!=='car')CARS[k].g.visible=false;for(const k in CARS){addBumpers(CARS[k]);addStyle(CARS[k]);}
 // a few Voltra R in traffic; they fan-hop over slow cars in front of them
-const TRV=(()=>{const cols=[0xa50f1d,0x15181e,0xf2f4f7,0x2350c4],out=[];for(let k=0;k<(isTouch?3:6);k++){const V=buildVoltra(true);V.paint.color.setHex(cols[k%cols.length]);CITY.group.add(V.g);const a=TRAF.cars[k];a.voltra=V;a.cruise=14+Math.random()*4;out.push(V);}return out;})();
+const TRV=(()=>{const cols=[0xa50f1d,0x15181e,0xf2f4f7,0x2350c4],out=[];for(let k=0;k<0;k++){const V=buildVoltra(true);V.paint.color.setHex(cols[k%cols.length]);CITY.group.add(V.g);const a=TRAF.cars[k];a.voltra=V;a.cruise=14+Math.random()*4;out.push(V);}return out;})();
 /* ================= REALISM: physical sky, sky reflections, live car reflections ================= */
 const SUNDIR=new V3(-34,30,26).normalize();
 const SKYO=(()=>{const mk=()=>{const s=new Sky();s.scale.setScalar(1000);const u=s.material.uniforms;u.turbidity.value=2.2;u.rayleigh.value=2.1;u.mieCoefficient.value=.003;u.mieDirectionalG.value=.88;u.sunPosition.value.copy(SUNDIR);return s;};
@@ -2569,7 +2575,7 @@ function apCurves(P){const out=[];for(let k=0;k<P.length;k++){const p=P[k],q=P[k
       if(ax*bx+az*bz<-.5)continue;const pr=(q.x-p.x)*ax+(q.z-p.z)*az,cx=p.x+ax*pr,cz=p.z+az*pr;
       for(let n=1;n<8;n++){const t=n/8,u=1-t;out.push({x:u*u*p.x+2*u*t*cx+t*t*q.x,z:u*u*p.z+2*u*t*cz+t*t*q.z,turn:true});}}}
   return out;}
-function apStart(mode,cargo,dest){if(mode==='fly'&&curLo().veh==='skuter'){mode='road';pop('Skuter uçmaz · yoldan gidiyorum');}if(AP.braking&&car.state==='apfly'&&mode!=='fly'){AP.next={mode,cargo,dest};return;}AP.braking=false;AP.next=null;AP.mode=mode;AP.cargo=!!cargo;AP.on=true;AP.key='';
+function apStart(mode,cargo,dest){mode='road';if(mode==='fly'&&curLo().veh==='skuter'){mode='road';pop('Skuter uçmaz · yoldan gidiyorum');}if(AP.braking&&car.state==='apfly'&&mode!=='fly'){AP.next={mode,cargo,dest};return;}AP.braking=false;AP.next=null;AP.mode=mode;AP.cargo=!!cargo;AP.on=true;AP.key='';
   if(cargo){apCargoReplan(true);}else if(!apPlan(dest)){AP.on=false;return;}
   pop(cargo?'Kurye otopilotu açık':'Otopilot açık · '+(mode==='fly'?'uçarak':'yoldan'),'gold');$('apTag').hidden=false;}
 function apStop(msg){if(!AP.on)return;if(car.state==='apfly'&&!AP.braking){AP.braking=true;AP.fp='brake';AP.dest=null;AP.next=null;AP.cargo=false;AP.pts=[];if(msg)pop(msg);pop('Havada fren · hızla iniyor','gold');return;}
@@ -2798,7 +2804,7 @@ function renderGarage(){const lo=garLo(),cg=GAR.ctx==='cargo',box=$('garBody');b
     if(!vOwned){if(!cg){garMsg('Voltra R’yi açmak için aşağıya kodu yaz.');const i=$('garCode');if(i)i.focus();return;}
       if(CAREER.money<VOLTRA_PRICE){garMsg('Yeterli paran yok. '+nf(VOLTRA_PRICE-CAREER.money)+' ₺ daha kazan.');return;}CAREER.money-=VOLTRA_PRICE;CAREER.voltra=true;garMsg('Voltra R senin! Teslimatlarda %20 bahşiş kazanırsın.');sfx('chime');}
     lo.veh='voltra';garSave();},'veh voltra'+(vOwned?'':cg?' buy':' locked'));
-  for(const k in NEWV){const N=NEWV[k],own=!cg||CAREER[k];btn(vr,'<b>'+N.name+'</b><small>'+(own?N.desc:nf(N.price)+' ₺ · Satın al')+'</small>',lo.veh===k,()=>{
+  for(const k in NEWV){if(UCAN.has(k))continue;const N=NEWV[k],own=!cg||CAREER[k];btn(vr,'<b>'+N.name+'</b><small>'+(own?N.desc:nf(N.price)+' ₺ · Satın al')+'</small>',lo.veh===k,()=>{
       if(!own){if(CAREER.money<N.price){garMsg('Yeterli paran yok. '+nf(N.price-CAREER.money)+' ₺ daha kazan.');return;}CAREER.money-=N.price;CAREER[k]=true;garMsg(N.name+' senin!');sfx('chime');}lo.veh=k;garSave();},'veh'+(own?'':' buy'));}
   if(!cg&&!vOwned){const cr=document.createElement('div');cr.className='grow code';const ci=document.createElement('input');ci.id='garCode';ci.placeholder='Kod';ci.autocomplete='off';ci.spellcheck=false;ci.setAttribute('autocapitalize','off');ci.setAttribute('aria-label','Voltra R kodu');
     const ok=()=>{if(ci.value.trim().toLowerCase()===VOLTRA_CODE){SET.voltraOpen=true;lo.veh='voltra';sfx('chime');garSave();garMsg('Kod doğru! Voltra R açıldı.');}else{garMsg('Kod yanlış.');ci.select();}};
