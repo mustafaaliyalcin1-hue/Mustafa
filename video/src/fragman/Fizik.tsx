@@ -7,12 +7,12 @@ import { useFonts, Clip, Out } from "./Fragman";
 type Seg = { shot: string; dur: number; start?: number; title: string; note: string };
 const SEG: Seg[] = [
   { shot: "kalkis", dur: 120, start: 8, title: "Patinajlı kalkış", note: "Pacejka lastik modeli · çekiş kontrolü kapalı" },
-  { shot: "drift", dur: 140, start: 4, title: "El freniyle drift", note: "Birleşik kayma · yük aktarımı · lastik izi ve duman" },
-  { shot: "viraj", dur: 100, start: 6, title: "Gerçek süspansiyon", note: "Yay, amortisör, viraj demiri · 240 Hz" },
-  { shot: "trafik", dur: 125, start: 4, title: "Yandan çarpma", note: "Kütle, eylemsizlik, sürtünme · ardışık itki çözücü" },
-  { shot: "yaya", dur: 125, start: 4, title: "Bez bebek yaya", note: "15 eklemli Verlet iskelet" },
-  { shot: "direk", dur: 115, start: 4, title: "Kopan direkler", note: "Darbe eşiğini aşınca devrilir" },
-  { shot: "esya", dur: 125, start: 4, title: "Dağılan barikat", note: "Koni, varil, sandık, bariyer · her biri ayrı cisim" },
+  { shot: "drift", dur: 100, start: 0, title: "El freniyle drift", note: "Birleşik kayma · yük aktarımı · lastik izi ve duman" },
+  { shot: "viraj", dur: 54, start: 4, title: "Gerçek süspansiyon", note: "Yay, amortisör, viraj demiri · 240 Hz" },
+  { shot: "trafik", dur: 115, start: 10, title: "Yandan çarpma", note: "Kütle, eylemsizlik, sürtünme · ardışık itki çözücü" },
+  { shot: "yaya", dur: 105, start: 22, title: "Bez bebek yaya", note: "15 eklemli Verlet iskelet" },
+  { shot: "direk", dur: 60, start: 36, title: "Kopan direkler", note: "Darbe eşiğini aşınca devrilir" },
+  { shot: "esya", dur: 100, start: 28, title: "Dağılan barikat", note: "Koni, varil, sandık, bariyer · her biri ayrı cisim" },
 ];
 export const FZ_LEN = SEG.reduce((a, s) => a + s.dur, 0) + 110;
 
@@ -73,7 +73,7 @@ export const Fizik: React.FC = () => {
         const from = p.from + (p.from === 0 ? 62 : 6), dur = p.from + p.dur - from;
         return <Sequence key={p.shot + "t"} from={from} durationInFrames={dur}><Title text={p.title} note={p.note} dur={dur} /></Sequence>;
       })}
-      <Sequence from={at} durationInFrames={110}><Clip dir="fizik" shot="drift" start={60} count={170} punch={false} blur={7} /><EndCard /></Sequence>
+      <Sequence from={at} durationInFrames={110}><Clip dir="fizik" shot="kalkis" start={20} count={130} punch={false} blur={7} /><EndCard /></Sequence>
     </AbsoluteFill>
   );
 };

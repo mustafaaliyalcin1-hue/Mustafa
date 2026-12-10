@@ -456,7 +456,7 @@ function aracGiris(V, c) {
       if (c.q && Math.abs(_a.copy(AX).applyQuaternion(c.q).y) < 0.2 && Math.abs(Math.atan2(_a.z, _a.x) - c.yaw) < 0.05) A.q.copy(c.q); else A.q.setFromAxisAngle(AY, -c.yaw);
     } else if (uzak && c.q) A.q.copy(c.q);
     A.x.copy(P.cg).applyQuaternion(A.q).add(c.pos);
-    if (uzak) { A.w.set(0, 0, 0); for (const w of V.wh) { w.L = w.Lp = P.Ls; w.om = 0; } V.vit = 1; }
+    if (uzak) { A.w.set(0, 0, 0); const vx = _a.copy(AX).applyQuaternion(A.q).dot(c.vel); for (const w of V.wh) { w.L = w.Lp = P.Ls; w.om = vx / P.R; } V.vit = 1; }
   }
   A.v.copy(c.vel);
 }
