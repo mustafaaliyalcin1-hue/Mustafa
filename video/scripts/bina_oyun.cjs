@@ -14,10 +14,10 @@ const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/jso
     return f?r.fulfill({status:404,body:''}):r.abort();});
   const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
   await p.addInitScript(()=>{let T=0;const cbs=[];performance.now=()=>T;window.requestAnimationFrame=cb=>{cbs.push(cb);return cbs.length;};window.__noAO=true;window.__tick=ms=>{T+=ms;const l=cbs.splice(0);for(const cb of l)try{cb(T);}catch(e){console.error(e);}};try{localStorage.clear();}catch(_){}});
-  await p.goto('http://game.local/rampa/index.html',{waitUntil:'domcontentloaded',timeout:180000});await p.waitForFunction(()=>window.__tepeReady,null,{timeout:180000});
+  await p.goto('http://game.local/rampa/index.html',{waitUntil:'domcontentloaded',timeout:180000});await p.waitForFunction(()=>window.__tepeReady,null,{timeout:180000}).catch(e=>{console.log('HATA',errs.join(' | '));process.exit(1);});
   await p.addStyleTag({content:'body.noui *:not(canvas){visibility:hidden!important}'});await p.evaluate(()=>document.body.classList.add('noui'));
   await p.evaluate(()=>{__tt.SET.police=0;__tt.SET.ultra=true;__tt.startMode('serbest');});
-  for(let i=0;i<60;i++)await p.evaluate('__tick(33)');await p.waitForTimeout(2500);for(let i=0;i<10;i++)await p.evaluate('__tick(33)');
+  for(let i=0;i<60;i++)await p.evaluate('__tick(33)');await p.waitForTimeout(+(process.env.WAIT||2500));for(let i=0;i<10;i++)await p.evaluate('__tick(33)');
   const shots=JSON.parse(process.env.SHOTS||'[["sokak",[0,1.7,-20],[40,8,-10]],["kus",[-60,70,-120],[40,10,40]],["kose",[12,2,30],[60,14,60]]]');
   for(const [ad,pos,look] of shots){await p.evaluate(([pos,look])=>{const c=__tt.car.pos;window.__camHook=cam=>{cam.position.set(c.x+pos[0],pos[1],c.z+pos[2]);cam.up.set(0,1,0);cam.lookAt(c.x+look[0],look[1],c.z+look[2]);};},[pos,look]);
     for(let i=0;i<4;i++)await p.evaluate('__tick(33)');await p.screenshot({path:OUT+'/'+ad+'.png'});}
