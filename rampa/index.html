@@ -2486,6 +2486,17 @@ const TCARS={ready:false,types:[]};
     mine.forEach((a,k)=>{a.tt=TCARS.types.length;a.ti2=k;ib.setColorAt(k,new THREE.Color(taxi?0xf2c200:a.col));});ib.instanceColor.needsUpdate=true;
     TCARS.types.push({name,ib,ir});});
   if(TCARS.types.length){TCARS.ready=true;for(const m of [TR.body,TR.cab,TR.head,TR.tail,TR.wh])m.visible=false;}})();
+// ready-made cars (rampa/models/hazir/arabalar.js): swap each placeholder type for the real model once loaded (same ib/ir interface: paint + rest)
+TCARS.hazir=import('./models/hazir/arabalar.js?v=1').then(m=>m.yukle(THREE,glbLoad,mergeGeometries)).then(H=>{TCARS.H=H;const c=new THREE.Color();
+  for(const T of TCARS.types){const R=H[T.name];if(!R)continue;const n=T.ib.count,nb=new THREE.InstancedMesh(R.paint,R.paintMat,n),nr=new THREE.InstancedMesh(R.rest,R.restMats,n);
+    for(let k=0;k<n;k++){T.ib.getMatrixAt(k,_tm);nb.setMatrixAt(k,_tm);nr.setMatrixAt(k,_tm);if(T.name==='taxi')c.set(0xffffff);else T.ib.getColorAt(k,c);nb.setColorAt(k,c);}
+    for(const m of [nb,nr]){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;CITY.group.add(m);}
+    CITY.group.remove(T.ib,T.ir);T.ib=nb;T.ir=nr;}
+  if(TAXI.body){TAXI.g.remove(TAXI.body);TAXI.body=null;}
+  const hzMesh=R=>{const g=new THREE.Group(),b=new THREE.Mesh(R.paint,R.paintMat),r=new THREE.Mesh(R.rest,R.restMats);b.castShadow=r.castShadow=true;b.receiveShadow=r.receiveShadow=true;g.add(b,r);return g;};
+  const hzSwap=(g,R,keep)=>{if(!R||g.userData.hz)return;g.userData.hz=1;for(const c of [...g.children])if(c.isMesh&&!keep.includes(c))c.visible=false;g.add(hzMesh(R));
+    for(const k of keep){k.position.y=R.size.H-.04;k.scale.set(.8,.7,.8);}};
+  POLM.forEach(m=>hzSwap(m.g,H.police,[m.r,m.bl]));for(const [t,g,keep] of HZV)hzSwap(g,H[t],keep);return H;}).catch(e=>{console.warn('hazır arabalar',e);return null;});
 /* ================= FPV DRONE CAMERA ================= */
 const FPV={pos:new V3(),vel:new V3(),yaw:0,pitch:-.12,roll:0,spd:0,init:false,last:new V3()};
 const CAM_NAMES=['Kamera: otomatik','Kamera: takip','Kamera: yan','Kamera: iç kamera (sürücü gözü)','Kamera: FPV drone (takip)','Kamera: FPV drone (serbest uçuş)'];
@@ -3413,15 +3424,16 @@ function newsRender(el){const today=new Date().toDateString(),L=NEWS.list.filter
     a.querySelector('span').textContent=new Date(n.t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+(n.il?' · '+n.il:'');a.querySelector('h4').textContent=n.title;a.querySelector('p').textContent=n.body;const b=document.createElement('button');b.type='button';b.className='nplay';b.textContent=n.pk?'▶ Haber videosu · mobese kaydı':'▶ Haberi izle';b.addEventListener('click',()=>{if(OS.open)osClose();newsOpen(false);newsPlay(n);});a.appendChild(b);el.appendChild(a);}}
 function newsOpen(on=true){$('newsBox').hidden=!on;if(on){releaseAll();newsRender($('newsList'));}}
 /* ================= ACCIDENTS: hitting a pedestrian brings police and an ambulance; hit-and-run is a crime ================= */
+const HZV=[];// accident-scene police cars / ambulances, upgraded to the ready-made models when they load
 const ACCB=(()=>{const mt=c=>new THREE.MeshStandardMaterial({color:c,roughness:.7}),bas=c=>new THREE.MeshBasicMaterial({color:c});
   const box=(g,w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
   const wheels=(g,xs,zs,r=.36)=>{for(const x of xs)for(const z of zs){const w=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.26,14).rotateX(Math.PI/2),mt(0x111111));w.position.set(x,r,z);g.add(w);}};
   function police(){const g=new THREE.Group();box(g,4.5,.8,1.9,mt(0x111827),0,.68,0);box(g,1.9,.42,1.94,mt(0xf2f4f7),-.1,.72,0);box(g,2.3,.6,1.64,mt(0x07080a),-.3,1.36,0);
-    const r=box(g,.32,.16,.62,bas(0xff2035),-.3,1.74,.36),b=box(g,.32,.16,.62,bas(0x2f7bff),-.3,1.74,-.36);wheels(g,[1.45,-1.45],[.86,-.86]);g.userData={r,b};g.visible=false;scene.add(g);return g;}
+    const r=box(g,.32,.16,.62,bas(0xff2035),-.3,1.74,.36),b=box(g,.32,.16,.62,bas(0x2f7bff),-.3,1.74,-.36);wheels(g,[1.45,-1.45],[.86,-.86]);g.userData={r,b};g.visible=false;scene.add(g);HZV.push(['police',g,[r,b]]);return g;}
   function ambulance(){const g=new THREE.Group(),W=mt(0xf4f4f2);box(g,3.6,2.2,2.1,W,-.7,1.45,0);box(g,1.6,1.5,2.0,W,1.85,1.1,0);box(g,1.0,.7,1.9,mt(0x0b0d10),2.2,1.5,0);
     box(g,3.62,.28,2.12,bas(0xd81e2c),-.7,1.15,0);box(g,1.62,.2,2.02,bas(0xd81e2c),1.85,.85,0);box(g,3.62,.12,2.12,bas(0xffc400),-.7,.92,0);
     const r=box(g,.3,.16,.5,bas(0xff2035),.9,2.62,.5),b=box(g,.3,.16,.5,bas(0x2f7bff),.9,2.62,-.5);wheels(g,[1.75,-1.6],[.9,-.9],.4);
-    const s=nameSprite('112 ACİL',0xd81e2c);s.position.set(-.7,3.2,0);s.scale.multiplyScalar(.8);g.add(s);g.userData={r,b};g.visible=false;scene.add(g);return g;}
+    const s=nameSprite('112 ACİL',0xd81e2c);s.position.set(-.7,3.2,0);s.scale.multiplyScalar(.8);g.add(s);g.userData={r,b};g.visible=false;scene.add(g);HZV.push(['ambulance',g,[r,b]]);return g;}
   const cop=()=>{const p=buildPerson(0x1f3a68,0x14213d,0xd9a066,{hair:0x2b1d14,cap:0x14213d,role:'polis'});p.visible=false;return p;};
   const medic=()=>{const p=buildPerson(0xc1121f,0x1d3557,0xe0ac69,{hair:0x3b2a1a,role:'saglik'});p.visible=false;return p;};
   const reporter=k=>{const p=buildPerson([0x6c757d,0x8d99ae,0x264653,0xbc6c25][k%4],0x22223b,[0xf1c27d,0xc68642,0xe0ac69][k%3],{hair:0x2b1d14,role:'muhabir',seed:k+1});const cam=new THREE.Mesh(new THREE.BoxGeometry(.45,.3,.25),mt(0x1b1b1b));cam.position.set(.2,1.62,.3);p.add(cam);p.visible=false;return p;};
@@ -3896,7 +3908,7 @@ const TAXI=(()=>{const g=new THREE.Group();let body=null;
   sign.rotation.y=Math.PI/2;g.add(sign);g.visible=false;scene.add(g);
   return {g,sign,body:null,st:'off',pts:[],L:[],s:0,v:0,yaw:0,pos:new V3(),dest:null,label:'',pending:null,fare:0,meter0:0,leaveT:0};})();
 function taxiMesh(){const T=TAXI;if(T.body)return;let m=null;const tp=TCARS.types.find(q=>q.name==='taxi');
-  if(tp){m=new THREE.Group();const b=new THREE.Mesh(tp.ib.geometry,new THREE.MeshPhysicalMaterial({color:0xf2c230,metalness:.4,roughness:.32,clearcoat:1})),r=new THREE.Mesh(tp.ir.geometry,tp.ir.material);b.castShadow=r.castShadow=true;m.add(b,r);
+  if(tp){m=new THREE.Group();const b=new THREE.Mesh(tp.ib.geometry,TCARS.H&&TCARS.H.taxi?tp.ib.material:new THREE.MeshPhysicalMaterial({color:0xf2c230,metalness:.4,roughness:.32,clearcoat:1})),r=new THREE.Mesh(tp.ir.geometry,tp.ir.material);b.castShadow=r.castShadow=true;m.add(b,r);
     tp.ib.geometry.computeBoundingBox();T.sign.position.set(-.2,tp.ib.geometry.boundingBox.max.y+.1,0);}
   else{const V=buildCar(false,true);V.paint.color.setHex(0xf2c230);m=V.g;scene.remove(m);T.sign.position.set(-.4,1.38,0);}
   T.g.add(m);T.body=m;}
@@ -5200,7 +5212,7 @@ function applySet(){
   if(LOW!==SET.low){LOW=SET.low;mirror.visible=!LOW&&S.mode!=='serbest';floorMat.opacity=LOW?1:.8;renderer.shadowMap.enabled=!LOW;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});resize();}
 }
 
-window.__tt={INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
+window.__tt={POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
 // hikaye/görev modülü (oyun/hikaye.js) için köprü
 Object.assign(window.__tt,{CB,WPN,cbEquip,cbSave,cbDamage,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,get FOOT(){return FOOT},CAREER,saveCareer,bigMsg,pop,say,sfx,polClear,buildCar,nameSprite,accSpot,newsAdd,PROF,get KAZA(){return KAZA},get INT(){return INT},get TUN(){return TUN}});
 
