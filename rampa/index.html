@@ -2279,7 +2279,7 @@ function frame(now){
   realismTick();
   if(window.SUC)SUC.frame(simDt,dt);
   dynTick(now);
-  {const hg=FOOT.g;if(hg.visible&&hg.userData.tick)hg.userData.tick(dt,{sp:FOOT.on?FOOT.sp||0:0,run:FOOT.run||!!(keys.boost||touchK.boost),armed:cbArmed()});}
+  {const hg=FOOT.g;if(hg.visible&&hg.userData.tick)hg.userData.tick(dt,{sp:FOOT.on?FOOT.sp||0:0,run:FOOT.run||!!(keys.boost||touchK.boost),armed:cbArmed(),aim:FOOT.aim});}
   if(VR.on||VR.card)vrRender();else if(LOW)renderer.render(scene,camera);else composer.render();
   accCctvRender();newsTVRender();vidTick();
 }
@@ -3375,6 +3375,17 @@ function cbEquip(k){if(k&&!CB.own.has(k)){pop(WPN[k].name+' sende yok · kaçak�
 function cbCycle(){const L=WKEYS.filter(k=>CB.own.has(k));if(!L.length){pop('Silahın yok · kaçakçıya git');return;}const i=L.indexOf(CB.wpn);cbEquip(i<0?L[0]:i+1<L.length?L[i+1]:null);pop(CB.wpn?WPN[CB.wpn].name:'Silah bıraktın');}
 const GUN=(()=>{const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x1b1c1f,metalness:.6,roughness:.4}),wood=new THREE.MeshStandardMaterial({color:0x6b4426,roughness:.8});g.userData={m,wood};return g;})();
 /* MODEL SLOT — hand weapons: realistic models in rampa/models/silahlar/<name>.js (silGun below); this dark block along the arm is only the fallback while they load (barrel = local -y from the hand). The RPG sits on the shoulder. */
+/* silah tutuşu (kullanıcı istedi: karakter silahı düzgün tutsun): silah karakter grubunda nişan yönünde durur,
+   eller iki kemikli IK ile kabzaya ve el kundağına gider (rampa/models/karakterler.js st.aim) */
+const AIMP={tabanca:{g:[.5,1.36,.06],f:0},taramali:{g:[.3,1.29,.15],f:.33},pompali:{g:[.3,1.29,.15],f:.38},sniper:{g:[.3,1.3,.15],f:.45}};
+const _aZ=new V3(0,0,1),_aX=new V3(1,0,0),_aPiv=new V3(0,1.42,.1),_aFL=0,AIM_FL=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),Math.PI),AIM_RZ=new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),1.05).multiply(AIM_FL),AIM_LX=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),-Math.PI/2).multiply(AIM_FL);// avuç dinlenmede dışa bakıyor: önce 180° çevir
+function aimPose(k){const P=AIMP[k]||AIMP.taramali,q=new THREE.Quaternion().setFromAxisAngle(_aZ,clamp(CB.pitch||0,-1.1,1.1));
+  const G=new V3(...P.g).sub(_aPiv).applyQuaternion(q).add(_aPiv).addScaledVector(new V3(1,0,0).applyQuaternion(q),-.03*(SIL.kick||0));
+  if(GUN.parent!==FOOT.g)FOOT.g.add(GUN);GUN.position.copy(G);GUN.quaternion.copy(q);
+  const rp=G.clone().add(new V3(P.f?-.06:-.03,P.f?-.1:-.095,0).applyQuaternion(q)),rq=q.clone().multiply(AIM_RZ);
+  let lp,lq;if(P.f){lp=G.clone().add(new V3(P.f,-.07,0).applyQuaternion(q));lq=q.clone().multiply(AIM_LX);}
+  else{lp=G.clone().add(new V3(-.01,-.12,-.04).applyQuaternion(q));lq=q.clone().multiply(AIM_RZ);}
+  FOOT.aim={rp,rq,lp,lq,fore:!!P.f};}
 function cbGunMesh(){while(GUN.children.length)GUN.remove(GUN.children[0]);const k=CB.wpn,arms=FOOT.g.userData.arms,{m}=GUN.userData;if(GUN.parent)GUN.parent.remove(GUN);if(!k)return;
   GUN.userData.mzL=GUN.userData.ejL=GUN.userData.parts=null;GUN.quaternion.identity();if(silGun(k,arms))return;// realistic model (rampa/models/silahlar); the block below is the fallback
   if(k==='rpg'){GUN.add(new THREE.Mesh(new THREE.BoxGeometry(1.2,.13,.13),m));GUN.position.set(.05,1.58,.2);FOOT.g.add(GUN);return;}
@@ -3415,7 +3426,8 @@ function cbTick(simDt,dt){const live=S.mode==='serbest'&&!S.menuDemo;$('cbHud').
   if(CB.inv>0)CB.inv-=dt;if(CB.dead>0){CB.dead-=dt;if(FOOT.on)FOOT.g.rotation.x=Math.min(Math.PI/2,FOOT.g.rotation.x+dt*5);if(CB.dead<=0)cbRespawn();}
   CB.hurtT+=dt;if(CB.hurtT>5&&CB.hp<100&&!CB.dead&&INJ.st==='off'&&!INT.on&&!LIFE.sick&&LIFE.hun>0)CB.hp=Math.min(100,CB.hp+dt*6);$('cbHp').textContent=Math.ceil(CB.hp);$('cbHpBar').style.width=CB.hp+'%';$('cbHpBar').className=CB.hp<35?'low':'';
   turTick(simDt||0);
-  if(cbArmed()){const arms=FOOT.g.userData.arms,k=CB.wpn;if(k!=='rpg'){arms[0].rotation.z=Math.PI/2+CB.pitch*.8;arms[1].rotation.z=1.3+CB.pitch*.8;arms[1].rotation.x=-.5;}else{arms[0].rotation.z=1.45;arms[1].rotation.z=1.15;arms[1].rotation.x=-.35;}
+  FOOT.aim=null;if(cbArmed()&&CB.wpn!=='rpg'&&FOOT.g.userData.anaRig&&GUN.children.length&&GUN.userData.mzL)aimPose(CB.wpn);
+  if(cbArmed()){const arms=FOOT.g.userData.arms,k=CB.wpn;if(FOOT.aim){}else if(k!=='rpg'){arms[0].rotation.z=Math.PI/2+CB.pitch*.8;arms[1].rotation.z=1.3+CB.pitch*.8;arms[1].rotation.x=-.5;}else{arms[0].rotation.z=1.45;arms[1].rotation.z=1.15;arms[1].rotation.x=-.35;}
     if(simDt>0)cbFire(simDt);silKick(dt);FOOT.cam=FOOT.yaw;}CB.rec*=Math.max(0,1-dt*6);if(FOOT.on&&!FOOT.inTaxi)FOOT.g.visible=!(cbArmed()&&CB.zoom);if(document.pointerLockElement===canvas&&!cbArmed())document.exitPointerLock();
   else if(FOOT.on){FOOT.g.userData.arms[1].rotation.x=0;}
   cbUi();}

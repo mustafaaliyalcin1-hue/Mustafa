@@ -26,6 +26,7 @@ const ASSET = {};
 let loading = null;
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let CURL_SIGN = 1; if (typeof window !== 'undefined') window.__karCurl = v => { CURL_SIGN = v; };
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function hazir() { return KARAKTERLER.every(c => ASSET[c.id]); }
@@ -141,7 +142,39 @@ export function olustur(THREE, id, opt = {}, g) {
   const lids = ['Bip01_LEyeBlinkTop', 'Bip01_REyeBlinkTop'].map(n => bones[n]).filter(Boolean);
   const lidRest = lids.map(b => b.position.clone());
 
-  const A = { t: Math.random() * 10, prev: [0, 0], swing: [0, 0], blink: 2 + Math.random() * 3, blinkT: 0 };
+  const A = { t: Math.random() * 10, prev: [0, 0], swing: [0, 0], blink: 2 + Math.random() * 3, blinkT: 0, aimed: false };
+
+  // ---- silah tutuşu: iki kemikli IK (omuz→dirsek→bilek) + parmak kıvırma ----
+  // st.aim = { rp, rq, lp, lq }: g uzayında sağ/sol avuç ortası hedefi ve elin vekil dönüşü (dinlenmede kol aşağı, avuç içe bakar)
+  const fingers = { R: [], L: [] };
+  for (const b of order) { const m = /^Bip01_([RL])_Finger(\d)(\d?)$/.exec(b.name); if (m) fingers[m[1]].push({ b, q0: b.quaternion.clone(), thumb: m[2] === '0', seg: m[3] ? +m[3] : 0 }); }
+  const L1 = R.elbows.map(e => e.position.length()), L2 = R.wrists.map(w => w.position.length());
+  const _S = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _E = new THREE.Vector3(), _W = new THREE.Vector3(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3(),
+    _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _m = new THREE.Matrix4(), _qa = new THREE.Quaternion(), _qe = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _gi = new THREE.Matrix4(), _po = new THREE.Vector3();
+  const POLE = [new THREE.Vector3(-.35, -1, .75), new THREE.Vector3(-.35, -1, -.75)];
+  function ik(k, palm, handQ) {
+    const arm = R.arms[k], el = R.elbows[k], wr = R.wrists[k], side = k === 0 ? 1 : -1;
+    _S.setFromMatrixPosition(arm.matrixWorld).applyMatrix4(_gi);
+    // avuç ortası bileğin (0,-0.085, ∓0.02) yerel noktası: bileği geri çek
+    _W.set(0, -.085, -side * .02).applyQuaternion(handQ); _W.subVectors(palm, _W);
+    _d.subVectors(_W, _S); const dist = clamp(_d.length(), .08, L1[k] + L2[k] - 1e-3); _d.normalize();
+    const cosA = clamp((L1[k] * L1[k] + dist * dist - L2[k] * L2[k]) / (2 * L1[k] * dist), -1, 1), sinA = Math.sqrt(1 - cosA * cosA);
+    _p.copy(POLE[k]).addScaledVector(_d, -POLE[k].dot(_d)).normalize();
+    _E.copy(_S).addScaledVector(_d, cosA * L1[k]).addScaledVector(_p, sinA * L1[k]);
+    _W.copy(_S).addScaledVector(_d, dist);
+    _d1.subVectors(_E, _S).normalize(); _d2.subVectors(_W, _E).normalize();
+    _z.crossVectors(_d1, _d2); if (_z.lengthSq() < 1e-6) _z.crossVectors(_d1, _p); _z.normalize();
+    _y.copy(_d1).negate(); _x.crossVectors(_y, _z); _qa.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+    _y.copy(_d2).negate(); _x.crossVectors(_y, _z); _qe.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+    proxyQ(arm.parent, _qp); arm.quaternion.copy(_qp.invert().multiply(_qa));
+    el.quaternion.copy(_qa.clone().invert().multiply(_qe));
+    wr.quaternion.copy(_qe.clone().invert().multiply(handQ));
+  }
+  function curl(side, amt, thumb) {
+    for (const f of fingers[side]) { f.b.quaternion.copy(f.q0); if (amt <= 0) continue;
+      const a = f.thumb ? thumb * (f.seg ? .5 : .25) : amt * (f.seg === 0 ? 1.1 : f.seg === 1 ? 1.25 : .9);
+      f.b.quaternion.multiply(_qp.setFromAxisAngle(_z.set(0, 0, 1), CURL_SIGN * a)); }
+  }
   // yaya modülünün (yayalar.js) kayıt bilgisi kalmışsa sil: onun userData.rig/yaya alanları bu iskeletle uyuşmaz
   delete g.userData.rig; delete g.userData.yaya;
   g.userData.arms = R.arms; g.userData.legs = R.legs; g.userData.anaRig = R; g.userData.karakter = C.INFO.id;
@@ -170,7 +203,12 @@ export function olustur(THREE, id, opt = {}, g) {
     R.pelvis.rotation.x = moving ? Math.sin(A.t * (run ? 9 : 6)) * .025 : Math.sin(A.t * .7) * .01;
     R.head.rotation.y = moving ? hipTw * .8 : Math.sin(A.t * .45) * .22 * Math.max(0, Math.sin(A.t * .13));
     R.neck.rotation.z = lean * .5;
+    if (st.aim) {
+      A.aimed = true; g.updateMatrixWorld(true); _gi.copy(g.matrixWorld).invert();
+      ik(0, st.aim.rp, st.aim.rq); g.updateMatrixWorld(true); ik(1, st.aim.lp, st.aim.lq);
+    } else if (A.aimed) { A.aimed = false; for (const o of [...R.arms, ...R.elbows, ...R.wrists]) o.rotation.set(0, 0, o === R.elbows[0] || o === R.elbows[1] ? o.rotation.z : 0); }
     sync();
+    curl('R', st.aim ? 1 : 0, .6); curl('L', st.aim ? (st.aim.fore ? .9 : 1) : 0, .5);
     if (lids.length) {
       A.blink -= dt; if (A.blink < 0) { A.blinkT = .13; A.blink = 2.2 + Math.random() * 4; }
       A.blinkT = Math.max(0, A.blinkT - dt);
