@@ -1434,7 +1434,7 @@ function trafPose(a){const s=a.seg,k=clamp(a.s/s.len,0,1);
   if(s.t==='s'){a.x=s.x0+(s.x1-s.x0)*k;a.z=s.z0+(s.z1-s.z0)*k;a.yaw=Math.atan2(s.z1-s.z0,s.x1-s.x0);}
   else{const u=1-k;a.x=u*u*s.x0+2*u*k*s.cx+k*k*s.x1;a.z=u*u*s.z0+2*u*k*s.cz+k*k*s.z1;const tx=2*u*(s.cx-s.x0)+2*k*(s.x1-s.cx),tz=2*u*(s.cz-s.z0)+2*k*(s.z1-s.cz);if(tx*tx+tz*tz>1e-4)a.yaw=Math.atan2(tz,tx);}}
 const TCOL=[0xd9dcdf,0x1a1b1f,0x6b7480,0x8c1d24,0x2f4a6b,0xb9a98d,0x3d5a45,0xc7c9cc,0x2a2d33,0x9a6b2f];
-function placeCar(a,px,pz,minD,maxD){
+function placeCar(a,px,pz,minD,maxD){a.fz=null;a.fq=null;
   for(let tries=0;tries<60;tries++){const ang=Math.random()*TAU,dist=minD+Math.random()*(maxD-minD),i=CITY.ci(px+Math.cos(ang)*dist),j=CITY.cj(pz+Math.sin(ang)*dist),d=Math.random()*4|0;
     if(CITY.edgeClosed(i,j,d))continue;a.lane=Math.random()<.5?0:1;segStraight(a,i,j,d);a.s=Math.random()*a.seg.len;trafPose(a);
     if(Math.hypot(a.x-px,a.z-pz)<minD*.8)continue;if(TRAF.cars.some(b=>b!==a&&Math.hypot(b.x-a.x,b.z-a.z)<12))continue;
@@ -1459,7 +1459,7 @@ const _tm0=new THREE.Matrix4().makeScale(0,0,0);
 function trafficRender(){
   TRAF.cars.forEach((a,k)=>{if(a.voltra){const V=a.voltra;V.g.position.set(a.x,a.y||0,a.z);V.g.rotation.set(0,-a.yaw,a.hop?.12*Math.cos(Math.PI*a.hop.t/a.hop.dur):0);for(const w of V.wheels)w.rotation.x=a.wr||0;V.fanGlow.material.opacity=a.hop?.75:.15;
       for(const m of [TR.body,TR.cab,TR.head,TR.tail])m.setMatrixAt(k,_tm0);for(let w=0;w<4;w++)TR.wh.setMatrixAt(k*4+w,_tm0);return;}
-    _tq.setFromAxisAngle(AY,-a.yaw);_tp.set(a.x,0,a.z);_tm.compose(_tp,_tq,_ts);
+    if(a.fq)_tq.copy(a.fq);else _tq.setFromAxisAngle(AY,-a.yaw);_tp.set(a.x,a.fq?a.y:0,a.z);_tm.compose(_tp,_tq,_ts);
     if(TCARS.ready&&a.tt!==undefined){const T=TCARS.types[a.tt];T.ib.setMatrixAt(a.ti2,_tm);T.ir.setMatrixAt(a.ti2,_tm);return;}
     TR.body.setMatrixAt(k,_tm2.multiplyMatrices(_tm,TR.L.body));TR.cab.setMatrixAt(k,_tm2.multiplyMatrices(_tm,TR.L.cab));TR.head.setMatrixAt(k,_tm2.multiplyMatrices(_tm,TR.L.head));TR.tail.setMatrixAt(k,_tm2.multiplyMatrices(_tm,TR.L.tail));
     for(let w=0;w<4;w++)TR.wh.setMatrixAt(k*4+w,_tm2.multiplyMatrices(_tm,TR.L.w[w]));});
@@ -1470,6 +1470,7 @@ function trafficRender(){
 function trafficTick(dt){
   TRAF.t+=dt;const cars=TRAF.cars,c=car,far=(CITY.R+.6)*CITY.B,vp=viewPos();
   for(const a of cars){
+    if(a.fz)continue;
     if(Math.hypot(a.x-vp.x,a.z-vp.z)>far){placeCar(a,vp.x,vp.z,CITY.R*45,CITY.R*68);continue;}
     const fx=Math.cos(a.yaw),fz=Math.sin(a.yaw);let vT=a.cruise;
     if(a.seg.t==='s'){const rem=a.seg.len-a.s,st=lightAt(a.ti,a.tj,a.d%2);if(st!=='g'&&!(st==='y'&&rem<7)&&rem<34){vT=Math.min(vT,Math.max(0,(rem-1)*.55));if(rem<1.2)vT=0;}}
@@ -1557,6 +1558,7 @@ function polRender(t){const on=Math.floor(t*7)%2===0;
 function setFree(c){c.state='free';c.pos.set(CITY.start.x,0,CITY.start.z);c.yaw=CITY.start.yaw;c.v=0;c.vel.set(0,0,0);c.steer=0;c.dir=1;basisQuat(c.q,_va.set(1,0,0),AY);}
 function stepFree(c,inp,h,ev){
   if(c.state==='apfly'){apFlyStep(c,h,inp);return;}
+  if(window.FIZIK&&FIZIK.arac(c,inp,h,ev))return;
   const f=_va.set(Math.cos(c.yaw),0,Math.sin(c.yaw)),r=_vb.set(-f.z,0,f.x);
   c.steer+=((inp.steer||0)-c.steer)*Math.min(1,7*h);
   if(c.state==='free'){
@@ -1635,11 +1637,12 @@ function freeTick(dt){
     if(c.pos.y>1.7){if(d0<2.6&&a.overT<=0){a.overT=4;freeScore(300,'Üstünden atladın');}continue;}
     const ax=Math.cos(a.yaw),az=Math.sin(a.yaw);let best=1e9,nx=0,nz=0;
     for(const s1 of [-1.25,1.25])for(const s2 of [-1.25,1.25]){const px=c.pos.x+f.x*s1-(a.x+ax*s2),pz=c.pos.z+f.z*s1-(a.z+az*s2),d=Math.hypot(px,pz);if(d<best){best=d;nx=px/(d||1);nz=pz/(d||1);}}
-    if(best<2.1){const rvx=c.vel.x-ax*a.v,rvz=c.vel.z-az*a.v,vn=rvx*nx+rvz*nz;c.pos.x+=nx*(2.1-best);c.pos.z+=nz*(2.1-best);
+    if(best<2.1&&a.fz)continue;
+    if(best<2.1&&!(window.FIZIK&&FIZIK.on)){const rvx=c.vel.x-ax*a.v,rvz=c.vel.z-az*a.v,vn=rvx*nx+rvz*nz;c.pos.x+=nx*(2.1-best);c.pos.z+=nz*(2.1-best);
       if(vn<0){c.vel.x-=nx*vn*1.4;c.vel.z-=nz*vn*1.4;a.v*=.3;a.hitT=2.5;
         if(-vn>7&&S.mode==='serbest'&&!S.menuDemo){const mine=Math.abs(c.v)>2;setTimeout(()=>injHit(a,Math.round(-vn*3.6),!mine,mine),0);}
         if(-vn>4){F.hits++;F.combo=1;cargoDamage(-vn*2.2,'Çarpışma');if(-vn>6)polWant(POL.wanted+1,'Kaza yaptın');S.shake=Math.min(.8,-vn/25);sparks(c.pos,Math.min(40,-vn*2|0),8);sfx('thud');pop('ÇARPIŞMA','red');}}}
-    else if(best<3.3&&a.nearT<=0&&a.hitT<=0){const rel=Math.hypot(c.vel.x-ax*a.v,c.vel.z-az*a.v);if(rel>12){a.nearT=4;F.near++;freeScore(100,'Kıl payı');}}}
+    else if(best>=2.1&&best<3.3&&a.nearT<=0&&a.hitT<=0){const rel=Math.hypot(c.vel.x-ax*a.v,c.vel.z-az*a.v);if(rel>12){a.nearT=4;F.near++;freeScore(100,'Kıl payı');}}}
   if(c.drift&&Math.abs(c.v)>12&&c.state==='free'){F.driftT+=dt;}else if(F.driftT>0){if(F.driftT>.8)freeScore(Math.round(F.driftT*120),`Drift ${f1(F.driftT)} sn`);F.driftT=0;}
   if(!S.cargo&&S.score>(REC.serbest||0)){REC.serbest=S.score;F.recDirty=true;}
 }
@@ -2282,6 +2285,7 @@ function frame(now){
   hud();audioTick(!paused&&(S.phase==='play'||S.phase==='ended'||S.phase==='count'));
   realismTick();
   if(window.SUC)SUC.frame(simDt,dt);
+  if(window.FIZIK)FIZIK.kare(simDt,dt);
   dynTick(now);
   {const hg=FOOT.g;if(hg.visible&&hg.userData.tick)hg.userData.tick(dt,{sp:FOOT.on?FOOT.sp||0:0,run:FOOT.run||!!(keys.boost||touchK.boost),armed:cbArmed(),aim:FOOT.aim});}
   if(VR.on||VR.card)vrRender();else if(LOW)renderer.render(scene,camera);else composer.render();
@@ -3044,6 +3048,7 @@ function pedTick(dt,rdt){const on=pedOn();if(!on){for(const p of PEDS){p.g.visib
   const c=car,t=performance.now()/1000,cs=Math.hypot(c.vel.x,c.vel.z);
   for(const p of PEDS){const G=p.g,po=G.userData.pose;
     if(p.st==='off'){if(Math.random()<.02)pedPlace(p);continue;}
+    if(p.st==='ragdoll')continue;
     {const vp=viewPos();if(Math.hypot(G.position.x-vp.x,G.position.z-vp.z)>170&&p.st!=='down'){pedPlace(p);continue;}}
     const arms=G.userData.arms;
     if(p.st==='wait'){p.t-=dt;const st=lightAt(p.i,p.j,p.axis);if(st==='r'&&p.t<=0){p.st='walk';pedFace(G,p.bx-p.ax,p.bz-p.az);}if(po)po(p.act,rdt);else arms[0].rotation.z=arms[1].rotation.z=0;}
@@ -3059,7 +3064,7 @@ function pedTick(dt,rdt){const on=pedOn();if(!on){for(const p of PEDS){p.g.visib
     if(po&&p.st!=='flee'&&cs>7&&c.pos.y<2){const rx=G.position.x-c.pos.x,rz=G.position.z-c.pos.z,ux=c.vel.x/cs,uz=c.vel.z/cs,al=rx*ux+rz*uz,lat=-rx*uz+rz*ux;
       if(al>0&&al<Math.max(9,cs*.9)&&Math.abs(lat)<2.6){const sd=lat>=0?1:-1;p.st='flee';p.t=1.1+Math.random()*.6;p.fx=-uz*sd*.9+ux*.25;p.fz=ux*sd*.9+uz*.25;pedFace(G,p.fx,p.fz);}}
     // getting hit by the player
-    if((c.state==='free'||c.state==='freeAir')&&c.pos.y<1.3){const dx=G.position.x-c.pos.x,dz=G.position.z-c.pos.z;if(Math.hypot(dx,dz)<1.5&&Math.abs(c.v)>2.5){p.st='down';p.down=0;G.rotation.set(0,Math.atan2(-c.vel.z,c.vel.x),0);
+    if((c.state==='free'||c.state==='freeAir')&&c.pos.y<1.3&&!(window.FIZIK&&FIZIK.on&&!CAR.moto)){const dx=G.position.x-c.pos.x,dz=G.position.z-c.pos.z;if(Math.hypot(dx,dz)<1.5&&Math.abs(c.v)>2.5){p.st='down';p.down=0;G.rotation.set(0,Math.atan2(-c.vel.z,c.vel.x),0);
       G.position.x+=c.vel.x*.08;G.position.z+=c.vel.z*.08;c.v*=.8;c.vel.multiplyScalar(.8);S.shake=.4;sfx('thud');if(S.mode==='serbest')accHit(p,c);else pedPenalty();}}}}
 function pedPenalty(){if(S.cargo){const f=Math.min(CAREER.money,250);CAREER.money-=f;saveCareer();bigMsg('YAYAYA ÇARPTIN','Ceza: −'+nf(f)+' ₺',1800);}
   else{const f=Math.min(S.score,600);S.score-=f;bigMsg('YAYAYA ÇARPTIN','−'+nf(f)+' puan',1800);}
@@ -5263,6 +5268,10 @@ else{const L=$('loading'),go=$('kiGo');L.querySelector('.b').hidden=true;$('ldTx
 window.TT={THREE,scene,TRAF,TCARS,TR,FOOT,POL,CITY,PREV,cam,S,SET,get CAREER(){return CAREER;},get car(){return car;},get CAR(){return CAR;},AY,
   placeCar,polWant,polClear,pop,bigMsg,sfx,nf,saveCareer,buildPerson,heroLegs,basisQuat,footToggle,newsAdd,REST,STORE,cbArmed,AU,NEWS,
   snap(){snapCam=true;},busy(){return TUN.on||INT.on||KAZA.st!=='off'||INJ.st!=='off'||!!PASS.id||FOOT.inTaxi||!!FOOT.sit||AP.on;}};
+// kendi fizik motoru (oyun/fizik.js): araç dinamiği, çarpışmalar, yaya bez bebek, sokak eşyaları
+window.__fz={THREE,scene,CITY,GATE,TRAF,PEDS,POL,S,SET,P,M,keys,touchK,padK,isTouch,get CAR(){return CAR},get car(){return car},get FOOT(){return FOOT},
+  viewPos,emit,sparks,sfx,pop,polWant,accHit,pedPenalty,pedPlace,placeCar,injHit,cargoDamage,carHit,waterSplash};
+import('./oyun/fizik.js').catch(e=>console.warn('fizik',e));
 requestAnimationFrame(frame);
 
 {document.querySelectorAll('#turHud [data-tm]').forEach(b=>b.addEventListener('click',()=>turMode(b.dataset.tm)));$('turTg').addEventListener('click',turTargetCycle);$('turOff').addEventListener('click',()=>cbTurret(false));$('shopClose').addEventListener('click',()=>shopOpen(false));}
