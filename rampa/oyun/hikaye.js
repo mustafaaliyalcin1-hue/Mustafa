@@ -146,11 +146,11 @@ const GOREVLER = [
     giris: [
       ['tilki', 'Yine mi sen? Bu yarışlarda kaybedenin arabası da parası da gider. Her önüne gelen giremez.'],
       ['kerem', 'Ne istiyorsun?'],
-      ['tilki', 'Masada para var, pilot. Patron kime yatırım yaptığını görmek ister. 150\'yi geç, sonra şehirdeki rampalardan atla, havada toplam üç saniye kal. Adamlarımız izliyor.'],
+      ['tilki', 'Masada para var, pilot. Patron kime yatırım yaptığını görmek ister. 150\'yi geç, sonra adamımızın arabasına yetiş, yan yana getir. Adamlarımız izliyor.'],
     ],
     adim: [
       { t: 'hiz', kmh: 150, arac: true, yazi: 'Saatte 150 km\'yi geç' },
-      { t: 'havada', sn: 3, arac: true, yazi: 'Rampalardan atla: havada toplam 3 saniye kal (haritada turuncu kareler rampa)' },
+      { t: 'kovala', renk: 0x1c1f24, ad: 'Tilki\'nin arabası', hiz: 26, yakala: 12, sn: 2, sure: 90, arac: true, yazi: 'Tilki\'nin siyah arabasına yetiş ve 2 saniye yanında kal' },
     ],
     cikis: [
       ['tilki', 'Hâlâ eskisi gibisin. Patron seni görmek istiyor.'],
@@ -387,6 +387,55 @@ function isaretGoster(h, r) {
   ISR.g.visible = !!h; if (!h) return;
   ISR.g.position.set(h.x, 0, h.z);
   const s = (r || 10) / 6; ISR.halka.scale.set(s, s, s); ISR.isik.scale.set(s * .9, 1, s * .9);
+}
+
+/* ---------------- GÖREV BAŞLANGIÇ İŞARETLERİ (kullanıcı istedi: görevler menüden değil, oyunun içinde) ----------------
+   Sıradaki görev(ler) şehirde karakter renginde bir ışık sütunuyla işaretlenir; içine yürüyerek ya da yavaşça arabayla girince görev başlar.
+   Yer bir kez seçilir ve kaydedilir (K.bn). Başarısız olunca işaretten çıkıp yeniden girmek gerekir. */
+const BN = { pool: [], cik: {}, yakin: {} };
+function siradakiler() { return GOREVLER.filter(g => acikMi(g) && !K.bitti.includes(g.id)); }
+function bnYer(g) {
+  if (!K.bn) K.bn = {};
+  let y = K.bn[g.id];
+  if (y) { const p = oyuncuPos(); if (Math.hypot(y.x - p.x, y.z - p.z) > 1500) y = null; }   // çok uzakta kaldıysa (şehir değişti) yeniden seç
+  if (!y) { const n = uzakDugum(160, 300); y = K.bn[g.id] = { x: n.x, z: n.z }; kaydet(); }
+  return y;
+}
+function bnIsaret(k) {
+  if (BN.pool[k]) return BN.pool[k];
+  const g = new THREE.Group(); g.visible = false;
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const isik = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 70, 28, 1, true), mat); isik.position.y = 35; g.add(isik);
+  const hm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide });
+  const halka = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.1, 40), hm); halka.rotation.x = -Math.PI / 2; halka.position.y = .12; g.add(halka);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); sp.scale.set(2.6, 2.6, 1); sp.position.y = 4.2; sp.renderOrder = 15; g.add(sp);
+  T.scene.add(g);
+  return BN.pool[k] = { g, mat, hm, cv, tex, sp, id: null };
+}
+function bnCiz(o, g) {
+  if (o.id === g.id) return; o.id = g.id; const c = KADRO[g.kim];
+  o.mat.color.set(c.renk); o.hm.color.set(c.renk);
+  const x = o.cv.getContext('2d'); x.clearRect(0, 0, 128, 128);
+  x.fillStyle = c.renk; x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2); x.fill(); x.lineWidth = 6; x.strokeStyle = '#111'; x.stroke();
+  x.fillStyle = '#111'; x.font = '900 46px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(c.bas, 64, 67); o.tex.needsUpdate = true;
+}
+function bnTick(now) {
+  const aktif = serbestte() && oynuyor() && !G.on && !DLG.on && !T.S.menuDemo;
+  const L = aktif ? siradakiler() : [];
+  BN.list = [];
+  for (let k = 0; k < Math.max(L.length, BN.pool.length); k++) {
+    const g = L[k];
+    if (!g) { if (BN.pool[k]) BN.pool[k].g.visible = false; continue; }
+    const o = bnIsaret(k), y = bnYer(g); bnCiz(o, g);
+    o.g.visible = true; o.g.position.set(y.x, 0, y.z); o.mat.opacity = .16 + Math.sin(now / 420 + k) * .06; o.sp.position.y = 4.2 + Math.sin(now / 500 + k) * .25;
+    BN.list.push({ g, y });
+    const p = oyuncuPos(), d = Math.hypot(y.x - p.x, y.z - p.z);
+    if (d > 9) BN.cik[g.id] = true;
+    if (d < 70 && !BN.yakin[g.id]) { BN.yakin[g.id] = true; T.pop(KADRO[g.kim].kisa + ' görevi: ' + g.ad + ' · ışığın içine gir', 'gold'); }
+    if (d > 120) BN.yakin[g.id] = false;
+    if (d < 4.2 && BN.cik[g.id] !== false && hizMS() < 7) { BN.cik[g.id] = false; o.g.visible = false; gorevBaslat(g); return; }
+  }
 }
 
 /* ---------------- HEDEF ARAÇ (kovala / takip) ---------------- */
@@ -668,7 +717,8 @@ body.touch #hkDlg .met{font-size:16px}
   if (serb && serb.parentNode) {
     const m = document.createElement('button'); m.className = 'mode'; m.type = 'button'; m.id = 'hkMod';
     m.innerHTML = '<span class="k">HİKAYE · KIRIK PUSULA</span><span class="rec">İLERLEME<b id="hkModP">0/9</b></span><span class="d">İki ana karakter: ralli pilotu Kerem ve tamirci Zeynep. Karaca Lojistik\'in karanlık sırrını çöz. Kaçakçılık, şantaj, kovalamaca, takip, polisten kaçış.</span>';
-    serb.parentNode.insertBefore(m, serb); m.addEventListener('click', () => panelAc());
+    // menüde ayrı hikaye kartı yok (kullanıcı istedi): görevler açık dünyada işaretlerle başlar
+    m.hidden = true; serb.parentNode.insertBefore(m, serb);
   }
   $('hkKapat').addEventListener('click', panelKapat);
   $('hkBirak').addEventListener('click', () => { panelKapat(); gorevBitir(false, 'Görevi bıraktın'); });
@@ -717,9 +767,11 @@ function panelCiz() {
       if (bitti) { const s = document.createElement('span'); s.className = 'ok'; s.textContent = 'TAMAM'; r.appendChild(s); }
       if (acik) {
         const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn' + (bitti ? '' : ' primary');
-        bt.textContent = G.on && G.gorev === g ? 'Sürüyor' : bitti ? 'Tekrar oyna' : 'Başlat';
+        bt.textContent = G.on && G.gorev === g ? 'Sürüyor' : bitti ? 'Tekrar oyna' : 'İşareti göster';
         bt.disabled = G.on;
-        bt.addEventListener('click', () => { panelKapat(); gorevBaslat(g); });
+        bt.addEventListener('click', () => { panelKapat(); if (bitti) { gorevBaslat(g); return; }
+          if (!serbestte()) { const m = document.querySelector('button.mode[data-mode="serbest"]'); if (m) m.click(); }
+          setTimeout(() => { const y = bnYer(g), p = oyuncuPos(); T.pop(g.ad + ': ' + Math.round(Math.hypot(y.x - p.x, y.z - p.z)) + ' m ötede, haritada ' + KADRO[g.kim].bas + ' işareti', 'gold'); }, 600); });
         r.appendChild(bt);
       }
       L.appendChild(r);
@@ -838,7 +890,7 @@ function gorevTamam() {
   dlgBasla(g.cikis, () => {
     T.bigMsg('GÖREV TAMAM', g.ad + ' · +' + nf(odul) + ' ₺', 3200); T.pop('+' + nf(odul) + ' ₺ hikaye ödülü', 'good');
     const i = GOREVLER.indexOf(g), sonraki = GOREVLER[i + 1];
-    if (sonraki && !sonraki.gizli && ilk) setTimeout(() => T.pop('Yeni görev açıldı: ' + sonraki.ad + ' (J)', 'gold'), 1500);
+    if (sonraki && !sonraki.gizli && ilk) setTimeout(() => T.pop('Yeni görev: ' + sonraki.ad + ' · haritada ' + KADRO[sonraki.kim].bas + ' işareti', 'gold'), 1500);
     if (g.id === 'g9' && ilk) setTimeout(() => T.bigMsg('HİKAYE BİTTİ', 'Teşekkürler! Şehirde 6 martı tüyü saklı...', 4000), 3400);
   }, 'Görev tamam · ' + g.ad);
 }
@@ -849,7 +901,7 @@ function gorevBitir(basari, sebep) {
   if (G.adim && (G.adim.t === 'kac' || G.adim.polis)) try { T.polClear(); } catch (_) {}
   if (!basari) {
     T.bigMsg('GÖREV BAŞARISIZ', sebep || '', 3000); try { T.sfx('beep'); } catch (_) {}
-    setTimeout(() => T.pop('Tekrar denemek için Hikaye (J) → ' + g.ad, 'gold'), 1800);
+    setTimeout(() => T.pop('Tekrar denemek için ' + KADRO[g.kim].bas + ' işaretine geri dön', 'gold'), 1800);
   }
 }
 
@@ -1013,6 +1065,11 @@ function miniCiz() {
     x.fillStyle = '#e3263b'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(u, v, 6.5, 0, Math.PI * 2); x.fill(); x.stroke();
   }
   for (const d of DSM.list) { if (d.down) continue; let [u, v] = P(d.x, d.z); u = clamp(u, 8, 292); v = clamp(v, 8, 292); x.fillStyle = '#ff3b3b'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(u, v - 5); x.lineTo(u + 4.5, v + 4); x.lineTo(u - 4.5, v + 4); x.closePath(); x.fill(); x.stroke(); }
+  if (!G.on && BN.list) for (const b of BN.list) {   // görev başlangıç işaretleri: kenara yapışık, karakter renginde
+    let [u, v] = P(b.y.x, b.y.z); u = clamp(u, 14, 286); v = clamp(v, 14, 286); const c = KADRO[b.g.kim];
+    x.fillStyle = c.renk; x.strokeStyle = '#111'; x.lineWidth = 2.5; x.beginPath(); x.arc(u, v, 11, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.fillStyle = '#111'; x.font = '900 11px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(c.bas, u, v + .5);
+  }
   if (TUY) for (const t of TUY) { if (K.tuy.includes(t.n)) continue; const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > 200) continue; const [u, v] = P(t.x, t.z); x.fillStyle = 'rgba(230,240,255,.9)'; x.beginPath(); x.arc(u, v, 3, 0, Math.PI * 2); x.fill(); }
 }
 
@@ -1032,6 +1089,7 @@ function dongu(now) {
       }
     }
     tuyTick(dt);
+    bnTick(now);
     miniCiz();
     muzikTick();
     const b = $('bHikaye'); if (b) b.classList.toggle('on', G.on);

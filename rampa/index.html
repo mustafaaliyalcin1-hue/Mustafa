@@ -1141,8 +1141,8 @@ const CITY=(()=>{
   let ST={hm:1,park:1,wat:false,tint:0xffffff};
   const isB=i=>((i%8)+8)%8===0,watRow=j=>ST.wat&&(j===6||j===7),watE=(i,j,v)=>ST.wat&&(v?(j===6||j===7)&&!isB(i):j===7);
   const hash=(i,j,k=0)=>{let h=(Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(k,1442695041)+Math.imul(SEED,-1640531535))|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return (h>>>0)/4294967296;};
-  const hwyK=i=>Math.floor(i/3)*3,hwyKL=i=>Math.floor(i/6)*6,isLong=(i,j)=>{const k=hwyKL(i);return hash(k,j,31)<.035;},isHwy=(i,j)=>{if(isLong(i,j))return true;const k=hwyK(i);return hash(k,j,21)<.05;};
-  const isRamp=(i,j)=>!isHwy(i,j)&&((i===0&&j===3)||hash(i,j,13)<.07),isPark=(i,j)=>!isHwy(i,j)&&!isRamp(i,j)&&hash(i,j,9)<.12*ST.park;
+  const hwyK=i=>Math.floor(i/3)*3,hwyKL=i=>Math.floor(i/6)*6,isLong=(i,j)=>{const k=hwyKL(i);return hash(k,j,31)<.035;},isHwy=(i,j)=>false;// ters otoyollar ve J rampalar kaldırıldı (kullanıcı istedi, Tepetaklak kalıntısı)
+  const isRamp=(i,j)=>false,isPark=(i,j)=>!isHwy(i,j)&&!isRamp(i,j)&&hash(i,j,9)<.12*ST.park;
   // dead ends: a closed road segment gets a planted median in the middle and a turnaround at each end
   const m4=i=>((i%4)+4)%4;
   const closedE=(i,j,v)=>{if(watE(i,j,v))return true;if(!v&&j===3&&(i===0||i===-1||i===1))return false;if(!v&&m4(i)===3&&m4(j)===3)return false;return hash(i,j,v?83:81)<.11;};
