@@ -19,7 +19,7 @@ const W=+(process.env.W||1280),Hh=+(process.env.H||720),DSF=+(process.env.DSF||1
   if(sahne!=='perf')await p.addInitScript(()=>{let T=0;const cbs=[];performance.now=()=>T;window.requestAnimationFrame=cb=>{cbs.push(cb);return cbs.length;};window.__noAO=true;window.__tick=ms=>{T+=ms;const l=cbs.splice(0);for(const cb of l)try{cb(T);}catch(e){console.error(e);}};try{localStorage.clear();}catch(_){}});
   await p.goto('http://game.local/rampa/index.html',{waitUntil:'domcontentloaded',timeout:240000});
   await p.waitForFunction(()=>window.__tepeReady&&window.FIZIK,null,{timeout:240000,polling:500});
-  const ff=async n=>{for(let i=0;i<n;i++)await p.evaluate('__tick(1000/30)');};
+  const ff=async n=>{if(sahne==='perf')return p.waitForTimeout(n*33);for(let i=0;i<n;i++)await p.evaluate('__tick(1000/30)');};
   let kare=0;fs.rmSync(OUT,{recursive:true,force:true});fs.mkdirSync(OUT,{recursive:true});
   const rec=async(n,each)=>{for(let i=0;i<n;i++){await p.evaluate(`(${each||'()=>{}'})(${i});__tick(1000/30)`);await p.screenshot({path:OUT+'/'+String(kare++).padStart(4,'0')+'.jpg',type:'jpeg',quality:92});}};
   const durum=async()=>console.log(JSON.stringify(await p.evaluate(()=>({d:FIZIK.durum(),pos:__tt.car.pos.toArray().map(v=>+v.toFixed(2)),st:__tt.car.state,v:+__tt.car.v.toFixed(2),govde:FIZIK.govdeler.length,bez:FIZIK.bez.length}))));
