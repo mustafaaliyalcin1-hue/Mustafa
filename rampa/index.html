@@ -3382,12 +3382,15 @@ const _aZ=new V3(0,0,1),_aX=new V3(1,0,0),_aPiv=new V3(0,1.42,.1),_aFL=0,AIM_FL=
 function aimPose(k){const P=AIMP[k]||AIMP.taramali,q=new THREE.Quaternion().setFromAxisAngle(_aZ,clamp(CB.pitch||0,-1.1,1.1));
   const G=new V3(...P.g).sub(_aPiv).applyQuaternion(q).add(_aPiv).addScaledVector(new V3(1,0,0).applyQuaternion(q),-.03*(SIL.kick||0));
   if(GUN.parent!==FOOT.g)FOOT.g.add(GUN);GUN.position.copy(G);GUN.quaternion.copy(q);
+  // uzun silah: dipçik eli 0,33 m geçsin (bazı modellerde tetik noktası bulunamıyor, köken dipçikte kalıyor)
+  if(P.f){if(GUN.userData.bx==null){GUN.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(GUN).applyMatrix4(GUN.matrixWorld.clone().invert());GUN.userData.bx=isFinite(bb.min.x)?bb.min.x:-.33;}
+    GUN.position.add(new V3(-(GUN.userData.bx+.33),0,0).applyQuaternion(q));}
   const rp=G.clone().add(new V3(P.f?-.06:-.03,P.f?-.1:-.095,0).applyQuaternion(q)),rq=q.clone().multiply(AIM_RZ);
-  let lp,lq;if(P.f){lp=G.clone().add(new V3(P.f,-.07,0).applyQuaternion(q));lq=q.clone().multiply(AIM_LX);}
+  let lp,lq;if(P.f){lp=G.clone().add(new V3(P.f,-.13,0).applyQuaternion(q));lq=q.clone().multiply(AIM_LX);}
   else{lp=G.clone().add(new V3(-.01,-.12,-.04).applyQuaternion(q));lq=q.clone().multiply(AIM_RZ);}
   FOOT.aim={rp,rq,lp,lq,fore:!!P.f};}
 function cbGunMesh(){while(GUN.children.length)GUN.remove(GUN.children[0]);const k=CB.wpn,arms=FOOT.g.userData.arms,{m}=GUN.userData;if(GUN.parent)GUN.parent.remove(GUN);if(!k)return;
-  GUN.userData.mzL=GUN.userData.ejL=GUN.userData.parts=null;GUN.quaternion.identity();if(silGun(k,arms))return;// realistic model (rampa/models/silahlar); the block below is the fallback
+  GUN.userData.mzL=GUN.userData.ejL=GUN.userData.parts=GUN.userData.bx=null;GUN.quaternion.identity();if(silGun(k,arms))return;// realistic model (rampa/models/silahlar); the block below is the fallback
   if(k==='rpg'){GUN.add(new THREE.Mesh(new THREE.BoxGeometry(1.2,.13,.13),m));GUN.position.set(.05,1.58,.2);FOOT.g.add(GUN);return;}
   const len={tabanca:.22,taramali:.75,pompali:.8,sniper:1.0}[k]||.5,o=new THREE.Mesh(new THREE.BoxGeometry(.07,len,.05),m);o.position.set(0,-.6-len/2+.05,0);o.castShadow=true;GUN.add(o);
   arms[0].add(GUN);GUN.position.set(0,0,0);}
