@@ -44,6 +44,8 @@ aktarıldı (retarget).
 | alcak-apartman.glb | Brownstone Building Set (Lowrise_1) | Daniel Zhabotinsky | aynı | CC-BY 4.0 |
 | sira-evler.glb | Brownstone Building Set (Harlem_1_B) | Daniel Zhabotinsky | aynı | CC-BY 4.0 |
 | ofis-binasi.glb | Office Building ("BLD_OFFICE", kullanıcının Sketchfab'den indirip yüklediği zip) | **bekleniyor** | **Sketchfab sayfa bağlantısı bekleniyor** | **doğrulanmadı — yayından önce kontrol edilecek** |
+| silahlar/akm.glb | AKM tüfeği ("akmn" zip, kullanıcının Drive'a yüklediği) | **bekleniyor** | **Sketchfab sayfa bağlantısı bekleniyor** | **doğrulanmadı — yayından önce kontrol edilecek** |
+| binalar/kule-03/*.jpg | "building-03" (kullanıcının Drive'a yüklediği; 333 bin üçgen, Blender'da 5 yüzü ortografik pişirilip kutuya kaplandı; içinde TexturesCom dokusu var) | **bekleniyor** | **Sketchfab sayfa bağlantısı bekleniyor** | **doğrulanmadı — TexturesCom dokusu yeniden dağıtım şartı da kontrol edilecek** |
 | parca-modular-urban-apartments-facade.glb | Modular Urban Apartments Facade | James Ray Cock | https://polyhaven.com/a/modular_urban_apartments_facade | CC0 |
 | parca-modular-factory-facade.glb | Modular Factory Facade | James Ray Cock | https://polyhaven.com/a/modular_factory_facade | CC0 |
 | parca-modular-fire-escape.glb | Modular Fire Escape | Juniix | https://polyhaven.com/a/modular_fire_escape | CC0 |

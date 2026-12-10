@@ -21,6 +21,10 @@ const DEF=[
   {f:'sira-evler.glb',front:false},
   {f:'dukkan-avm.glb',front:false},
   {f:'dukkanli-bina.glb',front:false},
+  // kutu: çok ağır modelin (333 bin üçgen) dört cephesi Blender'da çekilip kutuya giydirildi
+  {f:'kule-03',front:false,kutu:{w:52,d:52,h:108}},
+  {f:'kule-03',front:false,kutu:{w:26,d:26,h:108,u:.5,v:1}},// cephenin yarısı: kat yüksekliği aynı, ince kule
+  {f:'kule-03',front:false,kutu:{w:39,d:26,h:81,u:.75,v:.75,ud:.5}},
 ];
 const CAP=260;
 
@@ -62,7 +66,16 @@ export function create(THREE,opt){
     // modeli tabanı y=0, ortası (0,0) olacak şekilde kaydır
     const sh=new THREE.Matrix4().makeTranslation(-c.x,-box.min.y,-c.z);for(const im of parts)im.geometry.applyMatrix4(sh);
     return {f:d.f,front:d.front,w:sz.x,d:sz.z,h:sz.y,parts,n:0};};
-  const ready=new Promise(r=>setTimeout(r,0)).then(()=>Promise.all(DEF.map(d=>opt.load(base+d.f).then(gl=>build(gl,d)).catch(e=>{console.warn('hazır bina yüklenemedi',d.f,e);return null;}))))
+  const tl=new THREE.TextureLoader();
+  const kutu=d=>new Promise((res,rej)=>{const K=d.kutu,U=K.u||1,V=K.v||1,UD=K.ud||U,dir=base+d.f+'/',n=['px','nx','top','top','pz','nz'];let left=5;const tx={};
+    for(const k of ['px','nx','top','pz','nz'])tx[k]=tl.load(dir+k+'.jpg',()=>{if(--left===0)done();},undefined,rej);
+    const done=()=>{const mats=n.map((k,i)=>{const t=tx[k];t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+        return i===3?new THREE.MeshStandardMaterial({color:0x3a3c40,roughness:.9}):new THREE.MeshStandardMaterial({map:t,roughness:.78,metalness:.05,envMapIntensity:.6});});
+      const g=new THREE.BoxGeometry(K.w,K.h,K.d).translate(0,K.h/2,0),uv=g.attributes.uv;
+      // yüz sırası +x,-x,+y,-y,+z,-z (her biri 4 köşe): yan yüzlerde dokunun yalnız bir kısmı (kat ölçüsü korunur)
+      for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;const su=f<2?UD:f<4?U:U,sv=f<2||f>3?V:UD;uv.setXY(j,uv.getX(j)*su,uv.getY(j)*sv);}const im=new THREE.InstancedMesh(g,mats,CAP);im.count=0;im.castShadow=im.receiveShadow=true;im.frustumCulled=false;group.add(im);
+      res({f:d.f,front:false,w:K.w,d:K.d,h:K.h,parts:[im],n:0});};});
+  const ready=new Promise(r=>setTimeout(r,0)).then(()=>Promise.all(DEF.map(d=>(d.kutu?kutu(d):opt.load(base+d.f).then(gl=>build(gl,d))).catch(e=>{console.warn('hazır bina yüklenemedi',d.f,e);return null;}))))
     .then(list=>{for(const m of list)if(m)M.push(m);ok=M.length>0;return ok;});
   const hash=(x,z,s)=>{const q=Math.sin(x*12.9898+z*78.233+s*37.719)*43758.5453;return q-Math.floor(q);};
   // bir arsaya en uygun modeli seç: taban oranı, yükseklik, ölçek
