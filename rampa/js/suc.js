@@ -1,4 +1,4 @@
-/* Tepetaklak · açık dünya eklentileri
+/* Kaçak Plaka · açık dünya eklentileri
    - Araba çalma: yürürken trafikteki bir arabanın yanına gel, İN/BİN (Enter). Sürücü kaçar, araba senindir.
      Kendi araban park ettiğin yerde kalır; yanına yürüyüp yine İN/BİN ile geri dönersin.
    - Boyacı: içinden geçince polis seni tanımaz (aranma silinir, çalıntı arabanın rengi değişir).

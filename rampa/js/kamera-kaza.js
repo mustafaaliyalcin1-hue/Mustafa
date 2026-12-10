@@ -1,5 +1,5 @@
 /* ============================================================
-   Tepetaklak · Kamera açıları ve gerçekçi kaza (ayrı modül)
+   Kaçak Plaka · Kamera açıları ve gerçekçi kaza (ayrı modül)
    index.html bunu yükler ve kur(api) ile içeri bağlar. index.html'e dokunan yerler:
      camTarget  → window.__GTACAM.cam(...)  (0 dönerse oyunun kendi kamerası)
      updateCamera → __GTACAM.noClip (bina kontrolü yok), __GTACAM.fov (görüş açısı)

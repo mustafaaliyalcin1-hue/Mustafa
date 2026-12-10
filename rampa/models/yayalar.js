@@ -1,5 +1,5 @@
 // ============================================================
-//  YAYALAR — Tepetaklak Rampa için gerçekçi, çeşitli insan modelleri (Three.js 0.170)
+//  YAYALAR — Kaçak Plaka için gerçekçi, çeşitli insan modelleri (Three.js 0.170)
 //  Sokak yayaları ve NPC'ler: polis, trafik polisi, doktor, hemşire, 112, satıcı, aşçı, garson,
 //  işçi, kurye, iş insanı, öğrenci, turist, emekli, çocuk, koşucu, görevli...
 //  Hepsi kodla kurulur (dış dosya yok), özgündür; hiçbir oyunun karakterinden alınmamıştır.

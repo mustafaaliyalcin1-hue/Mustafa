@@ -1,4 +1,4 @@
-/* Tepetaklak Rampa · Sürprizler (easter egg) ve gizli kodlar.
+/* Kaçak Plaka · Sürprizler (easter egg) ve gizli kodlar.
    Ayrı modül: oyunun içine yalnızca window.__tt üzerinden bağlanır, index.html'de tek satır <script> var.
    - Şehre dağılmış 12 kayıp altın külçe (toplanabilir, sayaç kayıtlı)
    - Gizli yerler: dev çay bardağı, nazar boncuğu, dondurmacı, mahallenin kedisi, Kapadokya balonları, uçan halı, "dünyanın sonu" tabelası
