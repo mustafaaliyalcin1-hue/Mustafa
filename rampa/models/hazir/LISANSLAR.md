@@ -43,6 +43,7 @@ aktarıldı (retarget).
 | apartman.glb | Brownstone Building Set (FlatFacade_1) | Daniel Zhabotinsky | aynı | CC-BY 4.0 |
 | alcak-apartman.glb | Brownstone Building Set (Lowrise_1) | Daniel Zhabotinsky | aynı | CC-BY 4.0 |
 | sira-evler.glb | Brownstone Building Set (Harlem_1_B) | Daniel Zhabotinsky | aynı | CC-BY 4.0 |
+| ofis-binasi.glb | Office Building ("BLD_OFFICE", kullanıcının Sketchfab'den indirip yüklediği zip) | **bekleniyor** | **Sketchfab sayfa bağlantısı bekleniyor** | **doğrulanmadı — yayından önce kontrol edilecek** |
 | parca-modular-urban-apartments-facade.glb | Modular Urban Apartments Facade | James Ray Cock | https://polyhaven.com/a/modular_urban_apartments_facade | CC0 |
 | parca-modular-factory-facade.glb | Modular Factory Facade | James Ray Cock | https://polyhaven.com/a/modular_factory_facade | CC0 |
 | parca-modular-fire-escape.glb | Modular Fire Escape | Juniix | https://polyhaven.com/a/modular_fire_escape | CC0 |
@@ -93,3 +94,10 @@ Hepsi riglenmiş; her dosyada şu animasyonlar var: `Durma`, `Yurume`, `Kosma`, 
 > 3D modeller: Daniel Zhabotinsky, Renderpeople, Mona x Supercars, maznalamri80, REM_Yankee, Mora, Billy Jackman,
 > Zhuzhilitsa, paolinorenzo, Eric Chadwick / Darmstadt Graphics Group, Sean Thomas (CC-BY 4.0, Sketchfab / Khronos);
 > Poly Haven ve Quaternius (CC0).
+
+## Oyuna takılış (2026-12-10)
+
+- Binalar: `binalar.js` (kutu binaların yerine InstancedMesh; ofis-binasi.glb'de ofis sandalyeleri çıkarıldı, 55 m yüksekliğe ölçeklendi, dokular 1024 px).
+- Arabalar: `arabalar.js` (trafik: sedan, spor-araba, spor-araba-2, taksi; polis ve ambulans kaza/kovalamaca sahnelerinde). Camlar şeffaf malzemeyle değiştirildi,
+  trafik arabalarında boya dokusu kaldırılıp renk verildi. hatchback.glb (üzerinde marka logosu var) ve suv.glb (çok ağır) kullanılmıyor.
+- Silahlar: index.html `SILGLB` (taramalı = tufek-ak.glb, pompalı, RPG).

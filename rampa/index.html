@@ -3321,9 +3321,13 @@ function silKick(dt){const P=GUN.userData.parts;SIL.kick=Math.max(0,SIL.kick-dt*
   if(P.rocket)P.rocket.visible=!(CB.relT>WPN.rpg.rel*.3);}
 /* ready-made weapon models (Poly Haven, CC0) replace the coded ones where we have them; the coded ones stay for the rest.
    Same contract as rampa/models/silahlar: metres, +x barrel, +y up, origin at the grip under the trigger finger. */
-const SILGLB={tabanca:{url:'models/silahlar/tabanca.glb',dx:-.045,dy:-.03,slide:/slide/},sniper:{url:'models/silahlar/sniper.glb',dx:-.07,dy:-.035}};
-function silGlb(k,gl){const S=SILGLB[k],root=gl.scene.clone(true),holder=new THREE.Group();holder.add(root);holder.updateMatrixWorld(true);
-  let trig=null;root.traverse(o=>{if(!trig&&o.isMesh&&/trigger/.test(o.name))trig=o;});const tc=trig?new THREE.Box3().setFromObject(trig).getCenter(new V3()):new V3();
+const SILGLB={tabanca:{url:'models/silahlar/tabanca.glb',dx:-.045,dy:-.03,slide:/slide/},sniper:{url:'models/silahlar/sniper.glb',dx:-.07,dy:-.035},
+  // ready-made (rampa/models/hazir/silahlar, LISANSLAR.md): trig = node that marks the trigger, hand = grip as fractions of length/height when there is none, flip = muzzle was -X
+  taramali:{url:'models/hazir/silahlar/tufek-ak.glb',dx:-.06,dy:-.04,trig:/^Trigger_low$/},pompali:{url:'models/hazir/silahlar/pompali.glb',dx:0,dy:0,hand:[.37,.32]},
+  rpg:{url:'models/hazir/silahlar/rpg.glb',dx:-.25,dy:-.02,trig:/^Gatillo_high$/,flip:true}};
+function silGlb(k,gl){const S=SILGLB[k],root=gl.scene.clone(true),holder=new THREE.Group();holder.add(root);if(S.flip)root.rotation.y=Math.PI;holder.updateMatrixWorld(true);
+  const tre=S.trig||/trigger/;let trig=null;root.traverse(o=>{if(!trig&&(o.isMesh||S.trig)&&tre.test(o.name))trig=o;});let tc=trig?new THREE.Box3().setFromObject(trig).getCenter(new V3()):new V3();
+  if(!trig&&S.hand){const bb=new THREE.Box3().setFromObject(root);tc=new V3(bb.min.x+(bb.max.x-bb.min.x)*S.hand[0],bb.min.y+(bb.max.y-bb.min.y)*S.hand[1],(bb.min.z+bb.max.z)/2);}
   root.position.set(-(tc.x+S.dx),-(tc.y+S.dy),-tc.z);holder.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(holder),v=new V3();let sy=0,sz=0,n=0;
   holder.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);if(v.x>box.max.x-.012){sy+=v.y;sz+=v.z;n++;}}});

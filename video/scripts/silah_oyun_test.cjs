@@ -18,7 +18,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   await p.evaluate(()=>{__tt.SET.police=0;__tt.SET.ultra=true;__tt.startMode('serbest');});for(let i=0;i<120;i++)await p.evaluate('__tick(33)');
   await p.waitForFunction(()=>__tt.SIL.W,null,{timeout:60000}).catch(()=>errs.push('SIL yüklenmedi'));
   await p.evaluate(()=>{__tt.footToggle();});for(let i=0;i<40;i++)await p.evaluate('__tick(33)');
-  for(const k of LIST){await p.evaluate(k=>{__tt.CB.own.add(k);__tt.cbEquip(k);},k);
+  await p.waitForTimeout(+(process.env.WAIT||0));for(let i=0;i<4;i++)await p.evaluate('__tick(33)');for(const k of LIST){await p.evaluate(k=>{__tt.CB.own.add(k);__tt.cbEquip(k);},k);
     // camera: close, from the character's right-front
     await p.evaluate(()=>{window.__camHook=(cam)=>{const F=__tt.FOOT,g=F.g;g.updateMatrixWorld(true);const c=g.localToWorld(new (cam.position.constructor)(.25,1.45,0));const o=g.localToWorld(new (cam.position.constructor)(1.35,1.7,1.25));cam.position.copy(o);cam.up.set(0,1,0);cam.lookAt(c);};});
     for(let i=0;i<8;i++)await p.evaluate('__tick(33)');await p.screenshot({path:`${OUT}/${k}_yakin.jpg`,type:'jpeg',quality:88});
