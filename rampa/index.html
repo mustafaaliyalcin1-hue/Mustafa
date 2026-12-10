@@ -762,7 +762,7 @@ import {XRControllerModelFactory} from 'three/addons/webxr/XRControllerModelFact
 import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
 import {facadeMaterials} from './models/binalar/cephe.js?v=1';
 import * as BINA_DIS from './models/binalar/dis.js?v=1';
-import * as HZ_BINA from './models/hazir/binalar.js?v=1';
+import * as HZ_BINA from './models/hazir/binalar.js?v=2';
 import * as IC_MARKET from './models/binalar/ic-market.js?v=1';
 import * as IC_KAFE from './models/binalar/ic-kafe.js?v=1';
 import * as IC_SPOR from './models/binalar/ic-spor.js?v=1';
@@ -1017,6 +1017,10 @@ function stepCrash(c,h,ev){
 /* ================= RENDERER ================= */
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+// telefon/tablet bellek bütçesi (iPad/iPhone Safari sayfayı kapatıyordu: dokular ekran kartında ~900 MB tutuyordu).
+// Dokular yüklenirken en fazla TEXCAP piksele küçültülür (three kendisi yapar); masaüstünde sınır yok.
+const TEXCAP=isTouch?512:0;if(TEXCAP)renderer.capabilities.maxTextureSize=Math.min(renderer.capabilities.maxTextureSize,TEXCAP);
+{const w0=console.warn;console.warn=function(m,...a){if(typeof m==='string'&&m.startsWith('THREE.WebGLRenderer: Texture has been resized'))return;return w0.call(this,m,...a);};}
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x030405);scene.fog=new THREE.Fog(0x030405,80,340);
@@ -1841,7 +1845,7 @@ function dynTick(now){if(SET.fixq&&(DYN.s<1||!DYN.ao)){DYN.s=1;DYN.ao=true;resiz
   const ms=DYN.last?Math.min(120,now-DYN.last):16.7;DYN.last=now;DYN.ema+=(ms-DYN.ema)*.05;DYN.t+=ms;
   if(DYN.t>3000&&DYN.ema>30){DYN.t=0;let ao=false;try{ao=DYN.ao&&GTAO&&GTAO.enabled;}catch(_){}if(ao){DYN.ao=false;}else if(DYN.s>DYN.min){DYN.s=Math.max(DYN.min,DYN.s-.15);resize();}DYN.ema=17;}
   else if(DYN.t>3000){DYN.t=0;if(DYN.ema<20&&DYN.s<1){DYN.s=Math.min(1,DYN.s+.1);resize();}if(DYN.ema<18&&!DYN.ao)DYN.ao=true;}}
-function resize(){const pr=Math.min(devicePixelRatio,LOW?1:(isTouch?(window.__ultraPR?2:1.5):2))*(typeof DYN==='object'?DYN.s:1);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);bloom.resolution.set(innerWidth/2,innerHeight/2);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pMat.uniforms.scale.value=innerHeight*pr*.6;}
+function resize(){const pr=Math.min(devicePixelRatio,LOW?1:(isTouch?Math.min(window.__ultraPR?2:1.5,Math.sqrt(2.6e6/Math.max(1,innerWidth*innerHeight))):2))*(typeof DYN==='object'?DYN.s:1);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);bloom.resolution.set(innerWidth/2,innerHeight/2);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pMat.uniforms.scale.value=innerHeight*pr*.6;}
 addEventListener('resize',()=>{UIX.rot=Date.now();try{releaseAll();}catch(_){}resize();});
 const UIX={rot:0};addEventListener('orientationchange',()=>{UIX.rot=Date.now();try{releaseAll();}catch(_){}});try{screen.orientation&&screen.orientation.addEventListener('change',()=>{UIX.rot=Date.now();});visualViewport&&visualViewport.addEventListener('resize',()=>{UIX.rot=Date.now();});matchMedia('(orientation: portrait)').addEventListener('change',()=>{UIX.rot=Date.now();});}catch(_){}
 for(const ev of ['click','pointerdown','pointerup']){document.addEventListener(ev,e=>{if(Date.now()-UIX.rot<800&&e.target.closest&&e.target.closest('button')){e.stopPropagation();e.preventDefault();}},true);}

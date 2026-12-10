@@ -40,7 +40,9 @@ export function create(THREE,opt){
       else if(n.startsWith('walls_exterior')||n.startsWith('material #17'))m.color.set(0x9a9c9f);
       else if(n==='rams'||n==='w2')m.color.set(0xc9ccd0);
     }
-    if(m.map)m.map.anisotropy=8;
+    if(m.map)m.map.anisotropy=opt.lite?4:8;
+    // telefonda ikincil dokular atılır (bellek): pürüzlülük/parlaklık sabit değerle kalır, renk ve normal dokusu durur
+    if(opt.lite)for(const k of ['roughnessMap','metalnessMap','specularIntensityMap','specularColorMap','aoMap','clearcoatNormalMap','sheenColorMap'])if(m[k]){m[k]=null;m.needsUpdate=true;}
     m.envMapIntensity=m.envMapIntensity??1;
     return m;};
   const build=(gl,d)=>{
@@ -67,8 +69,10 @@ export function create(THREE,opt){
     const sh=new THREE.Matrix4().makeTranslation(-c.x,-box.min.y,-c.z);for(const im of parts)im.geometry.applyMatrix4(sh);
     return {f:d.f,front:d.front,w:sz.x,d:sz.z,h:sz.y,parts,n:0};};
   const tl=new THREE.TextureLoader();
-  const kutu=d=>new Promise((res,rej)=>{const K=d.kutu,U=K.u||1,V=K.v||1,UD=K.ud||U,dir=base+d.f+'/',n=['px','nx','top','top','pz','nz'];let left=5;const tx={};
-    for(const k of ['px','nx','top','pz','nz'])tx[k]=tl.load(dir+k+'.jpg',()=>{if(--left===0)done();},undefined,rej);
+  const TXC={};// aynı doku bir kez yüklensin (üç kutu da kule-03 dokularını kullanıyor; ayrı ayrı yüklemek belleği üçe katlıyordu)
+  const tload=u=>TXC[u]||(TXC[u]=new Promise((r,j)=>tl.load(u,r,undefined,j)));
+  const kutu=d=>new Promise((res,rej)=>{const K=d.kutu,U=K.u||1,V=K.v||1,UD=K.ud||U,dir=base+d.f+'/',n=['px','nx','top','top','pz','nz'];const tx={};
+    Promise.all(['px','nx','top','pz','nz'].map(k=>tload(dir+k+'.jpg').then(t=>{tx[k]=t;}))).then(()=>done(),rej);
     const done=()=>{const mats=n.map((k,i)=>{const t=tx[k];t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
         return i===3?new THREE.MeshStandardMaterial({color:0x3a3c40,roughness:.9}):new THREE.MeshStandardMaterial({map:t,roughness:.78,metalness:.05,envMapIntensity:.6});});
       const g=new THREE.BoxGeometry(K.w,K.h,K.d).translate(0,K.h/2,0),uv=g.attributes.uv;
