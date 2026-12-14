@@ -199,10 +199,94 @@ Kurallar:
 - Akıllı ev (ışıklar, süpürge) henüz bağlı değil, öyle söyle.
 - Yaşa uygun, nazik ve güvenli ol; zararlı isteklere nazikçe hayır de.`;
 let hist=[];
+
+/* ---------- Claude dışında (GitHub sayfası) çalışan beyin ---------- */
+const CLAUDE=!!(window.claude&&window.claude.use);
+const CLAUDE_LINK='https://claude.ai/artifact/Mbnz7gdwfyTaxdVEvGAYXX';
+function webDict(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let r=null;const h={p:()=>{},f:()=>{},s:()=>{}};
+  return{onPartial(f){h.p=f},onFinal(f){h.f=f},onState(f){h.s=f},
+    start(){return new Promise((res,rej)=>{r=new SR();r.lang='tr-TR';r.interimResults=true;r.continuous=false;
+      r.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t}
+        if(part)h.p({text:part});if(fin)h.f({text:fin})};
+      r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')rej({code:'not_granted'})};
+      r.onend=()=>h.s({state:'idle'});r.onstart=()=>res();
+      try{r.start()}catch(e){rej(e)}})},
+    stop(){try{r&&r.stop()}catch(e){}return Promise.resolve()}};
+}
+function standalone(){
+  const c=$('#credit');if(c)c.innerHTML='Ses: ElevenLabs (Enes) · takvim ve uzun sohbet için <a href="'+CLAUDE_LINK+'" style="color:inherit">Claude\'daki Jarvis</a>';
+  const qs=[['Saat kaç?','Saat kaç?'],['Hava nasıl?','Hava nasıl?'],['Güneş nedir?','Güneş nedir?'],['Neler yaparsın?','Neler yapabiliyorsun?']];
+  document.querySelectorAll('#chips button').forEach((b,i)=>{if(qs[i]){b.textContent=qs[i][0];b.dataset.q=qs[i][1]}});
+}
+const norm=s=>s.toLocaleLowerCase('tr-TR').replace(/[?!.;:"“”]/g,' ').replace(/\s+/g,' ').trim();
+async function getJSON(url){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),9000);
+  try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+const WX={0:'açık',1:'az bulutlu',2:'parçalı bulutlu',3:'kapalı',45:'sisli',48:'sisli',51:'hafif çiseli',53:'çiseli',55:'yoğun çiseli',56:'dondurucu çiseli',57:'dondurucu çiseli',61:'hafif yağmurlu',63:'yağmurlu',65:'kuvvetli yağmurlu',66:'dondurucu yağmurlu',67:'dondurucu yağmurlu',71:'hafif karlı',73:'karlı',75:'yoğun karlı',77:'kar taneli',80:'sağanak yağışlı',81:'sağanak yağışlı',82:'şiddetli sağanaklı',85:'kar sağanaklı',86:'yoğun kar sağanaklı',95:'gök gürültülü',96:'dolu ihtimalli fırtınalı',99:'dolu ihtimalli fırtınalı'};
+function myPos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude}),()=>res(null),{timeout:9000,maximumAge:6e5})})}
+async function hava(t){
+  const m=t.match(/([a-zçğıöşüâîû]+)'?(?:nda|nde|da|de|ta|te)\s+(?:yarın\s+|bugün\s+)?hava/);
+  let place=null,lat,lon;
+  if(m&&!['bugün','yarın','burada','orada','dışarı'].includes(m[1])){
+    const g=await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(m[1]));
+    const r=g.results&&g.results[0];if(!r)return 'O şehri bulamadım efendim. Şehrin adını bir daha söyler misiniz?';
+    place=r.name;lat=r.latitude;lon=r.longitude;
+  }else{
+    const p=await myPos();if(!p)return "Neredeyiz bilemedim efendim. Şehrin adıyla sorun, örneğin Ankara'da hava nasıl.";
+    lat=p.lat;lon=p.lon;
+  }
+  const w=await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=2`);
+  const yer=place?place+' için':'Bulunduğunuz yerde';
+  if(/yarın/.test(t)){const d=w.daily;return `${yer} yarın hava ${WX[d.weather_code[1]]||'değişken'}, en yüksek ${Math.round(d.temperature_2m_max[1])}, en düşük ${Math.round(d.temperature_2m_min[1])} derece efendim.`}
+  const c=w.current;return `${yer} şu an hava ${WX[c.weather_code]||'değişken'}, sıcaklık ${Math.round(c.temperature_2m)} derece, rüzgâr saatte ${Math.round(c.wind_speed_10m)} kilometre efendim.`;
+}
+function hesap(t){
+  const W=w=>new RegExp('(?<!\\p{L})(?:'+w+')(?!\\p{L})','gu');
+  let e=t.replace(W('kaç eder|kaçtır|kaç yapar|kaç|eder|yapar|nedir|hesapla|sonucu|bana|lütfen|söyle'),' ')
+    .replace(W('kere|çarpı'),'*').replace(/×/g,'*').replace(W('bölü'),'/').replace(/÷/g,'/').replace(W('artı'),'+').replace(W('eksi'),'-')
+    .replace(/(\d),(\d)/g,'$1.$2').replace(/\s+/g,'');
+  if(!/^[\d.+\-*/()]+$/.test(e)||!/\d[+\-*/]\(?\d/.test(e))return null;
+  try{const v=Function('"use strict";return ('+e+')')();if(!isFinite(v))return 'Sıfıra bölemem efendim.';
+    return 'Sonuç '+String(Math.round(v*1e6)/1e6).replace('.',',')+' efendim.'}catch(x){return null}
+}
+async function viki(t){
+  const q=t.replace(new RegExp('(?<!\\p{L})(?:nedir|kimdir|ne demektir|ne demek|nerededir|nerede|hakkında bilgi ver|hakkında|bilgi ver|anlatır mısın|anlat|bana|bir|kim|ne)(?!\\p{L})','gu'),' ').replace(/\s+/g,' ').trim();
+  if(q.length<2)return null;
+  const s=await getJSON('https://tr.wikipedia.org/w/api.php?action=opensearch&limit=1&namespace=0&format=json&origin=*&search='+encodeURIComponent(q));
+  const title=s&&s[1]&&s[1][0];if(!title)return null;
+  const p=await getJSON('https://tr.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replace(/ /g,'_')));
+  let x=(p&&p.extract||'').replace(/\s*\([^)]*\)/g,'').trim();if(!x)return null;
+  const sent=x.match(/[^.!?]+[.!?]+/g)||[x];x=sent.slice(0,2).join(' ').trim();
+  return "Vikipedi'ye göre: "+x;
+}
+async function brain(text){
+  const t=norm(text);
+  if(/takvim|planım|programım|etkinli|toplantı/.test(t))return 'Takvimine bu sayfadan bakamıyorum efendim. Takvim için aşağıdaki linkle beni Claude içinde aç.';
+  if(/doğru mu|sahte mi|yalan mı|gerçek mi|haber/.test(t))return 'Haber doğrulamayı bu sayfadan yapamıyorum efendim. Bunun için beni Claude içinde aç.';
+  if(/neler yap|ne yapabil|kendini tanıt/.test(t))return 'Bu sayfada saati ve tarihi söyler, hava durumuna bakar, hesap yapar ve Vikipedi\'den bilgi bulurum efendim. Takvim ve uzun sohbet için beni Claude içinde aç.';
+  if(/kimsin|adın ne|sen kim/.test(t))return 'Ben J.A.R.V.I.S., Mali\'nin kişisel asistanıyım efendim.';
+  if(/nasılsın|naber|ne haber/.test(t))return 'Bütün sistemler yolunda efendim, sorduğunuz için teşekkürler.';
+  if(/teşekkür|sağ ol|eyvallah|süpersin/.test(t))return 'Rica ederim efendim, her zaman.';
+  if(/^(merhaba|selam|hey|günaydın|iyi akşamlar|iyi geceler|jarvis)\b/.test(t)&&t.split(' ').length<=3)return 'Merhaba Mali. Emrinizdeyim efendim.';
+  if(/saat kaç|saat ne|şu an saat/.test(t))return 'Saat '+fmtT.format(new Date())+' efendim.';
+  if(/yarın günlerden|yarın ne gün|yarın hangi gün/.test(t))return 'Yarın '+fmtD.format(new Date(Date.now()+864e5))+' efendim.';
+  if(/günlerden|hangi gündeyiz|ne gün|bugün ayın|tarih/.test(t))return 'Bugün '+fmtD.format(new Date())+' efendim.';
+  if(/hava/.test(t))return await hava(t);
+  const h=hesap(t);if(h)return h;
+  return await viki(t);
+}
+async function localAsk(text){
+  stopSpeak();setMode('think');sayEl.textContent='…';playClip('look');
+  let ans=null;try{ans=await brain(text)}catch(e){ans=null}
+  if(!ans){say('Bunu buradan bulamadım efendim. Uzun sohbet için beni Claude içinde aç.',true);playClip('err');return}
+  hist.push({r:'u',t:text},{r:'j',t:ans});say(ans);
+}
 async function ask(text){
   text=text.trim();if(!text)return;
   youEl.textContent='Sen: '+text;q.value='';
-  if(!sample){say('Beynime buradan bağlanamıyorum. Cevap vermem için aşağıdaki linkle beni Claude içinde aç.',true);return}
+  if(!sample){return localAsk(text)}
   stopSpeak();setMode('think');sayEl.textContent='…';playClip('look');
   const convo=hist.slice(-8).map(h=>`${h.r==='u'?'Mali':'Jarvis'}: ${h.t}`).join('\n');
   const input=`${SYS()}\n\n${convo?'Önceki konuşma:\n'+convo+'\n\n':''}Mali şimdi diyor ki: ${text}\n\nSadece Jarvis'in söyleyeceği cevabı yaz.`;
@@ -289,13 +373,14 @@ const use=n=>(window.claude&&window.claude.use?window.claude.use(n):Promise.reso
 use('sample').then(s=>{sample=s});
 use('mcp').then(m=>{mcp=m});
 use('tts').then(t=>{tts=t});
-use('dictation').then(d=>{dict=d;if(!d){if(!(window.claude&&window.claude.use)){note.innerHTML='Konuşup cevap vermem için beni Claude içinde aç: <a href="https://claude.ai/artifact/Mbnz7gdwfyTaxdVEvGAYXX" style="color:inherit">Jarvis\'i Claude\'da aç</a>';return}note.textContent='Bu tarayıcıda mikrofon yok, yazarak konuşabilirsin. Sesli konuşma için Chrome kullan.';return}
+use('dictation').then(d=>d||webDict()).then(d=>{dict=d;if(!d){note.textContent='Bu tarayıcıda mikrofon yok, yazarak konuşabilirsin. Sesli konuşma için Chrome kullan.';return}
   mic.hidden=false;
   d.onPartial(({text})=>{q.value=(heard+' '+text).trim();clearTimeout(silence)});
   d.onFinal(({text})=>{heard=(heard+' '+text).trim();q.value=heard;clearTimeout(silence);silence=setTimeout(finishListen,1400)});
   d.onState(({state})=>{if(state==='idle'&&listening)finishListen()});
 });
 use('ui');
+if(!CLAUDE)standalone();
 }
 </script>
 </body>
