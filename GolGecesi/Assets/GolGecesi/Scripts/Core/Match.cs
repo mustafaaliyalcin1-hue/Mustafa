@@ -1,0 +1,525 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace GolGecesi
+{
+    public enum MatchState { KickOff, Playing, Restart, Goal, HalfTime, FullTime }
+    public enum RestartType { KickOff, ThrowIn, Corner, GoalKick }
+
+    /// Maç yöneticisi: oyuncuları oluşturur, kuralları, süreyi, skoru ve topla etkileşimi yönetir.
+    public class Match : MonoBehaviour
+    {
+        public Team[] teams = new Team[2];
+        public Ball ball;
+        public GameAudio snd;
+        public HumanControl humanControl;
+        public MatchState state = MatchState.KickOff;
+        public int[] score = new int[2];
+        public float clock;            // oyun saniyesi (0..5400)
+        public int half = 1;
+        public int shotId;
+        // istatistik
+        public int[] shots = new int[2], passes = new int[2], tackles = new int[2], saves = new int[2];
+        public float[] possession = new float[2];
+        public float[] zone = new float[5];
+        public float restartTimer, holdTimer, stateTimer;
+        public RestartType restartType;
+        public Team restartTeam;
+        public Vector3 restartPos;
+        public bool paused;
+        public string lastEvent = "";
+        public float lastEventTime = -10f;
+        public System.Action<string, float> OnMessage;  // metin, süre
+        public System.Action OnFullTime;
+
+        float gameRate;                 // oyun sn / gerçek sn
+        int kickoffSide;
+        Footballer lastHolder;
+
+        public static Match Current;
+
+        public void Setup(TeamInfo home, TeamInfo away, Ball b, GameAudio au)
+        {
+            Current = this;
+            ball = b; snd = au;
+            float diff = GameData.Diff == Difficulty.Kolay ? 0.35f : GameData.Diff == Difficulty.Orta ? 0.6f : 0.85f;
+            for (int s = 0; s < 2; s++)
+            {
+                var t = new Team { match = this, info = s == 0 ? home : away, side = s, attackDir = s == 0 ? 1 : -1 };
+                t.human = s == 0 && !GameData.AutoPlay;
+                t.aiSkill = t.human ? 0.6f : Mathf.Clamp01(diff + (t.info.rating - 0.6f));
+                if (GameData.AutoPlay) t.aiSkill = 0.6f + (t.info.rating - 0.6f);
+                t.reaction = Mathf.Lerp(0.55f, 0.18f, t.aiSkill);
+                teams[s] = t;
+                for (int i = 0; i < 11; i++)
+                {
+                    var go = new GameObject($"{t.info.shortName}_{Team.Numbers[i]}");
+                    go.transform.SetParent(transform);
+                    var f = go.AddComponent<Footballer>();
+                    f.match = this; f.team = t; f.index = i; f.number = Team.Numbers[i];
+                    f.role = Team.Roles[i]; f.basePos = Team.Formation[i];
+                    f.displayName = GameData.PlayerName(System.Array.IndexOf(GameData.Teams, t.info), f.number);
+                    f.skill = Mathf.Clamp01(t.aiSkill * 0.6f + 0.3f + Random.Range(-0.08f, 0.08f));
+                    float pace = Random.Range(-0.4f, 0.5f) + (f.role == Role.FWD ? 0.35f : 0f) + (f.role == Role.DEF ? -0.15f : 0f);
+                    f.runSpeed += pace * 0.6f; f.sprintSpeed += pace;
+                    if (!t.human && t.aiSkill < 0.45f) { f.sprintSpeed -= 0.5f; f.runSpeed -= 0.3f; }
+                    f.body = FootballerBody.Build(go, t.info, f.IsKeeper, f.number);
+                    t.players.Add(f);
+                    if (f.IsKeeper) t.keeper = f;
+                }
+            }
+            gameRate = 5400f / (GameData.MatchMinutes * 60f);
+            humanControl = new HumanControl(this, teams[0]);
+            Ball.OnKick += OnBallKick;
+            StartKickOff(0);
+        }
+
+        void OnDestroy()
+        {
+            Ball.OnKick -= OnBallKick;
+            if (Current == this) Current = null;
+        }
+
+        void OnBallKick(Footballer by, float speed)
+        {
+            snd?.Play(GameAudio.Clip.Kick, Mathf.Clamp01(speed / 25f) * 0.9f + 0.1f);
+        }
+
+        // ------------------------------------------------------------ Döngü
+
+        void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (paused) return;
+            stateTimer += dt;
+
+            switch (state)
+            {
+                case MatchState.Playing:
+                    clock += dt * gameRate;
+                    if (half == 1 && clock >= 2700f) { EndHalf(); return; }
+                    if (half == 2 && clock >= 5400f) { EndMatch(); return; }
+                    break;
+                case MatchState.KickOff:
+                case MatchState.Restart:
+                    restartTimer += dt;
+                    if (ball.owner == null) { state = MatchState.Playing; stateTimer = 0; }
+                    break;
+                case MatchState.Goal:
+                    if (stateTimer > 4.2f) { foreach (var t in teams) foreach (var p in t.players) p.Celebrate(false); StartKickOff(kickoffSide); }
+                    break;
+                case MatchState.HalfTime:
+                    if (stateTimer > 3.5f) StartSecondHalf();
+                    break;
+                case MatchState.FullTime:
+                    break;
+            }
+
+            if (ball.owner != null && ball.owner == lastHolder) holdTimer += dt; else holdTimer = 0;
+            if (ball.owner != null && state == MatchState.Playing) possession[ball.owner.team.side] += dt;
+            if (state == MatchState.Playing) zone[Mathf.Clamp((int)((ball.Pos.x + Pitch.HalfL) / (2f * Pitch.HalfL) * 5f), 0, 4)] += dt;
+            lastHolder = ball.owner;
+
+            humanControl.Tick(dt);
+            if (state != MatchState.Goal && state != MatchState.HalfTime && state != MatchState.FullTime)
+            {
+                teams[0].Tick(dt);
+                teams[1].Tick(dt);
+            }
+            else
+            {
+                foreach (var t in teams) foreach (var p in t.players)
+                    if (p.state != PState.Celebrating) p.SetMove(Vector3.zero, false);
+            }
+            foreach (var t in teams) foreach (var p in t.players) p.Step(dt);
+            Separate();
+            if (state == MatchState.Playing) BallInteractions();
+            if (state == MatchState.Playing && stateTimer > 0.25f) CheckBallOut();
+        }
+
+        void Separate()
+        {
+            var all = AllPlayers;
+            for (int i = 0; i < all.Count; i++)
+                for (int j = i + 1; j < all.Count; j++)
+                {
+                    Vector3 d = all[j].Pos - all[i].Pos; d.y = 0;
+                    float m = d.magnitude;
+                    if (m < 0.75f && m > 0.0001f)
+                    {
+                        Vector3 push = d / m * (0.75f - m) * 0.5f;
+                        if (all[i].state != PState.Holding) all[i].transform.position -= push;
+                        if (all[j].state != PState.Holding) all[j].transform.position += push;
+                    }
+                }
+        }
+
+        List<Footballer> _all;
+        public List<Footballer> AllPlayers
+        {
+            get
+            {
+                if (_all == null) { _all = new List<Footballer>(teams[0].players); _all.AddRange(teams[1].players); }
+                return _all;
+            }
+        }
+
+        public float Pressure(Footballer f)
+        {
+            float best = 99f;
+            foreach (var o in f.team.opp.players) best = Mathf.Min(best, (o.Pos - f.Pos).magnitude);
+            return Mathf.Clamp01(1f - (best - 0.9f) / 3f);
+        }
+
+        // ---------------------------------------------------- Top etkileşimi
+
+        void BallInteractions()
+        {
+            Vector3 bp = ball.Pos;
+            if (ball.owner == null)
+            {
+                // kaleci kurtarışı
+                foreach (var t in teams)
+                {
+                    var k = t.keeper;
+                    if (k.HasBall) continue;
+                    Vector3 d = bp - k.Pos; d.y = 0;
+                    float reach = k.state == PState.Diving ? 1.9f : 1.05f;
+                    bool inOwnBox = t.attackDir * bp.x < -Pitch.HalfL + Pitch.BoxDepth && Mathf.Abs(bp.z) < Pitch.BoxHalfW;
+                    if (!inOwnBox || d.magnitude > reach || bp.y > 2.6f) continue;
+                    bool shotIncoming = t.attackDir * ball.Vel.x < -6f;
+                    if (shotIncoming && !t.keeperWillSave) continue;
+                    if (!ball.CanPickup(k) && !shotIncoming) continue;
+                    float sp = ball.Vel.magnitude;
+                    if (sp < 21f || Random.value < 0.35f)
+                    {
+                        ball.SetOwner(k);
+                        k.SetState(PState.Holding, 99f);
+                        if (shotIncoming) { Say("Kaleci topu kucakladı!", 1.6f); saves[t.side]++; }
+                        snd?.Play(GameAudio.Clip.Catch, 0.8f);
+                    }
+                    else
+                    {
+                        Vector3 v = ball.Vel;
+                        Vector3 nv = new Vector3(-v.x * 0.3f, Mathf.Abs(v.y) * 0.4f + 3f, v.z * 0.4f + Random.Range(-7f, 7f));
+                        ball.Kick(k, nv);
+                        Say("Kaleci çeldi!", 1.6f);
+                        saves[t.side]++;
+                    }
+                    t.keeperWillSave = false;
+                    return;
+                }
+
+                // kayarak müdahale boştaki topa
+                foreach (var p in AllPlayers)
+                {
+                    if (!p.IsSlideActive) continue;
+                    Vector3 d = bp - p.Pos; d.y = 0;
+                    if (d.magnitude < 1.2f && bp.y < 0.6f)
+                    {
+                        ball.Kick(p, p.transform.forward * 7f + Vector3.up * 1.5f);
+                        return;
+                    }
+                }
+
+                // kontrol (ayakla)
+                Footballer best = null; float bd = 0.85f;
+                foreach (var p in AllPlayers)
+                {
+                    if (p.Busy || p.IsKeeper && p.HasBall) continue;
+                    Vector3 d = bp - p.Pos; d.y = 0;
+                    float m = d.magnitude;
+                    if (m < bd && bp.y < 1.1f && ball.CanPickup(p)) { bd = m; best = p; }
+                }
+                if (best != null)
+                {
+                    bool keeperHands = best.IsKeeper && best.team.attackDir * bp.x < -Pitch.HalfL + Pitch.BoxDepth && Mathf.Abs(bp.z) < Pitch.BoxHalfW
+                                       && !(ball.lastTouch != null && ball.lastTouch.team == best.team);
+                    ball.SetOwner(best);
+                    best.receivedAt = Time.time;
+                    best.lastDecision = Time.time + Random.Range(0.15f, 0.45f); // ilk dokunuş: hemen karar verme
+                    if (keeperHands) best.SetState(PState.Holding, 99f);
+                }
+                else
+                {
+                    // kafa vuruşu: top 1.3-2.5 m yükseklikte, oyuncunun üstünde
+                    foreach (var p in AllPlayers)
+                    {
+                        if (p.Busy || p.state == PState.Kicking) continue;
+                        Vector3 d = bp - p.Pos; d.y = 0;
+                        if (d.magnitude < 0.7f && bp.y > 1.3f && bp.y < 2.5f && ball.CanPickup(p))
+                        {
+                            Header(p);
+                            return;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                var owner = ball.owner;
+                foreach (var p in owner.team.opp.players)
+                {
+                    if (!p.IsSlideActive) continue;
+                    Vector3 d = bp - p.Pos; d.y = 0;
+                    if (d.magnitude < 1.25f)
+                    {
+                        owner.Stun(0.9f);
+                        owner.SetState(PState.Down, 0.8f);
+                        ball.Kick(p, p.transform.forward * 6f + Vector3.up * 1f);
+                        snd?.Play(GameAudio.Clip.Tackle, 0.8f);
+                        return;
+                    }
+                }
+            }
+        }
+
+        void Header(Footballer p)
+        {
+            var t = p.team;
+            Vector3 dir;
+            bool nearGoal = (t.OppGoal - p.Pos).magnitude < 20f;
+            if (nearGoal)
+            {
+                Vector3 aim = t.OppGoal + new Vector3(0, 0, Random.Range(-3f, 3f));
+                dir = (aim - p.Pos).normalized * 14f + Vector3.up * Random.Range(-1f, 2.5f);
+                OnShot(p);
+            }
+            else
+            {
+                Vector3 v = -ball.Vel; v.y = 0;
+                dir = (v.normalized + t.AttackVec * 0.8f).normalized * 10f + Vector3.up * 3f;
+            }
+            p.body?.Header();
+            ball.Kick(p, dir);
+        }
+
+        public void StandingTackle(Footballer def, Footballer carrier, bool success)
+        {
+            if (success)
+            {
+                carrier.Stun(0.7f);
+                tackles[def.team.side]++;
+                if (Random.value < 0.55f) ball.SetOwner(def);
+                else ball.Kick(def, (def.transform.forward + Random.insideUnitSphere * 0.5f).normalized * 5f);
+                snd?.Play(GameAudio.Clip.Tackle, 0.6f);
+            }
+            else
+            {
+                def.Stun(0.55f);
+            }
+        }
+
+        // ------------------------------------------------------- Kurallar
+
+        void CheckBallOut()
+        {
+            Vector3 p = ball.Pos;
+            if (Mathf.Abs(p.x) > Pitch.HalfL + Ball.Radius)
+            {
+                int end = p.x > 0 ? 1 : -1;
+                Team attacking = teams[0].attackDir == end ? teams[0] : teams[1];
+                Team defending = attacking.opp;
+                if (Mathf.Abs(p.z) < Pitch.GoalHalfW && p.y < Pitch.GoalH) { GoalScored(attacking); return; }
+                bool defTouched = ball.lastTouch != null && ball.lastTouch.team == defending;
+                if (defTouched)
+                {
+                    Vector3 c = new Vector3(end * (Pitch.HalfL - 0.3f), 0, Mathf.Sign(p.z) * (Pitch.HalfW - 0.3f));
+                    BeginRestart(RestartType.Corner, attacking, c);
+                    Say("Korner", 1.5f);
+                }
+                else
+                {
+                    Vector3 g = new Vector3(end * (Pitch.HalfL - 5.5f), 0, Mathf.Sign(p.z) * 4f);
+                    BeginRestart(RestartType.GoalKick, defending, g);
+                    Say("Kale vuruşu", 1.5f);
+                }
+                return;
+            }
+            if (Mathf.Abs(p.z) > Pitch.HalfW + Ball.Radius)
+            {
+                Team to = ball.lastTouch != null ? ball.lastTouch.team.opp : teams[0];
+                Vector3 tp = new Vector3(Mathf.Clamp(p.x, -Pitch.HalfL + 1f, Pitch.HalfL - 1f), 0, Mathf.Sign(p.z) * (Pitch.HalfW - 0.2f));
+                BeginRestart(RestartType.ThrowIn, to, tp);
+                Say("Taç", 1.2f);
+            }
+        }
+
+        void GoalScored(Team t)
+        {
+            score[t.side]++;
+            state = MatchState.Goal; stateTimer = 0;
+            kickoffSide = t.opp.side;
+            var scorer = ball.lastTouch;
+            string who = scorer != null && scorer.team == t ? scorer.displayName : "Kendi kalesine";
+            Say($"GOL!\n{t.info.name}\n<size=40>{who}</size>", 4f);
+            snd?.Play(GameAudio.Clip.Goal, 1f);
+            snd?.Crowd(1f);
+            foreach (var p in t.players) if (!p.IsKeeper) p.Celebrate(true);
+            if (scorer != null && scorer.team == t) scorer.body?.CelebrateBig();
+            ball.BlockPickup(5f);
+        }
+
+        void EndHalf()
+        {
+            state = MatchState.HalfTime; stateTimer = 0; clock = 2700f;
+            snd?.Play(GameAudio.Clip.Whistle, 1f);
+            Say("DEVRE ARASI", 3.5f);
+            ball.SetOwner(null);
+        }
+
+        void StartSecondHalf()
+        {
+            half = 2;
+            foreach (var t in teams) t.attackDir = -t.attackDir;
+            StartKickOff(1);
+        }
+
+        void EndMatch()
+        {
+            state = MatchState.FullTime; stateTimer = 0; clock = 5400f;
+            snd?.Play(GameAudio.Clip.Whistle, 1f);
+            ball.SetOwner(null);
+            Say($"MAÇ SONU\n{teams[0].info.shortName} {score[0]} - {score[1]} {teams[1].info.shortName}", 999f);
+            OnFullTime?.Invoke();
+        }
+
+        public void StartKickOff(int side)
+        {
+            state = MatchState.KickOff; stateTimer = 0; restartTimer = 0;
+            restartType = RestartType.KickOff;
+            restartTeam = teams[side];
+            restartPos = Vector3.zero;
+            ball.PlaceAt(Vector3.zero);
+            foreach (var t in teams)
+                foreach (var p in t.players)
+                {
+                    Vector3 pos = KickOffPosition(p);
+                    p.Teleport(pos, t.AttackVec);
+                }
+            var taker = restartTeam.players[10];
+            taker.Teleport(new Vector3(-restartTeam.attackDir * 0.6f, 0, 0), restartTeam.AttackVec);
+            var mate = restartTeam.players[9];
+            mate.Teleport(new Vector3(-restartTeam.attackDir * 1.5f, 0, -6f), restartTeam.AttackVec);
+            ball.SetOwner(taker);
+            taker.SetState(PState.Holding, 99f);
+            if (restartTeam.human) humanControl.SetControlled(taker);
+            snd?.Play(GameAudio.Clip.Whistle, 0.8f);
+        }
+
+        Vector3 KickOffPosition(Footballer p)
+        {
+            var t = p.team;
+            float nx = Mathf.Min(p.basePos.x * 0.8f, 0.46f);
+            if (p.IsKeeper) nx = 0.015f;
+            Vector3 w = t.World(nx, p.basePos.y * 0.9f);
+            if (t != restartTeam && w.magnitude < 9.5f) w = w.normalized * 9.5f;
+            return w;
+        }
+
+        public Vector3 RestartPosition(Footballer p)
+        {
+            if (state == MatchState.KickOff) return KickOffPosition(p);
+            Vector3 t = p.team.FormationTarget(p, p.team == restartTeam);
+            if (p.team != restartTeam)
+            {
+                Vector3 d = t - restartPos; d.y = 0;
+                if (d.magnitude < 9.2f) t = restartPos + (d.sqrMagnitude > 0.01f ? d.normalized : -p.team.AttackVec) * 9.2f;
+            }
+            else if (restartType == RestartType.Corner && p.role != Role.DEF)
+            {
+                // kornerde ceza sahasına gir
+                Vector3 g = p.team.OppGoal;
+                t = new Vector3(g.x - p.team.attackDir * (5f + (p.index % 4) * 2.2f), 0, Mathf.Sin(p.index * 2.3f) * 7f);
+            }
+            return t;
+        }
+
+        public void BeginRestart(RestartType type, Team team, Vector3 pos)
+        {
+            state = MatchState.Restart; stateTimer = 0; restartTimer = 0;
+            restartType = type; restartTeam = team; restartPos = pos;
+            ball.PlaceAt(pos);
+            Footballer taker = type == RestartType.GoalKick ? team.keeper : team.NearestTo(pos, false);
+            Vector3 into = (new Vector3(0, 0, 0) - pos); into.y = 0;
+            if (type == RestartType.ThrowIn) into = new Vector3(0, 0, -Mathf.Sign(pos.z));
+            if (type == RestartType.GoalKick) into = team.AttackVec;
+            taker.Teleport(pos - into.normalized * 0.6f, into);
+            ball.SetOwner(taker);
+            taker.SetState(PState.Holding, 99f);
+            if (team.human) humanControl.SetControlled(taker);
+            // diğer oyuncular hızlıca yerlerine
+            foreach (var t in teams)
+                foreach (var p in t.players)
+                {
+                    if (p == taker) continue;
+                    Vector3 rp = RestartPosition(p);
+                    if ((rp - p.Pos).magnitude > 15f) p.Teleport(Vector3.Lerp(p.Pos, rp, 0.6f), t.AttackVec);
+                }
+            snd?.Play(GameAudio.Clip.Whistle, 0.4f);
+        }
+
+        /// Duran topu yapay zekâ kullanır.
+        public void AiTakeRestart(Footballer f)
+        {
+            var t = f.team;
+            switch (restartType)
+            {
+                case RestartType.Corner:
+                {
+                    Vector3 g = t.OppGoal;
+                    Vector3 aim = new Vector3(g.x - t.attackDir * Random.Range(6f, 11f), 0, Random.Range(-5f, 5f));
+                    f.PassToPoint(aim, true);
+                    break;
+                }
+                case RestartType.GoalKick:
+                {
+                    var best = t.BestPass(f, out _, out _, out bool lob);
+                    if (best != null && (best.Pos - f.Pos).magnitude < 25f) f.PassTo(best, false, lob);
+                    else f.PassToPoint(t.World(0.5f, Random.Range(-0.6f, 0.6f)), true);
+                    break;
+                }
+                default:
+                {
+                    var best = t.BestPass(f, out _, out _, out bool lob);
+                    if (best == null) best = t.NearestTo(f.Pos, false, f);
+                    f.PassTo(best, false, lob && restartType != RestartType.KickOff);
+                    break;
+                }
+            }
+        }
+
+        // ---------------------------------------------------------- Olaylar
+
+        public void OnPass(Footballer from, Footballer to) { passes[from.team.side]++; }
+
+        public void OnShot(Footballer by)
+        {
+            shotId++;
+            shots[by.team.side]++;
+            snd?.Crowd(0.75f);
+        }
+
+        public void Say(string text, float seconds)
+        {
+            lastEvent = text; lastEventTime = Time.time;
+            OnMessage?.Invoke(text, seconds);
+        }
+
+        public string StatsText()
+        {
+            float tp = Mathf.Max(0.01f, possession[0] + possession[1]);
+            return $"skor {score[0]}-{score[1]} | şut {shots[0]}-{shots[1]} | pas {passes[0]}-{passes[1]} | top kapma {tackles[0]}-{tackles[1]} | kurtarış {saves[0]}-{saves[1]} | topa sahip %{possession[0] / tp * 100:F0}-%{possession[1] / tp * 100:F0} | bölge {zone[0]:F0}/{zone[1]:F0}/{zone[2]:F0}/{zone[3]:F0}/{zone[4]:F0} | dk {ClockText}";
+        }
+
+        public string ClockText
+        {
+            get
+            {
+                int m = Mathf.FloorToInt(clock / 60f);
+                int s = Mathf.FloorToInt(clock % 60f);
+                return $"{m:00}:{s:00}";
+            }
+        }
+    }
+}

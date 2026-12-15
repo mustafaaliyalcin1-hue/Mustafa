@@ -1,0 +1,192 @@
+using UnityEngine;
+
+namespace GolGecesi
+{
+    /// Oyunun giriş noktası: stadyum, kamera, ses, arayüz; menü ↔ maç geçişi.
+    public class GameRoot : MonoBehaviour
+    {
+        public CameraRig rig;
+        public GameAudio audioHub;
+        public GameUI ui;
+        Match match;
+        Ball ball;
+        Transform marker;
+        int captureFrame;
+        float captureStart;
+
+        void Awake()
+        {
+            GameData.ReadArgs();
+            Application.targetFrameRate = 60;
+            // sahnedeki eski kamera/ışık varsa kaldır (kendi kurulumumuzu kullanıyoruz)
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) if (c.GetComponent<CameraRig>() == null) Destroy(c.gameObject);
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) Destroy(l.gameObject);
+
+            rig = CameraRig.Create();
+            audioHub = GameAudio.Create();
+            RebuildStadium();
+            ball = CreateBall();
+            ball.gameObject.SetActive(false);
+            marker = CreateMarker();
+            ui = GameUI.Create(this);
+            ApplyQuality();
+
+            if (!GameData.MenuOnly && (GameData.AutoPlay || GameData.SimSeconds > 0 || !string.IsNullOrEmpty(GameData.CaptureDir))) StartMatch();
+            if (GameData.SimSeconds > 0) { Time.captureFramerate = 20; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+            if (!string.IsNullOrEmpty(GameData.CaptureDir))
+            {
+                System.IO.Directory.CreateDirectory(GameData.CaptureDir);
+                Time.captureFramerate = 30;
+                captureStart = Time.time;
+            }
+        }
+
+        public void ApplyQuality() => rig.ApplyQuality(GameData.Gfx);
+
+        public void RebuildStadium()
+        {
+            StadiumBuilder.Build(GameData.Teams[GameData.HomeTeam], GameData.Teams[GameData.AwayTeam]);
+            if (rig != null) ApplyQuality();
+        }
+
+        Ball CreateBall()
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            g.name = "Top";
+            g.transform.localScale = Vector3.one * Ball.Radius * 2f;
+            var tex = BallTexture();
+            var m = MaterialLib.LitTex(tex, Vector2.one, 0.55f);
+            g.GetComponent<MeshRenderer>().sharedMaterial = m;
+            var rb = g.AddComponent<Rigidbody>();
+            rb.mass = 0.43f;
+            rb.linearDamping = 0.12f;
+            rb.angularDamping = 0.6f;
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            var col = g.GetComponent<SphereCollider>();
+            col.sharedMaterial = new PhysicsMaterial("Top") { bounciness = 0.65f, dynamicFriction = 0.4f, staticFriction = 0.4f,
+                bounceCombine = PhysicsMaterialCombine.Average, frictionCombine = PhysicsMaterialCombine.Average };
+            return g.AddComponent<Ball>();
+        }
+
+        static Texture2D BallTexture()
+        {
+            int w = 256, h = 128;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, true);
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)w * Mathf.PI * 2f, v = y / (float)h * Mathf.PI;
+                    Vector3 p = new Vector3(Mathf.Sin(v) * Mathf.Cos(u), Mathf.Cos(v), Mathf.Sin(v) * Mathf.Sin(u));
+                    // 12 beşgen yönü (ikosahedron köşeleri)
+                    float phi = 1.618f;
+                    Vector3[] dirs = { new Vector3(0, 1, phi), new Vector3(0, -1, phi), new Vector3(0, 1, -phi), new Vector3(0, -1, -phi),
+                        new Vector3(1, phi, 0), new Vector3(-1, phi, 0), new Vector3(1, -phi, 0), new Vector3(-1, -phi, 0),
+                        new Vector3(phi, 0, 1), new Vector3(-phi, 0, 1), new Vector3(phi, 0, -1), new Vector3(-phi, 0, -1) };
+                    float best = -1;
+                    foreach (var d in dirs) best = Mathf.Max(best, Vector3.Dot(p, d.normalized));
+                    Color c = best > 0.93f ? new Color(0.1f, 0.12f, 0.16f) : new Color(0.97f, 0.97f, 0.97f);
+                    if (best > 0.91f && best <= 0.93f) c = new Color(0.85f, 0.2f, 0.15f);
+                    px[y * w + x] = c;
+                }
+            t.SetPixels32(px);
+            t.Apply(true);
+            return t;
+        }
+
+        Transform CreateMarker()
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = "SeciliOyuncu";
+            Destroy(q.GetComponent<Collider>());
+            q.transform.rotation = Quaternion.Euler(90, 0, 0);
+            q.transform.localScale = Vector3.one * 1.6f;
+            var m = MaterialLib.Transparent(new Color(0.35f, 0.85f, 1f, 0.9f), TexGen.Ring(128, false));
+            var r = q.GetComponent<MeshRenderer>();
+            r.sharedMaterial = m;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            q.SetActive(false);
+            return q.transform;
+        }
+
+        public void StartMatch()
+        {
+            if (match != null) Destroy(match.gameObject);
+            Time.timeScale = 1f;
+            InputHub.ClearAll();
+            RebuildStadium();
+            ball.gameObject.SetActive(true);
+            var go = new GameObject("Mac");
+            match = go.AddComponent<Match>();
+            match.Setup(GameData.Teams[GameData.HomeTeam], GameData.Teams[GameData.AwayTeam], ball, audioHub);
+            rig.menuOrbit = false;
+            rig.mode = GameData.Cam;
+            rig.Snap();
+            ui.ShowHud(match);
+            match.Say($"{match.teams[0].info.name}\n<size=48>-</size>\n{match.teams[1].info.name}", 2.5f);
+        }
+
+        public void EndMatch()
+        {
+            Time.timeScale = 1f;
+            if (match != null) Destroy(match.gameObject);
+            match = null;
+            Match.Current = null;
+            ball.gameObject.SetActive(false);
+            marker.gameObject.SetActive(false);
+            rig.menuOrbit = true;
+            ui.ShowMenu();
+        }
+
+        /// -girdisinama: insan kontrollerini sahte girdiyle dener (sür, pas ver, şut çek).
+        void Update()
+        {
+            if (!GameData.InputTest || Match.Current == null) return;
+            var m = Match.Current;
+            var c = m.teams[0].controlled;
+            System.Array.Clear(InputHub.TouchHeld, 0, InputHub.TouchHeld.Length);
+            InputHub.TouchMove = Vector2.zero;
+            if (c == null) return;
+            Vector3 target = m.ball.owner == c ? m.teams[0].OppGoal : m.ball.Pos;
+            Vector3 d = target - c.Pos; d.y = 0;
+            var cam = Camera.main.transform;
+            Vector3 f = cam.forward; f.y = 0; f.Normalize();
+            Vector3 r = new Vector3(f.z, 0, -f.x);
+            InputHub.TouchMove = new Vector2(Vector3.Dot(d.normalized, r), Vector3.Dot(d.normalized, f));
+            float t = Time.time % 4f;
+            if (m.ball.owner == c)
+            {
+                float dg = d.magnitude;
+                if (dg < 24f) InputHub.TouchHeld[(int)InputHub.B.Shoot] = t % 1f < 0.6f;
+                else if (m.Pressure(c) > 0.6f || m.state != MatchState.Playing) InputHub.TouchHeld[(int)InputHub.B.Pass] = t % 1f < 0.15f;
+                InputHub.TouchHeld[(int)InputHub.B.Sprint] = true;
+            }
+            else if (m.ball.owner != null && (m.ball.owner.Pos - c.Pos).magnitude < 2.2f)
+                InputHub.TouchHeld[(int)InputHub.B.Shoot] = t < 0.1f;
+        }
+
+        void LateUpdate()
+        {
+            var m = Match.Current;
+            if (m != null && m.teams[0].human && m.teams[0].controlled != null)
+            {
+                marker.gameObject.SetActive(true);
+                marker.position = m.teams[0].controlled.Pos + Vector3.up * 0.03f;
+            }
+            else marker.gameObject.SetActive(false);
+
+            if (GameData.SimSeconds > 0 && m != null)
+            {
+                if (Time.frameCount % 400 == 0) Debug.Log("[SIM] " + m.StatsText() + $" top={m.ball.Pos}");
+                if (Time.time > GameData.SimSeconds) { Debug.Log("[SIM-SON] " + m.StatsText()); Application.Quit(); }
+            }
+            if (!string.IsNullOrEmpty(GameData.CaptureDir))
+            {
+                captureFrame++;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(GameData.CaptureDir, $"kare_{captureFrame:00000}.png"));
+                if (Time.time - captureStart > GameData.CaptureSeconds) Application.Quit();
+            }
+        }
+    }
+}
