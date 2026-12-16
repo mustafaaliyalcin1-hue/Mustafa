@@ -69,3 +69,4 @@
   Bulutta Unity CLI (`~/.local/bin/unity`, ortam "Mustafa-unity") + Editor `~/Unity/Hub/Editor/6000.3.28f1`; derleme `-batchmode -executeMethod GolGecesi.EditorTools.ProjeKurulum.BuildLinux`,
   çalıştırma `xvfb-run ... -force-glcore` (Vulkan lavapipe'ı reddediyor). Test: `-sim N` (istatistik), `-girdisinama`, `-otomatik`, `-cekim <klasör> -sure N`, `-menu`.
   Her adım Türkçe kısaca anlatılır, sonra tanıtım videosu (`GolGecesi/Tanitim/*.mp4`). Yol haritası BENIOKU.md'de.
+  Yayın (Pages dalı `claude/turkish-pronunciation-app-ddy6r6`, `gol-gecesi/`): WebGL `-executeMethod ...ProjeKurulum.BuildWebGL` (şablon `Assets/WebGLTemplates/GolGecesi`, gzip+fallback), APK `...BuildAndroid` (IL2CPP ARM64, debug imzalı; NDK r27c elle kuruldu), video `gol-gecesi/tanitim.mp4`. Unity bulut projesi bağlı (online için).
