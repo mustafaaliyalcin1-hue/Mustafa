@@ -91,8 +91,13 @@ namespace GolGecesi
             slide = Make("Kayma", 0.6f, (t, i) => { lp2 += (Noise() - lp2) * 0.2f; return lp2 * 0.8f * Mathf.Min(1f, t / 0.03f) * Mathf.Exp(-t * 4f); });
         }
 
+        /// Online ev sahibi bu olayları istemcilere iletir.
+        public System.Action<Clip, float> Played;
+        public System.Action<float> Crowded;
+
         public void Play(Clip c, float vol)
         {
+            Played?.Invoke(c, vol);
             AudioClip a = c switch
             {
                 Clip.Kick => kick, Clip.Whistle => whistle, Clip.Goal => goal,
@@ -102,7 +107,7 @@ namespace GolGecesi
         }
 
         /// Tribün coşkusu (0..1)
-        public void Crowd(float level) { crowdBoost = Mathf.Max(crowdBoost, level); }
+        public void Crowd(float level) { Crowded?.Invoke(level); crowdBoost = Mathf.Max(crowdBoost, level); }
 
         void Update()
         {

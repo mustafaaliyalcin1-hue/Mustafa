@@ -11,6 +11,8 @@ namespace GolGecesi
         Match match;
         Ball ball;
         Transform marker;
+        Transform[] others = new Transform[3];
+        Material mateMat, rivalMat;
         int captureFrame;
         float captureStart;
 
@@ -27,18 +29,42 @@ namespace GolGecesi
             RebuildStadium();
             ball = CreateBall();
             ball.gameObject.SetActive(false);
-            marker = CreateMarker();
+            marker = CreateMarker(new Color(0.35f, 0.85f, 1f, 0.9f));
+            mateMat = MaterialLib.Transparent(new Color(0.4f, 1f, 0.45f, 0.85f), TexGen.Ring(128, false));
+            rivalMat = MaterialLib.Transparent(new Color(1f, 0.55f, 0.2f, 0.85f), TexGen.Ring(128, false));
+            for (int i = 0; i < others.Length; i++) { others[i] = CreateMarker(Color.white); others[i].localScale = Vector3.one * 1.3f; }
+            NetGame.Create(this);
             ui = GameUI.Create(this);
             ApplyQuality();
 
-            if (!GameData.MenuOnly && (GameData.AutoPlay || GameData.SimSeconds > 0 || !string.IsNullOrEmpty(GameData.CaptureDir))) StartMatch();
+            bool netTest = GameData.LocalHost || GameData.LocalJoin || GameData.CloudHost || !string.IsNullOrEmpty(GameData.CloudJoin);
+            if (!netTest && !GameData.MenuOnly && (GameData.AutoPlay || GameData.SimSeconds > 0 || !string.IsNullOrEmpty(GameData.CaptureDir))) StartMatch();
             if (GameData.SimSeconds > 0) { Time.captureFramerate = 20; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
             if (!string.IsNullOrEmpty(GameData.CaptureDir))
             {
                 System.IO.Directory.CreateDirectory(GameData.CaptureDir);
-                Time.captureFramerate = 30;
+                if (!GameData.RealTime) Time.captureFramerate = 30;
                 captureStart = Time.time;
             }
+        }
+
+        /// Ağ işleri sahne yüklendikten sonra başlar (NGO mesaj türlerini o an kaydediyor).
+        System.Collections.IEnumerator Start()
+        {
+            yield return null;
+            // online: ?oda=KOD bağlantısı (tarayıcı) ya da yerel test
+            string url = Application.absoluteURL ?? "";
+            int oi = url.IndexOf("oda=");
+            if (oi >= 0)
+            {
+                string code = url.Substring(oi + 4); int amp = code.IndexOf('&'); if (amp >= 0) code = code.Substring(0, amp);
+                ui.ShowOnline(true);
+                NetGame.I.Join(code);
+            }
+            if (GameData.LocalHost) { ui.ShowOnline(true); NetGame.I.HostLocal(7788); }
+            if (GameData.LocalJoin) { ui.ShowOnline(true); NetGame.I.JoinLocal("127.0.0.1", 7788); }
+            if (GameData.CloudHost) { ui.ShowOnline(true); NetGame.I.Host(); }
+            if (!string.IsNullOrEmpty(GameData.CloudJoin)) { ui.ShowOnline(true); NetGame.I.Join(GameData.CloudJoin); }
         }
 
         public void ApplyQuality() => rig.ApplyQuality(GameData.Gfx);
@@ -95,14 +121,14 @@ namespace GolGecesi
             return t;
         }
 
-        Transform CreateMarker()
+        Transform CreateMarker(Color col)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             q.name = "SeciliOyuncu";
             Destroy(q.GetComponent<Collider>());
             q.transform.rotation = Quaternion.Euler(90, 0, 0);
             q.transform.localScale = Vector3.one * 1.6f;
-            var m = MaterialLib.Transparent(new Color(0.35f, 0.85f, 1f, 0.9f), TexGen.Ring(128, false));
+            var m = MaterialLib.Transparent(col, TexGen.Ring(128, false));
             var r = q.GetComponent<MeshRenderer>();
             r.sharedMaterial = m;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -128,8 +154,32 @@ namespace GolGecesi
             match.Say($"{match.teams[0].info.name}\n<size=48>-</size>\n{match.teams[1].info.name}", 2.5f);
         }
 
-        public void EndMatch()
+        /// Online maç: takımlar/süre ev sahibinden gelir. replica = bu cihaz simüle etmez (istemci).
+        public Match StartOnlineMatch(int home, int away, int minutes, Difficulty diff, System.Collections.Generic.List<HumanSlot> slots, bool replica)
         {
+            if (match != null) Destroy(match.gameObject);
+            Time.timeScale = 1f;
+            InputHub.ClearAll();
+            GameData.HomeTeam = home; GameData.AwayTeam = away; GameData.MatchMinutes = minutes; GameData.Diff = diff;
+            RebuildStadium();
+            ball.gameObject.SetActive(true);
+            var go = new GameObject("Mac");
+            match = go.AddComponent<Match>();
+            var h = GameData.Teams[home];
+            match.Setup(h, GameData.AwayKit(h, GameData.Teams[away]), ball, audioHub, slots, replica);
+            rig.menuOrbit = false;
+            rig.mode = GameData.Cam;
+            rig.Snap();
+            ui.ShowHud(match);
+            match.Say($"{match.teams[0].info.name}\n<size=48>-</size>\n{match.teams[1].info.name}", 2.5f);
+            return match;
+        }
+
+        public void EndMatch() => EndMatch(true);
+
+        public void EndMatch(bool leaveNet)
+        {
+            if (leaveNet) NetGame.I?.MatchEnded();
             Time.timeScale = 1f;
             if (match != null) Destroy(match.gameObject);
             match = null;
@@ -145,11 +195,11 @@ namespace GolGecesi
         {
             if (!GameData.InputTest || Match.Current == null) return;
             var m = Match.Current;
-            var c = m.teams[0].controlled;
+            var c = m.LocalControlled;
             System.Array.Clear(InputHub.TouchHeld, 0, InputHub.TouchHeld.Length);
             InputHub.TouchMove = Vector2.zero;
             if (c == null) return;
-            Vector3 target = m.ball.owner == c ? m.teams[0].OppGoal : m.ball.Pos;
+            Vector3 target = m.ball.owner == c ? c.team.OppGoal : m.ball.Pos;
             Vector3 d = target - c.Pos; d.y = 0;
             var cam = Camera.main.transform;
             Vector3 f = cam.forward; f.y = 0; f.Normalize();
@@ -170,12 +220,25 @@ namespace GolGecesi
         void LateUpdate()
         {
             var m = Match.Current;
-            if (m != null && m.teams[0].human && m.teams[0].controlled != null)
+            if (m != null && m.LocalControlled != null)
             {
                 marker.gameObject.SetActive(true);
-                marker.position = m.teams[0].controlled.Pos + Vector3.up * 0.03f;
+                marker.position = m.LocalControlled.Pos + Vector3.up * 0.03f;
             }
             else marker.gameObject.SetActive(false);
+            // online: diğer insanların oyuncuları (takım arkadaşı yeşil, rakip turuncu)
+            for (int i = 0; i < others.Length; i++)
+            {
+                HumanControl h = null;
+                if (m != null) { int k = 0; foreach (var x in m.humans) if (x != m.humanControl && k++ == i) { h = x; break; } }
+                bool on = h != null && h.controlled != null;
+                others[i].gameObject.SetActive(on);
+                if (on)
+                {
+                    others[i].position = h.controlled.Pos + Vector3.up * 0.025f;
+                    others[i].GetComponent<MeshRenderer>().sharedMaterial = h.team == m.LocalTeam ? mateMat : rivalMat;
+                }
+            }
 
             if (GameData.SimSeconds > 0 && m != null)
             {
@@ -185,6 +248,7 @@ namespace GolGecesi
             if (!string.IsNullOrEmpty(GameData.CaptureDir))
             {
                 captureFrame++;
+                if (GameData.RealTime && captureFrame % 15 != 0) { if (Time.time - captureStart > GameData.CaptureSeconds) Application.Quit(); return; }
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(GameData.CaptureDir, $"kare_{captureFrame:00000}.png"));
                 if (Time.time - captureStart > GameData.CaptureSeconds) Application.Quit();
             }

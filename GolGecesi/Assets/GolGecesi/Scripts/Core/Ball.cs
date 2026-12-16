@@ -64,6 +64,7 @@ namespace GolGecesi
 
         void FixedUpdate()
         {
+            if (rb.isKinematic) return; // online istemci: konum ev sahibinden gelir
             float dt = Time.fixedDeltaTime;
             if (owner != null && owner.state == PState.Holding)
             {

@@ -3,58 +3,55 @@ using UnityEngine;
 namespace GolGecesi
 {
     /// İnsan oyuncunun seçili futbolcusunu yönetir (hareket, pas, ara pası, şut, depar, oyuncu değiştirme, kayarak müdahale).
+    /// Bir takımda birden çok insan olabilir (online 2'ye 2): her biri kendi futbolcusunu kontrol eder.
     public class HumanControl
     {
         readonly Match match;
-        readonly Team team;
+        public readonly Team team;
+        public readonly PadState pad;
+        public readonly int slot;          // online yuva (0..3); yerelde 0
+        public bool isLocal;
+        public Footballer controlled;
         public bool charging;
         public float charge;          // şut gücü 0..1
         public bool passCharging;
         float lastSwitch;
         Footballer lastOwner;
 
-        public HumanControl(Match m, Team t) { match = m; team = t; }
+        public HumanControl(Match m, Team t, PadState p, int slot) { match = m; team = t; pad = p; this.slot = slot; }
 
-        public Footballer Controlled => team.controlled;
+        public Footballer Controlled => controlled;
 
-        public void SetControlled(Footballer f)
+        /// Başka bir insanın futbolcusunu alamaz (takım arkadaşı ikisi aynı oyuncuyu yönetmesin).
+        public bool SetControlled(Footballer f)
         {
-            if (team.controlled == f) return;
-            if (team.controlled != null) team.controlled.isControlled = false;
-            team.controlled = f;
-            if (f != null) f.isControlled = true;
+            if (controlled == f) return true;
+            if (f != null && f.controller != null && f.controller != this) return false;
+            if (controlled != null) { controlled.isControlled = false; controlled.controller = null; }
+            controlled = f;
+            if (f != null) { f.isControlled = true; f.controller = this; }
             lastSwitch = Time.time;
+            return true;
         }
 
-        Vector3 WorldMove()
+        Footballer FirstFree()
         {
-            Vector2 m = InputHub.Move;
-            var cam = Camera.main;
-            Vector3 fwd = Vector3.forward, right = Vector3.right;
-            if (cam != null)
-            {
-                fwd = cam.transform.forward; fwd.y = 0;
-                if (fwd.sqrMagnitude < 0.01f) fwd = cam.transform.up;
-                fwd.y = 0; fwd.Normalize();
-                right = new Vector3(fwd.z, 0, -fwd.x);
-            }
-            return fwd * m.y + right * m.x;
+            for (int i = 10; i >= 0; i--) { var f = team.players[i]; if (f.controller == null || f.controller == this) return f; }
+            return null;
         }
 
         public void Tick(float dt)
         {
-            InputHub.Poll();
-            if (!team.human) return;
-
             var ball = match.ball;
-            // otomatik oyuncu değişimi
+            // otomatik oyuncu değişimi (topu alan takım arkadaşı başka bir insanın değilse ona geç)
             if (ball.owner != lastOwner)
             {
-                if (ball.owner != null && ball.owner.team == team) SetControlled(ball.owner);
+                if (ball.owner != null && ball.owner.team == team && ball.owner.controller == null) SetControlled(ball.owner);
                 lastOwner = ball.owner;
             }
-            if (team.controlled == null) SetControlled(team.players[10]);
-            var c = team.controlled;
+            if (controlled == null) SetControlled(FirstFree());
+            var c = controlled;
+            if (c == null) return;
 
             bool defending = ball.owner == null || ball.owner.team != team;
             if (defending && Time.time - lastSwitch > 0.9f && !c.Busy)
@@ -63,7 +60,7 @@ namespace GolGecesi
                 if (near != null && near != c)
                 {
                     float dn = (near.Pos - ball.Pos).magnitude, dc = (c.Pos - ball.Pos).magnitude;
-                    if (dc - dn > 7f || (ball.owner != null && ball.owner.team != team && dc - dn > 3.5f && InputHub.Move.sqrMagnitude < 0.01f))
+                    if (dc - dn > 7f || (ball.owner != null && ball.owner.team != team && dc - dn > 3.5f && pad.move.sqrMagnitude < 0.01f))
                         SetControlled(near);
                 }
             }
@@ -73,8 +70,8 @@ namespace GolGecesi
                 charging = false; return;
             }
 
-            Vector3 mv = WorldMove();
-            bool sprint = InputHub.Held(InputHub.B.Sprint);
+            Vector3 mv = pad.move;
+            bool sprint = pad.Held(PadState.Sprint);
 
             if (c.HasBall)
             {
@@ -87,22 +84,22 @@ namespace GolGecesi
                 else c.SetMove(mv, sprint);
 
                 // Pas: kısa bas = yerden pas, uzun bas = havadan orta
-                if (InputHub.Down(InputHub.B.Pass)) passCharging = true;
-                if (passCharging && (InputHub.Up(InputHub.B.Pass) || InputHub.HeldTime(InputHub.B.Pass) > 0.6f))
+                if (pad.Down(PadState.Pass)) passCharging = true;
+                if (passCharging && (pad.Up(PadState.Pass) || pad.HeldTime(PadState.Pass) > 0.6f))
                 {
-                    bool lofted = InputHub.HeldTime(InputHub.B.Pass) > 0.32f;
+                    bool lofted = pad.HeldTime(PadState.Pass) > 0.32f;
                     passCharging = false;
                     DoPass(c, mv, false, lofted);
                     return;
                 }
-                if (InputHub.Down(InputHub.B.Through)) { DoPass(c, mv, true, false); return; }
+                if (pad.Down(PadState.Through)) { DoPass(c, mv, true, false); return; }
 
                 // Şut: basılı tut = güç
-                if (InputHub.Down(InputHub.B.Shoot)) { charging = true; charge = 0f; }
+                if (pad.Down(PadState.Shoot)) { charging = true; charge = 0f; }
                 if (charging)
                 {
                     charge = Mathf.Clamp01(charge + dt / 0.9f);
-                    if (InputHub.Up(InputHub.B.Shoot) || !InputHub.Held(InputHub.B.Shoot))
+                    if (pad.Up(PadState.Shoot) || !pad.Held(PadState.Shoot))
                     {
                         charging = false;
                         float side;
@@ -121,13 +118,13 @@ namespace GolGecesi
             {
                 charging = false; passCharging = false;
                 c.SetMove(mv, sprint);
-                if (InputHub.Down(InputHub.B.Pass) || InputHub.Down(InputHub.B.Switch))
+                if (pad.Down(PadState.Pass) || pad.Down(PadState.Switch))
                 {
                     var n = NearestToBallFor(c);
                     if (n != null) SetControlled(n);
                 }
-                if (InputHub.Down(InputHub.B.Shoot) && !c.IsKeeper && Time.time >= c.tackleReadyAt) c.StartSlide();
-                if (InputHub.Down(InputHub.B.Through) && ball.owner != null && ball.owner.team != team && Time.time >= c.tackleReadyAt)
+                if (pad.Down(PadState.Shoot) && !c.IsKeeper && Time.time >= c.tackleReadyAt) c.StartSlide();
+                if (pad.Down(PadState.Through) && ball.owner != null && ball.owner.team != team && Time.time >= c.tackleReadyAt)
                 {
                     if ((ball.owner.Pos - c.Pos).magnitude < 1.7f)
                     {
@@ -146,7 +143,7 @@ namespace GolGecesi
             Footballer best = null; float bd = float.MaxValue;
             foreach (var f in team.players)
             {
-                if (f == except || f.IsKeeper) continue;
+                if (f == except || f.IsKeeper || (f.controller != null && f.controller != this)) continue;
                 float d = (f.Pos - bp).sqrMagnitude;
                 if (d < bd) { bd = d; best = f; }
             }

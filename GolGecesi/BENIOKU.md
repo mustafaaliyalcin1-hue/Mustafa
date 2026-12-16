@@ -32,9 +32,21 @@ Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` baş
 - `Scripts/Visual` – stadyum (`StadiumBuilder`), geçici oyuncu modeli + animasyon (`FootballerBody`), kamera ve post-processing (`CameraRig`), kodla doku (`TexGen`)
 - `Scripts/UI` – menü/HUD (`GameUI`), dokunmatik kontroller (`TouchControls`), uGUI yardımcıları (`UIKit`)
 - `Scripts/Audio` – kodla sentezlenen telifsiz sesler (`GameAudio`)
+- `Scripts/Net` – online 2'ye 2 (`NetGame`); her insan oyuncunun kumanda durumu `Core/PadState`
 - `Editor/ProjeKurulum.cs` – sahne kurulumu ve yapılar (Linux/Android)
 
 `MODEL SLOT` yorumları, ileride gerçek modellerin (Mixamo animasyonlu insan modeli, stadyum) gireceği yerleri gösterir.
+
+## Online 2'ye 2
+
+- Menü → **ONLINE** → **ODA KUR**: oda kodu çıkar (tarayıcıda `?oda=KOD` bağlantısı da verir). Arkadaşlar kodu yazıp **KATIL**.
+  En çok 4 kişi, takım başına en çok 2; boş yerleri yapay zekâ oynar. **Takımımı değiştir** ile taraf seçilir, ev sahibi **MAÇI BAŞLAT**.
+- Yetki ev sahibinde: maçı yalnızca odayı kuran simüle eder. Diğerleri 30 Hz girdi (hareket + tuşlar, kısa dokunuşlar ayrıca) yollar,
+  ev sahibi 20 Hz kare yollar (22 oyuncu, top, skor, süre, kim hangi oyuncuyu yönetiyor, şut gücü). İstemci 100 ms geriden ara değerle gösterir.
+  Yazılar ve sesler ayrı güvenilir mesajla gider. Biri ayrılırsa yeri yapay zekâya geçer; ev sahibi çıkarsa maç biter.
+- Bağlantı: Unity Multiplayer Services oturumu (Lobby + Relay, bulut projesi `GolGecesi`, COPPA: hayır). Tarayıcı ile telefon birlikte
+  oynayabilsin diye herkes Relay'e **WSS** ile bağlanır (`NetworkOptions.RelayProtocol = WSS`, `UnityTransport.UseWebSockets`).
+- Paketler: `com.unity.services.multiplayer` 2.5.1, `com.unity.netcode.gameobjects` 2.11.0 (yalnızca taşıyıcı + adlı mesajlar; NetworkObject yok).
 
 ## Komut satırı (test)
 
@@ -42,6 +54,8 @@ Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` baş
 - `-sim 300`: görüntüsüz hızlı maç, sonunda istatistik yazar
 - `-girdisinama`: insan kontrollerini sahte girdiyle dener
 - `-cekim <klasör> -sure 30`: kare kare görüntü kaydeder (tanıtım videosu için); `-menu` ile ana menü
+- `-yerelhost -otobasla 2` / `-yerelkatil`: Unity hizmetleri olmadan aynı makinede online testi (127.0.0.1:7788); `-gercekzaman` çekimde zamanı sabitlemez
+- `-odakur` / `-odakatil KOD`: gerçek oda (tarayıcıda `?odakur&otobasla=2&girdisinama`)
 
 ## Yol haritası
 
@@ -49,4 +63,5 @@ Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` baş
 2. Faul, sarı/kırmızı kart, ofsayt düdüğü, penaltı, hakem
 3. Gol tekrarı (replay) + sevinç animasyonları, spiker ve tribün sesleri
 4. İnsan modelleri + Mixamo animasyonları (koşu, şut, kafa, rövaşata, kayarak müdahale), forma numarası dokusu
-5. Çim üzerinde krampon izleri, gelişmiş hareketler (çalım, topu kaldırma, rövaşata)
+5. ✅ Online 2'ye 2 (oda kodu, takım arkadaşı, telefon + tarayıcı birlikte)
+6. Çim üzerinde krampon izleri, gelişmiş hareketler (çalım, topu kaldırma, rövaşata)

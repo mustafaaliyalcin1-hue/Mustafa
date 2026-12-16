@@ -31,6 +31,7 @@ namespace GolGecesi
         public float Speed => new Vector3(Velocity.x, 0, Velocity.z).magnitude;
         public PState state = PState.Normal;
         public bool isControlled;      // insan oyuncunun seçili oyuncusu
+        public HumanControl controller; // onu yöneten insan (yoksa null)
         public float tackleReadyAt, stunUntil, lastDecision;
         public Vector3 aiTarget;       // yapay zekâ hedef noktası
 
@@ -127,6 +128,29 @@ namespace GolGecesi
                 }
             }
             body?.Tick(dt, Speed, wantSprint);
+        }
+
+        public int diveSide;
+
+        /// Online istemci: konum/yön/durum ev sahibinden gelir; yalnızca görüntü güncellenir.
+        public void ReplicaApply(Vector3 p, float yaw, PState st, int dive, float dt)
+        {
+            p.y = 0;
+            if (dt > 0.0001f)
+            {
+                Vector3 v = (p - transform.position) / dt;
+                if (v.sqrMagnitude > 400f) v = Vector3.zero; // ışınlanma
+                Velocity = Vector3.Lerp(Velocity, v, 1f - Mathf.Exp(-dt * 12f));
+            }
+            transform.position = p;
+            transform.rotation = Quaternion.Euler(0, yaw, 0);
+            if (st != state)
+            {
+                if (st == PState.Diving) { diveSide = dive; body?.Dive(dive); }
+                state = st;
+                body?.OnState(st);
+            }
+            body?.Tick(dt, Speed, Speed > 7f);
         }
 
         // ---------------- Aksiyonlar ----------------
@@ -235,7 +259,8 @@ namespace GolGecesi
             dir.y = 0;
             Velocity = dir.normalized * speed;
             SetState(PState.Diving, 0.9f);
-            body?.Dive(Vector3.Dot(dir, transform.right) > 0 ? 1 : -1);
+            diveSide = Vector3.Dot(dir, transform.right) > 0 ? 1 : -1;
+            body?.Dive(diveSide);
         }
 
         public void Stun(float sec) { stunUntil = Time.time + sec; }

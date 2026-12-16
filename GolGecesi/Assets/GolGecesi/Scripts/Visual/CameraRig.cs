@@ -103,8 +103,8 @@ namespace GolGecesi
             }
             else
             {
-                var team = m.teams[0];
-                var f = team.controlled != null ? team.controlled : team.players[10];
+                var team = m.LocalTeam;
+                var f = m.LocalControlled != null ? m.LocalControlled : team.players[10];
                 Vector3 focus = Vector3.Lerp(f.Pos, b, 0.4f);
                 Vector3 back = -team.AttackVec;
                 pos = focus + back * 14f + Vector3.up * 8.5f;

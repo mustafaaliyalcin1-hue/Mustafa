@@ -12,7 +12,6 @@ namespace GolGecesi
         public int attackDir = 1;        // +1: +X kalesine hücum
         public bool human;
         public readonly List<Footballer> players = new List<Footballer>();
-        public Footballer controlled;
         public Footballer keeper;
         public float aiSkill = 0.6f;     // zorluk + takım gücü
         public float reaction = 0.3f;    // karar aralığı (sn)

@@ -97,16 +97,38 @@ namespace GolGecesi
         public static bool AutoPlay, MenuOnly, InputTest;
         public static string CaptureDir;
         public static float CaptureSeconds = 30f;
-        public static float SimSeconds;   // -sim N: görüntüsüz hızlı maç, istatistik yazar
+        public static float SimSeconds;
+        public static bool LocalHost, LocalJoin;   // -yerelhost / -yerelkatil: hizmetsiz doğrudan online testi
+        public static int AutoStartPlayers;
+        public static bool RealTime;
+        public static bool CloudHost; public static string CloudJoin; // -odakur / -odakatil KOD: gerçek oda testi                // -gercekzaman: çekimde zamanı sabitleme (ağ testi)        // -otobasla N: odada N kişi olunca ev sahibi başlatır   // -sim N: görüntüsüz hızlı maç, istatistik yazar
 
         public static void ReadArgs()
         {
-            var args = System.Environment.GetCommandLineArgs();
+            var list = new System.Collections.Generic.List<string>(System.Environment.GetCommandLineArgs());
+            // tarayıcıda test bayrakları adres satırından: ?odakur&otobasla=2&girdisinama
+            string url = Application.absoluteURL ?? "";
+            int q = url.IndexOf('?');
+            if (q >= 0)
+                foreach (var kv in url.Substring(q + 1).Split('&'))
+                {
+                    var parts = kv.Split('=');
+                    if (parts[0] == "oda" || parts[0].Length == 0) continue;
+                    list.Add("-" + parts[0]);
+                    if (parts.Length > 1) list.Add(System.Uri.UnescapeDataString(parts[1]));
+                }
+            var args = list.ToArray();
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-otomatik") AutoPlay = true;
                 if (args[i] == "-menu") MenuOnly = true;
                 if (args[i] == "-girdisinama") InputTest = true;
+                if (args[i] == "-yerelhost") LocalHost = true;
+                if (args[i] == "-gercekzaman") RealTime = true;
+                if (args[i] == "-odakur") CloudHost = true;
+                if (args[i] == "-odakatil" && i + 1 < args.Length) CloudJoin = args[i + 1];
+                if (args[i] == "-yerelkatil") LocalJoin = true;
+                if (args[i] == "-otobasla" && i + 1 < args.Length) int.TryParse(args[i + 1], out AutoStartPlayers);
                 if (args[i] == "-cekim" && i + 1 < args.Length) CaptureDir = args[i + 1];
                 if (args[i] == "-sim" && i + 1 < args.Length) { float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out SimSeconds); AutoPlay = !InputTest && System.Array.IndexOf(args, "-girdisinama") < 0; }
                 if (args[i] == "-sure" && i + 1 < args.Length) float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out CaptureSeconds);

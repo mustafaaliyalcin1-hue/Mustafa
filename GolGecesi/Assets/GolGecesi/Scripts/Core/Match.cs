@@ -7,12 +7,21 @@ namespace GolGecesi
     public enum RestartType { KickOff, ThrowIn, Corner, GoalKick }
 
     /// Maç yöneticisi: oyuncuları oluşturur, kuralları, süreyi, skoru ve topla etkileşimi yönetir.
+    /// Online/yerel insan oyuncu yuvası.
+    public struct HumanSlot { public int side, slot; public bool local; public PadState pad; }
+
     public class Match : MonoBehaviour
     {
         public Team[] teams = new Team[2];
         public Ball ball;
         public GameAudio snd;
-        public HumanControl humanControl;
+        public HumanControl humanControl;               // bu cihazın oyuncusu (yoksa null)
+        public readonly List<HumanControl> humans = new List<HumanControl>();
+        public PadState localPad = new PadState();
+        public bool replica;            // online istemci: kendisi simüle etmez, ev sahibinin karelerini gösterir
+        public bool online;
+        public Team LocalTeam => humanControl != null ? humanControl.team : teams[0];
+        public Footballer LocalControlled => humanControl?.controlled;
         public MatchState state = MatchState.KickOff;
         public int[] score = new int[2];
         public float clock;            // oyun saniyesi (0..5400)
@@ -31,6 +40,8 @@ namespace GolGecesi
         public float lastEventTime = -10f;
         public System.Action<string, float> OnMessage;  // metin, süre
         public System.Action OnFullTime;
+        public System.Action PreTick;                    // online ev sahibi: uzak girdileri işler
+        public System.Action<string, float> OnSayNet;    // online ev sahibi: yazıyı istemcilere yollar
 
         float gameRate;                 // oyun sn / gerçek sn
         int kickoffSide;
@@ -38,15 +49,22 @@ namespace GolGecesi
 
         public static Match Current;
 
-        public void Setup(TeamInfo home, TeamInfo away, Ball b, GameAudio au)
+        public void Setup(TeamInfo home, TeamInfo away, Ball b, GameAudio au, List<HumanSlot> slots = null, bool replicaMode = false)
         {
+            replica = replicaMode;
+            online = slots != null;
+            if (slots == null)
+            {
+                slots = new List<HumanSlot>();
+                if (!GameData.AutoPlay) slots.Add(new HumanSlot { side = 0, slot = 0, local = true });
+            }
             Current = this;
             ball = b; snd = au;
             float diff = GameData.Diff == Difficulty.Kolay ? 0.35f : GameData.Diff == Difficulty.Orta ? 0.6f : 0.85f;
             for (int s = 0; s < 2; s++)
             {
                 var t = new Team { match = this, info = s == 0 ? home : away, side = s, attackDir = s == 0 ? 1 : -1 };
-                t.human = s == 0 && !GameData.AutoPlay;
+                t.human = slots.Exists(h => h.side == s);
                 t.aiSkill = t.human ? 0.6f : Mathf.Clamp01(diff + (t.info.rating - 0.6f));
                 if (GameData.AutoPlay) t.aiSkill = 0.6f + (t.info.rating - 0.6f);
                 t.reaction = Mathf.Lerp(0.55f, 0.18f, t.aiSkill);
@@ -69,7 +87,14 @@ namespace GolGecesi
                 }
             }
             gameRate = 5400f / (GameData.MatchMinutes * 60f);
-            humanControl = new HumanControl(this, teams[0]);
+            foreach (var h in slots)
+            {
+                var hc = new HumanControl(this, teams[h.side], h.local ? localPad : (h.pad ?? new PadState()), h.slot) { isLocal = h.local };
+                humans.Add(hc);
+                if (h.local) humanControl = hc;
+            }
+            if (replica) { ball.rb.isKinematic = true; ball.rb.interpolation = RigidbodyInterpolation.None; return; }
+            ball.rb.isKinematic = false; ball.rb.interpolation = RigidbodyInterpolation.Interpolate;
             Ball.OnKick += OnBallKick;
             StartKickOff(0);
         }
@@ -89,6 +114,7 @@ namespace GolGecesi
 
         void Update()
         {
+            if (replica) return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (paused) return;
             stateTimer += dt;
@@ -120,7 +146,9 @@ namespace GolGecesi
             if (state == MatchState.Playing) zone[Mathf.Clamp((int)((ball.Pos.x + Pitch.HalfL) / (2f * Pitch.HalfL) * 5f), 0, 4)] += dt;
             lastHolder = ball.owner;
 
-            humanControl.Tick(dt);
+            PreTick?.Invoke();
+            if (humanControl != null) { PadState.ReadLocal(out var mv, out int mask); localPad.Set(mv, mask); }
+            foreach (var h in humans) h.Tick(dt);
             if (state != MatchState.Goal && state != MatchState.HalfTime && state != MatchState.FullTime)
             {
                 teams[0].Tick(dt);
@@ -403,8 +431,32 @@ namespace GolGecesi
             mate.Teleport(new Vector3(-restartTeam.attackDir * 1.5f, 0, -6f), restartTeam.AttackVec);
             ball.SetOwner(taker);
             taker.SetState(PState.Holding, 99f);
-            if (restartTeam.human) humanControl.SetControlled(taker);
+            GiveTo(taker);
             snd?.Play(GameAudio.Clip.Whistle, 0.8f);
+        }
+
+        /// Duran topu kullanan futbolcuyu o takımın bir insan oyuncusuna ver (öncelik yerel oyuncu, sonra en yakını).
+        void GiveTo(Footballer taker)
+        {
+            if (taker.controller != null) return;
+            HumanControl best = null; float bd = float.MaxValue;
+            foreach (var h in humans)
+            {
+                if (h.team != taker.team) continue;
+                float d = h.controlled != null ? (h.controlled.Pos - taker.Pos).sqrMagnitude : 0f;
+                if (d < bd) { bd = d; best = h; }
+            }
+            best?.SetControlled(taker);
+        }
+
+        /// Online: bir oyuncu ayrılırsa yuvası yapay zekâya geçer.
+        public void RemoveHuman(int slot)
+        {
+            var h = humans.Find(x => x.slot == slot);
+            if (h == null) return;
+            h.SetControlled(null);
+            humans.Remove(h);
+            h.team.human = humans.Exists(x => x.team == h.team);
         }
 
         Vector3 KickOffPosition(Footballer p)
@@ -447,7 +499,7 @@ namespace GolGecesi
             taker.Teleport(pos - into.normalized * 0.6f, into);
             ball.SetOwner(taker);
             taker.SetState(PState.Holding, 99f);
-            if (team.human) humanControl.SetControlled(taker);
+            GiveTo(taker);
             // diğer oyuncular hızlıca yerlerine
             foreach (var t in teams)
                 foreach (var p in t.players)
@@ -503,6 +555,7 @@ namespace GolGecesi
         public void Say(string text, float seconds)
         {
             lastEvent = text; lastEventTime = Time.time;
+            OnSayNet?.Invoke(text, seconds);
             OnMessage?.Invoke(text, seconds);
         }
 
