@@ -145,8 +145,41 @@ export function kur(A) {
   const DENT = new Map();   // mesh → { pos: orijinal konumlar, nor: orijinal normaller }
   const GLASS = new Map();  // malzeme sahibi mesh → orijinal malzeme(ler)
   const debris = [];
-  const debGeo = [new THREE.BoxGeometry(.34, .035, .2), new THREE.BoxGeometry(.2, .03, .15), new THREE.BoxGeometry(.42, .07, .09)];
+  const debGeo = [new THREE.BoxGeometry(.2, .025, .13), new THREE.BoxGeometry(.13, .02, .1), new THREE.BoxGeometry(.26, .05, .06)];
   let dented = false;
+  /* kopabilen parçalar: hazır modelde ada göre gruplanır (ayna 3 parça, far, stop, kaput...); bilinmeyen modelde küçük dış parçalar tek tek */
+  const PARTS = [
+    { re: /^BodyDoorLMirror/, kmh: 16 }, { re: /^BodyDoorRMirror/, kmh: 16 },
+    { re: /^Body(Headlights|TurnsignalsFront)/, kmh: 26 }, { re: /^Body(Taillights|TurnsignalsRear)/, kmh: 26 },
+    { re: /^BodyWindshieldWipers/, kmh: 40 }, { re: /^BodyHood(_1|Topgrill|Interior01)$/, kmh: 58 },
+    { re: /^BodyDoorL(Color|Handle|Window)/, kmh: 75 }, { re: /^BodyDoorR(Color|Handle|Window)/, kmh: 75 },
+  ];
+  const NOBREAK = /Interior|Wheel|Brake|Rim|Tire|Axle|Underside|Engine|Pillar|Cage|Floor/i;
+  const BROKEN = new Set();   // gizlenen asıl parçalar (tamirde geri gelir)
+  const _bx = new THREE.Box3(), _bx2 = new THREE.Box3();
+  function seen(o) { for (let q = o; q && q !== A.CAR.g; q = q.parent) if (!q.visible) return false; return true; }
+  function breakParts(kmh, hitW, R) {
+    const CAR = A.CAR, groups = [], used = new Set();
+    for (const P of PARTS) { const ms = []; CAR.g.traverse(o => { if (o.isMesh && o.name && P.re.test(o.name) && seen(o) && !BROKEN.has(o)) ms.push(o); }); if (ms.length) { ms.forEach(m => used.add(m)); groups.push({ ms, kmh: P.kmh }); } }
+    if (!groups.length) CAR.g.traverse(o => {   // adsız (kodla çizilmiş) araç: küçük dış parçalar
+      if (!o.isMesh || used.has(o) || BROKEN.has(o) || isWheel(o) || NOBREAK.test(o.name || '') || !seen(o)) return;
+      _bx.setFromObject(o); const sz = _bx.getSize(_c); if (sz.length() < .7 && sz.length() > .08) groups.push({ ms: [o], kmh: 34 });
+    });
+    let n = 0;
+    for (const gr of groups) {
+      if (kmh < gr.kmh || n >= 4) continue;
+      _bx.makeEmpty(); for (const m of gr.ms) _bx.union(_bx2.setFromObject(m));
+      const cen = _bx.getCenter(new V3()); if (_bx.distanceToPoint(hitW) > R * .6) continue;
+      // kaput gibi büyük parçalar her zaman kopmaz: hızla artan olasılık
+      if (Math.random() > Math.min(1, .55 + (kmh - gr.kmh) / 40)) continue;
+      const piece = new THREE.Group(); piece.position.copy(cen);
+      for (const m of gr.ms) { const k = m.clone(); m.updateWorldMatrix(true, false); m.matrixWorld.decompose(k.position, k.quaternion, k.scale); k.position.sub(cen); k.castShadow = true; piece.add(k); m.visible = false; BROKEN.add(m); }
+      const c = A.car, s = 2 + kmh / 25, out = _a.copy(cen).sub(c.pos).setY(0).normalize();
+      piece.userData = { part: true, vx: c.vel.x * .55 + out.x * s + (Math.random() - .5) * 2, vy: 1.5 + Math.random() * s * .5, vz: c.vel.z * .55 + out.z * s + (Math.random() - .5) * 2,
+        rx: (Math.random() - .5) * 10, ry: (Math.random() - .5) * 10, life: 14, gy: Math.max(.05, (_bx.max.y - _bx.min.y) / 2) };
+      A.scene.add(piece); debris.push(piece); n++; dented = true;
+    }
+  }
 
   function isWheel(o) { const W = A.CAR.wheels || []; for (let q = o; q && q !== A.CAR.g; q = q.parent) if (W.includes(q)) return true; return false; }
   function paintColor() {
@@ -164,7 +197,7 @@ export function kur(A) {
     d.applyQuaternion(inv).setY(0).normalize();
     const t = Math.min(2.25 / Math.max(1e-3, Math.abs(d.x)), .95 / Math.max(1e-3, Math.abs(d.z)));
     const hitL = new V3(d.x * t, .62, d.z * t), dirL = d.clone();
-    const depth = Math.min(.32, .05 + kmh / 260), R = .75 + Math.min(.45, kmh / 160);
+    const depth = Math.min(.46, .06 + kmh / 190), R = .8 + Math.min(.6, kmh / 130);
     const hitW = CAR.g.localToWorld(hitL.clone()), tipW = CAR.g.localToWorld(hitL.clone().sub(dirL));
     const mp = new V3(), md = new V3(), v = new V3();
     CAR.g.traverse(o => {
@@ -179,11 +212,11 @@ export function kur(A) {
       mp.copy(hitW); o.worldToLocal(mp); md.copy(tipW); o.worldToLocal(md); md.sub(mp).normalize().negate(); // içe doğru
       // ölçüler dünya metresinde; ölçekli modellerde (GLB vb.) yerel birime çevir, yoksa göçük metrelerce uzar
       const ws = o.getWorldScale(_c), sc = Math.max(1e-6, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
-      const P = g.attributes.position, O = DENT.get(o).pos, MAXD = .42 / sc, RL = R / sc, DL = depth / sc; let hit = false;
+      const P = g.attributes.position, O = DENT.get(o).pos, MAXD = .58 / sc, RL = R / sc, DL = depth / sc; let hit = false;
       for (let i = 0; i < P.count; i++) {
         v.fromBufferAttribute(P, i); const dd = v.distanceTo(mp); if (dd > RL) continue;
-        const w = (1 - dd / RL) ** 2, n = (Math.sin(v.x * 13.1 + v.y * 7.7) * Math.cos(v.z * 11.3)) * .35 + 1;
-        v.addScaledVector(md, -DL * w * n); v.y -= DL * w * .25;
+        const w = (1 - dd / RL) ** 2, wx = v.x * sc, wy = v.y * sc, wz = v.z * sc, n = (Math.sin(wx * 4.1 + wy * 2.7) * Math.cos(wz * 3.6)) * .3 + 1;   // yumuşak dalga (metre cinsinden), sivri diken olmasın
+        v.addScaledVector(md, -DL * w * n); v.y += DL * w * ((n - 1) * .9 - .15);   // ezilen sac dalgalanır (yukarı/aşağı bükülür)
         const ox = v.x - O[i * 3], oy = v.y - O[i * 3 + 1], oz = v.z - O[i * 3 + 2], ol = Math.hypot(ox, oy, oz);   // toplam göçük sınırlı
         if (ol > MAXD) v.set(O[i * 3] + ox * MAXD / ol, O[i * 3 + 1] + oy * MAXD / ol, O[i * 3 + 2] + oz * MAXD / ol);
         P.setXYZ(i, v.x, v.y, v.z); hit = true;
@@ -198,7 +231,9 @@ export function kur(A) {
         }
       }
     });
-    // kopan parçalar (tampon, far camı, kaporta)
+    // modelin kendi parçaları kopar (ayna, far, kaput, kapı)
+    breakParts(kmh, hitW, R);
+    // kopan küçük parçalar (tampon, far camı, kaporta)
     const n = Math.min(7, 1 + (kmh / 18 | 0)), col = paintColor();
     for (let i = 0; i < n; i++) {
       const glass = i % 3 === 2;
@@ -209,7 +244,7 @@ export function kur(A) {
       m.userData = { vx: c.vel.x * .3 + (hitW.x - tipW.x) * s * o + (Math.random() - .5) * s, vy: 2 + Math.random() * s * .6,
         vz: c.vel.z * .3 + (hitW.z - tipW.z) * s * o + (Math.random() - .5) * s, rx: (Math.random() - .5) * 18, ry: (Math.random() - .5) * 18, life: 9 };
       A.scene.add(m); debris.push(m);
-      if (debris.length > 40) { const o = debris.shift(); A.scene.remove(o); o.material.dispose(); }
+      if (debris.length > 40) { const o = debris.shift(); A.scene.remove(o); if (o.material) o.material.dispose(); }
     }
     // cam kırıkları: parlak küçük parçalar
     for (let i = 0; i < 18 + kmh / 3; i++) A.emit(hitW.x, hitW.y + .3, hitW.z, (Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6, .7 + Math.random() * .7, .85, .95, 1, .045, 9, 0);
@@ -230,6 +265,7 @@ export function kur(A) {
     const put = (a, src) => { if (!a || !src) return; for (let i = 0; i < a.count; i++) a.setXYZ(i, src[i * 3], src[i * 3 + 1], src[i * 3 + 2]); a.needsUpdate = true; };
     for (const [o, s] of DENT) { const g = o.geometry; if (g !== s.geo) continue; put(g.attributes.position, s.pos); put(g.attributes.normal, s.nor); g.computeBoundingSphere(); }
     for (const [o, m] of GLASS) o.material = m;
+    for (const o of BROKEN) o.visible = true; BROKEN.clear();
     GLASS.clear(); DENT.clear(); dented = false;
   }
 
@@ -274,13 +310,15 @@ export function kur(A) {
     const sd = dt * (A.S.slow ? .3 : 1);
     for (let i = debris.length - 1; i >= 0; i--) {
       const m = debris[i], u = m.userData; u.life -= sd;
-      if (u.life <= 0) { A.scene.remove(m); m.material.dispose(); debris.splice(i, 1); continue; }
-      if (m.position.y > .04 || Math.abs(u.vy) > .3) {
+      if (u.life <= 0) { A.scene.remove(m); if (m.material) m.material.dispose(); debris.splice(i, 1); continue; }
+      const gy = u.gy || .04;
+      if (m.position.y > gy || Math.abs(u.vy) > .3) {
         u.vy -= 9.8 * sd; m.position.x += u.vx * sd; m.position.y += u.vy * sd; m.position.z += u.vz * sd;
         m.rotation.x += u.rx * sd; m.rotation.y += u.ry * sd;
-        if (m.position.y < .04) { m.position.y = .04; u.vy = -u.vy * .25; u.vx *= .5; u.vz *= .5; u.rx *= .4; u.ry *= .4; if (Math.abs(u.vy) < .6) { u.vy = 0; m.rotation.x = 0; } }
+        if (m.position.y < gy) { m.position.y = gy; u.vy = -u.vy * .25; u.vx *= .5; u.vz *= .5; u.rx *= .4; u.ry *= .4; if (Math.abs(u.vy) < .6) { u.vy = 0; if (!u.part) m.rotation.x = 0; } }
       }
-      if (u.life < 1) { m.material.transparent = true; m.material.opacity = u.life; }
+      if (u.part) { if (u.life < 1.5) m.position.y -= sd * .4; }   // asıl parça: malzeme ortak, solmaz, yere gömülerek kaybolur
+      else if (u.life < 1) { m.material.transparent = true; m.material.opacity = u.life; }
     }
   };
 

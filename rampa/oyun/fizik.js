@@ -160,7 +160,8 @@ function zemin(x, z, yUst) {
 
 /* gövde ↔ durağan kutular, zemin ve direkler: temasları topla */
 function dunyaTemaslari(A, mu, sadeceZemin) {
-  const B = K(); let carpma = 0, suya = false;
+  const B = K(); let carpma = 0, suya = false, cx = NaN, cz = NaN;
+  const vur = v => { if (v > carpma) { carpma = v; cx = _p.x; cz = _p.z; } };
   const r = A.rad + 0.3; const ks = sadeceZemin ? null : kutularBul(A.x.x - r, A.x.x + r, A.x.z - r, A.x.z + r);
   for (const lp of A.pts) {
     A.noktaDunya(lp, _p);
@@ -172,7 +173,7 @@ function dunyaTemaslari(A, mu, sadeceZemin) {
       let m = p0; _n.set(-1, 0, 0); if (p1 < m) { m = p1; _n.set(1, 0, 0); } if (p2 < m) { m = p2; _n.set(0, 0, -1); } if (p3 < m) { m = p3; _n.set(0, 0, 1); }
       if (p4 < m && p4 < 0.5) { m = p4; _n.set(0, 1, 0); }
       if (b.w) suya = true;
-      const t = temasEkle(A, null, _p, _n, m, 0.35, 0.18); carpma = Math.max(carpma, -A.hizNokta(_r1.copy(_p).sub(A.x), _a).dot(_n)); t.duvar = true;
+      const t = temasEkle(A, null, _p, _n, m, 0.35, 0.18); vur(-A.hizNokta(_r1.copy(_p).sub(A.x), _a).dot(_n)); t.duvar = true;
     }
   }
   // kutunun dikey kenarları gövdeye girdi mi? (ince direkler, ağaçlar, bina köşeleri)
@@ -182,9 +183,9 @@ function dunyaTemaslari(A, mu, sadeceZemin) {
     for (let c = 0; c < 4; c++) { const x = c & 1 ? b.x1 : b.x0, z = c & 2 ? b.z1 : b.z0;
       if (Math.abs(x - A.x.x) > A.rad || Math.abs(z - A.x.z) > A.rad) continue;
       for (const y of [ylo, (ylo + yhi) / 2]) { _p.set(x, y, z); const pen = kutuIci(A, _p, _n, true);
-        if (pen > 0) { _n.negate(); temasEkle(A, null, _p, _n, pen, 0.35, 0.18); carpma = Math.max(carpma, -A.hizNokta(_r1.copy(_p).sub(A.x), _a).dot(_n)); } } }
+        if (pen > 0) { _n.negate(); temasEkle(A, null, _p, _n, pen, 0.35, 0.18); vur(-A.hizNokta(_r1.copy(_p).sub(A.x), _a).dot(_n)); } } }
   }
-  return { carpma, suya };
+  return { carpma, suya, cx, cz };
 }
 // iki gövde arası: A'nın noktaları B'nin içinde, B'nin noktaları A'nın içinde
 function govdeTemaslari(A, B, mu, e, vKin) {
@@ -421,7 +422,7 @@ function aracAdim(V, c, inp, h, ev) {
   cozucu(6);
   // darbe olayları
   V.duvarT -= h;
-  if (dt.carpma > 3 && V.duvarT <= 0) { V.duvarT = 0.35; ev.push({ t: 'wall', v: dt.carpma }); if (dt.suya && B.waterSplash) B.waterSplash(c); }
+  if (dt.carpma > 3 && V.duvarT <= 0) { V.duvarT = 0.35; ev.push({ t: 'wall', v: dt.carpma, x: dt.cx, z: dt.cz });  // x,z: çarpma noktası (göçük oradan başlar) if (dt.suya && B.waterSplash) B.waterSplash(c); }
   const dv = vo.distanceTo(A.v); if (dv > 2.5) V.sarsinti = Math.max(V.sarsinti || 0, dv);
   konumIntegre(A, h);
 
