@@ -55,6 +55,7 @@ namespace GolGecesi
             public float t;
             public byte state, half, s0, s1, rside, rtype, owner;
             public float clock;
+            public byte added;
             public Vector3 ball;
             public Vector3[] pos = new Vector3[Players];
             public float[] yaw = new float[Players];
@@ -450,7 +451,7 @@ namespace GolGecesi
             w.WriteValueSafe((byte)m.state); w.WriteValueSafe((byte)m.half);
             w.WriteValueSafe((byte)m.score[0]); w.WriteValueSafe((byte)m.score[1]);
             w.WriteValueSafe((byte)(m.restartTeam != null ? m.restartTeam.side : 0)); w.WriteValueSafe((byte)m.restartType);
-            w.WriteValueSafe((ushort)Mathf.Clamp(m.clock, 0, 65535));
+            w.WriteValueSafe((ushort)Mathf.Clamp(m.clock, 0, 65535)); w.WriteValueSafe((byte)m.addedMin);
             Vector3 b = m.ball.Pos;
             w.WriteValueSafe(Q(b.x)); w.WriteValueSafe(Q(b.y)); w.WriteValueSafe(Q(b.z));
             w.WriteValueSafe((byte)(m.ball.owner != null ? m.ball.owner.team.side * 11 + m.ball.owner.index : 255));
@@ -478,7 +479,7 @@ namespace GolGecesi
             r.ReadValueSafe(out s.t);
             r.ReadValueSafe(out s.state); r.ReadValueSafe(out s.half); r.ReadValueSafe(out s.s0); r.ReadValueSafe(out s.s1);
             r.ReadValueSafe(out s.rside); r.ReadValueSafe(out s.rtype);
-            r.ReadValueSafe(out ushort clk); s.clock = clk;
+            r.ReadValueSafe(out ushort clk); s.clock = clk; r.ReadValueSafe(out s.added);
             r.ReadValueSafe(out short bx); r.ReadValueSafe(out short by); r.ReadValueSafe(out short bz);
             s.ball = new Vector3(bx, by, bz) / 100f;
             r.ReadValueSafe(out s.owner);
@@ -525,7 +526,7 @@ namespace GolGecesi
             m.ball.owner = b.owner < Players ? m.teams[b.owner / 11].players[b.owner % 11] : null;
 
             m.score[0] = b.s0; m.score[1] = b.s1;
-            m.clock = Mathf.Lerp(a.clock, b.clock, k);
+            m.clock = Mathf.Lerp(a.clock, b.clock, k); m.addedMin = b.added;
             m.restartTeam = m.teams[Mathf.Clamp(b.rside, 0, 1)];
             m.restartType = (RestartType)b.rtype;
             if (b.half != lastHalf)

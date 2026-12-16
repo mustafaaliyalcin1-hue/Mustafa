@@ -123,11 +123,12 @@ namespace GolGecesi
             {
                 case MatchState.Playing:
                     clock += dt * gameRate;
-                    if (half == 1 && clock >= 2700f) { EndHalf(); return; }
-                    if (half == 2 && clock >= 5400f) { EndMatch(); return; }
+                    if (StoppageOver(false)) { if (half == 1) EndHalf(); else EndMatch(); return; }
                     break;
                 case MatchState.KickOff:
                 case MatchState.Restart:
+                    // uzatma bitti ve top dışarı çıktı / gol oldu: düdük
+                    if (StoppageOver(true)) { if (half == 1) EndHalf(); else EndMatch(); return; }
                     restartTimer += dt;
                     if (ball.owner == null) { state = MatchState.Playing; stateTimer = 0; }
                     break;
@@ -445,8 +446,47 @@ namespace GolGecesi
             ball.BlockPickup(5f);
         }
 
+        // ------------------------------------------------- Uzatma dakikaları
+        public int addedMin;            // gösterilen uzatma (dk)
+        float expiredAt = -1f;          // uzatma süresi dolduğu an (gerçek zaman)
+        Team stoppageAttacker;
+
+        /// Süre (+uzatma) dolunca hakem atak bitene kadar bekler: top dışarı çıkınca, gol olunca,
+        /// top rakibe geçince ya da atak geri dönünce düdük. En çok 15 sn bekler.
+        bool StoppageOver(bool deadBall)
+        {
+            float limit = half == 1 ? 2700f : 5400f;
+            if (addedMin == 0 && clock >= limit - 50f)
+            {
+                addedMin = half == 1 ? Random.Range(1, 4) : Random.Range(2, 6);
+                Say($"UZATMA +{addedMin}", 2.5f);
+            }
+            if (addedMin == 0 || clock < limit + addedMin * 60f) return false;
+            if (deadBall) return true;
+            if (expiredAt < 0f)
+            {
+                expiredAt = Time.time;
+                stoppageAttacker = AttackingTeam();
+                if (stoppageAttacker != null) Say("Atak sürüyor…", 1.5f);
+            }
+            var t = stoppageAttacker;
+            if (t == null || Time.time - expiredAt > 15f) return true;
+            Team holder = ball.owner != null ? ball.owner.team : ball.lastTouch != null ? ball.lastTouch.team : null;
+            return holder != t || t.Progress(ball.Pos) < 0.45f;
+        }
+
+        Team AttackingTeam()
+        {
+            Team holder = ball.owner != null ? ball.owner.team : ball.lastTouch != null ? ball.lastTouch.team : null;
+            if (holder == null) return null;
+            return holder.Progress(ball.Pos) > 0.55f ? holder : null;
+        }
+
+        void ResetStoppage() { addedMin = 0; expiredAt = -1f; stoppageAttacker = null; }
+
         void EndHalf()
         {
+            ResetStoppage();
             state = MatchState.HalfTime; stateTimer = 0; clock = 2700f;
             snd?.Play(GameAudio.Clip.Whistle, 1f);
             Say("DEVRE ARASI", 3.5f);
@@ -462,6 +502,7 @@ namespace GolGecesi
 
         void EndMatch()
         {
+            ResetStoppage();
             state = MatchState.FullTime; stateTimer = 0; clock = 5400f;
             snd?.Play(GameAudio.Clip.Whistle, 1f);
             ball.SetOwner(null);
@@ -629,7 +670,9 @@ namespace GolGecesi
             {
                 int m = Mathf.FloorToInt(clock / 60f);
                 int s = Mathf.FloorToInt(clock % 60f);
-                return $"{m:00}:{s:00}";
+                string t = $"{m:00}:{s:00}";
+                if (addedMin > 0 && state != MatchState.HalfTime && state != MatchState.FullTime) t += $" +{addedMin}";
+                return t;
             }
         }
     }

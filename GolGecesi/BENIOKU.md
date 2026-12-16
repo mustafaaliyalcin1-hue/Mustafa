@@ -35,6 +35,8 @@ Pas/şut hedefini zeminde **mavi ok** gösterir (pas: alacak oyuncu, ara pası: 
 
 **Duran toplar (IFAB, otomatik):** santrada herkes kendi yarısında ve rakip orta yuvarlak dışında; kornerde rakip toptan 9,15 m; taçta 2 m; kale vuruşunda rakip ceza sahası dışında. Top oyuna girene kadar insanın oyuncusu da bu alana giremez (`Match.EnforceRestartRules`).
 
+**Uzatma dakikaları:** devre sonunda +1–3, maç sonunda +2–5 dk gösterilir (saatin yanında `+N`). Süre dolduğunda bir takım rakip yarıda atak yapıyorsa hakem bekler; top dışarı çıkınca, gol olunca, top rakibe geçince ya da atak geri dönünce (en çok 15 sn) düdük çalar (`Match.StoppageOver`).
+
 Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla rahat basılır), etiketler hücum/savunmaya göre değişir.
 
 ## Grafik

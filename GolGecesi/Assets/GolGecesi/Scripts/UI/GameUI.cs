@@ -152,6 +152,7 @@ namespace GolGecesi
             var clockBg = UIKit.Box(bar, "SureKutu", new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(130, 48));
             UIKit.Panel(clockBg, new Color(1, 1, 1, 0.08f));
             clockText = UIKit.Label(clockBg, "00:00", 30, UIKit.Accent, TextAnchor.MiddleCenter, FontStyle.Bold);
+            clockText.resizeTextForBestFit = true; clockText.resizeTextMinSize = 16; clockText.resizeTextMaxSize = 30; // "45:30 +3" sığsın
 
             var msg = UIKit.Box(hud, "Mesaj", new Vector2(0.5f, 0.5f), new Vector2(0, 140), new Vector2(1400, 300));
             msg.pivot = new Vector2(0.5f, 0.5f);
