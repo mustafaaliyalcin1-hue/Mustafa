@@ -58,7 +58,7 @@ namespace GolGecesi
                     var f = go.AddComponent<Footballer>();
                     f.match = this; f.team = t; f.index = i; f.number = Team.Numbers[i];
                     f.role = Team.Roles[i]; f.basePos = Team.Formation[i];
-                    f.displayName = GameData.PlayerName(System.Array.IndexOf(GameData.Teams, t.info), f.number);
+                    f.displayName = GameData.PlayerName(System.Array.FindIndex(GameData.Teams, x => x.name == t.info.name), f.number);
                     f.skill = Mathf.Clamp01(t.aiSkill * 0.6f + 0.3f + Random.Range(-0.08f, 0.08f));
                     float pace = Random.Range(-0.4f, 0.5f) + (f.role == Role.FWD ? 0.35f : 0f) + (f.role == Role.DEF ? -0.15f : 0f);
                     f.runSpeed += pace * 0.6f; f.sprintSpeed += pace;

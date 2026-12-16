@@ -64,7 +64,7 @@
   + `cbTargets/cbHit` içinde `window.__dusman` kancası). İki ana karakter id `kerem` (Kerem Aksoy) ve `zeynep` (Zeynep Arslan); modeller `window.KARAKTER.sec(id)`.
   Görevler `GOREVLER` dizisinde adım listesi (git, bekle, kovala, takip, kac, catisma, havada, hiz, konus, karakter). Panel: "Hikaye" düğmesi / J. Kayıt `tepetaklak2.hikaye`.
   Test: `window.HIKAYE.baslat('g3')`, `HIKAYE.atla()`. Ton ciddi suç/aksiyon (kullanıcı istedi: "Tepetaklak ruhunu unut"), çatışma ve GTA tarzı kovalamaca olsun.
-- Gol Gecesi (kullanıcı istedi: Unity URP, mobil + PC, gerçekçi 3D futbol, isimler tamamen hayalî): `GolGecesi/` (Unity 6000.3.28f1 projesi, `BENIOKU.md`).
+- Gol Gecesi (kullanıcı istedi: Unity URP, mobil + PC, gerçekçi 3D futbol; takımlar gerçek Süper Lig kulüpleri — Amedspor yok, arma yok; oyuncu adları hayalî): `GolGecesi/` (Unity 6000.3.28f1 projesi, `BENIOKU.md`).
   Her şey koddan kuruluyor (`Assets/GolGecesi/Scripts`, giriş `GameRoot`); sahne/malzeme/yapı `Editor/ProjeKurulum.cs` (menü "Gol Gecesi > Projeyi Kur").
   Bulutta Unity CLI (`~/.local/bin/unity`, ortam "Mustafa-unity") + Editor `~/Unity/Hub/Editor/6000.3.28f1`; derleme `-batchmode -executeMethod GolGecesi.EditorTools.ProjeKurulum.BuildLinux`,
   çalıştırma `xvfb-run ... -force-glcore` (Vulkan lavapipe'ı reddediyor). Test: `-sim N` (istatistik), `-girdisinama`, `-otomatik`, `-cekim <klasör> -sure N`, `-menu`.

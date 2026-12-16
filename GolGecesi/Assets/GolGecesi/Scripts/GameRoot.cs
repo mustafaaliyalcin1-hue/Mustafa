@@ -119,7 +119,8 @@ namespace GolGecesi
             ball.gameObject.SetActive(true);
             var go = new GameObject("Mac");
             match = go.AddComponent<Match>();
-            match.Setup(GameData.Teams[GameData.HomeTeam], GameData.Teams[GameData.AwayTeam], ball, audioHub);
+            var home = GameData.Teams[GameData.HomeTeam];
+            match.Setup(home, GameData.AwayKit(home, GameData.Teams[GameData.AwayTeam]), ball, audioHub);
             rig.menuOrbit = false;
             rig.mode = GameData.Cam;
             rig.Snap();

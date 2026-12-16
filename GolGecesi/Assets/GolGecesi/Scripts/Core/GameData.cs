@@ -30,13 +30,42 @@ namespace GolGecesi
     {
         static Color H(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); return c; }
 
+        // Süper Lig kulüpleri (kullanıcı istedi). Yalnızca isim + forma renkleri; arma/logo yok. Amedspor eklenmeyecek.
+        // Oyuncu adları hayalîdir. (Mağazada yayımlamak için kulüplerden lisans gerekir.)
         public static readonly TeamInfo[] Teams =
         {
-            new TeamInfo("Demirkent Tilkileri", "DMK", H("#E8742C"), H("#1B1B1F"), H("#E8742C"), H("#3FBF6A"), Color.white, 0.62f),
-            new TeamInfo("Mavikıyı Spor",       "MVK", H("#2D6FD8"), H("#F2F4F7"), H("#2D6FD8"), H("#F2C230"), Color.white, 0.60f),
-            new TeamInfo("Çamlıvadi FK",        "ÇMV", H("#1F8A4C"), H("#F2F4F7"), H("#1F8A4C"), H("#8E44AD"), Color.white, 0.55f),
-            new TeamInfo("Ayazlı Gençlik",      "AYZ", H("#F2F4F7"), H("#B3202A"), H("#B3202A"), H("#222831"), H("#B3202A"), 0.58f),
+            //            ad                         kısa    forma           şort            tozluk          kaleci          numara          güç
+            new TeamInfo("Galatasaray",            "GS",   H("#A90432"), H("#A90432"), H("#FDB913"), H("#2B2B2B"), H("#FDB913"), 0.80f),
+            new TeamInfo("Fenerbahçe",             "FB",   H("#FFE100"), H("#0A2463"), H("#0A2463"), H("#2E8B57"), H("#0A2463"), 0.79f),
+            new TeamInfo("Beşiktaş",               "BJK",  H("#F5F5F5"), H("#141414"), H("#141414"), H("#E8742C"), H("#141414"), 0.75f),
+            new TeamInfo("Trabzonspor",            "TS",   H("#7A1430"), H("#7A1430"), H("#5DA9E9"), H("#F2C230"), H("#5DA9E9"), 0.72f),
+            new TeamInfo("Başakşehir",             "İBFK", H("#F26522"), H("#0B2A5B"), H("#F26522"), H("#3FBF6A"), H("#0B2A5B"), 0.66f),
+            new TeamInfo("Samsunspor",             "SAM",  H("#E30A17"), H("#F5F5F5"), H("#E30A17"), H("#222831"), Color.white, 0.64f),
+            new TeamInfo("Göztepe",                "GÖZ",  H("#FFD200"), H("#D71920"), H("#D71920"), H("#1D4E89"), H("#D71920"), 0.62f),
+            new TeamInfo("Kasımpaşa",              "KAS",  H("#1A2C5B"), H("#1A2C5B"), H("#F5F5F5"), H("#F2C230"), Color.white, 0.60f),
+            new TeamInfo("Konyaspor",              "KON",  H("#00843D"), H("#F5F5F5"), H("#00843D"), H("#222831"), Color.white, 0.61f),
+            new TeamInfo("Antalyaspor",            "ANT",  H("#E2001A"), H("#F5F5F5"), H("#F5F5F5"), H("#1D4E89"), Color.white, 0.60f),
+            new TeamInfo("Kayserispor",            "KAY",  H("#FFD100"), H("#C8102E"), H("#C8102E"), H("#222831"), H("#C8102E"), 0.58f),
+            new TeamInfo("Alanyaspor",             "ALN",  H("#F7941D"), H("#00843D"), H("#F7941D"), H("#222831"), H("#00843D"), 0.60f),
+            new TeamInfo("Çaykur Rizespor",        "RİZ",  H("#007A3D"), H("#0057A8"), H("#007A3D"), H("#F2C230"), Color.white, 0.59f),
+            new TeamInfo("Gaziantep FK",           "GFK",  H("#C8102E"), H("#141414"), H("#C8102E"), H("#F2C230"), Color.white, 0.59f),
+            new TeamInfo("Eyüpspor",               "EYP",  H("#5B2C83"), H("#FFD200"), H("#5B2C83"), H("#2E8B57"), H("#FFD200"), 0.60f),
+            new TeamInfo("Kocaelispor",            "KOC",  H("#00843D"), H("#141414"), H("#141414"), H("#F2C230"), Color.white, 0.58f),
+            new TeamInfo("Gençlerbirliği",         "GNÇ",  H("#C8102E"), H("#141414"), H("#141414"), H("#F5F5F5"), Color.white, 0.57f),
+            new TeamInfo("Fatih Karagümrük",       "FKG",  H("#C8102E"), H("#141414"), H("#C8102E"), H("#1D4E89"), Color.white, 0.57f),
         };
+
+        /// İki forma birbirine çok benziyorsa deplasman takımı ikinci formasını giyer.
+        public static TeamInfo AwayKit(TeamInfo home, TeamInfo away)
+        {
+            float Dist(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+            if (Dist(home.shirt, away.shirt) > 0.55f) return away;
+            bool light = away.shirt.grayscale > 0.6f;
+            Color alt = light ? new Color(0.1f, 0.11f, 0.14f) : new Color(0.96f, 0.96f, 0.96f);
+            if (Dist(home.shirt, alt) < 0.55f) alt = new Color(0.12f, 0.2f, 0.45f);
+            return new TeamInfo(away.name, away.shortName, alt, alt, away.socks, away.keeper,
+                alt.grayscale > 0.6f ? away.shirt : Color.white, away.rating);
+        }
 
         static readonly string[] FirstNames = { "Arda", "Bora", "Cem", "Deniz", "Emre", "Ferit", "Göktuğ", "Halil", "İlker", "Kaan", "Levent", "Mert",
             "Nazım", "Oğuz", "Rıza", "Selim", "Tarık", "Umut", "Volkan", "Yiğit", "Zafer", "Batu", "Ozan", "Sarp", "Egemen", "Koray", "Çağan", "Doruk" };

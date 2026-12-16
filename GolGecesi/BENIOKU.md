@@ -1,7 +1,7 @@
 # Gol Gecesi
 
-Akşam ışıkları altında 11'e 11 futbol (Unity 6, URP). Takım, oyuncu ve stadyum adları tamamen hayalî.
-Gerçek kulüp, lig, oyuncu ya da başka oyunların logo, isim ve varlıkları kullanılmaz.
+Akşam ışıkları altında 11'e 11 futbol (Unity 6, URP). Takımlar gerçek Süper Lig kulüpleri (yalnızca isim ve forma renkleri; arma yok, Amedspor yok). Oyuncu adları hayalî.
+Kulüp armaları ve başka oyunların varlıkları kullanılmaz. Mağazada yayımlamak için kulüplerden lisans gerekir.
 
 ## Açmak
 
