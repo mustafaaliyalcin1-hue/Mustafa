@@ -92,6 +92,14 @@ namespace GolGecesi.EditorTools
         public static void BuildAndroid()
         {
             Kur();
+            var nt = UnityEditor.Build.NamedBuildTarget.Android;
+            PlayerSettings.SetScriptingBackend(nt, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan, UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
+            PlayerSettings.bundleVersion = "0.1";
+            PlayerSettings.Android.bundleVersionCode = 1;
+            EditorUserBuildSettings.buildAppBundle = false;
             string outDir = System.Environment.GetEnvironmentVariable("GG_BUILD") ?? "Build/Android";
             var opts = new BuildPlayerOptions
             {
@@ -100,7 +108,30 @@ namespace GolGecesi.EditorTools
                 target = BuildTarget.Android,
             };
             var r = BuildPipeline.BuildPlayer(opts);
-            Debug.Log("[GolGecesi] Android yapı sonucu: " + r.summary.result);
+            Debug.Log("[GolGecesi] Android yapı sonucu: " + r.summary.result + " " + r.summary.totalErrors + " hata");
+            if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// GitHub Pages için: gzip + tarayıcıda açma yedeği (sunucu başlık ayarı gerekmez).
+        public static void BuildWebGL()
+        {
+            Kur();
+            PlayerSettings.WebGL.template = "PROJECT:GolGecesi";
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.memorySize = 512;
+            PlayerSettings.runInBackground = true;
+            string outDir = System.Environment.GetEnvironmentVariable("GG_BUILD") ?? "Build/WebGL";
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = outDir,
+                target = BuildTarget.WebGL,
+            };
+            var r = BuildPipeline.BuildPlayer(opts);
+            Debug.Log("[GolGecesi] WebGL yapı sonucu: " + r.summary.result + " " + r.summary.totalErrors + " hata");
+            if (r.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
         }
     }
 }

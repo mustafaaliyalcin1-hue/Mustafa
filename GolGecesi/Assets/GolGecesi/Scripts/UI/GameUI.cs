@@ -59,11 +59,16 @@ namespace GolGecesi
 
             y -= 20;
             UIKit.Button(side, "Ayarlar", new Vector2(0, 1), new Vector2(90, y), new Vector2(260, 80), "Ayarlar", 32, () => { settings.gameObject.SetActive(true); });
+#if !UNITY_WEBGL
             UIKit.Button(side, "Cikis", new Vector2(0, 1), new Vector2(370, y), new Vector2(260, 80), "Çıkış", 32, () => Application.Quit());
+#endif
 
-            var help = UIKit.Box(side, "Yardim", new Vector2(0, 0), new Vector2(90, 40), new Vector2(560, 150));
-            UIKit.Label(help, "Klavye: WASD/oklar hareket · J/E pas (uzun bas: orta) · K/R ara pası\nL/Boşluk şut (basılı tut: güç) · Shift depar · Q oyuncu değiştir · C kamera\nSavunmada: şut tuşu kayarak müdahale, ara pası tuşu müdahale",
-                21, UIKit.Dim, TextAnchor.LowerLeft);
+            if (!Application.isMobilePlatform)
+            {
+                var help = UIKit.Box(side, "Yardim", new Vector2(0, 0), new Vector2(90, 40), new Vector2(560, 150));
+                UIKit.Label(help, "Klavye: WASD/oklar hareket · J/E pas (uzun bas: orta) · K/R ara pası\nL/Boşluk şut (basılı tut: güç) · Shift depar · Q oyuncu değiştir · C kamera\nSavunmada: şut tuşu kayarak müdahale, ara pası tuşu müdahale",
+                    21, UIKit.Dim, TextAnchor.LowerLeft);
+            }
             RefreshMenu();
         }
 
@@ -80,9 +85,9 @@ namespace GolGecesi
             var l = UIKit.Box(parent, label, new Vector2(0, 1), new Vector2(90, y), new Vector2(540, 34));
             UIKit.Label(l, label.ToUpperInvariant(), 22, UIKit.Dim, TextAnchor.MiddleLeft, FontStyle.Bold);
             y -= 40;
-            UIKit.Button(parent, label + "Geri", new Vector2(0, 1), new Vector2(90, y), new Vector2(80, 72), "‹", 44, prev);
+            UIKit.Button(parent, label + "Geri", new Vector2(0, 1), new Vector2(90, y), new Vector2(80, 72), "<", 40, prev);
             var mid = UIKit.Button(parent, label + "Deger", new Vector2(0, 1), new Vector2(180, y), new Vector2(360, 72), "", 30, next);
-            UIKit.Button(parent, label + "Ileri", new Vector2(0, 1), new Vector2(550, y), new Vector2(80, 72), "›", 44, next);
+            UIKit.Button(parent, label + "Ileri", new Vector2(0, 1), new Vector2(550, y), new Vector2(80, 72), ">", 40, next);
             y -= 100;
             return mid;
         }
