@@ -161,8 +161,65 @@ namespace GolGecesi
             }
             foreach (var t in teams) foreach (var p in t.players) p.Step(dt);
             Separate();
+            if ((state == MatchState.KickOff || state == MatchState.Restart) && ball.owner != null) EnforceRestartRules();
             if (state == MatchState.Playing) BallInteractions();
             if (state == MatchState.Playing && stateTimer > 0.25f) CheckBallOut();
+        }
+
+        /// IFAB mesafeleri (otomatik): duran top kullanılana kadar rakip, insan yönetse bile yaklaşamaz.
+        ///  santra: herkes kendi yarısında, rakip orta yuvarlağın dışında (9,15 m)
+        ///  korner: rakip toptan en az 9,15 m · taç: rakip en az 2 m · kale vuruşu: rakip ceza sahası dışında
+        public const float IfabDist = 9.15f;
+        void EnforceRestartRules()
+        {
+            foreach (var t in teams)
+                foreach (var p in t.players)
+                {
+                    if (p == ball.owner) continue;
+                    Vector3 q = p.Pos; Vector3 q0 = q;
+                    bool opp = t != restartTeam;
+                    if (state == MatchState.KickOff)
+                    {
+                        // kendi yarı sahası (santrayı kullanan ikinci oyuncu çizgide durabilir)
+                        float own = q.x * t.attackDir;
+                        if (own > -0.2f) q.x = -t.attackDir * 0.2f;
+                        if (opp) q = OutsideCircle(q, Vector3.zero, IfabDist + 0.15f);
+                    }
+                    else if (opp)
+                    {
+                        switch (restartType)
+                        {
+                            case RestartType.Corner: q = OutsideCircle(q, restartPos, IfabDist + 0.15f); break;
+                            case RestartType.ThrowIn: q = OutsideCircle(q, restartPos, 2.1f); break;
+                            case RestartType.GoalKick:
+                            {
+                                // savunan takımın ceza sahası = kale vuruşunu kullanan takımın kendi ceza sahası
+                                float gx = -restartTeam.attackDir * Pitch.HalfL;
+                                float inner = gx + restartTeam.attackDir * (Pitch.BoxDepth + 0.6f);
+                                bool inside = (q.x - inner) * restartTeam.attackDir < 0 && Mathf.Abs(q.z) < Pitch.BoxHalfW + 0.6f;
+                                if (inside) q.x = inner;
+                                break;
+                            }
+                        }
+                    }
+                    if ((q - q0).sqrMagnitude > 1e-6f)
+                    {
+                        p.transform.position = new Vector3(q.x, q0.y, q.z);
+                        Vector3 v = p.Velocity; Vector3 push = (q - q0).normalized;
+                        float into = Vector3.Dot(v, -push);
+                        if (into > 0) p.Velocity = v + push * into; // içeri doğru hızı sil
+                    }
+                }
+        }
+
+        static Vector3 OutsideCircle(Vector3 q, Vector3 c, float r)
+        {
+            Vector3 d = q - c; d.y = 0;
+            float m = d.magnitude;
+            if (m >= r) return q;
+            if (m < 0.01f) d = Vector3.forward; else d /= m;
+            Vector3 o = c + d * r; o.y = q.y;
+            return o;
         }
 
         void Separate()
@@ -476,7 +533,8 @@ namespace GolGecesi
             if (p.team != restartTeam)
             {
                 Vector3 d = t - restartPos; d.y = 0;
-                if (d.magnitude < 9.2f) t = restartPos + (d.sqrMagnitude > 0.01f ? d.normalized : -p.team.AttackVec) * 9.2f;
+                float need = restartType == RestartType.ThrowIn ? 3f : IfabDist + 0.5f;
+                if (d.magnitude < need) t = restartPos + (d.sqrMagnitude > 0.01f ? d.normalized : -p.team.AttackVec) * need;
             }
             else if (restartType == RestartType.Corner && p.role != Role.DEF)
             {

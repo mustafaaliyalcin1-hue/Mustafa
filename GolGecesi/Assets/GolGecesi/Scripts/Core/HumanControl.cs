@@ -155,6 +155,31 @@ namespace GolGecesi
             }
         }
 
+        /// eFootball'daki mavi ok için: pasın gideceği oyuncu/nokta ya da şutun hedefi.
+        public bool AimPreview(out Vector3 to, out bool shot)
+        {
+            to = default; shot = false;
+            var c = controlled;
+            if (c == null || !c.HasBall || c.state == PState.Kicking) return false;
+            if (match.state != MatchState.Playing && match.state != MatchState.Restart && match.state != MatchState.KickOff) return false;
+            Vector3 mv = pad.move;
+            if ((charging || pad.Held(PadState.Shoot)) && match.state == MatchState.Playing)
+            {
+                float side = Mathf.Abs(mv.z) > 0.2f ? Mathf.Clamp(mv.z * 1.2f, -1f, 1f) : -Mathf.Sign(c.Pos.z + 0.001f) * 0.55f;
+                Vector3 g = team.OppGoal;
+                to = new Vector3(g.x, 0, g.z + side * (Pitch.GoalHalfW - 0.45f));
+                shot = true;
+                return true;
+            }
+            Vector3 pref = mv.sqrMagnitude > 0.05f ? mv : c.transform.forward;
+            var target = team.BestPass(c, out _, out _, out _, pref);
+            if (target == null) { to = c.Pos + pref.normalized * 18f; to.y = 0; return true; }
+            to = target.Pos;
+            if (pad.Held(PadState.Through)) to += target.transform.forward * 6f; // ara pası: koşu yoluna
+            to.y = 0;
+            return true;
+        }
+
         Footballer NearestToBallFor(Footballer except = null)
         {
             var ball = match.ball;

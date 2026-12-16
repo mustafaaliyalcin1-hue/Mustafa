@@ -31,6 +31,10 @@ Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` baş
 | Oyuncu değiştir | Q / I | L1 / Kare | DEĞİŞTİR |
 | Kamera (geniş/yakın) | C | Select | duraklatma menüsü |
 
+Pas/şut hedefini zeminde **mavi ok** gösterir (pas: alacak oyuncu, ara pası: koşu yolu, şut: kalede nişan noktası).
+
+**Duran toplar (IFAB, otomatik):** santrada herkes kendi yarısında ve rakip orta yuvarlak dışında; kornerde rakip toptan 9,15 m; taçta 2 m; kale vuruşunda rakip ceza sahası dışında. Top oyuna girene kadar insanın oyuncusu da bu alana giremez (`Match.EnforceRestartRules`).
+
 Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla rahat basılır), etiketler hücum/savunmaya göre değişir.
 
 ## Grafik

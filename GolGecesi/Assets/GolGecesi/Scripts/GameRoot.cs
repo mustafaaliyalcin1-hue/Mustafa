@@ -30,6 +30,7 @@ namespace GolGecesi
             ball = CreateBall();
             ball.gameObject.SetActive(false);
             marker = CreateMarker(new Color(0.35f, 0.85f, 1f, 0.9f));
+            CreateArrow();
             mateMat = MaterialLib.Transparent(new Color(0.4f, 1f, 0.45f, 0.85f), TexGen.Ring(128, false));
             rivalMat = MaterialLib.Transparent(new Color(1f, 0.55f, 0.2f, 0.85f), TexGen.Ring(128, false));
             for (int i = 0; i < others.Length; i++) { others[i] = CreateMarker(Color.white); others[i].localScale = Vector3.one * 1.3f; }
@@ -119,6 +120,40 @@ namespace GolGecesi
             t.SetPixels32(px);
             t.Apply(true);
             return t;
+        }
+
+        // mavi yön oku (pas / şut hedefi)
+        MeshFilter arrowMf; Mesh arrowMesh;
+        void CreateArrow()
+        {
+            var go = new GameObject("YonOku");
+            arrowMf = go.AddComponent<MeshFilter>();
+            arrowMesh = new Mesh { name = "Ok" };
+            arrowMesh.MarkDynamic();
+            arrowMf.sharedMesh = arrowMesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = MaterialLib.Transparent(new Color(0.25f, 0.62f, 1f, 0.78f));
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.SetActive(false);
+        }
+
+        void UpdateArrow(Vector3 a, Vector3 b, bool shot)
+        {
+            Vector3 d = b - a; d.y = 0;
+            float len = d.magnitude;
+            var go = arrowMf.gameObject;
+            if (len < 2.2f) { go.SetActive(false); return; }
+            go.SetActive(true);
+            Vector3 f = d / len, r = new Vector3(f.z, 0, -f.x);
+            float y = 0.05f, start = 0.9f, head = Mathf.Min(1.4f, len * 0.3f);
+            float w = shot ? 0.34f : 0.28f, hw = shot ? 1.0f : 0.85f;
+            Vector3 p0 = a + f * start, p1 = a + f * (len - head), p2 = a + f * len;
+            p0.y = p1.y = p2.y = y;
+            var v = new[] { p0 - r * w, p0 + r * w, p1 + r * w, p1 - r * w, p1 - r * hw, p1 + r * hw, p2 };
+            arrowMesh.Clear();
+            arrowMesh.vertices = v;
+            arrowMesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 5, 0, 2, 1, 0, 3, 2 };
+            arrowMesh.RecalculateBounds();
         }
 
         Transform CreateMarker(Color col)
@@ -233,6 +268,12 @@ namespace GolGecesi
                 marker.position = m.LocalControlled.Pos + Vector3.up * 0.03f;
             }
             else marker.gameObject.SetActive(false);
+            // mavi ok: pas / ara pası / şut nereye gidecek
+            var hc = m != null ? m.humanControl : null;
+            if (hc != null && m.replica) { PadState.ReadLocal(out var rmv, out int rmask); m.localPad.Set(rmv, rmask); } // online istemci
+            if (hc != null && !GameData.AutoPlay && !m.paused && hc.AimPreview(out var aimTo, out bool aimShot))
+                UpdateArrow(hc.controlled.Pos, aimTo, aimShot);
+            else arrowMf.gameObject.SetActive(false);
             // online: diğer insanların oyuncuları (takım arkadaşı yeşil, rakip turuncu)
             for (int i = 0; i < others.Length; i++)
             {
