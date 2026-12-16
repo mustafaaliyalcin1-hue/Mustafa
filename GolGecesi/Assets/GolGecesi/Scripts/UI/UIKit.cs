@@ -50,6 +50,32 @@ namespace GolGecesi
             }
         }
 
+        static Sprite tri;
+        /// Yukarı bakan yumuşak kenarlı üçgen (tuş kenarındaki yön okları).
+        public static Sprite Triangle
+        {
+            get
+            {
+                if (tri == null)
+                {
+                    const int n = 64;
+                    var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                    var px = new Color32[n * n];
+                    for (int y = 0; y < n; y++)
+                        for (int x = 0; x < n; x++)
+                        {
+                            float fy = (y + 0.5f) / n, fx = Mathf.Abs((x + 0.5f) / n - 0.5f);
+                            float half = 0.5f * (1f - fy);            // tabanda geniş, tepede sivri
+                            float a = Mathf.Clamp01((half - fx) * n * 0.7f) * Mathf.Clamp01(fy * n * 0.7f);
+                            px[y * n + x] = new Color(1, 1, 1, a);
+                        }
+                    t.SetPixels32(px); t.Apply();
+                    tri = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100);
+                }
+                return tri;
+            }
+        }
+
         static Sprite ring;
         /// Kenarı yumuşak halka (dokunmatik düğme çerçevesi).
         public static Sprite RingSprite

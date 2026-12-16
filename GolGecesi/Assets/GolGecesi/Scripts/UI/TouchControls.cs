@@ -9,8 +9,16 @@ namespace GolGecesi
     {
         public RectTransform baseRt, knob;
         RectTransform area;
-        Image knobImg;
+        Image knobImg, baseImg, ringImg;
         Vector2 home;
+        static readonly Color JoyRing = new Color(0.35f, 0.95f, 0.5f, 1f);
+        /// Dokunulmazken soluk (yerini belli eder), parmak değince parmağın altında belirir.
+        void SetActiveLook(bool on)
+        {
+            ringImg.color = JoyRing * new Color(1, 1, 1, on ? 0.95f : 0.35f);
+            baseImg.color = new Color(0, 0, 0, on ? 0.22f : 0.08f);
+            knobImg.color = new Color(1, 1, 1, on ? 0.75f : 0.3f);
+        }
         const float Radius = 140f;
         // hareket algılama (eFootball sol taraf): çift dokunma, hızlı kaydırma, basılı tutup kaydırma, yay
         Vector2 downPos, lastPos; float downT, lastUpT = -9f; bool lastWasTap, holdArmed, holdFired, arcFired;
@@ -27,16 +35,19 @@ namespace GolGecesi
             j.baseRt = UIKit.Box(area, "Taban", new Vector2(0, 0), new Vector2(250, 240), new Vector2(320, 320));
             j.baseRt.pivot = new Vector2(0.5f, 0.5f);
             var bi = j.baseRt.gameObject.AddComponent<Image>();
-            bi.sprite = UIKit.Circle; bi.color = new Color(0, 0, 0, 0.22f); bi.raycastTarget = false;
+            bi.sprite = UIKit.Circle; bi.color = new Color(0, 0, 0, 0.18f); bi.raycastTarget = false;
+            j.baseImg = bi;
             var ring = UIKit.Box(j.baseRt, "Halka", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320, 320));
             ring.pivot = new Vector2(0.5f, 0.5f);
             var ri = ring.gameObject.AddComponent<Image>();
-            ri.sprite = UIKit.RingSprite; ri.color = new Color(1, 1, 1, 0.35f); ri.raycastTarget = false;
+            ri.sprite = UIKit.RingSprite; ri.color = JoyRing * new Color(1, 1, 1, 0.45f); ri.raycastTarget = false;
+            j.ringImg = ri;
             j.knob = UIKit.Box(j.baseRt, "Topuz", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150, 150));
             j.knob.pivot = new Vector2(0.5f, 0.5f);
             j.knobImg = j.knob.gameObject.AddComponent<Image>();
             j.knobImg.sprite = UIKit.Circle; j.knobImg.color = new Color(1, 1, 1, 0.5f); j.knobImg.raycastTarget = false;
             j.home = j.baseRt.anchoredPosition;
+            j.SetActiveLook(false);
             return j;
         }
 
@@ -47,7 +58,7 @@ namespace GolGecesi
             // kenara çok yakın dokunuşta taban ekrandan taşmasın
             p.x = Mathf.Max(p.x, 170f); p.y = Mathf.Max(p.y, 170f);
             baseRt.anchoredPosition = p;
-            knobImg.color = new Color(1, 1, 1, 0.75f);
+            SetActiveLook(true);
             float now = Time.unscaledTime;
             if (lastWasTap && now - lastUpT < 0.32f) { InputHub.Push(Gest.LeftDouble); lastWasTap = false; }
             downPos = lastPos = e.position / Scale; downT = now;
@@ -104,7 +115,7 @@ namespace GolGecesi
             if (!holdArmed && !arcFired && t < 0.3f && d.magnitude > 90f) InputHub.Push(Gest.LeftSwipe, d.normalized);
             knob.anchoredPosition = Vector2.zero;
             baseRt.anchoredPosition = home;
-            knobImg.color = new Color(1, 1, 1, 0.5f);
+            SetActiveLook(false);
             InputHub.TouchMove = Vector2.zero;
         }
     }
@@ -120,21 +131,44 @@ namespace GolGecesi
         RectTransform rt;
         int pointers;
 
-        public static TouchHoldButton Build(Transform parent, InputHub.B b, string text, Vector2 pos, float size, Color c)
+        Image glowImg;
+        readonly System.Collections.Generic.List<Image> arrows = new System.Collections.Generic.List<Image>();
+        public static readonly Color Fill = new Color(0.1f, 0.62f, 0.32f, 0.32f);
+        static readonly Color Glow = new Color(0.25f, 0.62f, 1f, 1f);
+
+        /// Yarı saydam yeşil yuvarlak tuş, beyaz yazı; kaydırılabilen tuşların kenarında küçük yön okları.
+        public static TouchHoldButton Build(Transform parent, InputHub.B b, string text, Vector2 pos, float size, Color c, bool flickArrows = true)
         {
             var rt = UIKit.Box(parent, "Dugme" + b, new Vector2(1, 0), pos, new Vector2(size, size));
             rt.pivot = new Vector2(0.5f, 0.5f);
+            // basılınca yanan mavi halka (tuşun biraz dışında)
+            var glow = UIKit.Box(rt, "Isik", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size + 26, size + 26));
+            glow.pivot = new Vector2(0.5f, 0.5f);
+            var gi = glow.gameObject.AddComponent<Image>();
+            gi.sprite = UIKit.RingSprite; gi.color = new Color(Glow.r, Glow.g, Glow.b, 0f); gi.raycastTarget = false;
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = UIKit.Circle; img.color = c;
             var ring = UIKit.Box(rt, "Halka", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size, size));
             ring.pivot = new Vector2(0.5f, 0.5f);
             var ri = ring.gameObject.AddComponent<Image>();
-            ri.sprite = UIKit.RingSprite; ri.color = new Color(1, 1, 1, 0.55f); ri.raycastTarget = false;
+            ri.sprite = UIKit.RingSprite; ri.color = new Color(1, 1, 1, 0.5f); ri.raycastTarget = false;
             var hb = rt.gameObject.AddComponent<TouchHoldButton>();
-            hb.button = b; hb.img = img; hb.ringImg = ri; hb.baseColor = c; hb.rt = rt;
+            hb.button = b; hb.img = img; hb.ringImg = ri; hb.baseColor = c; hb.rt = rt; hb.glowImg = gi;
+            if (flickArrows)
+                for (int i = 0; i < 4; i++)
+                {
+                    float ang = i * 90f;   // yukarı, sol, aşağı, sağ
+                    Vector2 dir = Quaternion.Euler(0, 0, ang) * Vector2.up;
+                    var ar = UIKit.Box(rt, "Ok" + i, new Vector2(0.5f, 0.5f), dir * (size * 0.5f + 15f), new Vector2(24, 18));
+                    ar.pivot = new Vector2(0.5f, 0.5f);
+                    ar.localRotation = Quaternion.Euler(0, 0, ang);
+                    var ai = ar.gameObject.AddComponent<Image>();
+                    ai.sprite = UIKit.Triangle; ai.color = new Color(1, 1, 1, 0.6f); ai.raycastTarget = false;
+                    hb.arrows.Add(ai);
+                }
             hb.label = UIKit.Label(rt, text, Mathf.RoundToInt(size * 0.17f), Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
             var sh = hb.label.gameObject.AddComponent<Shadow>();
-            sh.effectColor = new Color(0, 0, 0, 0.6f); sh.effectDistance = new Vector2(2, -2);
+            sh.effectColor = new Color(0, 0, 0, 0.55f); sh.effectDistance = new Vector2(2, -2);
             return hb;
         }
 
@@ -157,10 +191,11 @@ namespace GolGecesi
             pointers++;
             InputHub.TouchHeld[(int)button] = true;
             InputHub.AnyTouchUsed = true;
-            var c = baseColor; c.a = Mathf.Min(1f, c.a + 0.3f);
+            var c = baseColor; c.a = Mathf.Min(1f, c.a + 0.2f);
             img.color = c;
-            ringImg.color = Color.white;
-            rt.localScale = Vector3.one * 0.94f;
+            ringImg.color = new Color(0.55f, 0.8f, 1f, 0.95f);
+            glowImg.color = Glow;
+            rt.localScale = Vector3.one * 0.95f;
         }
         public void OnPointerUp(PointerEventData e)
         {
@@ -181,10 +216,20 @@ namespace GolGecesi
         {
             pointers = 0;
             InputHub.TouchHeld[(int)button] = false;
-            if (img != null) { img.color = baseColor; ringImg.color = new Color(1, 1, 1, 0.55f); rt.localScale = Vector3.one; }
+            if (img != null) { img.color = baseColor; ringImg.color = new Color(1, 1, 1, 0.5f); glowImg.color = new Color(Glow.r, Glow.g, Glow.b, 0f); rt.localScale = Vector3.one; }
         }
 
         void OnDisable() { Release(); }
+
+        bool lit;
+        /// Mavi halka: tuş dokunmatikle, klavyeyle ya da kumandayla basılıyken yanar.
+        void Update()
+        {
+            bool on = pointers > 0 || InputHub.Held(button);
+            if (on == lit) return;
+            lit = on;
+            glowImg.color = new Color(Glow.r, Glow.g, Glow.b, on ? 1f : 0f);
+        }
     }
 
     /// Penaltıda sağ yarıyı kaydırma alanı (vuran: yön+yükseklik, kaleci: atlama yönü).
@@ -202,7 +247,7 @@ namespace GolGecesi
     }
 
     /// eFootball mobil düzenine yakın sağ el kümesi (dört büyük tuş):
-    ///  hücumda  ŞUT (en büyük) · PAS · ARA PAS · DEPAR   (tuşları kaydırarak bırakmak vuruş biçimini seçer)
+    ///  hücumda  Şut · Pas · Ara Pası · Depar   (tuşları kaydırarak bırakmak vuruş biçimini seçer; kenardaki oklar)
     ///  savunmada TOPA KAY · BASKI · DEĞİŞTİR · DEPAR
     public class TouchControls : MonoBehaviour
     {
@@ -223,15 +268,12 @@ namespace GolGecesi
             tc.hint = UIKit.Label(sp, "", 34, new Color(1, 1, 1, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
             tc.hint.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
             tc.swipePad = sp.gameObject; sp.gameObject.SetActive(false);
-            var cShoot = new Color(0.86f, 0.22f, 0.2f, 0.5f);
-            var cPass = new Color(0.16f, 0.46f, 0.92f, 0.5f);
-            var cThr = new Color(0.12f, 0.66f, 0.42f, 0.5f);
-            var cDash = new Color(0.95f, 0.65f, 0.12f, 0.45f);
-            // konumlar sağ alt köşeye göre (1920x1080 referans)
-            tc.shoot = TouchHoldButton.Build(root, InputHub.B.Shoot, "ŞUT", new Vector2(-200, 215), 270, cShoot);
-            tc.pass = TouchHoldButton.Build(root, InputHub.B.Pass, "PAS", new Vector2(-470, 160), 235, cPass);
-            tc.through = TouchHoldButton.Build(root, InputHub.B.Through, "ARA PAS", new Vector2(-340, 445), 215, cThr);
-            tc.sprint = TouchHoldButton.Build(root, InputHub.B.Sprint, "DEPAR", new Vector2(-715, 130), 190, cDash);
+            // eFootball mobil düzeni: sağ alt köşe çevresinde yay (Depar solda, Pas altta, Ara Pası üstte, Şut sağda)
+            var g = TouchHoldButton.Fill;
+            tc.shoot = TouchHoldButton.Build(root, InputHub.B.Shoot, "Şut", new Vector2(-160, 320), 210, g);
+            tc.pass = TouchHoldButton.Build(root, InputHub.B.Pass, "Pas", new Vector2(-330, 160), 230, g);
+            tc.through = TouchHoldButton.Build(root, InputHub.B.Through, "Ara Pası", new Vector2(-450, 380), 190, g);
+            tc.sprint = TouchHoldButton.Build(root, InputHub.B.Sprint, "Depar", new Vector2(-600, 140), 175, g, false);
             return tc;
         }
 
@@ -253,9 +295,9 @@ namespace GolGecesi
             bool attacking = m.ball.owner != null ? m.ball.owner.team == t : m.ball.lastTouch != null && m.ball.lastTouch.team == t;
             if (attacking == lastAttack) return;
             lastAttack = attacking;
-            shoot.label.text = attacking ? "ŞUT" : "TOPA\nKAY";
-            pass.label.text = attacking ? "PAS" : "BASKI";
-            through.label.text = attacking ? "ARA PAS" : "DEĞİŞTİR";
+            shoot.label.text = attacking ? "Şut" : "Topa\nKay";
+            pass.label.text = attacking ? "Pas" : "Baskı";
+            through.label.text = attacking ? "Ara Pası" : "Değiştir";
         }
     }
 }

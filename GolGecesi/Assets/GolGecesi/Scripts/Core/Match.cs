@@ -162,6 +162,7 @@ namespace GolGecesi
             }
             foreach (var t in teams) foreach (var p in t.players) p.Step(dt);
             Separate();
+            if (state == MatchState.Playing) KeeperHandsRule();
             if ((state == MatchState.KickOff || state == MatchState.Restart) && ball.owner != null) EnforceRestartRules();
             if (state == MatchState.Playing) BallInteractions();
             if (state == MatchState.Playing && stateTimer > 0.25f) CheckBallOut();
@@ -360,6 +361,7 @@ namespace GolGecesi
             else
             {
                 var owner = ball.owner;
+                if (InHands(owner)) return;
                 foreach (var p in owner.team.opp.players)
                 {
                     if (!p.IsSlideActive) continue;
@@ -399,8 +401,33 @@ namespace GolGecesi
             ball.Kick(p, dir);
         }
 
+        /// Kaleci topu elinde tutuyor: kimse müdahale edemez, top gol olamaz (IFAB 12).
+        public bool InHands(Footballer f) => f != null && f.IsKeeper && f.state == PState.Holding && f.HasBall;
+
+        /// Kaleci topu elindeyken rakipler 4 m'den fazla yaklaşamaz; kaleci de çizginin önünde kalır.
+        public const float KeeperSpace = 4f;
+        void KeeperHandsRule()
+        {
+            var k = ball.owner;
+            if (!InHands(k)) return;
+            Vector3 kp = k.transform.position;
+            float lim = Pitch.HalfL - 0.8f;
+            if (Mathf.Abs(kp.x) > lim) { kp.x = Mathf.Sign(kp.x) * lim; k.transform.position = kp; }
+            foreach (var o in k.team.opp.players)
+            {
+                Vector3 d = o.Pos - kp; d.y = 0;
+                float m = d.magnitude;
+                if (m >= KeeperSpace) continue;
+                Vector3 dir = m > 0.01f ? d / m : -k.team.OwnGoal.normalized;
+                Vector3 np = kp + dir * KeeperSpace; np.y = o.transform.position.y;
+                o.transform.position = np;
+                if (Vector3.Dot(o.Velocity, -dir) > 0) o.Velocity -= dir * Vector3.Dot(o.Velocity, dir);
+            }
+        }
+
         public void StandingTackle(Footballer def, Footballer carrier, bool success)
         {
+            if (InHands(carrier)) return;
             if (success)
             {
                 carrier.Stun(0.7f);
@@ -419,7 +446,7 @@ namespace GolGecesi
         /// Omuz müdahalesi (savunmada BASKI'ya çift dokunma): yakındaki top sahibine omuz ver.
         public void ShoulderCharge(Footballer def, Footballer carrier)
         {
-            if (carrier == null || Time.time < def.tackleReadyAt) return;
+            if (carrier == null || Time.time < def.tackleReadyAt || InHands(carrier)) return;
             if ((carrier.Pos - def.Pos).magnitude > 1.8f) return;
             GameData.T("omuz müdahalesi");
             def.tackleReadyAt = Time.time + 1f;
@@ -493,6 +520,7 @@ namespace GolGecesi
         void CheckBallOut()
         {
             Vector3 p = ball.Pos;
+            if (InHands(ball.owner)) return;   // kalecinin elindeki top gol / aut olmaz
             if (Mathf.Abs(p.x) > Pitch.HalfL + Ball.Radius)
             {
                 int end = p.x > 0 ? 1 : -1;

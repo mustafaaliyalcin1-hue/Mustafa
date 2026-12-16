@@ -268,10 +268,19 @@ namespace GolGecesi
                 Vector3 g = t.OppGoal;
                 if (tr.StartsWith("penalti")) m.BeginRestart(RestartType.Penalty, t, g - t.AttackVec * 11f);
                 else if (tr == "serbest") m.BeginRestart(RestartType.FreeKick, t, g - t.AttackVec * 24f + new Vector3(0, 0, 6f));
+                else if (tr == "kaleci")
+                {
+                    // rakip kaleci topu elinde tutuyor; bizim oyuncu çizgiye yakın, BASKI ile üstüne gidecek
+                    var k = me.opp.keeper;
+                    m.ball.SetOwner(k); k.SetState(PState.Holding, 99f);
+                    c.transform.position = k.Pos + new Vector3(-me.opp.attackDir * 0.5f, 0, 1.2f);
+                }
                 else if (tr == "korner") m.BeginRestart(RestartType.Corner, t, new Vector3(g.x - t.attackDir * 0.3f, 0, Pitch.HalfW - 0.3f));
                 GameData.T("duran top kuruldu: " + tr);
             }
 
+            if (GameData.TestRestart == "kaleci" && m.ball.owner != null && m.ball.owner.IsKeeper && Time.frameCount % 15 == 0)
+                GameData.T($"kaleciye uzaklık {(m.ball.owner.Pos - c.Pos).magnitude:0.00} elinde={m.InHands(m.ball.owner)} topx={m.ball.Pos.x:0.00}");
             bool pen = m.state == MatchState.Restart && m.restartType == RestartType.Penalty;
             if (pen)
             {

@@ -14,7 +14,7 @@ Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` baş
 
 ## Kontroller (eFootball mobil mekaniğine yakın; logo/marka yok)
 
-Dokunmatikte sağ altta dört büyük tuş: **ŞUT · PAS · ARA PAS · DEPAR** (savunmada **TOPA KAY · BASKI · DEĞİŞTİR · DEPAR**), solda joystick.
+Dokunmatikte sağ altta, köşe çevresinde yay şeklinde dört büyük, yarı saydam yeşil yuvarlak tuş (soldan: Depar, Pas, Ara Pası, Şut); kaydırılabilen tuşların kenarında küçük yön okları, basılan tuşun çevresinde mavi halka; solda parmağın değdiği yerde beliren yeşil halkalı joystick. Tuşlar: **ŞUT · PAS · ARA PAS · DEPAR** (savunmada **TOPA KAY · BASKI · DEĞİŞTİR · DEPAR**), solda joystick.
 Tuşu **kaydırarak bırakmak** vuruş biçimini seçer, **basılı tutmak** elle nişandır (`UI/TouchControls.cs` → `Gest` kodları → `Core/HumanControl.cs`).
 Oyundaki menüde "Kontroller" ekranı hepsini anlatır.
 
@@ -34,6 +34,8 @@ Oyundaki menüde "Kontroller" ekranı hepsini anlatır.
 
 Klavye: WASD/oklar · J pas · K ara pası · I yüksek pas/orta · L/Boşluk şut · Shift depar · savunmada J baskı, K/Q değiştir, L topa kay · C kamera.
 Kumanda (PES düzeni): Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir.
+
+**Kaleci topu elindeyken:** müdahale edilemez (BASKI, kayma, omuz işlemez), rakipler 4 m'den fazla yaklaşamaz, kaleci çizginin önünde tutulur ve elindeki top gol/aut sayılmaz (`Match.KeeperHandsRule`, `InHands`). Test: `-durantop kaleci`.
 
 **Faul / serbest vuruş / penaltı:** arkadan kayma, başarısız müdahale ya da omuz faul olabilir; ceza sahasında penaltı (kamera vuranın arkasına geçer), dışında serbest vuruş (rakip 9,15 m). Kart, baraj ve hakem henüz yok.
 
@@ -90,7 +92,7 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 - `-otomatik`: iki takımı da yapay zekâ oynatır
 - `-sim 300`: görüntüsüz hızlı maç, sonunda istatistik yazar
 - `-girdisinama`: insan kontrollerini sahte dokunmatik girdiyle dener (kaydırma, çalım, savunma; günlükte `[HAREKET]`)
-- `-durantop penalti|penaltikaleci|serbest|korner`: girdi testinde maç başında o duran topu kurar
+- `-durantop penalti|penaltikaleci|serbest|korner|kaleci`: girdi testinde maç başında o duran topu kurar
 - `-cekim <klasör> -sure 30`: kare kare görüntü kaydeder (tanıtım videosu için); `-menu` ile ana menü
 - `-yerelhost -otobasla 2` / `-yerelkatil`: Unity hizmetleri olmadan aynı makinede online testi (127.0.0.1:7788); `-gercekzaman` çekimde zamanı sabitlemez
 - `-odakur` / `-odakatil KOD`: gerçek oda (tarayıcıda `?odakur&otobasla=2&girdisinama`)

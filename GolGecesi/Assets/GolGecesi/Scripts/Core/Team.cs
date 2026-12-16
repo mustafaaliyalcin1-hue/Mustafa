@@ -206,7 +206,7 @@ namespace GolGecesi
         void TryTackle(Footballer def, Footballer carrier)
         {
             if (carrier == null || Time.time < def.tackleReadyAt) return;
-            if (GameData.SkillDemo) return;   // çalım vitrini: rakip topa girmez
+            if (GameData.SkillDemo || match.InHands(carrier)) return;   // çalım vitrini: rakip topa girmez
             float d = (def.Pos - carrier.Pos).magnitude;
             if (d > 1.5f) return;
             def.tackleReadyAt = Time.time + Random.Range(1.1f, 1.9f);
