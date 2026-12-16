@@ -73,7 +73,7 @@ namespace GolGecesi
             if (!Application.isMobilePlatform)
             {
                 var help = UIKit.Box(side, "Yardim", new Vector2(0, 0), new Vector2(90, 40), new Vector2(560, 150));
-                UIKit.Label(help, "Klavye: WASD/oklar hareket · J/E pas (uzun bas: orta) · K/R ara pası\nL/Boşluk şut (basılı tut: güç) · Shift depar · Q oyuncu değiştir · C kamera\nSavunmada: şut tuşu kayarak müdahale, ara pası tuşu müdahale",
+                UIKit.Label(help, "Klavye: WASD/oklar · J pas · K ara pası · I orta · L/Boşluk şut (basılı tut: güç) · Shift depar\nSavunma: J basılı = baskı · K basılı = ikili baskı · L kayarak · Q/I oyuncu değiştir · C kamera\nKumanda (eFootball düzeni): Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir",
                     21, UIKit.Dim, TextAnchor.LowerLeft);
             }
             RefreshMenu();

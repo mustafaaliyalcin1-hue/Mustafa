@@ -70,10 +70,16 @@ namespace GolGecesi
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (urp != null)
             {
-                urp.renderScale = lv == GfxLevel.Dusuk ? 0.7f : lv == GfxLevel.Orta ? 0.85f : 1f;
-                urp.shadowDistance = lv == GfxLevel.Dusuk ? 60f : lv == GfxLevel.Orta ? 110f : 160f;
-                urp.msaaSampleCount = lv == GfxLevel.Yuksek ? 4 : 1;
+                urp.renderScale = lv == GfxLevel.Dusuk ? 0.75f : lv == GfxLevel.Orta ? 0.9f : 1f;
+                // kamera sahanın ~70 m'sini görür: kısa gölge mesafesi = daha keskin gölge
+                urp.shadowDistance = lv == GfxLevel.Dusuk ? 55f : lv == GfxLevel.Orta ? 80f : 100f;
+                urp.msaaSampleCount = lv == GfxLevel.Yuksek ? 4 : lv == GfxLevel.Orta ? 2 : 1;
+                foreach (var rd in urp.rendererDataList)
+                    if (rd != null)
+                        foreach (var f in rd.rendererFeatures)
+                            if (f is ScreenSpaceAmbientOcclusion) f.SetActive(lv == GfxLevel.Yuksek || (lv == GfxLevel.Orta && !Application.isMobilePlatform));
             }
+            data.antialiasing = lv == GfxLevel.Dusuk ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
             if (StadiumBuilder.MainLight != null)
                 StadiumBuilder.MainLight.shadows = lv == GfxLevel.Dusuk ? LightShadows.Hard : LightShadows.Soft;
             foreach (var l in StadiumBuilder.FloodLights) if (l != null) l.enabled = lv != GfxLevel.Dusuk;
@@ -97,9 +103,11 @@ namespace GolGecesi
             {
                 float x = Mathf.Clamp(b.x * 0.88f, -Pitch.HalfL + 12f, Pitch.HalfL - 12f);
                 float z = Mathf.Clamp(b.z, -Pitch.HalfW, Pitch.HalfW);
-                pos = new Vector3(x, 17f, -40.5f + z * 0.1f);
-                look = new Vector3(Mathf.Clamp(b.x, -Pitch.HalfL + 5, Pitch.HalfL - 5), 0f, z * 0.8f + 2f);
-                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 33f - (z + Pitch.HalfW) * 0.07f, Time.deltaTime * 2f);
+                // eFootball "dinamik geniş" benzeri: yan tribünden, daha alçak ve yakın
+                look = new Vector3(Mathf.Clamp(b.x, -Pitch.HalfL + 5, Pitch.HalfL - 5), 0f, z * 0.72f + 1.5f);
+                // top yakın kenardayken kamera çok dikleşmesin: yatayda en az 22 m geride dur
+                pos = new Vector3(x, 13.5f, Mathf.Min(-34f + z * 0.22f, look.z - 22f));
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 31f - (z + Pitch.HalfW) * 0.06f, Time.deltaTime * 2f);
             }
             else
             {
@@ -107,9 +115,9 @@ namespace GolGecesi
                 var f = m.LocalControlled != null ? m.LocalControlled : team.players[10];
                 Vector3 focus = Vector3.Lerp(f.Pos, b, 0.4f);
                 Vector3 back = -team.AttackVec;
-                pos = focus + back * 14f + Vector3.up * 8.5f;
+                pos = focus + back * 11f + Vector3.up * 6.2f;
                 look = focus + team.AttackVec * 6f;
-                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50f, Time.deltaTime * 2f);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 46f, Time.deltaTime * 2f);
             }
         }
 
@@ -123,6 +131,19 @@ namespace GolGecesi
                 Vector3 p = new Vector3(Mathf.Cos(a) * 78f, 30f, Mathf.Sin(a) * 58f);
                 transform.position = p;
                 transform.rotation = Quaternion.LookRotation(new Vector3(0, -2, 0) - p);
+                cam.fieldOfView = 40f;
+                return;
+            }
+            if (GameData.Showcase)
+            {
+                // tanıtım: topa en yakın oyuncunun çevresinde yavaş dönen yakın çekim
+                var fo = m.ball.owner != null ? m.ball.owner : m.teams[0].players[9];
+                menuAngle += Time.deltaTime * 14f;
+                float sa = menuAngle * Mathf.Deg2Rad;
+                Vector3 sp = fo.Pos + new Vector3(Mathf.Cos(sa) * 4.2f, 1.7f, Mathf.Sin(sa) * 4.2f);
+                transform.position = Vector3.SmoothDamp(transform.position, sp, ref vel, 0.25f);
+                lookPoint = Vector3.Lerp(lookPoint, fo.Pos + Vector3.up * 1.05f, 1f - Mathf.Exp(-Time.deltaTime * 8f));
+                transform.rotation = Quaternion.LookRotation(lookPoint - transform.position);
                 cam.fieldOfView = 40f;
                 return;
             }

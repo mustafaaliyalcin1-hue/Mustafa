@@ -58,12 +58,12 @@ namespace GolGecesi
 
         static void BuildGround()
         {
-            var grass = TexGen.Grass(512, 3);
-            // Biçilmiş çim şeritleri: açık / koyu
-            var light = MaterialLib.LitTex(grass, new Vector2(1, 1), 0.18f);
-            light.SetColor("_BaseColor", new Color(1.05f, 1.08f, 1.0f));
-            var dark = MaterialLib.LitTex(grass, new Vector2(1, 1), 0.12f);
-            dark.SetColor("_BaseColor", new Color(0.78f, 0.84f, 0.76f));
+            var grass = TexGen.GrassHQ(Application.isMobilePlatform ? 512 : 1024, 3, out var grassN);
+            // Biçilmiş çim şeritleri: açık / koyu (normal haritası ile yaprak derinliği)
+            var light = MaterialLib.LitNormal(grass, grassN, 0.6f, 0.22f);
+            light.SetColor("_BaseColor", new Color(1.08f, 1.12f, 1.02f));
+            var dark = MaterialLib.LitNormal(grass, grassN, 0.6f, 0.14f);
+            dark.SetColor("_BaseColor", new Color(0.8f, 0.86f, 0.76f));
 
             var parent = new GameObject("Cim").transform;
             parent.SetParent(Root, false);
@@ -74,7 +74,7 @@ namespace GolGecesi
             {
                 float x = -total * 0.5f + w * (i + 0.5f);
                 var m = new Material(i % 2 == 0 ? light : dark);
-                m.SetTextureScale("_BaseMap", new Vector2(w / 6f, (2f * Pitch.HalfW + 12f) / 6f));
+                m.SetTextureScale("_BaseMap", new Vector2(w / 4f, (2f * Pitch.HalfW + 12f) / 4f));
                 m.SetTextureOffset("_BaseMap", new Vector2(i * 0.37f, 0));
                 var q = Quad("Serit" + i, new Vector3(x, 0, 0), new Vector2(w, 2f * Pitch.HalfW + 12f), m, parent);
                 q.GetComponent<MeshRenderer>().receiveShadows = true;
@@ -329,7 +329,7 @@ namespace GolGecesi
             float z = Pitch.HalfW + 4f;
             for (int i = -5; i < 5; i++)
             {
-                var m = MaterialLib.Unlit(Color.white, i % 2 == 0 ? t1 : t2);
+                var m = MaterialLib.Unlit(Color.white * 1.5f, i % 2 == 0 ? t1 : t2); // LED pano: hafif parlama (bloom)
                 for (int s = -1; s <= 1; s += 2)
                 {
                     var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -348,7 +348,7 @@ namespace GolGecesi
         static void BuildLighting()
         {
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.20f, 0.24f, 0.34f);
+            RenderSettings.ambientSkyColor = new Color(0.24f, 0.28f, 0.38f);
             RenderSettings.ambientEquatorColor = new Color(0.14f, 0.16f, 0.2f);
             RenderSettings.ambientGroundColor = new Color(0.06f, 0.08f, 0.06f);
             RenderSettings.fog = true;
@@ -364,10 +364,21 @@ namespace GolGecesi
             MainLight = lg.AddComponent<Light>();
             MainLight.type = LightType.Directional;
             MainLight.color = new Color(1f, 0.97f, 0.92f);
-            MainLight.intensity = 1.25f;
+            MainLight.intensity = 1.45f;
             MainLight.shadows = LightShadows.Soft;
-            MainLight.shadowStrength = 0.75f;
-            lg.transform.rotation = Quaternion.Euler(58f, -35f, 0);
+            MainLight.shadowStrength = 0.82f;
+            MainLight.shadowNormalBias = 0.25f;
+            lg.transform.rotation = Quaternion.Euler(55f, -35f, 0);
+
+            // karşı projektörlerden dolgu ışığı (gölgesiz): yüzler kararmasın
+            var fg = new GameObject("DolguIsik");
+            fg.transform.SetParent(Root, false);
+            var fill = fg.AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.color = new Color(0.82f, 0.88f, 1f);
+            fill.intensity = 0.4f;
+            fill.shadows = LightShadows.None;
+            fg.transform.rotation = Quaternion.Euler(40f, 150f, 0);
 
             // ışık kuleleri
             var tower = MaterialLib.Lit(new Color(0.25f, 0.26f, 0.28f));

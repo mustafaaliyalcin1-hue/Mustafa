@@ -33,19 +33,46 @@ namespace GolGecesi
             {
                 if (circle == null)
                 {
-                    var t = TexGen.Ring(128, true);
-                    var px = t.GetPixels32();
-                    float c = 63.5f;
-                    for (int y = 0; y < 128; y++)
-                        for (int x = 0; x < 128; x++)
+                    const int n = 256;
+                    var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                    var px = new Color32[n * n];
+                    float c = (n - 1) * 0.5f;
+                    for (int y = 0; y < n; y++)
+                        for (int x = 0; x < n; x++)
                         {
                             float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
-                            px[y * 128 + x] = new Color(1, 1, 1, Mathf.Clamp01(c - d));
+                            px[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01(c - d));
                         }
                     t.SetPixels32(px); t.Apply();
-                    circle = Sprite.Create(t, new Rect(0, 0, 128, 128), new Vector2(0.5f, 0.5f), 100);
+                    circle = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100);
                 }
                 return circle;
+            }
+        }
+
+        static Sprite ring;
+        /// Kenarı yumuşak halka (dokunmatik düğme çerçevesi).
+        public static Sprite RingSprite
+        {
+            get
+            {
+                if (ring == null)
+                {
+                    const int n = 256;
+                    var t = new Texture2D(n, n, TextureFormat.RGBA32, false);
+                    var px = new Color32[n * n];
+                    float c = (n - 1) * 0.5f, ro = c - 1f, ri = c - 13f;
+                    for (int y = 0; y < n; y++)
+                        for (int x = 0; x < n; x++)
+                        {
+                            float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                            float a = Mathf.Clamp01(ro - d) * Mathf.Clamp01(d - ri);
+                            px[y * n + x] = new Color(1, 1, 1, a);
+                        }
+                    t.SetPixels32(px); t.Apply();
+                    ring = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), 100);
+                }
+                return ring;
             }
         }
 

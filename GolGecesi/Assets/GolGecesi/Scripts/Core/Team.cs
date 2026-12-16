@@ -92,6 +92,8 @@ namespace GolGecesi
 
         // ---------------------------------------------------------------- AI
 
+        public float teamPressUntil;   // insanın "ikili baskı" isteği
+
         public void Tick(float dt)
         {
             var ball = match.ball;
@@ -149,6 +151,13 @@ namespace GolGecesi
                     }
                     else f.MoveTo(chasePoint, 1f, close);
                     if (theyHave) TryTackle(f, owner);
+                    continue;
+                }
+                if (f == cover && theyHave && Time.time < teamPressUntil && match.state == MatchState.Playing)
+                {
+                    // ikili baskı: ikinci oyuncu da top sahibine gider
+                    f.MoveTo(owner.Pos + (OwnGoal - owner.Pos).normalized * 0.8f, 1f, true);
+                    TryTackle(f, owner);
                     continue;
                 }
                 if (f == cover && theyHave)

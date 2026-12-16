@@ -15,6 +15,60 @@ namespace GolGecesi
             }
         }
 
+        // döşenebilir değer gürültüsü (periyot p hücre)
+        static float VNoise(float x, float y, int p, int seed)
+        {
+            int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
+            float fx = x - x0, fy = y - y0;
+            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+            int X0 = ((x0 % p) + p) % p, Y0 = ((y0 % p) + p) % p, X1 = (X0 + 1) % p, Y1 = (Y0 + 1) % p;
+            float a = Hash(X0, Y0, seed), b = Hash(X1, Y0, seed), c = Hash(X0, Y1, seed), d = Hash(X1, Y1, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        /// Gerçekçi çim: sık yaprak dokusu + leke + normal haritası (ışıkta parıltı/derinlik). Döşenebilir.
+        public static Texture2D GrassHQ(int size, int seed, out Texture2D normal)
+        {
+            var hgt = new float[size * size];
+            var col = new Color[size * size];
+            Color baseC = new Color(0.16f, 0.35f, 0.11f);
+            Color dryC = new Color(0.3f, 0.36f, 0.14f);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size, v = y / (float)size;
+                    float patch = VNoise(u * 6, v * 6, 6, seed) * 0.55f + VNoise(u * 16, v * 16, 16, seed + 1) * 0.3f + VNoise(u * 40, v * 40, 40, seed + 2) * 0.15f;
+                    // yapraklar: dikeyde uzun, yatayda ince (u yönünde yüksek frekans)
+                    float blade = VNoise(u * 220, v * 70, 220, seed + 3);
+                    float blade2 = VNoise(u * 330 + 0.5f, v * 110, 330, seed + 4);
+                    float h = blade * 0.6f + blade2 * 0.4f;
+                    float speck = Hash(x, y, seed + 5);
+                    h = h * 0.85f + speck * 0.15f;
+                    hgt[y * size + x] = h;
+                    Color c = Color.Lerp(baseC, dryC, Mathf.Clamp01((patch - 0.55f) * 1.6f) * 0.5f);
+                    c *= 0.62f + h * 0.62f + (patch - 0.5f) * 0.18f;
+                    c.r += (speck - 0.5f) * 0.02f;
+                    c.a = 1;
+                    col[y * size + x] = c;
+                }
+            var t = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            t.SetPixels(col); t.Apply(true);
+            normal = new Texture2D(size, size, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            var np = new Color[size * size];
+            const float k = 2.2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float l = hgt[y * size + (x + size - 1) % size], r = hgt[y * size + (x + 1) % size];
+                    float d = hgt[((y + size - 1) % size) * size + x], u2 = hgt[((y + 1) % size) * size + x];
+                    var n = new Vector3((l - r) * k, (d - u2) * k, 1f).normalized;
+                    // R=x, G=y, B=z, A=1: hem RGB hem RG/AG çözümüyle doğru okunur
+                    np[y * size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
+                }
+            normal.SetPixels(np); normal.Apply(true);
+            return t;
+        }
+
         /// Çim: ince yaprak dokusu + leke gürültüsü (döşenebilir).
         public static Texture2D Grass(int size = 512, int seed = 1)
         {
@@ -143,6 +197,7 @@ namespace GolGecesi
                     float stripe = Mathf.Repeat(u * 6f + y / (float)h * 0.6f, 1f);
                     Color c = stripe < 0.5f ? a : b;
                     if (y < 3 || y > h - 4) c = Color.white * 0.9f;
+                    else { float g = 0.85f + 0.3f * Mathf.Sin(u * Mathf.PI * 2f * 24f) * Mathf.Sin(y * 0.9f); c *= g; } // LED nokta dokusu
                     px[y * w + x] = c;
                 }
             t.SetPixels32(px);

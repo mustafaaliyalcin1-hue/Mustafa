@@ -54,7 +54,7 @@ namespace GolGecesi
             if (c == null) return;
 
             bool defending = ball.owner == null || ball.owner.team != team;
-            if (defending && Time.time - lastSwitch > 0.9f && !c.Busy)
+            if (defending && Time.time - lastSwitch > 0.9f && !c.Busy && !pad.Held(PadState.Pass))
             {
                 var near = NearestToBallFor();
                 if (near != null && near != c)
@@ -83,15 +83,9 @@ namespace GolGecesi
                 }
                 else c.SetMove(mv, sprint);
 
-                // Pas: kısa bas = yerden pas, uzun bas = havadan orta
-                if (pad.Down(PadState.Pass)) passCharging = true;
-                if (passCharging && (pad.Up(PadState.Pass) || pad.HeldTime(PadState.Pass) > 0.6f))
-                {
-                    bool lofted = pad.HeldTime(PadState.Pass) > 0.32f;
-                    passCharging = false;
-                    DoPass(c, mv, false, lofted);
-                    return;
-                }
+                // eFootball düzeni: PAS = yerden pas, ORTA = havadan pas/orta, ARA PAS = koşu yoluna
+                if (pad.Down(PadState.Pass)) { DoPass(c, mv, false, false); return; }
+                if (pad.Down(PadState.Lofted)) { DoPass(c, mv, false, true); return; }
                 if (pad.Down(PadState.Through)) { DoPass(c, mv, true, false); return; }
 
                 // Şut: basılı tut = güç
@@ -117,22 +111,47 @@ namespace GolGecesi
             else
             {
                 charging = false; passCharging = false;
-                c.SetMove(mv, sprint);
-                if (pad.Down(PadState.Pass) || pad.Down(PadState.Switch))
+                bool restart = match.state != MatchState.Playing;
+                // BASKI (pas tuşu basılı): seçili oyuncu top sahibine / topa kendiliğinden koşar, yakınsa müdahale eder
+                if (pad.Held(PadState.Pass) && !restart && !c.IsKeeper)
+                {
+                    var carrier = ball.owner != null && ball.owner.team != team ? ball.owner : null;
+                    Vector3 target;
+                    if (carrier != null)
+                    {
+                        Vector3 toGoal = (team.OwnGoal - carrier.Pos); toGoal.y = 0;
+                        float d = (carrier.Pos - c.Pos).magnitude;
+                        // uzaktayken kale tarafından kes, yakında topa gir
+                        target = carrier.Pos + carrier.Velocity * Mathf.Min(0.5f, d / 14f) + toGoal.normalized * (d > 3f ? 1.2f : 0.3f);
+                    }
+                    else target = ball.Pos + new Vector3(ball.Vel.x, 0, ball.Vel.z) * 0.35f;
+                    Vector3 to = target - c.Pos; to.y = 0;
+                    Vector3 dir = to.magnitude > 0.3f ? to.normalized : Vector3.zero;
+                    if (mv.sqrMagnitude > 0.05f) dir = (dir * 0.75f + mv.normalized * 0.25f).normalized; // ufak yön düzeltmesi
+                    c.SetMove(dir, sprint);
+                    if (carrier != null) c.Face(carrier.Pos - c.Pos);
+                    if (carrier != null && Time.time >= c.tackleReadyAt && (carrier.Pos - c.Pos).magnitude < 1.45f)
+                    {
+                        c.tackleReadyAt = Time.time + 0.85f;
+                        Vector3 toDef = (c.Pos - carrier.Pos).normalized;
+                        float front = Vector3.Dot(carrier.transform.forward, toDef);
+                        float p = 0.36f * c.skill / Mathf.Max(0.3f, carrier.skill) + front * 0.1f;
+                        match.StandingTackle(c, carrier, Random.value < p);
+                    }
+                }
+                else c.SetMove(mv, sprint);
+
+                // İKİLİ BASKI (ara pas tuşu basılı): en yakın takım arkadaşı da top sahibine basar
+                if (pad.Held(PadState.Through) && !restart) team.teamPressUntil = Time.time + 0.15f;
+
+                // DEĞİŞTİR: orta tuşu ya da L1/Q
+                if (pad.Down(PadState.Lofted) || pad.Down(PadState.Switch))
                 {
                     var n = NearestToBallFor(c);
                     if (n != null) SetControlled(n);
                 }
+                // KAYARAK
                 if (pad.Down(PadState.Shoot) && !c.IsKeeper && Time.time >= c.tackleReadyAt) c.StartSlide();
-                if (pad.Down(PadState.Through) && ball.owner != null && ball.owner.team != team && Time.time >= c.tackleReadyAt)
-                {
-                    if ((ball.owner.Pos - c.Pos).magnitude < 1.7f)
-                    {
-                        c.tackleReadyAt = Time.time + 0.8f;
-                        float p = 0.5f * c.skill / Mathf.Max(0.3f, ball.owner.skill);
-                        match.StandingTackle(c, ball.owner, Random.value < p);
-                    }
-                }
             }
         }
 

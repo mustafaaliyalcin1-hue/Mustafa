@@ -6,7 +6,7 @@ namespace GolGecesi
     /// Yerel oyuncu için InputHub'dan, online oyuncu için ağdan gelen girdiden doldurulur.
     public class PadState
     {
-        public const int Pass = 1 << 0, Through = 1 << 1, Shoot = 1 << 2, Sprint = 1 << 3, Switch = 1 << 4;
+        public const int Pass = 1 << 0, Through = 1 << 1, Shoot = 1 << 2, Sprint = 1 << 3, Switch = 1 << 4, Lofted = 1 << 5;
         public Vector3 move;            // dünya düzleminde (x, z), boyu ≤ 1
         public int held, prev;
         readonly float[] downAt = new float[8];
@@ -50,6 +50,7 @@ namespace GolGecesi
             if (InputHub.Held(InputHub.B.Shoot)) mask |= Shoot;
             if (InputHub.Held(InputHub.B.Sprint)) mask |= Sprint;
             if (InputHub.Held(InputHub.B.Switch)) mask |= Switch;
+            if (InputHub.Held(InputHub.B.Lofted)) mask |= Lofted;
         }
     }
 }

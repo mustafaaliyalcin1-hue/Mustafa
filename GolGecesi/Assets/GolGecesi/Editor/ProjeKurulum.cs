@@ -23,6 +23,7 @@ namespace GolGecesi.EditorTools
             MakeMat("Lit", "Universal Render Pipeline/Lit", false);
             MakeMat("Unlit", "Universal Render Pipeline/Unlit", false);
             MakeMat("UnlitTransparent", "Universal Render Pipeline/Unlit", true);
+            MakeMat("LitNormal", "Universal Render Pipeline/Lit", false);
             AssetDatabase.SaveAssets();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -65,6 +66,7 @@ namespace GolGecesi.EditorTools
                 m.SetOverrideTag("RenderType", "Transparent");
             }
             // emisyon varyantı yapıdan atılmasın diye taban Lit'te açık bırakılır (siyah emisyon)
+            if (name == "LitNormal") m.EnableKeyword("_NORMALMAP"); // çimin normal haritalı varyantı yapıda kalsın
             if (name == "Lit")
             {
                 m.EnableKeyword("_EMISSION");
@@ -97,8 +99,8 @@ namespace GolGecesi.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan, UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
-            PlayerSettings.bundleVersion = "0.1";
-            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.bundleVersion = "0.3";
+            PlayerSettings.Android.bundleVersionCode = 3;
             EditorUserBuildSettings.buildAppBundle = false;
             string outDir = System.Environment.GetEnvironmentVariable("GG_BUILD") ?? "Build/Android";
             var opts = new BuildPlayerOptions

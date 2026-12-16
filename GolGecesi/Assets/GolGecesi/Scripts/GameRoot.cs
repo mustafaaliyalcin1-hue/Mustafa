@@ -210,11 +210,18 @@ namespace GolGecesi
             {
                 float dg = d.magnitude;
                 if (dg < 24f) InputHub.TouchHeld[(int)InputHub.B.Shoot] = t % 1f < 0.6f;
-                else if (m.Pressure(c) > 0.6f || m.state != MatchState.Playing) InputHub.TouchHeld[(int)InputHub.B.Pass] = t % 1f < 0.15f;
+                else if (m.Pressure(c) > 0.6f || m.state != MatchState.Playing)
+                    InputHub.TouchHeld[(int)(t < 2f ? InputHub.B.Pass : InputHub.B.Lofted)] = t % 1f < 0.15f;
                 InputHub.TouchHeld[(int)InputHub.B.Sprint] = true;
             }
-            else if (m.ball.owner != null && (m.ball.owner.Pos - c.Pos).magnitude < 2.2f)
-                InputHub.TouchHeld[(int)InputHub.B.Shoot] = t < 0.1f;
+            else if (m.ball.owner != null && m.ball.owner.team != c.team)
+            {
+                // eFootball savunması: BASKI basılı, arada İKİLİ BASKI
+                InputHub.TouchMove = Vector2.zero;
+                InputHub.TouchHeld[(int)InputHub.B.Pass] = true;
+                InputHub.TouchHeld[(int)InputHub.B.Through] = t > 2f;
+                InputHub.TouchHeld[(int)InputHub.B.Sprint] = (m.ball.owner.Pos - c.Pos).magnitude > 5f;
+            }
         }
 
         void LateUpdate()

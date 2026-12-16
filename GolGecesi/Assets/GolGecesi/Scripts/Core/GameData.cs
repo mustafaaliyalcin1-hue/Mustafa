@@ -4,8 +4,14 @@ namespace GolGecesi
 {
     /// Hayali takımlar. Gerçek kulüp/lig/oyuncu adı kullanılmaz.
     [System.Serializable]
+    public enum KitPattern { Duz, Cubuklu, Yarim, Yatay }
+
     public class TeamInfo
     {
+        public KitPattern pattern = KitPattern.Duz;
+        public Color shirt2;            // desen / kol rengi
+        public TeamInfo Kit(KitPattern p, Color c2) { pattern = p; shirt2 = c2; return this; }
+
         public string name;
         public string shortName;
         public Color shirt;
@@ -35,24 +41,24 @@ namespace GolGecesi
         public static readonly TeamInfo[] Teams =
         {
             //            ad                         kısa    forma           şort            tozluk          kaleci          numara          güç
-            new TeamInfo("Galatasaray",            "GS",   H("#A90432"), H("#A90432"), H("#FDB913"), H("#2B2B2B"), H("#FDB913"), 0.80f),
-            new TeamInfo("Fenerbahçe",             "FB",   H("#FFE100"), H("#0A2463"), H("#0A2463"), H("#2E8B57"), H("#0A2463"), 0.79f),
+            new TeamInfo("Galatasaray",            "GS",   H("#A90432"), H("#A90432"), H("#FDB913"), H("#2B2B2B"), H("#FDB913"), 0.80f).Kit(KitPattern.Yarim, H("#FDB913")),
+            new TeamInfo("Fenerbahçe",             "FB",   H("#FFE100"), H("#0A2463"), H("#0A2463"), H("#2E8B57"), H("#0A2463"), 0.79f).Kit(KitPattern.Cubuklu, H("#0A2463")),
             new TeamInfo("Beşiktaş",               "BJK",  H("#F5F5F5"), H("#141414"), H("#141414"), H("#E8742C"), H("#141414"), 0.75f),
-            new TeamInfo("Trabzonspor",            "TS",   H("#7A1430"), H("#7A1430"), H("#5DA9E9"), H("#F2C230"), H("#5DA9E9"), 0.72f),
+            new TeamInfo("Trabzonspor",            "TS",   H("#7A1430"), H("#7A1430"), H("#5DA9E9"), H("#F2C230"), H("#5DA9E9"), 0.72f).Kit(KitPattern.Yarim, H("#5DA9E9")),
             new TeamInfo("Başakşehir",             "İBFK", H("#F26522"), H("#0B2A5B"), H("#F26522"), H("#3FBF6A"), H("#0B2A5B"), 0.66f),
             new TeamInfo("Samsunspor",             "SAM",  H("#E30A17"), H("#F5F5F5"), H("#E30A17"), H("#222831"), Color.white, 0.64f),
-            new TeamInfo("Göztepe",                "GÖZ",  H("#FFD200"), H("#D71920"), H("#D71920"), H("#1D4E89"), H("#D71920"), 0.62f),
-            new TeamInfo("Kasımpaşa",              "KAS",  H("#1A2C5B"), H("#1A2C5B"), H("#F5F5F5"), H("#F2C230"), Color.white, 0.60f),
+            new TeamInfo("Göztepe",                "GÖZ",  H("#FFD200"), H("#D71920"), H("#D71920"), H("#1D4E89"), H("#D71920"), 0.62f).Kit(KitPattern.Yarim, H("#D71920")),
+            new TeamInfo("Kasımpaşa",              "KAS",  H("#1A2C5B"), H("#1A2C5B"), H("#F5F5F5"), H("#F2C230"), Color.white, 0.60f).Kit(KitPattern.Yatay, H("#F5F5F5")),
             new TeamInfo("Konyaspor",              "KON",  H("#00843D"), H("#F5F5F5"), H("#00843D"), H("#222831"), Color.white, 0.61f),
             new TeamInfo("Antalyaspor",            "ANT",  H("#E2001A"), H("#F5F5F5"), H("#F5F5F5"), H("#1D4E89"), Color.white, 0.60f),
-            new TeamInfo("Kayserispor",            "KAY",  H("#FFD100"), H("#C8102E"), H("#C8102E"), H("#222831"), H("#C8102E"), 0.58f),
+            new TeamInfo("Kayserispor",            "KAY",  H("#FFD100"), H("#C8102E"), H("#C8102E"), H("#222831"), H("#C8102E"), 0.58f).Kit(KitPattern.Cubuklu, H("#C8102E")),
             new TeamInfo("Alanyaspor",             "ALN",  H("#F7941D"), H("#00843D"), H("#F7941D"), H("#222831"), H("#00843D"), 0.60f),
             new TeamInfo("Çaykur Rizespor",        "RİZ",  H("#007A3D"), H("#0057A8"), H("#007A3D"), H("#F2C230"), Color.white, 0.59f),
             new TeamInfo("Gaziantep FK",           "GFK",  H("#C8102E"), H("#141414"), H("#C8102E"), H("#F2C230"), Color.white, 0.59f),
             new TeamInfo("Eyüpspor",               "EYP",  H("#5B2C83"), H("#FFD200"), H("#5B2C83"), H("#2E8B57"), H("#FFD200"), 0.60f),
             new TeamInfo("Kocaelispor",            "KOC",  H("#00843D"), H("#141414"), H("#141414"), H("#F2C230"), Color.white, 0.58f),
-            new TeamInfo("Gençlerbirliği",         "GNÇ",  H("#C8102E"), H("#141414"), H("#141414"), H("#F5F5F5"), Color.white, 0.57f),
-            new TeamInfo("Fatih Karagümrük",       "FKG",  H("#C8102E"), H("#141414"), H("#C8102E"), H("#1D4E89"), Color.white, 0.57f),
+            new TeamInfo("Gençlerbirliği",         "GNÇ",  H("#C8102E"), H("#141414"), H("#141414"), H("#F5F5F5"), Color.white, 0.57f).Kit(KitPattern.Yarim, H("#141414")),
+            new TeamInfo("Fatih Karagümrük",       "FKG",  H("#C8102E"), H("#141414"), H("#C8102E"), H("#1D4E89"), Color.white, 0.57f).Kit(KitPattern.Cubuklu, H("#141414")),
         };
 
         /// İki forma birbirine çok benziyorsa deplasman takımı ikinci formasını giyer.
@@ -94,6 +100,7 @@ namespace GolGecesi
         public static bool Sound { get => PlayerPrefs.GetInt("gg.snd", 1) == 1; set => PlayerPrefs.SetInt("gg.snd", value ? 1 : 0); }
 
         /// Komut satırı: -otomatik (iki takım da yapay zekâ), -cekim <klasör> (kare kare çekim)
+        public static bool Showcase;   // -vitrin: oyuncuya yakın tanıtım kamerası
         public static bool AutoPlay, MenuOnly, InputTest;
         public static string CaptureDir;
         public static float CaptureSeconds = 30f;
@@ -122,6 +129,8 @@ namespace GolGecesi
             {
                 if (args[i] == "-otomatik") AutoPlay = true;
                 if (args[i] == "-menu") MenuOnly = true;
+                if (args[i] == "-vitrin") Showcase = true;
+                if (args[i] == "-yakin") PlayerPrefs.SetInt("gg.cam", 1);
                 if (args[i] == "-girdisinama") InputTest = true;
                 if (args[i] == "-yerelhost") LocalHost = true;
                 if (args[i] == "-gercekzaman") RealTime = true;

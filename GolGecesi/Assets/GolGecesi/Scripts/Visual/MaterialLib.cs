@@ -7,7 +7,7 @@ namespace GolGecesi
     /// URP gölgelendiricileri yapıdan ayıklanmaz.
     public static class MaterialLib
     {
-        static Material litBase, unlitBase, transBase;
+        static Material litBase, litNormalBase, unlitBase, transBase;
         static readonly Dictionary<Color, Material> litCache = new Dictionary<Color, Material>();
         static Font font;
         static Material fontMat;
@@ -30,6 +30,21 @@ namespace GolGecesi
             var m = new Material(litBase);
             m.SetColor("_BaseColor", c);
             m.color = c;
+            return m;
+        }
+
+        /// Normal haritalı Lit (çim gibi yüzeyler).
+        public static Material LitNormal(Texture2D tex, Texture2D normal, float bump, float smooth)
+        {
+            if (litNormalBase == null) litNormalBase = LoadBase("LitNormal", "Universal Render Pipeline/Lit");
+            var m = new Material(litNormalBase);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_BaseMap", tex);
+            m.mainTexture = tex;
+            m.SetTexture("_BumpMap", normal);
+            m.SetFloat("_BumpScale", bump);
+            m.SetFloat("_Smoothness", smooth);
+            m.EnableKeyword("_NORMALMAP");
             return m;
         }
 

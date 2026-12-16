@@ -8,7 +8,7 @@ namespace GolGecesi
     /// Klavye + oyun kumandası + dokunmatik düğmeleri tek yerde birleştirir.
     public static class InputHub
     {
-        public enum B { Pass, Through, Shoot, Sprint, Switch, Pause, Camera, Count }
+        public enum B { Pass, Through, Shoot, Sprint, Switch, Pause, Camera, Lofted, Count }
 
         public static Vector2 Move;
         static readonly bool[] held = new bool[(int)B.Count];
@@ -48,6 +48,7 @@ namespace GolGecesi
                 h[(int)B.Shoot] |= kb.lKey.isPressed || kb.spaceKey.isPressed;
                 h[(int)B.Sprint] |= kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
                 h[(int)B.Switch] |= kb.qKey.isPressed;
+                h[(int)B.Lofted] |= kb.iKey.isPressed || kb.fKey.isPressed;
                 h[(int)B.Pause] |= kb.escapeKey.isPressed || kb.pKey.isPressed;
                 h[(int)B.Camera] |= kb.cKey.isPressed;
             }
@@ -57,10 +58,12 @@ namespace GolGecesi
                 Vector2 s = gp.leftStick.ReadValue();
                 if (s.magnitude > 0.15f) mv += s;
                 mv += gp.dpad.ReadValue();
+                // eFootball / PES düzeni: X/A pas, ○/B şut, △/Y ara pası, □/X orta, R1/RT depar, L1 değiştir
                 h[(int)B.Pass] |= gp.buttonSouth.isPressed;
                 h[(int)B.Through] |= gp.buttonNorth.isPressed;
                 h[(int)B.Shoot] |= gp.buttonEast.isPressed;
-                h[(int)B.Switch] |= gp.leftShoulder.isPressed || gp.buttonWest.isPressed;
+                h[(int)B.Lofted] |= gp.buttonWest.isPressed;
+                h[(int)B.Switch] |= gp.leftShoulder.isPressed;
                 h[(int)B.Sprint] |= gp.rightTrigger.ReadValue() > 0.3f || gp.rightShoulder.isPressed;
                 h[(int)B.Pause] |= gp.startButton.isPressed;
                 h[(int)B.Camera] |= gp.selectButton.isPressed;
@@ -73,6 +76,7 @@ namespace GolGecesi
             h[(int)B.Shoot] |= Input.GetKey(KeyCode.L) || Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.JoystickButton1);
             h[(int)B.Sprint] |= Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.JoystickButton5);
             h[(int)B.Switch] |= Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.JoystickButton4);
+            h[(int)B.Lofted] |= Input.GetKey(KeyCode.I) || Input.GetKey(KeyCode.F) || Input.GetKey(KeyCode.JoystickButton2);
             h[(int)B.Pause] |= Input.GetKey(KeyCode.Escape) || Input.GetKey(KeyCode.P);
             h[(int)B.Camera] |= Input.GetKey(KeyCode.C);
 #endif

@@ -12,18 +12,35 @@ Kulüp armaları ve başka oyunların varlıkları kullanılmaz. Mağazada yayı
 
 Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` başlayınca oluşur.
 
-## Kontroller
+## Kontroller (eFootball "Klasik" düzenine yakın)
 
-| | Klavye | Kumanda | Dokunmatik |
+| Hücumda | Klavye | Kumanda | Dokunmatik |
 |---|---|---|---|
-| Hareket | WASD / oklar | sol çubuk | sol taraf joystick |
-| Pas (uzun bas: havadan orta) | J / E | A (✕) | PAS |
-| Ara pası | K / R | Y (△) | ARA PAS |
-| Şut (basılı tut: güç) | L / Boşluk | B (○) | ŞUT |
-| Depar | Shift | RT / RB | DEPAR |
-| Oyuncu değiştir | Q | LB / X (□) | savunmada PAS |
-| Kayarak müdahale | savunmada şut tuşu | savunmada B | KAYARAK |
+| Hareket | WASD / oklar | sol çubuk | sol yarıda büyük joystick |
+| Yerden pas | J / E | Çarpı / A | PAS |
+| Ara pası | K / R | Üçgen / Y | ARA PAS |
+| Havadan pas / orta | I / F | Kare / X | ORTA |
+| Şut (basılı tut: güç) | L / Boşluk | Daire / B | ŞUT (en büyük düğme) |
+| Depar | Shift | R1 / RT | DEPAR |
+
+| Savunmada | Klavye | Kumanda | Dokunmatik |
+|---|---|---|---|
+| Baskı (basılı tut: oyuncu topa kendi koşar, yakınsa müdahale eder) | J | Çarpı | BASKI |
+| İkili baskı (en yakın takım arkadaşı da basar) | K | Üçgen | İKİLİ BASKI |
+| Kayarak müdahale | L | Daire | KAYARAK |
+| Oyuncu değiştir | Q / I | L1 / Kare | DEĞİŞTİR |
 | Kamera (geniş/yakın) | C | Select | duraklatma menüsü |
+
+Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla rahat basılır), etiketler hücum/savunmaya göre değişir.
+
+## Grafik
+
+- Oyuncular: kodla üretilen pürüzsüz gövde parçaları (loft mesh), dirsek ve diz eklemleri, yüz/saç/kulak, krampon + taban.
+  MODEL SLOT: gerçek insan modeli + Mixamo animasyonu gelince `FootballerBody` aynı arayüzle değiştirilecek.
+- Formalar: takım deseni (`KitPattern`: düz, çubuklu, yarım, yatay çizgi) + kumaş dokusu; sırt numarası dokuya çizilir (spor yazı tipi, kenar çizgili).
+- Çim: 1024 px döşenebilir yaprak dokusu + normal haritası (`TexGen.GrassHQ`, taban malzeme `Resources/GG/LitNormal`), biçilmiş şeritler.
+- SSAO (PC her zaman, mobilde Yüksek), MSAA (Orta 2x, Yüksek 4x), mobilde 2048 gölge haritası + 2 kademe, LED panolarda parlama.
+- `-vitrin`: oyuncunun çevresinde dönen yakın tanıtım kamerası; `-yakin`: yakın kamerayı seçer (kalıcı ayar).
 
 ## Klasörler
 
@@ -62,6 +79,6 @@ Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` baş
 1. ✅ Oynanabilir ilk sürüm: iki takım, tek stadyum, 11'e 11, temel yapay zekâ, kaleci, taç/korner/kale vuruşu, devre arası, skor tabelası, menü, dokunmatik + klavye + kumanda, bloom/motion blur/renk düzeltme, düşük/orta/yüksek grafik
 2. Faul, sarı/kırmızı kart, ofsayt düdüğü, penaltı, hakem
 3. Gol tekrarı (replay) + sevinç animasyonları, spiker ve tribün sesleri
-4. İnsan modelleri + Mixamo animasyonları (koşu, şut, kafa, rövaşata, kayarak müdahale), forma numarası dokusu
+4. İnsan modelleri + Mixamo animasyonları (koşu, şut, kafa, rövaşata, kayarak müdahale) — ara adım ✅: pürüzsüz kod modelleri, forma deseni ve numara dokusu, eFootball tarzı kontroller
 5. ✅ Online 2'ye 2 (oda kodu, takım arkadaşı, telefon + tarayıcı birlikte)
 6. Çim üzerinde krampon izleri, gelişmiş hareketler (çalım, topu kaldırma, rövaşata)
