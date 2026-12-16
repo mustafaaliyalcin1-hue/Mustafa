@@ -107,8 +107,8 @@ namespace GolGecesi.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan, UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
-            PlayerSettings.bundleVersion = "0.3";
-            PlayerSettings.Android.bundleVersionCode = 3;
+            PlayerSettings.bundleVersion = "0.4";
+            PlayerSettings.Android.bundleVersionCode = 4;
             EditorUserBuildSettings.buildAppBundle = false;
             string outDir = System.Environment.GetEnvironmentVariable("GG_BUILD") ?? "Build/Android";
             var opts = new BuildPlayerOptions
