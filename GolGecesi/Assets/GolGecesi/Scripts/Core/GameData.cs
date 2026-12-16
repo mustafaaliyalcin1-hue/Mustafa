@@ -130,6 +130,7 @@ namespace GolGecesi
                 if (args[i] == "-otomatik") AutoPlay = true;
                 if (args[i] == "-menu") MenuOnly = true;
                 if (args[i] == "-vitrin") Showcase = true;
+                if (args[i] == "-ilkel") FootballerBody.ForcePrimitive = true;
                 if (args[i] == "-yakin") PlayerPrefs.SetInt("gg.cam", 1);
                 if (args[i] == "-girdisinama") InputTest = true;
                 if (args[i] == "-yerelhost") LocalHost = true;

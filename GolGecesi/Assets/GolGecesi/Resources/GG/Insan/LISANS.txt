@@ -1,0 +1,12 @@
+Oyuncu insan modeli ve animasyonları — Quaternius (https://quaternius.com)
+
+- Universal Base Characters (Superhero Male gövdesi, saç/sakal paketi)
+  https://quaternius.com/packs/universalbasecharacters.html
+- Universal Animation Library (dur/yürü/koş/depar/geri-yan koşu/sevinç/düşme klipleri)
+  https://quaternius.com/packs/universalanimationlibrary.html
+
+Lisans: CC0 1.0 Universal (kamu malı). Ticari dahil her kullanım serbest, atıf zorunlu değil.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Bu klasördeki .bytes dosyaları orijinal glb'lerden Araclar/insan_cevir.mjs ile üretildi
+(dokular küçültüldü, kemik/animasyon Unity koordinatlarına çevrildi, forma bölgeleri için konum haritası eklendi).

@@ -24,6 +24,7 @@ namespace GolGecesi.EditorTools
             MakeMat("Unlit", "Universal Render Pipeline/Unlit", false);
             MakeMat("UnlitTransparent", "Universal Render Pipeline/Unlit", true);
             MakeMat("LitNormal", "Universal Render Pipeline/Lit", false);
+            MakeMat("LitCutout", "Universal Render Pipeline/Lit", false);
             AssetDatabase.SaveAssets();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -67,6 +68,13 @@ namespace GolGecesi.EditorTools
             }
             // emisyon varyantı yapıdan atılmasın diye taban Lit'te açık bırakılır (siyah emisyon)
             if (name == "LitNormal") m.EnableKeyword("_NORMALMAP"); // çimin normal haritalı varyantı yapıda kalsın
+            if (name == "LitCutout")
+            {
+                m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.5f);
+                m.EnableKeyword("_ALPHATEST_ON"); // sırt numarası çıkartmasının varyantı yapıda kalsın
+                m.renderQueue = (int)RenderQueue.AlphaTest;
+                m.SetOverrideTag("RenderType", "TransparentCutout");
+            }
             if (name == "Lit")
             {
                 m.EnableKeyword("_EMISSION");

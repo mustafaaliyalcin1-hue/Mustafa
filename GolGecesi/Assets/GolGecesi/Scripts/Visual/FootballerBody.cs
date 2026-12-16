@@ -2,9 +2,10 @@ using UnityEngine;
 
 namespace GolGecesi
 {
-    /// MODEL SLOT: Geçici insan modeli (ilkel şekillerden) + prosedürel animasyon.
-    /// Mixamo/insan modeli gelince aynı arayüzü (Build, Tick, OnState, Dive, Header, CelebrateBig) koruyan bir sınıfla değiştirilecek.
-    public class FootballerBody : MonoBehaviour
+    /// MODEL SLOT: Oyuncu gövdesi. Varsayılan: gerçekçi insan modeli (FootballerBody.Real.cs, Quaternius CC0).
+    /// Model yüklenemezse ya da -ilkel / -sim ise bu dosyadaki ilkel şekilli gövde + prosedürel animasyon kullanılır.
+    /// Arayüz: Build, Tick, OnState, Dive, Header, CelebrateBig.
+    public partial class FootballerBody : MonoBehaviour
     {
         Transform root, hips, torso, head, legL, legR, kneeL, kneeR, armL, armR, elbowL, elbowR;
         float phase, kickT = -1, headerT = -1, celebrateT = -1, diveSide;
@@ -179,6 +180,7 @@ namespace GolGecesi
 
         public static FootballerBody Build(GameObject go, TeamInfo team, bool keeper, int number)
         {
+            if (UseReal) return BuildReal(go, team, keeper, number);
             var b = go.AddComponent<FootballerBody>();
             Material shirt, sleeveL, sleeveR;
             if (keeper)
@@ -311,6 +313,7 @@ namespace GolGecesi
             st = s; stT = 0;
             if (s == PState.Kicking) kickT = 0;
             if (s == PState.Celebrating) celebrateT = 0;
+            if (real) OnStateReal(s);
         }
 
         public void Dive(int side) { diveSide = side; }
@@ -319,6 +322,7 @@ namespace GolGecesi
 
         public void Tick(float dt, float speed, bool sprint)
         {
+            if (real) { TickReal(dt, speed, sprint); return; }
             stT += dt;
             float runAmt = Mathf.Clamp01(speed / 6.5f);
             phase += dt * (4.5f + speed * 1.35f);

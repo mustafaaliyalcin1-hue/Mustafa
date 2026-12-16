@@ -41,9 +41,17 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 
 ## Grafik
 
-- Oyuncular: kodla üretilen pürüzsüz gövde parçaları (loft mesh), dirsek ve diz eklemleri, yüz/saç/kulak, krampon + taban.
-  MODEL SLOT: gerçek insan modeli + Mixamo animasyonu gelince `FootballerBody` aynı arayüzle değiştirilecek.
-- Formalar: takım deseni (`KitPattern`: düz, çubuklu, yarım, yatay çizgi) + kumaş dokusu; sırt numarası dokuya çizilir (spor yazı tipi, kenar çizgili).
+- Oyuncular: gerçekçi insan modeli — Quaternius **Universal Base Characters** (Superhero Male) gövdesi + **Universal Animation Library**
+  klipleri, ikisi de **CC0** (kamu malı, `Resources/GG/Insan/LISANS.txt`). 65 kemik, ~8.5 bin köşe, 18 klip, 9 saç/sakal.
+  - Dönüştürme: `node Araclar/insan_cevir.mjs <çıktı>` (npm `@gltf-transform/core`, `sharp`; glb'ler cdn.tosijs.net'teki Quaternius
+    kopyalarından) → `Oyuncu.bytes` (iskelet, deri ağırlıkları, 30 fps klipler, saçlar Unity koordinatında), `Ten`/`TenNormal`/`Goz`/`Sac` dokuları,
+    `Konum` (her doku pikselinin gövdedeki yeri). Paket gerekmez; model çalışma anında kurulur (`HumanAsset`, `FootballerBody.Real.cs`).
+  - Animasyon: dur/yürü/koş/depar ve geri/sola/sağa koşu hız + yöne göre harmanlanır; düşme, sevinç (dans, "evet") klipleri;
+    şut, kafa, kayarak müdahale, plonjon, top tutma klibin üstüne kemik dönüşleriyle eklenir.
+  - Forma: `Konum` haritasından bölge (forma, şort, çorap, krampon, kaleci eldiveni) bulunup takım renk/deseniyle boyanır;
+    ten rengi (3 ton), saç modeli ve rengi, sakal oyuncuya göre değişir. Sırt numarası gövdenin sırt üçgenlerinden yapılan çıkartma (`LitCutout`).
+  - `-ilkel`: eski kodla üretilmiş (loft mesh) gövdeye döner; `-sim` her zaman onu kullanır.
+- Formalar (ilkel gövde): takım deseni (`KitPattern`: düz, çubuklu, yarım, yatay çizgi) + kumaş dokusu; sırt numarası dokuya çizilir.
 - Çim: 1024 px döşenebilir yaprak dokusu + normal haritası (`TexGen.GrassHQ`, taban malzeme `Resources/GG/LitNormal`), biçilmiş şeritler.
 - SSAO (PC her zaman, mobilde Yüksek), MSAA (Orta 2x, Yüksek 4x), mobilde 2048 gölge haritası + 2 kademe, LED panolarda parlama.
 - `-vitrin`: oyuncunun çevresinde dönen yakın tanıtım kamerası; `-yakin`: yakın kamerayı seçer (kalıcı ayar).
@@ -52,13 +60,13 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 
 - `Assets/GolGecesi/Scripts/Core` – maç kuralları (`Match`), takım + yapay zekâ (`Team`), oyuncu (`Footballer`), top (`Ball`),
   insan kontrolü (`HumanControl`), girdi (`InputHub`), takım/ayar verisi (`GameData`)
-- `Scripts/Visual` – stadyum (`StadiumBuilder`), geçici oyuncu modeli + animasyon (`FootballerBody`), kamera ve post-processing (`CameraRig`), kodla doku (`TexGen`)
+- `Scripts/Visual` – stadyum (`StadiumBuilder`), oyuncu modeli + animasyon (`FootballerBody`, `FootballerBody.Real`, `HumanAsset`), kamera ve post-processing (`CameraRig`), kodla doku (`TexGen`)
 - `Scripts/UI` – menü/HUD (`GameUI`), dokunmatik kontroller (`TouchControls`), uGUI yardımcıları (`UIKit`)
 - `Scripts/Audio` – kodla sentezlenen telifsiz sesler (`GameAudio`)
 - `Scripts/Net` – online 2'ye 2 (`NetGame`); her insan oyuncunun kumanda durumu `Core/PadState`
 - `Editor/ProjeKurulum.cs` – sahne kurulumu ve yapılar (Linux/Android)
 
-`MODEL SLOT` yorumları, ileride gerçek modellerin (Mixamo animasyonlu insan modeli, stadyum) gireceği yerleri gösterir.
+`MODEL SLOT` yorumları, model değişebilecek yerleri gösterir. `Araclar/` – model dönüştürme betiği.
 
 ## Online 2'ye 2
 
@@ -85,6 +93,6 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 1. ✅ Oynanabilir ilk sürüm: iki takım, tek stadyum, 11'e 11, temel yapay zekâ, kaleci, taç/korner/kale vuruşu, devre arası, skor tabelası, menü, dokunmatik + klavye + kumanda, bloom/motion blur/renk düzeltme, düşük/orta/yüksek grafik
 2. Faul, sarı/kırmızı kart, ofsayt düdüğü, penaltı, hakem
 3. Gol tekrarı (replay) + sevinç animasyonları, spiker ve tribün sesleri
-4. İnsan modelleri + Mixamo animasyonları (koşu, şut, kafa, rövaşata, kayarak müdahale) — ara adım ✅: pürüzsüz kod modelleri, forma deseni ve numara dokusu, eFootball tarzı kontroller
+4. ✅ Gerçekçi insan modelleri + animasyonlar (Quaternius CC0; koşu/depar/yan-geri koşu, şut, kafa, kayarak müdahale, sevinç). Sırada: rövaşata, çalım animasyonları
 5. ✅ Online 2'ye 2 (oda kodu, takım arkadaşı, telefon + tarayıcı birlikte)
 6. Çim üzerinde krampon izleri, gelişmiş hareketler (çalım, topu kaldırma, rövaşata)

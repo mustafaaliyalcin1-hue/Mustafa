@@ -48,6 +48,22 @@ namespace GolGecesi
             return m;
         }
 
+        static Material litCutBase;
+        /// Alfa kesmeli Lit (sırt numarası çıkartması).
+        public static Material LitCutout(Texture2D tex, float smooth)
+        {
+            if (litCutBase == null) litCutBase = LoadBase("LitCutout", "Universal Render Pipeline/Lit");
+            var m = new Material(litCutBase);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_BaseMap", tex);
+            m.mainTexture = tex;
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            return m;
+        }
+
         public static Material LitShared(Color c)
         {
             if (litCache.TryGetValue(c, out var m) && m != null) return m;
