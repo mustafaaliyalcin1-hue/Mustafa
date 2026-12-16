@@ -5,6 +5,23 @@ using UnityEngine.InputSystem;
 
 namespace GolGecesi
 {
+    /// Dokunmatik hareket kodları (eFootball mobil mekaniği).
+    public static class Gest
+    {
+        // sağdaki tuşlarda kaydırarak bırakma: FlickBase + tuş*4 + yön (0 yukarı, 1 aşağı, 2 sol, 3 sağ)
+        public const int FlickBase = 10;
+        public const int TPass = 0, TThrough = 1, TShoot = 2, TSprint = 3;
+        public const int Up = 0, Down = 1, Left = 2, Right = 3;
+        public static int Flick(int button, int dir) => FlickBase + button * 4 + dir;
+        public const int DoubleBase = 30, TripleBase = 35;   // + tuş
+        public const int LeftDouble = 40;     // sol tarafa çift dokunma
+        public const int LeftSwipe = 41;      // sol tarafta hızlı kaydırma (v = yön)
+        public const int LeftHoldSwipe = 42;  // sol tarafta basılı tutup kaydırma (çekip kaydır)
+        public const int LeftArc = 43;        // sol tarafta yay çizme (v.x = +1 saat yönü / -1 ters)
+        public const int RightSwipe = 44;     // sağ tarafta kaydırma (penaltı: v = ekran yönü)
+        public static int ButtonOf(InputHub.B b) => b == InputHub.B.Pass ? TPass : b == InputHub.B.Through ? TThrough : b == InputHub.B.Shoot ? TShoot : b == InputHub.B.Sprint ? TSprint : -1;
+    }
+
     /// Klavye + oyun kumandası + dokunmatik düğmeleri tek yerde birleştirir.
     public static class InputHub
     {
@@ -21,6 +38,10 @@ namespace GolGecesi
         public static bool AnyTouchUsed;
 
         static int lastFrame = -1;
+        /// Dokunmatik hareket olayları (kuyruk) ve bu karede işlenenler.
+        public static readonly System.Collections.Generic.List<(int code, Vector2 v)> Pending = new System.Collections.Generic.List<(int, Vector2)>();
+        public static readonly System.Collections.Generic.List<(int code, Vector2 v)> Frame = new System.Collections.Generic.List<(int, Vector2)>();
+        public static void Push(int code, Vector2 v = default) { Pending.Add((code, v)); }
 
         public static bool Held(B b) => held[(int)b];
         public static bool Down(B b) => held[(int)b] && !prev[(int)b];
@@ -32,6 +53,7 @@ namespace GolGecesi
             if (lastFrame == Time.frameCount) return;
             lastFrame = Time.frameCount;
             for (int i = 0; i < held.Length; i++) prev[i] = held[i];
+            Frame.Clear(); Frame.AddRange(Pending); Pending.Clear();
             Vector2 mv = Vector2.zero;
             bool[] h = new bool[(int)B.Count];
 
@@ -95,6 +117,7 @@ namespace GolGecesi
         {
             for (int i = 0; i < held.Length; i++) { held[i] = prev[i] = false; TouchHeld[i] = false; }
             Move = TouchMove = Vector2.zero;
+            Pending.Clear(); Frame.Clear();
         }
     }
 }

@@ -377,8 +377,12 @@ namespace GolGecesi
             }
             if (st != PState.Celebrating) big = false;
             Rot(bSpine1, lean * 0.5f); Rot(bSpine2, lean * 0.5f);
+            FeintTick(dt, out float fl, out float ft, out var fs);
+            if (fl != 0) { Rot(bSpine1, -fl * 0.6f, true); Rot(bSpine2, -fl * 0.6f, true); }
+            if (ft != 0) { RotY(bSpine2, ft); RotY(bSpine3, ft * 0.5f); }
 
             root.localRotation = Quaternion.Slerp(root.localRotation, rootRot, 1f - Mathf.Exp(-dt * 18f));
+            if (feintSpin && feintT >= 0) root.localRotation = fs * rootRot;
             root.localPosition = Vector3.Lerp(root.localPosition, rootPos, 1f - Mathf.Exp(-dt * 20f));
         }
 

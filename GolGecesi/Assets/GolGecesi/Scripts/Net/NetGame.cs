@@ -43,12 +43,14 @@ namespace GolGecesi
         class Remote
         {
             public PadState pad = new PadState();
-            public Queue<(Vector3 mv, int held, int taps)> q = new Queue<(Vector3, int, int)>();
+            public Queue<(Vector3 mv, int held, int taps, List<(int, Vector3)> g)> q = new Queue<(Vector3, int, int, List<(int, Vector3)>)>();
             public Vector3 lastMv; public int lastHeld, pendingRelease, carryTaps;
+            public readonly List<(int, Vector3)> carryG = new List<(int, Vector3)>();
         }
         readonly Dictionary<ulong, Remote> remotes = new Dictionary<ulong, Remote>();
         float snapTimer, inputTimer, logTimer;
         int tapsAcc, lastMask;
+        readonly List<(int code, Vector3 v)> gestAcc = new List<(int, Vector3)>();
 
         class Snap
         {
@@ -395,15 +397,25 @@ namespace GolGecesi
                 PadState.ReadLocal(out var mv, out int mask);
                 tapsAcc |= mask & ~lastMask;
                 lastMask = mask;
+                foreach (var g in PadState.LocalGests) if (gestAcc.Count < 16) gestAcc.Add(g);
                 inputTimer += Delta;
                 if (inputTimer >= 1f / InputRate)
                 {
                     inputTimer = 0;
-                    using var w = new FastBufferWriter(8, Allocator.Temp);
+                    using var w = new FastBufferWriter(8 + 4 * gestAcc.Count, Allocator.Temp);
                     w.WriteValueSafe((sbyte)Mathf.RoundToInt(Mathf.Clamp(mv.x, -1, 1) * 127));
                     w.WriteValueSafe((sbyte)Mathf.RoundToInt(Mathf.Clamp(mv.z, -1, 1) * 127));
                     w.WriteValueSafe((byte)mask); w.WriteValueSafe((byte)tapsAcc);
-                    tapsAcc = 0;
+                    // dokunma hareketleri: adet, sonra (kod, x, y, z)
+                    w.WriteValueSafe((byte)gestAcc.Count);
+                    foreach (var g in gestAcc)
+                    {
+                        w.WriteValueSafe((byte)g.code);
+                        w.WriteValueSafe((sbyte)Mathf.RoundToInt(Mathf.Clamp(g.v.x, -1, 1) * 127));
+                        w.WriteValueSafe((sbyte)Mathf.RoundToInt(Mathf.Clamp(g.v.y, -1, 1) * 127));
+                        w.WriteValueSafe((sbyte)Mathf.RoundToInt(Mathf.Clamp(g.v.z, -1, 1) * 127));
+                    }
+                    tapsAcc = 0; gestAcc.Clear();
                     nm.CustomMessagingManager.SendNamedMessage(MInput, NetworkManager.ServerClientId, w, NetworkDelivery.ReliableSequenced);
                 }
                 ApplySnapshots(m);
@@ -414,7 +426,18 @@ namespace GolGecesi
         {
             if (!IsHost || !remotes.TryGetValue(sender, out var rm)) return;
             r.ReadValueSafe(out sbyte x); r.ReadValueSafe(out sbyte z); r.ReadValueSafe(out byte held); r.ReadValueSafe(out byte taps);
-            rm.q.Enqueue((new Vector3(x / 127f, 0, z / 127f), held, taps));
+            List<(int, Vector3)> gs = null;
+            if (r.TryBeginRead(1))
+            {
+                r.ReadValueSafe(out byte n);
+                gs = new List<(int, Vector3)>(n);
+                for (int i = 0; i < n && r.TryBeginRead(4); i++)
+                {
+                    r.ReadValueSafe(out byte gc); r.ReadValueSafe(out sbyte gx); r.ReadValueSafe(out sbyte gy); r.ReadValueSafe(out sbyte gz);
+                    gs.Add((gc, new Vector3(gx / 127f, gy / 127f, gz / 127f)));
+                }
+            }
+            rm.q.Enqueue((new Vector3(x / 127f, 0, z / 127f), held, taps, gs));
         }
 
         /// Ev sahibi, her maç adımından önce uzak oyuncuların kumanda durumunu günceller.
@@ -425,10 +448,12 @@ namespace GolGecesi
             {
                 if (rm.q.Count > 0)
                 {
-                    while (rm.q.Count > 3) rm.carryTaps |= rm.q.Dequeue().taps;
+                    while (rm.q.Count > 3) { var d = rm.q.Dequeue(); rm.carryTaps |= d.taps; if (d.g != null) rm.carryG.AddRange(d.g); }
                     var x = rm.q.Dequeue();
                     int taps = x.taps | rm.carryTaps; rm.carryTaps = 0;
                     rm.pad.Set(x.mv, x.held | taps);
+                    rm.pad.gests.AddRange(rm.carryG); rm.carryG.Clear();
+                    if (x.g != null) rm.pad.gests.AddRange(x.g);
                     rm.lastMv = x.mv; rm.lastHeld = x.held;
                     rm.pendingRelease = taps & ~x.held;
                 }

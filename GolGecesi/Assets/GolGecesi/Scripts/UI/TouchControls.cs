@@ -12,6 +12,10 @@ namespace GolGecesi
         Image knobImg;
         Vector2 home;
         const float Radius = 140f;
+        // hareket algılama (eFootball sol taraf): çift dokunma, hızlı kaydırma, basılı tutup kaydırma, yay
+        Vector2 downPos, lastPos; float downT, lastUpT = -9f; bool lastWasTap, holdArmed, holdFired, arcFired;
+        float maxEarly, arcAcc, moveT = -1f;
+        float Scale { get { var cv = GetComponentInParent<Canvas>(); return cv != null && cv.scaleFactor > 0 ? cv.scaleFactor : 1f; } }
 
         public static TouchJoystick Build(Transform parent)
         {
@@ -44,12 +48,43 @@ namespace GolGecesi
             p.x = Mathf.Max(p.x, 170f); p.y = Mathf.Max(p.y, 170f);
             baseRt.anchoredPosition = p;
             knobImg.color = new Color(1, 1, 1, 0.75f);
+            float now = Time.unscaledTime;
+            if (lastWasTap && now - lastUpT < 0.32f) { InputHub.Push(Gest.LeftDouble); lastWasTap = false; }
+            downPos = lastPos = e.position / Scale; downT = now;
+            holdArmed = holdFired = arcFired = false; maxEarly = 0; arcAcc = 0; moveT = -1f;
             OnDrag(e);
             InputHub.AnyTouchUsed = true;
         }
 
+        void Track(Vector2 p)
+        {
+            float now = Time.unscaledTime, t = now - downT;
+            Vector2 d = p - downPos;
+            if (t < 0.25f) maxEarly = Mathf.Max(maxEarly, d.magnitude);
+            else if (!holdArmed && maxEarly < 30f) holdArmed = true;
+            // basılı tutup kaydır (çekip kaydır)
+            if (holdArmed && !holdFired)
+            {
+                if (moveT < 0 && d.magnitude > 30f) moveT = now;
+                if (moveT >= 0 && d.magnitude > 90f)
+                {
+                    holdFired = true;
+                    if (now - moveT < 0.3f) InputHub.Push(Gest.LeftHoldSwipe, d.normalized);
+                }
+            }
+            // yay: merkez etrafında dönülen açı
+            Vector2 a = lastPos - downPos, b = p - downPos;
+            if (!arcFired && a.magnitude > 45f && b.magnitude > 45f && t < 0.8f)
+            {
+                arcAcc += Vector2.SignedAngle(a, b);
+                if (Mathf.Abs(arcAcc) > 220f) { arcFired = true; InputHub.Push(Gest.LeftArc, new Vector2(arcAcc < 0 ? 1 : -1, 0)); }
+            }
+            lastPos = p;
+        }
+
         public void OnDrag(PointerEventData e)
         {
+            Track(e.position / Scale);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(baseRt, e.position, e.pressEventCamera, out var lp);
             Vector2 v = Vector2.ClampMagnitude(lp, Radius);
             knob.anchoredPosition = v;
@@ -61,6 +96,12 @@ namespace GolGecesi
 
         public void OnPointerUp(PointerEventData e)
         {
+            float now = Time.unscaledTime;
+            Vector2 d = e.position / Scale - downPos;
+            float t = now - downT;
+            lastWasTap = t < 0.25f && d.magnitude < 30f;
+            lastUpT = now;
+            if (!holdArmed && !arcFired && t < 0.3f && d.magnitude > 90f) InputHub.Push(Gest.LeftSwipe, d.normalized);
             knob.anchoredPosition = Vector2.zero;
             baseRt.anchoredPosition = home;
             knobImg.color = new Color(1, 1, 1, 0.5f);
@@ -69,8 +110,9 @@ namespace GolGecesi
     }
 
     /// Büyük yuvarlak dokunmatik düğme (basılı tutulabilir). Parmağın kaydığı küçük sapmalarda bırakmaz.
-    public class TouchHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public class TouchHoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
     {
+        Vector2 downPos, curPos; float lastDownT = -9f; int taps;
         public InputHub.B button;
         public Text label;
         Image img, ringImg;
@@ -96,8 +138,22 @@ namespace GolGecesi
             return hb;
         }
 
+        float Scale { get { var cv = GetComponentInParent<Canvas>(); return cv != null && cv.scaleFactor > 0 ? cv.scaleFactor : 1f; } }
+
+        public void OnDrag(PointerEventData e) { curPos = e.position / Scale; }
+
         public void OnPointerDown(PointerEventData e)
         {
+            if (pointers == 0)
+            {
+                downPos = curPos = e.position / Scale;
+                float now = Time.unscaledTime;
+                taps = now - lastDownT < 0.32f ? taps + 1 : 1;
+                lastDownT = now;
+                int gb = Gest.ButtonOf(button);
+                if (gb >= 0 && taps == 2) InputHub.Push(Gest.DoubleBase + gb);
+                if (gb >= 0 && taps == 3) InputHub.Push(Gest.TripleBase + gb);
+            }
             pointers++;
             InputHub.TouchHeld[(int)button] = true;
             InputHub.AnyTouchUsed = true;
@@ -106,7 +162,20 @@ namespace GolGecesi
             ringImg.color = Color.white;
             rt.localScale = Vector3.one * 0.94f;
         }
-        public void OnPointerUp(PointerEventData e) { pointers = Mathf.Max(0, pointers - 1); if (pointers == 0) Release(); }
+        public void OnPointerUp(PointerEventData e)
+        {
+            pointers = Mathf.Max(0, pointers - 1);
+            if (pointers > 0) return;
+            // kaydırarak bırakma: yön koduyla birlikte (aynı karede tuş bırakılır)
+            Vector2 d = e.position / Scale - downPos;
+            int gb = Gest.ButtonOf(button);
+            if (gb >= 0 && d.magnitude > 55f)
+            {
+                int dir = Mathf.Abs(d.y) >= Mathf.Abs(d.x) ? (d.y > 0 ? Gest.Up : Gest.Down) : (d.x < 0 ? Gest.Left : Gest.Right);
+                InputHub.Push(Gest.Flick(gb, dir), d.normalized);
+            }
+            Release();
+        }
 
         void Release()
         {
@@ -118,30 +187,51 @@ namespace GolGecesi
         void OnDisable() { Release(); }
     }
 
-    /// eFootball "Klasik" düzenine yakın sağ el kümesi:
-    ///  hücumda  ŞUT (en büyük) · PAS · ARA PAS · ORTA · DEPAR
-    ///  savunmada KAYARAK · BASKI (basılı tut) · İKİLİ BASKI (basılı tut) · DEĞİŞTİR · DEPAR
+    /// Penaltıda sağ yarıyı kaydırma alanı (vuran: yön+yükseklik, kaleci: atlama yönü).
+    public class TouchSwipePad : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
+    {
+        Vector2 downPos;
+        float Scale { get { var cv = GetComponentInParent<Canvas>(); return cv != null && cv.scaleFactor > 0 ? cv.scaleFactor : 1f; } }
+        public void OnPointerDown(PointerEventData e) { downPos = e.position / Scale; InputHub.AnyTouchUsed = true; }
+        public void OnDrag(PointerEventData e) { }
+        public void OnPointerUp(PointerEventData e)
+        {
+            Vector2 d = e.position / Scale - downPos;
+            if (d.magnitude > 50f) InputHub.Push(Gest.RightSwipe, d.normalized);
+        }
+    }
+
+    /// eFootball mobil düzenine yakın sağ el kümesi (dört büyük tuş):
+    ///  hücumda  ŞUT (en büyük) · PAS · ARA PAS · DEPAR   (tuşları kaydırarak bırakmak vuruş biçimini seçer)
+    ///  savunmada TOPA KAY · BASKI · DEĞİŞTİR · DEPAR
     public class TouchControls : MonoBehaviour
     {
-        TouchHoldButton shoot, pass, through, lofted, sprint;
+        TouchHoldButton shoot, pass, through, sprint;
+        GameObject swipePad;
+        Text hint;
         bool lastAttack = true;
+        int lastMode = -1;
 
         public static TouchControls Build(Transform canvas)
         {
             var root = UIKit.Rect(canvas, "Dokunmatik", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var tc = root.gameObject.AddComponent<TouchControls>();
             TouchJoystick.Build(root);
+            var sp = UIKit.Rect(root, "PenaltiAlani", new Vector2(0.5f, 0f), new Vector2(1f, 0.85f), Vector2.zero, Vector2.zero);
+            var spi = sp.gameObject.AddComponent<Image>(); spi.color = new Color(1, 1, 1, 0f); // görünmez ama dokunmayı alır
+            sp.gameObject.AddComponent<TouchSwipePad>();
+            tc.hint = UIKit.Label(sp, "", 34, new Color(1, 1, 1, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
+            tc.hint.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            tc.swipePad = sp.gameObject; sp.gameObject.SetActive(false);
             var cShoot = new Color(0.86f, 0.22f, 0.2f, 0.5f);
             var cPass = new Color(0.16f, 0.46f, 0.92f, 0.5f);
             var cThr = new Color(0.12f, 0.66f, 0.42f, 0.5f);
-            var cLob = new Color(0.55f, 0.3f, 0.85f, 0.5f);
             var cDash = new Color(0.95f, 0.65f, 0.12f, 0.45f);
             // konumlar sağ alt köşeye göre (1920x1080 referans)
-            tc.shoot = TouchHoldButton.Build(root, InputHub.B.Shoot, "ŞUT", new Vector2(-195, 205), 250, cShoot);
-            tc.pass = TouchHoldButton.Build(root, InputHub.B.Pass, "PAS", new Vector2(-445, 150), 220, cPass);
-            tc.through = TouchHoldButton.Build(root, InputHub.B.Through, "ARA PAS", new Vector2(-425, 390), 195, cThr);
-            tc.lofted = TouchHoldButton.Build(root, InputHub.B.Lofted, "ORTA", new Vector2(-185, 465), 195, cLob);
-            tc.sprint = TouchHoldButton.Build(root, InputHub.B.Sprint, "DEPAR", new Vector2(-670, 125), 180, cDash);
+            tc.shoot = TouchHoldButton.Build(root, InputHub.B.Shoot, "ŞUT", new Vector2(-200, 215), 270, cShoot);
+            tc.pass = TouchHoldButton.Build(root, InputHub.B.Pass, "PAS", new Vector2(-470, 160), 235, cPass);
+            tc.through = TouchHoldButton.Build(root, InputHub.B.Through, "ARA PAS", new Vector2(-340, 445), 215, cThr);
+            tc.sprint = TouchHoldButton.Build(root, InputHub.B.Sprint, "DEPAR", new Vector2(-715, 130), 190, cDash);
             return tc;
         }
 
@@ -150,13 +240,22 @@ namespace GolGecesi
             var m = Match.Current;
             if (m == null) return;
             var t = m.LocalTeam;
-            bool attacking = m.ball.owner != null && m.ball.owner.team == t;
+            bool pen = m.state == MatchState.Restart && m.restartType == RestartType.Penalty;
+            int mode = pen ? (m.restartTeam == t ? 2 : 3) : 0;
+            if (mode != lastMode)
+            {
+                lastMode = mode;
+                swipePad.SetActive(pen);
+                hint.text = mode == 2 ? "PENALTI: sağ tarafı kaydır\nyön seç · yukarı = yüksek" : "KALECİ: atlayacağın yöne kaydır";
+                shoot.gameObject.SetActive(!pen); pass.gameObject.SetActive(!pen); through.gameObject.SetActive(!pen);
+            }
+            // top sahipsizken son dokunan bizsek (çalım, pas yolda) hücum tuşları kalır
+            bool attacking = m.ball.owner != null ? m.ball.owner.team == t : m.ball.lastTouch != null && m.ball.lastTouch.team == t;
             if (attacking == lastAttack) return;
             lastAttack = attacking;
-            shoot.label.text = attacking ? "ŞUT" : "KAYARAK";
+            shoot.label.text = attacking ? "ŞUT" : "TOPA\nKAY";
             pass.label.text = attacking ? "PAS" : "BASKI";
-            through.label.text = attacking ? "ARA PAS" : "İKİLİ\nBASKI";
-            lofted.label.text = attacking ? "ORTA" : "DEĞİŞTİR";
+            through.label.text = attacking ? "ARA PAS" : "DEĞİŞTİR";
         }
     }
 }

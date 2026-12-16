@@ -10,6 +10,10 @@ namespace GolGecesi
         public Vector3 move;            // dünya düzleminde (x, z), boyu ≤ 1
         public int held, prev;
         readonly float[] downAt = new float[8];
+        /// Bu adımdaki dokunma hareketleri (Gest kodları): kaydırma, çift/üçlü dokunma, yay. v: dünya yönü (sol taraf) ya da ekran yönü (sağ kaydırma: x, z=y)
+        public readonly System.Collections.Generic.List<(int code, Vector3 v)> gests = new System.Collections.Generic.List<(int, Vector3)>();
+        public bool Has(int code) { foreach (var g in gests) if (g.code == code) return true; return false; }
+        public bool Get(int code, out Vector3 v) { foreach (var g in gests) if (g.code == code) { v = g.v; return true; } v = default; return false; }
 
         public bool Held(int b) => (held & b) != 0;
         public bool Down(int b) => (held & b) != 0 && (prev & b) == 0;
@@ -23,11 +27,15 @@ namespace GolGecesi
             prev = held;
             for (int i = 0; i < 8; i++) if ((h & (1 << i)) != 0 && (held & (1 << i)) == 0) downAt[i] = Time.time;
             held = h;
+            gests.Clear();
             mv.y = 0;
             move = Vector3.ClampMagnitude(mv, 1f);
         }
 
-        public void Clear() { held = prev = 0; move = Vector3.zero; }
+        public void Clear() { held = prev = 0; move = Vector3.zero; gests.Clear(); }
+
+        /// Yerel cihazda bu karede okunan hareketler (ReadLocal doldurur).
+        public static readonly System.Collections.Generic.List<(int code, Vector3 v)> LocalGests = new System.Collections.Generic.List<(int, Vector3)>();
 
         /// Yerel girdiyi (klavye, kumanda, dokunmatik) kamera yönüne göre dünya düzlemine çevirir.
         public static void ReadLocal(out Vector3 worldMove, out int mask)
@@ -44,6 +52,19 @@ namespace GolGecesi
                 right = new Vector3(fwd.z, 0, -fwd.x);
             }
             worldMove = fwd * m.y + right * m.x;
+            LocalGests.Clear();
+            foreach (var g in InputHub.Frame)
+            {
+                Vector3 v = new Vector3(g.v.x, 0, g.v.y);
+                if (g.code == Gest.LeftSwipe || g.code == Gest.LeftHoldSwipe) v = (fwd * g.v.y + right * g.v.x).normalized;
+                else if (g.code == Gest.RightSwipe || (g.code >= Gest.FlickBase && g.code < Gest.FlickBase + 16))
+                {
+                    // dünya yönü (x, z) + ekran dikey bileşeni (y): penaltıda yükseklik
+                    Vector3 w = (fwd * g.v.y + right * g.v.x); if (w.sqrMagnitude > 1e-4f) w.Normalize();
+                    v = new Vector3(w.x, g.v.normalized.y, w.z);
+                }
+                LocalGests.Add((g.code, v));
+            }
             mask = 0;
             if (InputHub.Held(InputHub.B.Pass)) mask |= Pass;
             if (InputHub.Held(InputHub.B.Through)) mask |= Through;

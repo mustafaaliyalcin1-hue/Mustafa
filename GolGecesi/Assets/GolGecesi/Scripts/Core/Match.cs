@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GolGecesi
 {
     public enum MatchState { KickOff, Playing, Restart, Goal, HalfTime, FullTime }
-    public enum RestartType { KickOff, ThrowIn, Corner, GoalKick }
+    public enum RestartType { KickOff, ThrowIn, Corner, GoalKick, FreeKick, Penalty }
 
     /// Maç yöneticisi: oyuncuları oluşturur, kuralları, süreyi, skoru ve topla etkileşimi yönetir.
     /// Online/yerel insan oyuncu yuvası.
@@ -148,7 +148,7 @@ namespace GolGecesi
             lastHolder = ball.owner;
 
             PreTick?.Invoke();
-            if (humanControl != null) { PadState.ReadLocal(out var mv, out int mask); localPad.Set(mv, mask); }
+            if (humanControl != null) { PadState.ReadLocal(out var mv, out int mask); localPad.Set(mv, mask); localPad.gests.AddRange(PadState.LocalGests); }
             foreach (var h in humans) h.Tick(dt);
             if (state != MatchState.Goal && state != MatchState.HalfTime && state != MatchState.FullTime)
             {
@@ -179,7 +179,22 @@ namespace GolGecesi
                     if (p == ball.owner) continue;
                     Vector3 q = p.Pos; Vector3 q0 = q;
                     bool opp = t != restartTeam;
-                    if (state == MatchState.KickOff)
+                    if (state == MatchState.Restart && restartType == RestartType.Penalty)
+                    {
+                        float gx = restartTeam.attackDir * Pitch.HalfL;   // savunan kalenin çizgisi
+                        if (opp && p.IsKeeper)
+                        {
+                            q.x = gx - restartTeam.attackDir * 0.3f;          // kaleci çizgide
+                            q.z = Mathf.Clamp(q.z, -Pitch.GoalHalfW + 0.3f, Pitch.GoalHalfW - 0.3f);
+                        }
+                        else
+                        {
+                            float edge = gx - restartTeam.attackDir * (Pitch.BoxDepth + 1f);
+                            if ((q.x - edge) * restartTeam.attackDir > 0) q.x = edge;   // ceza sahası dışı
+                            q = OutsideCircle(q, restartPos, IfabDist + 0.15f);
+                        }
+                    }
+                    else if (state == MatchState.KickOff)
                     {
                         // kendi yarı sahası (santrayı kullanan ikinci oyuncu çizgide durabilir)
                         float own = q.x * t.attackDir;
@@ -190,7 +205,8 @@ namespace GolGecesi
                     {
                         switch (restartType)
                         {
-                            case RestartType.Corner: q = OutsideCircle(q, restartPos, IfabDist + 0.15f); break;
+                            case RestartType.Corner:
+                            case RestartType.FreeKick: q = OutsideCircle(q, restartPos, IfabDist + 0.15f); break;
                             case RestartType.ThrowIn: q = OutsideCircle(q, restartPos, 2.1f); break;
                             case RestartType.GoalKick:
                             {
@@ -352,6 +368,9 @@ namespace GolGecesi
                     {
                         owner.Stun(0.9f);
                         owner.SetState(PState.Down, 0.8f);
+                        // arkadan ya da topa değil adama giden kayma: faul
+                        bool behind = Vector3.Dot(owner.transform.forward, p.transform.forward) > 0.35f;
+                        if (Random.value < (behind ? 0.6f : 0.12f)) { snd?.Play(GameAudio.Clip.Tackle, 0.8f); Foul(p, owner); return; }
                         ball.Kick(p, p.transform.forward * 6f + Vector3.up * 1f);
                         snd?.Play(GameAudio.Clip.Tackle, 0.8f);
                         return;
@@ -393,7 +412,80 @@ namespace GolGecesi
             else
             {
                 def.Stun(0.55f);
+                if (Random.value < 0.07f) Foul(def, carrier);
             }
+        }
+
+        /// Omuz müdahalesi (savunmada BASKI'ya çift dokunma): yakındaki top sahibine omuz ver.
+        public void ShoulderCharge(Footballer def, Footballer carrier)
+        {
+            if (carrier == null || Time.time < def.tackleReadyAt) return;
+            if ((carrier.Pos - def.Pos).magnitude > 1.8f) return;
+            GameData.T("omuz müdahalesi");
+            def.tackleReadyAt = Time.time + 1f;
+            def.body?.Feint(Mathf.Sign(Vector3.Dot(carrier.Pos - def.Pos, def.transform.right)));
+            float p = 0.45f * def.skill / Mathf.Max(0.3f, carrier.skill) + (def.Speed > carrier.Speed ? 0.1f : 0f);
+            if (carrier.Evading) p *= 0.4f;
+            if (Random.value < p)
+            {
+                carrier.Stun(0.8f);
+                Vector3 v = (def.transform.forward + (carrier.Pos - def.Pos).normalized) * 3.5f;
+                ball.Kick(def, new Vector3(v.x, 0.3f, v.z));
+                tackles[def.team.side]++;
+                snd?.Play(GameAudio.Clip.Tackle, 0.6f);
+            }
+            else
+            {
+                def.Stun(0.5f);
+                if (Random.value < 0.15f) Foul(def, carrier);
+            }
+        }
+
+        // ---------------------------------------------------- Faul / serbest vuruş / penaltı
+        public int[] fouls = new int[2];
+        public int penaltyDive = 99;        // kalecinin seçimi: -1/0/+1 (dünya z yönü), 99 = seçilmedi
+        public bool penaltyDiveHigh;
+        public int penaltyShotId = -1;
+        public float penaltyCamUntil;
+
+        public void Foul(Footballer offender, Footballer victim)
+        {
+            if (state != MatchState.Playing) return;
+            fouls[offender.team.side]++;
+            GameData.T("faul " + offender.team.side);
+            snd?.Play(GameAudio.Clip.Whistle, 0.7f);
+            Team t = victim.team;
+            Vector3 spot = victim.Pos; spot.y = 0;
+            float gx = t.attackDir * Pitch.HalfL;
+            bool inBox = (gx - spot.x) * t.attackDir < Pitch.BoxDepth && Mathf.Abs(spot.z) < Pitch.BoxHalfW;
+            if (inBox)
+            {
+                Say("PENALTI!", 2.2f);
+                BeginRestart(RestartType.Penalty, t, new Vector3(gx - t.attackDir * 11f, 0, 0));
+            }
+            else
+            {
+                Say("Faul — serbest vuruş", 1.8f);
+                spot.x = Mathf.Clamp(spot.x, -Pitch.HalfL + 1f, Pitch.HalfL - 1f);
+                spot.z = Mathf.Clamp(spot.z, -Pitch.HalfW + 1f, Pitch.HalfW - 1f);
+                BeginRestart(RestartType.FreeKick, t, spot);
+            }
+        }
+
+        /// Penaltı vuruşu (insan ya da yapay zekâ). side: -1..1 (dünya z), high: üst köşe
+        public void TakePenalty(Footballer f, float side, bool high, float power)
+        {
+            if (penaltyDive == 99) penaltyDive = Random.Range(-1, 2);    // kaleci yapay zekâsı tahmin eder
+            float ty = high ? 1.9f : 0.45f;
+            f.Shoot(Mathf.Clamp(power, 0.55f, 0.9f), side, ty, ShotKind.Placed);
+            penaltyShotId = shotId;
+            penaltyCamUntil = Time.time + 2.6f;
+            var k = restartTeam.opp;
+            int shotSide = Mathf.Abs(side) < 0.3f ? 0 : (int)Mathf.Sign(side);
+            float pSave = shotSide == penaltyDive ? (shotSide == 0 ? 0.85f : high == penaltyDiveHigh ? 0.75f : 0.4f) : 0.03f;
+            if (high && shotSide != 0) pSave *= 0.8f;
+            k.keeperWillSave = Random.value < pSave;
+            GameData.T($"penaltı yön={side:0.00} yüksek={high} kaleci={penaltyDive}/{penaltyDiveHigh} kurtarır={k.keeperWillSave}");
         }
 
         // ------------------------------------------------------- Kurallar
@@ -537,6 +629,11 @@ namespace GolGecesi
         void GiveTo(Footballer taker)
         {
             if (taker.controller != null) return;
+            if (restartType == RestartType.Penalty && taker.IsKeeper)
+            {
+                foreach (var h in humans) if (h.team == taker.team) { h.SetControlled(taker); return; }
+                return;
+            }
             HumanControl best = null; float bd = float.MaxValue;
             foreach (var h in humans)
             {
@@ -571,6 +668,14 @@ namespace GolGecesi
         {
             if (state == MatchState.KickOff) return KickOffPosition(p);
             Vector3 t = p.team.FormationTarget(p, p.team == restartTeam);
+            if (restartType == RestartType.Penalty && !p.IsKeeper)
+            {
+                // ceza sahası çizgisinin dışında, yay çevresinde
+                float gx = restartTeam.attackDir * Pitch.HalfL;
+                float edge = gx - restartTeam.attackDir * (Pitch.BoxDepth + 1.5f + (p.index % 3) * 1.2f);
+                return new Vector3(edge, 0, Mathf.Clamp((p.index - 5) * 3.1f + (p.team == restartTeam ? 1.5f : -1.5f), -18f, 18f));
+            }
+            if (restartType == RestartType.Penalty && p.IsKeeper && p.team == restartTeam) return t;
             if (p.team != restartTeam)
             {
                 Vector3 d = t - restartPos; d.y = 0;
@@ -592,13 +697,36 @@ namespace GolGecesi
             restartType = type; restartTeam = team; restartPos = pos;
             ball.PlaceAt(pos);
             Footballer taker = type == RestartType.GoalKick ? team.keeper : team.NearestTo(pos, false);
+            if (type == RestartType.Penalty)
+            {
+                // en becerikli forvet vurur
+                taker = team.players[10];
+                foreach (var p in team.players) if (p.role == Role.FWD && p.skill > taker.skill) taker = p;
+                penaltyDive = 99; penaltyDiveHigh = false; penaltyShotId = -1;
+            }
             Vector3 into = (new Vector3(0, 0, 0) - pos); into.y = 0;
             if (type == RestartType.ThrowIn) into = new Vector3(0, 0, -Mathf.Sign(pos.z));
             if (type == RestartType.GoalKick) into = team.AttackVec;
+            if (type == RestartType.FreeKick || type == RestartType.Penalty) into = team.OppGoal - pos;
             taker.Teleport(pos - into.normalized * 0.6f, into);
             ball.SetOwner(taker);
             taker.SetState(PState.Holding, 99f);
             GiveTo(taker);
+            if (type == RestartType.Penalty)
+            {
+                var k = team.opp.keeper;
+                k.Teleport(new Vector3(team.attackDir * (Pitch.HalfL - 0.3f), 0, 0), -team.AttackVec);
+                GiveTo(k);   // savunan insan kaleciyi yönetir
+                foreach (var t in teams)
+                    foreach (var p in t.players)
+                    {
+                        if (p == taker || p == k) continue;
+                        Vector3 rp = RestartPosition(p);
+                        p.Teleport(rp, t.AttackVec);
+                    }
+                snd?.Play(GameAudio.Clip.Whistle, 0.5f);
+                return;
+            }
             // diğer oyuncular hızlıca yerlerine
             foreach (var t in teams)
                 foreach (var p in t.players)
@@ -621,6 +749,26 @@ namespace GolGecesi
                     Vector3 g = t.OppGoal;
                     Vector3 aim = new Vector3(g.x - t.attackDir * Random.Range(6f, 11f), 0, Random.Range(-5f, 5f));
                     f.PassToPoint(aim, true);
+                    break;
+                }
+                case RestartType.Penalty:
+                {
+                    float side = Random.value < 0.15f ? 0f : (Random.value < 0.5f ? -1f : 1f) * Random.Range(0.6f, 0.95f);
+                    TakePenalty(f, side, Random.value < 0.3f, Random.Range(0.6f, 0.85f));
+                    break;
+                }
+                case RestartType.FreeKick:
+                {
+                    Vector3 g = t.OppGoal;
+                    float dg = (g - f.Pos).magnitude;
+                    if (dg < 30f && Mathf.Abs(f.Pos.z) < 22f)
+                    {
+                        f.Shoot(Random.Range(0.6f, 0.85f), Random.Range(-0.9f, 0.9f), Random.Range(1.2f, 2.1f), ShotKind.Stunning);
+                        break;
+                    }
+                    var best = t.BestPass(f, out _, out _, out bool lob);
+                    if (best == null) best = t.NearestTo(f.Pos, false, f);
+                    f.PassTo(best, false, lob);
                     break;
                 }
                 case RestartType.GoalKick:
@@ -653,6 +801,7 @@ namespace GolGecesi
 
         public void Say(string text, float seconds)
         {
+            GameData.T("yazı: " + text);
             lastEvent = text; lastEventTime = Time.time;
             OnSayNet?.Invoke(text, seconds);
             OnMessage?.Invoke(text, seconds);

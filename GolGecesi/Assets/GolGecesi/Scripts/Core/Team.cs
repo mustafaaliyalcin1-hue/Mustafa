@@ -92,7 +92,8 @@ namespace GolGecesi
 
         // ---------------------------------------------------------------- AI
 
-        public float teamPressUntil;   // insanın "ikili baskı" isteği
+        public float teamPressUntil;   // insanın "pres iste" isteği (BASKI'yı yukarı kaydır)
+        public float keeperRushUntil;  // insanın "kaleci çıkar" isteği (BASKI'yı aşağı kaydır)
 
         public void Tick(float dt)
         {
@@ -128,7 +129,8 @@ namespace GolGecesi
 
             foreach (var f in players)
             {
-                if (f.isControlled && human && !GameData.AutoPlay) continue;
+                bool penKeeper = f.IsKeeper && match.penaltyShotId >= 0 && match.penaltyShotId == match.shotId && Time.time < match.penaltyCamUntil;
+                if (f.isControlled && human && !GameData.AutoPlay && !penKeeper) continue;
                 if (f.Busy || f.state == PState.Kicking) { f.SetMove(Vector3.zero, false); continue; }
                 if (f.IsKeeper) { KeeperTick(f, dt); continue; }
                 if (match.state == MatchState.Restart || match.state == MatchState.KickOff)
@@ -166,7 +168,7 @@ namespace GolGecesi
                     f.MoveTo(owner.Pos + toGoal * 8f, 0.9f, false);
                     continue;
                 }
-                if (Time.time < f.runToPassUntil && ball.owner == null)
+                if (Time.time < f.runToPassUntil && (ball.owner == null || Time.time < f.runFreeUntil))
                 {
                     f.MoveTo(f.aiTarget, 1f, true);
                     continue;
@@ -204,6 +206,7 @@ namespace GolGecesi
         void TryTackle(Footballer def, Footballer carrier)
         {
             if (carrier == null || Time.time < def.tackleReadyAt) return;
+            if (GameData.SkillDemo) return;   // çalım vitrini: rakip topa girmez
             float d = (def.Pos - carrier.Pos).magnitude;
             if (d > 1.5f) return;
             def.tackleReadyAt = Time.time + Random.Range(1.1f, 1.9f);
@@ -217,7 +220,8 @@ namespace GolGecesi
 
         void RestartTakerTick(Footballer f)
         {
-            if (match.restartTimer < 1.1f + (human && !GameData.AutoPlay ? 99f : 0f)) return;
+            float wait = match.restartType == RestartType.Penalty ? 2.2f : 1.1f;
+            if (match.restartTimer < wait + (human && !GameData.AutoPlay ? 99f : 0f)) return;
             match.AiTakeRestart(f);
         }
 
@@ -378,6 +382,17 @@ namespace GolGecesi
                     float y = bp.y + v.y * t - 4.9f * t * t;
                     if (Mathf.Abs(z) < Pitch.GoalHalfW + 1.2f && y < Pitch.GoalH + 0.6f)
                     {
+                        if (match.penaltyShotId == match.shotId && match.penaltyShotId >= 0)
+                        {
+                            // penaltı: kaleci önceden seçtiği yöne atlar
+                            lastShotSeen = match.shotId;
+                            if (k.state == PState.Normal && match.penaltyDive != 0)
+                            {
+                                Vector3 pt = new Vector3(g.x + attackDir * 0.4f, 0, match.penaltyDive * (Pitch.GoalHalfW - 0.9f));
+                                k.Dive(pt - k.Pos, 7.5f);
+                            }
+                            return;
+                        }
                         if (lastShotSeen != match.shotId)
                         {
                             lastShotSeen = match.shotId;
@@ -397,6 +412,14 @@ namespace GolGecesi
                 }
             }
 
+            // insan "kaleci çık" dedi: topa / top sahibine koş
+            if (Time.time < keeperRushUntil && (ball.owner == null || ball.owner.team != this) && match.state == MatchState.Playing)
+            {
+                Vector3 tgt = ball.owner != null ? ball.owner.Pos : bp;
+                k.MoveTo(tgt, 1f, true);
+                if (ball.owner != null) TryTackle(k, ball.owner);
+                return;
+            }
             // top ceza sahasında boşta ve kaleci en yakınsa çık
             bool inBox = attackDir * bp.x < -Pitch.HalfL + Pitch.BoxDepth && Mathf.Abs(bp.z) < Pitch.BoxHalfW;
             if (inBox && (ball.owner == null || ball.owner.team != this))

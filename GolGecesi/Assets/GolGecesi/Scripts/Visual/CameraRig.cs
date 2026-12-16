@@ -99,6 +99,17 @@ namespace GolGecesi
         void ComputeTarget(Match m, out Vector3 pos, out Vector3 look)
         {
             Vector3 b = m.ball.Pos;
+            bool pen = m.state == MatchState.Restart && m.restartType == RestartType.Penalty && m.restartTeam != null;
+            if ((pen || Time.time < m.penaltyCamUntil) && m.restartTeam != null)
+            {
+                // penaltı: vuranın arkasından kaleye
+                Vector3 g = m.restartTeam.OppGoal;
+                Vector3 spot = g - m.restartTeam.AttackVec * 11f;
+                pos = spot - m.restartTeam.AttackVec * 7.5f + Vector3.up * 3.0f;
+                look = g + Vector3.up * 0.9f;
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 38f, Time.deltaTime * 3f);
+                return;
+            }
             if (mode == CamMode.TV)
             {
                 float x = Mathf.Clamp(b.x * 0.88f, -Pitch.HalfL + 12f, Pitch.HalfL - 12f);

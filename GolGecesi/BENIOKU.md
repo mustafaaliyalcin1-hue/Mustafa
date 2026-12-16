@@ -12,24 +12,30 @@ Kulüp armaları ve başka oyunların varlıkları kullanılmaz. Mağazada yayı
 
 Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` başlayınca oluşur.
 
-## Kontroller (eFootball "Klasik" düzenine yakın)
+## Kontroller (eFootball mobil mekaniğine yakın; logo/marka yok)
 
-| Hücumda | Klavye | Kumanda | Dokunmatik |
-|---|---|---|---|
-| Hareket | WASD / oklar | sol çubuk | sol yarıda büyük joystick |
-| Yerden pas | J / E | Çarpı / A | PAS |
-| Ara pası | K / R | Üçgen / Y | ARA PAS |
-| Havadan pas / orta | I / F | Kare / X | ORTA |
-| Şut (basılı tut: güç) | L / Boşluk | Daire / B | ŞUT (en büyük düğme) |
-| Depar | Shift | R1 / RT | DEPAR |
+Dokunmatikte sağ altta dört büyük tuş: **ŞUT · PAS · ARA PAS · DEPAR** (savunmada **TOPA KAY · BASKI · DEĞİŞTİR · DEPAR**), solda joystick.
+Tuşu **kaydırarak bırakmak** vuruş biçimini seçer, **basılı tutmak** elle nişandır (`UI/TouchControls.cs` → `Gest` kodları → `Core/HumanControl.cs`).
+Oyundaki menüde "Kontroller" ekranı hepsini anlatır.
 
-| Savunmada | Klavye | Kumanda | Dokunmatik |
-|---|---|---|---|
-| Baskı (basılı tut: oyuncu topa kendi koşar, yakınsa müdahale eder) | J | Çarpı | BASKI |
-| İkili baskı (en yakın takım arkadaşı da basar) | K | Üçgen | İKİLİ BASKI |
-| Kayarak müdahale | L | Daire | KAYARAK |
-| Oyuncu değiştir | Q / I | L1 / Kare | DEĞİŞTİR |
-| Kamera (geniş/yakın) | C | Select | duraklatma menüsü |
+| Hareket | Dokunmatik |
+|---|---|
+| Pas | dokun: yerden · yukarı/aşağı kaydır: yüksek / sert yüksek · sola/sağa: dudak uçuklatan (alçak/yüksek) |
+| Orta (kanatta PAS) | dokun: normal · yukarı: arka direk · aşağı: yerden · yana: dudak uçuklatan |
+| Ara pas | dokun: koşu yoluna · yukarı/aşağı: yüksek · yana: dudak uçuklatan |
+| Şut | basılı: güç · yukarı: aşırtma · aşağı: kontrollü · yana: dudak uçuklatan (falso) · havadaki topa: vole |
+| Elle nişan | PAS / ARA PAS'ı 0,35 sn'den uzun basılı tut (ok uzar) |
+| Duvar pası / pas ver koş | pastan hemen sonra sol tarafı kaydır / basılı tutup kaydır |
+| İptal | vuruştan hemen sonra sol tarafa çift dokun |
+| Ani duruş / kaleyi karşına al | sol tarafa çift dokun (topsuzken: top gelince kaleye dön) |
+| Çalımlar | DEPAR + sol kaydırma açısı: ileri keskin dokunuş · çapraz SL çalım · yana çift vuruş · çapraz geri Marsilya · geri topu çek kapan; DEPAR + basılı tutup kaydır: dış&iç (yana) / topa basarak dönüş (geri); DEPAR + çift dokun: sombrero; DEPAR'a 3 dokun: gökkuşağı; yay: makas, DEPAR + yay: tuzak çalım |
+| Savunma | BASKI basılı: bas · yukarı kaydır: pres iste · yana: yakından takip · aşağı: kaleci çıksın · çift dokun: omuz; DEĞİŞTİR dokun: en yakın, kaydır: o yöndeki oyuncu; TOPA KAY |
+| Duran top | sol tarafla sarı ok, PAS ile gönder; serbest vuruşta ŞUT; penaltıda vuran ve kaleci sağ tarafı kaydırır |
+
+Klavye: WASD/oklar · J pas · K ara pası · I yüksek pas/orta · L/Boşluk şut · Shift depar · savunmada J baskı, K/Q değiştir, L topa kay · C kamera.
+Kumanda (PES düzeni): Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir.
+
+**Faul / serbest vuruş / penaltı:** arkadan kayma, başarısız müdahale ya da omuz faul olabilir; ceza sahasında penaltı (kamera vuranın arkasına geçer), dışında serbest vuruş (rakip 9,15 m). Kart, baraj ve hakem henüz yok.
 
 Pas/şut hedefini zeminde **mavi ok** gösterir (pas: alacak oyuncu, ara pası: koşu yolu, şut: kalede nişan noktası).
 
@@ -83,7 +89,8 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 
 - `-otomatik`: iki takımı da yapay zekâ oynatır
 - `-sim 300`: görüntüsüz hızlı maç, sonunda istatistik yazar
-- `-girdisinama`: insan kontrollerini sahte girdiyle dener
+- `-girdisinama`: insan kontrollerini sahte dokunmatik girdiyle dener (kaydırma, çalım, savunma; günlükte `[HAREKET]`)
+- `-durantop penalti|penaltikaleci|serbest|korner`: girdi testinde maç başında o duran topu kurar
 - `-cekim <klasör> -sure 30`: kare kare görüntü kaydeder (tanıtım videosu için); `-menu` ile ana menü
 - `-yerelhost -otobasla 2` / `-yerelkatil`: Unity hizmetleri olmadan aynı makinede online testi (127.0.0.1:7788); `-gercekzaman` çekimde zamanı sabitlemez
 - `-odakur` / `-odakatil KOD`: gerçek oda (tarayıcıda `?odakur&otobasla=2&girdisinama`)
@@ -91,8 +98,8 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 ## Yol haritası
 
 1. ✅ Oynanabilir ilk sürüm: iki takım, tek stadyum, 11'e 11, temel yapay zekâ, kaleci, taç/korner/kale vuruşu, devre arası, skor tabelası, menü, dokunmatik + klavye + kumanda, bloom/motion blur/renk düzeltme, düşük/orta/yüksek grafik
-2. Faul, sarı/kırmızı kart, ofsayt düdüğü, penaltı, hakem
+2. Faul, serbest vuruş, penaltı ✅ · sırada sarı/kırmızı kart, baraj, ofsayt düdüğü, hakem
 3. Gol tekrarı (replay) + sevinç animasyonları, spiker ve tribün sesleri
 4. ✅ Gerçekçi insan modelleri + animasyonlar (Quaternius CC0; koşu/depar/yan-geri koşu, şut, kafa, kayarak müdahale, sevinç). Sırada: rövaşata, çalım animasyonları
 5. ✅ Online 2'ye 2 (oda kodu, takım arkadaşı, telefon + tarayıcı birlikte)
-6. Çim üzerinde krampon izleri, gelişmiş hareketler (çalım, topu kaldırma, rövaşata)
+6. ✅ eFootball mobil mekaniği: kaydırmalı pas/şut, çalımlar, duvar pası, savunma hareketleri, duran top sarı oku. Sırada: krampon izleri, rövaşata

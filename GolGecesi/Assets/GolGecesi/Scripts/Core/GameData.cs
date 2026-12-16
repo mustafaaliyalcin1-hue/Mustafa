@@ -102,6 +102,11 @@ namespace GolGecesi
         /// Komut satırı: -otomatik (iki takım da yapay zekâ), -cekim <klasör> (kare kare çekim)
         public static bool Showcase;   // -vitrin: oyuncuya yakın tanıtım kamerası
         public static bool AutoPlay, MenuOnly, InputTest;
+        public static bool ControlsDemo;
+        public static bool SkillDemo;       // -calimlar: girdi testinde yalnızca çalımlar, rakip müdahale etmez (çekim)    // -kontroller: menüde Kontroller ekranını sekme sekme göster (çekim)
+        public static string TestRestart;   // -durantop penalti|serbest|korner|penaltikaleci: girdi testinde duran top kur
+        /// Girdi testi günlüğü
+        public static void T(string s) { if (InputTest) Debug.Log($"[HAREKET] {Time.time:0.00} " + s); }
         public static string CaptureDir;
         public static float CaptureSeconds = 30f;
         public static float SimSeconds;
@@ -133,6 +138,9 @@ namespace GolGecesi
                 if (args[i] == "-ilkel") FootballerBody.ForcePrimitive = true;
                 if (args[i] == "-yakin") PlayerPrefs.SetInt("gg.cam", 1);
                 if (args[i] == "-girdisinama") InputTest = true;
+                if (args[i] == "-calimlar") { SkillDemo = true; InputTest = true; }
+                if (args[i] == "-kontroller") { ControlsDemo = true; MenuOnly = true; }
+                if (args[i] == "-durantop" && i + 1 < args.Length) { TestRestart = args[i + 1]; InputTest = true; }
                 if (args[i] == "-yerelhost") LocalHost = true;
                 if (args[i] == "-gercekzaman") RealTime = true;
                 if (args[i] == "-odakur") CloudHost = true;

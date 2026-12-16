@@ -8,7 +8,8 @@ namespace GolGecesi
     {
         public GameRoot root;
         Canvas canvas;
-        RectTransform menu, hud, pause, settings, fullTime, online;
+        RectTransform menu, hud, pause, settings, fullTime, online, controls;
+        Text ctrlBody; Button[] ctrlTabs;
         RectTransform onIdle, onLobby;
         Text onStatus, onCode, onLink;
         Text[] onRows = new Text[4];
@@ -33,6 +34,7 @@ namespace GolGecesi
             ui.BuildPause();
             ui.BuildFullTime();
             ui.BuildOnline();
+            ui.BuildControls();
             ui.ShowMenu();
             return ui;
         }
@@ -65,15 +67,16 @@ namespace GolGecesi
                 () => { GameData.Diff = (Difficulty)(((int)GameData.Diff + 2) % 3); RefreshMenu(); });
 
             y -= 20;
-            UIKit.Button(side, "Ayarlar", new Vector2(0, 1), new Vector2(90, y), new Vector2(260, 80), "Ayarlar", 32, () => { settings.gameObject.SetActive(true); });
+            UIKit.Button(side, "Ayarlar", new Vector2(0, 1), new Vector2(90, y), new Vector2(190, 80), "Ayarlar", 30, () => { settings.gameObject.SetActive(true); });
+            UIKit.Button(side, "Kontroller", new Vector2(0, 1), new Vector2(295, y), new Vector2(210, 80), "Kontroller", 30, () => ShowControls(0));
 #if !UNITY_WEBGL
-            UIKit.Button(side, "Cikis", new Vector2(0, 1), new Vector2(370, y), new Vector2(260, 80), "Çıkış", 32, () => Application.Quit());
+            UIKit.Button(side, "Cikis", new Vector2(0, 1), new Vector2(520, y), new Vector2(110, 80), "Çıkış", 30, () => Application.Quit());
 #endif
 
             if (!Application.isMobilePlatform)
             {
                 var help = UIKit.Box(side, "Yardim", new Vector2(0, 0), new Vector2(90, 40), new Vector2(560, 150));
-                UIKit.Label(help, "Klavye: WASD/oklar · J pas · K ara pası · I orta · L/Boşluk şut (basılı tut: güç) · Shift depar\nSavunma: J basılı = baskı · K basılı = ikili baskı · L kayarak · Q/I oyuncu değiştir · C kamera\nKumanda (eFootball düzeni): Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir",
+                UIKit.Label(help, "Klavye: WASD/oklar · J pas · K ara pası · I yüksek pas/orta · L/Boşluk şut · Shift depar\nSavunma: J basılı = baskı · K / Q değiştir · L topa kay · C kamera\nKumanda: Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir",
                     21, UIKit.Dim, TextAnchor.LowerLeft);
             }
             RefreshMenu();
@@ -168,8 +171,11 @@ namespace GolGecesi
 
             var pl = UIKit.Box(hud, "Oyuncu", new Vector2(0, 1), new Vector2(40, -104), new Vector2(560, 40));
             playerText = UIKit.Label(pl, "", 26, UIKit.Ink, TextAnchor.MiddleLeft);
-            var hint = UIKit.Box(hud, "Ipucu", new Vector2(0.5f, 0), new Vector2(0, 100), new Vector2(1000, 40));
-            hintText = UIKit.Label(hint, "", 26, UIKit.Dim, TextAnchor.MiddleCenter);
+            // ipucu üstte: alttaki dokunmatik tuşların altında kalmasın
+            var hint = UIKit.Box(hud, "Ipucu", new Vector2(0.5f, 1), new Vector2(0, -150), new Vector2(1100, 44));
+            hint.pivot = new Vector2(0.5f, 0.5f);
+            hintText = UIKit.Label(hint, "", 30, UIKit.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
+            var hsh = hintText.gameObject.AddComponent<Shadow>(); hsh.effectColor = new Color(0, 0, 0, 0.7f); hsh.effectDistance = new Vector2(2, -2);
 
             UIKit.Button(hud, "Durdur", new Vector2(1, 1), new Vector2(-30, -30), new Vector2(84, 84), "II", 34, () => SetPaused(true));
 
@@ -186,15 +192,99 @@ namespace GolGecesi
         {
             pause = UIKit.Rect(canvas.transform, "Duraklat", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UIKit.Panel(pause, new Color(0, 0, 0, 0.6f), false);
-            var box = UIKit.Box(pause, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 470));
+            var box = UIKit.Box(pause, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560, 570));
             box.pivot = new Vector2(0.5f, 0.5f);
             UIKit.Panel(box, UIKit.PanelC);
             UIKit.Label(UIKit.Box(box, "B", new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(500, 70)), "Duraklatıldı", 44, UIKit.Ink, TextAnchor.MiddleCenter, FontStyle.Bold);
             UIKit.Button(box, "Devam", new Vector2(0.5f, 1), new Vector2(0, -130), new Vector2(440, 84), "Devam et", 34, () => SetPaused(false));
             bCamPause = UIKit.Button(box, "Kam", new Vector2(0.5f, 1), new Vector2(0, -230), new Vector2(440, 84), "", 34, () => ToggleCam());
-            UIKit.Button(box, "Menu", new Vector2(0.5f, 1), new Vector2(0, -330), new Vector2(440, 84), "Ana menü", 34, () => { SetPaused(false); root.EndMatch(); });
+            UIKit.Button(box, "Kontroller", new Vector2(0.5f, 1), new Vector2(0, -330), new Vector2(440, 84), "Kontroller", 34, () => ShowControls(0));
+            UIKit.Button(box, "Menu", new Vector2(0.5f, 1), new Vector2(0, -430), new Vector2(440, 84), "Ana menü", 34, () => { SetPaused(false); root.EndMatch(); });
             pause.gameObject.SetActive(false);
             RefreshMenu();
+        }
+
+        // ------------------------------------------------------------ Kontroller ekranı
+
+        static readonly string[] CtrlTitles = { "Hücum", "Çalımlar", "Savunma", "Duran top", "Klavye / Kumanda" };
+        static readonly string[] CtrlTexts =
+        {
+            "<b>Sol taraf</b>: oyuncuyu yönet.   <b>Sağ alt</b>: PAS · ARA PAS · ŞUT · DEPAR\n" +
+            "Tuşu <b>kaydırarak bırak</b> = vuruş biçimini seç. <b>Basılı tut</b> = elle nişan (ok çıkar, bekledikçe uzar).\n\n" +
+            "<b>PAS</b>  dokun: yerden · yukarı/aşağı kaydır: yüksek / sert-yüksek · sola/sağa: dudak uçuklatan (alçak/yüksek)\n" +
+            "<b>Kanatta PAS</b> = orta  dokun: normal · yukarı: arka direk · aşağı: yerden · yana: dudak uçuklatan\n" +
+            "<b>ARA PAS</b>  dokun: koşu yoluna · yukarı/aşağı: yüksek ara pas · yana: dudak uçuklatan\n" +
+            "<b>ŞUT</b>  basılı tut: güç · yukarı kaydır: aşırtma · aşağı: kontrollü (plase) · yana: dudak uçuklatan\n" +
+            "<b>Havadaki top</b> yakındayken ŞUT = vole\n\n" +
+            "<b>Pas sonrası</b> sol tarafı kaydır = duvar pası · basılı tutup kaydır = pas ver koş\n" +
+            "<b>Vuruştan hemen sonra</b> sol tarafa çift dokun = iptal\n" +
+            "Sol tarafa <b>çift dokun</b> = ani duruş · topu almadan çift dokun = topu alınca kaleyi karşına al",
+
+            "<b>DEPAR</b> basılıyken sol tarafı <b>kaydır</b> (koşu yönüne göre açı):\n" +
+            "   ileri = keskin dokunuş · çapraz ileri = topu yana çek (SL çalım)\n" +
+            "   yana = çift vuruş · çapraz geri = Marsilya dönüşü · geri = topu çek kapan\n" +
+            "DEPAR + sol tarafı <b>basılı tutup kaydır</b>: yana = dış & iç (elastiko) · geri = topa basarak dönüş\n" +
+            "DEPAR + sol tarafa <b>çift dokun</b> = sombrero (topu havalandır)\n" +
+            "DEPAR'a <b>3 kez dokun</b> = gökkuşağı\n" +
+            "Sol tarafta <b>yay çiz</b> = makas · DEPAR basılıyken yay = tuzak çalım (vücut çalımı)\n\n" +
+            "Çalım tutarsa yakındaki rakip bir an şaşırır.",
+
+            "Savunmada tuşların adı değişir: <b>TOPA KAY · BASKI · DEĞİŞTİR · DEPAR</b>\n\n" +
+            "<b>BASKI</b> basılı tut: oyuncun top sahibine kendiliğinden basar\n" +
+            "   yukarı kaydır: pres iste (bir arkadaşın da basar) · yana: yakından takip · aşağı: kaleci çıksın\n" +
+            "   çift dokun: omuz müdahalesi (önden şans yüksek, arkadan faul riski)\n" +
+            "<b>DEĞİŞTİR</b> dokun: topa en yakın oyuncu · kaydır: o yöndeki oyuncuyu seç\n" +
+            "<b>TOPA KAY</b>: kayarak müdahale (arkadan gelirsen faul olabilir)\n\n" +
+            "Ceza sahasında faul = penaltı, dışında = serbest vuruş.",
+
+            "<b>Korner · serbest vuruş · kale vuruşu · taç</b>\n" +
+            "Sol tarafla <b>sarı oku</b> gezdir, PAS ile oraya gönder (kaydırarak bırakma da çalışır).\n" +
+            "Serbest vuruşta kaleye yakınsan <b>ŞUT</b>: sarı okun gösterdiği tarafa vurur (yukarı aşırtma, yana falso).\n" +
+            "Rakipler kurallara göre uzakta durur (9,15 m).\n\n" +
+            "<b>Penaltı</b>: kamera vuranın arkasına geçer.\n" +
+            "   Vuran: sağ tarafı gideceği yöne kaydırır (yukarı doğru = yüksek köşe).\n" +
+            "   Kaleci: sağ tarafı atlayacağı yöne kaydırır. Kaydırmazsa ortada kalır.",
+
+            "<b>Klavye</b>: WASD/oklar hareket · J pas · K ara pası · I yüksek pas/orta · L veya Boşluk şut · Shift depar\n" +
+            "   savunmada J basılı baskı · K veya Q değiştir · L topa kay · Esc/P durdur · C kamera\n" +
+            "   penaltı: yön tuşuyla yön seç, L ile vur (ileri basılı = yüksek); kaleci yön + J\n\n" +
+            "<b>Kumanda</b> (PES/eFootball düzeni): Çarpı/A pas · Üçgen/Y ara pası · Kare/X orta · Daire/B şut\n" +
+            "   R1/RT depar · L1 değiştir · Start durdur\n\n" +
+            "Kaydırma hareketleri dokunmatik içindir; klavyede yön tuşları + tuş aynı işi görür."
+        };
+
+        void BuildControls()
+        {
+            controls = UIKit.Rect(canvas.transform, "Kontroller", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            UIKit.Panel(controls, new Color(0, 0, 0, 0.85f), false);
+            var box = UIKit.Box(controls, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1640, 960));
+            box.pivot = new Vector2(0.5f, 0.5f);
+            UIKit.Panel(box, new Color(0.07f, 0.09f, 0.13f, 0.98f));
+            UIKit.Label(UIKit.Box(box, "B", new Vector2(0, 1), new Vector2(60, -30), new Vector2(900, 70)), "Kontroller", 46, UIKit.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            ctrlTabs = new Button[CtrlTitles.Length];
+            float x = 60;
+            for (int i = 0; i < CtrlTitles.Length; i++)
+            {
+                int k = i;
+                float w = CtrlTitles[i].Length * 17f + 70f;
+                ctrlTabs[i] = UIKit.Button(box, "Sekme" + i, new Vector2(0, 1), new Vector2(x, -120), new Vector2(w, 70), CtrlTitles[i], 28, () => ShowControls(k));
+                x += w + 16;
+            }
+            var body = UIKit.Box(box, "Govde", new Vector2(0, 1), new Vector2(60, -220), new Vector2(1520, 620));
+            ctrlBody = UIKit.Label(body, "", 30, UIKit.Ink, TextAnchor.UpperLeft);
+            ctrlBody.supportRichText = true;
+            ctrlBody.lineSpacing = 1.15f;
+            UIKit.Button(box, "Kapat", new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(340, 80), "Tamam", 32, () => controls.gameObject.SetActive(false), UIKit.Accent);
+            controls.gameObject.SetActive(false);
+        }
+
+        public void ShowControls(int tab)
+        {
+            controls.gameObject.SetActive(true);
+            controls.SetAsLastSibling();
+            ctrlBody.text = CtrlTexts[tab];
+            for (int i = 0; i < ctrlTabs.Length; i++)
+                ctrlTabs[i].GetComponent<Image>().color = i == tab ? new Color(0.16f, 0.42f, 0.85f, 0.97f) : UIKit.Btn;
         }
 
         void BuildFullTime()
@@ -361,8 +451,13 @@ namespace GolGecesi
             playerText.text = c != null ? $"<b>{c.number}</b>  {c.displayName}" : "";
             bool mine = c != null && m.restartTeam == c.team && (m.ball.owner == c || m.ball.owner == null);
             if (m.state == MatchState.KickOff && mine) hintText.text = "Başlama vuruşu için pas tuşuna bas";
+            else if (m.state == MatchState.Restart && m.restartType == RestartType.Penalty && c != null)
+                hintText.text = touch.gameObject.activeSelf ? "" : m.restartTeam == c.team ? "Penaltı: yön tuşu + ŞUT (ileri basılı = yüksek)" : "Kaleci: yön tuşu + PAS ile atla";
             else if (m.state == MatchState.Restart && mine)
-                hintText.text = m.restartType == RestartType.ThrowIn ? "Taç: yön seç ve pas at" : m.restartType == RestartType.Corner ? "Korner: pas (uzun bas: orta)" : "Kale vuruşu: pas at";
+                hintText.text = m.restartType == RestartType.ThrowIn ? "Taç: sarı oku gezdir, pas at"
+                    : m.restartType == RestartType.Corner ? "Korner: sarı oku gezdir, pas (kaydırarak: orta türü)"
+                    : m.restartType == RestartType.FreeKick ? "Serbest vuruş: sarı ok + pas ya da ŞUT"
+                    : "Kale vuruşu: sarı oku gezdir, pas at";
             else hintText.text = "";
         }
     }

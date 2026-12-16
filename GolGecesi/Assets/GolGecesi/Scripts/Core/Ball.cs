@@ -13,6 +13,10 @@ namespace GolGecesi
         float noPickupUntil, globalNoPickupUntil;
 
         public static System.Action<Footballer, float> OnKick;
+        Vector3 curveAcc; float curveUntil;
+
+        /// Falso: vuruştan sonra belli süre yana ivme (dudak uçuklatan şut/pas, kesme orta).
+        public void SetCurve(Vector3 acc, float seconds) { curveAcc = acc; curveUntil = Time.time + seconds; }
 
         public Vector3 Pos => transform.position;
         public Vector3 Vel => rb.linearVelocity;
@@ -39,10 +43,13 @@ namespace GolGecesi
         }
 
         public void BlockPickup(float seconds) { globalNoPickupUntil = Time.time + seconds; }
+        /// Çalım dokunuşu: topu süren oyuncu kısa süre sonra yeniden alabilsin.
+        public void NoPickupFor(Footballer f, float seconds) { noPickupFor = f; noPickupUntil = Time.time + seconds; }
 
         public void Kick(Footballer by, Vector3 vel)
         {
             SetOwner(null);
+            curveUntil = 0;
             lastTouch = by;
             noPickupFor = by;
             noPickupUntil = Time.time + 0.4f;
@@ -95,6 +102,7 @@ namespace GolGecesi
                 return;
             }
 
+            if (Time.time < curveUntil) rb.linearVelocity += curveAcc * dt;
             // Yerde yuvarlanma direnci (çim)
             if (Grounded)
             {

@@ -317,6 +317,23 @@ namespace GolGecesi
         }
 
         public void Dive(int side) { diveSide = side; }
+        float feintT = -1, feintSide; bool feintSpin;
+        /// Çalım: gövdeyi bir yana atma (side -1/0/+1); Spin: topla birlikte tam dönüş (Marsilya)
+        public void Feint(float side) { feintT = 0; feintSide = side; feintSpin = false; }
+        public void Spin(float side) { feintT = 0; feintSide = side == 0 ? 1 : side; feintSpin = true; }
+        /// 0..1 çalım zarfı ve kök dönüşü (her iki gövde de kullanır)
+        void FeintTick(float dt, out float lean, out float twist, out Quaternion spin)
+        {
+            lean = twist = 0; spin = Quaternion.identity;
+            if (feintT < 0) return;
+            feintT += dt;
+            float dur = feintSpin ? 0.6f : 0.4f;
+            float k = feintT / dur;
+            if (k > 1) { feintT = -1; return; }
+            float e = Mathf.Sin(k * Mathf.PI);
+            if (feintSpin) spin = Quaternion.Euler(0, feintSide * 360f * Mathf.SmoothStep(0, 1, k), 0);
+            else { lean = feintSide * 18f * e; twist = feintSide * 22f * e; }
+        }
         public void Header() { headerT = 0; }
         public void CelebrateBig() { big = true; celebrateT = 0; }
 
@@ -415,9 +432,11 @@ namespace GolGecesi
             }
             if (st != PState.Celebrating) big = false;
 
+            FeintTick(dt, out float fl, out float ft, out var fs);
             root.localRotation = Quaternion.Slerp(root.localRotation, rootRot, 1f - Mathf.Exp(-dt * 18f));
+            if (feintSpin && feintT >= 0) root.localRotation = fs * rootRot;
             root.localPosition = Vector3.Lerp(root.localPosition, rootPos + Vector3.up * bob, 1f - Mathf.Exp(-dt * 20f));
-            torso.localRotation = Quaternion.Euler(lean, s * 6f * runAmt, 0);
+            torso.localRotation = Quaternion.Euler(lean, s * 6f * runAmt + ft, -fl);
             legL.localRotation = Quaternion.Euler(lL, 0, 0);
             legR.localRotation = Quaternion.Euler(lR, 0, 0);
             kneeL.localRotation = Quaternion.Euler(kL, 0, 0);

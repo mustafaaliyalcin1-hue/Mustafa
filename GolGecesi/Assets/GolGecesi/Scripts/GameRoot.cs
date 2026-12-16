@@ -37,6 +37,7 @@ namespace GolGecesi
             NetGame.Create(this);
             ui = GameUI.Create(this);
             ApplyQuality();
+            if (GameData.ControlsDemo) ui.ShowControls(0);
 
             bool netTest = GameData.LocalHost || GameData.LocalJoin || GameData.CloudHost || !string.IsNullOrEmpty(GameData.CloudJoin);
             if (!netTest && !GameData.MenuOnly && (GameData.AutoPlay || GameData.SimSeconds > 0 || !string.IsNullOrEmpty(GameData.CaptureDir))) StartMatch();
@@ -123,7 +124,7 @@ namespace GolGecesi
         }
 
         // mavi yön oku (pas / şut hedefi)
-        MeshFilter arrowMf; Mesh arrowMesh;
+        MeshFilter arrowMf; Mesh arrowMesh; MeshRenderer arrowR; Material arrowBlue, arrowYellow;
         void CreateArrow()
         {
             var go = new GameObject("YonOku");
@@ -132,13 +133,17 @@ namespace GolGecesi
             arrowMesh.MarkDynamic();
             arrowMf.sharedMesh = arrowMesh;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = MaterialLib.Transparent(new Color(0.25f, 0.62f, 1f, 0.78f));
+            arrowBlue = MaterialLib.Transparent(new Color(0.25f, 0.62f, 1f, 0.78f));
+            arrowYellow = MaterialLib.Transparent(new Color(1f, 0.86f, 0.15f, 0.85f));
+            r.sharedMaterial = arrowBlue;
+            arrowR = r;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.SetActive(false);
         }
 
-        void UpdateArrow(Vector3 a, Vector3 b, bool shot)
+        void UpdateArrow(Vector3 a, Vector3 b, bool shot, bool yellow = false)
         {
+            arrowR.sharedMaterial = yellow ? arrowYellow : arrowBlue;
             Vector3 d = b - a; d.y = 0;
             float len = d.magnitude;
             var go = arrowMf.gameObject;
@@ -225,38 +230,167 @@ namespace GolGecesi
             ui.ShowMenu();
         }
 
-        /// -girdisinama: insan kontrollerini sahte girdiyle dener (sür, pas ver, şut çek).
+        /// -girdisinama: insan kontrollerini sahte dokunmatik girdiyle dener (kaydırmalar, çalımlar, savunma, duran toplar).
+        int ctrlTab; bool gtFwd = true, gtFired;
+        float gtStart = -1f; int gtIdx; Footballer gtOwner; bool gtRestartDone; float gtSp = -1f; Vector3 gtSpFor;
+        readonly bool[] gtPrev = new bool[(int)InputHub.B.Count];
+        int gtFlickB = -1, gtFlickD; Vector2 gtFlickV;
+        float gtLaterAt = -1f; int gtLaterCode; Vector2 gtLaterV;
+        static readonly string[] GtNames = { "pasYukari", "pasSol", "araPasAsagi", "sutYukari", "calim0", "calim45", "calim90", "calim135", "calim180",
+            "ucluDepar", "yay", "aniDurus", "duvar", "iptal", "elle", "sombrero", "elastiko", "sutYana", "pasVerKos", "yayDepar" };
+        static readonly string[] GtSkills = { "calim0", "calim90", "calim135", "ucluDepar", "elastiko", "calim180", "sombrero", "yay", "calim45", "yayDepar", "soleTurn", "aniDurus" };
+
+        void Hold(InputHub.B b, bool on) { if (on) InputHub.TouchHeld[(int)b] = true; }
+        void Flick(InputHub.B b, int dir, Vector2 v) { gtFlickB = (int)b; gtFlickD = dir; gtFlickV = v; }
+
         void Update()
         {
+            if (GameData.ControlsDemo) { int tab = Mathf.Min(4, (int)(Time.time / 2.6f)); if (tab != ctrlTab) { ctrlTab = tab; ui.ShowControls(tab); } }
             if (!GameData.InputTest || Match.Current == null) return;
+            InputHub.AnyTouchUsed = true;
             var m = Match.Current;
             var c = m.LocalControlled;
             System.Array.Clear(InputHub.TouchHeld, 0, InputHub.TouchHeld.Length);
             InputHub.TouchMove = Vector2.zero;
             if (c == null) return;
-            Vector3 target = m.ball.owner == c ? c.team.OppGoal : m.ball.Pos;
-            Vector3 d = target - c.Pos; d.y = 0;
+            if (gtLaterAt > 0 && Time.time >= gtLaterAt) { InputHub.Push(gtLaterCode, gtLaterV); gtLaterAt = -1f; }
             var cam = Camera.main.transform;
             Vector3 f = cam.forward; f.y = 0; f.Normalize();
             Vector3 r = new Vector3(f.z, 0, -f.x);
-            InputHub.TouchMove = new Vector2(Vector3.Dot(d.normalized, r), Vector3.Dot(d.normalized, f));
-            float t = Time.time % 4f;
+            System.Func<Vector3, Vector2> scr = w => { w.y = 0; w.Normalize(); return new Vector2(Vector3.Dot(w, r), Vector3.Dot(w, f)); };
+            var me = m.LocalTeam;
+
+            if (GameData.TestRestart != null && !gtRestartDone && m.state == MatchState.Playing && m.stateTimer > 1.5f)
+            {
+                gtRestartDone = true;
+                var tr = GameData.TestRestart;
+                Team t = tr == "penaltikaleci" ? me.opp : me;
+                Vector3 g = t.OppGoal;
+                if (tr.StartsWith("penalti")) m.BeginRestart(RestartType.Penalty, t, g - t.AttackVec * 11f);
+                else if (tr == "serbest") m.BeginRestart(RestartType.FreeKick, t, g - t.AttackVec * 24f + new Vector3(0, 0, 6f));
+                else if (tr == "korner") m.BeginRestart(RestartType.Corner, t, new Vector3(g.x - t.attackDir * 0.3f, 0, Pitch.HalfW - 0.3f));
+                GameData.T("duran top kuruldu: " + tr);
+            }
+
+            bool pen = m.state == MatchState.Restart && m.restartType == RestartType.Penalty;
+            if (pen)
+            {
+                if (gtSp < 0 || (gtSpFor - m.restartPos).sqrMagnitude > 0.01f) { gtSp = Time.time; gtSpFor = m.restartPos; }
+                float pt = Time.time - gtSp;
+                bool keeperSide = m.restartTeam != me;
+                if (keeperSide ? (pt > 1.2f && pt - Time.deltaTime <= 1.2f) : (pt > 2.6f && pt - Time.deltaTime <= 2.6f))
+                {
+                    var v = new Vector2(Random.value < 0.5f ? -0.7f : 0.7f, Random.value < 0.5f ? 0.7f : 0.1f);
+                    GameData.T("deneme: penaltı kaydır " + v);
+                    InputHub.Push(Gest.RightSwipe, v.normalized);
+                }
+                return;
+            }
+
+            if (m.state == MatchState.KickOff && m.ball.owner == c) { Hold(InputHub.B.Pass, Time.frameCount % 20 < 3); FinishFlicks(); return; }
+            bool setPiece = m.state == MatchState.Restart && m.ball.owner == c && c.state == PState.Holding;
+            if (setPiece)
+            {
+                if (gtSp < 0 || (gtSpFor - m.restartPos).sqrMagnitude > 0.01f) { gtSp = Time.time; gtSpFor = m.restartPos; }
+                float st = Time.time - gtSp;
+                if (st < 0.8f) InputHub.TouchMove = new Vector2(0.4f, 0.6f);
+                if (m.restartType == RestartType.FreeKick && (c.team.OppGoal - c.Pos).magnitude < 38f)
+                {
+                    Hold(InputHub.B.Shoot, st > 1.2f && st < 1.8f);
+                    if (st > 1.2f && st < 1.8f) Flick(InputHub.B.Shoot, Gest.Right, new Vector2(1, 0.2f));
+                }
+                else
+                {
+                    Hold(InputHub.B.Pass, st > 1.2f && st < 1.3f);
+                    if (st > 1.2f && st < 1.3f) Flick(InputHub.B.Pass, Gest.Up, new Vector2(0, 1));
+                }
+                FinishFlicks();
+                return;
+            }
+
+            Vector3 goalDir = c.team.OppGoal - c.Pos; goalDir.y = 0;
+            if (GameData.SkillDemo)
+            {
+                // vitrin: orta sahada ileri geri gidip gel (sahadan çıkmasın)
+                Vector3 tgt = new Vector3(c.team.attackDir * (gtFwd ? 28f : -8f), 0, gtFwd ? 8f : -8f);
+                if ((tgt - c.Pos).magnitude < 7f) gtFwd = !gtFwd;
+                goalDir = tgt - c.Pos; goalDir.y = 0;
+            }
             if (m.ball.owner == c)
             {
-                float dg = d.magnitude;
-                if (dg < 24f) InputHub.TouchHeld[(int)InputHub.B.Shoot] = t % 1f < 0.6f;
-                else if (m.Pressure(c) > 0.6f || m.state != MatchState.Playing)
-                    InputHub.TouchHeld[(int)(t < 2f ? InputHub.B.Pass : InputHub.B.Lofted)] = t % 1f < 0.15f;
-                InputHub.TouchHeld[(int)InputHub.B.Sprint] = true;
+                var names = GameData.SkillDemo ? GtSkills : GtNames;
+                if (gtOwner != c || gtStart < 0) { gtOwner = c; gtStart = Time.time; gtIdx = (gtIdx + 1) % names.Length; gtFired = false; }
+                float t = Time.time - gtStart;
+                if (t > 1.8f) { gtStart = Time.time; gtIdx = (gtIdx + 1) % names.Length; t = 0; gtFired = false; }
+                string a = names[gtIdx];
+                if (t < Time.deltaTime * 1.5f) GameData.T("deneme: " + a);
+                InputHub.TouchMove = scr(goalDir) * 0.8f;
+                bool at(float x) { if (t < x || gtFired) return false; gtFired = true; return true; }
+                switch (a)
+                {
+                    case "pasYukari": Hold(InputHub.B.Pass, t > 0.2f && t < 0.3f); if (t > 0.2f && t < 0.3f) Flick(InputHub.B.Pass, Gest.Up, Vector2.up); break;
+                    case "pasSol": Hold(InputHub.B.Pass, t > 0.2f && t < 0.3f); if (t > 0.2f && t < 0.3f) Flick(InputHub.B.Pass, Gest.Left, Vector2.left); break;
+                    case "araPasAsagi": Hold(InputHub.B.Through, t > 0.2f && t < 0.3f); if (t > 0.2f && t < 0.3f) Flick(InputHub.B.Through, Gest.Down, Vector2.down); break;
+                    case "sutYukari": Hold(InputHub.B.Shoot, t > 0.2f && t < 0.6f); if (t > 0.2f && t < 0.6f) Flick(InputHub.B.Shoot, Gest.Up, Vector2.up); break;
+                    case "sutYana": Hold(InputHub.B.Shoot, t > 0.2f && t < 0.6f); if (t > 0.2f && t < 0.6f) Flick(InputHub.B.Shoot, Gest.Right, Vector2.right); break;
+                    case "calim0": case "calim45": case "calim90": case "calim135": case "calim180":
+                    {
+                        Hold(InputHub.B.Sprint, true);
+                        float ang = float.Parse(a.Substring(5));
+                        if (at(0.4f)) InputHub.Push(Gest.LeftSwipe, scr(Quaternion.Euler(0, ang, 0) * c.transform.forward));
+                        break;
+                    }
+                    case "ucluDepar": if (at(0.3f)) InputHub.Push(Gest.TripleBase + Gest.TSprint); break;
+                    case "yay": if (at(0.3f)) InputHub.Push(Gest.LeftArc, new Vector2(1, 0)); break;
+                    case "yayDepar": Hold(InputHub.B.Sprint, true); if (at(0.3f)) InputHub.Push(Gest.LeftArc, new Vector2(-1, 0)); break;
+                    case "aniDurus": if (at(0.3f)) InputHub.Push(Gest.LeftDouble); break;
+                    case "duvar": case "pasVerKos":
+                        Hold(InputHub.B.Pass, t > 0.2f && t < 0.3f);
+                        if (at(0.3f)) { gtLaterAt = Time.time + 0.3f; gtLaterCode = a == "duvar" ? Gest.LeftSwipe : Gest.LeftHoldSwipe; gtLaterV = scr(goalDir); }
+                        break;
+                    case "iptal": Hold(InputHub.B.Shoot, t > 0.2f && t < 0.5f); if (at(0.56f)) InputHub.Push(Gest.LeftDouble); break;
+                    case "elle": Hold(InputHub.B.Pass, t > 0.2f && t < 1.0f); break;
+                    case "sombrero": Hold(InputHub.B.Sprint, true); if (at(0.3f)) InputHub.Push(Gest.LeftDouble); break;
+                    case "soleTurn": Hold(InputHub.B.Sprint, true); if (at(0.3f)) InputHub.Push(Gest.LeftHoldSwipe, scr(-c.transform.forward)); break;
+                    case "elastiko": Hold(InputHub.B.Sprint, true); if (at(0.3f)) InputHub.Push(Gest.LeftHoldSwipe, scr(c.transform.right)); break;
+                }
             }
             else if (m.ball.owner != null && m.ball.owner.team != c.team)
             {
-                // eFootball savunması: BASKI basılı, arada İKİLİ BASKI
-                InputHub.TouchMove = Vector2.zero;
-                InputHub.TouchHeld[(int)InputHub.B.Pass] = true;
-                InputHub.TouchHeld[(int)InputHub.B.Through] = t > 2f;
-                InputHub.TouchHeld[(int)InputHub.B.Sprint] = (m.ball.owner.Pos - c.Pos).magnitude > 5f;
+                gtStart = -1f;
+                float t = Time.time % 6f;
+                float dd = (m.ball.owner.Pos - c.Pos).magnitude;
+                Hold(InputHub.B.Pass, t < 4f);
+                if (t > 3.9f && t < 4f) Flick(InputHub.B.Pass, Gest.Up, Vector2.up);
+                Hold(InputHub.B.Sprint, dd > 5f);
+                if (dd < 1.7f && Time.frameCount % 20 == 0) InputHub.Push(Gest.DoubleBase + Gest.TPass);
+                if (t > 4.5f && t < 4.6f) { Hold(InputHub.B.Through, true); Flick(InputHub.B.Through, Gest.Right, Vector2.right); }
+                if (t > 5.2f && dd < 2.5f) Hold(InputHub.B.Shoot, true);
             }
+            else
+            {
+                gtStart = -1f;
+                InputHub.TouchMove = scr(m.ball.Pos - c.Pos);
+                Hold(InputHub.B.Sprint, true);
+            }
+            FinishFlicks();
+        }
+
+        /// Kaydırarak bırakma: tuş bırakıldığı karede yön kodu gönderilir (gerçek dokunmatikteki gibi).
+        void FinishFlicks()
+        {
+            for (int i = 0; i < gtPrev.Length; i++)
+            {
+                bool now = InputHub.TouchHeld[i];
+                if (gtPrev[i] && !now && gtFlickB == i)
+                {
+                    int gb = Gest.ButtonOf((InputHub.B)i);
+                    if (gb >= 0) InputHub.Push(Gest.Flick(gb, gtFlickD), gtFlickV);
+                }
+                gtPrev[i] = now;
+            }
+            // tuş basılıyken planlanan kaydırma bırakılana kadar saklanır
+            if (gtFlickB >= 0 && !InputHub.TouchHeld[gtFlickB] && !gtPrev[gtFlickB]) gtFlickB = -1;
         }
 
         void LateUpdate()
@@ -270,9 +404,9 @@ namespace GolGecesi
             else marker.gameObject.SetActive(false);
             // mavi ok: pas / ara pası / şut nereye gidecek
             var hc = m != null ? m.humanControl : null;
-            if (hc != null && m.replica) { PadState.ReadLocal(out var rmv, out int rmask); m.localPad.Set(rmv, rmask); } // online istemci
-            if (hc != null && !GameData.AutoPlay && !m.paused && hc.AimPreview(out var aimTo, out bool aimShot))
-                UpdateArrow(hc.controlled.Pos, aimTo, aimShot);
+            if (hc != null && m.replica) { PadState.ReadLocal(out var rmv, out int rmask); m.localPad.Set(rmv, rmask); m.localPad.gests.AddRange(PadState.LocalGests); hc.PreviewTick(Time.deltaTime); } // online istemci
+            if (hc != null && !GameData.AutoPlay && !m.paused && hc.AimPreview(out var aimTo, out bool aimShot, out bool aimYellow))
+                UpdateArrow(hc.controlled.Pos, aimTo, aimShot, aimYellow);
             else arrowMf.gameObject.SetActive(false);
             // online: diğer insanların oyuncuları (takım arkadaşı yeşil, rakip turuncu)
             for (int i = 0; i < others.Length; i++)
