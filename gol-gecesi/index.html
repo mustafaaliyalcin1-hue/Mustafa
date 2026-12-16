@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<title>Gol Gecesi</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0f17; overflow: hidden; touch-action: none; }
+  #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; background: #0b0f17; }
+  #yukle { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+           font-family: system-ui, sans-serif; color: #e8edf5; gap: 18px; }
+  #yukle h1 { margin: 0; font-size: 44px; letter-spacing: 1px; }
+  #bar { width: min(70vw, 420px); height: 10px; background: #1d2533; border-radius: 6px; overflow: hidden; }
+  #dolu { width: 0; height: 100%; background: #f5c242; }
+  #not { font-size: 15px; color: #94a0b4; text-align: center; padding: 0 20px; }
+  #dondur { display: none; position: fixed; inset: 0; background: #0b0f17; color: #e8edf5; font-family: system-ui, sans-serif;
+            align-items: center; justify-content: center; font-size: 22px; text-align: center; padding: 20px; z-index: 5; }
+  @media (orientation: portrait) and (pointer: coarse) { #dondur { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="yukle"><h1>GOL GECESİ</h1><div id="bar"><div id="dolu"></div></div><div id="not">Yükleniyor… (ilk açılış ~17 MB)</div></div>
+<div id="dondur">Telefonu yan çevir</div>
+<script>
+  var canvas = document.getElementById("unity-canvas");
+  function boyut() { canvas.style.height = window.innerHeight + "px"; canvas.style.width = window.innerWidth + "px"; }
+  window.addEventListener("resize", boyut); boyut();
+  var s = document.createElement("script");
+  s.src = "Build/WebGL.loader.js";
+  s.onload = function () {
+    createUnityInstance(canvas, {
+      dataUrl: "Build/WebGL.data.unityweb",
+      frameworkUrl: "Build/WebGL.framework.js.unityweb",
+      codeUrl: "Build/WebGL.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "GolGecesi",
+      productName: "Gol Gecesi",
+      productVersion: "0.1",
+      matchWebGLToCanvasSize: true,
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    }, function (p) { document.getElementById("dolu").style.width = (p * 100) + "%"; })
+    .then(function () { document.getElementById("yukle").remove(); })
+    .catch(function (e) { document.getElementById("not").textContent = "Açılamadı: " + e; });
+  };
+  document.body.appendChild(s);
+</script>
+</body>
+</html>
