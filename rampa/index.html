@@ -1479,7 +1479,12 @@ function trafficTick(dt){
     else vT=Math.min(vT,9);
     let blockAl=1e9,blockV=0;
     for(const b of cars){if(b===a||(b.y||0)>1.5)continue;const rx=b.x-a.x,rz=b.z-a.z,al=rx*fx+rz*fz;if(al>0&&al<18&&Math.abs(-rx*fz+rz*fx)<2.4){vT=Math.min(vT,Math.max(0,(al-5.5)*1.1));if(al<blockAl){blockAl=al;blockV=b.v;}}}
-    if(c.pos.y<2){const rx=c.pos.x-a.x,rz=c.pos.z-a.z,al=rx*fx+rz*fz;if(al>0&&al<20&&Math.abs(-rx*fz+rz*fx)<2.6){vT=Math.min(vT,Math.max(0,(al-6)*1.1));if(al<blockAl){blockAl=al;blockV=Math.abs(c.v);}}}
+    let plB=false;// the player (car or on foot) is in this car's way
+    if(c.pos.y<2){const rx=c.pos.x-a.x,rz=c.pos.z-a.z,al=rx*fx+rz*fz;if(al>0&&al<20&&Math.abs(-rx*fz+rz*fx)<2.6){vT=Math.min(vT,Math.max(0,(al-6)*1.1));plB=al<14&&Math.abs(c.v)<2;if(al<blockAl){blockAl=al;blockV=Math.abs(c.v);}}}
+    if(FOOT.on&&!INT.on){const rx=FOOT.pos.x-a.x,rz=FOOT.pos.z-a.z,al=rx*fx+rz*fz;if(al>0&&al<16&&Math.abs(-rx*fz+rz*fx)<2.2){vT=Math.min(vT,Math.max(0,(al-4)*1.2));plB=true;}}
+    // drivers honk: stuck behind the player, or a car that has crashed/stopped in front while the way is otherwise clear
+    a.hornCD=(a.hornCD||0)-dt;const stuck=plB||(blockAl<12&&blockV<.5&&a.seg.t==='s'&&lightAt(a.ti,a.tj,a.d%2)==='g');
+    a.waitT=stuck&&a.v<1.5?(a.waitT||0)+dt:0;if(a.waitT>(plB?1.2:3.5)&&a.hornCD<=0&&window.SEHIRSES){a.hornCD=4+Math.random()*5;SEHIRSES.korna(a.x,a.z,Math.random()<.3);}
     if(a.voltra){a.hopCD=(a.hopCD||0)-dt;
       if(a.hop){a.hop.t+=dt;const k=a.hop.t/a.hop.dur;a.y=Math.sin(Math.PI*Math.min(1,k))*3.8;vT=a.cruise+5;
         if(k<.55)for(const sx of [1.4,-1.4])emit(a.x+fx*sx,a.y+.15,a.z+fz*sx,(Math.random()-.5)*2,-9-Math.random()*3,(Math.random()-.5)*2,.5,.42,.46,.5,.5,0,2.4);
@@ -3117,8 +3122,14 @@ function pedTick(dt,rdt){const on=pedOn();if(!on){for(const p of PEDS){p.g.visib
       if(po)po('walk',dt,p.sp);else{const sw=Math.sin(t*8+p.j)*.5;arms[0].rotation.z=sw;arms[1].rotation.z=-sw;}
       if(k>=1){if(po&&Math.random()<.75&&pedNext(p)){}else{p.st='idle';p.t=2+Math.random()*4;p.act=pedAct();}}}
     else if(p.st==='stroll'){const dx=p.tx-G.position.x,dz=p.tz-G.position.z,d=Math.hypot(dx,dz),st=Math.min(d,p.sp*dt);
-      if(d<.05){p.st='wait';p.t=Math.random()*1.5;p.act=pedAct();pedFace(G,p.bx-p.ax,p.bz-p.az);}else{G.position.x+=dx/d*st;G.position.z+=dz/d*st;pedFace(G,dx,dz);G.position.y=0;po('walk',dt,p.sp);}}
+      if(d<.05){p.st='wait';p.t=Math.random()*1.5;p.act=pedAct();pedFace(G,p.bx-p.ax,p.bz-p.az);}
+      else if(d>6&&Math.random()<dt*.06){// stop for a moment: check the phone, look around, or chat with someone passing by
+        p.st='pause';p.t=2.5+Math.random()*4.5;p.act=Math.random()<.6?'phone':'idle';
+        const q=PEDS.find(o=>o!==p&&(o.st==='stroll'||o.st==='pause')&&o.g.visible&&Math.hypot(o.g.position.x-G.position.x,o.g.position.z-G.position.z)<3.4);
+        if(q){p.act=q.act='talk';q.st='pause';q.t=p.t=4+Math.random()*5;const qx=q.g.position.x-G.position.x,qz=q.g.position.z-G.position.z;pedFace(G,qx,qz);pedFace(q.g,-qx,-qz);}}
+      else{G.position.x+=dx/d*st;G.position.z+=dz/d*st;pedFace(G,dx,dz);G.position.y=0;po('walk',dt,p.sp);}}
     else if(p.st==='flee'){p.t-=dt;const v=4.6;G.position.x+=p.fx*v*dt;G.position.z+=p.fz*v*dt;po('run',dt,v);if(p.t<=0){p.st='idle';p.t=3+Math.random()*3;p.act='talk';}}
+    else if(p.st==='pause'){p.t-=dt;po(p.act,rdt);if(p.t<=0){p.st='stroll';pedFace(G,p.tx-G.position.x,p.tz-G.position.z);}}
     else if(p.st==='idle'){p.t-=dt;if(po)po(p.act,rdt);if(p.t<=0)pedPlace(p);}
     else if(p.st==='down'){if(po)po('down',rdt);if(p.acc)continue;p.down+=rdt;G.rotation.x=Math.min(Math.PI/2,G.rotation.x+rdt*6);if(p.down>4){G.rotation.x=0;pedPlace(p);}continue;}
     // a car coming fast at you: jump out of the way
