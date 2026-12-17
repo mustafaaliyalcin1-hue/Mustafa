@@ -214,7 +214,7 @@ function showBtn(tgt){let b=ST.btn;if(!b){if(!tgt)return;b=ST.btn=document.creat
   const k=tgt?tgt.kind==='traffic'?'s':tgt.e.own?'o':'p':'';if(k===ST.btnTgt)return;ST.btnTgt=k;b.hidden=!tgt;if(!tgt)return;
   const touch=document.body.classList.contains('touch');
   b.style.background=k==='s'?'#c1121f':'#1d4ed8';
-  b.textContent=(k==='s'?'🚗 ARABAYI ÇAL':k==='o'?'🔑 KENDİ ARABANA BİN':'🚗 ÇALDIĞIN ARABAYA BİN')+(touch?'':' (Enter)');}
+  b.textContent=(k==='s'?'Arabayı çal':k==='o'?'Kendi arabana bin':'Arabaya bin')+(touch?'':' · Enter');}
 
 /* ---------- küçük harita ---------- */
 SUC.mini=(x,P)=>{const T=window.TT;if(!T)return;for(const m of SUC.mods)try{m.mini&&m.mini(T,x,P);}catch(e){console.error(e);}x.save();x.textAlign='center';x.textBaseline='middle';
