@@ -1203,6 +1203,7 @@ const CITY=(()=>{
   /* MODEL SLOT — city buildings: instanced unit boxes in 5 groups (0 brick, 1 concrete, 2 plaster, 3 tall glass, 4 stone; see put()). The old facades were removed;
      a new facade is a material per group (UV is free: the box is scaled per instance, world-space mapping works best). */
   const mats=facadeMaterials(THREE,{lite:isTouch});
+  window.__facMats=mats;  // karakol/hastane sahne binaları da aynı gerçek cephe malzemesini kullanır (ACCB)
   // facade details (storefronts, awnings, parapets, roof gear, AC units, balconies, fire escapes): models/binalar/dis.js
   const DIS=BINA_DIS.create(THREE,{lite:isTouch});group.add(DIS.group);const disLots=[];
   // ready-made building models (rampa/models/hazir/binalar.js): replace fitting boxes once loaded, then the city is rebuilt
@@ -2201,7 +2202,8 @@ function updateCamera(dt){camDt=dt;
   cam.pos.lerp(_cp,a);cam.look.lerp(_cl,Math.min(1,a*1.5));if(chase){const dd=cam.pos.distanceTo(car.pos),mx=30*(cam.zoom||1);if(dd>mx)cam.pos.lerp(car.pos,1-mx/dd);const dl=cam.look.distanceTo(car.pos);if(dl>25)cam.look.lerp(car.pos,1-25/dl);}cam.up.lerp(_cu,a).normalize();if(cam.pos.y<.4&&!(TUN.on&&TUN.ph!=='down'))cam.pos.y=.4;
   camera.position.copy(cam.pos);
   if(S.shake>0){S.shake=Math.max(0,S.shake-dt*1.6);const s=S.shake*(S.camMode===3?.08:.35);camera.position.x+=(Math.random()-.5)*s;camera.position.y+=(Math.random()-.5)*s;}
-  const GC=window.__GTACAM;if(S.mode==='serbest'&&S.camMode<3&&!window.__camOverride&&!(GC&&GC.noClip)){for(let t=.2;t<=1.001;t+=.2){_off.copy(cam.pos).sub(cam.look).multiplyScalar(t).add(cam.look);if(inBuilding(_off)){camera.position.copy(cam.pos).sub(cam.look).multiplyScalar(Math.max(.15,t-.2)).add(cam.look);break;}}}
+  const GC=window.__GTACAM;if(S.mode==='serbest'&&S.camMode<3&&!window.__camOverride&&!(GC&&GC.noClip)){const an=FOOT.on?FOOT.pos:car.pos,ax=an.x,ay=an.y+1.6,az=an.z;let last=0,hit=false;for(let t=.05;t<=1.001;t+=.05){_off.set(ax+(cam.pos.x-ax)*t,ay+(cam.pos.y-ay)*t,az+(cam.pos.z-az)*t);if(inBuilding(_off)){hit=true;break;}last=t;}/* kamera duvarın içine girmesin: araçtan/oyuncudan kameraya doğru ince adımlarla yürü, duvardan önceki son boş noktada dur */
+    if(hit){const t=last*.9;camera.position.set(ax+(cam.pos.x-ax)*t,ay+(cam.pos.y-ay)*t,az+(cam.pos.z-az)*t);}}
   camera.up.copy(cam.up);camera.lookAt(cam.look);
   const sp=car.state==='air'||car.state==='crash'?car.vel.length():Math.abs(car.v);const fov=cbArmed()&&CB.zoom?14:GC&&GC.fov?GC.fov:S.camMode===3&&!S.menuDemo?72:S.camMode>=4&&S.mode==='serbest'?96:46+Math.min(10,sp*.25);camera.fov+=(fov-camera.fov)*(1-Math.exp(-2*dt));camera.updateProjectionMatrix();
 }
@@ -3547,12 +3549,16 @@ const ACCB=(()=>{const mt=c=>new THREE.MeshStandardMaterial({color:c,roughness:.
   const reporter=k=>{const p=buildPerson([0x6c757d,0x8d99ae,0x264653,0xbc6c25][k%4],0x22223b,[0xf1c27d,0xc68642,0xe0ac69][k%3],{hair:0x2b1d14,role:'muhabir',seed:k+1});const cam=new THREE.Mesh(new THREE.BoxGeometry(.45,.3,.25),mt(0x1b1b1b));cam.position.set(.2,1.62,.3);p.add(cam);p.visible=false;return p;};
   const pole=new THREE.Group();{const c=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,7,8),mt(0x4a4f57));c.position.y=3.5;pole.add(c);const cb=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.3),mt(0xe9ecef));cb.position.set(.25,6.9,0);pole.add(cb);pole.visible=false;scene.add(pole);}
   const stretcher=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.6),mt(0xf1f1f1));stretcher.visible=false;scene.add(stretcher);
-  const hosp=new THREE.Group();{const w=mt(0xf3f4f6);box(hosp,34,20,16,w,0,10,-12);for(let y=0;y<4;y++)box(hosp,32,.9,16.2,mt(0x9fc5e8),0,3+y*4.6,-12);box(hosp,10,4,6,w,0,2,-1.5);box(hosp,10.6,.4,7,mt(0xd81e2c),0,4.2,-1.5);
+  const FAC=[];const hosp=new THREE.Group();{const w=mt(0xf3f4f6);FAC.push([box(hosp,34,20,16,w,0,10,-12),2,0xffffff]);const HS=[];for(let y=0;y<4;y++)HS.push(box(hosp,32,.9,16.2,mt(0x9fc5e8),0,3+y*4.6,-12));FAC.push([null,0,0,HS]);box(hosp,10,4,6,w,0,2,-1.5);box(hosp,10.6,.4,7,mt(0xd81e2c),0,4.2,-1.5);
     const H=new THREE.Mesh(new THREE.PlaneGeometry(5,5),bas(0x1d4ed8));H.position.set(0,16,-3.9);hosp.add(H);const h1=box(hosp,.9,3.4,.05,bas(0xffffff),-1,16,-3.85),h2=box(hosp,.9,3.4,.05,bas(0xffffff),1,16,-3.85),h3=box(hosp,2.6,.8,.05,bas(0xffffff),0,16,-3.85);
     const s=nameSprite('HASTANE',0x1d4ed8);s.scale.multiplyScalar(2.6);s.position.set(0,23,-4);hosp.add(s);hosp.visible=false;scene.add(hosp);}
-  const kara=new THREE.Group();{box(kara,26,4.4,12,mt(0x1e3a8a),0,2.2,-12);box(kara,26,4.4,12,mt(0xf8fafc),0,6.6,-12);box(kara,8,3.4,3,mt(0xe5e7eb),0,1.7,-4.5);box(kara,8.6,.35,3.6,mt(0x1e3a8a),0,3.6,-4.5);
+  const kara=new THREE.Group();{FAC.push([box(kara,26,4.4,12,mt(0x1e3a8a),0,2.2,-12),0,0xffffff]);FAC.push([box(kara,26,4.4,12,mt(0xf8fafc),0,6.6,-12),2,0xffffff]);box(kara,8,3.4,3,mt(0xe5e7eb),0,1.7,-4.5);box(kara,8.6,.35,3.6,mt(0x1e3a8a),0,3.6,-4.5);
     const s=nameSprite('POLİS · KARAKOL',0x1e3a8a);s.scale.multiplyScalar(2.2);s.position.set(0,11.5,-6);kara.add(s);
     const fp=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,9,6),mt(0xdedede));fp.position.set(9,4.5,-3);kara.add(fp);const fl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.6),new THREE.MeshBasicMaterial({map:lmFlag(),side:THREE.DoubleSide}));fl.position.set(10.2,8.1,-3);kara.add(fl);kara.visible=false;scene.add(kara);}
+  /* düz renkli kutu yerine şehirdeki gerçek fotoğraf cephe malzemesi (pencereli taş/sıva/beton): şehir kurulunca bağlanır */
+  {const up=()=>{const F=window.__facMats;if(!F){setTimeout(up,800);return;}
+    for(const [o,k,tint,hide] of FAC){if(hide){hide.forEach(h=>h.visible=false);continue;}const m0=F[k],c=m0.clone();c.onBeforeCompile=m0.onBeforeCompile;c.customProgramCacheKey=m0.customProgramCacheKey;c.userData=m0.userData;c.color.setHex(tint);c.metalness=.25;/* tek başına duran sahne binası gölgede kararmasın */
+      const P=o.geometry.parameters;o.geometry=new THREE.BoxGeometry(P.width,P.height,P.depth).translate(0,P.height/2-.5,0);o.position.y-=P.height/2-.5;o.material=c;o.receiveShadow=true;}};up();}
   return {police,ambulance,cop,medic,reporter,pole,stretcher,hosp,kara,
     hospBoxes:[{x0:-17,x1:17,z0:-20,z1:-4,h:20},{x0:-5,x1:5,z0:-4.5,z1:1.5,h:4.4}],karaBoxes:[{x0:-13,x1:13,z0:-18,z1:-6,h:8.8},{x0:-4,x1:4,z0:-6,z1:-3,h:3.6}]};})();
 const KAZA={st:'off',t:0,ped:null,pos:new V3(),ap:false,kmh:0,dir:[1,0],live:true,hist:[],deaths:0,pol:null,amb:null,cop:null,medics:[],press:[],buf:[],hitT:0,cctv:false,ccam:new THREE.PerspectiveCamera(48,16/9,.5,800),lock:false,sir:false,hosp:false,line:0,q:0,ans:[],
@@ -5352,7 +5358,7 @@ function applySet(){
   if(LOW!==SET.low){LOW=SET.low;mirror.visible=!LOW&&S.mode!=='serbest';floorMat.opacity=LOW?1:.8;renderer.shadowMap.enabled=!LOW;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});resize();}
 }
 
-window.__tt={REST,STORE,POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
+window.__tt={ACCB,REST,STORE,POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
 // hikaye/görev modülü (oyun/hikaye.js) için köprü
 Object.assign(window.__tt,{CB,WPN,cbEquip,cbSave,cbDamage,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,get FOOT(){return FOOT},CAREER,saveCareer,bigMsg,pop,say,sfx,polClear,buildCar,nameSprite,accSpot,newsAdd,PROF,get KAZA(){return KAZA},get INT(){return INT},get TUN(){return TUN}});
 
