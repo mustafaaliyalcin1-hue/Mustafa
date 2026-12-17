@@ -117,6 +117,8 @@ kbd{font-family:var(--font-u);font-weight:600;color:var(--ink);border:1px solid 
 .tg{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
 .tg input{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;flex:none;margin:0}
 .tg input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.tg select{flex-shrink:0;background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+.tg select option{background:#15171c;color:#fff}
 .tg input:checked{background:var(--red)}
 .tg input:checked::after{transform:translateX(16px)}
 .tg input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
@@ -651,6 +653,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
       <label class="tg"><span>Kaza önleme<small>Çarpmak üzereyken ön iticiyle fren yapar ve boşluğa kaçar</small></span><input type="checkbox" id="sSafety"></label>
       <label class="tg"><span>Ultra grafik<small>Arabada gerçek zamanlı şehir yansıması, keskin kenarlar</small></span><input type="checkbox" id="sUltra"></label>
       <label class="tg"><span>Kaliteyi hiç düşürme<small>Kapalıyken oyun takılırsa kalite kısa süre otomatik iner; açıkken hep en yüksek kalitede kalır</small></span><input type="checkbox" id="sFixQ"></label>
+      <label class="tg"><span>Şehir ayrıntısı<small>Otomatik: oyun takılırsa önce uçuşan çöp ve uzak trafik, sonra sokak eşyaları kapanır, görüş kısalır</small></span><select id="sDet"><option value="oto">Otomatik</option><option value="tam">Tam</option><option value="orta">Orta</option><option value="az">Az</option></select></label>
       <label class="tg"><span>Gün saati<small>Otomatik: güneş gün boyu yavaşça ilerler, gölgeler döner</small></span><select id="sSaat"><option value="oto">Otomatik</option><option value="sabah">Sabah</option><option value="ogle">Öğle</option><option value="aksam">Akşamüstü</option></select></label>
       <label class="tg"><span>Düşük grafik<small>Yansıma, parlama ve gölgeler kapalı</small></span><input type="checkbox" id="sLow"></label>
       <label class="tg"><span>Sessiz</span><input type="checkbox" id="sMute"></label>
@@ -1855,8 +1858,10 @@ var DYN={s:1,ema:16.7,t:0,last:0,ao:true,min:isTouch?.7:.75};
 function dynTick(now){if(SET.fixq&&(DYN.s<1||!DYN.ao)){DYN.s=1;DYN.ao=true;resize();}
   if(SET.fixq||window.__noAO||window.__noDyn||VR.on||VR.card||document.hidden){DYN.last=now;return;}
   const ms=DYN.last?Math.min(120,now-DYN.last):16.7;DYN.last=now;DYN.ema+=(ms-DYN.ema)*.05;DYN.t+=ms;
-  if(DYN.t>3000&&DYN.ema>30){DYN.t=0;let ao=false;try{ao=DYN.ao&&GTAO&&GTAO.enabled;}catch(_){}if(ao){DYN.ao=false;}else if(DYN.s>DYN.min){DYN.s=Math.max(DYN.min,DYN.s-.15);resize();}DYN.ema=17;}
-  else if(DYN.t>3000){DYN.t=0;if(DYN.ema<20&&DYN.s<1){DYN.s=Math.min(1,DYN.s+.1);resize();}if(DYN.ema<18&&!DYN.ao)DYN.ao=true;}}
+  if(DYN.t>3000&&DYN.ema>30){DYN.t=0;let ao=false;try{ao=DYN.ao&&GTAO&&GTAO.enabled;}catch(_){}if(ao){DYN.ao=false;}else if(DYN.s>DYN.min){DYN.s=Math.max(DYN.min,DYN.s-.15);resize();}else if((DYN.det||0)<2){DYN.det=(DYN.det||0)+1;}DYN.ema=17;}
+  else if(DYN.t>3000){DYN.t=0;if(DYN.ema<17.5&&DYN.det>0&&DYN.s>=1){DYN.det--;}if(DYN.ema<20&&DYN.s<1){DYN.s=Math.min(1,DYN.s+.1);resize();}if(DYN.ema<18&&!DYN.ao)DYN.ao=true;}}
+// city detail level 0 full, 1 medium (no litter, no far traffic), 2 low (no street props either, shorter view): Settings → Şehir ayrıntısı, or automatic when the frame rate stays low
+function detay(){const d=SET.det||'oto';return d==='tam'?0:d==='orta'?1:d==='az'?2:(SET.fixq?0:(DYN.det||0));}window.detay=detay;
 function resize(){const pr=Math.min(devicePixelRatio,LOW?1:(isTouch?Math.min(window.__ultraPR?2:1.5,Math.sqrt(2.6e6/Math.max(1,innerWidth*innerHeight))):2))*(typeof DYN==='object'?DYN.s:1);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);bloom.resolution.set(innerWidth/2,innerHeight/2);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();pMat.uniforms.scale.value=innerHeight*pr*.6;}
 addEventListener('resize',()=>{UIX.rot=Date.now();try{releaseAll();}catch(_){}resize();});
 const UIX={rot:0};addEventListener('orientationchange',()=>{UIX.rot=Date.now();try{releaseAll();}catch(_){}});try{screen.orientation&&screen.orientation.addEventListener('change',()=>{UIX.rot=Date.now();});visualViewport&&visualViewport.addEventListener('resize',()=>{UIX.rot=Date.now();});matchMedia('(orientation: portrait)').addEventListener('change',()=>{UIX.rot=Date.now();});}catch(_){}
@@ -2300,6 +2305,7 @@ function frame(now){
   if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on){CITY.update(FOOT.on?FOOT.pos.x:car.pos.x,FOOT.on?FOOT.pos.z:car.pos.z);trafficRender();polRender(now/1000);drawMinimap();ilLabel();if(S.free.recDirty&&Math.random()<.02){store.set('rec',REC);updateRecords();S.free.recDirty=false;}}
   poseCar(simDt);updateCamera(dt);if(window.__GTACAM)window.__GTACAM.tick(paused?0:dt);if(window.__camHook)window.__camHook(camera,CAR);else if(S.menuDemo&&S.mode==='serbest')menuCam();cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));smokeTick(paused?0:dt*(S.slow?.3:1));shellTick(paused?0:dt*(S.slow?.3:1));dmgTick(paused?0:simDt);
   hud();audioTick(!paused&&(S.phase==='play'||S.phase==='ended'||S.phase==='count'));
+  if(scene.fog&&ENV.day&&!document.body.classList.contains('flying')){const ff=(CITY.R*70+10)*(detay()>=2?.72:1);if(scene.fog.far!==ff){scene.fog.far=ff;scene.fog.near=ff*.42;}}
   realismTick();if(window.GOKYUZU)GOKYUZU.tick(dt);if(window.SEHIRSES)SEHIRSES.tick(dt);if(window.UZAKTRAFIK)UZAKTRAFIK.tick(paused?0:dt);if(window.COPYAPRAK)COPYAPRAK.tick(paused?0:dt);if(window.SOKAKESYA)SOKAKESYA.tick(dt);
   if(window.SUC)SUC.frame(simDt,dt);
   if(window.FIZIK)FIZIK.kare(simDt,dt);
@@ -5338,11 +5344,11 @@ document.querySelectorAll('#diff button').forEach(b=>b.addEventListener('click',
 {const box=$('colors');COLORS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.setProperty('--c',c[1]);b.title=c[0];b.setAttribute('aria-label',c[0]);b.addEventListener('click',()=>{SET.color=i;SET.lo.paint=c[2];saveSet();applySet();});box.appendChild(b);});}
 const SMAP={sWake:'wake',sSafety:'safety',sUltra:'ultra',sEasy:'easy',sAssist:'assist',sGhost:'ghost',sForces:'forces',sFar:'far',sLow:'low',sMute:'mute',sHide:'hide',sFixQ:'fixq'};
 for(const id in SMAP)$(id).addEventListener('change',e=>{SET[SMAP[id]]=e.target.checked;saveSet();applySet();});
-$('sSaat').addEventListener('change',e=>{SET.saat=e.target.value;saveSet();});
+$('sSaat').addEventListener('change',e=>{SET.saat=e.target.value;saveSet();});$('sDet').addEventListener('change',e=>{SET.det=e.target.value;saveSet();});
 function saveSet(){store.set('set',SET);}
 function applySet(){
   if(SET.wake)setTimeout(wakeLoop,300);else if(ASK.wakeRec){try{ASK.wakeRec.stop();}catch(_){}}
-  for(const id in SMAP)$(id).checked=!!SET[SMAP[id]];$('sSaat').value=SET.saat||'oto';
+  for(const id in SMAP)$(id).checked=!!SET[SMAP[id]];$('sSaat').value=SET.saat||'oto';$('sDet').value=SET.det||'oto';
   document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='easy')===SET.easy)));
   document.querySelectorAll('.sw').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===SET.color)));
   document.querySelectorAll('.seg.pol button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===SET.police)));
@@ -5364,9 +5370,9 @@ toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
 import('./js/gokyuzu.js').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
 import('./js/sehir-ses.js').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
-import('./js/uzak-trafik.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
-import('./js/cop-yaprak.js').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
-import('./js/sokak-esya.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
+import('./js/uzak-trafik.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
+import('./js/cop-yaprak.js').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
+import('./js/sokak-esya.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
 import('./js/kamera-kaza.js').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
