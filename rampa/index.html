@@ -1223,9 +1223,9 @@ const CITY=(()=>{
   const MAXP=SPAN*SPAN*2,pBay=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.6,2.6).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:bayT,transparent:true,depthWrite:false}),MAXP),
     pPole=new THREE.InstancedMesh(new THREE.BoxGeometry(.09,2.4,.09),M.dark,MAXP),pSign=new THREE.InstancedMesh(new THREE.PlaneGeometry(.7,.7),new THREE.MeshBasicMaterial({map:psT,side:THREE.DoubleSide}),MAXP);
   for(const m of [pBay,pPole,pSign]){m.frustumCulled=false;m.count=0;group.add(m);}
-  const MAXT=SPAN*SPAN*20;
-  const trunkIM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,3,8),new THREE.MeshStandardMaterial({color:0x5a4330,roughness:.9}),MAXT);
-  const crownIM=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.2,1),new THREE.MeshStandardMaterial({color:0x3f7a35,roughness:.8,flatShading:true}),MAXT);
+  const MAXT=SPAN*SPAN*20,_tc=new THREE.Color();
+  const trunkIM=new THREE.InstancedMesh(new THREE.CylinderGeometry(.16,.3,3,8),new THREE.MeshStandardMaterial({color:0x4a3a2c,roughness:.95}),MAXT);
+  const crownIM=new THREE.InstancedMesh(leafCrownGeo(),leafCrownMat(),MAXT);
   crownIM.castShadow=true;trunkIM.frustumCulled=crownIM.frustumCulled=false;group.add(trunkIM,crownIM);
   const MAXL=SPAN*SPAN*4;
   const poleIM=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,6.5,.18),M.dark,MAXL),headIM=new THREE.InstancedMesh(new THREE.SphereGeometry(.32,10,8),new THREE.MeshBasicMaterial({color:0xfff1d6}),MAXL);
@@ -1360,7 +1360,7 @@ const CITY=(()=>{
     disLots.length=0;lots.forEach((arr,k)=>{for(const b of arr)disLots.push([b[0],b[1],b[2],b[3],b[4],k]);});DIS.update(disLots);
     o.scale.set(1,1,1);
     roofs.forEach((p,n)=>{o.position.set(p[0],p[1],p[2]);o.updateMatrix();roofIM.setMatrixAt(n,o.matrix);});roofIM.count=roofs.length;roofIM.instanceMatrix.needsUpdate=true;
-    trees.forEach((t,n)=>{o.position.set(t[0],1.5,t[1]);o.scale.set(1,1,1);o.updateMatrix();trunkIM.setMatrixAt(n,o.matrix);o.position.y=3.6*t[2]+1.2;o.scale.setScalar(t[2]);o.updateMatrix();crownIM.setMatrixAt(n,o.matrix);});
+    trees.forEach((t,n)=>{o.position.set(t[0],1.5,t[1]);o.scale.set(1,1,1);o.updateMatrix();trunkIM.setMatrixAt(n,o.matrix);o.position.y=3.6*t[2]+1.2;const hv=hash(Math.round(t[0]),Math.round(t[1]),5);o.scale.set(t[2]*(.9+hv*.25),t[2]*(.85+hv*.35),t[2]*(.9+hv*.2));o.rotation.y=hv*6.28;o.updateMatrix();o.rotation.y=0;crownIM.setMatrixAt(n,o.matrix);_tc.setHSL(.24+hv*.07,.42+hv*.15,.42+hv*.12);crownIM.setColorAt(n,_tc);});if(crownIM.instanceColor)crownIM.instanceColor.needsUpdate=true;
     trunkIM.count=crownIM.count=trees.length;trunkIM.instanceMatrix.needsUpdate=crownIM.instanceMatrix.needsUpdate=true;
     o.scale.set(1,1,1);
     for(let n=lamps.length-1;n>=0;n--)if(waterAt(lamps[n][0],lamps[n][1],-1))lamps.splice(n,1);C.lamps=lamps;
@@ -2271,7 +2271,7 @@ function frame(now){
   let simDt=0;
   if(paused){}
   else if(S.phase==='replay'){simDt=replayTick(dt);}
-  else if(S.phase==='count'){S.count-=dt;const n=Math.ceil(S.count);if(n!==S.lastCount&&n>0){S.lastCount=n;bigMsg(String(n),'',800);sfx('beep');}if(S.count<=0){S.phase='play';bigMsg('BAŞLA','',600);sfx('go');}}
+  else if(S.phase==='count'){S.count-=dt;const n=Math.ceil(S.count);if(n!==S.lastCount&&n>0){S.lastCount=n;bigMsg(String(n),'',800);sfx('beep');}if(S.count<=0){S.phase='play';if(S.mode!=='serbest'){bigMsg('BAŞLA','',600);sfx('go');}}}
   else if(S.phase==='play'||S.phase==='ended'){
     acc+=dt*(S.slow?.3:1);let steps=0;
     while(acc>=H&&steps<40){acc-=H;steps++;
@@ -2465,6 +2465,19 @@ const PAINTS=[0xffffff,0xeceef0,0xc9ccd1,0x9aa2ab,0x5c636c,0x2e3238,0x15181e,0x0
 const ACC=[0x111214,0x1a1b1e,0x2e3238,0x5c636c,0xc9ccd1,0xffffff,0xd4af37,0xb87333,0xd62828,0xff5a1f,0xffd60a,0x7ac143,0x1f8a4c,0x00c2ff,0x2350c4,0x7b2fd0,0xff4fa3,0x8b5a2b];
 const NEONS=[0xff2fd0,0x00e5ff,0x2d7dff,0x39ff6a,0xffe14d,0xff3b30,0xffffff,0xb14fff];
 const hex6=n=>'#'+(n>>>0&0xffffff).toString(16).padStart(6,'0');
+// street trees: a leafy crown made of alpha-cut leaf cards around a dense core (instead of a faceted low-poly ball);
+// normals point out from the crown centre so the light falls softly across it like a real canopy
+function leafCrownGeo(){let h=7;const R=()=>((h=(h*1103515245+12345)>>>0)/4294967296);const parts=[];
+  const core=new THREE.IcosahedronGeometry(1.55,2);core.scale(1,.85,1);parts.push(core.toNonIndexed());
+  for(let c=0;c<16;c++){const th=R()*6.283,ph=Math.acos(R()*1.6-.6),r=1.25+R()*.7,cx=Math.sin(ph)*Math.cos(th)*r,cy=Math.cos(ph)*r*.8,cz=Math.sin(ph)*Math.sin(th)*r;
+    for(let k=0;k<3;k++){const q=new THREE.PlaneGeometry(1.7,1.7);q.rotateY(k*1.047+R());q.rotateX((R()-.5)*1.2);q.translate(cx,cy,cz);parts.push(q.toNonIndexed());}}
+  const g=mergeGeometries(parts.map(p=>{p.deleteAttribute('normal');return p;}));const P=g.attributes.position,N=new Float32Array(P.count*3),v=new THREE.Vector3();
+  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i);v.y-=-.3;v.normalize();N[i*3]=v.x;N[i*3+1]=v.y;N[i*3+2]=v.z;}g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.computeBoundingSphere();return g;}
+function leafCrownMat(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');let h=3;const R=()=>((h=(h*1103515245+12345)>>>0)/4294967296);
+  for(let i=0;i<420;i++){const px=128+(R()-.5)*230,py=128+(R()-.5)*230;if(Math.hypot(px-128,py-128)>118)continue;const g=60+R()*70|0;x.fillStyle=`rgb(${g*.55|0},${g+30},${g*.35|0})`;
+    x.save();x.translate(px,py);x.rotate(R()*6.28);x.beginPath();x.ellipse(0,0,4+R()*5,2+R()*2.5,0,0,7);x.fill();x.restore();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  return new THREE.MeshStandardMaterial({map:t,alphaTest:.45,side:THREE.DoubleSide,roughness:.85,color:0xc8d8b0});}
 const LO0={veh:'car',paint:COLORS[SET.color]?COLORS[SET.color][2]:0xeceef0,motor:0,air:0,bumper:0,kit:0,kitCol:0x1a1b1e,rimT:0,rimCol:-2,spT:0,spCol:-1,fin:0,neon:-1};
 const STY_N={kit:4,rimT:5,spT:4,fin:4},colOk=(v,min)=>{v=Number(v);return Number.isFinite(v)&&v>=min&&v<=0xffffff?v|0:null;};
 const fixLo=(lo,max)=>{lo=Object.assign({},LO0,lo||{});lo.veh=VEHS.includes(lo.veh)?lo.veh:'car';lo.paint=(Number(lo.paint)>>>0)&0xffffff;for(const k in MODS)lo[k]=clamp(lo[k]|0,0,max?MODS[k].max:MODS[k].max);for(const k in STY_N)lo[k]=clamp(lo[k]|0,0,STY_N[k]);
@@ -2961,24 +2974,56 @@ function buildPerson(shirt,pants,skin,extra){extra=extra||{};if(!YAYA){const g=n
     if(extra.apron)o.apron=0xf5f5f0;}
   const g=YAYA.createPerson(o);scene.add(g);return g;}
 const PEOPLE={keeper:buildPerson(0x3a5a40,0x2b2d42,0xe0ac69,{apron:true,cap:0xf5f5f0}),cust:buildPerson(0x4361ee,0x2b2d42,0xc68642,{hair:0x3b2a1a})};
-const mkShopFront=()=>{const g=new THREE.Group(),fac=new THREE.MeshStandardMaterial({color:0xd9d4c7,roughness:.8}),win=new THREE.MeshPhysicalMaterial({color:0x223344,metalness:.6,roughness:.1,emissive:0x332211,emissiveIntensity:.6});
-  const wall=new THREE.Mesh(new THREE.BoxGeometry(.4,4.2,7),fac);wall.position.set(-.2,2.1,0);wall.castShadow=true;g.add(wall);
-  const glass=new THREE.Mesh(new THREE.BoxGeometry(.05,2,4.2),win);glass.position.set(.02,1.5,-.9);g.add(glass);
-  // the door swings inward on its hinge when you walk up (doorTick); a warm lit doorway shows behind it
-  const hinge=new THREE.Group();hinge.position.set(.02,0,2.8);g.add(hinge);
-  const door=new THREE.Mesh(new THREE.BoxGeometry(.05,2.3,1.2),new THREE.MeshStandardMaterial({color:0x5b3a29,roughness:.6}));door.position.set(0,1.15,-.6);door.castShadow=true;hinge.add(door);
-  const knob=new THREE.Mesh(new THREE.BoxGeometry(.08,.05,.18),new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.9,roughness:.3}));knob.position.set(.05,1.05,-1.05);hinge.add(knob);
-  const dw=new THREE.Mesh(new THREE.PlaneGeometry(1.2,2.3),new THREE.MeshBasicMaterial({color:0xffc98a}));dw.position.set(.003,1.15,2.2);dw.rotation.y=Math.PI/2;g.add(dw);
-  const dfr=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.5});for(const z of [1.55,2.85]){const p=new THREE.Mesh(new THREE.BoxGeometry(.12,2.45,.1),dfr);p.position.set(.04,1.22,z);g.add(p);}{const p=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,1.4),dfr);p.position.set(.04,2.4,2.2);g.add(p);}
-  const mat=new THREE.Mesh(new THREE.BoxGeometry(.8,.02,1.1),new THREE.MeshStandardMaterial({color:0x3a2f28,roughness:1}));mat.position.set(.5,.01,2.2);mat.receiveShadow=true;g.add(mat);
-  const awnM=new THREE.MeshStandardMaterial({color:0xd62828,roughness:.6}),awn=new THREE.Mesh(new THREE.BoxGeometry(1.4,.12,7.2),awnM);awn.position.set(.62,2.75,0);awn.rotation.z=-.28;awn.castShadow=true;g.add(awn);
-  const sc=document.createElement('canvas');sc.width=1024;sc.height=160;const tex=new THREE.CanvasTexture(sc);tex.colorSpace=THREE.SRGBColorSpace;
-  const sign=new THREE.Mesh(new THREE.PlaneGeometry(6.6,1.03),new THREE.MeshBasicMaterial({map:tex}));sign.position.set(.03,3.6,0);sign.rotation.y=Math.PI/2;g.add(sign);
-  const counter=new THREE.Mesh(new THREE.BoxGeometry(.7,1,2.4),awnM);counter.position.set(.4,.5,-1.6);counter.castShadow=true;g.add(counter);
+// storefront that sits flush on the building facade: stone fascia, big shop window with a lit interior behind real glass,
+// a framed glass door on a hinge (doorTick opens it), an illuminated sign box and a striped canvas awning
+const SHOPK={stone:new THREE.MeshStandardMaterial({color:0x4a4744,roughness:.75}),frame:new THREE.MeshStandardMaterial({color:0x1d1f22,metalness:.7,roughness:.35}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xb9c9d6,metalness:0,roughness:.04,transparent:true,opacity:.22,clearcoat:1,clearcoatRoughness:.03,depthWrite:false}),
+  sill:new THREE.MeshStandardMaterial({color:0x8d8882,roughness:.6}),mat:new THREE.MeshStandardMaterial({color:0x2c2622,roughness:1})};
+function shopInterior(c,name,col){const x=c.getContext('2d'),W=c.width,H=c.height;let h=0;for(const ch of name)h=(h*31+ch.charCodeAt(0))>>>0;const R=()=>((h=(h*1103515245+12345)>>>0)/4294967296);
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f3dcb8');g.addColorStop(.55,'#d9b98f');g.addColorStop(1,'#6b5240');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,246,225,.9)';for(let i=0;i<5;i++){const lx=W*(i+.5)/5;x.beginPath();x.ellipse(lx,10,26,7,0,0,7);x.fill();}
+  const cc=hex6(col);x.globalAlpha=.85;x.fillStyle=cc;x.fillRect(0,H*.08,W,H*.06);x.globalAlpha=1;
+  x.fillStyle='#5a4030';x.fillRect(W*.08,H*.55,W*.42,H*.17);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(W*.08,H*.7,W*.42,H*.04);
+  for(let i=0;i<4;i++){const sx=W*(.58+i*.1),sy=H*.42;x.fillStyle='#3d2b20';x.fillRect(sx,sy,W*.07,H*.04);x.fillRect(sx+W*.03,sy,W*.012,H*.3);}
+  for(let i=0;i<7;i++){const px=W*(.05+R()*.9),ph=H*(.22+R()*.12);x.fillStyle=['#2b2d42','#7a3e2a','#3a5a40','#1d3557','#6d597a'][i%5];x.globalAlpha=.75;x.beginPath();x.ellipse(px,H*.58-ph*.55,W*.018,H*.05,0,0,7);x.fill();x.fillRect(px-W*.022,H*.58-ph*.45,W*.044,ph*.75);x.globalAlpha=1;}
+  x.fillStyle='rgba(255,255,255,.07)';x.beginPath();x.moveTo(W*.15,0);x.lineTo(W*.35,0);x.lineTo(W*.12,H);x.lineTo(0,H);x.closePath();x.fill();}
+const mkShopFront=()=>{const g=new THREE.Group(),K=SHOPK;
+  const add=(geo,m,x,y,z,cast)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(cast)o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+  add(new THREE.BoxGeometry(.3,4.4,7.4),K.stone,-.15,2.2,0,true);                         // fascia on the building wall
+  add(new THREE.BoxGeometry(.36,.5,4.7),K.sill,.02,.25,-.95);                              // stone plinth under the window
+  // shop window: lit interior picture behind glass, aluminium frame and mullions
+  const ic=document.createElement('canvas');ic.width=512;ic.height=256;const itex=new THREE.CanvasTexture(ic);itex.colorSpace=THREE.SRGBColorSpace;
+  const inside=add(new THREE.PlaneGeometry(4.4,2.35),new THREE.MeshBasicMaterial({map:itex,toneMapped:true}),.01,1.68,-.95);inside.rotation.y=Math.PI/2;inside.receiveShadow=false;
+  const gl=add(new THREE.PlaneGeometry(4.4,2.35),K.glass,.1,1.68,-.95);gl.rotation.y=Math.PI/2;gl.receiveShadow=false;gl.renderOrder=2;
+  for(const z of [-3.17,-.95,1.27])add(new THREE.BoxGeometry(.14,2.45,.08),K.frame,.08,1.68,z);
+  add(new THREE.BoxGeometry(.14,.08,4.5),K.frame,.08,2.88,-.95);add(new THREE.BoxGeometry(.14,.08,4.5),K.frame,.08,.5,-.95);
+  // door: glass in a dark frame on a hinge, warm doorway behind
+  const dw=add(new THREE.PlaneGeometry(1.2,2.3),new THREE.MeshBasicMaterial({map:itex}),.01,1.15,2.2);dw.rotation.y=Math.PI/2;dw.receiveShadow=false;
+  for(const z of [1.52,2.88])add(new THREE.BoxGeometry(.16,2.5,.1),K.frame,.06,1.25,z);add(new THREE.BoxGeometry(.16,.12,1.46),K.frame,.06,2.42,2.2);
+  const hinge=new THREE.Group();hinge.position.set(.07,0,2.8);g.add(hinge);
+  const dfm=(w,h,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(.05,h,w),K.frame);o.position.set(0,y,z);o.castShadow=true;hinge.add(o);};
+  dfm(1.16,.1,.08,-.58);dfm(1.16,.1,2.24,-.58);dfm(.08,2.26,1.16,-.04);dfm(.08,2.26,1.16,-1.12);
+  {const o=new THREE.Mesh(new THREE.PlaneGeometry(1.02,2.06),K.glass);o.rotation.y=Math.PI/2;o.position.set(.01,1.16,-.58);o.renderOrder=2;hinge.add(o);}
+  {const o=new THREE.Mesh(new THREE.BoxGeometry(.06,.5,.04),new THREE.MeshStandardMaterial({color:0xc0c4c8,metalness:1,roughness:.25}));o.position.set(.05,1.1,-1.0);hinge.add(o);}
+  add(new THREE.BoxGeometry(.7,.02,1.1),K.mat,.45,.01,2.2);
+  // illuminated sign box
+  const sc=document.createElement('canvas');sc.width=1024;sc.height=128;const tex=new THREE.CanvasTexture(sc);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  add(new THREE.BoxGeometry(.28,.78,6.9),K.frame,.14,3.62,0,true);
+  const sign=add(new THREE.PlaneGeometry(6.76,.66),new THREE.MeshStandardMaterial({map:tex,emissiveMap:tex,emissive:0xffffff,emissiveIntensity:.55,roughness:.4}),.285,3.62,0);sign.rotation.y=Math.PI/2;
+  // striped canvas awning over the window
+  const ac=document.createElement('canvas');ac.width=256;ac.height=32;const atex=new THREE.CanvasTexture(ac);atex.colorSpace=THREE.SRGBColorSpace;atex.wrapS=atex.wrapT=THREE.RepeatWrapping;
+  const atop=atex.clone();atop.center.set(.5,.5);atop.rotation=Math.PI/2;atop.repeat.set(3,1);atex.repeat.set(3,1);
+  const awn=add(new THREE.BoxGeometry(1.3,.03,4.9),new THREE.MeshStandardMaterial({map:atop,roughness:.85}),.6,3.02,-.95,true);awn.rotation.z=-.36;
+  const val=add(new THREE.BoxGeometry(.02,.24,4.9),new THREE.MeshStandardMaterial({map:atex,roughness:.85}),1.22,2.7,-.95);
+  // wall lamp next to the door
+  add(new THREE.BoxGeometry(.18,.26,.14),new THREE.MeshStandardMaterial({color:0xfff1d0,emissive:0xffd9a0,emissiveIntensity:1.4}),.12,2.62,3.15);
   g.visible=false;scene.add(g);
-  const setShop=sh=>{const x=sc.getContext('2d'),col=hex6(sh[1]);x.fillStyle=col;x.fillRect(0,0,1024,160);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(0,124,1024,36);
-    x.fillStyle='#fff';x.font='900 92px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';let fs=92;while(x.measureText(sh[0].toLocaleUpperCase('tr-TR')).width>960&&fs>40){fs-=4;x.font=`900 ${fs}px system-ui,sans-serif`;}
-    x.fillText(sh[0].toLocaleUpperCase('tr-TR'),512,70);tex.needsUpdate=true;awnM.color.setHex(sh[1]);};
+  const setShop=sh=>{const name=sh[0],col=sh[1],x=sc.getContext('2d'),c=new THREE.Color(col),bg='#'+c.clone().multiplyScalar(.55).getHexString();
+    x.fillStyle=bg;x.fillRect(0,0,1024,128);x.fillStyle='rgba(255,255,255,.08)';x.fillRect(0,0,1024,64);
+    x.fillStyle='#fff8ec';let fs=78;x.font=`800 ${fs}px Inter,system-ui,sans-serif`;x.textAlign='center';x.textBaseline='middle';const T=name.toLocaleUpperCase('tr-TR');
+    while(x.measureText(T).width>940&&fs>36){fs-=4;x.font=`800 ${fs}px Inter,system-ui,sans-serif`;}x.shadowColor='rgba(255,230,190,.6)';x.shadowBlur=10;x.fillText(T,512,68);x.shadowBlur=0;tex.needsUpdate=true;
+    const a=ac.getContext('2d');for(let i=0;i<8;i++){a.fillStyle=i%2?'#f2efe8':'#'+c.clone().multiplyScalar(.85).getHexString();a.fillRect(i*32,0,32,32);}atex.needsUpdate=atop.needsUpdate=true;
+    shopInterior(ic,name,col);itex.needsUpdate=true;};
   return {g,setShop,dl:new V3(.5,0,2.2),open:t=>{hinge.rotation.y=t*1.45;}};};const SHOPM=mkShopFront();
 const HANDP=(()=>{const m=new THREE.Mesh(new RoundedBoxGeometry(.7,.5,.7,2,.04),new THREE.MeshStandardMaterial({color:0xb07a45,roughness:.85}));m.castShadow=true;m.visible=false;scene.add(m);return m;})();
 const FLY={t:-1,from:new V3(),to:new V3(),done:null};
@@ -3036,7 +3081,7 @@ function heliTick(dt,rdt){const H=HELI,serb=S.mode==='serbest'&&!S.menuDemo,D=PO
 function heliMinimap(x,P){if(!HELI.on)return;const [u,v]=P(HELI.pos.x,HELI.pos.z),cu=Math.max(9,Math.min(291,u)),cv=Math.max(9,Math.min(291,v));
   x.fillStyle=Math.floor(performance.now()/200)%2?'#ff2035':'#2f7bff';x.beginPath();x.arc(cu,cv,8,0,TAU);x.fill();x.fillStyle='#fff';x.font='bold 11px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('H',cu,cv+.5);}
 /* ================= PEDESTRIANS: they cross on the zebra when the cars of that road have red ================= */
-const PEDS=(()=>{const n=YAYA?(isTouch?10:18):(isTouch?8:14),out=[],shirts=[0xd62828,0x2a9d8f,0xe9c46a,0x264653,0x8338ec,0xff006e,0x3a86ff,0xfb8500,0x6a994e,0x9c6644],skins=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
+const PEDS=(()=>{const n=YAYA?(isTouch?13:26):(isTouch?10:18),out=[],shirts=[0xd62828,0x2a9d8f,0xe9c46a,0x264653,0x8338ec,0xff006e,0x3a86ff,0xfb8500,0x6a994e,0x9c6644],skins=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
   const roles=['is','ogrenci','turist','sporcu','emekli','kurye','cocuk','hemsire','isci'];
   for(let k=0;k<n;k++){const g=buildPerson(shirts[k%shirts.length],k%3?0x2b2d42:0x5c677d,skins[k%skins.length],{hair:k%2?0x2b1d14:0x6b4f2a,rand:k*7+3,role:k%4===3?roles[(k>>2)%roles.length]:null});g.visible=false;out.push({g,st:'off',t:0,ax:0,az:0,bx:0,bz:0,i:0,j:0,axis:0,sp:1.4,k:0,down:0,f:-1,act:'idle',fx:0,fz:0});}
   return out;})();
@@ -4174,9 +4219,14 @@ function restIn(i0,i1,j0,j1){const H=CITY.hash,out=[];for(let i=i0;i<=i1;i++)for
 const REST={pool:[],list:[],t:0};
 // shop and apartment fronts stand flush against the real building facade (found once per spot), and the door moves with them
 const FACADE=new Map(),_fv=new V3();
-function atFacade(r){const k=r.cx+','+r.cz+','+r.nx+','+r.nz;let d=FACADE.get(k);
-  if(d===undefined){d=8.5;for(let t=9;t<=24;t+=.5){_fv.set(r.cx+r.nx*t,1,r.cz+r.nz*t);if(inBuilding(_fv)){d=Math.max(8.5,t-.2);break;}}if(FACADE.size>4000)FACADE.clear();FACADE.set(k,d);}
-  r.fd=d;r.door={x:r.cx+r.nx*(d-.3),z:r.cz+r.nz*(d-.3)};return r;}
+// if the spot falls in a gap between two buildings, the front slides along the street to the nearest wall wide enough for it
+function facadeDist(x,z,nx,nz){for(let t=9;t<=24;t+=.5){_fv.set(x+nx*t,1,z+nz*t);if(inBuilding(_fv)){for(let u=t-.05;u>t-.5;u-=.05){_fv.set(x+nx*u,1,z+nz*u);if(!inBuilding(_fv))return u+.05+.3;}return t+.3;}}return 0;}// distance to the real wall (inBuilding pads boxes by .3)
+function atFacade(r){const k=r.cx+','+r.cz+','+r.nx+','+r.nz;let F=FACADE.get(k);
+  if(F===undefined){F={d:8.5,o:0};const tx=-r.nz,tz=r.nx,hw=r.home?1.5:3.8;
+    for(const o of [0,2,-2,4,-4,6,-6,8,-8,10,-10,13,-13]){const x=r.cx+tx*o,z=r.cz+tz*o,d=facadeDist(x,z,r.nx,r.nz);if(!d)continue;
+      const a=facadeDist(x+tx*hw,z+tz*hw,r.nx,r.nz),b=facadeDist(x-tx*hw,z-tz*hw,r.nx,r.nz);if(!a||!b||Math.abs(a-d)>.6||Math.abs(b-d)>.6)continue;F={d:Math.max(8.5,Math.min(a,b,d)-.03),o};break;}
+    if(FACADE.size>4000)FACADE.clear();FACADE.set(k,F);}
+  if(F.o){r.cx+=-r.nz*F.o;r.cz+=r.nx*F.o;}r.fd=F.d;r.door={x:r.cx+r.nx*(F.d-.3),z:r.cz+r.nz*(F.d-.3)};return r;}
 function restTick(dt){const on=S.mode==='serbest'&&!S.menuDemo&&!(typeof TUN!=='undefined'&&TUN.on);if(!REST.pool.length)for(let k=0;k<(isTouch?4:7);k++){REST.pool.push({m:mkShopFront(),name:''});}
   if(!on){for(const p of REST.pool)p.m.g.visible=false;REST.list=[];storeTick(null,0,0,false);return;}
   REST.t-=dt;if(REST.t>0)return;REST.t=.5;const c={pos:viewPos()},I=CITY.ci(c.pos.x),J=CITY.cj(c.pos.z);
@@ -4189,7 +4239,7 @@ function homeIn(i0,i1,j0,j1){const H=CITY.hash,out=[];for(let i=i0;i<=i1;i++)for
     if(H(i,j,v?97:96)<=.16)continue;const q=H(i,j,v?109:108);if(q<=.075||q>.64)continue;const ick=q>.42?ICK[Math.floor((q-.42)/.22*ICK.length)%ICK.length]:null;const sg=H(i,j,v?113:112)<.5?1:-1,al=(H(i,j,v?117:116)-.5)*26,hz=!v,n=Math.floor(H(i,j,v?119:118)*HOMEN.length),off=n>=6;
     const cx=hz?CITY.nx(i)+CITY.B/2+al:CITY.nx(i),cz=hz?CITY.nz(j):CITY.nz(j)+CITY.B/2+al,nx=hz?0:sg,nz=hz?sg:0;
     out.push({x:cx+nx*AP_LANE,z:cz+nz*AP_LANE,nx,nz,cx,cz,i,j,v,sg,name:ick?IC[ick].info.isim:HOMEN[n],kind:ick||(off?'ofis':'ev'),col:ick?IC[ick].info.renk:off?0x263238:0x8d6e63,store:true,home:true,no:1+Math.floor(H(i,j,v?121:120)*40),door:{x:cx+nx*8.2,z:cz+nz*8.2}});}return out;}
-const mkHomeFront=()=>{const g=new THREE.Group(),frame=new THREE.MeshStandardMaterial({color:0x2b2d31,metalness:.6,roughness:.35}),glass=new THREE.MeshPhysicalMaterial({color:0x1a2a36,metalness:.5,roughness:.06,clearcoat:1,emissive:0x2a2418,emissiveIntensity:.5});
+const mkHomeFront=()=>{const g=new THREE.Group(),frame=new THREE.MeshStandardMaterial({color:0x2b2d31,metalness:.6,roughness:.35}),glass=SHOPK.glass;
   const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
   add(new THREE.BoxGeometry(.3,2.7,.14),frame,.05,1.35,-1.2);add(new THREE.BoxGeometry(.3,2.7,.14),frame,.05,1.35,1.2);add(new THREE.BoxGeometry(.3,.18,2.54),frame,.05,2.72,0);
   // double glass doors on hinges (open inward when you walk up, doorTick) and a warm lit lobby behind them
@@ -4255,8 +4305,8 @@ function footTick(dt){if(!FOOT.on){enterCar();return;}if(FOOT.inTaxi)return;if(I
   const eb=null;/* on foot no button: the door opens as you walk up and you go in by walking through it */if(eb!==ENTER.r){ENTER.r=eb;$('enterBtn').hidden=!eb;if(eb)$('enterBtn').textContent=(eb.home?({ofis:'🏢 ',market:'🛒 ',kafe:'☕ ',spor:'🏋 ',otel:'🏨 '}[eb.kind]||'🏠 '):eb.store?(eb.kind==='giyim'?'👕 ':'✂ '):'🍽 ')+eb.name+' · İÇERİ GİR'+(isTouch?'':' (E)');}}
 const ENTER={r:null,t:0};
 // in the car: stopped next to a shop front, the same button gets you out and inside
-function enterCar(){ENTER.t-=1/60;if(ENTER.t>0)return;ENTER.t=.25;const c=car;let best=null;
-  if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on&&!INT.on&&c.state==='free'&&Math.abs(c.v)<1.5&&!AP.on&&KAZA.st==='off'&&INJ.st==='off')for(const r of REST.list.concat(STORE.list,HOME.list)){if(Math.hypot(c.pos.x-r.door.x,c.pos.z-r.door.z)<14){best=r;break;}}
+function enterCar(){ENTER.t-=1/60;if(ENTER.t>0)return;ENTER.t=.25;const c=car;let best=null;ENTER.st=Math.abs(c.v)<.5?(ENTER.st||0)+.25:0;/* the car-side button waits until you have really parked (no pop-up the moment you stop) */
+  if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on&&!INT.on&&c.state==='free'&&ENTER.st>=1.5&&!AP.on&&KAZA.st==='off'&&INJ.st==='off')for(const r of REST.list.concat(STORE.list,HOME.list)){if(Math.hypot(c.pos.x-r.door.x,c.pos.z-r.door.z)<14){best=r;break;}}
   if(best!==ENTER.r){ENTER.r=best;$('enterBtn').hidden=!best;if(best)$('enterBtn').textContent=(best.home?({ofis:'🏢 ',market:'🛒 ',kafe:'☕ ',spor:'🏋 ',otel:'🏨 '}[best.kind]||'🏠 '):best.store?(best.kind==='giyim'?'👕 ':'✂ '):'🍽 ')+best.name+' · İÇERİ GİR'+(isTouch?'':' (E)');}}
 function enterGo(){const r=ENTER.r;if(!r||INT.on)return;if(!FOOT.on){footToggle();if(!FOOT.on)return;}ENTER.r=null;$('enterBtn').hidden=true;FOOT.door=r.name;bldEnter(r.store?r.kind:'rest',r);}
 function footTarget(dPos,dLook,dUp){if(PASS.id){const k=passTarget(dPos,dLook,dUp);if(k)return k;}const p=FOOT.pos,fx=Math.cos(FOOT.cam),fz=Math.sin(FOOT.cam);
@@ -5277,7 +5327,7 @@ function applySet(){
   if(LOW!==SET.low){LOW=SET.low;mirror.visible=!LOW&&S.mode!=='serbest';floorMat.opacity=LOW?1:.8;renderer.shadowMap.enabled=!LOW;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});resize();}
 }
 
-window.__tt={POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
+window.__tt={REST,STORE,POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
 // hikaye/görev modülü (oyun/hikaye.js) için köprü
 Object.assign(window.__tt,{CB,WPN,cbEquip,cbSave,cbDamage,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,get FOOT(){return FOOT},CAREER,saveCareer,bigMsg,pop,say,sfx,polClear,buildCar,nameSprite,accSpot,newsAdd,PROF,get KAZA(){return KAZA},get INT(){return INT},get TUN(){return TUN}});
 
