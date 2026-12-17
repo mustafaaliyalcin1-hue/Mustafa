@@ -316,6 +316,7 @@ h3.ct{margin:0 0 6px;font-family:var(--font-d);font-weight:900;font-size:36px;li
 #guide:not(:empty){width:fit-content;max-width:min(92vw,620px);background:rgba(8,10,14,.62);border:1px solid var(--line);border-radius:4px;padding:7px 14px}
 #guide b{color:#fff}
 body.touch #guide{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:fit-content;max-width:34vw;font-size:11.5px;padding:6px 10px}
+@media (orientation:portrait){body.touch #guide{bottom:calc(env(safe-area-inset-bottom,0px) + 232px);max-width:84vw}}
 .mode .d{color:#a3abb6}
 .optrow,.fld,.or{color:#a3abb6}
 .fine{color:#7d8592}
@@ -1958,7 +1959,7 @@ let lastInp={gas:0};
 const MODE_NAME={rampa:'Rampa',atlama:'Atlama',gosteri:'Tam gösteri',serbest:'Açık dünya'};
 
 function newStats(){return {hang:0,releaseY:null,rolls:0,flips:0,land:null,landD:null,cars:0,maxG:1,step:0,crashed:false};}
-function startMode(mode,opts={}){car.dmg=0;document.body.classList.toggle('m-serbest',mode==='serbest');SMK.list.length=0;
+function startMode(mode,opts={}){car.dmg=0;try{if(KAZA.st!=='off')accClear();if(INJ.st!=='off')injClear();}catch(_){}/* yarım kalan kaza/karakol/yaralanma sahnesi yeni oyuna taşınmasın */document.body.classList.toggle('m-serbest',mode==='serbest');SMK.list.length=0;
   if(TUN.on||TUN.ph){TUN.on=false;TUN.ph='';TUN.fd=0;tunShow(false);$('tunPick').hidden=true;$('tunHud').hidden=true;fade(0,10);ELEV.rideP=null;}
   if(mode!=='serbest')S.cargo=false;
   if(AP.on)apStopNow();
@@ -5309,8 +5310,8 @@ document.addEventListener('dblclick',e=>{if(isTouch)e.preventDefault();});
   canvas.addEventListener('dblclick',()=>{if(!isTouch){cam.orbY=cam.orbP=0;cam.zoom=1;}});}
 
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{audioInit();if(b.dataset.mode==='online'){openOnline();return;}if(b.dataset.mode==='sunum'){tourStart();return;}if(b.dataset.mode==='kargo'){S.auto=false;S.cargo=true;startMode('serbest');return;}S.cargo=false;if(b.dataset.mode==='auto'){S.auto=true;S.autoSeq=0;startMode('rampa');}else{S.auto=false;startMode(b.dataset.mode);}}));
-function openTMenu(){const m=$('tmenu');m.hidden=!m.hidden;if(m.hidden)return;releaseAll();m.querySelectorAll('[data-for]').forEach(b=>{const o=$(b.dataset.for);b.hidden=o.hidden;if(o.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',o.getAttribute('aria-pressed'));});}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmenu').hidden){$('tmenu').hidden=true;e.stopPropagation();}},true);$('tmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tmenu').hidden=true;if(b.dataset.for)$(b.dataset.for).click();});$('bHero').addEventListener('click',()=>heroSec());
+function openTMenu(){const m=$('tmenu');m.hidden=!m.hidden;if(m.hidden)return;m.dataset.t=Date.now();releaseAll();m.querySelectorAll('[data-for]').forEach(b=>{const o=$(b.dataset.for);b.hidden=o.hidden;if(o.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',o.getAttribute('aria-pressed'));});}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmenu').hidden){$('tmenu').hidden=true;e.stopPropagation();}},true);$('tmenu').addEventListener('click',e=>{if(Date.now()-(+$('tmenu').dataset.t||0)<450){e.stopPropagation();e.preventDefault();}},true);/* menüyü açan dokunuşun tıklaması altındaki düğmeye (telefonda Garaj) düşmesin */$('tmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tmenu').hidden=true;if(b.dataset.for)$(b.dataset.for).click();});$('bHero').addEventListener('click',()=>heroSec());
 function toggleSlow(){S.slow=!S.slow;$('bSlow').setAttribute('aria-pressed',String(S.slow));$('tbSlow').setAttribute('aria-pressed',String(S.slow));$('tbSlow').classList.toggle('on',S.slow);pop(S.slow?'Ağır çekim':'Normal hız');}
 $('bSlow').addEventListener('click',toggleSlow);
 $('bSide').addEventListener('click',()=>{S.side=!S.side;S.camMode=S.side?2:0;$('bSide').setAttribute('aria-pressed',String(S.side));snapCam=true;});
