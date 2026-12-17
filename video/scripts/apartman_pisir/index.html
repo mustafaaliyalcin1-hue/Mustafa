@@ -1,0 +1,56 @@
+<!DOCTYPE html><html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(R.domElement);
+const gl=await new GLTFLoader().loadAsync('/ph/ks.glb');const K={};gl.scene.updateMatrixWorld(true);
+gl.scene.traverse(o=>{if(o.isMesh||o.isGroup){if(o.name&&!K[o.name]&&(o.isMesh||o.children.some(c=>c.isMesh))){K[o.name]=o;}}});
+// node may be a group with mesh children (multi-material) — capture by node name with world matrix reset
+const piece=n=>{const s=K[n];if(!s)throw new Error('yok '+n);const c=s.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;}});return c;};
+const pmrem=new THREE.PMREMGenerator(R);const env=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+const grayMap=(t)=>{const im=t.image;const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,c.width,c.height),a=d.data;let sum=0;for(let i=0;i<a.length;i+=4)sum+=.3*a[i]+.59*a[i+1]+.11*a[i+2];const k=175/(sum/(a.length/4));
+  for(let i=0;i<a.length;i+=4){const l=Math.min(255,(.3*a[i]+.59*a[i+1]+.11*a[i+2])*k);a[i]=a[i+1]=a[i+2]=l;}x.putImageData(d,0,0);
+  const n=new THREE.CanvasTexture(c);n.colorSpace=THREE.SRGBColorSpace;n.flipY=t.flipY;n.wrapS=t.wrapS;n.wrapT=t.wrapT;n.channel=t.channel;return n;};
+const GL=new THREE.MeshStandardMaterial({color:0x222a33,roughness:.2,metalness:.1,envMapIntensity:.35});
+const glassFor=()=>{const r=rnd();const m=GL.clone();
+  if(r<.14){m.color.set(0x3a2a1c);m.emissive.set(0xffa860);m.emissiveIntensity=.13+rnd()*.1;m.roughness=.5;m.metalness=0;}
+  else if(r<.4){m.color.setHSL(.07+rnd()*.06,.2+rnd()*.15,.35+rnd()*.25);m.roughness=.7;m.metalness=0;} // perde
+  else{m.color.setHSL(.58,.1+rnd()*.1,.04+rnd()*.07);}return m;};
+window.bake=async(V)=>{const out={};seed=V.seed||7;
+  const mats=new Set();gl.scene.traverse(o=>{if(o.isMesh)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>mats.add(m));});
+  for(const m of mats){if(!m.userData.c0)m.userData.c0=m.color.clone();m.color.copy(m.userData.c0);const n=m.name;
+    if(n.endsWith('plaster')&&m.map&&!m.userData.g){m.map=grayMap(m.map);m.userData.g=1;m.needsUpdate=true;}
+    if(n.endsWith('plaster'))m.color.multiply(new THREE.Color(V.plaster));if(n.endsWith('trim_01')||n.endsWith('trim_02'))m.color.multiply(new THREE.Color(V.trim||0xffffff));
+    if(n.endsWith('objects'))m.color.multiply(new THREE.Color(V.frame||0xffffff));m.envMapIntensity=1;}
+  const side=(cols,front,back)=>{const g=new THREE.Group(),W=cols*3,F=V.floors;
+    const put=(n,x,y)=>{const p=piece(n);if(/^(window_|door_window|door_centered)/.test(n))p.traverse(o=>{if(o.isMesh&&o.material.name.endsWith('glass'))o.material=glassFor();});p.position.set(x,y,0);g.add(p);};
+    for(let c=0;c<cols;c++){const x=-W/2+c*3+3,mid=c===Math.floor(cols/2);
+      // ground floor
+      if(back){put('wall_standard_standard_01',x,0);}
+      else if(front&&mid){put('wall_door_centered_large_01',x,0);put('door_centered_large_01',x,0);}
+      else if(front){const s=V.ground||'centered_large_01';put('wall_window_'+s,x,0);put('window_'+s,x,0);}
+      else{put('wall_window_centered_small_02',x,0);put('window_centered_small_02',x,0);}
+      put(back?'dado_standard_standard_01':'dado_standard_standard_01',x,0);
+      put('cornice_standard_standard_01',x,3);
+      for(let f=1;f<F;f++){const y=f*3;
+        if(back&&((c+f)%3)){put('wall_standard_standard_01',x,y);continue;}
+        let s=V.up[(c+(V.stagger?f:0))%V.up.length];
+        if(s.startsWith('door_window')){put('wall_'+s,x,y);put(s,x,y);}
+        else{put('wall_window_'+s,x,y);put('window_'+s,x,y);}}
+      put('crown_standard_standard_01',x,F*3);}
+    if(V.piers)for(let c=0;c<=cols;c++)for(let f=1;f<F;f++){const p=piece('wall_pier_standard_01');p.position.set(-W/2+c*3,f*3,0.001);g.add(p);}
+    return {g,W,H:F*3+.75};};
+  const shoot=(S,pxm)=>{const sc=new THREE.Scene();sc.environment=env;sc.background=new THREE.Color(V.sky||0x9fb3c8);
+    sc.add(S.g);sc.add(new THREE.HemisphereLight(0xdde6f0,0x5a554e,1.1));const d=new THREE.DirectionalLight(0xfff4e6,1.4);d.position.set(-6,14,10);d.castShadow=true;d.shadow.mapSize.set(2048,2048);
+    const sc2=d.shadow.camera;sc2.left=-S.W;sc2.right=S.W;sc2.top=S.H+2;sc2.bottom=-2;sc2.near=.1;sc2.far=60;sc2.updateProjectionMatrix();d.shadow.bias=-.0005;d.shadow.normalBias=.02;sc.add(d);
+    // a plain wall behind the plaster plane so glass shows a dark room, not the sky
+    const back=new THREE.Mesh(new THREE.PlaneGeometry(S.W+2,S.H+2),new THREE.MeshStandardMaterial({color:0x2a2622,roughness:1}));back.position.set(0,S.H/2,-.6);sc.add(back);
+    const w=Math.round(S.W*pxm),h=Math.round(S.H*pxm);R.setSize(w,h);R.setPixelRatio(1);
+    const cam=new THREE.OrthographicCamera(-S.W/2,S.W/2,S.H,0,.1,100);cam.position.set(0,0,40);cam.lookAt(0,0,0);cam.position.y=0;cam.updateProjectionMatrix();
+    R.render(sc,cam);return R.domElement.toDataURL('image/jpeg',.9);};
+  const P=V.pxm||36;
+  out.pz=shoot(side(V.cols,true,false),P);out.nz=shoot(side(V.cols,false,true),P);out.px=shoot(side(V.depth,false,false),P);out.nx=shoot(side(V.depth,false,false),P);
+  out.W=V.cols*3;out.D=V.depth*3;out.H=V.floors*3+.75;return out;};
+window.ready=true;
+</script></body></html>

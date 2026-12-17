@@ -1,0 +1,8 @@
+[{"ad":"apt-krem","cols":6,"depth":4,"floors":5,"plaster":"#efe2c8","trim":"#f4efe6","up":["centered_small_03"],"piers":true,"seed":3},
+ {"ad":"apt-gri","cols":8,"depth":4,"floors":6,"plaster":"#bdbdb8","trim":"#e6e6e2","up":["centered_double_02"],"seed":5},
+ {"ad":"apt-hardal","cols":5,"depth":5,"floors":4,"plaster":"#d9b36c","trim":"#efe6d2","up":["offset_small_03","offset_small_04"],"stagger":true,"seed":9},
+ {"ad":"apt-pembe","cols":7,"depth":3,"floors":7,"plaster":"#e7c1b4","trim":"#f5ede6","up":["centered_large_02"],"piers":true,"seed":11},
+ {"ad":"apt-beyaz","cols":10,"depth":4,"floors":5,"plaster":"#f1efe9","trim":"#cfcac0","up":["centered_small_03","centered_double_02"],"seed":13},
+ {"ad":"apt-kiremit","cols":6,"depth":6,"floors":8,"plaster":"#b9684a","trim":"#efe3d3","up":["centered_large_02"],"piers":true,"seed":17},
+ {"ad":"apt-yesil","cols":4,"depth":4,"floors":4,"plaster":"#b8c3a6","trim":"#f0eee6","up":["offset_small_03"],"seed":19},
+ {"ad":"apt-bej","cols":9,"depth":5,"floors":6,"plaster":"#d8c7a8","trim":"#8a7f70","up":["centered_double_02","centered_small_03"],"piers":true,"seed":23}]
