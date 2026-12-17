@@ -1,0 +1,84 @@
+{
+ "ad": "spor",
+ "kaynak": "spor-araba.glb",
+ "boya_malzemesi": "Boya",
+ "ucgen": 14524,
+ "teker": {
+  "On_Sol": {
+   "merkez": [
+    1.337,
+    0.32,
+    -0.751
+   ],
+   "yaricap": 0.32
+  },
+  "On_Sag": {
+   "merkez": [
+    1.337,
+    0.32,
+    0.75
+   ],
+   "yaricap": 0.32
+  },
+  "Arka_Sol": {
+   "merkez": [
+    -1.337,
+    0.32,
+    -0.751
+   ],
+   "yaricap": 0.32
+  },
+  "Arka_Sag": {
+   "merkez": [
+    -1.337,
+    0.32,
+    0.75
+   ],
+   "yaricap": 0.32
+  }
+ },
+ "kapi": {
+  "On_Sol": {
+   "mentese": [
+    0.714,
+    0.778,
+    -0.941
+   ],
+   "acik_aci_y_derece": -65.0
+  },
+  "On_Sag": {
+   "mentese": [
+    0.714,
+    0.778,
+    0.941
+   ],
+   "acik_aci_y_derece": 65.0
+  }
+ },
+ "kaput_mentese": [
+  0.793,
+  0.912,
+  0
+ ],
+ "direksiyon": {
+  "merkez": [
+   0.347,
+   0.754,
+   -0.347
+  ],
+  "eksen_yerel": "x (ileri bakar); sola çevirmek = rotation.x eksi"
+ },
+ "nokta_koltuk_sol": {
+  "konum": [
+   -0.073,
+   0.1,
+   -0.347
+  ],
+  "minder_ust": 0.55
+ },
+ "boyut_m": {
+  "uzunluk": 4.6,
+  "genislik": 1.94,
+  "yukseklik": 1.32
+ }
+}

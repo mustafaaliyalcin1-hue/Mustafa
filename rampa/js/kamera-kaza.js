@@ -153,8 +153,9 @@ export function kur(A) {
     { re: /^Body(Headlights|TurnsignalsFront)/, kmh: 26 }, { re: /^Body(Taillights|TurnsignalsRear)/, kmh: 26 },
     { re: /^BodyWindshieldWipers/, kmh: 40 }, { re: /^BodyHood(_1|Topgrill|Interior01)$/, kmh: 58 },
     { re: /^BodyDoorL(Color|Handle|Window)/, kmh: 75 }, { re: /^BodyDoorR(Color|Handle|Window)/, kmh: 75 },
+    /* Blender arabaları (models/blender) */ { re: /^Far$/, kmh: 26 }, { re: /^Stop$/, kmh: 26 }, { re: /^Kaput_Mesh$/, kmh: 58 }, { re: /^Bagaj_Mesh$/, kmh: 62 }, { re: /^Kapi_On_Sol_Mesh$/, kmh: 75 }, { re: /^Kapi_On_Sag_Mesh$/, kmh: 75 },
   ];
-  const NOBREAK = /Interior|Wheel|Brake|Rim|Tire|Axle|Underside|Engine|Pillar|Cage|Floor/i;
+  const NOBREAK = /Interior|Wheel|Brake|Rim|Tire|Axle|Underside|Engine|Pillar|Cage|Floor|Teker|Fren|Aks|Direksiyon|Gallo/i;
   const BROKEN = new Set();   // gizlenen asıl parçalar (tamirde geri gelir)
   const _bx = new THREE.Box3(), _bx2 = new THREE.Box3();
   function seen(o) { for (let q = o; q && q !== A.CAR.g; q = q.parent) if (!q.visible) return false; return true; }

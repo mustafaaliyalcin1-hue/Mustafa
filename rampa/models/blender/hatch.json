@@ -1,0 +1,105 @@
+{
+ "ad": "hatch",
+ "kaynak": "hatch (kendi modelimiz)",
+ "boya_malzemesi": "Boya",
+ "ucgen": 5465,
+ "teker": {
+  "On_Sol": {
+   "merkez": [
+    1.275,
+    0.31,
+    -0.75
+   ],
+   "yaricap": 0.31
+  },
+  "On_Sag": {
+   "merkez": [
+    1.275,
+    0.31,
+    0.75
+   ],
+   "yaricap": 0.31
+  },
+  "Arka_Sol": {
+   "merkez": [
+    -1.275,
+    0.31,
+    -0.75
+   ],
+   "yaricap": 0.31
+  },
+  "Arka_Sag": {
+   "merkez": [
+    -1.275,
+    0.31,
+    0.75
+   ],
+   "yaricap": 0.31
+  }
+ },
+ "kapi": {
+  "On_Sol": {
+   "mentese": [
+    0.82,
+    0.9,
+    -0.852
+   ],
+   "acik_aci_y_derece": -65.0
+  },
+  "On_Sag": {
+   "mentese": [
+    0.82,
+    0.9,
+    0.852
+   ],
+   "acik_aci_y_derece": 65.0
+  },
+  "Arka_Sol": {
+   "mentese": [
+    -0.14,
+    0.9,
+    -0.852
+   ],
+   "acik_aci_y_derece": -65.0
+  },
+  "Arka_Sag": {
+   "mentese": [
+    -0.14,
+    0.9,
+    0.852
+   ],
+   "acik_aci_y_derece": 65.0
+  }
+ },
+ "bagaj_mentese": [
+  -1.48,
+  1.46,
+  0
+ ],
+ "kaput_mentese": [
+  0.879,
+  0.995,
+  0
+ ],
+ "direksiyon": {
+  "merkez": [
+   0.458,
+   0.977,
+   -0.37
+  ],
+  "eksen_yerel": "x (ileri bakar); sola çevirmek = rotation.x eksi"
+ },
+ "nokta_koltuk_sol": {
+  "konum": [
+   0.038,
+   0.15,
+   -0.37
+  ],
+  "minder_ust": 0.6
+ },
+ "boyut_m": {
+  "uzunluk": 4.08,
+  "genislik": 1.96,
+  "yukseklik": 1.51
+ }
+}

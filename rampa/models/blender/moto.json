@@ -1,0 +1,47 @@
+{
+ "ad": "moto",
+ "kaynak": "kendi modelimiz (Blender, sıfırdan)",
+ "ucgen": 1416,
+ "boya_malzemesi": "Boya",
+ "eksen": "glTF: ön +X, sol -Z, yukarı +Y; köken iki aks ortası, yerde",
+ "dugumler": "Govde, Stop, Catal_Egim (sabit eğim) > Aks_On (gidon dönüşü, yerel Y) > Gidon, Far, Teker_On; Teker_Arka; Nokta_Koltuk",
+ "catal_egim_derece": 24.3,
+ "direksiyon_kafasi": [
+  0.43,
+  0.93,
+  0.0
+ ],
+ "teker": {
+  "On": {
+   "merkez": [
+    0.71,
+    0.31,
+    0.0
+   ],
+   "yaricap": 0.31
+  },
+  "Arka": {
+   "merkez": [
+    -0.71,
+    0.31,
+    0.0
+   ],
+   "yaricap": 0.31
+  }
+ },
+ "nokta_koltuk": {
+  "konum": [
+   -0.22,
+   0.45,
+   0.0
+  ],
+  "sele_ust": 0.9
+ },
+ "klipler": "Teker_Don, Direksiyon_Sol, Direksiyon_Sag (30°)",
+ "surucu_klibi": "Motor_Sur: kökü Nokta_Koltuk noktasına koy, yüz +X",
+ "boyut_m": {
+  "uzunluk": 1.94,
+  "genislik": 0.77,
+  "yukseklik": 1.56
+ }
+}

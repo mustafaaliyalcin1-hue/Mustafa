@@ -1,0 +1,36 @@
+{
+ "ad": "bina_kapi_ahsap",
+ "ucgen": 156,
+ "birim": "metre",
+ "eksen": "glTF: genişlik X, yukarı +Y, dışarısı +Z (kapı içeri açılır, -Z yönüne)",
+ "koken": "boşluğun alt ortası, duvarın dış yüzeyinde (kasanın dış düzlemi z=0)",
+ "duvar_boslugu_m": {
+  "genislik": 1.0,
+  "yukseklik": 2.1,
+  "kasa_derinligi": 0.15
+ },
+ "kasa_profil_m": 0.05,
+ "kasa_arka_duzlemi_z": -0.15,
+ "kanat_m": {
+  "genislik": 0.894,
+  "yukseklik": 2.037,
+  "kalinlik": 0.045,
+  "alt_bosluk": 0.01,
+  "arka_yuz_z": -0.15,
+  "not_": "kanadın arka (iç) yüzü kasanın arka düzlemiyle aynı hizada"
+ },
+ "mentese_glTF": [
+  -0.447,
+  0.0,
+  -0.15
+ ],
+ "mentese_ekseni": "Y (dikey)",
+ "acilis": "Kapi_Ac: Y ekseni etrafında 0 → +90° (içeri), 30 kare / 30 fps; Kapi_Kapan: 90 → 0°, 36 kare",
+ "kol_yuksekligi_m": 1.0,
+ "nokta_itme_glTF": [
+  0.317,
+  0.0,
+  0.55
+ ],
+ "karakter_esleme": "Sürücünün Kapi_It klibinde el kapıya 8. karede değer: Kapi_Ac klibini karakterin 8. karesinde başlat."
+}

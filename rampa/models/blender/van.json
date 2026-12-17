@@ -1,0 +1,79 @@
+{
+ "ad": "van",
+ "kaynak": "ambulans.glb",
+ "boya_malzemesi": "Boya",
+ "ucgen": 14491,
+ "teker": {
+  "On_Sag": {
+   "merkez": [
+    1.806,
+    0.301,
+    0.8
+   ],
+   "yaricap": 0.301
+  },
+  "On_Sol": {
+   "merkez": [
+    1.806,
+    0.301,
+    -0.8
+   ],
+   "yaricap": 0.301
+  },
+  "Arka_Sag": {
+   "merkez": [
+    -1.806,
+    0.303,
+    0.765
+   ],
+   "yaricap": 0.301
+  },
+  "Arka_Sol": {
+   "merkez": [
+    -1.806,
+    0.303,
+    -0.765
+   ],
+   "yaricap": 0.301
+  }
+ },
+ "kapi": {
+  "On_Sol": {
+   "mentese": [
+    1.693,
+    1.08,
+    -1.036
+   ],
+   "acik_aci_y_derece": -65.0
+  },
+  "On_Sag": {
+   "mentese": [
+    1.693,
+    1.08,
+    1.032
+   ],
+   "acik_aci_y_derece": 65.0
+  }
+ },
+ "direksiyon": {
+  "merkez": [
+   1.441,
+   1.233,
+   -0.468
+  ],
+  "eksen_yerel": "x (ileri bakar); sola çevirmek = rotation.x eksi"
+ },
+ "nokta_koltuk_sol": {
+  "konum": [
+   1.021,
+   0.497,
+   -0.468
+  ],
+  "minder_ust": 0.947
+ },
+ "boyut_m": {
+  "uzunluk": 5.61,
+  "genislik": 2.13,
+  "yukseklik": 2.34
+ }
+}

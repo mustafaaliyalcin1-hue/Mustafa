@@ -25,6 +25,7 @@ function trafMesh(T,a){const THREE=T.THREE,g=new THREE.Group();let name='Sedan',
     add(R.body,bm,R.L.body);add(R.cab,R.cab.material,R.L.cab);add(R.head,R.head.material,R.L.head);add(R.tail,R.tail.material,R.L.tail);for(const L of R.L.w)add(R.wh,R.wh.material,L);g.userData.paint=bm;}
   T.scene.add(g);return {mesh:g,name,value,hot:true};}
 
+let SURUCU=null;import('../models/blender/surucu.js').then(m=>m.hazir.then(ok=>{if(ok)SURUCU=m;})).catch(e=>console.warn('sürücü',e));
 /* ---------- arabayı bir yere ışınla (oyunun kendi ışınlama düzeniyle aynı) ---------- */
 function teleport(T,x,y,z,yaw,q){const c=T.car,V=T.THREE.Vector3;c.pos.set(x,y,z);c.yaw=yaw;c.vel.set(0,0,0);c.v=0;c.state='free';c.steer=0;
   if(q)c.q.copy(q);else T.basisQuat(c.q,new V(Math.cos(yaw),0,Math.sin(yaw)),T.AY);T.PREV.p.copy(c.pos);T.PREV.q.copy(c.q);T.cam.head=yaw;T.snap();}
@@ -77,7 +78,7 @@ function kapiBol(T,Y){if(KAPI.has(Y.name))return KAPI.get(Y.name);const THREE=T.
     return [mk(A,ga),mk(B,gbb)];};
   const [bA,bK]=bol(gb),[rA,rK]=bol(Y.ir.geometry);const r={bA,bK,rA,rK,hinge:new THREE.Vector3(x1,0,bb.min.z+.04),W:bb.max.z-bb.min.z,doorX:(x0+x1)/2};KAPI.set(Y.name,r);return r;}
 function jackMesh(T,a){const THREE=T.THREE;if(!T.TCARS.ready||a.tt===undefined)return null;const Y=T.TCARS.types[a.tt];if(!Y||!Y.ib.geometry)return null;
-  const K=kapiBol(T,Y),nm=NAMES[Y.name]||['Araba',1000],g=new THREE.Group();const bm=Y.ib.material.clone(),c=new THREE.Color(a.col);if(Y.ib.instanceColor)Y.ib.getColorAt(a.ti2,c);bm.color.copy(c);
+  const K=Y.kapi||kapiBol(T,Y),nm=NAMES[Y.name]||['Araba',1000],g=new THREE.Group();const bm=Y.ib.material.clone(),c=new THREE.Color(a.col);if(Y.ib.instanceColor)Y.ib.getColorAt(a.ti2,c);bm.color.copy(c);
   const body=new THREE.Mesh(K.bA,bm),rest=new THREE.Mesh(K.rA,Y.ir.material);const piv=new THREE.Group();piv.position.copy(K.hinge);
   const dP=new THREE.Mesh(K.bK,bm),dR=new THREE.Mesh(K.rK,Y.ir.material);for(const m of [dP,dR])m.position.copy(K.hinge).negate();piv.add(dP,dR);
   for(const m of [body,rest,dP,dR])m.castShadow=true;g.add(body,rest,piv);g.userData.paint=bm;g.userData.kapi=piv;g.position.set(a.x,0,a.z);g.rotation.set(0,-a.yaw,0);T.scene.add(g);
@@ -86,9 +87,9 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 function jackStart(T,a){const info=jackMesh(T,a);if(!info)return false;const F=T.FOOT;
   const sx=-Math.sin(a.yaw),sz=Math.cos(a.yaw),fx=Math.cos(a.yaw),fz=Math.sin(a.yaw);// sağ ve ileri; sürücü kapısı sol (-sağ) yanda
   const side=-(info.K.W/2+.62),dX=info.K.doorX-.25;const spot={x:a.x+fx*dX+sx*side,z:a.z+fz*dX+sz*side};
-  const seat={x:a.x+fx*(dX-.25)+sx*-.38,z:a.z+fz*(dX-.25)+sz*-.38};const ground={x:a.x+fx*(dX-1.1)+sx*(side-1.4),z:a.z+fz*(dX-1.1)+sz*(side-1.4)};
+  const SK=info.K.seat,seat=SK?{x:a.x+fx*SK.x+sx*SK.z,z:a.z+fz*SK.x+sz*SK.z,y:SK.y}:{x:a.x+fx*(dX-.25)+sx*-.38,z:a.z+fz*(dX-.25)+sz*-.38};const ground={x:a.x+fx*(dX-1.1)+sx*(side-1.4),z:a.z+fz*(dX-1.1)+sz*(side-1.4)};
   const shirts=[0xd62828,0x2a9d8f,0xe9c46a,0x264653,0x8338ec,0x3a86ff],skins=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524];
-  const d=T.buildPerson(shirts[Math.random()*shirts.length|0],0x22223b,skins[Math.random()*skins.length|0],{hair:0x2b1d14});T.scene.add(d);d.visible=true;
+  const d=(SURUCU&&SURUCU.yeni(shirts[Math.random()*shirts.length|0]))||T.buildPerson(shirts[Math.random()*shirts.length|0],0x22223b,skins[Math.random()*skins.length|0],{hair:0x2b1d14});T.scene.add(d);d.visible=true;
   const a0={x:a.x,z:a.z,yaw:a.yaw};T.placeCar(a,a.x,a.z,260,420);/* trafik örneği uzakta yeniden doğar; yerinde artık ayrı (kapısı açılan) model var */
   ST.jack={t:0,a:a0,info,from:{x:F.pos.x,z:F.pos.z},spot,seat,ground,d,face:Math.atan2(-sz,-sx),armed:!!(T.cbArmed&&T.cbArmed()),said:0};
   T.sfx('thud');return true;}
@@ -101,9 +102,9 @@ function jackTick(T,dt){const J=ST.jack,F=T.FOOT,a=J.a,d=J.d,po=d.userData.pose;
   const open=t<.7?0:t<1.3?smooth((t-.7)/.6):t<4.6?1:1-smooth((t-4.6)/.4);piv.rotation.y=-open*1.15;
   if(t>=.7&&J.said<1){J.said=1;T.sfx('thud');}
   // 3) sürücüyü çek, yere at (1.3-2.3 s), tehdit (2.3-3.7 s)
-  if(t<1.3){d.position.set(J.seat.x,.05,J.seat.z);d.rotation.set(0,-a.yaw,0);if(po)po('sit',dt);}
+  if(t<1.3){d.position.set(J.seat.x,J.seat.y??.05,J.seat.z);d.rotation.set(0,-a.yaw,0);if(po)po('sit',dt);}
   else if(t<2.3){const k=smooth((t-1.3)/1);d.position.set(J.seat.x+(J.ground.x-J.seat.x)*k,Math.sin(k*Math.PI)*.35,J.seat.z+(J.ground.z-J.seat.z)*k);
-    d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(k<.6?'run':'down',dt,3);
+    d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(d.userData.anim?'thrown':k<.6?'run':'down',dt,3);
     if(J.said<2){J.said=2;T.pop(J.armed?'“İn arabadan! Hemen!”':'“Çık dışarı!”','red');T.sfx('thud');}}
   else if(t<3.7){d.position.set(J.ground.x,0,J.ground.z);d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(J.armed?'hands':'down',dt);
     if(!J.in)F.yaw=yawTo(F.pos.x,F.pos.z,J.ground.x,J.ground.z);
@@ -120,7 +121,7 @@ function jackTick(T,dt){const J=ST.jack,F=T.FOOT,a=J.a,d=J.d,po=d.userData.pose;
 // soyulan sürücü kalkar ve seni kovalar; yakalarsa (sen durmuşken) kapıya vurur, 25 s sonra ya da çok uzaklaşınca vazgeçer
 function chaseTick(T,dt){const F=T.FOOT,c=T.car;for(let k=ST.chase.length-1;k>=0;k--){const p=ST.chase[k],g=p.g,po=g.userData.pose;p.t+=dt;
     const tx=F.on?F.pos.x:c.pos.x,tz=F.on?F.pos.z:c.pos.z,dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz);
-    if(p.t<.9){if(po)po('down',dt);continue;}// yerden kalkıyor
+    if(p.t<(g.userData.anim?1.45:.9)){if(po)po(g.userData.anim?'getup':'down',dt);continue;}// yerden kalkıyor
     if(p.t>25||dd>75){if(!p.gave){p.gave=1;T.pop('Sürücü: “Seni bulacağım!”');}p.x-=dx/dd*3*dt;p.z-=dz/dd*3*dt;g.position.set(p.x,0,p.z);if(po)po('walk',dt,1.3);if(p.t>32||dd>110){T.scene.remove(g);ST.chase.splice(k,1);}continue;}
     p.shout-=dt;if(p.shout<=0){p.shout=4+Math.random()*3;T.pop(['Sürücü: “Dur! Arabamı geri ver!”','Sürücü: “Hırsız! Tutun şunu!”','Sürücü: “Kaçamazsın!”'][Math.random()*3|0]);}
     const sp=F.on?5.2:6.8;if(dd>1.3){p.x+=dx/dd*sp*dt;p.z+=dz/dd*sp*dt;if(po)po('run',dt,sp);}

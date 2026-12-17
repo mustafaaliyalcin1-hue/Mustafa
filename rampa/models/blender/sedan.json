@@ -1,0 +1,89 @@
+{
+ "ad": "sedan",
+ "kaynak": "sedan.glb",
+ "boya_malzemesi": "Boya",
+ "ucgen": 10833,
+ "teker": {
+  "On_Sol": {
+   "merkez": [
+    1.382,
+    0.308,
+    -0.75
+   ],
+   "yaricap": 0.308
+  },
+  "On_Sag": {
+   "merkez": [
+    1.382,
+    0.308,
+    0.751
+   ],
+   "yaricap": 0.308
+  },
+  "Arka_Sol": {
+   "merkez": [
+    -1.382,
+    0.308,
+    -0.75
+   ],
+   "yaricap": 0.308
+  },
+  "Arka_Sag": {
+   "merkez": [
+    -1.382,
+    0.308,
+    0.751
+   ],
+   "yaricap": 0.308
+  }
+ },
+ "kapi": {
+  "On_Sol": {
+   "mentese": [
+    0.825,
+    0.795,
+    -0.957
+   ],
+   "acik_aci_y_derece": -65.0
+  },
+  "On_Sag": {
+   "mentese": [
+    0.825,
+    0.795,
+    0.957
+   ],
+   "acik_aci_y_derece": 65.0
+  }
+ },
+ "bagaj_mentese": [
+  -1.646,
+  0.949,
+  0
+ ],
+ "kaput_mentese": [
+  0.865,
+  0.947,
+  0
+ ],
+ "direksiyon": {
+  "merkez": [
+   0.33,
+   0.814,
+   -0.398
+  ],
+  "eksen_yerel": "x (ileri bakar); sola çevirmek = rotation.x eksi"
+ },
+ "nokta_koltuk_sol": {
+  "konum": [
+   -0.09,
+   0.1,
+   -0.398
+  ],
+  "minder_ust": 0.55
+ },
+ "boyut_m": {
+  "uzunluk": 4.9,
+  "genislik": 1.97,
+  "yukseklik": 1.39
+ }
+}

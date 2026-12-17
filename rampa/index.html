@@ -618,7 +618,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
     </div>
     <div class="offrow" id="offRow" hidden><button type="button" class="btn" id="bOffline">İnternetsiz modu indir</button><span id="offMsg"></span></div>
     <div class="links"><button type="button" id="bGarage" class="gar">Garaj · modifiye</button><button type="button" id="bHow">Nasıl oynanır?</button><button type="button" id="bFull">Tam ekran</button><button type="button" id="bVR2">🥽 VR'da oyna</button><button type="button" id="bSet2">Ayarlar</button></div>
-    <p class="fine">Hayran yapımı bir açık dünya oyunudur; herhangi bir şirketle bağlantısı yoktur. Hazır modellerin lisansları models/LISANSLAR.md dosyasında.</p>
+    <p class="fine">Hayran yapımı bir açık dünya oyunudur; herhangi bir şirketle bağlantısı yoktur. Hazır modellerin lisansları models/LISANSLAR.md dosyasında. Araç modelleri (CC BY 4.0): Daniel Zhabotinsky (sedan, taksi, polis, iki spor araba) ve REM_Yankee (ambulans, minibüs), Sketchfab; Blender'da oyun için düzenlendi.</p>
   </div>
 </div>
 
@@ -747,11 +747,11 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>setTimeout(function(){if(!window.__tepeReady){var t=document.getElementById('ldTxt');if(t)t.textContent='3D motoru yüklenemedi. Bağlantını kontrol edip sayfayı yenile.';}},15000);</script>
-<script type="module" src="js/suc.js?v=20261217d"></script>
-<script type="module" src="js/mulk.js?v=20261217d"></script>
-<script type="module" src="js/yaris.js?v=20261217d"></script>
-<script type="module" src="js/soygun.js?v=20261217d"></script>
-<script type="module" src="js/radyo.js?v=20261217d"></script>
+<script type="module" src="js/suc.js?v=20261217e"></script>
+<script type="module" src="js/mulk.js?v=20261217e"></script>
+<script type="module" src="js/yaris.js?v=20261217e"></script>
+<script type="module" src="js/soygun.js?v=20261217e"></script>
+<script type="module" src="js/radyo.js?v=20261217e"></script>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -1708,15 +1708,17 @@ function glbLoad(url){if(!GLB.loader){GLB.loader=new GLTFLoader();GLB.loader.set
   return GLB.cache[url]||(GLB.cache[url]=new Promise((res,rej)=>GLB.loader.load(url,res,undefined,rej)));}
 /* hero car: "Car Concept" (Eric Chadwick / DGG, CC BY 4.0, Khronos logos removed). The placeholder rig is returned at once and the model
    swaps in when it has loaded: paint keeps the rig's material (colour menu works), glass is see-through, wheels go into the rig's pivots. */
-function heroModel(rig){glbLoad('models/araba/kahraman.glb').then(gl=>{
+/* 2026-12-17: oyuncu arabası mali'nin Blender modeli (models/blender/spor.glb: Boya, Cam, Teker_On_Sol...; yüklenmezse eski kahraman.glb) */
+const HEROW={WheelFrontL:'Teker_On_Sol',WheelFrontR:'Teker_On_Sag',WheelRearL:'Teker_Arka_Sol',WheelRearR:'Teker_Arka_Sag'};
+function heroModel(rig){glbLoad('models/blender/spor.glb').then(gl=>({gl,yeni:true}),()=>glbLoad('models/araba/kahraman.glb').then(gl=>({gl,yeni:false}))).then(({gl,yeni})=>{
   const inner=gl.scene.clone(true),holder=new THREE.Group();holder.add(inner);
   const glass=new THREE.MeshPhysicalMaterial({color:0x9fb3c4,metalness:0,roughness:.04,transparent:true,opacity:.28,clearcoat:1,envMapIntensity:1.4,depthWrite:false,side:THREE.DoubleSide});
   const mc=new Map(),own=m=>{if(!mc.has(m))mc.set(m,m.clone());return mc.get(m);};
   inner.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;o.material=own(o.material);const n=o.material&&o.material.name||'';
-    if(/^Paint 1/.test(n)){const m=o.material;rig.paint.roughness=Math.max(.22,m.roughness);rig.paint.metalness=Math.min(.45,m.metalness);o.material=rig.paint;}
-    else if(/Glass/.test(n)){o.material=glass;o.castShadow=false;o.renderOrder=2;}});
+    if(yeni?n==='Boya':/^Paint 1/.test(n)){const m=o.material;rig.paint.roughness=Math.max(.22,m.roughness);rig.paint.metalness=Math.min(.45,m.metalness);o.material=rig.paint;}
+    else if(yeni?n==='Cam':/Glass/.test(n)){o.material=glass;o.castShadow=false;o.renderOrder=2;}});
   // turn so the front faces +x and put the axle midpoint where the rig expects it
-  const W={};inner.traverse(o=>{if(/^Wheel(Front|Rear)[LR]$/.test(o.name))W[o.name]=o;});holder.updateMatrixWorld(true);
+  const W={};inner.traverse(o=>{if(/^Wheel(Front|Rear)[LR]$/.test(o.name))W[o.name]=o;});if(yeni)for(const k in HEROW)inner.traverse(o=>{if(o.name===HEROW[k])W[k]=o;});holder.updateMatrixWorld(true);
   const wp=k=>new V3().setFromMatrixPosition(W[k].matrixWorld),fc=wp('WheelFrontL').add(wp('WheelFrontR')).multiplyScalar(.5),rc=wp('WheelRearL').add(wp('WheelRearR')).multiplyScalar(.5);
   inner.rotation.y=Math.atan2(fc.z-rc.z,fc.x-rc.x);holder.updateMatrixWorld(true);
   const box=new THREE.Box3().setFromObject(inner),f2=wp('WheelFrontL').add(wp('WheelFrontR')).multiplyScalar(.5),r2=wp('WheelRearL').add(wp('WheelRearR')).multiplyScalar(.5);
@@ -1730,7 +1732,13 @@ function heroModel(rig){glbLoad('models/araba/kahraman.glb').then(gl=>{
 let HERO_N=0;
 function buildCar(ghost=false,lite=false){if(ghost)return phVeh({ghost});const main=!HERO_N++;
   return heroModel(Object.assign(phVeh({lite,paint:new THREE.MeshPhysicalMaterial({color:0x9c0f1b,metalness:.4,roughness:.3,clearcoat:1,clearcoatRoughness:.05})}),{main}));}
-function buildMoto(lite=false){return phVeh({lite,L:2.1,W:.45,H:.5,wr:.37,wx:[.86,-.84],wz:0,cabL:.3,cabH:.6,cabX:-.1,flags:{moto:true,riders:[]}});}
+/* motosiklet: mali'nin Blender modeli (models/blender/moto.glb; Boya, Teker_On, Teker_Arka, ön +X, köken akslar ortası yerde); gelene kadar yer tutucu */
+function motoModel(rig){glbLoad('models/blender/moto.glb').then(gl=>{const inner=gl.scene.clone(true),holder=new THREE.Group();holder.add(inner);holder.updateMatrixWorld(true);
+  inner.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;if(o.material&&o.material.name==='Boya'){rig.paint.roughness=Math.max(.25,o.material.roughness);o.material=rig.paint;}});
+  const wheels=[],front=[];for(const k of ['Teker_On','Teker_Arka']){const W=inner.getObjectByName(k);if(!W)continue;const piv=new THREE.Group(),w=new THREE.Group();piv.position.setFromMatrixPosition(W.matrixWorld);piv.add(w);holder.add(piv);holder.updateMatrixWorld(true);w.attach(W);wheels.push(w);if(k==='Teker_On')front.push(piv);}
+  if(wheels.length<2)return;for(const c of [...rig.g.children])if(c.userData.ph)rig.g.remove(c);while(holder.children.length)rig.g.add(holder.children[0]);
+  rig.wheels.length=0;rig.wheels.push(...wheels);rig.front.length=0;rig.front.push(...front);rig.model='moto';}).catch(e=>console.warn('motosiklet modeli yüklenemedi',e));return rig;}
+function buildMoto(lite=false){return motoModel(phVeh({lite,L:2.1,W:.45,H:.5,wr:.37,wx:[.86,-.84],wz:0,cabL:.3,cabH:.6,cabX:-.1,flags:{moto:true,riders:[]}}));}
 function buildSkuter(lite=false){return phVeh({lite,L:1.1,W:.22,H:.08,wr:.13,wx:[.52,-.52],wz:0,ww:.07,cabL:.2,cabH:1.4,cabX:.0,flags:{moto:true,skuter:true,riders:[]}});}
 /* bumpers: level 1 steel bars, level 2 heavy bull bar */
 function addBumpers(V){const b1=new THREE.Group(),b2=new THREE.Group(),st=M.steel,dk=M.dark;
@@ -2543,11 +2551,11 @@ const TCARS={ready:false,types:[]};
     TCARS.types.push({name,ib,ir});});
   if(TCARS.types.length){TCARS.ready=true;for(const m of [TR.body,TR.cab,TR.head,TR.tail,TR.wh])m.visible=false;}})();
 // ready-made cars (rampa/models/hazir/arabalar.js): swap each placeholder type for the real model once loaded (same ib/ir interface: paint + rest)
-TCARS.hazir=import('./models/hazir/arabalar.js?v=1').then(m=>m.yukle(THREE,glbLoad,mergeGeometries)).then(H=>{TCARS.H=H;const c=new THREE.Color();
+TCARS.hazir=import('./models/hazir/arabalar.js?v=3').then(m=>m.yukle(THREE,glbLoad,mergeGeometries)).then(H=>{TCARS.H=H;const c=new THREE.Color();
   for(const T of TCARS.types){const R=H[T.name];if(!R)continue;const n=T.ib.count,nb=new THREE.InstancedMesh(R.paint,R.paintMat,n),nr=new THREE.InstancedMesh(R.rest,R.restMats,n);
     for(let k=0;k<n;k++){T.ib.getMatrixAt(k,_tm);nb.setMatrixAt(k,_tm);nr.setMatrixAt(k,_tm);if(T.name==='taxi')c.set(0xffffff);else T.ib.getColorAt(k,c);nb.setColorAt(k,c);}
     for(const m of [nb,nr]){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;CITY.group.add(m);}
-    CITY.group.remove(T.ib,T.ir);T.ib=nb;T.ir=nr;}
+    CITY.group.remove(T.ib,T.ir);T.ib=nb;T.ir=nr;T.kapi=R.kapi||null;}
   if(TAXI.body){TAXI.g.remove(TAXI.body);TAXI.body=null;}
   const hzMesh=R=>{const g=new THREE.Group(),b=new THREE.Mesh(R.paint,R.paintMat),r=new THREE.Mesh(R.rest,R.restMats);b.castShadow=r.castShadow=true;b.receiveShadow=r.receiveShadow=true;g.add(b,r);return g;};
   const hzSwap=(g,R,keep)=>{if(!R||g.userData.hz)return;g.userData.hz=1;for(const c of [...g.children])if(c.isMesh&&!keep.includes(c))c.visible=false;g.add(hzMesh(R));
@@ -3008,6 +3016,13 @@ function shopInterior(c,name,col){const x=c.getContext('2d'),W=c.width,H=c.heigh
   for(let i=0;i<4;i++){const sx=W*(.58+i*.1),sy=H*.42;x.fillStyle='#3d2b20';x.fillRect(sx,sy,W*.07,H*.04);x.fillRect(sx+W*.03,sy,W*.012,H*.3);}
   for(let i=0;i<7;i++){const px=W*(.05+R()*.9),ph=H*(.22+R()*.12);x.fillStyle=['#2b2d42','#7a3e2a','#3a5a40','#1d3557','#6d597a'][i%5];x.globalAlpha=.75;x.beginPath();x.ellipse(px,H*.58-ph*.55,W*.018,H*.05,0,0,7);x.fill();x.fillRect(px-W*.022,H*.58-ph*.45,W*.044,ph*.75);x.globalAlpha=1;}
   x.fillStyle='rgba(255,255,255,.07)';x.beginPath();x.moveTo(W*.15,0);x.lineTo(W*.35,0);x.lineTo(W*.12,H);x.lineTo(0,H);x.closePath();x.fill();}
+/* bina kapıları: mali'nin Blender modelleri (models/blender/bina_kapi_ahsap|cam.glb; 1,00×2,10 m boşluk, köken boşluğun alt ortası, dışarı +Z,
+   kanat Kapi_Kanat Y'de 0→+90° içeri açılır). Kapı duvarın dış yüzünden .22 m öne konur (binalarda delik yok), yüklenince eski kapının yerine geçer. */
+const BKAPI={wait:[]};
+for(const k of ['ahsap','cam'])glbLoad('models/blender/bina_kapi_'+k+'.glb').then(gl=>{BKAPI[k]=gl.scene;for(const f of BKAPI.wait.splice(0))f();}).catch(e=>console.warn('bina kapısı',k,e));
+function bkapi(k,cb){const go=()=>{if(!BKAPI[k])return;const o=BKAPI[k].clone(true);o.rotation.y=Math.PI/2;
+    o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;if(m.material&&m.material.name==='Cam'){m.material=SHOPK.glass;m.renderOrder=2;}});cb(o,o.getObjectByName('Kapi_Kanat'));};
+  if(BKAPI[k])go();else BKAPI.wait.push(go);}
 const mkShopFront=()=>{const g=new THREE.Group(),K=SHOPK;
   const add=(geo,m,x,y,z,cast)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(cast)o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
   add(new THREE.BoxGeometry(.3,4.4,7.4),K.stone,-.15,2.2,0,true);                         // fascia on the building wall
@@ -3045,7 +3060,8 @@ const mkShopFront=()=>{const g=new THREE.Group(),K=SHOPK;
     while(x.measureText(T).width>940&&fs>36){fs-=4;x.font=`800 ${fs}px Inter,system-ui,sans-serif`;}x.shadowColor='rgba(255,230,190,.6)';x.shadowBlur=10;x.fillText(T,512,68);x.shadowBlur=0;tex.needsUpdate=true;
     const a=ac.getContext('2d');for(let i=0;i<8;i++){a.fillStyle=i%2?'#f2efe8':'#'+c.clone().multiplyScalar(.85).getHexString();a.fillRect(i*32,0,32,32);}atex.needsUpdate=atop.needsUpdate=true;
     shopInterior(ic,name,col);itex.needsUpdate=true;};
-  return {g,setShop,dl:new V3(.5,0,2.2),open:t=>{hinge.rotation.y=t*1.45;}};};const SHOPM=mkShopFront();
+  let kan=null;bkapi('cam',(o,k)=>{for(const c of hinge.children)c.visible=false;o.position.set(.22,0,2.29);g.add(o);kan=k;});
+  return {g,setShop,dl:new V3(.5,0,2.2),open:t=>{hinge.rotation.y=t*1.45;if(kan)kan.rotation.y=t*Math.PI/2;}};};const SHOPM=mkShopFront();
 const HANDP=(()=>{const m=new THREE.Mesh(new RoundedBoxGeometry(.7,.5,.7,2,.04),new THREE.MeshStandardMaterial({color:0xb07a45,roughness:.85}));m.castShadow=true;m.visible=false;scene.add(m);return m;})();
 const FLY={t:-1,from:new V3(),to:new V3(),done:null};
 function flyPkg(from,to,done){FLY.t=0;FLY.from.copy(from);FLY.to.copy(to);FLY.done=done;HANDP.visible=true;}
@@ -4311,7 +4327,12 @@ const mkHomeFront=()=>{const g=new THREE.Group(),frame=new THREE.MeshStandardMat
   const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.48),new THREE.MeshBasicMaterial({map:tex}));sign.position.set(.04,3.45,0);sign.rotation.y=Math.PI/2;g.add(sign);
   g.visible=false;scene.add(g);
   const set=r=>{const x=sc.getContext('2d'),ic=r.kind in IC;x.fillStyle=ic?'#'+new THREE.Color(r.col).getHexString():r.kind==='ofis'?'#263238':'#f1ece4';x.fillRect(0,0,512,96);x.fillStyle=ic||r.kind==='ofis'?'#fff':'#3e2723';x.font='800 44px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ic?r.name:r.name+'  No:'+r.no,256,50);tex.needsUpdate=true;};
-  return {g,set,dl:new V3(.6,0,0),open:t=>{hL.rotation.y=-t*1.4;hR.rotation.y=t*1.4;}};};
+    // Blender kapısı: ortada tek kanat (konutta ahşap, diğerlerinde cam), iki yanda sabit cam
+  const BK={};let cur=null;const side=[];for(const sg of [1,-1]){const o=new THREE.Mesh(new THREE.BoxGeometry(.05,2.5,.62),glass);o.position.set(.06,1.25,sg*.85);o.visible=false;g.add(o);side.push(o);}
+  for(const k of ['ahsap','cam'])bkapi(k,(o,kn)=>{o.position.set(.22,0,0);o.visible=false;g.add(o);BK[k]={o,kn};if(g.userData.kind)setK(g.userData.kind);});
+  const setK=kind=>{const k=kind==='ev'?'ahsap':'cam';if(!BK[k])return;for(const h of [hL,hR])h.visible=false;for(const o of side)o.visible=true;for(const q in BK)BK[q].o.visible=q===k;cur=BK[k];};
+  const set0=set;const set2=r=>{set0(r);g.userData.kind=r.kind;setK(r.kind);};
+  return {g,set:set2,dl:new V3(.6,0,0),open:t=>{hL.rotation.y=-t*1.4;hR.rotation.y=t*1.4;if(cur)cur.kn.rotation.y=t*Math.PI/2;}};};
 const HOME={pool:[],list:[],t:0};
 // doors swing open as you walk up to them (and close behind you)
 const _dw=new V3();
@@ -5404,12 +5425,12 @@ $('bGar').addEventListener('click',()=>openGarage(S.ui==='play'&&!S.menuDemo?'ga
 applySet();resize();updateRecords();
 toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
-import('./js/gokyuzu.js?v=20261217d').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
-import('./js/sehir-ses.js?v=20261217d').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
-import('./js/uzak-trafik.js?v=20261217d').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
-import('./js/cop-yaprak.js?v=20261217d').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
-import('./js/sokak-esya.js?v=20261217d').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
-import('./js/kamera-kaza.js?v=20261217d').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
+import('./js/gokyuzu.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
+import('./js/sehir-ses.js?v=20261217e').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
+import('./js/uzak-trafik.js?v=20261217e').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
+import('./js/cop-yaprak.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
+import('./js/sokak-esya.js?v=20261217e').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
+import('./js/kamera-kaza.js?v=20261217e').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
 /* intro: after loading, the title cards stay until a tap or key (skipped in capture runs) */
@@ -5424,7 +5445,7 @@ window.TT={THREE,scene,TRAF,TCARS,TR,FOOT,POL,CITY,PREV,cam,S,SET,get CAREER(){r
 // kendi fizik motoru (oyun/fizik.js): araç dinamiği, çarpışmalar, yaya bez bebek, sokak eşyaları
 window.__fz={THREE,scene,CITY,GATE,TRAF,PEDS,POL,S,SET,P,M,keys,touchK,padK,isTouch,get CAR(){return CAR},get car(){return car},get FOOT(){return FOOT},
   viewPos,emit,sparks,sfx,pop,polWant,accHit,pedPenalty,pedPlace,placeCar,injHit,cargoDamage,carHit,waterSplash};
-import('./oyun/fizik.js?v=20261217d').catch(e=>console.warn('fizik',e));
+import('./oyun/fizik.js?v=20261217e').catch(e=>console.warn('fizik',e));
 requestAnimationFrame(frame);
 
 {document.querySelectorAll('#turHud [data-tm]').forEach(b=>b.addEventListener('click',()=>turMode(b.dataset.tm)));$('turTg').addEventListener('click',turTargetCycle);$('turOff').addEventListener('click',()=>cbTurret(false));$('shopClose').addEventListener('click',()=>shopOpen(false));}
@@ -5436,7 +5457,7 @@ requestAnimationFrame(frame);
 {const f=$('osYtF');document.body.appendChild(f);}
 </script>
 <script type="module" src="surpriz.js"></script>
-<script type="module" src="oyun/hikaye.js?v=20261217d"></script>
+<script type="module" src="oyun/hikaye.js?v=20261217e"></script>
 
 </body>
 </html>

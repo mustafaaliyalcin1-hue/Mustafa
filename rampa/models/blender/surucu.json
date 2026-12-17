@@ -1,0 +1,137 @@
+{
+ "ad": "surucu",
+ "ucgen": 2764,
+ "boy_m": 1.78,
+ "iskelet": [
+  "Hips",
+  "Spine",
+  "Spine1",
+  "Spine2",
+  "Neck",
+  "Head",
+  "LeftShoulder",
+  "LeftArm",
+  "LeftForeArm",
+  "LeftHand",
+  "LeftUpLeg",
+  "LeftLeg",
+  "LeftFoot",
+  "LeftToeBase",
+  "RightShoulder",
+  "RightArm",
+  "RightForeArm",
+  "RightHand",
+  "RightUpLeg",
+  "RightLeg",
+  "RightFoot",
+  "RightToeBase"
+ ],
+ "fps": 30,
+ "klipler": {
+  "Bekle": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Kos": {
+   "kare": 19,
+   "sure_sn": 0.6
+  },
+  "Surus_Otur": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Kapi_Ac": {
+   "kare": 33,
+   "sure_sn": 1.07
+  },
+  "Disari_Cek": {
+   "kare": 37,
+   "sure_sn": 1.2
+  },
+  "Disari_Atil": {
+   "kare": 31,
+   "sure_sn": 1.0
+  },
+  "Yerde_Kalk": {
+   "kare": 45,
+   "sure_sn": 1.47
+  },
+  "Eller_Yukari": {
+   "kare": 31,
+   "sure_sn": 1.0
+  },
+  "Otur_Eller_Yukari": {
+   "kare": 31,
+   "sure_sn": 1.0
+  },
+  "Yumruk": {
+   "kare": 23,
+   "sure_sn": 0.73
+  },
+  "Arabaya_Bin": {
+   "kare": 33,
+   "sure_sn": 1.07
+  },
+  "Yuru": {
+   "kare": 33,
+   "sure_sn": 1.07
+  },
+  "Karsidan_Gec": {
+   "kare": 65,
+   "sure_sn": 2.13
+  },
+  "Telefona_Bak": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Konus": {
+   "kare": 67,
+   "sure_sn": 2.2
+  },
+  "Kapi_It": {
+   "kare": 33,
+   "sure_sn": 1.07
+  },
+  "Tabanca_Tut": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Tabanca_Nisan": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Tabanca_Ates": {
+   "kare": 9,
+   "sure_sn": 0.27
+  },
+  "Tabanca_Sarjor": {
+   "kare": 41,
+   "sure_sn": 1.33
+  },
+  "Tufek_Tut": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Tufek_Nisan": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Tufek_Ates": {
+   "kare": 7,
+   "sure_sn": 0.2
+  },
+  "Tufek_Sarjor": {
+   "kare": 41,
+   "sure_sn": 1.33
+  },
+  "Motor_Sur": {
+   "kare": 61,
+   "sure_sn": 2.0
+  },
+  "Motor_Bin": {
+   "kare": 31,
+   "sure_sn": 1.0
+  }
+ },
+ "not": "Kök ayak hizasında. Yerinde klipler: yatay kök hareketi yok, yalnız Hips yüksekliği değişir. Surus_Otur: kökü Nokta_Koltuk_Sol noktasına koy, yüz arabanın önüne (+X). Motor_Sur ve Motor_Bin: kökü motosikletin Nokta_Koltuk noktasına koy, yüz +X."
+}

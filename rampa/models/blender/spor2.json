@@ -1,0 +1,63 @@
+{
+ "ad": "spor2",
+ "kaynak": "spor-araba-2.glb",
+ "boya_malzemesi": "Boya",
+ "ucgen": 13976,
+ "teker": {
+  "On_Sol": {
+   "merkez": [
+    1.288,
+    0.305,
+    -0.775
+   ],
+   "yaricap": 0.305
+  },
+  "On_Sag": {
+   "merkez": [
+    1.289,
+    0.305,
+    0.775
+   ],
+   "yaricap": 0.305
+  },
+  "Arka_Sol": {
+   "merkez": [
+    -1.289,
+    0.334,
+    -0.792
+   ],
+   "yaricap": 0.334
+  },
+  "Arka_Sag": {
+   "merkez": [
+    -1.289,
+    0.334,
+    0.792
+   ],
+   "yaricap": 0.334
+  }
+ },
+ "kapi": {
+  "On_Sol": {
+   "mentese": [
+    0.726,
+    0.72,
+    -0.89
+   ],
+   "acik_aci_y_derece": -65.0
+  },
+  "On_Sag": {
+   "mentese": [
+    0.726,
+    0.721,
+    0.89
+   ],
+   "acik_aci_y_derece": 65.0
+  }
+ },
+ "boyut_m": {
+  "uzunluk": 4.5,
+  "genislik": 2.01,
+  "yukseklik": 1.18
+ }
+}

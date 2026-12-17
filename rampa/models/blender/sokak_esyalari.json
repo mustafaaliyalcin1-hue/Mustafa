@@ -1,0 +1,41 @@
+{
+ "Sokak_Lambasi": {
+  "yukseklik_m": 5.85,
+  "isik_noktasi": [
+   0,
+   5.67,
+   1.3
+  ],
+  "not_": "Kol -Z yönüne (yola) uzanır; ışık için PointLight/SpotLight bu noktaya konabilir."
+ },
+ "Bank": {
+  "boyut_m": [
+   1.8,
+   0.92,
+   0.5
+  ],
+  "oturma_yuksekligi_m": 0.48,
+  "oturma_noktasi": "z=0.48, yola bakan taraf -Z (glTF)"
+ },
+ "Cop_Kutusu": {
+  "yukseklik_m": 0.94,
+  "yaricap_m": 0.3
+ },
+ "Trafik_Isigi": {
+  "yukseklik_m": 3.25,
+  "isik_dugumleri": [
+   "Trafik_Isigi_Isik_Kirmizi",
+   "Trafik_Isigi_Isik_Sari",
+   "Trafik_Isigi_Isik_Yesil"
+  ],
+  "not_": "Yanan ışık dışındakileri gizle ya da emissiveIntensity=0 yap. Kafa -Z yönüne bakar."
+ },
+ "Yangin_Muslugu": {
+  "yukseklik_m": 0.76
+ },
+ "_genel": {
+  "ucgen_toplam": 864,
+  "eksen": "glTF: yukarı +Y, ön (yola bakan) -Z",
+  "not_": "Her eşya kendi kök düğümünde (Sokak_Lambasi, Bank, Cop_Kutusu, Trafik_Isigi, Yangin_Muslugu), kök yerde ve hepsi orijinde üst üste; oyunda adıyla klonla."
+ }
+}
