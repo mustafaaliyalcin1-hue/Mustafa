@@ -49,6 +49,10 @@ aktarıldı (retarget).
 | parca-modular-urban-apartments-facade.glb | Modular Urban Apartments Facade | James Ray Cock | https://polyhaven.com/a/modular_urban_apartments_facade | CC0 |
 | parca-modular-factory-facade.glb | Modular Factory Facade | James Ray Cock | https://polyhaven.com/a/modular_factory_facade | CC0 |
 | parca-modular-fire-escape.glb | Modular Fire Escape | Juniix | https://polyhaven.com/a/modular_fire_escape | CC0 |
+| sokak/yangin-musluk.glb | Fire Hydrant (dokular 512 px, sadeleştirildi) | Poly Haven | https://polyhaven.com/a/fire_hydrant | CC0 |
+| sokak/cop-kutusu.glb | Metal Trash Can (dokular 512 px, sadeleştirildi) | Poly Haven | https://polyhaven.com/a/metal_trash_can | CC0 |
+| sokak/cop-torbasi.glb | Trash Bag (dokular 512 px, sadeleştirildi) | Poly Haven | https://polyhaven.com/a/trashbag | CC0 |
+| sokak/elektrik-dolabi.glb | Utility Box 01 (dokular 512 px, sadeleştirildi) | Poly Haven | https://polyhaven.com/a/utility_box_01 | CC0 |
 | apt-krem, apt-gri, apt-hardal, apt-pembe, apt-beyaz, apt-kiremit, apt-yesil, apt-bej (klasör, cephe dokuları) | Modular Urban Apartments Facade parçalarından kurulup dokuya pişirilmiş 8 apartman (sıva rengi, kat, pencere düzeni farklı; çatı dokusu kodla üretildi) | James Ray Cock (kit), düzenleme Kaçak Plaka | https://polyhaven.com/a/modular_urban_apartments_facade | CC0 |
 | parca-rollershutter-door.glb | Rollershutter Door | MP | https://polyhaven.com/a/rollershutter_door | CC0 |
 | parca-rollershutter-window-01.glb | Rollershutter Window 01 | MP | https://polyhaven.com/a/rollershutter_window_01 | CC0 |

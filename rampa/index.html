@@ -2302,7 +2302,7 @@ function frame(now){
   if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on){CITY.update(FOOT.on?FOOT.pos.x:car.pos.x,FOOT.on?FOOT.pos.z:car.pos.z);trafficRender();polRender(now/1000);drawMinimap();ilLabel();if(S.free.recDirty&&Math.random()<.02){store.set('rec',REC);updateRecords();S.free.recDirty=false;}}
   poseCar(simDt);updateCamera(dt);if(window.__GTACAM)window.__GTACAM.tick(paused?0:dt);if(window.__camHook)window.__camHook(camera,CAR);else if(S.menuDemo&&S.mode==='serbest')menuCam();cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));smokeTick(paused?0:dt*(S.slow?.3:1));shellTick(paused?0:dt*(S.slow?.3:1));dmgTick(paused?0:simDt);
   hud();audioTick(!paused&&(S.phase==='play'||S.phase==='ended'||S.phase==='count'));
-  realismTick();if(window.GOKYUZU)GOKYUZU.tick(dt);if(window.SEHIRSES)SEHIRSES.tick(dt);if(window.UZAKTRAFIK)UZAKTRAFIK.tick(paused?0:dt);if(window.COPYAPRAK)COPYAPRAK.tick(paused?0:dt);
+  realismTick();if(window.GOKYUZU)GOKYUZU.tick(dt);if(window.SEHIRSES)SEHIRSES.tick(dt);if(window.UZAKTRAFIK)UZAKTRAFIK.tick(paused?0:dt);if(window.COPYAPRAK)COPYAPRAK.tick(paused?0:dt);if(window.SOKAKESYA)SOKAKESYA.tick(dt);
   if(window.SUC)SUC.frame(simDt,dt);
   if(window.FIZIK)FIZIK.kare(simDt,dt);
   dynTick(now);
@@ -5372,6 +5372,7 @@ import('./js/gokyuzu.js').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:EN
 import('./js/sehir-ses.js').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
 import('./js/uzak-trafik.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
 import('./js/cop-yaprak.js').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
+import('./js/sokak-esya.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
 import('./js/kamera-kaza.js').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
