@@ -1,12 +1,14 @@
 /* Kaçak Plaka · açık dünya eklentileri
-   - Araba çalma: yürürken trafikteki bir arabanın yanına gel, İN/BİN (Enter). Sürücü kaçar, araba senindir.
+   - Araba çalma: yürürken trafikteki bir arabanın yanına gel, ARABAYI ÇAL (Enter). Kapıyı elle açarsın, sürücüyü dışarı çekip yere atarsın,
+     elinde silah varsa ona doğrultursun (o ellerini kaldırır), binip kapıyı kapatırsın; sürücü kalkıp seni bir süre kovalar.
+     Kapı, trafik modelinin gövdesinden oyunda kesilir (kapiBol); hazır modeller yüklenmemişse eski hızlı çalma kullanılır.
      Kendi araban park ettiğin yerde kalır; yanına yürüyüp yine İN/BİN ile geri dönersin.
    - Boyacı: içinden geçince polis seni tanımaz (aranma silinir, çalıntı arabanın rengi değişir).
    - Hurdacı: çalıntı arabayı satıp para kazanırsın.
    Oyunun içine index.html sonundaki window.TT köprüsüyle erişir; oyun SUC.frame / SUC.foot / SUC.mini'yi çağırır. */
 (()=>{
 const SUC={busy:false,mods:[]};window.SUC=SUC;// başka modüller (js/mulk.js …) SUC.mods'a {frame,mini} ekler
-const ST={cur:null,parked:[],own:null,flee:[],shops:[],shopT:0,restY:null,padIn:null,padCD:0,btn:null,btnTgt:null,scan:0};
+const ST={jack:null,chase:[],cur:null,parked:[],own:null,flee:[],shops:[],shopT:0,restY:null,padIn:null,padCD:0,btn:null,btnTgt:null,scan:0};
 const NAMES={sedan:['Sedan',1400],hatch:['Hatchback',1100],suv:['SUV',2200],van:['Panelvan',1600],hero:['Spor coupe',3200],taxi:['Taksi',900]};
 const PAINT=[0xb3121f,0x1d4ed8,0x15803d,0xf59e0b,0x0f172a,0xe5e7eb,0x7c3aed,0x0e7490,0xbe185d,0x78350f];
 const SHOUT=['“Arabam! Hırsız var!”','“İmdat, arabamı çaldılar!”','“Polis çağırıyorum!”','“Dur, o benim arabam!”'];
@@ -62,7 +64,71 @@ function target(T){const F=T.FOOT,c=T.car;if(!F.on||F.inTaxi||F.sit)return null;
   if(best&&dist(F.pos.x,F.pos.z,c.pos.x,c.pos.z)<=Math.min(4.5,best.d))return null;// o anki aracın daha yakın: oyun kendisi bindirir
   return best;}
 
-SUC.foot=()=>{const T=window.TT;if(!T||!live(T)||T.busy())return false;const tgt=target(T);if(!tgt)return false;
+/* ---------- araba çalma sahnesi ---------- */
+const KAPI=new Map();
+// trafik modelinin boya ve geri kalan geometrisinden sürücü kapısını (sol ön, -Z yanı) ayır: aynı köşe verisi, iki ayrı üçgen listesi
+function kapiBol(T,Y){if(KAPI.has(Y.name))return KAPI.get(Y.name);const THREE=T.THREE,gb=Y.ib.geometry;gb.computeBoundingBox();const bb=gb.boundingBox;
+  const L=bb.max.x-bb.min.x,H=bb.max.y-bb.min.y,cx=(bb.max.x+bb.min.x)/2,x0=cx-L*.1,x1=cx+L*.17,y0=bb.min.y+H*.24,y1=bb.min.y+H*.86,zO=bb.min.z+.36,mx=L*.08,my=H*.1;
+  const bol=g=>{const pos=g.attributes.position,idx=g.index?g.index.array:null,n=idx?idx.length:pos.count;const grs=g.groups.length?g.groups:[{start:0,count:n,materialIndex:0}];
+    const A=[],B=[],ga=[],gbb=[];for(const gr of grs){const a0=A.length,b0=B.length;for(let i=gr.start;i<gr.start+gr.count;i+=3){let x=0,y=0,z=0,ok=true;for(let k=0;k<3;k++){const v=idx?idx[i+k]:i+k,vx=pos.getX(v),vy=pos.getY(v),vz=pos.getZ(v);x+=vx;y+=vy;z+=vz;if(vx<x0-mx||vx>x1+mx||vy<y0-my||vy>y1+my||vz>zO+.2)ok=false;}x/=3;y/=3;z/=3;
+        const kapi=ok&&x>x0&&x<x1&&y>y0&&y<y1&&z<zO;/* ağırlık merkezi kapıda ve köşeleri kapıdan taşmıyor: kaba kutularda gerilmiş üçgen olmaz */const L2=kapi?B:A;for(let k=0;k<3;k++)L2.push(idx?idx[i+k]:i+k);}
+      if(A.length>a0)ga.push([a0,A.length-a0,gr.materialIndex]);if(B.length>b0)gbb.push([b0,B.length-b0,gr.materialIndex]);}
+    const mk=(I,G)=>{const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(I);for(const [a,c,m] of G)o.addGroup(a,c,m);o.boundingSphere=g.boundingSphere;return o;};
+    return [mk(A,ga),mk(B,gbb)];};
+  const [bA,bK]=bol(gb),[rA,rK]=bol(Y.ir.geometry);const r={bA,bK,rA,rK,hinge:new THREE.Vector3(x1,0,bb.min.z+.04),W:bb.max.z-bb.min.z,doorX:(x0+x1)/2};KAPI.set(Y.name,r);return r;}
+function jackMesh(T,a){const THREE=T.THREE;if(!T.TCARS.ready||a.tt===undefined)return null;const Y=T.TCARS.types[a.tt];if(!Y||!Y.ib.geometry)return null;
+  const K=kapiBol(T,Y),nm=NAMES[Y.name]||['Araba',1000],g=new THREE.Group();const bm=Y.ib.material.clone(),c=new THREE.Color(a.col);if(Y.ib.instanceColor)Y.ib.getColorAt(a.ti2,c);bm.color.copy(c);
+  const body=new THREE.Mesh(K.bA,bm),rest=new THREE.Mesh(K.rA,Y.ir.material);const piv=new THREE.Group();piv.position.copy(K.hinge);
+  const dP=new THREE.Mesh(K.bK,bm),dR=new THREE.Mesh(K.rK,Y.ir.material);for(const m of [dP,dR])m.position.copy(K.hinge).negate();piv.add(dP,dR);
+  for(const m of [body,rest,dP,dR])m.castShadow=true;g.add(body,rest,piv);g.userData.paint=bm;g.userData.kapi=piv;g.position.set(a.x,0,a.z);g.rotation.set(0,-a.yaw,0);T.scene.add(g);
+  return {mesh:g,name:nm[0],value:nm[1],hot:true,K};}
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+function jackStart(T,a){const info=jackMesh(T,a);if(!info)return false;const F=T.FOOT;
+  const sx=-Math.sin(a.yaw),sz=Math.cos(a.yaw),fx=Math.cos(a.yaw),fz=Math.sin(a.yaw);// sağ ve ileri; sürücü kapısı sol (-sağ) yanda
+  const side=-(info.K.W/2+.62),dX=info.K.doorX-.25;const spot={x:a.x+fx*dX+sx*side,z:a.z+fz*dX+sz*side};
+  const seat={x:a.x+fx*(dX-.25)+sx*-.38,z:a.z+fz*(dX-.25)+sz*-.38};const ground={x:a.x+fx*(dX-1.1)+sx*(side-1.4),z:a.z+fz*(dX-1.1)+sz*(side-1.4)};
+  const shirts=[0xd62828,0x2a9d8f,0xe9c46a,0x264653,0x8338ec,0x3a86ff],skins=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524];
+  const d=T.buildPerson(shirts[Math.random()*shirts.length|0],0x22223b,skins[Math.random()*skins.length|0],{hair:0x2b1d14});T.scene.add(d);d.visible=true;
+  const a0={x:a.x,z:a.z,yaw:a.yaw};T.placeCar(a,a.x,a.z,260,420);/* trafik örneği uzakta yeniden doğar; yerinde artık ayrı (kapısı açılan) model var */
+  ST.jack={t:0,a:a0,info,from:{x:F.pos.x,z:F.pos.z},spot,seat,ground,d,face:Math.atan2(-sz,-sx),armed:!!(T.cbArmed&&T.cbArmed()),said:0};
+  T.sfx('thud');return true;}
+function jackTick(T,dt){const J=ST.jack,F=T.FOOT,a=J.a,d=J.d,po=d.userData.pose;J.t+=dt;const t=J.t,piv=J.info.mesh.userData.kapi;
+  const yawTo=(x,z,tx,tz)=>Math.atan2(tz-z,tx-x);
+  // 1) kapıya yürü (0-0.7 s)
+  if(J.in){}else if(t<.7){const k=smooth(t/.7);F.pos.x=J.from.x+(J.spot.x-J.from.x)*k;F.pos.z=J.from.z+(J.spot.z-J.from.z)*k;F.yaw=yawTo(F.pos.x,F.pos.z,a.x,a.z);}
+  else{F.pos.x=J.spot.x;F.pos.z=J.spot.z;}
+  // 2) kapıyı elle aç (0.7-1.3 s), 4) binince kapat (4.6-5.0 s)
+  const open=t<.7?0:t<1.3?smooth((t-.7)/.6):t<4.6?1:1-smooth((t-4.6)/.4);piv.rotation.y=-open*1.15;
+  if(t>=.7&&J.said<1){J.said=1;T.sfx('thud');}
+  // 3) sürücüyü çek, yere at (1.3-2.3 s), tehdit (2.3-3.7 s)
+  if(t<1.3){d.position.set(J.seat.x,.05,J.seat.z);d.rotation.set(0,-a.yaw,0);if(po)po('sit',dt);}
+  else if(t<2.3){const k=smooth((t-1.3)/1);d.position.set(J.seat.x+(J.ground.x-J.seat.x)*k,Math.sin(k*Math.PI)*.35,J.seat.z+(J.ground.z-J.seat.z)*k);
+    d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(k<.6?'run':'down',dt,3);
+    if(J.said<2){J.said=2;T.pop(J.armed?'“İn arabadan! Hemen!”':'“Çık dışarı!”','red');T.sfx('thud');}}
+  else if(t<3.7){d.position.set(J.ground.x,0,J.ground.z);d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(J.armed?'hands':'down',dt);
+    if(!J.in)F.yaw=yawTo(F.pos.x,F.pos.z,J.ground.x,J.ground.z);
+    if(J.said<3){J.said=3;T.pop(J.armed?'“Kımıldama! Anahtar bende artık.”':'“Yat yere, karışma!”','red');T.pop(J.armed?'Sürücü: “Tamam, tamam! Al arabayı!”':'Sürücü: “Arabam!”');}}
+  else{d.position.set(J.ground.x,0,J.ground.z);if(po)po('hands',dt);}
+  if(!J.in){F.g.position.set(F.pos.x,F.pos.y,F.pos.z);F.g.rotation.set(0,-F.yaw,0);F.cam=F.yaw;}
+  // 4) bin (3.9 s): oyuncunun arabası çalınan aracın yerine geçer, sahne modeli çalıntı aracın kendisi olur
+  if(t>=3.9&&!J.in){J.in=true;const info=J.info;if(ST.restY===null)ST.restY=T.car.pos.y;parkCurrent(T);ST.cur=info;teleport(T,a.x,ST.restY,a.z,a.yaw);
+    SUC.busy=true;try{T.footToggle();}finally{SUC.busy=false;}
+    T.bigMsg('ARABA ÇALINDI',info.name+' artık senin · sürücü peşinde!',1900);
+    const seen=T.POL.cars.some(p=>dist(p.x,p.z,a.x,a.z)<90)||Math.random()<.5;if(T.SET.police&&seen)T.polWant(Math.max(1,T.POL.wanted),'Araba çaldın');
+    T.newsAdd&&T.newsAdd('polis','Sokakta araba çalındı','Bir '+info.name.toLocaleLowerCase('tr-TR')+' sürücüsü arabasından zorla indirildi. Polis şüpheliyi arıyor.');}
+  if(t>=5){ST.chase.push({g:d,x:J.ground.x,z:J.ground.z,t:0,up:0,shout:2});ST.jack=null;}}
+// soyulan sürücü kalkar ve seni kovalar; yakalarsa (sen durmuşken) kapıya vurur, 25 s sonra ya da çok uzaklaşınca vazgeçer
+function chaseTick(T,dt){const F=T.FOOT,c=T.car;for(let k=ST.chase.length-1;k>=0;k--){const p=ST.chase[k],g=p.g,po=g.userData.pose;p.t+=dt;
+    const tx=F.on?F.pos.x:c.pos.x,tz=F.on?F.pos.z:c.pos.z,dx=tx-p.x,dz=tz-p.z,dd=Math.hypot(dx,dz);
+    if(p.t<.9){if(po)po('down',dt);continue;}// yerden kalkıyor
+    if(p.t>25||dd>75){if(!p.gave){p.gave=1;T.pop('Sürücü: “Seni bulacağım!”');}p.x-=dx/dd*3*dt;p.z-=dz/dd*3*dt;g.position.set(p.x,0,p.z);if(po)po('walk',dt,1.3);if(p.t>32||dd>110){T.scene.remove(g);ST.chase.splice(k,1);}continue;}
+    p.shout-=dt;if(p.shout<=0){p.shout=4+Math.random()*3;T.pop(['Sürücü: “Dur! Arabamı geri ver!”','Sürücü: “Hırsız! Tutun şunu!”','Sürücü: “Kaçamazsın!”'][Math.random()*3|0]);}
+    const sp=F.on?5.2:6.8;if(dd>1.3){p.x+=dx/dd*sp*dt;p.z+=dz/dd*sp*dt;if(po)po('run',dt,sp);}
+    else{if(po)po('cheer',dt);p.hit=(p.hit||0)-dt;if(p.hit<=0){p.hit=1.2;T.sfx('thud');T.pop(F.on?'Sürücü sana saldırıyor!':'Sürücü kapına vuruyor!','red');}}
+    g.position.set(p.x,0,p.z);g.rotation.set(0,-Math.atan2(dz,dx),0);}}
+
+SUC.foot=()=>{const T=window.TT;if(!T||!live(T)||T.busy())return false;if(ST.jack)return true;const tgt=target(T);if(!tgt)return false;
+  if(tgt.kind==='traffic'&&jackStart(T,tgt.a))return true;// sahne oynar, bitince kendisi bindirir
   activate(T,tgt);return false;};// oyunun kendi İN/BİN'i bundan sonra seni bu araca bindirir
 
 /* ---------- boyacı ve hurdacı: yolun üstünde kapı gibi bir geçit ---------- */
@@ -122,9 +188,12 @@ function shopUse(T,s){const P=T.POL,CR=T.CAREER;
 
 /* ---------- her kare ---------- */
 function resetAll(T){if(ST.cur){T.scene.remove(ST.cur.mesh);ST.cur=null;}for(const e of ST.parked)T.scene.remove(e.mesh);ST.parked.length=0;ST.own=null;
-  for(const p of ST.flee)T.scene.remove(p.g);ST.flee.length=0;T.CAR.g.visible=true;}
+  for(const p of ST.flee)T.scene.remove(p.g);ST.flee.length=0;for(const p of ST.chase)T.scene.remove(p.g);ST.chase.length=0;T.CAR.g.visible=true;}
 SUC.frame=(simDt,dt)=>{const T=window.TT;if(!T)return;
   for(const m of SUC.mods)try{m.frame&&m.frame(T,simDt,dt,live(T));}catch(e){console.error(e);}
+  if(ST.jack&&(!live(T)||(!ST.jack.in&&!T.FOOT.on))){T.scene.remove(ST.jack.d);if(!ST.jack.in)T.scene.remove(ST.jack.info.mesh);ST.jack=null;}
+  if(ST.jack){jackTick(T,simDt);if(ST.jack&&!ST.jack.in){showBtn(null);return;}}
+  if(ST.chase.length)chaseTick(T,simDt);
   if(!live(T)){if(ST.cur||ST.parked.length)resetAll(T);for(const s of ST.shops)s.g.visible=false;showBtn(null);return;}
   if(ST.cur){T.CAR.g.visible=false;const m=ST.cur.mesh,G=T.CAR.g;m.position.copy(G.position);m.quaternion.copy(G.quaternion);m.translateY(-(ST.restY||0));m.visible=true;}
   // çok uzakta kalan çalıntı arabalar kaybolur (kendi araban hep yerinde)
