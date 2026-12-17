@@ -2298,7 +2298,7 @@ function frame(now){
   if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on){CITY.update(FOOT.on?FOOT.pos.x:car.pos.x,FOOT.on?FOOT.pos.z:car.pos.z);trafficRender();polRender(now/1000);drawMinimap();ilLabel();if(S.free.recDirty&&Math.random()<.02){store.set('rec',REC);updateRecords();S.free.recDirty=false;}}
   poseCar(simDt);updateCamera(dt);if(window.__GTACAM)window.__GTACAM.tick(paused?0:dt);if(window.__camHook)window.__camHook(camera,CAR);else if(S.menuDemo&&S.mode==='serbest')menuCam();cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));smokeTick(paused?0:dt*(S.slow?.3:1));shellTick(paused?0:dt*(S.slow?.3:1));dmgTick(paused?0:simDt);
   hud();audioTick(!paused&&(S.phase==='play'||S.phase==='ended'||S.phase==='count'));
-  realismTick();if(window.GOKYUZU)GOKYUZU.tick(dt);if(window.SEHIRSES)SEHIRSES.tick(dt);
+  realismTick();if(window.GOKYUZU)GOKYUZU.tick(dt);if(window.SEHIRSES)SEHIRSES.tick(dt);if(window.UZAKTRAFIK)UZAKTRAFIK.tick(paused?0:dt);
   if(window.SUC)SUC.frame(simDt,dt);
   if(window.FIZIK)FIZIK.kare(simDt,dt);
   dynTick(now);
@@ -5361,6 +5361,7 @@ toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
 import('./js/gokyuzu.js').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
 import('./js/sehir-ses.js').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
+import('./js/uzak-trafik.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
 import('./js/kamera-kaza.js').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
