@@ -14,7 +14,7 @@ body.m-serbest .tb[data-k="yawL"],body.m-serbest .tb[data-k="yawR"]{display:none
 /* dokunmatikte radyo kartı ve düğmesi oyun düğmelerinin üstüne binmesin */
 body.touch #radyoToast{left:50%!important;transform:translateX(-50%);bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 64px)!important}
 body.touch #radyoBtn{left:auto!important;right:calc(env(safe-area-inset-right,0px) + 12px)!important;bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 150px)!important}
-body.m-serbest #tbLift{display:none!important}
+#tbLift .ef{display:none}body.m-serbest #tbLift .zp{display:none}body.m-serbest #tbLift .ef{display:inline}body.m-serbest.yaya #tbLift{display:none!important}
 </style>
 <title>Kaçak Plaka</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -589,7 +589,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
     <div class="col"><button class="tb red" data-k="fire" type="button" id="tbFire" hidden aria-label="Ateş (J)">ATEŞ</button><button class="tb" data-k="zoom" type="button" id="tbZoom" hidden aria-label="Dürbün (Z)">NİŞAN</button></div>
     <div class="col"><button class="tb blue" data-k="retro" type="button" aria-label="Ön itici, hızlı fren">ÖN<br>İTİCİ</button></div>
     <div class="col"><button class="tb blue" data-k="fan" type="button" id="tbFan">FAN</button><button class="tb blue" data-k="boost" type="button">İTİCİ</button></div>
-    <div class="col"><button class="tb blue" data-k="lift" type="button" id="tbLift"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>ZIPLA</button><button class="tb" data-k="brake" type="button">FREN</button></div>
+    <div class="col"><button class="tb blue" data-k="lift" type="button" id="tbLift"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg><span class="zp">ZIPLA</span><span class="ef">EL FRENİ</span></button><button class="tb" data-k="brake" type="button">FREN</button></div>
     <button class="tb big" data-k="gas" type="button">GAZ</button>
   </div>
 </div>
@@ -1580,7 +1580,7 @@ function stepFree(c,inp,h,ev){
     const a=driveAccel(c,inp,vF,grip);vF+=a*h;if(CAR.skuter)vF=clamp(vF,-5,13.9);if(Math.abs(vF)<.05&&!inp.gas&&!inp.brake&&!c.boosting)vF=0;
     const delta=c.steer*.55/(1+Math.abs(vF)/14);let yr=vF*Math.tan(delta)/(P.wb||2.6);
     // tyres hold (mild understeer at the limit); a slide only comes from braking hard into a corner at speed
-    const hand=inp.brake&&Math.abs(c.steer)>.3&&vF>14,latMax=grip*(hand?.55:1.3);
+    const hand=inp.hand&&Math.abs(c.steer)>.2&&vF>8,latMax=grip*(hand?.55:1.3);// drift only with the handbrake, the normal brake just slows down
     c.drift=false;
     if(Math.abs(yr*vF)>latMax){yr=Math.sign(yr)*latMax/Math.max(Math.abs(vF),1);if(hand){yr*=1.35;c.drift=true;}}
     c.yaw+=yr*h;vL*=Math.exp(-(c.drift?2.5:16)*h);if(c.drift)vL+=-yr*vF*.02*h*60;
@@ -2024,7 +2024,7 @@ function gatherInput(){
   else{
     o.gas=k('gas')?1:0;o.brake=k('brake')?1:0;if(PAD.on){if(!keys.gas&&!touchK.gas&&PAD.gas>.2)o.gas=Math.min(1,PAD.gas*1.15);if(!keys.brake&&!touchK.brake&&PAD.brake>.2)o.brake=Math.min(1,PAD.brake*1.15);}o.lift=k('lift')?1:0;o.boost=k('boost')?1:0;o.retro=k('retro')?1:0;
     if(car.state==='air'){o.rollL=k('left')?1:0;o.rollR=k('right')?1:0;if(!SET.easy){o.pitchDown=o.gas;o.pitchUp=o.brake;}o.yawL=k('yawL')?1:0;o.yawR=k('yawR')?1:0;if(PAD.on){if(PAD.ly<-.4)o.pitchDown=1;if(PAD.ly>.4)o.pitchUp=1;}}
-    if(S.mode==='serbest'){if(car.state!=='framp')o.lift=0;o.boost=0;o.retro=0;}// uçan araba yok (kullanıcı istedi): şehirde kaldırma iticisi kapalı
+    if(S.mode==='serbest'){o.hand=o.lift?1:0;if(car.state!=='framp')o.lift=0;o.boost=0;o.retro=0;}// şehirde Boşluk / EL FRENİ = el freni (drift yalnız onunla)// uçan araba yok (kullanıcı istedi): şehirde kaldırma iticisi kapalı
     o.liftPress=o.lift&&!liftPrev?1:0;liftPrev=!!o.lift;
     if(S.mode==='serbest'){if(car.state==='framp'&&SET.easy&&car.rr.kind==='hwy'){const f=car.fr;if(f.th<2.6)cruise(o,car.v,f.th>1.2?8:12);else if(f.th<3.6&&!o.brake)cruise(o,car.v,car.rr.long?19:14);}
       else if(car.state==='framp'&&SET.easy){const f=car.fr;if(f.th>2.6){if(!o.brake)cruise(o,car.v,1.4);}else cruise(o,car.v,f.th>1.2?7:11);}
@@ -2091,7 +2091,7 @@ function guideText(){
   return guideKeys();}
 function guideKeys(){
   const c=car,st=S.st,easy=SET.easy;
-  if(S.mode==='serbest'){if(S.t<10&&FOOT.on)return '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Enter</kbd> arabaya bin · <kbd>1</kbd>-<kbd>5</kbd> silah · <kbd>Esc</kbd> menü';if(S.t<10)return '<kbd>W</kbd> gaz · <kbd>A</kbd><kbd>D</kbd> direksiyon · <kbd>S</kbd> fren / geri · <kbd>Enter</kbd> arabadan in · <kbd>J</kbd> hikâye · <kbd>Esc</kbd> menü';if(c.state==='framp'&&c.rr&&c.rr.kind==='hwy')return c.fr.th>2.6&&c.fr.th<3.6?'Ters otoyoldasın! Gaza bas, öbür uçtaki rampadan ineceksin. <kbd>Boşluk</kbd> ile bırakabilirsin.':'Fan seni rampaya bastırıyor.';if(c.state==='framp')return c.fr.th>2.6?'Tepetaklaksın! Bırakmak için <kbd>Boşluk</kbd>.':'Fan seni rampaya bastırıyor, gaza devam.';if(c.state==='freeAir')return 'Havada <kbd>A</kbd><kbd>D</kbd> takla · <kbd>W</kbd><kbd>S</kbd> salto · <kbd>Q</kbd><kbd>E</kbd> düz dön. Tuşu bırakınca araba kendini düzeltir.';if(S.free.combo>1)return `Kombo ×${S.free.combo}: 5 saniye içinde bir kıl payı daha`;return '';}
+  if(S.mode==='serbest'){if(S.t<10&&FOOT.on)return '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü · <kbd>Shift</kbd> koş · <kbd>Enter</kbd> arabaya bin · <kbd>1</kbd>-<kbd>5</kbd> silah · <kbd>Esc</kbd> menü';if(S.t<10)return '<kbd>W</kbd> gaz · <kbd>A</kbd><kbd>D</kbd> direksiyon · <kbd>S</kbd> fren / geri · <kbd>Boşluk</kbd> el freni · <kbd>Enter</kbd> arabadan in · <kbd>J</kbd> hikâye · <kbd>Esc</kbd> menü';if(c.state==='framp'&&c.rr&&c.rr.kind==='hwy')return c.fr.th>2.6&&c.fr.th<3.6?'Ters otoyoldasın! Gaza bas, öbür uçtaki rampadan ineceksin. <kbd>Boşluk</kbd> ile bırakabilirsin.':'Fan seni rampaya bastırıyor.';if(c.state==='framp')return c.fr.th>2.6?'Tepetaklaksın! Bırakmak için <kbd>Boşluk</kbd>.':'Fan seni rampaya bastırıyor, gaza devam.';if(c.state==='freeAir')return 'Havada <kbd>A</kbd><kbd>D</kbd> takla · <kbd>W</kbd><kbd>S</kbd> salto · <kbd>Q</kbd><kbd>E</kbd> düz dön. Tuşu bırakınca araba kendini düzeltir.';if(S.free.combo>1)return `Kombo ×${S.free.combo}: 5 saniye içinde bir kıl payı daha`;return '';}
   if(c.state==='ground'){
     if(S.mode!=='atlama'&&!st.land&&c.dir>0){if(c.pos.x<-30)return easy?'<kbd>W</kbd> ya da GAZ’ı basılı tut. Hız 56 km/s’de sabitlenir.':'Rampaya 40–65 km/s ile gir. Rampadan önce fanı aç: <kbd>F</kbd>';return c.fanOn?'Fan açık. Rampaya gir.':'<b>Fanı aç</b> <kbd>F</kbd>, yoksa duvarda tutunamazsın.';}
     if(S.mode==='rampa')return '';
@@ -4317,7 +4317,7 @@ function footToggle(){if(window.SUC&&!SUC.busy&&SUC.foot())return;const c=car;if
     const rx=-Math.sin(c.yaw),rz=Math.cos(c.yaw);FOOT.pos.set(c.pos.x-rx*1.8,0,c.pos.z-rz*1.8);FOOT.yaw=c.yaw;FOOT.cam=c.yaw;FOOT.on=true;FOOT.g.visible=true;FOOT.vy=0;
     if(S.camMode===3)setCamMode(0);pop('Arabadan indin · koşmak için Shift / KOŞ · binmek için Enter','gold');FOOT.run=false;sfx('chime');}
   else{if(Math.hypot(FOOT.pos.x-c.pos.x,FOOT.pos.z-c.pos.z)>4.5){pop('Arabaya yaklaş');return;}FOOT.sit=null;FOOT.on=false;FOOT.g.visible=false;pop('Arabaya bindin');sfx('chime');tAfterBoard();}
-  $('tbFoot').classList.toggle('on',FOOT.on);$('tbRun').hidden=!FOOT.on;$('tbRun').classList.remove('on');}
+  $('tbFoot').classList.toggle('on',FOOT.on);document.body.classList.toggle('yaya',FOOT.on);$('tbRun').hidden=!FOOT.on;$('tbRun').classList.remove('on');}
 function footTick(dt){if(!FOOT.on){enterCar();return;}if(FOOT.inTaxi)return;if(INT.on||INJ.st!=='off')return;
   if(FOOT.sit){const kk=n=>keys[n]||touchK[n]||padK[n]||xrK[n];if(kk('gas')||kk('brake')||kk('left')||kk('right')||(PAD.on&&Math.hypot(PAD.lx,PAD.ly)>.3))footStand();else{FOOT.g.position.set(FOOT.pos.x,.3-.44,FOOT.pos.z);FOOT.g.rotation.set(0,-FOOT.yaw,0);const a=FOOT.g.userData.arms;a[0].rotation.z=a[1].rotation.z=.3;heroLegs(FOOT.g,0,true);FOOT.cam+=((FOOT.yaw-FOOT.cam+Math.PI*3)%TAU-Math.PI)*Math.min(1,dt*2);return;}}if(S.mode!=='serbest'||S.menuDemo){FOOT.on=false;FOOT.g.visible=false;return;}
   const k=n=>keys[n]||touchK[n]||padK[n]||xrK[n],running=FOOT.run||k('boost'),run=running?2.9:1;let fwd=(k('gas')?1:0)-(k('brake')?1:0),turn=(k('right')?1:0)-(k('left')?1:0);

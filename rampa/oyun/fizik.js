@@ -267,7 +267,7 @@ function aracAdim(V, c, inp, h, ev) {
   const kb = B.keys || {}, tb = B.touchK || {}, pb = B.padK || {};
   let gaz = clamp(inp.gas || 0, 0, 1), fren = clamp(inp.brake || 0, 0, 1);
   if (inp.retro) { fren = 1; gaz = 0; } // kaza önleme yardımı: acil fren (eski 'ön itici' yerine)
-  const el = (kb.lift || tb.lift || pb.lift) && !(B.FOOT && B.FOOT.on) ? 1 : 0;
+  const el = (inp.hand || kb.lift || tb.lift || pb.lift) && !(B.FOOT && B.FOOT.on) ? 1 : 0; // el freni: Boşluk / EL FRENİ düğmesi / kumanda
   // vites: dururken fren = geri vites, geri giderken gaz = ileri
   if (V.vit > 0 && fren > 0.1 && gaz < 0.1 && vx < 0.8) { V.geriT = (V.geriT || 0) + h; if (V.geriT > 0.18) { V.vit = -1; V.geriT = 0; } } else V.geriT = 0;
   if (V.vit < 0 && gaz > 0.1 && vx > -0.8) V.vit = 1;
