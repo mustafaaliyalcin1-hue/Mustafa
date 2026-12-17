@@ -30,6 +30,8 @@ namespace GolGecesi
 
     public enum Difficulty { Kolay, Orta, Zor }
     public enum CamMode { TV, Yakin }
+    /// Maç berabere biterse: berabere kalsın, altın gol uzatması (sonra penaltı) ya da doğrudan seri penaltı
+    public enum DrawRule { Berabere, AltinGol, Penaltilar }
     public enum GfxLevel { Dusuk, Orta, Yuksek }
 
     public static class GameData
@@ -97,6 +99,7 @@ namespace GolGecesi
         }
         /// Maç süresi (gerçek dakika, iki devre toplamı)
         public static int MatchMinutes { get => PlayerPrefs.GetInt("gg.min", 4); set => PlayerPrefs.SetInt("gg.min", value); }
+        public static DrawRule Draw { get => (DrawRule)PlayerPrefs.GetInt("gg.beraber", 0); set => PlayerPrefs.SetInt("gg.beraber", (int)value); }
         public static bool Sound { get => PlayerPrefs.GetInt("gg.snd", 1) == 1; set => PlayerPrefs.SetInt("gg.snd", value ? 1 : 0); }
 
         /// Komut satırı: -otomatik (iki takım da yapay zekâ), -cekim <klasör> (kare kare çekim)
@@ -141,6 +144,7 @@ namespace GolGecesi
                 if (args[i] == "-calimlar") { SkillDemo = true; InputTest = true; }
                 if (args[i] == "-kontroller") { ControlsDemo = true; MenuOnly = true; }
                 if (args[i] == "-durantop" && i + 1 < args.Length) { TestRestart = args[i + 1]; InputTest = true; }
+                if (args[i] == "-beraberlik" && i + 1 < args.Length) Draw = args[i + 1] == "altin" ? DrawRule.AltinGol : args[i + 1] == "penalti" ? DrawRule.Penaltilar : DrawRule.Berabere;
                 if (args[i] == "-yerelhost") LocalHost = true;
                 if (args[i] == "-gercekzaman") RealTime = true;
                 if (args[i] == "-odakur") CloudHost = true;

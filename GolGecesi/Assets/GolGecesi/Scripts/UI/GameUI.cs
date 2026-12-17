@@ -20,7 +20,7 @@ namespace GolGecesi
         RectTransform powerBar;
         TouchControls touch;
         float msgUntil;
-        Button bHome, bAway, bDiff, bGfx, bCam, bLen, bSnd, bCamPause;
+        Button bHome, bAway, bDiff, bGfx, bCam, bLen, bDraw, bSnd, bCamPause;
 
         public static GameUI Create(GameRoot r)
         {
@@ -106,7 +106,7 @@ namespace GolGecesi
         {
             settings = UIKit.Rect(canvas.transform, "Ayarlar", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UIKit.Panel(settings, new Color(0, 0, 0, 0.6f), false);
-            var box = UIKit.Box(settings, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 760));
+            var box = UIKit.Box(settings, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 840));
             box.pivot = new Vector2(0.5f, 0.5f);
             UIKit.Panel(box, UIKit.PanelC);
             var h = UIKit.Box(box, "Baslik", new Vector2(0, 1), new Vector2(60, -40), new Vector2(600, 60));
@@ -118,6 +118,8 @@ namespace GolGecesi
                 () => { GameData.Cam = GameData.Cam == CamMode.TV ? CamMode.Yakin : CamMode.TV; root.rig.mode = GameData.Cam; RefreshMenu(); });
             bLen = Row(box, ref y, "Maç süresi", () => { GameData.MatchMinutes = GameData.MatchMinutes >= 10 ? 2 : GameData.MatchMinutes + 2; RefreshMenu(); },
                 () => { GameData.MatchMinutes = GameData.MatchMinutes <= 2 ? 10 : GameData.MatchMinutes - 2; RefreshMenu(); });
+            bDraw = Row(box, ref y, "Beraberlikte", () => { GameData.Draw = (DrawRule)(((int)GameData.Draw + 1) % 3); RefreshMenu(); },
+                () => { GameData.Draw = (DrawRule)(((int)GameData.Draw + 2) % 3); RefreshMenu(); });
             bSnd = Row(box, ref y, "Ses", () => { GameData.Sound = !GameData.Sound; AudioListener.volume = GameData.Sound ? 1 : 0; RefreshMenu(); },
                 () => { GameData.Sound = !GameData.Sound; AudioListener.volume = GameData.Sound ? 1 : 0; RefreshMenu(); });
             UIKit.Button(box, "Kapat", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(340, 80), "Tamam", 32, () => settings.gameObject.SetActive(false));
@@ -134,6 +136,7 @@ namespace GolGecesi
                 UIKit.SetLabel(bGfx, GameData.Gfx == GfxLevel.Dusuk ? "Düşük" : GameData.Gfx == GfxLevel.Orta ? "Orta" : "Yüksek");
                 UIKit.SetLabel(bCam, GameData.Cam == CamMode.TV ? "Geniş (TV)" : "Yakın");
                 UIKit.SetLabel(bLen, GameData.MatchMinutes + " dakika");
+                UIKit.SetLabel(bDraw, GameData.Draw == DrawRule.Berabere ? "Berabere bitir" : GameData.Draw == DrawRule.AltinGol ? "Altın gol" : "Penaltılar");
                 UIKit.SetLabel(bSnd, GameData.Sound ? "Açık" : "Kapalı");
             }
             if (bCamPause != null) UIKit.SetLabel(bCamPause, "Kamera: " + (GameData.Cam == CamMode.TV ? "Geniş" : "Yakın"));
@@ -436,7 +439,7 @@ namespace GolGecesi
             if (InputHub.AnyTouchUsed && !touch.gameObject.activeSelf && !GameData.AutoPlay) touch.gameObject.SetActive(true);
 
             scoreText.text = $"{m.score[0]} - {m.score[1]}";
-            clockText.text = m.ClockText;
+            clockText.text = m.shootout ? $"PEN {m.soGoals[0]}-{m.soGoals[1]}" : m.ClockText;
             if (Time.time > msgUntil) msgText.text = "";
 
             var hc = m.humanControl;

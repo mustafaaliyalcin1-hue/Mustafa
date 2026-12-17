@@ -122,21 +122,25 @@ namespace GolGecesi
             switch (state)
             {
                 case MatchState.Playing:
+                    if (shootout) { ShootoutWatch(); break; }
                     clock += dt * gameRate;
                     if (StoppageOver(false)) { if (half == 1) EndHalf(); else EndMatch(); return; }
                     break;
                 case MatchState.KickOff:
                 case MatchState.Restart:
                     // uzatma bitti ve top dışarı çıktı / gol oldu: düdük
-                    if (StoppageOver(true)) { if (half == 1) EndHalf(); else EndMatch(); return; }
+                    if (!shootout && StoppageOver(true)) { if (half == 1) EndHalf(); else EndMatch(); return; }
                     restartTimer += dt;
                     if (ball.owner == null) { state = MatchState.Playing; stateTimer = 0; }
                     break;
                 case MatchState.Goal:
+                    if (goldenGoal && stateTimer > 3.5f) { EndMatch(); return; }
                     if (stateTimer > 4.2f) { foreach (var t in teams) foreach (var p in t.players) p.Celebrate(false); StartKickOff(kickoffSide); }
                     break;
                 case MatchState.HalfTime:
-                    if (stateTimer > 3.5f) StartSecondHalf();
+                    if (shootout) { if (stateTimer > soPause) NextShootoutKick(); }
+                    else if (half >= 2) { if (stateTimer > 3.5f) { half = 3; ResetStoppage(); StartKickOff(Random.Range(0, 2)); } }
+                    else if (stateTimer > 3.5f) StartSecondHalf();
                     break;
                 case MatchState.FullTime:
                     break;
@@ -521,6 +525,12 @@ namespace GolGecesi
         {
             Vector3 p = ball.Pos;
             if (InHands(ball.owner)) return;   // kalecinin elindeki top gol / aut olmaz
+            if (shootout)
+            {
+                if (!soLive || Mathf.Abs(p.x) <= Pitch.HalfL + Ball.Radius && Mathf.Abs(p.z) <= Pitch.HalfW + Ball.Radius) return;
+                ShootoutResult(Mathf.Abs(p.x) > Pitch.HalfL && Mathf.Abs(p.z) < Pitch.GoalHalfW && p.y < Pitch.GoalH);
+                return;
+            }
             if (Mathf.Abs(p.x) > Pitch.HalfL + Ball.Radius)
             {
                 int end = p.x > 0 ? 1 : -1;
@@ -575,10 +585,10 @@ namespace GolGecesi
         /// top rakibe geçince ya da atak geri dönünce düdük. En çok 15 sn bekler.
         bool StoppageOver(bool deadBall)
         {
-            float limit = half == 1 ? 2700f : 5400f;
+            float limit = half == 1 ? 2700f : half == 2 ? 5400f : 7200f;
             if (addedMin == 0 && clock >= limit - 50f)
             {
-                addedMin = half == 1 ? Random.Range(1, 4) : Random.Range(2, 6);
+                addedMin = half == 1 ? Random.Range(1, 4) : half == 2 ? Random.Range(2, 6) : 1;
                 Say($"UZATMA +{addedMin}", 2.5f);
             }
             if (addedMin == 0 || clock < limit + addedMin * 60f) return false;
@@ -620,13 +630,102 @@ namespace GolGecesi
             StartKickOff(1);
         }
 
+        // ------------------------------------------------ Beraberlik: altın gol / seri penaltı
+        public bool goldenGoal, shootout;
+        public int[] soGoals = new int[2], soKicks = new int[2];
+        int soTurn; bool soLive; float soShotAt, soPause = 2f; Footballer soShooter;
+        public string ShootoutText => $"Penaltılar  {teams[0].info.shortName} {soGoals[0]} - {soGoals[1]} {teams[1].info.shortName}";
+
+        /// Süre bitti, berabere: kurala göre altın gol ya da penaltı başlat. true: maç sürüyor.
+        bool DrawContinues()
+        {
+            if (score[0] != score[1] || shootout || replica) return false;
+            var rule = GameData.Draw;
+            if (rule == DrawRule.Berabere) return false;
+            if (rule == DrawRule.AltinGol && !goldenGoal) { StartGoldenGoal(); return true; }
+            StartShootout();
+            return true;
+        }
+
+        /// Altın gol: 30 dakikalık uzatma, ilk golü atan kazanır; yine berabereyse seri penaltı.
+        public void StartGoldenGoal()
+        {
+            ResetStoppage();
+            goldenGoal = true; half = 2;
+            state = MatchState.HalfTime; stateTimer = 0; clock = 5400f;
+            ball.SetOwner(null);
+            snd?.Play(GameAudio.Clip.Whistle, 1f);
+            Say("ALTIN GOL!\n<size=40>Uzatmada ilk golü atan kazanır</size>", 3.5f);
+            GameData.T("altın gol başladı");
+        }
+
+        public void StartShootout()
+        {
+            ResetStoppage();
+            shootout = true; goldenGoal = false;
+            soGoals[0] = soGoals[1] = soKicks[0] = soKicks[1] = 0;
+            soTurn = Random.Range(0, 2); soLive = false;
+            state = MatchState.HalfTime; stateTimer = 0; soPause = 3f;
+            ball.SetOwner(null);
+            snd?.Play(GameAudio.Clip.Whistle, 1f);
+            Say($"SERİ PENALTILAR\n<size=40>İlk vuruş: {teams[soTurn].info.name}</size>", 3f);
+            GameData.T("seri penaltı başladı");
+        }
+
+        void NextShootoutKick()
+        {
+            var t = teams[soTurn];
+            BeginRestart(RestartType.Penalty, t, t.OppGoal - t.AttackVec * 11f);
+            soLive = true; soShotAt = -1f; soShooter = null;
+            Say($"{soKicks[0] + soKicks[1] + 1}. penaltı: {t.info.name}\n<size=36>{soGoals[0]} - {soGoals[1]}</size>", 1.6f);
+        }
+
+        /// Vuruştan sonra: kaleci tutar, başkası dokunur ya da 3 sn geçerse kaçtı.
+        void ShootoutWatch()
+        {
+            if (!soLive) return;
+            if (penaltyShotId < 0) return;
+            if (soShotAt < 0) { soShotAt = Time.time; soShooter = ball.lastTouch; }
+            bool held = InHands(teams[0].keeper) || InHands(teams[1].keeper);
+            bool touched = ball.lastTouch != null && ball.lastTouch != soShooter;
+            if (held || touched || Time.time - soShotAt > 3f || ball.Vel.sqrMagnitude < 0.3f && Time.time - soShotAt > 0.8f)
+                ShootoutResult(false);
+        }
+
+        void ShootoutResult(bool goal)
+        {
+            if (!soLive) return;
+            soLive = false;
+            int s = soTurn;
+            soKicks[s]++; if (goal) soGoals[s]++;
+            GameData.T($"seri penaltı {s}: {(goal ? "gol" : "kaçtı")} {soGoals[0]}-{soGoals[1]} ({soKicks[0]}/{soKicks[1]})");
+            if (goal) { snd?.Play(GameAudio.Clip.Goal, 0.8f); snd?.Crowd(0.8f); }
+            ball.BlockPickup(3f);
+            soTurn = 1 - soTurn;
+            // kazanan belli mi? (ilk 5'er vuruşta kalan hakla yetişemiyorsa ya da sudden death'te eşit vuruşta fark varsa)
+            int r0 = Mathf.Max(0, 5 - soKicks[0]), r1 = Mathf.Max(0, 5 - soKicks[1]);
+            int win = -1;
+            if (soKicks[0] < 5 || soKicks[1] < 5)
+            {
+                if (soGoals[0] > soGoals[1] + r1) win = 0;
+                else if (soGoals[1] > soGoals[0] + r0) win = 1;
+            }
+            else if (soKicks[0] == soKicks[1] && soGoals[0] != soGoals[1]) win = soGoals[0] > soGoals[1] ? 0 : 1;
+            state = MatchState.HalfTime; stateTimer = 0; soPause = 2.2f;
+            if (win >= 0) { EndMatch(); return; }
+            Say((goal ? "GOL!" : "KAÇTI!") + $"\n<size=40>{ShootoutText}</size>", 2.2f);
+        }
+
         void EndMatch()
         {
+            if (DrawContinues()) return;
             ResetStoppage();
             state = MatchState.FullTime; stateTimer = 0; clock = 5400f;
             snd?.Play(GameAudio.Clip.Whistle, 1f);
             ball.SetOwner(null);
-            Say($"MAÇ SONU\n{teams[0].info.shortName} {score[0]} - {score[1]} {teams[1].info.shortName}", 999f);
+            string extra = shootout ? $"\n<size=40>{ShootoutText}</size>" : goldenGoal ? "\n<size=40>Altın gol</size>" : "";
+            Say($"MAÇ SONU\n{teams[0].info.shortName} {score[0]} - {score[1]} {teams[1].info.shortName}{extra}", 999f);
+            GameData.T("maç sonu " + score[0] + "-" + score[1] + (shootout ? " pen " + soGoals[0] + "-" + soGoals[1] : ""));
             OnFullTime?.Invoke();
         }
 
@@ -730,6 +829,7 @@ namespace GolGecesi
                 // en becerikli forvet vurur
                 taker = team.players[10];
                 foreach (var p in team.players) if (p.role == Role.FWD && p.skill > taker.skill) taker = p;
+                if (shootout) taker = team.players[10 - soKicks[team.side] % 10];   // seri penaltıda sırayla
                 penaltyDive = 99; penaltyDiveHigh = false; penaltyShotId = -1;
             }
             Vector3 into = (new Vector3(0, 0, 0) - pos); into.y = 0;

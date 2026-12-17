@@ -37,6 +37,8 @@ Oyundaki menüde "Kontroller" ekranı hepsini anlatır.
 Klavye: WASD/oklar · J pas · K ara pası · I yüksek pas/orta · L/Boşluk şut · Shift depar · savunmada J baskı, K/Q değiştir, L topa kay · C kamera.
 Kumanda (PES düzeni): Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir.
 
+**Beraberlikte (Ayarlar → Beraberlikte):** *Berabere bitir*, *Altın gol* (30 dakikalık uzatma, ilk golü atan kazanır; yine berabereyse seri penaltı) ya da *Penaltılar* (5'er vuruş, sonra tek tek; vurucular sırayla, insan oyuncu vurur ve kalecide atlar). Kod `Match.DrawContinues / StartGoldenGoal / StartShootout`, tabelada `PEN x-y`. Test: `-durantop seripenalti|altingol`, `-beraberlik berabere|altin|penalti`.
+
 **Kaleci topu elindeyken:** müdahale edilemez (BASKI, kayma, omuz işlemez), rakipler 4 m'den fazla yaklaşamaz, kaleci çizginin önünde tutulur ve elindeki top gol/aut sayılmaz (`Match.KeeperHandsRule`, `InHands`). Test: `-durantop kaleci`.
 
 **Faul / serbest vuruş / penaltı:** arkadan kayma, başarısız müdahale ya da omuz faul olabilir; ceza sahasında penaltı (kamera vuranın arkasına geçer), dışında serbest vuruş (rakip 9,15 m). Kart, baraj ve hakem henüz yok.
@@ -94,7 +96,7 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 - `-otomatik`: iki takımı da yapay zekâ oynatır
 - `-sim 300`: görüntüsüz hızlı maç, sonunda istatistik yazar
 - `-girdisinama`: insan kontrollerini sahte dokunmatik girdiyle dener (kaydırma, çalım, savunma; günlükte `[HAREKET]`)
-- `-durantop penalti|penaltikaleci|serbest|korner|kaleci`: girdi testinde maç başında o duran topu kurar
+- `-durantop penalti|penaltikaleci|serbest|korner|kaleci|seripenalti|altingol`: girdi testinde maç başında o duran topu kurar
 - `-cekim <klasör> -sure 30`: kare kare görüntü kaydeder (tanıtım videosu için); `-menu` ile ana menü
 - `-yerelhost -otobasla 2` / `-yerelkatil`: Unity hizmetleri olmadan aynı makinede online testi (127.0.0.1:7788); `-gercekzaman` çekimde zamanı sabitlemez
 - `-odakur` / `-odakatil KOD`: gerçek oda (tarayıcıda `?odakur&otobasla=2&girdisinama`)

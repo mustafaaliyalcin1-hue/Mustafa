@@ -275,6 +275,8 @@ namespace GolGecesi
                     m.ball.SetOwner(k); k.SetState(PState.Holding, 99f);
                     c.transform.position = k.Pos + new Vector3(-me.opp.attackDir * 0.5f, 0, 1.2f);
                 }
+                else if (tr == "seripenalti") m.StartShootout();
+                else if (tr == "altingol") m.StartGoldenGoal();
                 else if (tr == "korner") m.BeginRestart(RestartType.Corner, t, new Vector3(g.x - t.attackDir * 0.3f, 0, Pitch.HalfW - 0.3f));
                 GameData.T("duran top kuruldu: " + tr);
             }
