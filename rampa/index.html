@@ -454,6 +454,17 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 @keyframes kiBlink{50%{opacity:.35}}
 #loading.out{animation:kiOut .7s ease forwards}@keyframes kiOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#loading .ki-bg i{animation:none}#loading .ki-bg i:first-child{opacity:1}#kiGo{animation:none}}
+/* DERLİ DOKUNMATİK (mali: ekrandaki dev tuşlar gitsin): ağır çekim, Hey Plaka ve uygulama MENÜ'de; kalan tuşlar küçük ve yarı saydam */
+#tbSlow,#tbAsk,#tbApp{display:none!important}
+#touch{padding:0 max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))!important}
+#touch .grp,#touch .col,#touch .row2{gap:7px!important}
+#touch .tb{width:52px!important;height:52px!important;font-size:9.5px!important;letter-spacing:.06em;background:rgba(12,14,18,.34)!important;border:1px solid rgba(255,255,255,.2)!important}
+#touch .tb.big{width:62px!important;height:62px!important;font-size:10.5px!important}
+#touch .tb.sm{width:40px!important;height:40px!important;font-size:8.5px!important}
+#touch .tb .ic{width:16px;height:16px;margin-bottom:1px}
+#touch .tb[data-k="left"] .ic,#touch .tb[data-k="right"] .ic{width:24px;height:24px}
+body.touch #guide{font-size:10.5px!important;padding:5px 10px!important;max-width:58vw}
+body.touch #radyoToast{font-size:11px!important;padding:5px 10px!important}
 </style>
 </head>
 <body>
@@ -743,11 +754,11 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>setTimeout(function(){if(!window.__tepeReady){var t=document.getElementById('ldTxt');if(t)t.textContent='3D motoru yüklenemedi. Bağlantını kontrol edip sayfayı yenile.';}},15000);</script>
-<script type="module" src="js/suc.js"></script>
-<script type="module" src="js/mulk.js"></script>
-<script type="module" src="js/yaris.js"></script>
-<script type="module" src="js/soygun.js"></script>
-<script type="module" src="js/radyo.js"></script>
+<script type="module" src="js/suc.js?v=20261217c"></script>
+<script type="module" src="js/mulk.js?v=20261217c"></script>
+<script type="module" src="js/yaris.js?v=20261217c"></script>
+<script type="module" src="js/soygun.js?v=20261217c"></script>
+<script type="module" src="js/radyo.js?v=20261217c"></script>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -3113,12 +3124,17 @@ function pedPlace(p){const c={pos:viewPos()},I=Math.round((c.pos.x-CITY.nx(0))/C
     const x=CITY.nx(i),z=CITY.nz(j);if(Math.hypot(x-c.pos.x,z-c.pos.z)<25||CITY.waterAt(x,z,-12))continue;
     pedCross(p,i,j,axis,sx,flip?1:-1);Object.assign(p,{st:'wait',t:Math.random()*2,sp:(p.g.userData.walkSpeed||1.2+Math.random()*.5),down:0,act:pedAct()});
     // half of them start somewhere along the sidewalk, walking up to the corner
-    if(YAYA&&Math.random()<.5){const L=CITY.B-17.5,u=4+Math.random()*(L-8),ex=p.ax,ez=p.az;let sx0=ex,sz0=ez;if(axis===0)sz0=ez+p.f*u;else sx0=ex+p.f*u;
-      if(Math.hypot(sx0-c.pos.x,sz0-c.pos.z)>20){p.g.position.set(sx0,0,sz0);p.st='stroll';p.tx=ex;p.tz=ez;pedFace(p.g,ex-sx0,ez-sz0);p.g.visible=true;return;}}
+    p.lastAx=Math.random()<.5?'x':'z';if(YAYA&&Math.random()<.85){const L=CITY.B-17.5,u=4+Math.random()*(L-8),ex=p.ax,ez=p.az;let sx0=ex,sz0=ez;if(axis===0)sz0=ez+p.f*u;else sx0=ex+p.f*u;
+      if(Math.hypot(sx0-c.pos.x,sz0-c.pos.z)>20){p.lastAx=axis===0?'z':'x';p.g.position.set(sx0,0,sz0);p.st='stroll';p.tx=ex;p.tz=ez;pedFace(p.g,ex-sx0,ez-sz0);p.g.visible=true;return;}}
     p.g.position.set(p.ax,0,p.az);pedFace(p.g,p.bx-p.ax,p.bz-p.az);p.g.visible=true;return;}
   p.st='off';p.g.visible=false;}
+/* köşede (mali: yayalar sadece karşıdan karşıya geçmesin): çoğu zaman aynı bloğun kaldırımından bir sonraki köşeye yürür, ara sıra karşıya geçer */
+function pedAround(p){const i=p.i,j=p.j,qx=Math.sign(p.ax-CITY.nx(i))||1,qz=Math.sign(p.az-CITY.nz(j))||1;let i2=i,j2=j,nqx=qx,nqz=qz,ax;
+  if(p.lastAx==='x'){j2=j+qz;nqz=-qz;ax='z';}else{i2=i+qx;nqx=-qx;ax='x';}
+  if(CITY.waterAt(CITY.nx(i2),CITY.nz(j2),-12))return false;
+  const cr=Math.random()<.5?0:1;if(cr===0)pedCross(p,i2,j2,0,nqx,nqz);else pedCross(p,i2,j2,1,nqz,nqx);p.lastAx=ax;p.st='stroll';p.tx=p.ax;p.tz=p.az;return true;}
 // after crossing: walk on along the sidewalk to the next corner and cross there
-function pedNext(p){const s=p.s,f=p.f;if(p.axis===0)pedCross(p,p.i+s,p.j,1,-f,-s);else pedCross(p,p.i,p.j+s,0,-f,-s);
+function pedNext(p){const s=p.s,f=p.f;if(p.axis===0)pedCross(p,p.i+s,p.j,1,-f,-s);else pedCross(p,p.i,p.j+s,0,-f,-s);p.lastAx=p.axis===0?'x':'z';
   if(CITY.waterAt(CITY.nx(p.i),CITY.nz(p.j),-12))return false;p.st='stroll';p.tx=p.ax;p.tz=p.az;return true;}
 function pedTick(dt,rdt){const on=pedOn();if(!on){for(const p of PEDS){p.g.visible=false;p.st='off';}return;}
   const c=car,t=performance.now()/1000,cs=Math.hypot(c.vel.x,c.vel.z);
@@ -3132,7 +3148,7 @@ function pedTick(dt,rdt){const on=pedOn();if(!on){for(const p of PEDS){p.g.visib
       if(po)po('walk',dt,p.sp);else{const sw=Math.sin(t*8+p.j)*.5;arms[0].rotation.z=sw;arms[1].rotation.z=-sw;}
       if(k>=1){if(po&&Math.random()<.75&&pedNext(p)){}else{p.st='idle';p.t=2+Math.random()*4;p.act=pedAct();}}}
     else if(p.st==='stroll'){const dx=p.tx-G.position.x,dz=p.tz-G.position.z,d=Math.hypot(dx,dz),st=Math.min(d,p.sp*dt);
-      if(d<.05){p.st='wait';p.t=Math.random()*1.5;p.act=pedAct();pedFace(G,p.bx-p.ax,p.bz-p.az);}
+      if(d<.05&&Math.random()<.72&&pedAround(p)){}else if(d<.05){p.st='wait';p.t=Math.random()*1.5;p.act=pedAct();pedFace(G,p.bx-p.ax,p.bz-p.az);}
       else if(d>6&&Math.random()<dt*.06){// stop for a moment: check the phone, look around, or chat with someone passing by
         p.st='pause';p.t=2.5+Math.random()*4.5;p.act=Math.random()<.6?'phone':'idle';
         const q=PEDS.find(o=>o!==p&&(o.st==='stroll'||o.st==='pause')&&o.g.visible&&Math.hypot(o.g.position.x-G.position.x,o.g.position.z-G.position.z)<3.4);
@@ -5379,7 +5395,7 @@ function applySet(){
 
 window.__tt={ACCB,REST,STORE,POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
 // hikaye/görev modülü (oyun/hikaye.js) için köprü
-Object.assign(window.__tt,{CB,WPN,HOLE,cbEquip,cbSave,cbDamage,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,get FOOT(){return FOOT},CAREER,saveCareer,bigMsg,pop,say,sfx,polClear,buildCar,nameSprite,accSpot,newsAdd,PROF,get KAZA(){return KAZA},get INT(){return INT},get TUN(){return TUN}});
+Object.assign(window.__tt,{CB,WPN,HOLE,pedTick,cbEquip,cbSave,cbDamage,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,get FOOT(){return FOOT},CAREER,saveCareer,bigMsg,pop,say,sfx,polClear,buildCar,nameSprite,accSpot,newsAdd,PROF,get KAZA(){return KAZA},get INT(){return INT},get TUN(){return TUN}});
 
 document.querySelectorAll('#vehSeg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v==='voltra'&&!SET.voltraOpen){openGarage('menu','free');garMsg('Voltra R kilitli. Kodu yazıp aç.');return;}SET.lo.veh=b.dataset.v;saveSet();applySet();}));
 $('bFpv').addEventListener('click',()=>{if(S.mode!=='serbest'){pop('FPV drone serbest sürüş ve kargoda');return;}setCamMode(S.camMode===4?5:S.camMode===5?0:4);});
@@ -5387,12 +5403,12 @@ $('bGar').addEventListener('click',()=>openGarage(S.ui==='play'&&!S.menuDemo?'ga
 applySet();resize();updateRecords();
 toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
-import('./js/gokyuzu.js').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
-import('./js/sehir-ses.js').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
-import('./js/uzak-trafik.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
-import('./js/cop-yaprak.js').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
-import('./js/sokak-esya.js').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
-import('./js/kamera-kaza.js').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
+import('./js/gokyuzu.js?v=20261217c').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
+import('./js/sehir-ses.js?v=20261217c').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
+import('./js/uzak-trafik.js?v=20261217c').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
+import('./js/cop-yaprak.js?v=20261217c').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
+import('./js/sokak-esya.js?v=20261217c').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
+import('./js/kamera-kaza.js?v=20261217c').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
 /* intro: after loading, the title cards stay until a tap or key (skipped in capture runs) */
@@ -5407,7 +5423,7 @@ window.TT={THREE,scene,TRAF,TCARS,TR,FOOT,POL,CITY,PREV,cam,S,SET,get CAREER(){r
 // kendi fizik motoru (oyun/fizik.js): araç dinamiği, çarpışmalar, yaya bez bebek, sokak eşyaları
 window.__fz={THREE,scene,CITY,GATE,TRAF,PEDS,POL,S,SET,P,M,keys,touchK,padK,isTouch,get CAR(){return CAR},get car(){return car},get FOOT(){return FOOT},
   viewPos,emit,sparks,sfx,pop,polWant,accHit,pedPenalty,pedPlace,placeCar,injHit,cargoDamage,carHit,waterSplash};
-import('./oyun/fizik.js').catch(e=>console.warn('fizik',e));
+import('./oyun/fizik.js?v=20261217c').catch(e=>console.warn('fizik',e));
 requestAnimationFrame(frame);
 
 {document.querySelectorAll('#turHud [data-tm]').forEach(b=>b.addEventListener('click',()=>turMode(b.dataset.tm)));$('turTg').addEventListener('click',turTargetCycle);$('turOff').addEventListener('click',()=>cbTurret(false));$('shopClose').addEventListener('click',()=>shopOpen(false));}
@@ -5419,7 +5435,7 @@ requestAnimationFrame(frame);
 {const f=$('osYtF');document.body.appendChild(f);}
 </script>
 <script type="module" src="surpriz.js"></script>
-<script type="module" src="oyun/hikaye.js"></script>
+<script type="module" src="oyun/hikaye.js?v=20261217c"></script>
 
 </body>
 </html>
