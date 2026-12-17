@@ -398,13 +398,13 @@ namespace GolGecesi
                             lastShotSeen = match.shotId;
                             float sp = v.magnitude;
                             float lateral = Mathf.Abs(z - k.Pos.z);
-                            float p = 0.55f + aiSkill * 0.4f - Mathf.Max(0, sp - 16f) * 0.022f - lateral * 0.07f - Mathf.Max(0, y - 1.8f) * 0.15f;
-                            keeperWillSave = Random.value < Mathf.Clamp(p, 0.12f, 0.94f);
+                            float p = 0.42f + aiSkill * 0.32f - Mathf.Max(0, sp - 14f) * 0.03f - lateral * 0.1f - Mathf.Max(0, y - 1.6f) * 0.2f;
+                            keeperWillSave = Random.value < Mathf.Clamp(p, 0.08f, 0.82f);
                         }
                         Vector3 target = new Vector3(g.x + attackDir * 0.5f, 0, Mathf.Clamp(z, -Pitch.GoalHalfW, Pitch.GoalHalfW));
                         float need = (target - k.Pos).magnitude;
                         if (keeperWillSave && need > 1.1f && t < 0.55f && k.state == PState.Normal)
-                            k.Dive(target - k.Pos, Mathf.Min(need / Mathf.Max(t, 0.15f), 8.5f));
+                            k.Dive(target - k.Pos, Mathf.Min(need / Mathf.Max(t, 0.15f), 7.6f));
                         else
                             k.MoveTo(target, 1f, true);
                         return;

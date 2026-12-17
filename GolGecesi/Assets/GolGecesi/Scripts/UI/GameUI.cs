@@ -209,8 +209,8 @@ namespace GolGecesi
         static readonly string[] CtrlTitles = { "Hücum", "Çalımlar", "Savunma", "Duran top", "Klavye / Kumanda" };
         static readonly string[] CtrlTexts =
         {
-            "<b>Sol taraf</b>: oyuncuyu yönet.   <b>Sağ alt</b>: PAS · ARA PAS · ŞUT · DEPAR\n" +
-            "Tuşu <b>kaydırarak bırak</b> = vuruş biçimini seç. <b>Basılı tut</b> = elle nişan (ok çıkar, bekledikçe uzar).\n\n" +
+            "<b>Sol yarı</b>: dokunduğun yerde joystick açılır.   <b>Sağ alt</b>: ŞUT · ARA PAS / PAS · DEPAR\n" +
+            "Tuşu <b>kaydırarak bırak</b> = vuruş biçimini seç. Mavi ok tuşa basınca çıkar; <b>basılı tut</b> = elle nişan.\n\n" +
             "<b>PAS</b>  dokun: yerden · yukarı/aşağı kaydır: yüksek / sert-yüksek · sola/sağa: dudak uçuklatan (alçak/yüksek)\n" +
             "<b>Kanatta PAS</b> = orta  dokun: normal · yukarı: arka direk · aşağı: yerden · yana: dudak uçuklatan\n" +
             "<b>ARA PAS</b>  dokun: koşu yoluna · yukarı/aşağı: yüksek ara pas · yana: dudak uçuklatan\n" +
@@ -218,7 +218,8 @@ namespace GolGecesi
             "<b>Havadaki top</b> yakındayken ŞUT = vole\n\n" +
             "<b>Pas sonrası</b> sol tarafı kaydır = duvar pası · basılı tutup kaydır = pas ver koş\n" +
             "<b>Vuruştan hemen sonra</b> sol tarafa çift dokun = iptal\n" +
-            "Sol tarafa <b>çift dokun</b> = ani duruş · topu almadan çift dokun = topu alınca kaleyi karşına al",
+            "Top sürerken sol tarafı <b>kaydır</b> = incelikli top sürme · <b>çift dokun</b> = ani duruş\n" +
+            "Topu almadan: sol tarafa çift dokun = kaleyi karşına al · DEPAR'ı kaydır = tuzak çalım (yukarı: sombrero)",
 
             "<b>DEPAR</b> basılıyken sol tarafı <b>kaydır</b> (koşu yönüne göre açı):\n" +
             "   ileri = keskin dokunuş · çapraz ileri = topu yana çek (SL çalım)\n" +

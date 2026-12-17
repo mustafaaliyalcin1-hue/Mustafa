@@ -36,7 +36,8 @@ namespace GolGecesi
         // pas sonrası
         Footballer lastPassFrom; float lastPassAt;
         Footballer oneTwoRunner; float oneTwoUntil;
-        float faceGoalUntil, jockeyUntil;
+        float faceGoalUntil, jockeyUntil, receiveSkillUntil;
+        Skill receiveSkill;
         // duran top imleci (sarı ok)
         public Vector3 spCursor;
         Vector3 spFor = new Vector3(999, 0, 999);
@@ -230,6 +231,12 @@ namespace GolGecesi
                 // topu almadan sol tarafa çift dokun: alınca kaleyi karşına al
                 if (pad.Has(Gest.LeftDouble) && ball.owner == null && ball.lastTouch != null && ball.lastTouch.team == team)
                     faceGoalUntil = Time.time + 2.5f;
+                // topu almadan DEPAR'ı kaydır: alınca yukarı = sombrero, diğer yönler = tuzak çalım
+                if (ball.owner == null && ball.lastTouch != null && ball.lastTouch.team == team)
+                {
+                    int sf = TakeFlick(Gest.TSprint, out _);
+                    if (sf >= 0) { receiveSkill = sf == Gest.Up ? Skill.Sombrero : Skill.FakeShot; receiveSkillUntil = Time.time + 2.5f; match.Say(sf == Gest.Up ? "Sombrero hazır" : "Tuzak çalım hazır", 0.7f); }
+                }
 
                 var carrier = ball.owner != null && ball.owner.team != team ? ball.owner : null;
 
@@ -390,6 +397,13 @@ namespace GolGecesi
                 owner.Face(d); owner.transform.rotation = Quaternion.LookRotation(d.normalized);
                 faceGoalUntil = 0;
             }
+            if (owner == controlled && Time.time < receiveSkillUntil)
+            {
+                receiveSkillUntil = 0;
+                var sk = receiveSkill; var o = owner;
+                Vector3 d = pad.move.sqrMagnitude > 0.05f ? pad.move : o.transform.forward;
+                QueueKick(o, () => o.DoSkill(sk, d), 0.05f);
+            }
             // duvar pası: koşan arkadaşa ilk dokunuşta geri ver
             if (oneTwoRunner != null && Time.time < oneTwoUntil && owner != oneTwoRunner && owner.controller == this)
             {
@@ -416,7 +430,12 @@ namespace GolGecesi
                 c.DoSkill(sprint ? Skill.FakeShot : Skill.Scissors, d);
                 return true;
             }
-            if (!sprint) return false;
+            if (!sprint)
+            {
+                // top sürerken sol tarafı kaydır: incelikli top sürme (küçük, kontrollü dokunuş)
+                if (pad.Get(Gest.LeftSwipe, out Vector3 fv)) { c.DoSkill(Skill.FineTouch, fv); return true; }
+                return false;
+            }
             if (pad.Get(Gest.LeftSwipe, out Vector3 v))
             {
                 float a = Vector3.Angle(c.transform.forward, v);
@@ -584,6 +603,8 @@ namespace GolGecesi
                 to = c.Pos + pref.normalized * ManualDist(held, thr); to.y = 0;
                 return true;
             }
+            // ok yalnızca PAS / ARA PASI basılıyken görünür
+            if (!pad.Held(PadState.Pass) && !pad.Held(PadState.Through)) return false;
             var target = team.BestPass(c, out _, out _, out _, pref);
             if (target == null) { to = c.Pos + pref.normalized * 18f; to.y = 0; return true; }
             to = target.Pos;

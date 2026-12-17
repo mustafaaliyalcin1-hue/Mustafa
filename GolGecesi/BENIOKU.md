@@ -14,7 +14,9 @@ Her şey koddan kuruluyor: stadyum, oyuncular, arayüz ve sesler `GameRoot` baş
 
 ## Kontroller (eFootball mobil mekaniğine yakın; logo/marka yok)
 
-Dokunmatikte sağ altta, köşe çevresinde yay şeklinde dört büyük, yarı saydam yeşil yuvarlak tuş (soldan: Depar, Pas, Ara Pası, Şut); kaydırılabilen tuşların kenarında küçük yön okları, basılan tuşun çevresinde mavi halka; solda parmağın değdiği yerde beliren yeşil halkalı joystick. Tuşlar: **ŞUT · PAS · ARA PAS · DEPAR** (savunmada **TOPA KAY · BASKI · DEĞİŞTİR · DEPAR**), solda joystick.
+Dokunmatikte sağ altta 2x2 kare düzende dört yarı saydam, iki halkalı yeşil yuvarlak tuş (eFootball mobil ölçüleri, ekran yüksekliğine göre): sağ altta en büyük **DEPAR** (çap %24), solunda **PAS**, Depar'ın üstünde **ŞUT**, Pas'ın üstünde **ARA PASI** (çap %19). Pas/Şut/Ara Pası kenarlarında küçük yön okları, basılan tuşun çevresinde mavi halka. Sol yarıda sabit tuş yok: parmağın değdiği yerde yeşil halkalı joystick açılır. Savunmada tuşlar **TOPA KAY · BASKI · DEĞİŞTİR · DEPAR** olur. Mavi pas/şut oku yalnızca PAS, ARA PASI ya da ŞUT basılıyken, yarı saydam görünür.
+
+Top sürerken sol tarafı kaydırmak **incelikli top sürme** (`Skill.FineTouch`); topu almadan DEPAR'ı kaydırmak alınca **tuzak çalım** (yukarı: **sombrero**). Kaleciler 0.7'de zayıflatıldı (kurtarış olasılığı, uzanma mesafesi, topu tutma oranı düşük; `Team.KeeperTick`, `Match` kurtarış).
 Tuşu **kaydırarak bırakmak** vuruş biçimini seçer, **basılı tutmak** elle nişandır (`UI/TouchControls.cs` → `Gest` kodları → `Core/HumanControl.cs`).
 Oyundaki menüde "Kontroller" ekranı hepsini anlatır.
 

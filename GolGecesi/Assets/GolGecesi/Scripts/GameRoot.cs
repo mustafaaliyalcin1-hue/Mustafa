@@ -133,7 +133,7 @@ namespace GolGecesi
             arrowMesh.MarkDynamic();
             arrowMf.sharedMesh = arrowMesh;
             var r = go.AddComponent<MeshRenderer>();
-            arrowBlue = MaterialLib.Transparent(new Color(0.25f, 0.62f, 1f, 0.78f));
+            arrowBlue = MaterialLib.Transparent(new Color(0.25f, 0.62f, 1f, 0.42f));
             arrowYellow = MaterialLib.Transparent(new Color(1f, 0.86f, 0.15f, 0.85f));
             r.sharedMaterial = arrowBlue;
             arrowR = r;
@@ -236,7 +236,7 @@ namespace GolGecesi
         readonly bool[] gtPrev = new bool[(int)InputHub.B.Count];
         int gtFlickB = -1, gtFlickD; Vector2 gtFlickV;
         float gtLaterAt = -1f; int gtLaterCode; Vector2 gtLaterV;
-        static readonly string[] GtNames = { "pasYukari", "pasSol", "araPasAsagi", "sutYukari", "calim0", "calim45", "calim90", "calim135", "calim180",
+        static readonly string[] GtNames = { "pasSol", "incelik", "deparKaydir", "pasYukari", "pasSol", "araPasAsagi", "sutYukari", "calim0", "calim45", "calim90", "calim135", "calim180",
             "ucluDepar", "yay", "aniDurus", "duvar", "iptal", "elle", "sombrero", "elastiko", "sutYana", "pasVerKos", "yayDepar" };
         static readonly string[] GtSkills = { "calim0", "calim90", "calim135", "ucluDepar", "elastiko", "calim180", "sombrero", "yay", "calim45", "yayDepar", "soleTurn", "aniDurus" };
 
@@ -356,6 +356,11 @@ namespace GolGecesi
                     case "duvar": case "pasVerKos":
                         Hold(InputHub.B.Pass, t > 0.2f && t < 0.3f);
                         if (at(0.3f)) { gtLaterAt = Time.time + 0.3f; gtLaterCode = a == "duvar" ? Gest.LeftSwipe : Gest.LeftHoldSwipe; gtLaterV = scr(goalDir); }
+                        break;
+                    case "incelik": if (at(0.4f)) InputHub.Push(Gest.LeftSwipe, scr(Quaternion.Euler(0, 40, 0) * c.transform.forward)); break;
+                    case "deparKaydir":
+                        Hold(InputHub.B.Pass, t > 0.2f && t < 0.3f);
+                        if (at(0.3f)) { gtLaterAt = Time.time + 0.25f; gtLaterCode = Gest.Flick(Gest.TSprint, Gest.Up); gtLaterV = Vector2.up; }
                         break;
                     case "iptal": Hold(InputHub.B.Shoot, t > 0.2f && t < 0.5f); if (at(0.56f)) InputHub.Push(Gest.LeftDouble); break;
                     case "elle": Hold(InputHub.B.Pass, t > 0.2f && t < 1.0f); break;

@@ -9,7 +9,7 @@ namespace GolGecesi
     public enum PassStyle { Normal, High, Driven, Stunning, StunningHigh }
     /// Şut biçimi: Normal, Chip (aşırtma), Placed (kontrollü/plase), Stunning (dudak uçuklatan, falsolu)
     public enum ShotKind { Normal, Chip, Placed, Stunning }
-    public enum Skill { SharpTouch, DoubleTouch, Roulette, SoleRoll, DragBack, SoleTurn, Elastico, Sombrero, Rainbow, Scissors, FakeShot }
+    public enum Skill { SharpTouch, DoubleTouch, Roulette, SoleRoll, DragBack, SoleTurn, Elastico, Sombrero, Rainbow, Scissors, FakeShot, FineTouch }
 
     public static class Pitch
     {
@@ -327,6 +327,11 @@ namespace GolGecesi
                     Touch(dir * 9.5f + Vector3.up * 0.4f, 0.32f);
                     Velocity = dir * Mathf.Max(Speed, 6f);
                     body?.Feint(0);
+                    break;
+                case Skill.FineTouch:    // incelikli top sürme: kısa, yumuşak dokunuş, top ayakta kalır
+                    Face(dir); transform.rotation = Quaternion.LookRotation(dir);
+                    Touch(dir * 4.2f, 0.12f);
+                    Velocity = dir * 3.6f;
                     break;
                 case Skill.DoubleTouch:  // çift vuruş: yana hızlı iki dokunuş
                     Touch(dir * 5.5f + fwd * 2.5f, 0.22f);

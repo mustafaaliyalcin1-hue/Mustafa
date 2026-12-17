@@ -12,12 +12,13 @@ namespace GolGecesi
         Image knobImg, baseImg, ringImg;
         Vector2 home;
         static readonly Color JoyRing = new Color(0.35f, 0.95f, 0.5f, 1f);
-        /// Dokunulmazken soluk (yerini belli eder), parmak değince parmağın altında belirir.
+        /// Dokunulmazken görünmez, parmak sol yarıda nereye değerse orada belirir.
         void SetActiveLook(bool on)
         {
-            ringImg.color = JoyRing * new Color(1, 1, 1, on ? 0.95f : 0.35f);
-            baseImg.color = new Color(0, 0, 0, on ? 0.22f : 0.08f);
-            knobImg.color = new Color(1, 1, 1, on ? 0.75f : 0.3f);
+            // sabit joystick yok: dokunulmazken görünmez
+            ringImg.color = JoyRing * new Color(1, 1, 1, on ? 0.95f : 0f);
+            baseImg.color = new Color(0, 0, 0, on ? 0.22f : 0f);
+            knobImg.color = new Color(1, 1, 1, on ? 0.75f : 0f);
         }
         const float Radius = 140f;
         // hareket algılama (eFootball sol taraf): çift dokunma, hızlı kaydırma, basılı tutup kaydırma, yay
@@ -27,7 +28,7 @@ namespace GolGecesi
 
         public static TouchJoystick Build(Transform parent)
         {
-            var area = UIKit.Rect(parent, "JoystickAlani", new Vector2(0, 0), new Vector2(0.48f, 0.8f), Vector2.zero, Vector2.zero);
+            var area = UIKit.Rect(parent, "JoystickAlani", new Vector2(0, 0), new Vector2(0.5f, 0.8f), Vector2.zero, Vector2.zero);
             var img = area.gameObject.AddComponent<Image>();
             img.color = new Color(0, 0, 0, 0); // görünmez ama dokunmayı alır
             var j = area.gameObject.AddComponent<TouchJoystick>();
@@ -152,6 +153,11 @@ namespace GolGecesi
             ring.pivot = new Vector2(0.5f, 0.5f);
             var ri = ring.gameObject.AddComponent<Image>();
             ri.sprite = UIKit.RingSprite; ri.color = new Color(1, 1, 1, 0.5f); ri.raycastTarget = false;
+            // iç halka (eFootball tuşları iki halkalı)
+            var ring2 = UIKit.Box(rt, "IcHalka", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(size * 0.8f, size * 0.8f));
+            ring2.pivot = new Vector2(0.5f, 0.5f);
+            var ri2 = ring2.gameObject.AddComponent<Image>();
+            ri2.sprite = UIKit.RingSprite; ri2.color = new Color(1, 1, 1, 0.22f); ri2.raycastTarget = false;
             var hb = rt.gameObject.AddComponent<TouchHoldButton>();
             hb.button = b; hb.img = img; hb.ringImg = ri; hb.baseColor = c; hb.rt = rt; hb.glowImg = gi;
             if (flickArrows)
@@ -268,12 +274,16 @@ namespace GolGecesi
             tc.hint = UIKit.Label(sp, "", 34, new Color(1, 1, 1, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
             tc.hint.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
             tc.swipePad = sp.gameObject; sp.gameObject.SetActive(false);
-            // eFootball mobil düzeni: sağ alt köşe çevresinde yay (Depar solda, Pas altta, Ara Pası üstte, Şut sağda)
+            // eFootball mobil düzeni (kullanıcının fotoğraf ölçüleri, 20:9 ekran): sağ altta 2x2 kare.
+            // Sağ alt DEPAR (en büyük, çap ekran yüksekliğinin %24'ü), solunda PAS, Depar'ın üstünde ŞUT, Pas'ın üstünde ARA PASI (%19).
+            // Konum sağ alt köşeden ekran yüksekliği birimiyle (1080) verilir; böylece her en-boy oranında aynı durur.
             var g = TouchHoldButton.Fill;
-            tc.shoot = TouchHoldButton.Build(root, InputHub.B.Shoot, "Şut", new Vector2(-160, 320), 210, g);
-            tc.pass = TouchHoldButton.Build(root, InputHub.B.Pass, "Pas", new Vector2(-330, 160), 230, g);
-            tc.through = TouchHoldButton.Build(root, InputHub.B.Through, "Ara Pası", new Vector2(-450, 380), 190, g);
-            tc.sprint = TouchHoldButton.Build(root, InputHub.B.Sprint, "Depar", new Vector2(-600, 140), 175, g, false);
+            const float Hh = 1080f, A = 20f / 9f;
+            Vector2 P(float x, float yTop) => new Vector2(-(1f - x) * A * Hh, (1f - yTop) * Hh);
+            tc.sprint = TouchHoldButton.Build(root, InputHub.B.Sprint, "Depar", P(0.84f, 0.85f), 0.24f * Hh, g, false);
+            tc.pass = TouchHoldButton.Build(root, InputHub.B.Pass, "Pas", P(0.72f, 0.86f), 0.19f * Hh, g);
+            tc.shoot = TouchHoldButton.Build(root, InputHub.B.Shoot, "Şut", P(0.85f, 0.59f), 0.19f * Hh, g);
+            tc.through = TouchHoldButton.Build(root, InputHub.B.Through, "Ara Pası", P(0.75f, 0.64f), 0.19f * Hh, g);
             return tc;
         }
 

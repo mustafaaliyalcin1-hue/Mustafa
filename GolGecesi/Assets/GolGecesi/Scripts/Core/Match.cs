@@ -287,14 +287,14 @@ namespace GolGecesi
                     var k = t.keeper;
                     if (k.HasBall) continue;
                     Vector3 d = bp - k.Pos; d.y = 0;
-                    float reach = k.state == PState.Diving ? 1.9f : 1.05f;
+                    float reach = k.state == PState.Diving ? 1.65f : 0.95f;
                     bool inOwnBox = t.attackDir * bp.x < -Pitch.HalfL + Pitch.BoxDepth && Mathf.Abs(bp.z) < Pitch.BoxHalfW;
                     if (!inOwnBox || d.magnitude > reach || bp.y > 2.6f) continue;
                     bool shotIncoming = t.attackDir * ball.Vel.x < -6f;
                     if (shotIncoming && !t.keeperWillSave) continue;
                     if (!ball.CanPickup(k) && !shotIncoming) continue;
                     float sp = ball.Vel.magnitude;
-                    if (sp < 21f || Random.value < 0.35f)
+                    if (sp < 17f || Random.value < 0.25f)
                     {
                         ball.SetOwner(k);
                         k.SetState(PState.Holding, 99f);
