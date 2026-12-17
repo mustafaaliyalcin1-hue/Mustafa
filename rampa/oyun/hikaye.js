@@ -726,6 +726,9 @@ body.touch #hkDlg .met{font-size:16px}
   dlg.addEventListener('click', e => { if (e.target.id === 'hkAtla') { dlgAtla(); return; } dlgIleri(); });
   window.addEventListener('keydown', e => {
     if (!$('hkDlg').hidden) { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') { e.preventDefault(); e.stopImmediatePropagation(); dlgIleri(); } else if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); dlgAtla(); } return; }
+    if (e.code === 'Escape' && !$('hkPanel').hidden) { e.preventDefault(); e.stopImmediatePropagation(); panelKapat(); return; }
+    // J yayayken elde silah varsa ateş tuşu (KEYMAP fire): paneli açıp oyunu durdurmasın
+    if (e.code === 'KeyJ' && $('hkPanel').hidden && T && T.CB && T.CB.wpn && T.FOOT && T.FOOT.on) return;
     if (e.code === 'KeyJ' && !e.repeat && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { if ($('hkPanel').hidden) panelAc(); else panelKapat(); }
   }, true);
   aktifRozet();

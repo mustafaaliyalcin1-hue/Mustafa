@@ -422,7 +422,7 @@ function aracAdim(V, c, inp, h, ev) {
   cozucu(6);
   // darbe olayları
   V.duvarT -= h;
-  if (dt.carpma > 3 && V.duvarT <= 0) { V.duvarT = 0.35; ev.push({ t: 'wall', v: dt.carpma, x: dt.cx, z: dt.cz });  // x,z: çarpma noktası (göçük oradan başlar) if (dt.suya && B.waterSplash) B.waterSplash(c); }
+  if (dt.carpma > 3 && V.duvarT <= 0) { V.duvarT = 0.35; ev.push({ t: 'wall', v: dt.carpma, x: dt.cx, z: dt.cz }); /* x,z: çarpma noktası (göçük oradan başlar) */ if (dt.suya && B.waterSplash) B.waterSplash(c); }
   const dv = vo.distanceTo(A.v); if (dv > 2.5) V.sarsinti = Math.max(V.sarsinti || 0, dv);
   konumIntegre(A, h);
 
