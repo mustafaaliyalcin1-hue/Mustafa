@@ -649,6 +649,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
       <label class="tg"><span>Kaza önleme<small>Çarpmak üzereyken ön iticiyle fren yapar ve boşluğa kaçar</small></span><input type="checkbox" id="sSafety"></label>
       <label class="tg"><span>Ultra grafik<small>Arabada gerçek zamanlı şehir yansıması, keskin kenarlar</small></span><input type="checkbox" id="sUltra"></label>
       <label class="tg"><span>Kaliteyi hiç düşürme<small>Kapalıyken oyun takılırsa kalite kısa süre otomatik iner; açıkken hep en yüksek kalitede kalır</small></span><input type="checkbox" id="sFixQ"></label>
+      <label class="tg"><span>Gün saati<small>Otomatik: güneş gün boyu yavaşça ilerler, gölgeler döner</small></span><select id="sSaat"><option value="oto">Otomatik</option><option value="sabah">Sabah</option><option value="ogle">Öğle</option><option value="aksam">Akşamüstü</option></select></label>
       <label class="tg"><span>Düşük grafik<small>Yansıma, parlama ve gölgeler kapalı</small></span><input type="checkbox" id="sLow"></label>
       <label class="tg"><span>Sessiz</span><input type="checkbox" id="sMute"></label>
       <label class="tg"><span>Arayüzü gizle<small>Video çekimi için. Geri açmak: H</small></span><input type="checkbox" id="sHide"></label>
@@ -1040,6 +1041,7 @@ const puffTex=canvasTex(64,64,g=>{const gr=g.createRadialGradient(32,32,0,32,32,
 scene.add(new THREE.HemisphereLight(0xb8c6dc,0x0b0c10,.7));
 const key=new THREE.DirectionalLight(0xffffff,2.2);key.castShadow=true;key.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);
 Object.assign(key.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:160});key.shadow.bias=-.0004;key.shadow.normalBias=.02;scene.add(key,key.target);
+const SUNOFF=new THREE.Vector3(-34,30,26);// sun light offset from the car; js/gokyuzu.js moves it with the time of day
 for(const z of [24,-24]){const s=new THREE.SpotLight(0xfff4e6,1300,0,.42,.6,2);s.position.set(-14,34,z);s.target.position.set(4,9,0);scene.add(s,s.target);}
 {const s=new THREE.SpotLight(0xdfe9ff,1400,0,.35,.8,2);s.position.set(LAY.line0-6,28,14);s.target.position.set(LAY.line0-6,0,0);scene.add(s,s.target);}
 
@@ -2215,7 +2217,7 @@ function poseCar(simDt){
     if(c.boosting)for(const n of CAR.nozBoost){const p=_vc.copy(n).applyQuaternion(c.q).add(c.pos);for(let i=0;i<3;i++)emit(p.x,p.y,p.z,-fw.x*20+(Math.random()-.5)*2+c.vel.x*.7,-fw.y*20+(Math.random()-.5)*2+c.vel.y*.7,(Math.random()-.5)*2,.5+Math.random()*.3,.42,.46,.5,.45,0,2.4);}
     if(c.fanS>.3&&c.state==='ground'&&Math.random()<c.fanS*.6)emit(c.pos.x+(Math.random()-.5)*4,.05,(Math.random()-.5)*3,0,.6,(Math.random()-.5)*.5,.6,.12,.13,.15,.5,0,1);
   }
-  key.position.copy(c.pos).add(_vc.set(-34,30,26));key.target.position.copy(c.pos);
+  key.position.copy(c.pos).add(SUNOFF);key.target.position.copy(c.pos);
   const on=SET.forces&&!S.menuDemo;for(const k in arrows)arrows[k].visible=on;
   if(on){const o=_vc.copy(c.pos).addScaledVector(up,.7);
     arrows.g.position.copy(o);arrows.g.setDirection(_b0.set(0,-1,0));arrows.g.setLength(2.2,.5,.3);
@@ -2291,7 +2293,7 @@ function frame(now){
   if(S.mode==='serbest'&&!S.menuDemo&&!TUN.on){CITY.update(FOOT.on?FOOT.pos.x:car.pos.x,FOOT.on?FOOT.pos.z:car.pos.z);trafficRender();polRender(now/1000);drawMinimap();ilLabel();if(S.free.recDirty&&Math.random()<.02){store.set('rec',REC);updateRecords();S.free.recDirty=false;}}
   poseCar(simDt);updateCamera(dt);if(window.__GTACAM)window.__GTACAM.tick(paused?0:dt);if(window.__camHook)window.__camHook(camera,CAR);else if(S.menuDemo&&S.mode==='serbest')menuCam();cockpitPose();apHud();tickParticles(paused?0:dt*(S.slow?.3:1));smokeTick(paused?0:dt*(S.slow?.3:1));shellTick(paused?0:dt*(S.slow?.3:1));dmgTick(paused?0:simDt);
   hud();audioTick(!paused&&(S.phase==='play'||S.phase==='ended'||S.phase==='count'));
-  realismTick();
+  realismTick();if(window.GOKYUZU)GOKYUZU.tick(dt);
   if(window.SUC)SUC.frame(simDt,dt);
   if(window.FIZIK)FIZIK.kare(simDt,dt);
   dynTick(now);
@@ -5322,10 +5324,11 @@ document.querySelectorAll('#diff button').forEach(b=>b.addEventListener('click',
 {const box=$('colors');COLORS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='sw';b.style.setProperty('--c',c[1]);b.title=c[0];b.setAttribute('aria-label',c[0]);b.addEventListener('click',()=>{SET.color=i;SET.lo.paint=c[2];saveSet();applySet();});box.appendChild(b);});}
 const SMAP={sWake:'wake',sSafety:'safety',sUltra:'ultra',sEasy:'easy',sAssist:'assist',sGhost:'ghost',sForces:'forces',sFar:'far',sLow:'low',sMute:'mute',sHide:'hide',sFixQ:'fixq'};
 for(const id in SMAP)$(id).addEventListener('change',e=>{SET[SMAP[id]]=e.target.checked;saveSet();applySet();});
+$('sSaat').addEventListener('change',e=>{SET.saat=e.target.value;saveSet();});
 function saveSet(){store.set('set',SET);}
 function applySet(){
   if(SET.wake)setTimeout(wakeLoop,300);else if(ASK.wakeRec){try{ASK.wakeRec.stop();}catch(_){}}
-  for(const id in SMAP)$(id).checked=!!SET[SMAP[id]];
+  for(const id in SMAP)$(id).checked=!!SET[SMAP[id]];$('sSaat').value=SET.saat||'oto';
   document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='easy')===SET.easy)));
   document.querySelectorAll('.sw').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===SET.color)));
   document.querySelectorAll('.seg.pol button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===SET.police)));
@@ -5345,6 +5348,7 @@ $('bGar').addEventListener('click',()=>openGarage(S.ui==='play'&&!S.menuDemo?'ga
 applySet();resize();updateRecords();
 toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
+import('./js/gokyuzu.js').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
 import('./js/kamera-kaza.js').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
