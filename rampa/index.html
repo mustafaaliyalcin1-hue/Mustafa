@@ -4446,7 +4446,7 @@ function heroApply(g){g=g||FOOT.g;if(g.userData.dispose){g.userData.dispose();g.
   if(g===FOOT.g&&CB.wpn)try{cbGunMesh();}catch(_){}}
 /* ANA KARAKTERLER: X tuşu / Diğer → Karakter değiştir; hikaye modülü window.KARAKTER.sec(id) çağırır, seçimde 'karakter' olayı atılır */
 const HERO={id:store.get('karakter','kerem')};let KARM=null;
-import('./models/karakterler.js').then(async m=>{await m.yukle();KARM=m;if(!m.KARAKTERLER.some(c=>c.id===HERO.id))HERO.id=m.KARAKTERLER[0].id;heroApply();}).catch(e=>console.warn('karakterler yüklenemedi',e));
+import('./models/karakterler.js?v=20261218a').then(async m=>{await m.yukle();KARM=m;if(!m.KARAKTERLER.some(c=>c.id===HERO.id))HERO.id=m.KARAKTERLER[0].id;heroApply();}).catch(e=>console.warn('karakterler yüklenemedi',e));
 function heroSec(id,sessiz){if(!KARM){if(!sessiz)pop('Karakterler yükleniyor…');return;}const L=KARM.KARAKTERLER;if(!id){const i=L.findIndex(c=>c.id===HERO.id);id=L[(i+1)%L.length].id;}const C=L.find(c=>c.id===id);if(!C)return;
   const same=id===HERO.id&&FOOT.g.userData.karakter===id;HERO.id=id;store.set('karakter',id);if(!same){heroApply();const f=$('fade');if(f&&!sessiz){f.style.transition='none';f.style.opacity='.85';requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity='0';});}}
   if(!sessiz){bigMsg(C.ad.toLocaleUpperCase('tr-TR'),C.meslek,1800);sfx('chime');}dispatchEvent(new CustomEvent('karakter',{detail:{id}}));}
