@@ -12,7 +12,7 @@ const ST={jack:null,chase:[],cur:null,parked:[],own:null,flee:[],shops:[],shopT:
 const NAMES={sedan:['Sedan',1400],hatch:['Hatchback',1100],suv:['SUV',2200],van:['Panelvan',1600],hero:['Spor coupe',3200],taxi:['Taksi',900]};
 const PAINT=[0xb3121f,0x1d4ed8,0x15803d,0xf59e0b,0x0f172a,0xe5e7eb,0x7c3aed,0x0e7490,0xbe185d,0x78350f];
 const SHOUT=['“Arabam! Hırsız var!”','“İmdat, arabamı çaldılar!”','“Polis çağırıyorum!”','“Dur, o benim arabam!”'];
-SUC.arac=()=>ST.cur&&ST.cur.mesh?ST.cur:null;// biniş/iniş animasyonu (js/binis.js) çalıntı aracın modelini, kapısını ve koltuğunu buradan alır
+SUC.arac=()=>ST.cur&&ST.cur.mesh?ST.cur:null;SUC.jackAktif=()=>!!(ST.jack&&!ST.jack.in);// biniş/iniş animasyonu (js/binis.js) çalıntı aracın modelini, kapısını ve koltuğunu buradan alır
 const live=SUC.live=T=>T.S.mode==='serbest'&&!T.S.menuDemo;
 const dist=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
 
@@ -84,13 +84,23 @@ function jackMesh(T,a){const THREE=T.THREE;if(!T.TCARS.ready||a.tt===undefined)r
   const dP=new THREE.Mesh(K.bK,bm),dR=new THREE.Mesh(K.rK,Y.ir.material);for(const m of [dP,dR])m.position.copy(K.hinge).negate();piv.add(dP,dR);
   for(const m of [body,rest,dP,dR])m.castShadow=true;g.add(body,rest,piv);g.userData.paint=bm;g.userData.kapi=piv;g.position.set(a.x,0,a.z);g.rotation.set(0,-a.yaw,0);T.scene.add(g);
   return {mesh:g,name:nm[0],value:nm[1],hot:true,K};}
+/* oyuncunun araba çalma hareketleri (surucu.glb klipleri, js/binis.js üzerinden): kapıya yürü, kapıyı aç, sürücüyü dışarı çek, bekle;
+   silah elindeyse tehdit kısmında klip bırakılır (nişan duruşu oyunun kendi IK'sıyla) */
+function jackKlip(J,t){const BN=window.BINIS;if(!BN||!BN.hazir())return;const S=BN.sure,X=(a,b,k)=>[[a[0],a[1],1-k],[b[0],b[1],k]];
+  const yuru=['Yuru',(t*1.25)%S('Yuru')],ac=['Kapi_Ac',Math.max(0,t-.7)/.6*S('Kapi_Ac')*.7],cek=['Disari_Cek',Math.min(1,Math.max(0,t-1.3))*S('Disari_Cek')*.98],dur=['Bekle',Math.max(0,t-2.3)%S('Bekle')];
+  if(t<.7)BN.poz([yuru],Math.min(1,t/.2));
+  else if(t<1.3)BN.poz(t<.85?X(yuru,ac,(t-.7)/.15):[ac]);
+  else if(t<2.3)BN.poz(t<1.45?X(ac,cek,(t-1.3)/.15):[cek]);
+  else if(J.armed)BN.poz([cek],1-Math.min(1,(t-2.3)/.3));
+  else BN.poz(t<2.5?X(cek,dur,(t-2.3)/.2):[dur]);}
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 function jackStart(T,a){const info=jackMesh(T,a);if(!info)return false;const F=T.FOOT;
   const sx=-Math.sin(a.yaw),sz=Math.cos(a.yaw),fx=Math.cos(a.yaw),fz=Math.sin(a.yaw);// sağ ve ileri; sürücü kapısı sol (-sağ) yanda
   const side=-(info.K.W/2+.62),dX=info.K.doorX-.25;const spot={x:a.x+fx*dX+sx*side,z:a.z+fz*dX+sz*side};
   const SK=info.K.seat,seat=SK?{x:a.x+fx*SK.x+sx*SK.z,z:a.z+fz*SK.x+sz*SK.z,y:SK.y}:{x:a.x+fx*(dX-.25)+sx*-.38,z:a.z+fz*(dX-.25)+sz*-.38};const ground={x:a.x+fx*(dX-1.1)+sx*(side-1.4),z:a.z+fz*(dX-1.1)+sz*(side-1.4)};
   const shirts=[0xd62828,0x2a9d8f,0xe9c46a,0x264653,0x8338ec,0x3a86ff],skins=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524];
-  const d=(SURUCU&&SURUCU.yeni(shirts[Math.random()*shirts.length|0]))||T.buildPerson(shirts[Math.random()*shirts.length|0],0x22223b,skins[Math.random()*skins.length|0],{hair:0x2b1d14});T.scene.add(d);d.visible=true;
+  /* sürücü: gerçekçi yaya modeli (Rocketbox); hareketleri yayalar-hazir.js Blender kliplerinden (Surus_Otur, Disari_Atil, Eller_Yukari, Kos) */
+  const d=T.buildPerson(shirts[Math.random()*shirts.length|0],0x22223b,skins[Math.random()*skins.length|0],{hair:0x2b1d14});T.scene.add(d);d.visible=true;
   const a0={x:a.x,z:a.z,yaw:a.yaw};T.placeCar(a,a.x,a.z,260,420);/* trafik örneği uzakta yeniden doğar; yerinde artık ayrı (kapısı açılan) model var */
   ST.jack={t:0,a:a0,info,from:{x:F.pos.x,z:F.pos.z},spot,seat,ground,d,face:Math.atan2(-sz,-sx),armed:!!(T.cbArmed&&T.cbArmed()),said:0};
   T.sfx('thud');return true;}
@@ -100,21 +110,22 @@ function jackTick(T,dt){const J=ST.jack,F=T.FOOT,a=J.a,d=J.d,po=d.userData.pose;
   if(J.in){}else if(t<.7){const k=smooth(t/.7);F.pos.x=J.from.x+(J.spot.x-J.from.x)*k;F.pos.z=J.from.z+(J.spot.z-J.from.z)*k;F.yaw=yawTo(F.pos.x,F.pos.z,a.x,a.z);}
   else{F.pos.x=J.spot.x;F.pos.z=J.spot.z;}
   // 2) kapıyı elle aç (0.7-1.3 s), 4) binince kapat (4.6-5.0 s)
-  const open=t<.7?0:t<1.3?smooth((t-.7)/.6):t<4.6?1:1-smooth((t-4.6)/.4);piv.rotation.y=-open*1.15;
+  const open=t<.7?0:t<1.3?smooth((t-.7)/.6):t<4.6?1:1-smooth((t-4.6)/.4);if(!J.in||!J.bn)piv.rotation.y=-open*1.15;/* yeni binişte kapıyı js/binis.js kapatır */
   if(t>=.7&&J.said<1){J.said=1;T.sfx('thud');}
   // 3) sürücüyü çek, yere at (1.3-2.3 s), tehdit (2.3-3.7 s)
   if(t<1.3){d.position.set(J.seat.x,J.seat.y??.05,J.seat.z);d.rotation.set(0,-a.yaw,0);if(po)po('sit',dt);}
   else if(t<2.3){const k=smooth((t-1.3)/1);d.position.set(J.seat.x+(J.ground.x-J.seat.x)*k,Math.sin(k*Math.PI)*.35,J.seat.z+(J.ground.z-J.seat.z)*k);
-    d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(d.userData.anim?'thrown':k<.6?'run':'down',dt,3);
+    d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(d.userData.anim||(d.userData.yaya&&d.userData.yaya.hazir)?'thrown':k<.6?'run':'down',dt,3);
     if(J.said<2){J.said=2;T.pop(J.armed?'“İn arabadan! Hemen!”':'“Çık dışarı!”','red');T.sfx('thud');}}
-  else if(t<3.7){d.position.set(J.ground.x,0,J.ground.z);d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(J.armed?'hands':'down',dt);
+  else if(t<3.7){d.position.set(J.ground.x,0,J.ground.z);d.rotation.set(0,-yawTo(J.ground.x,J.ground.z,F.pos.x,F.pos.z),0);if(po)po(J.armed?'hands':(d.userData.yaya&&d.userData.yaya.hazir?'thrown':'down'),dt);
     if(!J.in)F.yaw=yawTo(F.pos.x,F.pos.z,J.ground.x,J.ground.z);
     if(J.said<3){J.said=3;T.pop(J.armed?'“Kımıldama! Anahtar bende artık.”':'“Yat yere, karışma!”','red');T.pop(J.armed?'Sürücü: “Tamam, tamam! Al arabayı!”':'Sürücü: “Arabam!”');}}
   else{d.position.set(J.ground.x,0,J.ground.z);if(po)po('hands',dt);}
-  if(!J.in){F.g.position.set(F.pos.x,F.pos.y,F.pos.z);F.g.rotation.set(0,-F.yaw,0);F.cam=F.yaw;}
+  if(!J.in){F.g.position.set(F.pos.x,F.pos.y,F.pos.z);F.g.rotation.set(0,-F.yaw,0);F.cam=F.yaw;jackKlip(J,t);}
   // 4) bin (3.9 s): oyuncunun arabası çalınan aracın yerine geçer, sahne modeli çalıntı aracın kendisi olur
   if(t>=3.9&&!J.in){J.in=true;const info=J.info;if(ST.restY===null)ST.restY=T.car.pos.y;parkCurrent(T);ST.cur=info;teleport(T,a.x,ST.restY,a.z,a.yaw);
-    SUC.busy=true;try{T.footToggle();}finally{SUC.busy=false;}
+    const BN=window.BINIS;J.bn=!!(BN&&BN.hazir()&&BN.bin({acik:true}));/* kapı açık: boşluğa adım, Arabaya_Bin ile otur, kapı kapanır */
+    if(!J.bn){SUC.busy=true;try{T.footToggle();}finally{SUC.busy=false;}}
     T.bigMsg('ARABA ÇALINDI',info.name+' artık senin · sürücü peşinde!',1900);
     const seen=T.POL.cars.some(p=>dist(p.x,p.z,a.x,a.z)<90)||Math.random()<.5;if(T.SET.police&&seen)T.polWant(Math.max(1,T.POL.wanted),'Araba çaldın');
     T.newsAdd&&T.newsAdd('polis','Sokakta araba çalındı','Bir '+info.name.toLocaleLowerCase('tr-TR')+' sürücüsü arabasından zorla indirildi. Polis şüpheliyi arıyor.');}

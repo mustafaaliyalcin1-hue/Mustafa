@@ -63,6 +63,9 @@
 - Arabaya/motosiklete biniş-iniş animasyonu (kullanıcı istedi): `rampa/js/binis.js` (`window.BINIS`; bin/in/atla/frame). Klipler surucu.glb'den
   (Arabaya_Bin, Kapi_Ac, Motor_Bin, Surus_Otur, Motor_Sur) oyuncu karakterine her karede aktarılır: `models/blender/surucu.js` kaynak() + `models/karakterler.js` tick({klip}).
   Sürerken karakter koltukta görünür. index.html: footToggle → BINIS.bin/in, footBoard/footUi. Çekim `video/scripts/binis_cekim.cjs`.
+  Oyuncu yürürken Bekle/Yuru/Kos klipleri (binis.js yuru), yayalar `models/yayalar-hazir.js` KLIP (yürü/koş/bekle/telefon/konuş/otur/fırlatıl); görünüş Rocketbox kalır.
+  Araba çalmada oyuncu Kapi_Ac/Disari_Cek, sonra BINIS.bin({acik:true}); çalınan sürücü gerçekçi yaya modeli. Sokak lambası/trafik ışığı `js/sokak-blender.js`
+  (CITY.prim gizlenir, CITY.onLamps/onLights), bank `js/sokak-esya.js` (Blender). meshopt geometrisine applyMatrix4 öncesi Float32 (flo).
 - Hikaye modu "Kırık Pusula" (Kaçak Plaka): `rampa/oyun/hikaye.js` (ayrı modül; index.html yalnızca `window.__tt` köprüsü + `<script src="oyun/hikaye.js">`
   + `cbTargets/cbHit` içinde `window.__dusman` kancası). İki ana karakter id `kerem` (Kerem Aksoy) ve `zeynep` (Zeynep Arslan); modeller `window.KARAKTER.sec(id)`.
   Görevler `GOREVLER` dizisinde adım listesi (git, bekle, kovala, takip, kac, catisma, havada, hiz, konus, karakter). Panel: "Hikaye" düğmesi / J. Kayıt `tepetaklak2.hikaye`.

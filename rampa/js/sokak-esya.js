@@ -4,11 +4,12 @@
    kur({THREE, scene, CITY, camera, load:glbLoad, isTouch, acik:()=>bool, kapilar:()=>[{x,z}], lambalar:()=>[[x,z],..], engeller:()=>[{x,z}] (araç asansörü vb., 9 m boş kalır)}) */
 export function kur(o){
   const {THREE,CITY,camera}=o;const base=new URL('../models/hazir/sokak/',import.meta.url).href;
-  const TUR=[['yangin-musluk',.9],['cop-kutusu',1],['cop-torbasi',.7],['elektrik-dolabi',.55]];
+  const TUR=[['yangin-musluk',.9],['cop-kutusu',1],['cop-torbasi',.7],['elektrik-dolabi',.55],['bank',.6,'../../blender/sokak_esyalari.glb','Bank']];// bank: mali'nin Blender paketi (önü +Z yola bakar)
   const SP=o.isTouch?1:2,CAP=o.isTouch?24:48;
   const T=[];const grp=new THREE.Group();o.scene.add(grp);
-  const yukle=async([ad,w])=>{const gl=await o.load(base+ad+'.glb');gl.scene.updateMatrixWorld(true);const parts=[];const box=new THREE.Box3();
-    gl.scene.traverse(m=>{if(!m.isMesh)return;const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.computeBoundingBox();box.union(g.boundingBox);parts.push([g,m.material]);});
+  const flo=g=>{const o=g.clone();for(const k in o.attributes){const a=o.attributes[k];if(a.isInterleavedBufferAttribute||a.normalized||!(a.array instanceof Float32Array)){const n=a.count,s=a.itemSize,arr=new Float32Array(n*s),G=['getX','getY','getZ','getW'];for(let i=0;i<n;i++)for(let c=0;c<s;c++)arr[i*s+c]=a[G[c]](i);o.setAttribute(k,new THREE.BufferAttribute(arr,s));}}return o;};/* meshopt nicemlenmiş konumlar applyMatrix4'te [-1,1]'e kırpılır: önce Float32 */
+  const yukle=async([ad,w,dosya,dugum])=>{const gl=await o.load(new URL(dosya||ad+'.glb',base).href);gl.scene.updateMatrixWorld(true);const parts=[];const box=new THREE.Box3();
+    (dugum?gl.scene.getObjectByName(dugum):gl.scene).traverse(m=>{if(!m.isMesh)return;const g=flo(m.geometry).applyMatrix4(m.matrixWorld);g.computeBoundingBox();box.union(g.boundingBox);parts.push([g,m.material]);});
     const c=box.getCenter(new THREE.Vector3());const sh=new THREE.Matrix4().makeTranslation(-c.x,-box.min.y,-c.z);
     const ims=parts.map(([g,mt])=>{g.applyMatrix4(sh);mt.envMapIntensity=.8;const im=new THREE.InstancedMesh(g,mt,CAP);im.count=0;im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;grp.add(im);return im;});
     T.push({ad,w,ims,n:0});};
@@ -26,7 +27,7 @@ export function kur(o){
           const x=v?CITY.nx(i)+sg*off:CITY.nx(i)+u,z=v?CITY.nz(j)+u:CITY.nz(j)+sg*off;if(!bos(x,z))continue;
           // tür: ağırlıklı seçim; çöp kutusunun yanına bazen torba
           const r=H(i,j,340+q*5+v+(sg>0?2:0));let k=0,acc=0,tw=0;for(const t of T)tw+=t.w;for(;k<T.length;k++){acc+=T[k].w/tw;if(r<acc)break;}k=Math.min(k,T.length-1);
-          const ry=(v?(sg>0?-Math.PI/2:Math.PI/2):(sg>0?Math.PI:0))+(H(i,j,360+q)-.5)*.5;koy(x,z,ry,k);
+          const ry=(v?(sg>0?-Math.PI/2:Math.PI/2):(sg>0?Math.PI:0))+(T[k].ad==='bank'?0:(H(i,j,360+q)-.5)*.5);koy(x,z,ry,k);
           if(T[k].ad==='cop-kutusu'&&H(i,j,380+q)<.5){const b=T.findIndex(t=>t.ad==='cop-torbasi');if(b>=0){const dx=v?0:.75,dz=v?.75:0;koy(x+dx,z+dz,ry+1,b);}}}}}
     for(const tt of T)for(const im of tt.ims){im.count=tt.n;im.instanceMatrix.needsUpdate=true;}};
   const tick=dt=>{const on=o.acik()&&hazir;grp.visible=on;if(!on)return;t-=dt;if(t>0)return;t=.6;

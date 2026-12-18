@@ -40,7 +40,11 @@ function dunya(v,x,y,z){const t=T(),p=new t.THREE.Vector3(x,y,z);v.root.updateMa
 function aracYaw(v){const t=T(),f=new t.THREE.Vector3(1,0,0).applyQuaternion(v.root.getWorldQuaternion(new t.THREE.Quaternion()));return Math.atan2(f.z,f.x);}
 
 /* ---------- biniş ---------- */
-B.bin=()=>{const t=T();if(B.mesgul||!hazirMi())return false;const v=arac();if(!v)return false;const F=t.FOOT;
+/* araba çalma sahnesi (js/suc.js) için: klipleri doğrudan oyuncuya uygula; L=[[klip, zaman, ağırlık]...], w genel karışım */
+B.hazir=()=>hazirMi();
+B.poz=(L,w)=>{if(!hazirMi())return;const kl=SRC.poz(L);kl.w=w==null?1:w;T().FOOT.klip=kl.w>0?kl:null;};
+B.sure=ad=>SRC?SRC.sure(ad):1;
+B.bin=(opt={})=>{const t=T();if(B.mesgul||!hazirMi())return false;const v=arac();if(!v)return false;const F=t.FOOT;
   const yaw=aracYaw(v),loc=F.pos.clone();v.root.updateMatrixWorld(true);v.root.worldToLocal(loc);
   // kapı önündeki noktalar (yerel): A kapıyı açtığı yer, Bn kapı boşluğu
   let path=[],Ap,Bp;
@@ -49,7 +53,8 @@ B.bin=()=>{const t=T();if(B.mesgul||!hazirMi())return false;const v=arac();if(!v
   if(loc.z>-.7){const cx=(loc.x>=(v.moto?v.seat.x:0)?1:-1)*(v.L/2+.75);path.push({x:cx,z:loc.z},{x:cx,z:Ap.z-.15});}
   path.push(Ap);
   path=path.map(p=>{const w=dunya(v,p.x,0,p.z);return {x:w.x,z:w.z};});
-  A={tip:'bin',v,yaw,t:0,faz:0,ft:0,path,Ap,Bp,son:null,w:0};B.mesgul=true;gunGizle(true);
+  A={tip:'bin',v,yaw,t:0,faz:0,ft:0,path,Ap,Bp,son:null,w:0};
+  if(opt.acik){A.Ap={x:loc.x,z:loc.z};A.faz=2;A.w=F.klip?1:0;}/* kapı zaten açık (araba çalma): bulunduğu yerden boşluğa adım atıp oturur */B.mesgul=true;gunGizle(true);
   if(t.cbArmed&&t.cbArmed()&&t.FOOT.aim)t.FOOT.aim=null;
   return true;};
 /* ---------- iniş (oyun FOOT.on=true yaptıktan hemen sonra çağırır) ---------- */
@@ -113,12 +118,25 @@ function tick(dt){const t=T(),F=t.FOOT,v=A.v,c=t.car;A.t+=dt;A.ft+=dt;
   return kl;}
 function lerpA(a,b,k){const d=((b-a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;return a+d*k;}
 
+/* yürürken: Bekle / Yuru / Kos klipleri hıza göre karışır (silah elde, oturma, iç mekân, yaralanma gibi durumlarda oyunun kendi pozu) */
+const LOC={w:{Bekle:1,Yuru:0,Kos:0},fy:0,fk:0,bt:0,on:0};
+function yuru(dt,onceki,ok){const t=T(),F=t.FOOT;
+  const uygun=F.on&&!F.inTaxi&&!F.sit&&F.g.visible&&F.g.userData.anaRig&&t.S.mode==='serbest'&&!t.S.menuDemo&&!(t.cbArmed&&t.cbArmed())&&!(t.olu&&t.olu())&&!(t.busy&&t.busy()&&!t.AP_on())&&(F.push||0)<.15&&!(window.SUC&&SUC.jackAktif&&SUC.jackAktif());
+  LOC.on=Math.max(0,Math.min(1,LOC.on+(uygun?1:-1)*dt/.2));if(LOC.on<=0){if(!onceki&&F.klip&&!A&&!SEAT)F.klip=null;return false;}
+  const sp=F.sp||0,a=Math.abs(sp),hedef=a<.15?'Bekle':a>3?'Kos':'Yuru';
+  for(const k in LOC.w)LOC.w[k]+=((k===hedef?1:0)-LOC.w[k])*Math.min(1,dt*8);
+  LOC.fy=(LOC.fy+Math.sign(sp||1)*dt*a/1.45+1)%1;LOC.fk=(LOC.fk+dt*a/3.2)%1;LOC.bt+=dt;
+  const L=[['Bekle',LOC.bt%SRC.sure('Bekle'),LOC.w.Bekle],['Yuru',LOC.fy*SRC.sure('Yuru'),LOC.w.Yuru],['Kos',LOC.fk*SRC.sure('Kos'),LOC.w.Kos]].filter(x=>x[2]>.01);
+  const tw=L.reduce((s,x)=>s+x[2],0);for(const x of L)x[2]/=tw;
+  if(onceki){const k=ok||0;for(const x of L)x[2]*=k;L.push([onceki[0],onceki[1],1-k]);}
+  const kl=poz(L);kl.w=LOC.on;F.klip=kl;return true;}
 /* her kare (SUC.frame'den sonra, karakter tick'inden önce) */
 B.frame=dt=>{const t=T();if(!t||!SRC)return;const F=t.FOOT;
   if(A){if(!F.g.userData.anaRig){vazgec();return;}const kl=tick(dt);
     if(A){if(kl){kl.w=A.w;F.klip=kl;}F.g.position.set(F.pos.x,A.wy!=null&&(A.faz>=3||A.tip==='in')?A.wy:F.pos.y,F.pos.z);F.g.rotation.set(0,-F.yaw,0);F.cam=F.yaw;return;}}
-  // inişten sonra klip yavaşça bırakılır (elle yürüme devralır)
-  if(FADE){FADE.t+=dt;const w=1-FADE.t/.3;if(w<=0||!FADE.son){FADE=null;F.klip=null;}else{const kl=poz([FADE.son]);kl.w=w;F.klip=kl;}}
+  // inişten sonra klip yürüme kliplerine geçer
+  if(FADE){FADE.t+=dt;if(FADE.t>.3||!FADE.son)FADE=null;else{if(yuru(dt,FADE.son,FADE.t/.3))return;const kl=poz([FADE.son]);kl.w=1-FADE.t/.3;F.klip=kl;return;}}
+  if(yuru(dt))return;
   // biniş bitti, kapı arkadan kapanır (sürmeye hemen başlanabilir)
   if(KAPI){KAPI.t+=dt;const k=1-sm(KAPI.t/.45);KAPI.v.kapi.set(k);if(k<=0)KAPI=null;}
   // sürerken koltukta otur

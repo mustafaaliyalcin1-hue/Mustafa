@@ -15,6 +15,15 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+// yürüme/koşma/bekleme/telefon/konuşma hareketleri mali'nin Blender paketindeki surucu.glb kliplerinden (Mixamo) aktarılır;
+// klip kaynağı yüklenmezse yayalar.js'nin kodla yapılan pozları kalır
+let KAY = null;
+import('./blender/surucu.js?v=20261218a').then(m => m.hazir.then(ok => { if (ok) KAY = m.kaynak(); })).catch(e => console.warn('yaya klipleri', e));
+const KLIP = { walk: 'Yuru', run: 'Kos', phone: 'Telefona_Bak', talk: 'Konus', hands: 'Eller_Yukari', idle: 'Bekle', sit: 'Surus_Otur', seatHands: 'Otur_Eller_Yukari', thrown: 'Disari_Atil', getup: 'Yerde_Kalk', punch: 'Yumruk' };
+const TEK = new Set(['Disari_Atil', 'Yerde_Kalk', 'Yumruk']); // bir kez oynar, sonda durur
+const MIXAMO = { Hips: 'Bip01_Pelvis', Spine: 'Bip01_Spine', Spine1: 'Bip01_Spine1', Spine2: 'Bip01_Spine2', Neck: 'Bip01_Neck', Head: 'Bip01_Head' };
+for (const [m, r] of [['Left', 'L'], ['Right', 'R']]) Object.assign(MIXAMO, { [m + 'Shoulder']: `Bip01_${r}_Clavicle`, [m + 'Arm']: `Bip01_${r}_UpperArm`, [m + 'ForeArm']: `Bip01_${r}_Forearm`,
+  [m + 'Hand']: `Bip01_${r}_Hand`, [m + 'UpLeg']: `Bip01_${r}_Thigh`, [m + 'Leg']: `Bip01_${r}_Calf`, [m + 'Foot']: `Bip01_${r}_Foot`, [m + 'ToeBase']: `Bip01_${r}_Toe0` });
 
 // id: dosya adı · rol: yayalar.js rolü · k: kadın · c: çocuk
 export const KATALOG = [
@@ -132,6 +141,8 @@ export function yukselt(g) {
   const proxy = { pelvis: R.pelvis, spine: R.spine, chest: R.chest, neck: R.neck, head: R.head, arm0: R.arms[0], arm1: R.arms[1], elbow0: R.elbows[0], elbow1: R.elbows[1], wrist0: R.wrists[0], wrist1: R.wrists[1], leg0: R.legs[0], leg1: R.legs[1], knee0: R.knees[0], knee1: R.knees[1], ankle0: R.ankles[0], ankle1: R.ankles[1] };
   const drive = new Map();
   for (const [p, b, f] of MAP) if (bones[b]) drive.set(bones[b], { p: proxy[p], f: f ? fix[f] : null, r: rest.get(bones[b]) });
+  const klipAd = new Map(); for (const k in MIXAMO) if (bones[MIXAMO[k]]) klipAd.set(bones[MIXAMO[k]], k);
+  const KQ = new THREE.Quaternion(); let KL = null;
   const cq = new Map(), D = new THREE.Quaternion(), inv = new THREE.Quaternion();
   const proxyQ = (o, out) => { out.identity(); for (let n = o; n && n !== g; n = n.parent) out.premultiply(n.quaternion); return out; };
   // yalnızca sürülen kemikler ve onların alt kemikleri hesaplanır (parmaklar, yüz kemikleri dinlenmede kalır)
@@ -140,8 +151,12 @@ export function yukselt(g) {
       const pq = b === root ? rootParentQ : cq.get(b.parent) || rootParentQ;
       const d = drive.get(b);
       let q = cq.get(b); if (!q) { q = new THREE.Quaternion(); cq.set(b, q); }
-      if (d) { proxyQ(d.p, D); if (d.f) D.multiply(d.f); D.multiply(d.r); inv.copy(pq).invert(); b.quaternion.copy(inv.multiply(D)); q.copy(D); }
-      else q.copy(pq).multiply(b.quaternion);
+      const kq = KL && klipAd.has(b) ? KL.d.get(klipAd.get(b)) : null;
+      if (d || kq) {
+        if (d) { proxyQ(d.p, D); if (d.f) D.multiply(d.f); D.multiply(d.r); } else D.copy(pq).multiply(b.quaternion);
+        if (kq) { KQ.copy(kq).multiply(rest.get(b)); if (KL.w >= 1) D.copy(KQ); else D.slerp(KQ, KL.w); }
+        inv.copy(pq).invert(); b.quaternion.copy(inv.multiply(D)); q.copy(D);
+      } else q.copy(pq).multiply(b.quaternion);
     }
   }
   const phone = new THREE.Mesh(PHONE.g, PHONE.m); phone.position.set(0.03, -0.08, -0.02); phone.rotation.z = 0.25; phone.visible = false; R.wrists[0].add(phone);
@@ -151,11 +166,19 @@ export function yukselt(g) {
   const rig = { hips: R.pelvis, spine: R.spine, chest: R.chest, head: R.head, ua: R.arms, fa: R.elbows, th: R.legs, sh: R.knees, phone, ankles: R.ankles, wrists: R.wrists };
   Object.assign(Y, {
     hazir: C.id, hipY, meshes: [], lod: -1,
-    after: () => {
+    kw: 0, kt: Math.random() * 3,
+    after: (dt, st) => {
       // ayak bileği: ayağı yere paralel tut; kalça inip kalkınca model de iner
       for (let k = 0; k < 2; k++) { const a = R.legs[k].rotation.z, kn = R.knees[k].rotation.z; R.ankles[k].rotation.z = a > 1.1 ? 0 : clamp(-(a + kn) * 0.8, -0.7, 0.6); }
       wrap.position.y = wrapY + (R.pelvis.position.y - hipY);
-      sync();
+      // hazır klip: duruma göre (yürü, koş, bekle, telefon, konuş); başka pozlarda (otur, yere düş, el salla...) kodla yapılan poz
+      const ad = KAY ? KLIP[st || 'idle'] : null; dt = Math.min(dt || 1 / 60, .25);
+      Y.kw = clamp(Y.kw + (ad ? 1 : -1) * dt / .25, 0, 1); KL = null;
+      if (ad && ad !== Y.kAd) { Y.kAd = ad; Y.kt = TEK.has(ad) ? 0 : Y.kt; }
+      if (KAY && Y.kw > 0 && Y.kAd) { const D0 = KAY.sure(Y.kAd); Y.kt += dt;
+        const tm = Y.kAd === 'Yuru' || Y.kAd === 'Kos' ? ((Y.cyc / (2 * Math.PI)) % 1 + 1) % 1 * D0 : TEK.has(Y.kAd) ? Math.min(Y.kt, D0 - .01) : Y.kt % D0;
+        KL = KAY.poz([[Y.kAd, tm, 1]]); KL.w = Y.kw; wrap.position.y += KL.off.y * KL.w * hipY / .98; }
+      sync(); KL = null;
     },
     lodTick: (d2, s2) => { const sh = d2 < s2; if (Y.sh !== sh) { Y.sh = sh; for (const m of skinned) m.castShadow = sh; } },
   });

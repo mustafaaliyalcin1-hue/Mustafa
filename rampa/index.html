@@ -747,8 +747,8 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>setTimeout(function(){if(!window.__tepeReady){var t=document.getElementById('ldTxt');if(t)t.textContent='3D motoru yüklenemedi. Bağlantını kontrol edip sayfayı yenile.';}},15000);</script>
-<script type="module" src="js/suc.js?v=20261218a"></script>
-<script type="module" src="js/binis.js?v=20261218a"></script>
+<script type="module" src="js/suc.js?v=20261218c"></script>
+<script type="module" src="js/binis.js?v=20261218b"></script>
 <script type="module" src="js/mulk.js?v=20261217e"></script>
 <script type="module" src="js/yaris.js?v=20261217e"></script>
 <script type="module" src="js/soygun.js?v=20261217e"></script>
@@ -781,7 +781,7 @@ import * as IC_OTEL from './models/binalar/ic-otel.js?v=1';
 // gerçekçi yayalar/NPC'ler ayrı modülde (rampa/models/yayalar.js); yüklenemezse gri yer tutucu kalır
 let YAYA=null;try{YAYA=await import('./models/yayalar.js');}catch(e){console.warn('yayalar yüklenemedi',e);}
 // hazır gerçekçi yayalar (Microsoft Rocketbox, MIT): arka planda iner, inince herkes aynı grupta gerçek modele döner
-if(YAYA)import('./models/yayalar-hazir.js').then(m=>m.baglan(YAYA)).catch(e=>console.warn('hazır yayalar yüklenemedi',e));
+if(YAYA)import('./models/yayalar-hazir.js?v=20261218c').then(m=>m.baglan(YAYA)).catch(e=>console.warn('hazır yayalar yüklenemedi',e));
 
 /* ===== DİL / SPRACHE: Türkçe ↔ Deutsch =====
    Oyunun yazıları Türkçe yazılı; Almanca seçilince ekrana çıkan her yazı (HTML, mesajlar, tuval tabelaları, sesli anlatım)
@@ -1315,6 +1315,7 @@ const CITY=(()=>{
       const i0=Math.floor((cx-OX)/(8*B))*8;boats.forEach((g,k)=>{const d=g.userData,a=nx(i0)+HW+16,b=nx(i0+8)-HW-16;d.u+=d.dir*d.sp*dt;if(d.u>1){d.u=1;d.dir=-1;}if(d.u<0){d.u=0;d.dir=1;}
         g.visible=true;g.position.set(a+(b-a)*d.u,0,d.lz);g.rotation.set(0,d.dir>0?0:Math.PI,Math.sin(performance.now()/900+k)*.02);});};
   const C={group,B,HW,RW,R,nx,nz,ci,cj,hash,isPark,isRamp,isHwy,closedE,edgeClosed,seed:0,ramps:[],boxes:[],heads:[],lh,ground,cI:null,cJ:null,start:{x:nx(0)+16,z:nz(3)+1.9,yaw:0}};
+  C.prim={poleIM,headIM,lpIM};/* js/sokak-blender.js bu basit direkleri Blender lamba/trafik ışığıyla değiştirir (C.onLamps, CITY.onLights) */
   C.build=(I,J)=>{
     C.cI=I;C.cJ=J;const boxes=[],lots=[[],[],[],[],[]],roofs=[],parks=[],trees=[],lamps=[],heads=[],ramps=[],plazas=[],hwys=new Map();
     for(let i=I-R;i<=I+R;i++)for(let j=J-R;j<=J+R;j++){
@@ -1380,7 +1381,7 @@ const CITY=(()=>{
     lamps.forEach((p,n)=>{o.position.set(p[0],3.25,p[1]);o.updateMatrix();poleIM.setMatrixAt(n,o.matrix);o.position.y=6.5;o.updateMatrix();headIM.setMatrixAt(n,o.matrix);});
     poleIM.count=headIM.count=lamps.length;poleIM.instanceMatrix.needsUpdate=headIM.instanceMatrix.needsUpdate=true;
     heads.forEach((h,n)=>{o.position.set(h.x,2.1,h.z);o.updateMatrix();lpIM.setMatrixAt(n,o.matrix);o.position.y=4.3;o.updateMatrix();lh.setMatrixAt(n,o.matrix);});
-    lpIM.count=lh.count=heads.length;lpIM.instanceMatrix.needsUpdate=lh.instanceMatrix.needsUpdate=true;
+    lpIM.count=lh.count=heads.length;lpIM.instanceMatrix.needsUpdate=lh.instanceMatrix.needsUpdate=true;if(C.onLamps)C.onLamps(lamps,heads);
     o.rotation.set(-Math.PI/2,0,0);parks.forEach((p,n)=>{o.position.set(p[0],.02,p[1]);o.updateMatrix();parkIM.setMatrixAt(n,o.matrix);});parkIM.count=parks.length;parkIM.instanceMatrix.needsUpdate=true;o.rotation.set(0,0,0);
     ground.position.set(nx(I-R-1)+GW/2,.004,nz(J-R-1)+GW/2);
     o.rotation.set(-Math.PI/2,0,0);o.scale.set(1,1,1);plazas.forEach((p,n)=>{o.position.set(p[0],.021,p[1]);o.updateMatrix();plazaIM.setMatrixAt(n,o.matrix);});plazaIM.count=plazas.length;plazaIM.instanceMatrix.needsUpdate=true;o.rotation.set(0,0,0);
@@ -1478,7 +1479,7 @@ function trafficRender(){
     for(let w=0;w<4;w++)TR.wh.setMatrixAt(k*4+w,_tm2.multiplyMatrices(_tm,TR.L.w[w]));});
   for(const m of [TR.body,TR.cab,TR.head,TR.tail,TR.wh])m.instanceMatrix.needsUpdate=true;
   for(const T of TCARS.types){T.ib.instanceMatrix.needsUpdate=T.ir.instanceMatrix.needsUpdate=true;}
-  CITY.heads.forEach((h,n)=>CITY.lh.setColorAt(n,LC[lightAt(h.i,h.j,h.axis)]));CITY.lh.instanceColor.needsUpdate=true;
+  CITY.heads.forEach((h,n)=>CITY.lh.setColorAt(n,LC[lightAt(h.i,h.j,h.axis)]));CITY.lh.instanceColor.needsUpdate=true;if(CITY.onLights)CITY.onLights(lightAt);
 }
 function trafficTick(dt){
   TRAF.t+=dt;const cars=TRAF.cars,c=car,far=(CITY.R+.6)*CITY.B,vp=viewPos();
@@ -4383,7 +4384,7 @@ function footTick(dt){if(!FOOT.on){enterCar();return;}if(window.BINIS&&BINIS.mes
   if(CITY.waterAt(FOOT.pos.x,FOOT.pos.z)&&!CITY.onProm(FOOT.pos.x,FOOT.pos.z)){FOOT.pos.x=last.x;FOOT.pos.z=last.z;}
   const flo=CITY.onProm(FOOT.pos.x,FOOT.pos.z)&&CITY.waterAt(FOOT.pos.x,FOOT.pos.z,.4)?.3:0;
   if(k('lift')&&FOOT.pos.y<=flo+.001)FOOT.vy=4.2;FOOT.vy-=G*dt;FOOT.pos.y=Math.max(flo,FOOT.pos.y+FOOT.vy*dt);if(FOOT.pos.y===flo)FOOT.vy=Math.max(0,FOOT.vy);
-  const g=FOOT.g,t=performance.now()/1000,mv=Math.abs(sp)>.1;g.position.copy(FOOT.pos);if(mv)g.position.y+=Math.abs(Math.sin(t*9*run))*.05;g.rotation.set(0,-FOOT.yaw,0);if(mv&&running)g.rotation.z=-.18;
+  const g=FOOT.g,t=performance.now()/1000,mv=Math.abs(sp)>.1;g.position.copy(FOOT.pos);if(mv&&!FOOT.klip)g.position.y+=Math.abs(Math.sin(t*9*run))*.05;g.rotation.set(0,-FOOT.yaw,0);if(mv&&running&&!FOOT.klip)g.rotation.z=-.18;/* yürüme klibi (js/binis.js) kendi sallanmasını yapar */
   const a=g.userData.arms,sw=mv?Math.sin(t*9*run)*.6:0,pu=FOOT.push||0;a[0].rotation.z=sw*(1-pu)+1.35*pu;a[1].rotation.z=-sw*(1-pu)+1.35*pu;heroLegs(g,sw);FOOT.sp=sp;
   FOOT.cam+=((FOOT.yaw-FOOT.cam+Math.PI*3)%TAU-Math.PI)*Math.min(1,dt*4);
   // walking into a restaurant door
@@ -5434,7 +5435,8 @@ import('./js/gokyuzu.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,renderer
 import('./js/sehir-ses.js?v=20261217e').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
 import('./js/uzak-trafik.js?v=20261217e').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
 import('./js/cop-yaprak.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
-import('./js/sokak-esya.js?v=20261217e').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
+import('./js/sokak-blender.js?v=20261218b').then(m=>m.kur({THREE,CITY,load:glbLoad})).catch(e=>console.warn('sokak lamba/ışık',e));
+import('./js/sokak-esya.js?v=20261218b').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
 import('./js/kamera-kaza.js?v=20261217e').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
 window.__tepeReady=true;
@@ -5446,7 +5448,7 @@ else{const L=$('loading'),go=$('kiGo');L.querySelector('.b').hidden=true;$('ldTx
 // açık dünya eklentileri (js/suc.js: araba çalma, boyacı, hurdacı) oyunun içine bu köprüyle erişir
 window.TT={THREE,scene,TRAF,TCARS,TR,FOOT,POL,CITY,PREV,cam,S,SET,get CAREER(){return CAREER;},get car(){return car;},get CAR(){return CAR;},AY,
   placeCar,polWant,polClear,pop,bigMsg,sfx,nf,saveCareer,buildPerson,heroLegs,basisQuat,footToggle,newsAdd,REST,STORE,cbArmed,AU,NEWS,
-  GUN,inCab,footBoard,TUN,get PASS(){return PASS;},snap(){snapCam=true;},busy(){return TUN.on||INT.on||KAZA.st!=='off'||INJ.st!=='off'||!!PASS.id||FOOT.inTaxi||!!FOOT.sit||AP.on;}};
+  GUN,inCab,footBoard,TUN,get PASS(){return PASS;},olu:()=>CB.dead>0,AP_on:()=>AP.on,snap(){snapCam=true;},busy(){return TUN.on||INT.on||KAZA.st!=='off'||INJ.st!=='off'||!!PASS.id||FOOT.inTaxi||!!FOOT.sit||AP.on;}};
 // kendi fizik motoru (oyun/fizik.js): araç dinamiği, çarpışmalar, yaya bez bebek, sokak eşyaları
 window.__fz={THREE,scene,CITY,GATE,TRAF,PEDS,POL,S,SET,P,M,keys,touchK,padK,isTouch,get CAR(){return CAR},get car(){return car},get FOOT(){return FOOT},
   viewPos,emit,sparks,sfx,pop,polWant,accHit,pedPenalty,pedPlace,placeCar,injHit,cargoDamage,carHit,waterSplash};
