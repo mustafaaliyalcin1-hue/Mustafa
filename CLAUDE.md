@@ -60,6 +60,9 @@
   Dokunmatik düzen (kullanıcı istedi): solda ◀ ▶ ve üstünde FREN, sağda GAZ; otomatik gaz varsayılan kapalı.
   Test parametreleri: `?yaris|siralama|zk&pist=<id>&tur=N&oto&hiz=N` (oto: otomatik pilot, hiz: zaman hızlandırma). Künye `viraj-gp/KUNYE.md`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/viraj-gp/
+- Arabaya/motosiklete biniş-iniş animasyonu (kullanıcı istedi): `rampa/js/binis.js` (`window.BINIS`; bin/in/atla/frame). Klipler surucu.glb'den
+  (Arabaya_Bin, Kapi_Ac, Motor_Bin, Surus_Otur, Motor_Sur) oyuncu karakterine her karede aktarılır: `models/blender/surucu.js` kaynak() + `models/karakterler.js` tick({klip}).
+  Sürerken karakter koltukta görünür. index.html: footToggle → BINIS.bin/in, footBoard/footUi. Çekim `video/scripts/binis_cekim.cjs`.
 - Hikaye modu "Kırık Pusula" (Kaçak Plaka): `rampa/oyun/hikaye.js` (ayrı modül; index.html yalnızca `window.__tt` köprüsü + `<script src="oyun/hikaye.js">`
   + `cbTargets/cbHit` içinde `window.__dusman` kancası). İki ana karakter id `kerem` (Kerem Aksoy) ve `zeynep` (Zeynep Arslan); modeller `window.KARAKTER.sec(id)`.
   Görevler `GOREVLER` dizisinde adım listesi (git, bekle, kovala, takip, kac, catisma, havada, hiz, konus, karakter). Panel: "Hikaye" düğmesi / J. Kayıt `tepetaklak2.hikaye`.

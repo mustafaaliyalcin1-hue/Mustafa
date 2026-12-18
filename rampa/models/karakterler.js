@@ -12,6 +12,8 @@
 //   - g.userData.legs = [sağ kalça, sol kalça] — rotation.z>0 bacağı öne atar.
 //   - g.userData.tick(dt, {sp, run, armed}) her karede: diz, dirsek, gövde, nefes, baş, göz kırpma;
 //     ardından bu "vekil" eklemlerin dönüşleri gerçek kemiklere aktarılır.
+//   - st.klip = {d: Map(Mixamo kemik adı → g uzayında dinlenmeden bu yana dönüş), off: Vector3 (kalça kayması, m), w: 0..1}
+//     verilirse hazır klip (models/blender/surucu.js kaynak()) bu karaktere aktarılır (biniş/iniş, oturma); w ile karışır.
 //   - g.userData.dispose() modelin kopyasını kaldırır (geometri/doku paylaşılır, silinmez).
 // ============================================================
 
@@ -45,6 +47,11 @@ const MAP = [
   ['leg0', 'Bip01_R_Thigh'], ['knee0', 'Bip01_R_Calf'], ['ankle0', 'Bip01_R_Foot'],
   ['leg1', 'Bip01_L_Thigh'], ['knee1', 'Bip01_L_Calf'], ['ankle1', 'Bip01_L_Foot'],
 ];
+
+// Mixamo (surucu.glb) → Rocketbox kemik adları; ikisinin de dinlenme duruşu T, ikisi de +X'e bakar (g uzayında)
+const MIXAMO = { Hips: 'Bip01_Pelvis', Spine: 'Bip01_Spine', Spine1: 'Bip01_Spine1', Spine2: 'Bip01_Spine2', Neck: 'Bip01_Neck', Head: 'Bip01_Head' };
+for (const [m, r] of [['Left', 'L'], ['Right', 'R']]) Object.assign(MIXAMO, { [m + 'Shoulder']: `Bip01_${r}_Clavicle`, [m + 'Arm']: `Bip01_${r}_UpperArm`, [m + 'ForeArm']: `Bip01_${r}_Forearm`,
+  [m + 'Hand']: `Bip01_${r}_Hand`, [m + 'UpLeg']: `Bip01_${r}_Thigh`, [m + 'Leg']: `Bip01_${r}_Calf`, [m + 'Foot']: `Bip01_${r}_Foot`, [m + 'ToeBase']: `Bip01_${r}_Toe0` });
 
 export function olustur(THREE, id, opt = {}, g) {
   const C = MODS[id] || KEREM, gl = ASSET[C.INFO.id];
@@ -108,6 +115,10 @@ export function olustur(THREE, id, opt = {}, g) {
   const drive = new Map();
   for (const [p, b, f] of MAP) if (bones[b]) drive.set(bones[b], { p: proxy[p], f: f ? fix[f] : null, r: rest.get(bones[b]) });
 
+  // hazır klip aktarımı: kemik → Mixamo adı; kalça yüksekliği oranı (surucu.glb kalçası 0.98 m)
+  const klipAd = new Map(); for (const k in MIXAMO) if (bones[MIXAMO[k]]) klipAd.set(bones[MIXAMO[k]], k);
+  const pelvisY = P('Bip01_Pelvis').y, wrap0 = wrap.position.clone(), KQ = new THREE.Quaternion();
+  let KL = null;
   // vekil zincirinin g uzayındaki dönüşü → kemik yerel dönüşü
   const cq = new Map(), D = new THREE.Quaternion(), inv = new THREE.Quaternion();
   const proxyQ = (o, out) => { out.identity(); for (let n = o; n && n !== g; n = n.parent) out.premultiply(n.quaternion); return out; };
@@ -116,8 +127,10 @@ export function olustur(THREE, id, opt = {}, g) {
       const pq = b === root ? rootParentQ : cq.get(b.parent) || rootParentQ;
       const d = drive.get(b);
       let q = cq.get(b); if (!q) { q = new THREE.Quaternion(); cq.set(b, q); }
-      if (d) {
-        proxyQ(d.p, D); if (d.f) D.multiply(d.f); D.multiply(d.r);
+      const kq = KL && klipAd.has(b) ? KL.d.get(klipAd.get(b)) : null;
+      if (d || kq) {
+        if (d) { proxyQ(d.p, D); if (d.f) D.multiply(d.f); D.multiply(d.r); } else D.copy(pq).multiply(b.quaternion);
+        if (kq) { KQ.copy(kq).multiply(rest.get(b)); if (KL.w >= 1) D.copy(KQ); else D.slerp(KQ, KL.w); }
         inv.copy(pq).invert(); b.quaternion.copy(inv.multiply(D)); q.copy(D);
       } else q.copy(pq).multiply(b.quaternion);
     }
@@ -203,12 +216,14 @@ export function olustur(THREE, id, opt = {}, g) {
     R.pelvis.rotation.x = moving ? Math.sin(A.t * (run ? 9 : 6)) * .025 : Math.sin(A.t * .7) * .01;
     R.head.rotation.y = moving ? hipTw * .8 : Math.sin(A.t * .45) * .22 * Math.max(0, Math.sin(A.t * .13));
     R.neck.rotation.z = lean * .5;
-    if (st.aim) {
+    KL = st.klip && st.klip.w > 0 && st.klip.d ? st.klip : null;
+    wrap.position.copy(wrap0); if (KL && KL.off) wrap.position.addScaledVector(KL.off, KL.w * pelvisY / .98);
+    if (st.aim && !KL) {
       A.aimed = true; g.updateMatrixWorld(true); _gi.copy(g.matrixWorld).invert();
       ik(0, st.aim.rp, st.aim.rq); g.updateMatrixWorld(true); ik(1, st.aim.lp, st.aim.lq);
     } else if (A.aimed) { A.aimed = false; for (const o of [...R.arms, ...R.elbows, ...R.wrists]) o.rotation.set(0, 0, o === R.elbows[0] || o === R.elbows[1] ? o.rotation.z : 0); }
     sync();
-    curl('R', st.aim ? 1 : 0, .6); curl('L', st.aim ? (st.aim.fore ? .9 : 1) : 0, .5);
+    curl('R', st.aim && !KL ? 1 : 0, .6); curl('L', st.aim && !KL ? (st.aim.fore ? .9 : 1) : 0, .5);
     if (lids.length) {
       A.blink -= dt; if (A.blink < 0) { A.blinkT = .13; A.blink = 2.2 + Math.random() * 4; }
       A.blinkT = Math.max(0, A.blinkT - dt);

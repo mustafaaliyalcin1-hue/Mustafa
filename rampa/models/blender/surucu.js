@@ -23,3 +23,17 @@ export function yeni(renk){if(!SRC)return null;const g=new THREE.Group(),m=clone
     if(a&&(k==='Kos'||k==='Yuru'))a.timeScale=hiz?Math.min(1.6,Math.max(.6,hiz/(k==='Kos'?5.5:1.4))):1;
     mix.update(dt||0);};
   return g;}
+/* kaynak(): oyuncu karakterine (Rocketbox, models/karakterler.js) klip aktarmak için görünmez kaynak iskelet.
+   k.poz([[klip, zaman_sn, ağırlık], ...]) klipleri verilen zamanda karıştırır ve {d: Map(kemik → dinlenmeden bu yana
+   dönüş, +X'e bakan model uzayında), off: kalça kayması (m)} döndürür; karakterler.js tick({klip}) bunu kemiklere uygular. */
+export function kaynak(){if(!SRC)return null;const m=clone(SRC.scene);m.updateMatrixWorld(true);
+  const bones=[];m.traverse(o=>{if(o.isBone)bones.push(o);});const inv=new Map(),hips=m.getObjectByName('Hips'),h0=new THREE.Vector3();hips.getWorldPosition(h0);
+  for(const b of bones)inv.set(b,b.getWorldQuaternion(new THREE.Quaternion()).invert());
+  const mix=new THREE.AnimationMixer(m),acts={};for(const c of SRC.animations){const a=mix.clipAction(c);a.setLoop(THREE.LoopRepeat);acts[c.name]=a;}
+  const out={d:new Map(),off:new THREE.Vector3(),w:1};for(const b of bones)out.d.set(b.name,new THREE.Quaternion());const hp=new THREE.Vector3();
+  return {sure:ad=>acts[ad]?acts[ad].getClip().duration:1,
+    poz(L){for(const k in acts){const a=acts[k];a.enabled=false;a.setEffectiveWeight(0);}
+      for(const [ad,t,w] of L){const a=acts[ad];if(!a)continue;a.enabled=true;a.play();a.paused=false;a.setEffectiveTimeScale(1);a.setEffectiveWeight(w==null?1:w);const d=a.getClip().duration;a.time=Math.max(0,Math.min(d-1e-3,t));}
+      mix.update(0);m.updateMatrixWorld(true);
+      for(const b of bones)b.getWorldQuaternion(out.d.get(b.name)).multiply(inv.get(b));
+      hips.getWorldPosition(hp);out.off.subVectors(hp,h0);return out;}};}

@@ -747,7 +747,8 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>setTimeout(function(){if(!window.__tepeReady){var t=document.getElementById('ldTxt');if(t)t.textContent='3D motoru yüklenemedi. Bağlantını kontrol edip sayfayı yenile.';}},15000);</script>
-<script type="module" src="js/suc.js?v=20261217e"></script>
+<script type="module" src="js/suc.js?v=20261218a"></script>
+<script type="module" src="js/binis.js?v=20261218a"></script>
 <script type="module" src="js/mulk.js?v=20261217e"></script>
 <script type="module" src="js/yaris.js?v=20261217e"></script>
 <script type="module" src="js/soygun.js?v=20261217e"></script>
@@ -2322,9 +2323,10 @@ function frame(now){
   if(scene.fog&&ENV.day&&!document.body.classList.contains('flying')){const ff=(CITY.R*70+10)*(detay()>=2?.72:1);if(scene.fog.far!==ff){scene.fog.far=ff;scene.fog.near=ff*.42;}}
   realismTick();if(window.GOKYUZU)GOKYUZU.tick(dt);if(window.SEHIRSES)SEHIRSES.tick(dt);if(window.UZAKTRAFIK)UZAKTRAFIK.tick(paused?0:dt);if(window.COPYAPRAK)COPYAPRAK.tick(paused?0:dt);if(window.SOKAKESYA)SOKAKESYA.tick(dt);
   if(window.SUC)SUC.frame(simDt,dt);
+  if(window.BINIS)BINIS.frame(paused?0:dt);
   if(window.FIZIK)FIZIK.kare(simDt,dt);
   dynTick(now);
-  {const hg=FOOT.g;if(hg.visible&&hg.userData.tick)hg.userData.tick(dt,{sp:FOOT.on?FOOT.sp||0:0,run:FOOT.run||!!(keys.boost||touchK.boost),armed:cbArmed(),aim:FOOT.aim});}
+  {const hg=FOOT.g;if(hg.visible&&hg.userData.tick)hg.userData.tick(dt,{sp:FOOT.on?FOOT.sp||0:0,run:FOOT.run||!!(keys.boost||touchK.boost),armed:cbArmed(),aim:FOOT.aim,klip:FOOT.klip});}
   if(VR.on||VR.card)vrRender();else if(LOW)renderer.render(scene,camera);else composer.render();
   accCctvRender();newsTVRender();vidTick();
 }
@@ -4362,13 +4364,16 @@ function homeSeat(dt){if(INT.mode==='sleep'){INT.t+=dt;CB.hp=Math.min(100,CB.hp+
 /* ================= ON FOOT: get out of the car and walk around ================= */
 const FOOT=(()=>{const g=buildPerson(0x1d3557,0x22223b,0xe0ac69,{hair:0x2b1d14});g.visible=false;return {g,on:false,run:false,inTaxi:false,sit:null,pos:new V3(),yaw:0,vy:0,cam:0,door:null};})();
 function footRun(){if(!FOOT.on)return;FOOT.run=!FOOT.run;$('tbRun').classList.toggle('on',FOOT.run);pop(FOOT.run?'Koşuyorsun 🏃':'Yürüyorsun');}
-function footToggle(){if(window.SUC&&!SUC.busy&&SUC.foot())return;const c=car;if(PASS.id){passLeave();return;}if(FOOT.sit){footStand();pop('Kalktın');return;}if(FOOT.on&&NET.on&&Math.hypot(FOOT.pos.x-c.pos.x,FOOT.pos.z-c.pos.z)>4.5){for(const p of NET.players.values())if(p.shown&&!p.foot&&Math.hypot(FOOT.pos.x-p.pos.x,FOOT.pos.z-p.pos.z)<4.5){passBoard(p);return;}}if(FOOT.on&&!FOOT.inTaxi&&Math.hypot(FOOT.pos.x-c.pos.x,FOOT.pos.z-c.pos.z)>4.5){const bn=benchNear();if(bn){footSit(bn);return;}}if(FOOT.inTaxi){TAXI.going=false;taxiExit(false);return;}if(taxiNear()){taxiBoard();return;}if(TUN.on){pop('Tünelde arabadan inilmez');return;}if(S.mode!=='serbest'||S.menuDemo){pop('Arabadan sadece serbest sürüşte inebilirsin');return;}
+function footToggle(){if(window.BINIS&&BINIS.mesgul){BINIS.atla();return;}if(window.SUC&&!SUC.busy&&SUC.foot())return;const c=car;if(PASS.id){passLeave();return;}if(FOOT.sit){footStand();pop('Kalktın');return;}if(FOOT.on&&NET.on&&Math.hypot(FOOT.pos.x-c.pos.x,FOOT.pos.z-c.pos.z)>4.5){for(const p of NET.players.values())if(p.shown&&!p.foot&&Math.hypot(FOOT.pos.x-p.pos.x,FOOT.pos.z-p.pos.z)<4.5){passBoard(p);return;}}if(FOOT.on&&!FOOT.inTaxi&&Math.hypot(FOOT.pos.x-c.pos.x,FOOT.pos.z-c.pos.z)>4.5){const bn=benchNear();if(bn){footSit(bn);return;}}if(FOOT.inTaxi){TAXI.going=false;taxiExit(false);return;}if(taxiNear()){taxiBoard();return;}if(TUN.on){pop('Tünelde arabadan inilmez');return;}if(S.mode!=='serbest'||S.menuDemo){pop('Arabadan sadece serbest sürüşte inebilirsin');return;}
   if(!FOOT.on){if(c.state!=='free'||Math.abs(c.v)>2){pop('İnmek için dur');return;}if(AP.on)apStop();TAPP.summon=false;TAPP.after=null;
-    const rx=-Math.sin(c.yaw),rz=Math.cos(c.yaw);FOOT.pos.set(c.pos.x-rx*1.8,0,c.pos.z-rz*1.8);FOOT.yaw=c.yaw;FOOT.cam=c.yaw;FOOT.on=true;FOOT.g.visible=true;FOOT.vy=0;
+    const rx=-Math.sin(c.yaw),rz=Math.cos(c.yaw);FOOT.pos.set(c.pos.x-rx*1.8,0,c.pos.z-rz*1.8);FOOT.yaw=c.yaw;FOOT.cam=c.yaw;FOOT.on=true;FOOT.g.visible=true;FOOT.vy=0;if(window.BINIS)BINIS.in();
     if(S.camMode===3)setCamMode(0);pop('Arabadan indin · koşmak için Shift / KOŞ · binmek için Enter','gold');FOOT.run=false;sfx('chime');}
-  else{if(Math.hypot(FOOT.pos.x-c.pos.x,FOOT.pos.z-c.pos.z)>4.5){pop('Arabaya yaklaş');return;}FOOT.sit=null;FOOT.on=false;FOOT.g.visible=false;pop('Arabaya bindin');sfx('chime');tAfterBoard();}
-  $('tbFoot').classList.toggle('on',FOOT.on);document.body.classList.toggle('yaya',FOOT.on);$('tbRun').hidden=!FOOT.on;$('tbRun').classList.remove('on');}
-function footTick(dt){if(!FOOT.on){enterCar();return;}if(FOOT.inTaxi)return;if(INT.on||INJ.st!=='off')return;
+  else{if(Math.hypot(FOOT.pos.x-c.pos.x,FOOT.pos.z-c.pos.z)>4.5){pop('Arabaya yaklaş');return;}if(window.BINIS&&!(window.SUC&&SUC.busy)&&BINIS.bin())return;footBoard();return;}
+  footUi();}
+/* arabaya biniş anı (js/binis.js animasyon bitince de bunu çağırır) */
+function footBoard(){FOOT.sit=null;FOOT.on=false;FOOT.g.visible=false;FOOT.klip=null;pop('Arabaya bindin');sfx('chime');tAfterBoard();footUi();}
+function footUi(){$('tbFoot').classList.toggle('on',FOOT.on);document.body.classList.toggle('yaya',FOOT.on);$('tbRun').hidden=!FOOT.on;$('tbRun').classList.remove('on');}
+function footTick(dt){if(!FOOT.on){enterCar();return;}if(window.BINIS&&BINIS.mesgul)return;if(FOOT.inTaxi)return;if(INT.on||INJ.st!=='off')return;
   if(FOOT.sit){const kk=n=>keys[n]||touchK[n]||padK[n]||xrK[n];if(kk('gas')||kk('brake')||kk('left')||kk('right')||(PAD.on&&Math.hypot(PAD.lx,PAD.ly)>.3))footStand();else{FOOT.g.position.set(FOOT.pos.x,.3-.44,FOOT.pos.z);FOOT.g.rotation.set(0,-FOOT.yaw,0);const a=FOOT.g.userData.arms;a[0].rotation.z=a[1].rotation.z=.3;heroLegs(FOOT.g,0,true);FOOT.cam+=((FOOT.yaw-FOOT.cam+Math.PI*3)%TAU-Math.PI)*Math.min(1,dt*2);return;}}if(S.mode!=='serbest'||S.menuDemo){FOOT.on=false;FOOT.g.visible=false;return;}
   const k=n=>keys[n]||touchK[n]||padK[n]||xrK[n],running=FOOT.run||k('boost'),run=running?2.9:1;let fwd=(k('gas')?1:0)-(k('brake')?1:0),turn=(k('right')?1:0)-(k('left')?1:0);
   if(PAD.on){if(Math.abs(PAD.ly)>.15)fwd=-PAD.ly;if(Math.abs(PAD.lx)>.15)turn=PAD.lx;}
@@ -5415,7 +5420,7 @@ function applySet(){
   if(LOW!==SET.low){LOW=SET.low;mirror.visible=!LOW&&S.mode!=='serbest';floorMat.opacity=LOW?1:.8;renderer.shadowMap.enabled=!LOW;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});resize();}
 }
 
-window.__tt={ACCB,REST,STORE,POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI};
+window.__tt={ACCB,REST,STORE,POLM,HZV,INT,BLD,ICAM,PEDS,YAYA,bigMsg,pop,sfx,polClear,CAREER,saveCareer,scene,camera,renderer,DYN,GUN,SIL,TUR,cbTurret,footToggle,injHit,TCARS,cbEquip,CB,FOOT,HOME,bldEnter,intExit,get CAR(){return CAR},POL,polTick,polWant,HWY,setEnv,cam,TRAF,CITY,freeTick,trafficTick,S,get car(){return car},P,LAY,RAMP,OBST,startMode,physicsStep,gatherInput,handleEvents,modeTick,keys,touchK,SET,startReplay,toMenu,showUI,applyLoadout};
 // hikaye/görev modülü (oyun/hikaye.js) için köprü
 Object.assign(window.__tt,{CB,WPN,HOLE,pedTick,cbEquip,cbSave,cbDamage,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,get FOOT(){return FOOT},CAREER,saveCareer,bigMsg,pop,say,sfx,polClear,buildCar,nameSprite,accSpot,newsAdd,PROF,get KAZA(){return KAZA},get INT(){return INT},get TUN(){return TUN}});
 
@@ -5441,7 +5446,7 @@ else{const L=$('loading'),go=$('kiGo');L.querySelector('.b').hidden=true;$('ldTx
 // açık dünya eklentileri (js/suc.js: araba çalma, boyacı, hurdacı) oyunun içine bu köprüyle erişir
 window.TT={THREE,scene,TRAF,TCARS,TR,FOOT,POL,CITY,PREV,cam,S,SET,get CAREER(){return CAREER;},get car(){return car;},get CAR(){return CAR;},AY,
   placeCar,polWant,polClear,pop,bigMsg,sfx,nf,saveCareer,buildPerson,heroLegs,basisQuat,footToggle,newsAdd,REST,STORE,cbArmed,AU,NEWS,
-  snap(){snapCam=true;},busy(){return TUN.on||INT.on||KAZA.st!=='off'||INJ.st!=='off'||!!PASS.id||FOOT.inTaxi||!!FOOT.sit||AP.on;}};
+  GUN,inCab,footBoard,TUN,get PASS(){return PASS;},snap(){snapCam=true;},busy(){return TUN.on||INT.on||KAZA.st!=='off'||INJ.st!=='off'||!!PASS.id||FOOT.inTaxi||!!FOOT.sit||AP.on;}};
 // kendi fizik motoru (oyun/fizik.js): araç dinamiği, çarpışmalar, yaya bez bebek, sokak eşyaları
 window.__fz={THREE,scene,CITY,GATE,TRAF,PEDS,POL,S,SET,P,M,keys,touchK,padK,isTouch,get CAR(){return CAR},get car(){return car},get FOOT(){return FOOT},
   viewPos,emit,sparks,sfx,pop,polWant,accHit,pedPenalty,pedPlace,placeCar,injHit,cargoDamage,carHit,waterSplash};
