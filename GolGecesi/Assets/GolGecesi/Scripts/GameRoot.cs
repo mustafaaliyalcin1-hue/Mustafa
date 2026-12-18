@@ -63,9 +63,9 @@ namespace GolGecesi
                 ui.ShowOnline(true);
                 NetGame.I.Join(code);
             }
-            if (GameData.LocalHost) { ui.ShowOnline(true); NetGame.I.HostLocal(7788); }
+            if (GameData.LocalHost) { ui.ShowOnline(true); NetGame.I.HostLocal(7788, GameData.OneVsOne ? 1 : 2); }
             if (GameData.LocalJoin) { ui.ShowOnline(true); NetGame.I.JoinLocal("127.0.0.1", 7788); }
-            if (GameData.CloudHost) { ui.ShowOnline(true); NetGame.I.Host(); }
+            if (GameData.CloudHost) { ui.ShowOnline(true); NetGame.I.Host(GameData.OneVsOne ? 1 : 2); }
             if (!string.IsNullOrEmpty(GameData.CloudJoin)) { ui.ShowOnline(true); NetGame.I.Join(GameData.CloudJoin); }
         }
 

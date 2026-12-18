@@ -115,6 +115,7 @@ namespace GolGecesi
         public static float SimSeconds;
         public static bool LocalHost, LocalJoin;   // -yerelhost / -yerelkatil: hizmetsiz doğrudan online testi
         public static int AutoStartPlayers;
+        public static bool OneVsOne;   // -bire1: online testinde 1'e 1 oda
         public static bool RealTime;
         public static bool CloudHost; public static string CloudJoin; // -odakur / -odakatil KOD: gerçek oda testi                // -gercekzaman: çekimde zamanı sabitleme (ağ testi)        // -otobasla N: odada N kişi olunca ev sahibi başlatır   // -sim N: görüntüsüz hızlı maç, istatistik yazar
 
@@ -146,6 +147,7 @@ namespace GolGecesi
                 if (args[i] == "-durantop" && i + 1 < args.Length) { TestRestart = args[i + 1]; InputTest = true; }
                 if (args[i] == "-beraberlik" && i + 1 < args.Length) Draw = args[i + 1] == "altin" ? DrawRule.AltinGol : args[i + 1] == "penalti" ? DrawRule.Penaltilar : DrawRule.Berabere;
                 if (args[i] == "-yerelhost") LocalHost = true;
+                if (args[i] == "-bire1") OneVsOne = true;
                 if (args[i] == "-gercekzaman") RealTime = true;
                 if (args[i] == "-odakur") CloudHost = true;
                 if (args[i] == "-odakatil" && i + 1 < args.Length) CloudJoin = args[i + 1];

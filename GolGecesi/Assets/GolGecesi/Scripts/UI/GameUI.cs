@@ -11,7 +11,7 @@ namespace GolGecesi
         RectTransform menu, hud, pause, settings, fullTime, online, controls;
         Text ctrlBody; Button[] ctrlTabs;
         RectTransform onIdle, onLobby;
-        Text onStatus, onCode, onLink;
+        Text onStatus, onCode, onLink, onTitle;
         Text[] onRows = new Text[4];
         InputField onInput;
         Button onStart, onSwitch;
@@ -54,7 +54,7 @@ namespace GolGecesi
 
             float y = -320;
             UIKit.Button(side, "HizliMac", new Vector2(0, 1), new Vector2(90, y), new Vector2(330, 96), "HIZLI MAÇ", 38, () => root.StartMatch(), UIKit.Accent * new Color(1, 1, 1, 1));
-            UIKit.Button(side, "Online", new Vector2(0, 1), new Vector2(430, y), new Vector2(200, 96), "ONLINE", 34, () => ShowOnline(true), new Color(0.16f, 0.42f, 0.85f, 0.97f));
+            UIKit.Button(side, "Online", new Vector2(0, 1), new Vector2(430, y), new Vector2(200, 96), "ONLINE\n<size=22>1v1 · 2v2</size>", 32, () => ShowOnline(true), new Color(0.16f, 0.42f, 0.85f, 0.97f));
             var hm = menu.Find("Panel/HizliMac").GetComponentInChildren<Text>();
             hm.color = new Color(0.1f, 0.08f, 0.02f);
 
@@ -308,13 +308,14 @@ namespace GolGecesi
             var box = UIKit.Box(online, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820, 900));
             box.pivot = new Vector2(0.5f, 0.5f);
             UIKit.Panel(box, UIKit.PanelC);
-            UIKit.Label(UIKit.Box(box, "Baslik", new Vector2(0, 1), new Vector2(60, -36), new Vector2(700, 64)), "Online · 2'ye 2", 46, UIKit.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
+            onTitle = UIKit.Label(UIKit.Box(box, "Baslik", new Vector2(0, 1), new Vector2(60, -36), new Vector2(700, 64)), "Online", 46, UIKit.Ink, TextAnchor.MiddleLeft, FontStyle.Bold);
             onStatus = UIKit.Label(UIKit.Box(box, "Durum", new Vector2(0, 1), new Vector2(60, -110), new Vector2(700, 80)), "", 26, UIKit.Dim, TextAnchor.UpperLeft);
 
             // bağlı değilken: oda kur / koda katıl
             onIdle = UIKit.Rect(box, "Bos", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            UIKit.Button(onIdle, "Kur", new Vector2(0, 1), new Vector2(60, -210), new Vector2(700, 96), "ODA KUR", 38, () => NetGame.I.Host(), UIKit.Accent);
-            onIdle.Find("Kur").GetComponentInChildren<Text>().color = new Color(0.1f, 0.08f, 0.02f);
+            UIKit.Button(onIdle, "Kur1", new Vector2(0, 1), new Vector2(60, -210), new Vector2(345, 96), "1'E 1 ODA KUR", 32, () => NetGame.I.Host(1), UIKit.Accent);
+            onIdle.Find("Kur1").GetComponentInChildren<Text>().color = new Color(0.1f, 0.08f, 0.02f);
+            UIKit.Button(onIdle, "Kur2", new Vector2(0, 1), new Vector2(415, -210), new Vector2(345, 96), "2'YE 2 ODA KUR", 32, () => NetGame.I.Host(2), new Color(0.16f, 0.42f, 0.85f, 0.97f));
             UIKit.Label(UIKit.Box(onIdle, "KodBaslik", new Vector2(0, 1), new Vector2(60, -345), new Vector2(700, 40)), "ARKADAŞININ ODA KODU", 22, UIKit.Dim, TextAnchor.MiddleLeft, FontStyle.Bold);
             var field = UIKit.Box(onIdle, "Kod", new Vector2(0, 1), new Vector2(60, -395), new Vector2(430, 96));
             UIKit.Panel(field, UIKit.Btn);
@@ -328,7 +329,7 @@ namespace GolGecesi
             onInput.onValidateInput += (t, i, c) => char.IsLetterOrDigit(c) ? char.ToUpperInvariant(c) : '\0';
             UIKit.Button(onIdle, "Katil", new Vector2(0, 1), new Vector2(510, -395), new Vector2(250, 96), "KATIL", 36, () => NetGame.I.Join(onInput.text));
             UIKit.Label(UIKit.Box(onIdle, "Bilgi", new Vector2(0, 1), new Vector2(60, -520), new Vector2(700, 200)),
-                "Bir kişi oda kurar, diğerleri kodla katılır (en çok 4 kişi).\nAynı takımda en çok 2 kişi; boş yerleri yapay zekâ oynar.\nTelefon, tablet ve tarayıcı birlikte oynayabilir.", 24, UIKit.Dim, TextAnchor.UpperLeft);
+                "<b>1'e 1</b>: 2 kişi, herkes ayrı takımda; gerisini yapay zekâ oynar.\n<b>2'ye 2</b>: en çok 4 kişi, bir takımda en çok 2 kişi.\nBiri oda kurar, diğeri kodla katılır.\nTelefon, tablet ve tarayıcı birlikte oynar.", 24, UIKit.Dim, TextAnchor.UpperLeft);
 
             // odadayken
             onLobby = UIKit.Rect(box, "Oda", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -377,10 +378,15 @@ namespace GolGecesi
                 onLink.text = "Link: " + url + "?oda=" + n.code;
             }
             else onLink.text = "Arkadaşın Online → kodu yazıp KATIL";
+            onTitle.text = inRoom ? (n.teamSize == 1 ? "Online · 1'e 1" : "Online · 2'ye 2") : "Online";
             for (int i = 0; i < 4; i++)
-                onRows[i].text = i < n.members.Count ? n.MemberLabel(n.members[i]) : "<color=#6b7280>boş · yapay zekâ</color>";
+            {
+                onRows[i].transform.parent.gameObject.SetActive(i < n.MaxMembers);
+                onRows[i].text = i < n.members.Count ? n.MemberLabel(n.members[i]) : n.teamSize == 1 ? "<color=#6b7280>rakip bekleniyor…</color>" : "<color=#6b7280>boş · yapay zekâ</color>";
+            }
             onStart.gameObject.SetActive(inRoom && n.IsHost);
             onSwitch.gameObject.SetActive(inRoom);
+            UIKit.SetLabel(onSwitch, n.teamSize == 1 ? "Takımları değiştir" : "Takımımı değiştir");
         }
 
         void ToggleCam()

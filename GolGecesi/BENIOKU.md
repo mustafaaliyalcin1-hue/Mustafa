@@ -37,6 +37,8 @@ Oyundaki menüde "Kontroller" ekranı hepsini anlatır.
 Klavye: WASD/oklar · J pas · K ara pası · I yüksek pas/orta · L/Boşluk şut · Shift depar · savunmada J baskı, K/Q değiştir, L topa kay · C kamera.
 Kumanda (PES düzeni): Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir.
 
+**Online 1'e 1 (0.9):** Online ekranında *1'E 1 ODA KUR* (2 kişilik oda, katılan rakip takıma geçer, "Takımları değiştir" iki oyuncunun takımını değiştirir; takım arkadaşlarını yapay zekâ oynar) ya da *2'YE 2 ODA KUR* (en çok 4 kişi). `NetGame.teamSize` lobi mesajıyla istemciye gider. Yerel test: `-yerelhost -bire1 -otobasla 2` + `-yerelkatil`.
+
 **Beraberlikte (Ayarlar → Beraberlikte):** *Berabere bitir*, *Altın gol* (30 dakikalık uzatma, ilk golü atan kazanır; yine berabereyse seri penaltı) ya da *Penaltılar* (5'er vuruş, sonra tek tek; vurucular sırayla, insan oyuncu vurur ve kalecide atlar). Kod `Match.DrawContinues / StartGoldenGoal / StartShootout`, tabelada `PEN x-y`. Test: `-durantop seripenalti|altingol`, `-beraberlik berabere|altin|penalti`.
 
 **Kaleci topu elindeyken:** müdahale edilemez (BASKI, kayma, omuz işlemez), rakipler 4 m'den fazla yaklaşamaz, kaleci çizginin önünde tutulur ve elindeki top gol/aut sayılmaz (`Match.KeeperHandsRule`, `InHands`). Test: `-durantop kaleci`.

@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace GolGecesi
 {
-    /// Online 2'ye 2 (en çok 4 kişi).
+    /// Online 1'e 1 (2 kişi) ya da 2'ye 2 (en çok 4 kişi).
     /// Yetki: maçı yalnızca odayı kuran (ev sahibi) simüle eder. Diğerleri girdilerini (hareket + tuşlar) yollar,
     /// ev sahibi saniyede 20 kez maç karesini (22 oyuncu, top, skor, süre, kim kimi yönetiyor) herkese yollar.
     /// Yuvaları (hangi oyuncu hangi takımda) ev sahibi dağıtır. Boş yerleri yapay zekâ oynar.
@@ -28,6 +28,9 @@ namespace GolGecesi
 
         public class Member { public ulong id; public int side; public int slot; }
         public readonly List<Member> members = new List<Member>();
+        /// Takım başına insan sayısı: 1 = 1'e 1 (2 kişi), 2 = 2'ye 2 (4 kişi). Ev sahibi seçer, lobiyle istemcilere gider.
+        public int teamSize = 2;
+        public int MaxMembers => teamSize * 2;
         public int homeTeam, awayTeam, minutes = 4, diff = 1;
 
         GameRoot root;
@@ -133,15 +136,16 @@ namespace GolGecesi
 
         static NetworkOptions Wss => new NetworkOptions { RelayProtocol = RelayProtocol.WSS };
 
-        public async void Host()
+        public async void Host(int size = 2)
         {
             if (phase != Phase.Off) return;
+            teamSize = Mathf.Clamp(size, 1, 2);
             Set(Phase.Connecting, "Oda kuruluyor…");
             try
             {
                 await InitServices();
                 EnsureManager(true);
-                var opts = new SessionOptions { MaxPlayers = 4, IsPrivate = true }.WithRelayNetwork().WithNetworkOptions(Wss);
+                var opts = new SessionOptions { MaxPlayers = MaxMembers, IsPrivate = true }.WithRelayNetwork().WithNetworkOptions(Wss);
                 session = await MultiplayerService.Instance.CreateSessionAsync(opts);
                 code = session.Code;
                 Debug.Log("[AG] oda kodu: " + code);
@@ -168,8 +172,9 @@ namespace GolGecesi
         }
 
         /// Test: Unity hizmetleri olmadan aynı makinede doğrudan bağlantı (-yerelhost / -yerelkatil).
-        public void HostLocal(ushort port)
+        public void HostLocal(ushort port, int size = 2)
         {
+            teamSize = Mathf.Clamp(size, 1, 2);
             EnsureManager(false);
             utp.SetConnectionData("127.0.0.1", port, "0.0.0.0");
             if (!nm.StartHost()) { Set(Phase.Off, "Yerel sunucu açılamadı"); return; }
@@ -246,9 +251,10 @@ namespace GolGecesi
                 return;
             }
             if (id == nm.LocalClientId) return;
-            if (phase != Phase.Lobby || members.Count >= 4) { nm.DisconnectClient(id); return; }
+            if (phase != Phase.Lobby || members.Count >= MaxMembers) { nm.DisconnectClient(id); return; }
             // önce ev sahibinin takımı dolsun (takım arkadaşı), sonra rakip takım
-            members.Add(new Member { id = id, side = CountSide(0) < 2 ? 0 : 1 });
+            // 1'e 1: gelen rakip takıma geçer
+            members.Add(new Member { id = id, side = CountSide(0) < teamSize && teamSize > 1 ? 0 : CountSide(1) < teamSize ? 1 : 0 });
             BroadcastLobby();
         }
 
@@ -273,6 +279,7 @@ namespace GolGecesi
             if (!IsHost) return;
             using var w = new FastBufferWriter(128, Allocator.Temp);
             w.WriteValueSafe((byte)homeTeam); w.WriteValueSafe((byte)awayTeam); w.WriteValueSafe((byte)minutes); w.WriteValueSafe((byte)diff);
+            w.WriteValueSafe((byte)teamSize);
             w.WriteValueSafe((byte)members.Count);
             foreach (var m in members) { w.WriteValueSafe(m.id); w.WriteValueSafe((byte)m.side); }
             SendToClients(MLobby, w, NetworkDelivery.ReliableSequenced);
@@ -281,6 +288,7 @@ namespace GolGecesi
         void OnLobby(ulong sender, FastBufferReader r)
         {
             r.ReadValueSafe(out byte h); r.ReadValueSafe(out byte a); r.ReadValueSafe(out byte mi); r.ReadValueSafe(out byte d);
+            r.ReadValueSafe(out byte ts); teamSize = Mathf.Clamp(ts, 1, 2);
             r.ReadValueSafe(out byte n);
             homeTeam = h; awayTeam = a; minutes = mi; diff = d;
             members.Clear();
@@ -294,7 +302,7 @@ namespace GolGecesi
             var me = members.Find(x => x.id == LocalId);
             if (me == null) return;
             int want = 1 - me.side;
-            if (IsHost) { if (CountSide(want) < 2) { me.side = want; BroadcastLobby(); } return; }
+            if (IsHost) { TrySwitch(me, want); return; }
             using var w = new FastBufferWriter(8, Allocator.Temp);
             w.WriteValueSafe((byte)want);
             nm.CustomMessagingManager.SendNamedMessage(MPick, NetworkManager.ServerClientId, w, NetworkDelivery.ReliableSequenced);
@@ -305,7 +313,17 @@ namespace GolGecesi
             if (!IsHost || phase != Phase.Lobby) return;
             r.ReadValueSafe(out byte want);
             var m = members.Find(x => x.id == sender);
-            if (m != null && want < 2 && CountSide(want) < 2) { m.side = want; BroadcastLobby(); }
+            if (m != null && want < 2) TrySwitch(m, want);
+        }
+
+        /// Takım değiştir: yer varsa geç; 1'e 1'de iki oyuncunun takımları yer değiştirir.
+        void TrySwitch(Member m, int want)
+        {
+            if (m.side == want) return;
+            if (CountSide(want) < teamSize) m.side = want;
+            else if (teamSize == 1) foreach (var x in members) x.side = 1 - x.side;
+            else return;
+            BroadcastLobby();
         }
 
         /// Ev sahibi: maçı başlat.
