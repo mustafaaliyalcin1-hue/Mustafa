@@ -10,7 +10,7 @@ namespace GolGecesi
     /// Online/yerel insan oyuncu yuvası.
     public struct HumanSlot { public int side, slot; public bool local; public PadState pad; }
 
-    public class Match : MonoBehaviour
+    public partial class Match : MonoBehaviour
     {
         public Team[] teams = new Team[2];
         public Ball ball;
@@ -117,6 +117,7 @@ namespace GolGecesi
             if (replica) return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (paused) return;
+            if (replaying) { ReplayTick(dt); return; }
             stateTimer += dt;
 
             switch (state)
@@ -135,6 +136,7 @@ namespace GolGecesi
                     break;
                 case MatchState.Goal:
                     if (goldenGoal && stateTimer > 3.5f) { EndMatch(); return; }
+                    if (replayPending && stateTimer > 1.6f) { StartReplay(); if (replaying) return; }
                     if (stateTimer > 4.2f) { foreach (var t in teams) foreach (var p in t.players) p.Celebrate(false); StartKickOff(kickoffSide); }
                     break;
                 case MatchState.HalfTime:
@@ -170,6 +172,7 @@ namespace GolGecesi
             if ((state == MatchState.KickOff || state == MatchState.Restart) && ball.owner != null) EnforceRestartRules();
             if (state == MatchState.Playing) BallInteractions();
             if (state == MatchState.Playing && stateTimer > 0.25f) CheckBallOut();
+            Record();
         }
 
         /// IFAB mesafeleri (otomatik): duran top kullanılana kadar rakip, insan yönetse bile yaklaşamaz.
@@ -561,9 +564,19 @@ namespace GolGecesi
             }
         }
 
+        /// Gol listesi (maç sonu ekranı): dakika, takım, atan
+        public readonly List<(int min, int side, string who)> goals = new List<(int, int, string)>();
+
         void GoalScored(Team t)
         {
             score[t.side]++;
+            {
+                var sc = ball.lastTouch;
+                goals.Add((Mathf.Min(Mathf.FloorToInt(clock / 60f) + 1, half == 1 ? 45 : half == 2 ? 90 : 120), t.side,
+                    sc != null && sc.team == t ? sc.displayName : (sc != null ? sc.displayName + " (k.k.)" : "?")));
+            }
+            goalAt = Time.time;
+            if (!goldenGoal && !shootout && GameData.Replay && !replica) replayPending = true;
             state = MatchState.Goal; stateTimer = 0;
             kickoffSide = t.opp.side;
             var scorer = ball.lastTouch;

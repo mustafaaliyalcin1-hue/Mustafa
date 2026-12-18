@@ -99,6 +99,7 @@ namespace GolGecesi
         }
         /// Maç süresi (gerçek dakika, iki devre toplamı)
         public static int MatchMinutes { get => PlayerPrefs.GetInt("gg.min", 4); set => PlayerPrefs.SetInt("gg.min", value); }
+        public static bool Replay { get => PlayerPrefs.GetInt("gg.tekrar", 1) == 1; set => PlayerPrefs.SetInt("gg.tekrar", value ? 1 : 0); }
         public static DrawRule Draw { get => (DrawRule)PlayerPrefs.GetInt("gg.beraber", 0); set => PlayerPrefs.SetInt("gg.beraber", (int)value); }
         public static bool Sound { get => PlayerPrefs.GetInt("gg.snd", 1) == 1; set => PlayerPrefs.SetInt("gg.snd", value ? 1 : 0); }
 

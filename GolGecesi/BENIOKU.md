@@ -37,6 +37,8 @@ Oyundaki menüde "Kontroller" ekranı hepsini anlatır.
 Klavye: WASD/oklar · J pas · K ara pası · I yüksek pas/orta · L/Boşluk şut · Shift depar · savunmada J baskı, K/Q değiştir, L topa kay · C kamera.
 Kumanda (PES düzeni): Çarpı pas · Üçgen ara pası · Kare orta · Daire şut · R1 depar · L1 değiştir.
 
+**1.0 eklemeleri:** *Gol tekrarı* (son ~4 sn kaydedilir, golden sonra kale arkası kameradan ağır çekim; PAS ile geçilir; Ayarlar → Gol tekrarı; `Core/Match.Replay.cs`, oynatma `Footballer.ReplicaApply` ile), *maç sonu özeti* (skor, golcüler ve dakikaları, topa sahip olma/şut/pas/top kapma/kurtarış/faul; `GameUI.FillSummary`), grafik: daha canlı renk düzenlemesi (ShadowsMidtonesHighlights), sert vuruşta top izi (`Ball` TrailRenderer), kıpırdayan ve golde zıplayan tribün (`StadiumBuilder.TickCrowd/Cheer`). Test: `-durantop macsonu` (ilk golden sonra maçı bitirir).
+
 **Online 1'e 1 (0.9):** Online ekranında *1'E 1 ODA KUR* (2 kişilik oda, katılan rakip takıma geçer, "Takımları değiştir" iki oyuncunun takımını değiştirir; takım arkadaşlarını yapay zekâ oynar) ya da *2'YE 2 ODA KUR* (en çok 4 kişi). `NetGame.teamSize` lobi mesajıyla istemciye gider. Yerel test: `-yerelhost -bire1 -otobasla 2` + `-yerelkatil`.
 
 **Beraberlikte (Ayarlar → Beraberlikte):** *Berabere bitir*, *Altın gol* (30 dakikalık uzatma, ilk golü atan kazanır; yine berabereyse seri penaltı) ya da *Penaltılar* (5'er vuruş, sonra tek tek; vurucular sırayla, insan oyuncu vurur ve kalecide atlar). Kod `Match.DrawContinues / StartGoldenGoal / StartShootout`, tabelada `PEN x-y`. Test: `-durantop seripenalti|altingol`, `-beraberlik berabere|altin|penalti`.
@@ -98,7 +100,7 @@ Dokunmatik düğmeler 1920x1080 referansta 180–250 px (telefonda parmakla raha
 - `-otomatik`: iki takımı da yapay zekâ oynatır
 - `-sim 300`: görüntüsüz hızlı maç, sonunda istatistik yazar
 - `-girdisinama`: insan kontrollerini sahte dokunmatik girdiyle dener (kaydırma, çalım, savunma; günlükte `[HAREKET]`)
-- `-durantop penalti|penaltikaleci|serbest|korner|kaleci|seripenalti|altingol`: girdi testinde maç başında o duran topu kurar
+- `-durantop penalti|penaltikaleci|serbest|korner|kaleci|seripenalti|altingol|macsonu`: girdi testinde maç başında o duran topu kurar
 - `-cekim <klasör> -sure 30`: kare kare görüntü kaydeder (tanıtım videosu için); `-menu` ile ana menü
 - `-yerelhost -otobasla 2` / `-yerelkatil`: Unity hizmetleri olmadan aynı makinede online testi (127.0.0.1:7788); `-gercekzaman` çekimde zamanı sabitlemez
 - `-odakur` / `-odakatil KOD`: gerçek oda (tarayıcıda `?odakur&otobasla=2&girdisinama`)

@@ -12,6 +12,7 @@ namespace GolGecesi
         Text ctrlBody; Button[] ctrlTabs;
         RectTransform onIdle, onLobby;
         Text onStatus, onCode, onLink, onTitle;
+        Text ftTitle, ftLeft, ftMid, ftRight;
         Text[] onRows = new Text[4];
         InputField onInput;
         Button onStart, onSwitch;
@@ -20,7 +21,7 @@ namespace GolGecesi
         RectTransform powerBar;
         TouchControls touch;
         float msgUntil;
-        Button bHome, bAway, bDiff, bGfx, bCam, bLen, bDraw, bSnd, bCamPause;
+        Button bHome, bAway, bDiff, bGfx, bCam, bLen, bDraw, bReplay, bSnd, bCamPause;
 
         public static GameUI Create(GameRoot r)
         {
@@ -106,7 +107,7 @@ namespace GolGecesi
         {
             settings = UIKit.Rect(canvas.transform, "Ayarlar", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             UIKit.Panel(settings, new Color(0, 0, 0, 0.6f), false);
-            var box = UIKit.Box(settings, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 840));
+            var box = UIKit.Box(settings, "Kutu", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 940));
             box.pivot = new Vector2(0.5f, 0.5f);
             UIKit.Panel(box, UIKit.PanelC);
             var h = UIKit.Box(box, "Baslik", new Vector2(0, 1), new Vector2(60, -40), new Vector2(600, 60));
@@ -120,6 +121,7 @@ namespace GolGecesi
                 () => { GameData.MatchMinutes = GameData.MatchMinutes <= 2 ? 10 : GameData.MatchMinutes - 2; RefreshMenu(); });
             bDraw = Row(box, ref y, "Beraberlikte", () => { GameData.Draw = (DrawRule)(((int)GameData.Draw + 1) % 3); RefreshMenu(); },
                 () => { GameData.Draw = (DrawRule)(((int)GameData.Draw + 2) % 3); RefreshMenu(); });
+            bReplay = Row(box, ref y, "Gol tekrarı", () => { GameData.Replay = !GameData.Replay; RefreshMenu(); }, () => { GameData.Replay = !GameData.Replay; RefreshMenu(); });
             bSnd = Row(box, ref y, "Ses", () => { GameData.Sound = !GameData.Sound; AudioListener.volume = GameData.Sound ? 1 : 0; RefreshMenu(); },
                 () => { GameData.Sound = !GameData.Sound; AudioListener.volume = GameData.Sound ? 1 : 0; RefreshMenu(); });
             UIKit.Button(box, "Kapat", new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(340, 80), "Tamam", 32, () => settings.gameObject.SetActive(false));
@@ -136,6 +138,7 @@ namespace GolGecesi
                 UIKit.SetLabel(bGfx, GameData.Gfx == GfxLevel.Dusuk ? "Düşük" : GameData.Gfx == GfxLevel.Orta ? "Orta" : "Yüksek");
                 UIKit.SetLabel(bCam, GameData.Cam == CamMode.TV ? "Geniş (TV)" : "Yakın");
                 UIKit.SetLabel(bLen, GameData.MatchMinutes + " dakika");
+                UIKit.SetLabel(bReplay, GameData.Replay ? "Açık" : "Kapalı");
                 UIKit.SetLabel(bDraw, GameData.Draw == DrawRule.Berabere ? "Berabere bitir" : GameData.Draw == DrawRule.AltinGol ? "Altın gol" : "Penaltılar");
                 UIKit.SetLabel(bSnd, GameData.Sound ? "Açık" : "Kapalı");
             }
@@ -294,9 +297,44 @@ namespace GolGecesi
         void BuildFullTime()
         {
             fullTime = UIKit.Rect(canvas.transform, "MacSonu", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            // maç sonu özeti: skor, golcüler, istatistik
+            var sb = UIKit.Box(fullTime, "Ozet", new Vector2(0.5f, 0.5f), new Vector2(0, 60), new Vector2(1100, 760));
+            sb.pivot = new Vector2(0.5f, 0.5f);
+            UIKit.Panel(sb, new Color(0.04f, 0.05f, 0.08f, 0.96f));
+            ftTitle = UIKit.Label(UIKit.Box(sb, "Baslik", new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(1060, 160)), "", 64, UIKit.Ink, TextAnchor.UpperCenter, FontStyle.Bold);
+            ftLeft = UIKit.Label(UIKit.Box(sb, "Sol", new Vector2(0, 1), new Vector2(50, -210), new Vector2(330, 520)), "", 34, UIKit.Ink, TextAnchor.UpperLeft);
+            ftMid = UIKit.Label(UIKit.Box(sb, "Orta", new Vector2(0.5f, 1), new Vector2(0, -210), new Vector2(400, 520)), "", 32, UIKit.Dim, TextAnchor.UpperCenter);
+            ftRight = UIKit.Label(UIKit.Box(sb, "Sag", new Vector2(1, 1), new Vector2(-50, -210), new Vector2(330, 520)), "", 34, UIKit.Ink, TextAnchor.UpperRight);
+            foreach (var l in new[] { ftLeft, ftMid, ftRight }) l.lineSpacing = 1.15f;
             UIKit.Button(fullTime, "Menu", new Vector2(0.5f, 0), new Vector2(0, 140), new Vector2(440, 90), "Ana menü", 36, () => root.EndMatch(), UIKit.Accent);
             fullTime.Find("Menu").GetComponentInChildren<Text>().color = new Color(0.1f, 0.08f, 0.02f);
             fullTime.gameObject.SetActive(false);
+        }
+
+        void FillSummary(Match m)
+        {
+            string h = m.teams[0].info.shortName, a = m.teams[1].info.shortName;
+            string pen = m.shootout ? $"\n<size=30>Penaltılar {m.soGoals[0]} - {m.soGoals[1]}</size>" : m.goldenGoal ? "\n<size=30>Altın gol</size>" : "";
+            ftTitle.text = $"<size=30><color=#9aa3b2>MAÇ SONU</color></size>\n{h}  {m.score[0]} - {m.score[1]}  {a}{pen}";
+            var gl = new System.Text.StringBuilder(); var gr = new System.Text.StringBuilder();
+            foreach (var g in m.goals) (g.side == 0 ? gl : gr).Append($"{g.min}'  {g.who}\n");
+            if (m.replica)
+            {
+                ftLeft.text = gl.ToString(); ftRight.text = gr.ToString(); ftMid.text = "";
+                return;
+            }
+            float tp = Mathf.Max(1f, m.possession[0] + m.possession[1]);
+            int p0 = Mathf.RoundToInt(m.possession[0] / tp * 100f);
+            string[] names = { "Topa sahip olma", "Şut", "Pas", "Top kapma", "Kurtarış", "Faul" };
+            string[] l = { "%" + p0, m.shots[0].ToString(), m.passes[0].ToString(), m.tackles[0].ToString(), m.saves[0].ToString(), m.fouls[0].ToString() };
+            string[] r = { "%" + (100 - p0), m.shots[1].ToString(), m.passes[1].ToString(), m.tackles[1].ToString(), m.saves[1].ToString(), m.fouls[1].ToString() };
+            string goalsL = gl.Length > 0 ? gl.ToString() : "", goalsR = gr.Length > 0 ? gr.ToString() : "";
+            int gLines = Mathf.Max(goalsL.Split('\n').Length, goalsR.Split('\n').Length) - 1;
+            string pad = new string('\n', Mathf.Max(0, gLines - goalsL.Split('\n').Length + 1));
+            string padR = new string('\n', Mathf.Max(0, gLines - goalsR.Split('\n').Length + 1));
+            ftLeft.text = "<color=#f5c542>" + goalsL + pad + "</color>" + (gLines > 0 ? "\n" : "") + "<b>" + string.Join("\n", l) + "</b>";
+            ftRight.text = "<color=#f5c542>" + goalsR + padR + "</color>" + (gLines > 0 ? "\n" : "") + "<b>" + string.Join("\n", r) + "</b>";
+            ftMid.text = (gLines > 0 ? new string('\n', gLines) + "\n" : "") + string.Join("\n", names);
         }
 
         // ---------------------------------------------------------- Online
@@ -431,7 +469,7 @@ namespace GolGecesi
             homeChip.color = m.teams[0].info.shirt;
             awayChip.color = m.teams[1].info.shirt;
             m.OnMessage = (t, s) => { msgText.text = t; msgUntil = Time.time + s; };
-            m.OnFullTime = () => fullTime.gameObject.SetActive(true);
+            m.OnFullTime = () => { FillSummary(m); msgUntil = 0f; fullTime.gameObject.SetActive(true); };
             if (GameData.AutoPlay) touch.gameObject.SetActive(false);
         }
 

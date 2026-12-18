@@ -10,11 +10,29 @@ namespace GolGecesi
         public static Transform Root;
         public static List<Light> FloodLights = new List<Light>();
         public static Light MainLight;
+        // tribün seyirci şeritleri: hafif kıpırdanır, golde zıplar
+        static readonly List<(Transform t, float y, float ph)> crowdRows = new List<(Transform, float, float)>();
+        static float cheerUntil;
+        public static void Cheer(float seconds) { cheerUntil = Time.time + seconds; }
+        public static void TickCrowd()
+        {
+            float ex = Mathf.Clamp01((cheerUntil - Time.time) / 2f);
+            float now = Time.time;
+            for (int i = 0; i < crowdRows.Count; i++)
+            {
+                var (t, y, ph) = crowdRows[i];
+                if (t == null) continue;
+                float idle = Mathf.Sin(now * 1.7f + ph) * 0.012f;
+                float jump = Mathf.Abs(Mathf.Sin(now * 8.5f + ph * 2.3f)) * 0.16f * ex;
+                var p = t.localPosition; p.y = y + idle + jump; t.localPosition = p;
+            }
+        }
 
         public static Transform Build(TeamInfo home, TeamInfo away)
         {
             if (Root != null) Object.Destroy(Root.gameObject);
             FloodLights.Clear();
+            crowdRows.Clear();
             Root = new GameObject("Stadyum").transform;
 
             BuildGround();
@@ -304,6 +322,7 @@ namespace GolGecesi
                     cm.SetTextureOffset("_BaseMap", new Vector2(r * 0.31f, (r % 8) / 8f));
                     mr.sharedMaterial = cm;
                     mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    crowdRows.Add((q.transform, q.transform.localPosition.y, r * 0.7f + si * 1.9f));
                 }
                 // arka duvar + çatı
                 float topY = 1.4f + rows * rowH;

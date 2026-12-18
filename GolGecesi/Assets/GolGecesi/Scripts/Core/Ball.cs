@@ -22,9 +22,34 @@ namespace GolGecesi
         public Vector3 Vel => rb.linearVelocity;
         public bool Grounded => transform.position.y < Radius + 0.05f;
 
+        TrailRenderer trail;
+        Vector3 lastPos; float seenSpeed;
+
         void Awake()
         {
             rb = GetComponent<Rigidbody>();
+            // sert vuruşta topun arkasında ince, kısa bir iz (yayındaki gibi)
+            trail = gameObject.AddComponent<TrailRenderer>();
+            trail.time = 0.22f;
+            trail.minVertexDistance = 0.15f;
+            trail.widthCurve = new AnimationCurve(new Keyframe(0, 0.2f), new Keyframe(1, 0f));
+            trail.sharedMaterial = MaterialLib.Transparent(new Color(1f, 1f, 1f, 0.32f));
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            trail.receiveShadows = false;
+            trail.emitting = false;
+            lastPos = transform.position;
+        }
+
+        void LateUpdate()
+        {
+            // hız konum farkından (online istemcide de çalışır)
+            float dt = Mathf.Max(Time.deltaTime, 0.001f);
+            float sp = (transform.position - lastPos).magnitude / dt;
+            lastPos = transform.position;
+            if (sp > 60f) { trail.Clear(); sp = 0f; }   // ışınlanma
+            seenSpeed = Mathf.Lerp(seenSpeed, sp, 1f - Mathf.Exp(-dt * 20f));
+            bool on = owner == null && seenSpeed > 17f && GameData.Gfx != GfxLevel.Dusuk;
+            if (trail.emitting != on) trail.emitting = on;
         }
 
         public void SetOwner(Footballer f)

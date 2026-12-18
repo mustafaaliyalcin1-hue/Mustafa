@@ -287,10 +287,15 @@ namespace GolGecesi
             return tc;
         }
 
+        CanvasGroup cg; bool cgHidden;
+
         void Update()
         {
             var m = Match.Current;
             if (m == null) return;
+            if (cg == null) cg = gameObject.GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
+            bool hide = m.replaying || m.state == MatchState.FullTime;
+            if (hide != cgHidden) { cgHidden = hide; cg.alpha = hide ? 0f : 1f; cg.blocksRaycasts = !hide; }
             var t = m.LocalTeam;
             bool pen = m.state == MatchState.Restart && m.restartType == RestartType.Penalty;
             int mode = pen ? (m.restartTeam == t ? 2 : 3) : 0;

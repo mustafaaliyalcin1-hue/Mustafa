@@ -16,6 +16,7 @@ namespace GolGecesi
         public bool menuOrbit = true;
         MotionBlur motionBlur;
         Bloom bloom;
+        bool wasReplay;
 
         public static CameraRig Create()
         {
@@ -44,12 +45,16 @@ namespace GolGecesi
             var tone = profile.Add<Tonemapping>(true);
             tone.mode.Override(TonemappingMode.ACES);
             var ca = profile.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(0.05f);
-            ca.contrast.Override(18f);
-            ca.saturation.Override(-10f);
-            ca.colorFilter.Override(new Color(1f, 0.98f, 0.95f));
+            // gece maçı yayını: biraz daha aydınlık, canlı çim ve formalar, sıcak projektör ışığı
+            ca.postExposure.Override(0.14f);
+            ca.contrast.Override(20f);
+            ca.saturation.Override(8f);
+            ca.colorFilter.Override(new Color(1f, 0.985f, 0.955f));
+            var smh = profile.Add<ShadowsMidtonesHighlights>(true);
+            smh.shadows.Override(new Vector4(0.96f, 0.99f, 1.06f, -0.02f));   // gölgeler hafif soğuk
+            smh.highlights.Override(new Vector4(1.04f, 1.01f, 0.96f, 0.02f)); // parlaklar hafif sıcak
             var wb = profile.Add<WhiteBalance>(true);
-            wb.temperature.Override(-6f);
+            wb.temperature.Override(-2f);
             var vig = profile.Add<Vignette>(true);
             vig.intensity.Override(0.28f);
             vig.smoothness.Override(0.5f);
@@ -99,6 +104,15 @@ namespace GolGecesi
         void ComputeTarget(Match m, out Vector3 pos, out Vector3 look)
         {
             Vector3 b = m.ball.Pos;
+            if (m.replaying)
+            {
+                // tekrar: kale arkasından, hafif yandan alçak çekim
+                float gx = m.replayGoalX * (Pitch.HalfL + 7f);
+                pos = new Vector3(gx, 3.6f, Mathf.Clamp(b.z * 0.4f, -8f, 8f) + 6f);
+                look = b + Vector3.up * 0.6f;
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 42f, Time.deltaTime * 3f);
+                return;
+            }
             bool pen = m.state == MatchState.Restart && m.restartType == RestartType.Penalty && m.restartTeam != null;
             if ((pen || Time.time < m.penaltyCamUntil) && m.restartTeam != null)
             {
@@ -158,6 +172,7 @@ namespace GolGecesi
                 cam.fieldOfView = 40f;
                 return;
             }
+            if (m.replaying != wasReplay) { wasReplay = m.replaying; Snap(); return; }
             ComputeTarget(m, out var tp, out var tl);
             transform.position = Vector3.SmoothDamp(transform.position, tp, ref vel, mode == CamMode.TV ? 0.45f : 0.3f);
             lookPoint = Vector3.Lerp(lookPoint, tl, 1f - Mathf.Exp(-Time.deltaTime * 4f));

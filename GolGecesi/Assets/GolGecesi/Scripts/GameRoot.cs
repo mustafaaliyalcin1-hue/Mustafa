@@ -266,7 +266,7 @@ namespace GolGecesi
                 var tr = GameData.TestRestart;
                 Team t = tr == "penaltikaleci" ? me.opp : me;
                 Vector3 g = t.OppGoal;
-                if (tr.StartsWith("penalti")) m.BeginRestart(RestartType.Penalty, t, g - t.AttackVec * 11f);
+                if (tr.StartsWith("penalti") || tr == "macsonu") m.BeginRestart(RestartType.Penalty, t, g - t.AttackVec * 11f);
                 else if (tr == "serbest") m.BeginRestart(RestartType.FreeKick, t, g - t.AttackVec * 24f + new Vector3(0, 0, 6f));
                 else if (tr == "kaleci")
                 {
@@ -281,6 +281,7 @@ namespace GolGecesi
                 GameData.T("duran top kuruldu: " + tr);
             }
 
+            if (GameData.TestRestart == "macsonu" && m.goals.Count > 0 && !m.replaying && m.state == MatchState.Playing && m.stateTimer > 3f) m.TestEnd();
             if (GameData.TestRestart == "kaleci" && m.ball.owner != null && m.ball.owner.IsKeeper && Time.frameCount % 15 == 0)
                 GameData.T($"kaleciye uzaklık {(m.ball.owner.Pos - c.Pos).magnitude:0.00} elinde={m.InHands(m.ball.owner)} topx={m.ball.Pos.x:0.00}");
             bool pen = m.state == MatchState.Restart && m.restartType == RestartType.Penalty;
@@ -409,8 +410,16 @@ namespace GolGecesi
             if (gtFlickB >= 0 && !InputHub.TouchHeld[gtFlickB] && !gtPrev[gtFlickB]) gtFlickB = -1;
         }
 
+        int lastGoalSum;
         void LateUpdate()
         {
+            StadiumBuilder.TickCrowd();
+            {
+                var mm = Match.Current;
+                int sum = mm != null ? mm.score[0] + mm.score[1] : 0;
+                if (mm != null && sum > lastGoalSum) StadiumBuilder.Cheer(5f);   // gol: tribün zıplar (istemcide de)
+                lastGoalSum = sum;
+            }
             var m = Match.Current;
             if (m != null && m.LocalControlled != null)
             {
