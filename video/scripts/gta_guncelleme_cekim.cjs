@@ -57,7 +57,7 @@ const W=+process.env.W||1920,H=+process.env.H||1080;
     if(want('tekne'))await rec('tekne',n(130),'i=>{TT.keys.right=(i>50&&i<80)?1:0;}');}
   // 6) Göktaşı: açığa çık
   if(want('goktasi')){await p.evaluate(()=>{const b=ADA.boats[0],C=TT.CITY,cx=C.nx(0)+35,cz=C.nz(3)+35;let dx=b.x-cx,dz=b.z-cz;const l=Math.hypot(dx,dz);dx/=l;dz/=l;let r=l;while(C.adaF(cx+dx*r,cz+dz*r)<1.9)r+=6;b.x=cx+dx*r;b.z=cz+dz*r;b.yaw=Math.atan2(dz,dx);TT.keys.right=0;TT.keys.gas=1;});
-    await ui(true);await rec('goktasi',n(150));await ui(false);await p.evaluate(()=>{TT.keys.gas=0;});await ff(200);}
+    await ui(true);await rec('goktasi',n(210));await ui(false);await p.evaluate(()=>{TT.keys.gas=0;});await ff(200);}
   await p.evaluate(()=>{if(ADA.tekne())ADA.test.in_();TT.keys.gas=0;TT.keys.right=0;document.getElementById('adaUy').hidden=true;});await ff(60);
   // 8) Benzinlik: tamir + yakıt
   if(want('benzin')){await p.evaluate(()=>{const F=TT.FOOT,c=TT.car;if(F.on){F.pos.set(c.pos.x+Math.cos(c.yaw+1.57)*2.2,0,c.pos.z+Math.sin(c.yaw+1.57)*2.2);TT.footToggle();}});await ff(90);

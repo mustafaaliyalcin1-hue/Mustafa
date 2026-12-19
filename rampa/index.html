@@ -3165,20 +3165,20 @@ function pedFace(G,dx,dz){G.rotation.set(0,Math.atan2(-dz,dx),0);}
 function pedPlace(p){const c={pos:viewPos()},I=Math.round((c.pos.x-CITY.nx(0))/CITY.B),J=Math.round((c.pos.z-CITY.nz(0))/CITY.B);
   for(let tries=0;tries<20;tries++){const i=I+Math.floor(Math.random()*5)-2,j=J+Math.floor(Math.random()*5)-2,axis=Math.random()<.5?0:1,sx=Math.random()<.5?-1:1,flip=Math.random()<.5;
     const x=CITY.nx(i),z=CITY.nz(j);if(Math.hypot(x-c.pos.x,z-c.pos.z)<25||CITY.waterAt(x,z,-12))continue;
-    pedCross(p,i,j,axis,sx,flip?1:-1);Object.assign(p,{st:'wait',t:Math.random()*2,sp:(p.g.userData.walkSpeed||1.2+Math.random()*.5),down:0,act:pedAct()});
+    pedCross(p,i,j,axis,sx,flip?1:-1);if(CITY.waterAt(p.ax,p.az,0)||CITY.waterAt(p.bx,p.bz,0))continue;Object.assign(p,{st:'wait',t:Math.random()*2,sp:(p.g.userData.walkSpeed||1.2+Math.random()*.5),down:0,act:pedAct()});
     // half of them start somewhere along the sidewalk, walking up to the corner
     p.lastAx=Math.random()<.5?'x':'z';if(YAYA&&Math.random()<.85){const L=CITY.B-17.5,u=4+Math.random()*(L-8),ex=p.ax,ez=p.az;let sx0=ex,sz0=ez;if(axis===0)sz0=ez+p.f*u;else sx0=ex+p.f*u;
-      if(Math.hypot(sx0-c.pos.x,sz0-c.pos.z)>20){p.lastAx=axis===0?'z':'x';p.g.position.set(sx0,0,sz0);p.st='stroll';p.tx=ex;p.tz=ez;pedFace(p.g,ex-sx0,ez-sz0);p.g.visible=true;return;}}
+      if(Math.hypot(sx0-c.pos.x,sz0-c.pos.z)>20&&!CITY.waterAt(sx0,sz0,0)){p.lastAx=axis===0?'z':'x';p.g.position.set(sx0,0,sz0);p.st='stroll';p.tx=ex;p.tz=ez;pedFace(p.g,ex-sx0,ez-sz0);p.g.visible=true;return;}}
     p.g.position.set(p.ax,0,p.az);pedFace(p.g,p.bx-p.ax,p.bz-p.az);p.g.visible=true;return;}
   p.st='off';p.g.visible=false;}
 /* köşede (mali: yayalar sadece karşıdan karşıya geçmesin): çoğu zaman aynı bloğun kaldırımından bir sonraki köşeye yürür, ara sıra karşıya geçer */
 function pedAround(p){const i=p.i,j=p.j,qx=Math.sign(p.ax-CITY.nx(i))||1,qz=Math.sign(p.az-CITY.nz(j))||1;let i2=i,j2=j,nqx=qx,nqz=qz,ax;
   if(p.lastAx==='x'){j2=j+qz;nqz=-qz;ax='z';}else{i2=i+qx;nqx=-qx;ax='x';}
   if(CITY.waterAt(CITY.nx(i2),CITY.nz(j2),-12))return false;
-  const cr=Math.random()<.5?0:1;if(cr===0)pedCross(p,i2,j2,0,nqx,nqz);else pedCross(p,i2,j2,1,nqz,nqx);p.lastAx=ax;p.st='stroll';p.tx=p.ax;p.tz=p.az;return true;}
+  const cr=Math.random()<.5?0:1;if(cr===0)pedCross(p,i2,j2,0,nqx,nqz);else pedCross(p,i2,j2,1,nqz,nqx);if(CITY.waterAt(p.ax,p.az,0)||CITY.waterAt(p.bx,p.bz,0))return false;p.lastAx=ax;p.st='stroll';p.tx=p.ax;p.tz=p.az;return true;}
 // after crossing: walk on along the sidewalk to the next corner and cross there
 function pedNext(p){const s=p.s,f=p.f;if(p.axis===0)pedCross(p,p.i+s,p.j,1,-f,-s);else pedCross(p,p.i,p.j+s,0,-f,-s);p.lastAx=p.axis===0?'x':'z';
-  if(CITY.waterAt(CITY.nx(p.i),CITY.nz(p.j),-12))return false;p.st='stroll';p.tx=p.ax;p.tz=p.az;return true;}
+  if(CITY.waterAt(CITY.nx(p.i),CITY.nz(p.j),-12)||CITY.waterAt(p.ax,p.az,0)||CITY.waterAt(p.bx,p.bz,0))return false;p.st='stroll';p.tx=p.ax;p.tz=p.az;return true;}
 function pedTick(dt,rdt){const on=pedOn();if(!on){for(const p of PEDS){p.g.visible=false;p.st='off';}return;}
   const c=car,t=performance.now()/1000,cs=Math.hypot(c.vel.x,c.vel.z);
   for(const p of PEDS){const G=p.g,po=G.userData.pose;

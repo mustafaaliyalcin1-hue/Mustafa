@@ -12,7 +12,7 @@ const SEG: Seg[] = [
   { shot: "soygun", dur: 120, start: 10, count: 130, titles: [[0, "Banka ve market soygunu"]] },
   { shot: "kargec", dur: 140, start: 8, count: 150, titles: [[0, "Karakter değiştir", "Sol üstteki tuş ya da Tab"]] },
   { shot: "tekne", dur: 120, start: 10, count: 130, titles: [[0, "Ada şehri", "Teknene bin, denize açıl"]] },
-  { shot: "goktasi", dur: 140, start: 10, count: 150, titles: [[0, "Şehrin dışına çıkma", "Gökten göktaşı düşer"]] },
+  { shot: "goktasi", dur: 95, start: 48, count: 210, titles: [[0, "Şehrin dışına çıkma", "Gökten göktaşı düşer"]] },
   { shot: "benzin", dur: 95, start: 5, count: 100, titles: [[0, "Benzinlik", "Benzin sınırlı, araban tamir olur"]] },
 ];
 export const GG_LEN = SEG.reduce((a, s) => a + s.dur, 0) + 100;
