@@ -838,5 +838,5 @@ export function build(THREE, opt = {}) {
     { ad: 'CashRegister_01', x: KB - 0.2, y: 0.89, z: CZ0 + 2.0, ry: Math.PI / 2, s: 0.7 },
   ];
   Wc.push({ x0: HW - 1.6, x1: HW, z0: -HD + 1.6, z1: -HD + 4.3 });
-  return { g, W: Wc, entry: { x: 0, z: HD - 1.6 }, exitZ: HD - 0.3, acts, cams: CAMS, update, modeller };
+  return { g, W: Wc, entry: { x: 0, z: HD - 1.6 }, exitZ: HD - 0.3, acts, cams: CAMS, update, modeller, kasiyer: NPC.cashier };
 }

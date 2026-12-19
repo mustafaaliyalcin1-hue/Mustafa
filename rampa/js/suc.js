@@ -12,6 +12,7 @@ const ST={jack:null,chase:[],cur:null,parked:[],own:null,flee:[],shops:[],shopT:
 const NAMES={sedan:['Sedan',1400],hatch:['Hatchback',1100],suv:['SUV',2200],van:['Panelvan',1600],hero:['Spor coupe',3200],taxi:['Taksi',900]};
 const PAINT=[0xb3121f,0x1d4ed8,0x15803d,0xf59e0b,0x0f172a,0xe5e7eb,0x7c3aed,0x0e7490,0xbe185d,0x78350f];
 const SHOUT=['“Arabam! Hırsız var!”','“İmdat, arabamı çaldılar!”','“Polis çağırıyorum!”','“Dur, o benim arabam!”'];
+SUC.boya=()=>{if(!ST.cur||!ST.cur.mesh)return false;const pm=ST.cur.mesh.userData.paint;if(pm)pm.color.setHex(PAINT[Math.random()*PAINT.length|0]);ST.cur.hot=false;return true;};
 SUC.arac=()=>ST.cur&&ST.cur.mesh?ST.cur:null;SUC.jackAktif=()=>!!(ST.jack&&!ST.jack.in);// biniş/iniş animasyonu (js/binis.js) çalıntı aracın modelini, kapısını ve koltuğunu buradan alır
 const live=SUC.live=T=>T.S.mode==='serbest'&&!T.S.menuDemo;
 const dist=(ax,az,bx,bz)=>Math.hypot(ax-bx,az-bz);
@@ -170,7 +171,7 @@ function shopSpot(T,kind,i0,j0){const C=T.CITY,oi=kind==='boya'?2:5,oj=kind==='b
   return best;}
 function shopsTick(T,dt){const C=T.CITY,F=T.FOOT,c=T.car,px=F.on?F.pos.x:c.pos.x,pz=F.on?F.pos.z:c.pos.z;
   ST.shopT-=dt;if(ST.shopT<=0){ST.shopT=1.5;const i0=C.ci(px),j0=C.cj(pz);
-    for(const kind of ['boya','hurda']){const sp=shopSpot(T,kind,i0,j0);let s=ST.shops.find(q=>q.kind===kind);
+    for(const kind of ['hurda']){/* boyacı benzinliğe taşındı (js/benzin.js: benzin + tamir + boya tek yerde, mali) */const sp=shopSpot(T,kind,i0,j0);let s=ST.shops.find(q=>q.kind===kind);
       if(!s){s={kind,g:buildGate(T,kind)};T.scene.add(s.g);ST.shops.push(s);}
       if(sp&&(s.i!==sp.i||s.j!==sp.j)){Object.assign(s,sp);s.g.position.set(sp.x,0,sp.z);}
       s.g.visible=!!sp;}}
