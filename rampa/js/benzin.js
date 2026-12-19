@@ -15,7 +15,7 @@ if(B.own==null)B.own=48;B.L=B.own;
 
 /* ---------- benzinlik blokları: (i mod 6, j mod 6) = (3, 2), su ve simge bloklarına konmaz ---------- */
 function istasyon(T,i,j){const C=T.CITY;if(((i%6)+6)%6!==3||((j%6)+6)%6!==2)return false;if(C.isPark&&C.isPark(i,j))return false;
-  const cx=C.nx(i)+C.B/2,cz=C.nz(j)+C.B/2;if(C.waterAt(cx,cz,-30)||C.waterAt(cx-25,cz-25,0)||C.waterAt(cx+25,cz+25,0))return false;if(C.isLand&&!C.isLand(i,j))return false;return true;}
+  const cx=C.nx(i)+C.B/2,cz=C.nz(j)+C.B/2;if(C.waterAt(cx,cz,-30)||C.waterAt(cx-25,cz-25,0)||C.waterAt(cx+25,cz+25,0))return false;if(C.land&&!C.land(i,j))return false;return true;}
 // blok yerel kutuları (merkezden): market binası, tamir bölmesi, kanopi direkleri, pompa adaları
 const KUTU=[{x0:-24,x1:-4,z0:12,z1:24,h:4.6},{x0:4,x1:20,z0:13,z1:24,h:5.2},
   ...[-9,9].flatMap(x=>[-12,-2].map(z=>({x0:x-.25,x1:x+.25,z0:z-.25,z1:z+.25,h:5.6}))),

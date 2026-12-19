@@ -25,6 +25,7 @@ import { AcikDunya, AD_LEN } from "./fragman/AcikDunya";
 import { Surprizler, SRP_LEN } from "./fragman/Surprizler";
 import { KameraKaza, KK_LEN } from "./fragman/KameraKaza";
 import { KacakPlaka, KP_LEN } from "./fragman/KacakPlaka";
+import { GtaGuncelleme, GG_LEN } from "./fragman/GtaGuncelleme";
 import { KameraKapiKaza, KKK_LEN } from "./fragman/KameraKapiKaza";
 import { Fizik, FZ_LEN } from "./fragman/Fizik";
 import { TanitimTR, TR_LEN } from "./fragman/TanitimTR";
@@ -70,6 +71,7 @@ export const Root: React.FC = () => {
     <Composition id="Surprizler" component={Surprizler} durationInFrames={SRP_LEN} fps={30} width={1280} height={720} />
     <Composition id="KameraKaza" component={KameraKaza} durationInFrames={KK_LEN} fps={30} width={1280} height={720} />
     <Composition id="KacakPlaka" component={KacakPlaka} durationInFrames={KP_LEN} fps={30} width={1920} height={1080} />
+    <Composition id="GtaGuncelleme" component={GtaGuncelleme} durationInFrames={GG_LEN} fps={30} width={1920} height={1080} />
     <Composition id="KameraKapiKaza" component={KameraKapiKaza} durationInFrames={KKK_LEN} fps={30} width={1920} height={1080} />
     <Composition id="Fizik" component={Fizik} durationInFrames={FZ_LEN} fps={30} width={1920} height={1080} />
     <Composition id="TanitimTR" component={TanitimTR} durationInFrames={TR_LEN} fps={30} width={1920} height={1080} />

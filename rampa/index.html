@@ -70,7 +70,8 @@ h2{font-family:var(--font-d);font-weight:900;font-size:clamp(40px,8vw,64px);line
 #settings .card{max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
 #settings .card>.row:last-child{position:sticky;bottom:-22px;margin:16px -22px -22px!important;padding:14px 22px;background:#0f1116;z-index:2;border-top:1px solid var(--line)}
 .airrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.airrow small{color:#a9b1bc;font-size:12.5px}
-#lfRec{margin-top:6px;font-size:12px;letter-spacing:.04em;color:#ffd0d0;background:rgba(160,20,30,.55);border:1px solid rgba(255,90,100,.6);padding:4px 8px;border-radius:3px;animation:recp 1.6s ease-in-out infinite}#lfRec b{color:#fff}@keyframes recp{50%{background:rgba(160,20,30,.3)}}
+#lfRec{margin-top:6px;font-size:12px;letter-spacing:.04em;color:#ffd0d0;background:rgba(160,20,30,.55);border:1px solid rgba(255,90,100,.6);padding:4px 8px;border-radius:3px;animation:recp 1.6s ease-in-out infinite}#lfRec b{color:#fff}
+body:not(.touch) #lfRec{position:fixed;left:calc(max(16px,env(safe-area-inset-left,0px)) + 162px);top:calc(env(safe-area-inset-top,0px) + 176px);margin:0}@keyframes recp{50%{background:rgba(160,20,30,.3)}}
 #cardUi{display:none}body.cardboard #cardUi{display:block}body.cardboard *{visibility:hidden!important}body.cardboard #c,body.cardboard #cardUi,body.cardboard #cardUi *{visibility:visible!important}
 #cardTap{position:fixed;inset:0;z-index:60}#cbL,#cbR{position:fixed;bottom:16%;z-index:61;transform:translateX(-50%);font:700 14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}#cbL{left:25%}#cbR{left:75%}
 #cardExit{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:62;font:600 12px system-ui,sans-serif;padding:6px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.55);color:#fff;opacity:.6}
@@ -753,7 +754,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 <script type="module" src="js/yaris.js?v=20261217e"></script>
 <script type="module" src="js/soygun.js?v=20261217e"></script>
 <script type="module" src="js/aranma.js?v=20261219a"></script>
-<script type="module" src="js/benzin.js?v=20261219a"></script>
+<script type="module" src="js/benzin.js?v=20261219b"></script>
 <script type="module" src="js/is.js?v=20261219a"></script>
 <script type="module" src="js/karakter-gecis.js?v=20261219a"></script>
 <script type="module" src="js/ada.js?v=20261219b"></script>
