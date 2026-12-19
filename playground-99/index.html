@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playground 99</title>
+<style>
+body{background:#111;color:#eee;font-family:sans-serif;max-width:600px;margin:auto;padding:20px}
+h1{color:#e33}button{display:block;width:100%;margin:8px 0;padding:12px;background:#333;color:#fff;border:1px solid #e33;font-size:16px}
+#hud{color:#aaa;font-size:14px}
+</style></head><body>
+<h1>PLAYGROUND 99</h1>
+<div id="hud"></div>
+<p id="t"></p>
+<div id="b"></div>
+<script>
+let can=3,anahtar=0,isim=false;
+const S={
+start:["1999'da Playground 99'da üç çocuk kayboldu. Şimdi sen ve Efe terk edilmiş merkezdesiniz. Işıklar sönüyor, Efe kayboluyor. Hoparlör: \"99. OYUN BAŞLIYOR\"",[["Oyuna başla","b1"]]],
+b1:["1. SAKLAMBAÇ: Efe bir yerde saklanıyor.",[["Dolabın içine bak","b1ok"],["Koridora koş","yanlis:b1"]]],
+b1ok:["Efe'yi buldun! Fısıldıyor: \"Buradaki oyuncakların hepsi bir zamanlar çocuktu.\" (Anahtar 1)",[["Devam","b2"]],1],
+b2:["2. MÜZİK KUTUSU: Müzik çalarken bir şey parlıyor.",[["Kutunun altına bak","b2ok"],["Kutuyu kır","yanlis:b2"]]],
+b2ok:["Gazete kupürü: Pıtır = Elif, Çıngıl = Kaan, Mırmır = Deniz. (Anahtar 2)",[["Devam","b3"]],1,1],
+b3:["3. KIRMIZI IŞIK YEŞİL IŞIK: Işık kırmızı yandı!",[["Dur","b3ok"],["Koş","yanlis:b3"]]],
+b3ok:["Kımıldamadın. Çıngıl yaklaşıp fısıldıyor: \"Gizli çıkış 99 yazan kapıda.\" (Anahtar 3)",[["Devam","b4"]],1],
+b4:["4. KAYIT ODASI: Bir kaset var.",[["Kaseti oynat","b4ok"],["Odadan çık","yanlis:b4"]]],
+b4ok:["Kukla Ustası'nın sesi: \"Kapı kimseyi bedavaya bırakmaz.\" (Anahtar 4)",[["Devam","b5"]],1],
+b5:["5. OYUNCAK DEPOSU: Raflar dolu.",[["Kutuları karıştır","b5ok"],["Oyuncaklara dokun","yanlis:b5"]]],
+b5ok:["Üç çocuğun doğum günü fotoğraflarını buldun. (Anahtar 5)",[["Devam","b6"]],1],
+b6:["6. ELEKTRİK ODASI: Şalteri indirince duvarda 98 gölge beliriyor.",[["Gölgelere bak","b6ok"],["Kaç","yanlis:b6"]]],
+b6ok:["98 gölge... hepsi kayıp çocuklar. (Anahtar 6)",[["Devam","b7"]],1],
+b7:["7. SORGU ODASI: Çıngıl karşında oturuyor.",[["Ona \"Kaan\" de","b7ok"],["Sandalyeyi fırlat","yanlis:b7"]]],
+b7ok:["Çıngıl ağlıyor: \"Bizi adımızla çağır.\" (Anahtar 7)",[["99 kapısına git","final"]],1],
+final:["7 anahtarla 99 yazan kapı açıldı. Ne yapacaksın?",[["Pıtır, Çıngıl ve Mırmır'ı adlarıyla çağır","iyi"],["Efe'yi bırakıp tek başına kaç","kotu"]]],
+iyi:["Elif! Kaan! Deniz! Ustanın ipleri kopuyor. Çocuklar 27 yıl sonra ilk kez nefes alıyor. Hepiniz sabaha çıkıyorsunuz. İYİ SON",[["Baştan oyna","reset"]]],
+kotu:["Dışarı çıktın. O gece telefonuna bir fotoğraf düşüyor: Efe, yeni bir maskot olarak gülümsüyor. KÖTÜ SON",[["Baştan oyna","reset"]]],
+olum:["Canın bitti. Maskotlar seni raftaki yeni oyuncak yaptı. OYUN BİTTİ",[["Baştan oyna","reset"]]]
+};
+function go(k){
+ if(k=="reset"){can=3;anahtar=0;isim=false;k="start"}
+ if(k.startsWith("yanlis:")){can--;if(can<=0)return go("olum");return show("Yanlış seçim! Bir şey seni yakaladı. -1 can",[["Tekrar dene",k.split(":")[1]]])}
+ const s=S[k];if(s[2])anahtar++;if(s[3])isim=true;show(s[0],s[1]);
+}
+function show(t,o){
+ document.getElementById("hud").textContent="❤️ "+can+"   🔑 "+anahtar+"/7";
+ document.getElementById("t").textContent=t;
+ const b=document.getElementById("b");b.innerHTML="";
+ o.forEach(([y,k])=>{const x=document.createElement("button");x.textContent=y;x.onclick=()=>go(k);b.appendChild(x)});
+}
+go("start");
+</script></body></html>
