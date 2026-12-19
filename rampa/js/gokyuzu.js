@@ -56,7 +56,7 @@ export function kur(o){
     L(U.uCloudC.value,lerp(1.15,1.05,g),lerp(.78,1.05,g),lerp(.6,1.06,g));
     L(U.uShadeC.value,lerp(.42,.5,g),lerp(.36,.55,g),lerp(.4,.64,g));
     key.color.copy(tmp.copy(U.uSunC.value));key.intensity=lerp(2.1,3.6,g);
-    hemi.color.copy(L(tmp,lerp(.6,.62,g),lerp(.6,.77,g),lerp(.7,1,g)));hemi.intensity=lerp(.38,.45,g);
+    hemi.color.copy(L(tmp,lerp(.6,.62,g),lerp(.6,.77,g),lerp(.7,1,g)));hemi.intensity=lerp(.55,.68,g);key.shadow.intensity=.68;/* mali: gölgeler çok koyu, yol görünmüyordu */
     if(D<1){const n=1-D;const mix=(c,r,g,b)=>c.lerp(tmp.setRGB(r,g,b,THREE.LinearSRGBColorSpace),n);
       mix(U.uZen.value,.004,.008,.024);mix(U.uHor.value,.025,.035,.065);mix(U.uSunC.value,.55,.62,.8);mix(U.uCloudC.value,.06,.07,.1);mix(U.uShadeC.value,.02,.025,.04);
       key.intensity=lerp(key.intensity,.45,n);key.color.lerp(tmp.setRGB(.55,.65,.9,THREE.LinearSRGBColorSpace),n);hemi.intensity=lerp(hemi.intensity,.14,n);hemi.color.lerp(tmp.setRGB(.35,.42,.6,THREE.LinearSRGBColorSpace),n);}

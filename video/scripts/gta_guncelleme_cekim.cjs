@@ -28,6 +28,12 @@ const W=+process.env.W||1920,H=+process.env.H||1080;
   await p.evaluate(()=>{__tt.SET.ultra=true;__tt.SET.fixq=true;__tt.startMode('serbest');GOKYUZU.ayarla(9.5);});
   await ff(90);await p.waitForTimeout(5000);await ff(30);await ui(false);
   const keep='()=>{__tt.POL.bustT=-99;__tt.CB.hp=100;}';
+  // Ağaçlar (kalan gerçekçilik): çam kümesi etrafında, sonra sokak ağacının yanında
+  const agacAt=k=>p.evaluate(k=>{const im=AGAC.TUR[k].im[0];const c=TT.car.pos;const M=new TT.THREE.Matrix4(),v=new TT.THREE.Vector3();let best=null;for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);v.setFromMatrixPosition(M);const d=Math.hypot(v.x-c.x,v.z-c.z);if(!best||d<best.d)best={x:v.x,z:v.z,d};}return best;},k);
+  if(want('cam')){const a=await agacAt(3);if(a){await p.evaluate(a=>{GOKYUZU.ayarla(10);window.__camHook=(cm)=>{const t=performance.now()/1000,an=.4+t*.09;cm.position.set(a.x+Math.cos(an)*15,2.2+t*.15,a.z+Math.sin(an)*15);cm.lookAt(a.x,4.5,a.z);};},a);await rec('cam',n(120));}}
+  if(want('agac')){for(const k of [1,2,0]){const a=await agacAt(k);if(!a)continue;await p.evaluate(a=>{GOKYUZU.ayarla(9.5);window.__camHook=(cm)=>{const t=performance.now()/1000,an=2.2+t*.1;cm.position.set(a.x+Math.cos(an)*10,1.8,a.z+Math.sin(an)*10);cm.lookAt(a.x,3.4,a.z);};},a);await rec('agac'+k,n(70));}}
+  if(want('surus')){await p.evaluate(()=>{window.__camHook=null;GOKYUZU.ayarla(16.6);});await ff(10);await p.keyboard.down('KeyW');await rec('surus',n(130),"i=>{if(i===70)window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyD'}));if(i===84)window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyD'}));}");await p.keyboard.up('KeyW');await p.evaluate(()=>{const c=TT.car;c.v=0;c.vel.set(0,0,0);GOKYUZU.ayarla(9.5);});await ff(20);}
+  await p.evaluate(()=>{window.__camHook=null;});
   // 1) 3B cephe: yakın binanın etrafında yavaş kamera
   const bd=await p.evaluate(()=>{const c=TT.car.pos;return __c3b.son.map(b=>({x:b[0],z:b[1],w:b[2],d:b[3],h:b[4],dd:Math.hypot(b[0]-c.x,b[1]-c.z)})).filter(b=>b.h>18).sort((a,b)=>a.dd-b.dd)[0];});
   if(want('bina')){await p.evaluate(b=>{window.__camHook=(cm)=>{const t=performance.now()/1000,a=.55+t*.06,r=Math.max(b.w,b.d)*.5+20;cm.position.set(b.x+Math.cos(a)*r,2+t*.5,b.z+Math.sin(a)*r);cm.lookAt(b.x,b.h*.45,b.z);};window.__t0=performance.now();},bd);

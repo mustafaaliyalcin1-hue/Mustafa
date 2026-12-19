@@ -165,14 +165,14 @@ function metYap(TT){const THREE=TT.THREE,g=new THREE.Group();
 function metBasla(TT){if(A.met)return;A.met=A.met0||metYap(TT);A.met0=A.met;const M=A.met,p=oyuncuPos(TT);M.t=0;M.T=2.8;M.on=true;M.hx=p.x;M.hz=p.z;const yw=A.cur?A.cur.yaw:(TT.FOOT.on?TT.FOOT.yaw:TT.car.yaw);M.sx=p.x+Math.cos(yw)*420-Math.sin(yw)*40;M.sz=p.z+Math.sin(yw)*420+Math.cos(yw)*40;M.g.visible=true;
   const AU=TT.AU;if(AU&&AU.ctx&&AU.buf){const c=AU.ctx,t=c.currentTime,s=c.createBufferSource();s.buffer=AU.buf;s.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(200,t);f.frequency.exponentialRampToValueAtTime(2400,t+M.T);
     const g=c.createGain();g.gain.setValueAtTime(.02,t);g.gain.exponentialRampToValueAtTime(.9,t+M.T);s.connect(f);f.connect(g);g.connect(AU.m||c.destination);s.start();s.stop(t+M.T+.05);}}
-function metTick(TT,dt){const M=A.met;if(!M||!M.on)return;M.t+=dt;const p=oyuncuPos(TT);if(M.t<M.T-.6){M.hx=p.x;M.hz=p.z;}
+function metTick(TT,dt){if(A.gizli){const g=TT.FOOT&&TT.FOOT.g;if(TT.olu()){if(g){if(!A.olc)A.olc=g.scale.x;g.visible=false;g.scale.setScalar(.0001);}}else{A.gizli=false;if(g){g.scale.setScalar(A.olc||1);A.olc=0;g.visible=true;}}}const M=A.met;if(!M||!M.on)return;M.t+=dt;const p=oyuncuPos(TT);if(M.t<M.T-.6){M.hx=p.x;M.hz=p.z;}
   const k=Math.min(1,M.t/M.T),e=k*k;const x=lerp(M.sx,M.hx,e),z=lerp(M.sz,M.hz,e),y=lerp(75,1.5,e);M.g.position.set(x,y,z);
   const u=M.g.userData;u.kaya.rotation.x+=dt*2;u.kaya.rotation.y+=dt*1.3;u.isik.intensity=40+k*900;u.hale.scale.setScalar(1+Math.sin(M.t*30)*.08);
   M.ti-=dt;if(M.ti<=0){M.ti=.04;const q=M.tr.find(o=>o.t<=0);if(q){q.t=1.1;q.m.position.copy(M.g.position);q.m.visible=true;q.m.scale.setScalar(4);}}
   for(const q of M.tr){if(q.t<=0)continue;q.t-=dt;q.m.scale.multiplyScalar(1+dt*1.6);q.m.material.opacity=Math.max(0,q.t/1.1*.5);if(q.t<=0)q.m.visible=false;}
   if(k>=1){M.on=false;M.g.visible=false;A.met=null;const ix=M.hx,iz=M.hz;
     try{TT.fxBoom(new TT.THREE.Vector3(ix,1,iz),9);}catch(_){}try{TT.sfx('crash');}catch(_){}TT.S.shake=1;
-    if(Math.hypot(p.x-ix,p.z-iz)<16){if(A.cur)in_(TT,true);TT.oldur&&TT.oldur('GÖKTAŞI','Şehrin dışına çıkmak ölümcül');}}}
+    if(Math.hypot(p.x-ix,p.z-iz)<16){if(A.cur)in_(TT,true);TT.oldur&&TT.oldur('GÖKTAŞI','Şehrin dışına çıkmak ölümcül');A.gizli=true;}/* göktaşı vurdu: karakter suyun üstünde ayakta kalmasın, hastanede yeniden görünür */}}
 
 function sinir(TT,dt){if(TT.S.mode!=='serbest'||TT.S.menuDemo||TT.olu()){if(uy)uy.hidden=true;return;}
   const p=oyuncuPos(TT),f=TT.CITY.adaF(p.x,p.z);

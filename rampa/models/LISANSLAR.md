@@ -22,3 +22,6 @@ mali'nin Blender çalışmasıyla hazırlandı (kapılar, tekerlek/akslar, mente
 | spor2.glb | Cheetah '84 (Sketchfab) | Daniel Zhabotinsky | CC-BY 4.0 |
 | ambulans.glb, van.glb | russian ambulance (Sketchfab) | REM_Yankee | CC-BY 4.0 |
 | suv.glb, hatch.glb, moto.glb, surucu.glb, bina_kapi_*.glb, sokak_esyalari.glb, doku/ | Blender'da sıfırdan yapıldı | proje | proje (lisans sorunu yok) |
+
+## Ağaçlar (models/agac/)
+- sokak-agaci.glb ← Poly Haven "tree_small_02", genis-agac.glb ← Poly Haven "island_tree_02", cam-*.jpg ← Poly Haven "fir_tree_01" gövde dokuları. Lisans: CC0 (polyhaven.com). Geometri meshopt ile sadeleştirildi, dokular 512 px JPEG.

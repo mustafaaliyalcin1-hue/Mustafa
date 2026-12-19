@@ -757,7 +757,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 <script type="module" src="js/benzin.js?v=20261219b"></script>
 <script type="module" src="js/is.js?v=20261219a"></script>
 <script type="module" src="js/karakter-gecis.js?v=20261219a"></script>
-<script type="module" src="js/ada.js?v=20261219b"></script>
+<script type="module" src="js/ada.js?v=20261219d"></script>
 <script type="module" src="js/radyo.js?v=20261217e"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -1338,7 +1338,7 @@ const CITY=(()=>{
       const i0=Math.floor((cx-OX)/(8*B))*8;boats.forEach((g,k)=>{const d=g.userData,a=nx(i0)+HW+16,b=nx(i0+8)-HW-16;d.u+=d.dir*d.sp*dt;if(d.u>1){d.u=1;d.dir=-1;}if(d.u<0){d.u=0;d.dir=1;}
         g.visible=true;g.position.set(a+(b-a)*d.u,0,d.lz);g.rotation.set(0,d.dir>0?0:Math.PI,Math.sin(performance.now()/900+k)*.02);});};
   const C={group,B,HW,RW,R,nx,nz,ci,cj,hash,isPark,isRamp,isHwy,closedE,edgeClosed,seed:0,ramps:[],boxes:[],heads:[],lh,ground,cI:null,cJ:null,start:{x:nx(0)+16,z:nz(3)+1.9,yaw:0}};
-  C.prim={poleIM,headIM,lpIM};/* js/sokak-blender.js bu basit direkleri Blender lamba/trafik ışığıyla değiştirir (C.onLamps, CITY.onLights) */
+  C.prim={poleIM,headIM,lpIM};C.treeIM={trunkIM,crownIM};/* js/sokak-blender.js bu basit direkleri Blender lamba/trafik ışığıyla değiştirir (C.onLamps, CITY.onLights) */
   C.build=(I,J)=>{
     C.cI=I;C.cJ=J;const blds=[],boxes=[],lots=[[],[],[],[],[]],roofs=[],parks=[],trees=[],lamps=[],heads=[],ramps=[],plazas=[],hwys=new Map();
     for(let i=I-R;i<=I+R;i++)for(let j=J-R;j<=J+R;j++){
@@ -1399,6 +1399,7 @@ const CITY=(()=>{
     roofs.forEach((p,n)=>{o.position.set(p[0],p[1],p[2]);o.updateMatrix();roofIM.setMatrixAt(n,o.matrix);});roofIM.count=roofs.length;roofIM.instanceMatrix.needsUpdate=true;
     trees.forEach((t,n)=>{o.position.set(t[0],1.5,t[1]);o.scale.set(1,1,1);o.updateMatrix();trunkIM.setMatrixAt(n,o.matrix);o.position.y=3.6*t[2]+1.2;const hv=hash(Math.round(t[0]),Math.round(t[1]),5);o.scale.set(t[2]*(.9+hv*.25),t[2]*(.85+hv*.35),t[2]*(.9+hv*.2));o.rotation.y=hv*6.28;o.updateMatrix();o.rotation.y=0;crownIM.setMatrixAt(n,o.matrix);_tc.setHSL(.24+hv*.07,.42+hv*.15,.42+hv*.12);crownIM.setColorAt(n,_tc);});if(crownIM.instanceColor)crownIM.instanceColor.needsUpdate=true;
     trunkIM.count=crownIM.count=trees.length;trunkIM.instanceMatrix.needsUpdate=crownIM.instanceMatrix.needsUpdate=true;
+    C.treeList=trees;if(C.onTrees)C.onTrees(trees);
     o.scale.set(1,1,1);
     for(let n=lamps.length-1;n>=0;n--)if(waterAt(lamps[n][0],lamps[n][1],-1))lamps.splice(n,1);C.lamps=lamps;
     lamps.forEach((p,n)=>{o.position.set(p[0],3.25,p[1]);o.updateMatrix();poleIM.setMatrixAt(n,o.matrix);o.position.y=6.5;o.updateMatrix();headIM.setMatrixAt(n,o.matrix);});
@@ -5518,11 +5519,12 @@ $('bGar').addEventListener('click',()=>openGarage(S.ui==='play'&&!S.menuDemo?'ga
 applySet();resize();updateRecords();
 toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
-import('./js/gokyuzu.js?v=20261219a').then(m=>m.kur({onNight:g=>{try{facNight(window.__facMats||[],g);}catch(_){}if(window.__c3b)__c3b.setNight(g);},THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
+import('./js/gokyuzu.js?v=20261219b').then(m=>m.kur({onNight:g=>{try{facNight(window.__facMats||[],g);}catch(_){}if(window.__c3b)__c3b.setNight(g);},THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
 import('./js/sehir-ses.js?v=20261217e').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
 import('./js/uzak-trafik.js?v=20261217e').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
 import('./js/cop-yaprak.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
 import('./js/sokak-blender.js?v=20261219a').then(m=>m.kur({THREE,CITY,load:glbLoad})).catch(e=>console.warn('sokak lamba/ışık',e));
+import('./models/agac/agaclar.js?v=20261219a').then(m=>m.kur({THREE,CITY,load:glbLoad})).catch(e=>console.warn('ağaçlar',e));
 import('./js/sokak-esya.js?v=20261218b').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
 import('./js/kamera-kaza.js?v=20261217e').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));
