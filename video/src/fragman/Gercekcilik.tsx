@@ -9,7 +9,6 @@ const SEG: Seg[] = [
   { shot: "cam", dur: 115, start: 5, count: 120, titles: [[10, "Gerçek ağaçlar", "Çamlar, sokak ağaçları, yapraksız ağaçlar"]] },
   { shot: "agac1", dur: 66, start: 4, count: 70, titles: [[0, "Gerçek modeller", "Gövdesi, dalı, yaprağı tek tek"]] },
   { shot: "agac2", dur: 66, start: 4, count: 70, titles: [[0, "Yapraksız ağaçlar"]] },
-  { shot: "agac0", dur: 66, start: 4, count: 70, titles: [[0, "Sokak ağaçları"]] },
   { shot: "surus", dur: 125, start: 5, count: 130, titles: [[0, "Gölgeler yumuşadı", "Yol gölgede de net görünüyor"]] },
 ];
 export const GR_LEN = SEG.reduce((a, s) => a + s.dur, 0) + 100;
