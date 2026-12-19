@@ -8,8 +8,9 @@
   :root { --bg:#14161a; --kart:#1e2127; --cizgi:#2e333b; --yazi:#e8eaed; --soluk:#9aa0a8; --vurgu:#4fb3a9; }
   * { box-sizing:border-box; }
   body { margin:0; font:16px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--yazi); }
-  main { max-width:760px; margin:0 auto; padding:24px 16px 40px; }
+  main { max-width:880px; margin:0 auto; padding:24px 16px 48px; }
   h1 { font-size:22px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:0 0 12px; }
   .alt { color:var(--soluk); margin:0 0 20px; }
   .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:16px; padding:20px; margin-bottom:16px; }
   .satir { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
@@ -17,24 +18,39 @@
   button.ana { background:var(--vurgu); border-color:var(--vurgu); color:#0d1513; font-weight:600; }
   button:disabled { opacity:.5; cursor:default; }
   #durum { color:var(--soluk); }
-  .sahne { display:grid; grid-template-columns:1fr 90px; gap:20px; align-items:stretch; }
-  #nota { font-size:72px; font-weight:700; line-height:1; letter-spacing:-1px; }
+  .onayarlar { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .onayar { text-align:left; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
+  .onayar b { font-weight:600; }
+  .onayar small { color:var(--soluk); font-size:12.5px; line-height:1.3; }
+  .onayar.secili { border-color:var(--vurgu); background:#1f3532; }
+  .sahne { display:grid; grid-template-columns:1fr 96px; gap:20px; align-items:stretch; }
+  #nota { font-size:72px; font-weight:700; line-height:1; letter-spacing:-1px; min-height:72px; }
   #detay { color:var(--soluk); margin-top:8px; min-height:1.4em; }
-  #cubuk { position:relative; height:260px; border:1px solid var(--cizgi); border-radius:12px; background:#181b20; overflow:hidden; touch-action:none; cursor:ns-resize; }
-  #cubuk .bant { position:absolute; left:0; right:0; border-top:1px solid #2a2f37; font-size:11px; color:#6b717a; padding-left:6px; }
+  #ipucu { margin-top:14px; font-size:14px; }
+  #melodi { margin-top:14px; display:flex; flex-wrap:wrap; gap:6px; min-height:28px; }
+  #melodi span { padding:3px 8px; border-radius:8px; background:#262a31; color:var(--soluk); font-size:14px; }
+  #melodi span.simdi { background:var(--vurgu); color:#0d1513; font-weight:600; }
+  #melodi span.gecti { opacity:.45; }
+  #bildirim { margin-top:12px; min-height:1.5em; color:var(--vurgu); font-weight:600; }
+  #cubuk { position:relative; height:300px; border:1px solid var(--cizgi); border-radius:12px; background:#181b20; overflow:hidden; touch-action:none; cursor:ns-resize; }
+  #cubuk .bant { position:absolute; left:0; right:0; border-top:1px solid #2a2f37; font-size:11px; color:#7b818a; padding-left:6px; white-space:nowrap; }
+  #cubuk .tutma { position:absolute; left:0; right:0; bottom:0; background:#22262d; font-size:11px; color:#6b717a; padding-left:6px; display:flex; align-items:flex-end; }
   #el { position:absolute; left:6px; right:6px; height:10px; border-radius:6px; background:var(--vurgu); display:none; transform:translateY(-50%); }
   .ipucu { font-size:13px; color:var(--soluk); margin-top:8px; }
-  label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--soluk); min-width:150px; flex:1; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--soluk); }
+  label.yan { flex-direction:row; align-items:center; gap:10px; color:var(--yazi); }
   select, input[type=number] { font:inherit; background:#181b20; color:var(--yazi); border:1px solid var(--cizgi); border-radius:10px; padding:8px 10px; }
   input[type=range] { width:100%; }
   .izgara { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; }
+  .gizli { display:none !important; }
   .uyari { color:#e0b25b; }
+  @media (max-width:560px) { .sahne { grid-template-columns:1fr 72px; } #nota { font-size:54px; } }
 </style>
 </head>
 <body>
 <main>
   <h1>Temassız Enstrüman</h1>
-  <p class="alt">Arduino mesafeyi gönderir, ses bu bilgisayardan çıkar.</p>
+  <p class="alt">Arduino mesafeyi gönderir, ses bu bilgisayardan çıkar. Theremin gibi: çalgıya hiç dokunmadan çal.</p>
 
   <div class="kart">
     <div class="satir">
@@ -45,187 +61,676 @@
     <p class="ipucu" id="destek"></p>
   </div>
 
+  <div class="kart">
+    <h2>Ön ayarlar</h2>
+    <div class="onayarlar" id="onayarlar"></div>
+    <p class="ipucu">Klavyede ← → ile de geçebilirsin.</p>
+  </div>
+
   <div class="kart sahne">
     <div>
       <div id="nota">—</div>
       <div id="detay">Elini sensörün üstüne getir</div>
-      <p class="ipucu">Arduino'suz denemek için sağdaki şeritte fareyle ya da parmakla aşağı-yukarı sürükle.</p>
+      <div id="ipucu"></div>
+      <div id="melodi"></div>
+      <div id="bildirim"></div>
+      <p class="ipucu">Arduino'suz denemek için sağdaki şeritte fareyle ya da parmakla aşağı-yukarı sürükle. Şeridin altı sensör.</p>
     </div>
     <div id="cubuk"><div id="el"></div></div>
   </div>
 
   <div class="kart">
+    <h2>Ayarlar</h2>
     <div class="izgara">
-      <label>Çalma biçimi
-        <select id="mod">
-          <option value="nota">Nota nota (pentatonik)</option>
-          <option value="kayan">Kayarak (theremin gibi)</option>
-        </select>
-      </label>
-      <label>Yön
+      <label>Çalma yöntemi <select id="mod"></select></label>
+      <label>Ses <select id="ses"></select></label>
+      <label id="lDizi">Dizi / makam <select id="dizi"></select></label>
+      <label id="lMelodi">Melodi <select id="melodiSec"></select></label>
+      <label id="lTempo">Hız (vuruş/dk) <input type="number" id="tempo" min="40" max="240"></label>
+      <label id="lYon">Yön
         <select id="yon">
           <option value="yakinTiz">El yaklaşınca tiz</option>
           <option value="yakinPes">El yaklaşınca pes</option>
         </select>
       </label>
-      <label>Ses rengi
-        <select id="dalga">
-          <option value="triangle">Yumuşak</option>
-          <option value="sine">Saf (flüt gibi)</option>
-          <option value="sawtooth">Parlak</option>
-          <option value="square">Oyun konsolu</option>
+      <label id="lSayi">Nota sayısı <input type="number" id="notaSayisi" min="3" max="30"></label>
+      <label>Oktav
+        <select id="oktav"><option value="-2">−2</option><option value="-1">−1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option></select>
+      </label>
+      <label>En yakın (cm) <input type="number" id="minCm" min="2" max="100"></label>
+      <label>En uzak (cm) <input type="number" id="maxCm" min="5" max="150"></label>
+      <label>Yankı <input type="range" id="yanki" min="0" max="100"></label>
+      <label>Ses düzeyi <input type="range" id="duzey" min="0" max="100"></label>
+      <label>MIDI çıkışı <select id="midiOut"><option value="">Kapalı</option></select></label>
+    </div>
+    <p class="ipucu">MIDI çıkışı seçersen notalar bilgisayardaki müzik programına (GarageBand, FL Studio vb.) da gider.</p>
+  </div>
+
+  <div class="kart">
+    <h2>El hareketleri</h2>
+    <label class="yan"><input type="checkbox" id="hareket"> Hareketleri kullan</label>
+    <div class="izgara" style="margin-top:14px">
+      <label>Çift itme (elini iki kez hızlıca aşağı indir)
+        <select id="ciftItme">
+          <option value="onayar">Sonraki ön ayar</option>
+          <option value="ses">Sonraki ses</option>
+          <option value="oktav">Oktav değiştir</option>
+          <option value="dondur">Notayı dondur / çöz</option>
+          <option value="yok">Hiçbir şey</option>
         </select>
       </label>
-      <label>En yakın (cm)<input type="number" id="minCm" value="5" min="2" max="100"></label>
-      <label>En uzak (cm)<input type="number" id="maxCm" value="41" min="5" max="150"></label>
-      <label>Ses düzeyi<input type="range" id="duzey" min="0" max="100" value="60"></label>
-      <label>MIDI çıkışı (isteğe bağlı)
-        <select id="midiOut"><option value="">Kapalı</option></select>
+      <label>Yakında tutma (elini sensörün hemen üstünde 1 sn tut)
+        <select id="tutma">
+          <option value="oktav">Oktav değiştir</option>
+          <option value="onayar">Sonraki ön ayar</option>
+          <option value="ses">Sonraki ses</option>
+          <option value="dondur">Notayı dondur / çöz</option>
+          <option value="basa">Melodiyi başa al</option>
+          <option value="yok">Hiçbir şey</option>
+        </select>
       </label>
     </div>
-    <p class="ipucu">MIDI çıkışı seçersen notalar bilgisayardaki müzik programına (GarageBand, FL Studio vb.) da gider; ses programın enstrümanıyla çalar.</p>
+    <p class="ipucu">Çift itme melodi ve davul yöntemlerinde kapalıdır, çünkü orada her itiş zaten bir nota çalar. "Yakında tutma" alanı en yakın mesafenin altıdır (şeritte koyu bölge).</p>
   </div>
 </main>
 
 <script>
-// ---------- Ayarlar ----------
 const $ = id => document.getElementById(id);
-const AYAR_ANAHTARI = 'temassiz-enstruman';
-const alanlar = ['mod', 'yon', 'dalga', 'minCm', 'maxCm', 'duzey'];
-try {
-  const k = JSON.parse(localStorage.getItem(AYAR_ANAHTARI) || '{}');
-  alanlar.forEach(a => { if (k[a] != null) $(a).value = k[a]; });
-} catch (e) {}
-function ayarKaydet() {
-  const k = {};
-  alanlar.forEach(a => k[a] = $(a).value);
-  localStorage.setItem(AYAR_ANAHTARI, JSON.stringify(k));
+
+// =====================================================================
+// Veri: yöntemler, sesler, diziler, melodiler, ön ayarlar
+// =====================================================================
+const MODLAR = {
+  theremin: { ad: 'Theremin (kayarak)', ipucu: 'Elini yaklaştırıp uzaklaştır: ses notalar arasında kayarak değişir, hafif titrer.' },
+  nota:     { ad: 'Nota nota',          ipucu: 'Her yükseklik bir nota. Hangi notanın nerede olduğu şeritte yazıyor.' },
+  arpej:    { ad: 'Arpej (kendiliğinden)', ipucu: 'Elini bir yükseklikte tut: o akor kendiliğinden tıngırdar. Elini kaydırınca akor değişir.' },
+  melodi:   { ad: 'Hazır melodi',       ipucu: 'Elini hızlıca aşağı indir (ya da çekip geri getir): melodinin sıradaki notası çalar. Yakında güçlü, yukarıda hafif.' },
+  davul:    { ad: 'Davul',              ipucu: 'Elini davula vurur gibi hızlıca aşağı indir. Hangi yükseklikte vurursan o davul çalar.' },
+};
+
+// Sürekli sesler: osc = [dalga, frekans oranı, kazanç], vib = [hız Hz, derinlik cent]
+const SURE = {
+  theremin: { ad: 'Theremin', osc: [['sine', 1, 1], ['triangle', 2, .12]], vib: [5.5, 14], atk: .05, rel: .12 },
+  keman:    { ad: 'Keman', osc: [['sawtooth', 1, .5], ['sawtooth', 1.003, .5]], filtre: ['lowpass', 2800, 1], vib: [5.2, 12], atk: .15, rel: .2 },
+  flut:     { ad: 'Ney / flüt', osc: [['sine', 1, .9], ['triangle', 2, .08]], nefes: true, vib: [4.8, 8], atk: .09, rel: .15 },
+  org:      { ad: 'Org', osc: [['sine', 1, .6], ['sine', 2, .3], ['sine', 3, .18], ['sine', 4, .08]], vib: [6.5, 3], atk: .02, rel: .06 },
+  synth:    { ad: 'Synth', osc: [['sawtooth', 1, .4], ['sawtooth', 1.008, .4], ['square', .5, .2]], filtre: ['lowpass', 1600, 6], vib: [5, 0], atk: .01, rel: .1 },
+  uzay:     { ad: 'Uzay', osc: [['square', 1, .3], ['sine', 1.5, .3]], filtre: ['lowpass', 1100, 8], vib: [7.5, 40], atk: .06, rel: .4 },
+};
+const VURMALI_AD = { piyano: 'Piyano', gitar: 'Gitar', harp: 'Harp', marimba: 'Marimba', can: 'Çan' };
+
+const DIZILER = {
+  pentatonik: { ad: 'Pentatonik (hep güzel)', adim: [0, 2, 4, 7, 9], kok: 60 },
+  major:      { ad: 'Majör (neşeli)', adim: [0, 2, 4, 5, 7, 9, 11], kok: 60 },
+  minor:      { ad: 'Minör (hüzünlü)', adim: [0, 2, 3, 5, 7, 8, 10], kok: 57 },
+  blues:      { ad: 'Blues', adim: [0, 3, 5, 6, 7, 10], kok: 57 },
+  hicaz:      { ad: 'Hicaz makamı', adim: [0, 1, 4, 5, 7, 8, 10], kok: 62 },
+  kromatik:   { ad: 'Kromatik (bütün notalar)', adim: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], kok: 60 },
+};
+
+// Telifsiz (halka açık) melodiler, MIDI nota numaraları (60 = Do4)
+const MELODILER = {
+  nese:   { ad: 'Neşeye Övgü (Beethoven)', n: [64,64,65,67,67,65,64,62,60,60,62,64,64,62,62, 64,64,65,67,67,65,64,62,60,60,62,64,62,60,60] },
+  yildiz: { ad: 'Küçük Yıldız', n: [60,60,67,67,69,69,67, 65,65,64,64,62,62,60, 67,67,65,65,64,64,62, 67,67,65,65,64,64,62, 60,60,67,67,69,69,67, 65,65,64,64,62,62,60] },
+  dogum:  { ad: 'İyi ki Doğdun', n: [67,67,69,67,72,71, 67,67,69,67,74,72, 67,67,79,76,72,71,69, 77,77,76,72,74,72] },
+  jingle: { ad: 'Jingle Bells', n: [64,64,64, 64,64,64, 64,67,60,62,64, 65,65,65,65,65,64,64,64,64,62,62,64,62,67, 64,64,64, 64,64,64, 64,67,60,62,64, 65,65,65,65,65,64,64,64,67,67,65,62,60] },
+  elise:  { ad: 'Für Elise (Beethoven)', n: [76,75,76,75,76,71,74,72,69, 60,64,69,71, 64,68,71,72, 64,76,75,76,75,76,71,74,72,69, 60,64,69,71, 64,72,71,69] },
+  jak:    { ad: 'Frère Jacques', n: [60,62,64,60, 60,62,64,60, 64,65,67, 64,65,67, 67,69,67,65,64,60, 67,69,67,65,64,60, 60,55,60, 60,55,60] },
+};
+
+const DAVUL = [ // yakından uzağa
+  { ad: 'Bas davul', midi: 36 }, { ad: 'Trampet', midi: 38 }, { ad: 'Hi-hat', midi: 42 }, { ad: 'Tom', midi: 45 }, { ad: 'El çırpma', midi: 39 },
+];
+
+const ONAYARLAR = [
+  { id: 'klasik',  ad: 'Klasik Theremin', not: 'O pahalı çalgı gibi', a: { mod: 'theremin', ses: 'theremin', dizi: 'major', notaSayisi: 15, oktav: 0, yanki: 25 } },
+  { id: 'uzayfilm', ad: 'Uzay Filmi', not: 'Eski bilim kurgu sesi', a: { mod: 'theremin', ses: 'uzay', dizi: 'kromatik', notaSayisi: 25, oktav: -1, yanki: 55 } },
+  { id: 'piyano',  ad: 'Piyano', not: 'Pentatonik, yanlış nota yok', a: { mod: 'nota', ses: 'piyano', dizi: 'pentatonik', notaSayisi: 9, oktav: 0, yanki: 15 } },
+  { id: 'ney',     ad: 'Hicaz Ney', not: 'Türk makamı', a: { mod: 'nota', ses: 'flut', dizi: 'hicaz', notaSayisi: 10, oktav: 0, yanki: 35 } },
+  { id: 'keman',   ad: 'Hüzünlü Keman', not: 'Minör dizi', a: { mod: 'nota', ses: 'keman', dizi: 'minor', notaSayisi: 10, oktav: 0, yanki: 25 } },
+  { id: 'gitar',   ad: 'Blues Gitar', not: 'Telli, blues dizisi', a: { mod: 'nota', ses: 'gitar', dizi: 'blues', notaSayisi: 10, oktav: -1, yanki: 10 } },
+  { id: 'org',     ad: 'Büyük Org', not: 'Geniş, yankılı', a: { mod: 'nota', ses: 'org', dizi: 'major', notaSayisi: 10, oktav: -1, yanki: 40 } },
+  { id: 'can',     ad: 'Çan Kulesi', not: 'Uzun çınlayan', a: { mod: 'nota', ses: 'can', dizi: 'pentatonik', notaSayisi: 8, oktav: 0, yanki: 40 } },
+  { id: 'harp',    ad: 'Harp Arpeji', not: 'Akor kendiliğinden çalar', a: { mod: 'arpej', ses: 'harp', dizi: 'major', notaSayisi: 8, oktav: 0, tempo: 110, yanki: 30 } },
+  { id: 'synth',   ad: 'Synth Arpej', not: 'Elektronik, hızlı', a: { mod: 'arpej', ses: 'synth', dizi: 'minor', notaSayisi: 8, oktav: -1, tempo: 140, yanki: 35 } },
+  { id: 'davul',   ad: 'Davul Seti', not: 'Havaya vur', a: { mod: 'davul', ses: 'piyano', oktav: 0, yanki: 10 } },
+  { id: 'm-nese',  ad: 'Melodi: Neşeye Övgü', not: 'Her itişte bir nota', a: { mod: 'melodi', ses: 'piyano', melodi: 'nese', oktav: 0, yanki: 20 } },
+  { id: 'm-yildiz', ad: 'Melodi: Küçük Yıldız', not: 'Marimba ile', a: { mod: 'melodi', ses: 'marimba', melodi: 'yildiz', oktav: 0, yanki: 20 } },
+  { id: 'm-dogum', ad: 'Melodi: İyi ki Doğdun', not: 'Doğum günleri için', a: { mod: 'melodi', ses: 'piyano', melodi: 'dogum', oktav: 0, yanki: 20 } },
+  { id: 'm-jingle', ad: 'Melodi: Jingle Bells', not: 'Çanlarla', a: { mod: 'melodi', ses: 'can', melodi: 'jingle', oktav: 0, yanki: 30 } },
+  { id: 'm-elise', ad: 'Melodi: Für Elise', not: 'Piyano klasiği', a: { mod: 'melodi', ses: 'piyano', melodi: 'elise', oktav: -1, yanki: 25 } },
+  { id: 'm-jak',   ad: 'Melodi: Frère Jacques', not: 'Flüt ile', a: { mod: 'melodi', ses: 'flut', melodi: 'jak', oktav: 1, yanki: 25 } },
+  { id: 'm-theremin', ad: 'Theremin Melodisi', not: 'Neşeye Övgü, theremin sesiyle', a: { mod: 'melodi', ses: 'theremin', melodi: 'nese', oktav: 0, yanki: 35 } },
+];
+
+// =====================================================================
+// Ayarlar (kaydedilir)
+// =====================================================================
+const VARSAYILAN = {
+  onayar: 'klasik', mod: 'theremin', ses: 'theremin', dizi: 'major', melodi: 'nese', tempo: 120, yon: 'yakinTiz',
+  notaSayisi: 15, oktav: 0, minCm: 6, maxCm: 45, yanki: 25, duzey: 60, hareket: true, ciftItme: 'onayar', tutma: 'oktav',
+};
+const ANAHTAR = 'temassiz-enstruman-2';
+let A = { ...VARSAYILAN };
+try { Object.assign(A, JSON.parse(localStorage.getItem(ANAHTAR) || '{}')); } catch (e) {}
+const kaydet = () => localStorage.setItem(ANAHTAR, JSON.stringify(A));
+
+// Seçim kutularını doldur
+const doldur = (id, nesne, adAl) => { const s = $(id); for (const k in nesne) s.add(new Option(adAl(nesne[k]), k)); };
+doldur('mod', MODLAR, v => v.ad);
+const sesGrup = (etiket, nesne, adAl) => {
+  const g = document.createElement('optgroup'); g.label = etiket;
+  for (const k in nesne) g.appendChild(new Option(adAl(nesne[k]), k));
+  $('ses').appendChild(g);
+};
+sesGrup('Uzun süren', SURE, v => v.ad);
+sesGrup('Vurmalı / telli', VURMALI_AD, v => v);
+doldur('dizi', DIZILER, v => v.ad);
+doldur('melodiSec', MELODILER, v => v.ad);
+
+// Alan ↔ ayar eşlemesi (melodi kutusunun id'si farklı)
+const ALAN = { mod: 'mod', ses: 'ses', dizi: 'dizi', melodi: 'melodiSec', tempo: 'tempo', yon: 'yon', notaSayisi: 'notaSayisi',
+  oktav: 'oktav', minCm: 'minCm', maxCm: 'maxCm', yanki: 'yanki', duzey: 'duzey', hareket: 'hareket', ciftItme: 'ciftItme', tutma: 'tutma' };
+const SAYI = new Set(['tempo', 'notaSayisi', 'oktav', 'minCm', 'maxCm', 'yanki', 'duzey']);
+function arayuzuDoldur() {
+  for (const k in ALAN) {
+    const e = $(ALAN[k]);
+    if (e.type === 'checkbox') e.checked = !!A[k]; else e.value = A[k];
+  }
+  const m = A.mod;
+  $('lDizi').classList.toggle('gizli', m === 'melodi' || m === 'davul');
+  $('lSayi').classList.toggle('gizli', m === 'melodi' || m === 'davul');
+  $('lYon').classList.toggle('gizli', m === 'melodi' || m === 'davul');
+  $('lMelodi').classList.toggle('gizli', m !== 'melodi');
+  $('lTempo').classList.toggle('gizli', m !== 'arpej');
+  $('ses').disabled = m === 'davul';
+  $('ipucu').textContent = MODLAR[m].ipucu;
+  document.querySelectorAll('.onayar').forEach(b => b.classList.toggle('secili', b.dataset.id === A.onayar));
+  bantlariCiz();
+  melodiGoster();
+}
+for (const k in ALAN) {
+  $(ALAN[k]).addEventListener(k === 'duzey' || k === 'yanki' ? 'input' : 'change', e => {
+    const el = e.target;
+    let v = el.type === 'checkbox' ? el.checked : el.value;
+    if (SAYI.has(k)) v = +v;
+    A[k] = v;
+    if (['mod', 'ses', 'dizi', 'melodi', 'notaSayisi', 'oktav', 'tempo'].includes(k)) { A.onayar = ''; durumSifirla(); }
+    if (k === 'melodi') mel = 0;
+    kaydet(); sesAyarUygula(); arayuzuDoldur();
+  });
 }
 
-// Do majör pentatonik: Do4 Re4 Mi4 Sol4 La4 Do5 Re5 Mi5 Sol5
-const NOTALAR = [60, 62, 64, 67, 69, 72, 74, 76, 79];
-const ISIM = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
-const notaAdi = m => ISIM[m % 12] + (Math.floor(m / 12) - 1);
+// Ön ayar düğmeleri
+ONAYARLAR.forEach(o => {
+  const b = document.createElement('button');
+  b.className = 'onayar'; b.dataset.id = o.id;
+  b.innerHTML = `<b></b><small></small>`;
+  b.querySelector('b').textContent = o.ad;
+  b.querySelector('small').textContent = o.not;
+  b.onclick = () => { sesBaslat(); onayarSec(o.id); };
+  $('onayarlar').appendChild(b);
+});
+function onayarSec(id) {
+  const o = ONAYARLAR.find(x => x.id === id); if (!o) return;
+  Object.assign(A, { tempo: 120, dizi: 'major', notaSayisi: 10, melodi: A.melodi }, o.a, { onayar: id });
+  mel = 0;
+  durumSifirla(); kaydet(); sesAyarUygula(); arayuzuDoldur();
+  bildir('Ön ayar: ' + o.ad);
+}
+function sonrakiOnayar(yon = 1) {
+  const i = ONAYARLAR.findIndex(x => x.id === A.onayar);
+  onayarSec(ONAYARLAR[(i + yon + ONAYARLAR.length) % ONAYARLAR.length].id);
+}
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select')) return;
+  if (e.key === 'ArrowRight') { sesBaslat(); sonrakiOnayar(1); }
+  if (e.key === 'ArrowLeft') { sesBaslat(); sonrakiOnayar(-1); }
+});
+
+let bildirimZaman = 0;
+function bildir(s) {
+  $('bildirim').textContent = s;
+  const z = bildirimZaman = performance.now();
+  setTimeout(() => { if (bildirimZaman === z) $('bildirim').textContent = ''; }, 2200);
+}
+
+// =====================================================================
+// Ses motoru (Web Audio, örnek dosya yok: hepsi kodla üretilir)
+// =====================================================================
+let AC = null, master, yankiGir, gurultuBuf;
+function sesBaslat() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  const sikis = AC.createDynamicsCompressor();
+  sikis.connect(AC.destination);
+  master = AC.createGain();
+  master.connect(sikis);
+  // Yankı: master → yankıGir → gecikme ⟲ geri besleme → çıkış
+  yankiGir = AC.createGain();
+  const gecikme = AC.createDelay(1); gecikme.delayTime.value = .27;
+  const geri = AC.createGain(); geri.gain.value = .38;
+  const yumus = AC.createBiquadFilter(); yumus.type = 'lowpass'; yumus.frequency.value = 3500;
+  master.connect(yankiGir); yankiGir.connect(gecikme); gecikme.connect(yumus); yumus.connect(geri); geri.connect(gecikme); yumus.connect(sikis);
+  gurultuBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+  const d = gurultuBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  sesAyarUygula();
+  arpZamanlayici();
+}
+function sesAyarUygula() {
+  if (!AC) return;
+  master.gain.setTargetAtTime(A.duzey / 100, AC.currentTime, .05);
+  yankiGir.gain.setTargetAtTime(A.yanki / 100 * .8, AC.currentTime, .05);
+}
 const frekans = m => 440 * Math.pow(2, (m - 69) / 12);
 
-function aralik() {
-  let a = +$('minCm').value || 5, b = +$('maxCm').value || 41;
-  if (b <= a + 2) b = a + 3;
-  return [a, b];
+class Surekli {
+  constructor(tip) {
+    const p = this.p = SURE[tip];
+    this.tip = tip; this.acik = false;
+    this.out = AC.createGain(); this.out.gain.value = 0; this.out.connect(master);
+    let hedef = this.out;
+    if (p.filtre) {
+      const f = AC.createBiquadFilter(); f.type = p.filtre[0]; f.frequency.value = p.filtre[1]; f.Q.value = p.filtre[2];
+      f.connect(this.out); hedef = f;
+    }
+    this.lfo = AC.createOscillator(); this.lfo.frequency.value = p.vib[0] || 5;
+    this.lfoG = AC.createGain(); this.lfoG.gain.value = 0;
+    this.lfo.connect(this.lfoG); this.lfo.start();
+    this.osc = p.osc.map(([tur, oran, kaz]) => {
+      const o = AC.createOscillator(); o.type = tur;
+      const g = AC.createGain(); g.gain.value = kaz;
+      o.connect(g); g.connect(hedef);
+      this.lfoG.connect(o.detune);   // titreşim cent cinsinden: her harmoniğe aynı oranda
+      o.start();
+      return { o, oran };
+    });
+    if (p.nefes) {
+      const n = this.nefes = AC.createBufferSource(); n.buffer = gurultuBuf; n.loop = true;
+      const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2000; bp.Q.value = .8;
+      const g = AC.createGain(); g.gain.value = .05;
+      n.connect(bp); bp.connect(g); g.connect(hedef); n.start();
+    }
+  }
+  frekans(f, kayma, t = AC.currentTime) {
+    for (const { o, oran } of this.osc) {
+      if (kayma) o.frequency.setTargetAtTime(f * oran, t, kayma); else o.frequency.setValueAtTime(f * oran, t);
+    }
+  }
+  ac(vol, yeniden = false) {
+    const t = AC.currentTime;
+    if (yeniden) { this.out.gain.cancelScheduledValues(t); this.out.gain.setValueAtTime(0, t); }
+    this.out.gain.setTargetAtTime(vol * .3, t + (yeniden ? .005 : 0), this.p.atk);
+    this.lfoG.gain.setTargetAtTime(this.p.vib[1], t, .35);
+    this.acik = true;
+  }
+  kapa() {
+    const t = AC.currentTime;
+    this.out.gain.setTargetAtTime(0, t, this.p.rel);
+    this.lfoG.gain.setTargetAtTime(0, t, .1);
+    this.acik = false;
+  }
+  yokEt(t = AC.currentTime + 1) {
+    this.osc.forEach(({ o }) => o.stop(t)); this.lfo.stop(t); if (this.nefes) this.nefes.stop(t);
+    setTimeout(() => this.out.disconnect(), (t - AC.currentTime) * 1000 + 200);
+  }
 }
 
-// ---------- Ses ----------
-let ses = null; // { ctx, osc, gain }
-function sesHazirla() {
-  if (ses) { if (ses.ctx.state === 'suspended') ses.ctx.resume(); return; }
-  const ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  osc.type = $('dalga').value;
-  osc.connect(gain).connect(ctx.destination);
-  osc.start();
-  ses = { ctx, osc, gain };
+// Tek, süren ses (theremin, nota, melodi yöntemlerinde)
+let ses = null;
+function surekliSes() {
+  if (!AC || !SURE[A.ses]) { if (ses) { ses.kapa(); ses.yokEt(); ses = null; } return null; }
+  if (!ses || ses.tip !== A.ses) {
+    if (ses) { ses.kapa(); ses.yokEt(); }
+    ses = new Surekli(A.ses);
+  }
+  return ses;
 }
-function sesCal(hz) {
-  if (!ses) return;
-  const t = ses.ctx.currentTime;
-  ses.osc.frequency.setTargetAtTime(hz, t, $('mod').value === 'kayan' ? 0.03 : 0.008);
-  ses.gain.gain.setTargetAtTime((+$('duzey').value / 100) * 0.5, t, 0.02);
+function sesSustur() { if (ses && ses.acik) ses.kapa(); midiNota(null); }
+
+// --- Vurmalı sesler ---
+function zarf(g, t, tepe, sure) {
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(tepe, t + .005);
+  g.gain.setTargetAtTime(0, t + .005, sure / 4);
 }
-function sesSustur() {
-  if (!ses) return;
-  ses.gain.gain.setTargetAtTime(0, ses.ctx.currentTime, 0.06);
+function osc(tur, f, t, sonu) { const o = AC.createOscillator(); o.type = tur; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(sonu); return o; }
+const ksOnbellek = {};
+function karplus(f, sure, sonum, yumusak) { // telli çalgı (Karplus-Strong), notaya göre önbellekli
+  const key = Math.round(f * 10) + ':' + sonum;
+  if (ksOnbellek[key]) return ksOnbellek[key];
+  const sr = AC.sampleRate, N = Math.max(2, Math.round(sr / f)), len = Math.floor(sr * sure);
+  const buf = AC.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  for (let i = 0; i < N; i++) d[i] = Math.random() * 2 - 1;
+  if (yumusak) for (let k = 0; k < 2; k++) for (let i = 1; i < N; i++) d[i] = (d[i] + d[i - 1]) / 2;
+  for (let i = N; i < len; i++) d[i] = sonum * .5 * (d[i - N] + d[i - N + 1]);
+  return ksOnbellek[key] = buf;
+}
+const VURMALI = {
+  piyano(f, v, t) {
+    const sure = Math.max(.7, Math.min(2.6, 2.6 - (f - 200) / 500));
+    const g = AC.createGain(); zarf(g, t, v * .45, sure);
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 7);
+    lp.connect(g); g.connect(master);
+    [[1, 1, 'triangle'], [2, .35, 'sine'], [3, .12, 'sine'], [4.02, .06, 'sine']].forEach(([r, k, tur]) => {
+      const kg = AC.createGain(); kg.gain.value = k; osc(tur, f * r, t, t + sure + .5).connect(kg); kg.connect(lp);
+    });
+  },
+  gitar(f, v, t) { telli(karplus(f, 2.2, .996, false), v * .7, t); },
+  harp(f, v, t) { telli(karplus(f, 3, .998, true), v * .8, t); },
+  marimba(f, v, t) {
+    const g = AC.createGain(); zarf(g, t, v * .5, .5); g.connect(master);
+    osc('sine', f, t, t + 1).connect(g);
+    const g2 = AC.createGain(); zarf(g2, t, v * .15, .12); g2.connect(master);
+    osc('sine', f * 4, t, t + .4).connect(g2);
+  },
+  can(f, v, t) { // FM çan
+    const g = AC.createGain(); zarf(g, t, v * .35, 3.2); g.connect(master);
+    const tasiyici = osc('sine', f, t, t + 4);
+    const mod = osc('sine', f * 3.5, t, t + 4);
+    const mg = AC.createGain(); mg.gain.setValueAtTime(f * 2.5, t); mg.gain.setTargetAtTime(0, t, .6);
+    mod.connect(mg); mg.connect(tasiyici.frequency); tasiyici.connect(g);
+  },
+};
+function telli(buf, v, t) {
+  const s = AC.createBufferSource(); s.buffer = buf;
+  const g = AC.createGain(); g.gain.value = v; s.connect(g); g.connect(master); s.start(t);
+}
+function vur(tip, f, v = .8, t = AC.currentTime) {
+  if (VURMALI[tip]) return VURMALI[tip](f, v, t);
+  // Süren bir sesi kısa nota olarak çal (arpej için)
+  const s = new Surekli(tip);
+  s.frekans(f, 0, t);
+  s.out.gain.setValueAtTime(0, t);
+  s.out.gain.linearRampToValueAtTime(v * .3, t + .015);
+  s.out.gain.setTargetAtTime(0, t + .12, .07);
+  s.yokEt(t + .9);
 }
 
-// ---------- MIDI (isteğe bağlı) ----------
-let midi = null, midiNota = null;
+// --- Davul ---
+function gurultu(t, sonu) { const s = AC.createBufferSource(); s.buffer = gurultuBuf; s.start(t); s.stop(sonu); return s; }
+const DAVUL_SES = [
+  t => { // bas davul
+    const o = osc('sine', 150, t, t + .5); o.frequency.exponentialRampToValueAtTime(42, t + .15);
+    const g = AC.createGain(); zarf(g, t, 1, .45); o.connect(g); g.connect(master);
+  },
+  t => { // trampet
+    const n = gurultu(t, t + .3); const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1200;
+    const g = AC.createGain(); zarf(g, t, .55, .2); n.connect(hp); hp.connect(g); g.connect(master);
+    const o = osc('triangle', 190, t, t + .2); const g2 = AC.createGain(); zarf(g2, t, .4, .1); o.connect(g2); g2.connect(master);
+  },
+  t => { // hi-hat
+    const n = gurultu(t, t + .12); const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7500;
+    const g = AC.createGain(); zarf(g, t, .4, .06); n.connect(hp); hp.connect(g); g.connect(master);
+  },
+  t => { // tom
+    const o = osc('sine', 210, t, t + .5); o.frequency.exponentialRampToValueAtTime(115, t + .3);
+    const g = AC.createGain(); zarf(g, t, .8, .35); o.connect(g); g.connect(master);
+  },
+  t => { // el çırpma
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.2; bp.connect(master);
+    [0, .012, .024].forEach((d, i) => {
+      const g = AC.createGain(); zarf(g, t + d, .6, i === 2 ? .15 : .02);
+      gurultu(t + d, t + d + .3).connect(g); g.connect(bp);
+    });
+  },
+];
+
+// =====================================================================
+// MIDI çıkışı (isteğe bağlı)
+// =====================================================================
+let midi = null, midiAcik = null;
 if (navigator.requestMIDIAccess) {
   navigator.requestMIDIAccess().then(m => {
     midi = m;
-    const doldur = () => {
-      const sec = $('midiOut'), eski = sec.value;
-      sec.innerHTML = '<option value="">Kapalı</option>';
-      m.outputs.forEach(o => sec.add(new Option(o.name, o.id)));
-      sec.value = [...sec.options].some(o => o.value === eski) ? eski : '';
+    const yenile = () => {
+      const s = $('midiOut'), eski = s.value;
+      s.innerHTML = '<option value="">Kapalı</option>';
+      m.outputs.forEach(o => s.add(new Option(o.name, o.id)));
+      s.value = [...s.options].some(o => o.value === eski) ? eski : '';
     };
-    doldur();
-    m.onstatechange = doldur;
+    yenile(); m.onstatechange = yenile;
   }).catch(() => { $('midiOut').disabled = true; });
-} else {
-  $('midiOut').disabled = true;
-}
-function midiCikis() { return midi && $('midiOut').value ? midi.outputs.get($('midiOut').value) : null; }
-function midiGonder(nota) {
+} else $('midiOut').disabled = true;
+const midiCikis = () => (midi && $('midiOut').value ? midi.outputs.get($('midiOut').value) : null);
+function midiNota(n) { // süren tek nota
   const o = midiCikis();
-  if (midiNota !== null && midiNota !== nota) { if (o) o.send([0x80, midiNota, 0]); midiNota = null; }
-  if (nota !== null && midiNota !== nota) { if (o) o.send([0x90, nota, 100]); midiNota = nota; }
+  if (midiAcik !== null && midiAcik !== n) { if (o) o.send([0x80, midiAcik, 0]); midiAcik = null; }
+  if (n !== null && midiAcik !== n) { if (o) o.send([0x90, n, 100]); midiAcik = n; }
+}
+function midiVur(n, vel = 100, kanal = 0) {
+  const o = midiCikis(); if (!o) return;
+  o.send([0x90 | kanal, n, vel]); setTimeout(() => o.send([0x80 | kanal, n, 0]), 250);
 }
 
-// ---------- Mesafe → nota ----------
-let caliyor = -1; // NOTALAR indeksi
-function notaIndeksi(cm) {
-  const [a, b] = aralik();
-  const bant = (b - a) / NOTALAR.length;
-  let i = Math.floor((cm - a) / bant);
-  if (i < 0 || i >= NOTALAR.length) return -1;
-  // Sınırın biraz içine girmeden değiştirme (iki nota arasında zıplamasın)
-  if (caliyor >= 0 && Math.abs(i - caliyor) === 1) {
-    const sinir = a + Math.max(i, caliyor) * bant, pay = Math.min(1, bant * 0.25);
-    if (Math.abs(cm - sinir) < pay) return caliyor;
+// =====================================================================
+// Mesafe → müzik
+// =====================================================================
+const ISIM = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
+const notaAdi = m => ISIM[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+function derece(i) { // dizinin i. basamağı → MIDI
+  const d = DIZILER[A.dizi] || DIZILER.major, L = d.adim.length;
+  return d.kok + 12 * A.oktav + 12 * Math.floor(i / L) + d.adim[((i % L) + L) % L];
+}
+function aralik() { let a = A.minCm || 6, b = A.maxCm || 45; if (b <= a + 3) b = a + 4; return [a, b]; }
+function bantSayisi() { return A.mod === 'davul' ? DAVUL.length : Math.max(3, A.notaSayisi | 0); }
+
+let caliyor = -1, dondur = false, mel = 0, sonMesafe = null;
+const arp = { kok: -1, adim: 0, sonraki: 0 };
+function durumSifirla() { sonItme = 0; caliyor = -1; dondur = false; arp.kok = -1; sesSustur(); }
+
+// Bant indeksi (sınırda titremesin diye histerezisli). 0 = en yakın bant
+function bantIndeksi(cm, n, simdiki) {
+  const [a, b] = aralik(), bant = (b - a) / n;
+  const i = Math.floor((cm - a) / bant);
+  if (i < 0 || i >= n) return -1;
+  if (simdiki >= 0 && Math.abs(i - simdiki) === 1) {
+    const sinir = a + Math.max(i, simdiki) * bant;
+    if (Math.abs(cm - sinir) < Math.min(1, bant * .25)) return simdiki;
   }
   return i;
 }
+const perdeIndeksi = (i, n) => (A.yon === 'yakinTiz' ? n - 1 - i : i);
+
+// --- İtme algılama: elin kısa sürede belirgin biçimde aşağı (sensöre) inmesi ---
+const gecmis = []; let itik = false, dip = 0;
+function itmeVarMi(cm, esik) {
+  const t = performance.now();
+  if (cm == null) { gecmis.length = 0; itik = false; return false; }
+  gecmis.push({ cm, t });
+  while (gecmis.length && t - gecmis[0].t > 350) gecmis.shift();
+  if (itik) {
+    dip = Math.min(dip, cm);
+    if (cm - dip >= 2.5) { itik = false; gecmis.length = 0; gecmis.push({ cm, t }); }
+    return false;
+  }
+  let tepe = -Infinity; for (const g of gecmis) tepe = Math.max(tepe, g.cm);
+  if (tepe - cm >= esik) { itik = true; dip = cm; return true; }
+  return false;
+}
+
+// --- Hareket eylemleri ---
+let sonItme = 0, tutBas = 0, tutYapildi = false;
+function eylem(ad) {
+  if (ad === 'onayar') { sonrakiOnayar(1); }
+  else if (ad === 'ses') {
+    const hepsi = [...Object.keys(SURE), ...Object.keys(VURMALI_AD)];
+    A.ses = hepsi[(hepsi.indexOf(A.ses) + 1) % hepsi.length]; A.onayar = '';
+    durumSifirla(); kaydet(); arayuzuDoldur();
+    bildir('Ses: ' + (SURE[A.ses] ? SURE[A.ses].ad : VURMALI_AD[A.ses]));
+  } else if (ad === 'oktav') {
+    A.oktav = A.oktav >= 1 ? -1 : A.oktav + 1; A.onayar = '';
+    durumSifirla(); kaydet(); arayuzuDoldur();
+    bildir('Oktav: ' + (A.oktav > 0 ? '+' : '') + A.oktav);
+  } else if (ad === 'dondur') {
+    if (A.mod === 'theremin' || A.mod === 'nota') {
+      dondur = !dondur;
+      if (!dondur) sesSustur();
+      bildir(dondur ? 'Nota donduruldu: elini çeksen de çalar' : 'Çözüldü');
+    }
+  } else if (ad === 'basa') { mel = 0; melodiGoster(); bildir('Melodi başa alındı'); }
+}
 
 function mesafeGeldi(cm) {
+  if (cm != null && !(cm > 0)) cm = null;
+  sonMesafe = cm;
   elGoster(cm);
   const [a, b] = aralik();
-  const yakinTiz = $('yon').value === 'yakinTiz';
-  if (cm == null || cm < a || cm > b) {
-    caliyor = -1;
-    sesSustur(); midiGonder(null);
-    $('nota').textContent = '—';
-    $('detay').textContent = cm == null ? 'El yok' : `${cm.toFixed(1)} cm · alan dışında`;
-    return;
+  const t = performance.now();
+  const icinde = cm != null && cm >= a && cm <= b;
+
+  // Yakında tutma hareketi
+  if (A.hareket && cm != null && cm < a) {
+    if (!tutBas) tutBas = t;
+    if (!tutYapildi && t - tutBas > 1100) { tutYapildi = true; eylem(A.tutma); }
+  } else { tutBas = 0; tutYapildi = false; }
+
+  const vurmaYontemi = A.mod === 'melodi' || A.mod === 'davul';
+  const girdi = icinde && !oncedenIcinde;
+  oncedenIcinde = icinde;
+  const itme = itmeVarMi(icinde ? cm : null, vurmaYontemi ? 3.5 : 9);
+
+  // Çift itme hareketi
+  if (A.hareket && !vurmaYontemi && itme) {
+    if (sonItme && t - sonItme < 900) { sonItme = 0; eylem(A.ciftItme); return; }
+    sonItme = t;
   }
-  if ($('mod').value === 'kayan') {
-    let oran = (cm - a) / (b - a);           // 0 = en yakın, 1 = en uzak
-    if (yakinTiz) oran = 1 - oran;
-    const m = NOTALAR[0] + oran * (NOTALAR[NOTALAR.length - 1] - NOTALAR[0]);
-    sesCal(frekans(m));
-    const yakin = Math.round(m);
-    midiGonder(yakin);
-    $('nota').textContent = notaAdi(yakin);
-    $('detay').textContent = `${cm.toFixed(1)} cm · ${frekans(m).toFixed(0)} Hz`;
-  } else {
-    caliyor = notaIndeksi(cm);
-    if (caliyor < 0) { sesSustur(); midiGonder(null); return; }
-    const m = NOTALAR[yakinTiz ? NOTALAR.length - 1 - caliyor : caliyor];
-    sesCal(frekans(m));
-    midiGonder(m);
-    $('nota').textContent = notaAdi(m);
-    $('detay').textContent = `${cm.toFixed(1)} cm · MIDI ${m} · ${frekans(m).toFixed(0)} Hz`;
+
+  if (dondur) { $('detay').textContent = 'Donduruldu' + (A.hareket ? ' · çözmek için hareketi tekrarla' : ''); return; }
+
+  const oran = icinde ? (cm - a) / (b - a) : 0; // 0 = en yakın
+  ({ theremin: modTheremin, nota: modNota, arpej: modArpej, melodi: modMelodi, davul: modDavul })[A.mod](cm, icinde, oran, itme || girdi);
+}
+let oncedenIcinde = false;
+
+function goster(buyuk, kucuk) { $('nota').textContent = buyuk; $('detay').textContent = kucuk; }
+function sessiz(cm) {
+  sesSustur();
+  goster('—', cm == null ? 'El yok' : cm < aralik()[0] ? `${cm.toFixed(1)} cm · çok yakın` : `${cm.toFixed(1)} cm · alan dışında`);
+}
+
+function modTheremin(cm, icinde, oran) {
+  if (!icinde) { caliyor = -1; return sessiz(cm); }
+  const n = bantSayisi();
+  const p = A.yon === 'yakinTiz' ? 1 - oran : oran;
+  const lo = derece(0), hi = derece(n - 1);
+  const m = lo + p * (hi - lo);
+  const yakin = Math.round(m);
+  const v = surekliSes();
+  if (v) {
+    v.frekans(frekans(m), v.acik ? .03 : 0);
+    if (!v.acik) v.ac(.9);
+  } else if (yakin !== caliyor) { // vurmalı seçildiyse her yarım seste bir vuruş
+    vur(A.ses, frekans(yakin), .7);
+  }
+  caliyor = yakin;
+  midiNota(yakin);
+  goster(notaAdi(yakin), `${cm.toFixed(1)} cm · ${frekans(m).toFixed(0)} Hz`);
+}
+
+function modNota(cm, icinde) {
+  if (!icinde) { caliyor = -1; return sessiz(cm); }
+  const n = bantSayisi();
+  const i = bantIndeksi(cm, n, caliyor);
+  if (i < 0) return;
+  const m = derece(perdeIndeksi(i, n));
+  const v = surekliSes();
+  if (i !== caliyor || (v && !v.acik)) {
+    if (v) { v.frekans(frekans(m), v.acik ? .012 : 0); if (!v.acik) v.ac(.9); }
+    else vur(A.ses, frekans(m), .8);
+    midiNota(m);
+  }
+  caliyor = i;
+  goster(notaAdi(m), `${cm.toFixed(1)} cm · MIDI ${m} · ${frekans(m).toFixed(0)} Hz`);
+}
+
+function modArpej(cm, icinde) {
+  if (!icinde) { arp.kok = -1; caliyor = -1; return sessiz(cm); }
+  const n = bantSayisi();
+  const i = bantIndeksi(cm, n, caliyor);
+  if (i < 0) return;
+  caliyor = i;
+  const kok = perdeIndeksi(i, n);
+  if (arp.kok < 0 && AC) { arp.sonraki = AC.currentTime + .01; arp.adim = 0; }
+  arp.kok = kok;
+  goster(notaAdi(derece(kok)), `${cm.toFixed(1)} cm · ${notaAdi(derece(kok))} akoru`);
+}
+function arpZamanlayici() {
+  setInterval(() => {
+    if (A.mod !== 'arpej' || arp.kok < 0 || !AC) return;
+    const L = (DIZILER[A.dizi] || DIZILER.major).adim.length;
+    const desen = [0, 2, 4, L, 4, 2];
+    while (arp.sonraki < AC.currentTime + .1) {
+      if (arp.sonraki < AC.currentTime) arp.sonraki = AC.currentTime + .01;
+      const m = derece(arp.kok + desen[arp.adim % desen.length]);
+      vur(A.ses, frekans(m), arp.adim % desen.length === 0 ? .85 : .6, arp.sonraki);
+      midiVur(m, 90);
+      arp.adim++;
+      arp.sonraki += 60 / (A.tempo || 120) / 2;
+    }
+  }, 25);
+}
+
+function modMelodi(cm, icinde, oran, vurus) {
+  const v = surekliSes();
+  if (!icinde) { if (v && v.acik) v.kapa(); midiNota(null); goster($('nota').textContent, cm == null ? 'El yok' : 'Alan dışında'); return; }
+  if (!vurus) return;
+  const ml = MELODILER[A.melodi] || MELODILER.nese;
+  const m = ml.n[mel] + 12 * A.oktav;
+  const guc = .45 + .55 * (1 - oran);
+  if (v) { v.frekans(frekans(m), 0); v.ac(guc, true); midiNota(m); }
+  else { vur(A.ses, frekans(m), guc); midiVur(m, Math.round(guc * 127)); }
+  goster(notaAdi(m), `${mel + 1} / ${ml.n.length}`);
+  mel++;
+  if (mel >= ml.n.length) { mel = 0; bildir('Melodi bitti, baştan!'); }
+  melodiGoster();
+}
+function melodiGoster() {
+  const k = $('melodi');
+  if (A.mod !== 'melodi') { k.innerHTML = ''; return; }
+  const ml = MELODILER[A.melodi] || MELODILER.nese;
+  k.innerHTML = '';
+  const bas = Math.max(0, mel - 3), son = Math.min(ml.n.length, bas + 12);
+  for (let i = bas; i < son; i++) {
+    const s = document.createElement('span');
+    s.textContent = ISIM[ml.n[i] % 12];
+    if (i < mel) s.className = 'gecti'; else if (i === mel) s.className = 'simdi';
+    k.appendChild(s);
   }
 }
 
-// ---------- Şerit (görsel + fareyle deneme) ----------
-// Şeridin altı sensör (0 cm), üstü en uzak mesafenin biraz ötesi.
-function seritUst() { return aralik()[1] + 6; }
+function modDavul(cm, icinde, oran, vurus) {
+  if (!icinde) { goster($('nota').textContent, cm == null ? 'El yok' : 'Alan dışında'); return; }
+  const i = Math.min(DAVUL.length - 1, Math.floor(oran * DAVUL.length));
+  if (!vurus) { $('detay').textContent = `${cm.toFixed(1)} cm · ${DAVUL[i].ad} üstünde`; return; }
+  if (AC) DAVUL_SES[i](AC.currentTime);
+  midiVur(DAVUL[i].midi, 110, 9);
+  goster(DAVUL[i].ad, `${cm.toFixed(1)} cm`);
+}
+
+// =====================================================================
+// Şerit: görsel + fareyle deneme
+// =====================================================================
+const seritUst = () => aralik()[1] + 6;
 function bantlariCiz() {
   const c = $('cubuk');
-  c.querySelectorAll('.bant').forEach(e => e.remove());
+  c.querySelectorAll('.bant, .tutma').forEach(e => e.remove());
   const [a, b] = aralik(), ust = seritUst();
-  const bant = (b - a) / NOTALAR.length;
-  const yakinTiz = $('yon').value === 'yakinTiz';
-  for (let i = 0; i <= NOTALAR.length; i++) {
-    const cm = a + i * bant;
-    const d = document.createElement('div');
-    d.className = 'bant';
-    d.style.bottom = (cm / ust * 100) + '%';
-    if (i < NOTALAR.length && $('mod').value === 'nota') {
-      d.textContent = notaAdi(NOTALAR[yakinTiz ? NOTALAR.length - 1 - i : i]);
+  if (A.hareket) {
+    const z = document.createElement('div'); z.className = 'tutma';
+    z.style.height = (a / ust * 100) + '%'; z.textContent = 'tut';
+    c.appendChild(z);
+  }
+  const n = bantSayisi(), bant = (b - a) / n;
+  const etiketAdim = Math.ceil(n / 12);
+  for (let i = 0; i <= n; i++) {
+    const d = document.createElement('div'); d.className = 'bant';
+    d.style.bottom = ((a + i * bant) / ust * 100) + '%';
+    if (i < n && i % etiketAdim === 0 && A.mod !== 'melodi') {
+      d.textContent = A.mod === 'davul' ? DAVUL[i].ad : notaAdi(derece(perdeIndeksi(i, n))).replace(/\d+$/, '');
       d.style.transform = 'translateY(100%)';
     }
+    if (A.mod === 'melodi' && i > 0 && i < n) continue;
     c.appendChild(d);
   }
 }
@@ -238,40 +743,38 @@ function elGoster(cm) {
 let surukle = false;
 function seritMesafe(e) {
   const r = $('cubuk').getBoundingClientRect();
-  const oran = 1 - (e.clientY - r.top) / r.height;
-  return Math.max(0, Math.min(1, oran)) * seritUst();
+  return Math.max(.5, Math.min(1, 1 - (e.clientY - r.top) / r.height) * seritUst());
 }
-$('cubuk').addEventListener('pointerdown', e => {
-  sesHazirla(); surukle = true; $('cubuk').setPointerCapture(e.pointerId); mesafeGeldi(seritMesafe(e));
-});
+$('cubuk').addEventListener('pointerdown', e => { sesBaslat(); surukle = true; $('cubuk').setPointerCapture(e.pointerId); mesafeGeldi(seritMesafe(e)); });
 $('cubuk').addEventListener('pointermove', e => { if (surukle) mesafeGeldi(seritMesafe(e)); });
-['pointerup', 'pointercancel'].forEach(t => $('cubuk').addEventListener(t, () => { surukle = false; mesafeGeldi(null); }));
+['pointerup', 'pointercancel'].forEach(t => $('cubuk').addEventListener(t, () => { if (surukle) { surukle = false; mesafeGeldi(null); } }));
+// Fare basılıyken sürekli örnek gönder (el durunca da tutma hareketi ve arpej çalışsın)
+setInterval(() => { if (surukle && sonMesafe != null) mesafeGeldi(sonMesafe); }, 60);
 
-// ---------- Arduino (Web Serial) ----------
+// =====================================================================
+// Arduino (Web Serial)
+// =====================================================================
 let port = null, okuyucu = null, sonVeri = 0;
 if (!('serial' in navigator)) {
   $('bBaglan').disabled = true;
   $('destek').innerHTML = '<span class="uyari">Bu tarayıcı USB seri bağlantıyı desteklemiyor. Sayfayı bilgisayarda <b>Chrome</b> ya da <b>Edge</b> ile aç.</span>';
 } else {
-  $('destek').textContent = 'Arduino USB ile takılı olsun ve Arduino IDE\'nin Seri Monitör\'ü kapalı olsun. Listeden Arduino\'nun portunu seç (COM3, usbmodem… gibi).';
+  $('destek').textContent = "Arduino USB ile takılı olsun ve Arduino IDE'nin Seri Monitör'ü kapalı olsun. Listeden Arduino'nun portunu seç (COM3, usbmodem… gibi).";
 }
-
 $('bBaglan').onclick = async () => {
-  sesHazirla();
+  sesBaslat();
   try {
     port = await navigator.serial.requestPort();
     await port.open({ baudRate: 115200 });
   } catch (e) {
     $('durum').textContent = e.name === 'NotFoundError' ? 'Port seçilmedi' : 'Açılamadı: ' + e.message;
-    port = null;
-    return;
+    port = null; return;
   }
   $('durum').textContent = 'Bağlandı, veri bekleniyor…';
   $('bBaglan').disabled = true; $('bKes').disabled = false;
   oku();
 };
 $('bKes').onclick = () => kes('Bağlantı kesildi');
-
 async function oku() {
   const cozucu = new TextDecoderStream();
   const kapanis = port.readable.pipeTo(cozucu.writable).catch(() => {});
@@ -283,27 +786,19 @@ async function oku() {
       if (done) break;
       tampon += value;
       let n;
-      while ((n = tampon.indexOf('\n')) >= 0) {
-        satirGeldi(tampon.slice(0, n).trim());
-        tampon = tampon.slice(n + 1);
-      }
+      while ((n = tampon.indexOf('\n')) >= 0) { satirGeldi(tampon.slice(0, n).trim()); tampon = tampon.slice(n + 1); }
     }
-  } catch (e) {
-    kes('Bağlantı koptu (kablo çıktı mı?)');
-    return;
-  }
+  } catch (e) { kes('Bağlantı koptu (kablo çıktı mı?)'); return; }
   await kapanis;
 }
-
 function satirGeldi(s) {
   if (!s.startsWith('D')) return;
   if (!sonVeri) $('durum').textContent = 'Bağlı';
   sonVeri = performance.now();
-  const v = s.slice(1).trim();
   if (surukle) return; // fareyle denerken sensörü yok say
+  const v = s.slice(1).trim();
   mesafeGeldi(v === '-' ? null : parseFloat(v));
 }
-
 async function kes(mesaj) {
   try { if (okuyucu) { await okuyucu.cancel(); okuyucu.releaseLock(); } } catch (e) {}
   try { if (port) await port.close(); } catch (e) {}
@@ -312,24 +807,14 @@ async function kes(mesaj) {
   $('durum').textContent = mesaj;
   mesafeGeldi(null);
 }
-
-// Veri kesilirse uyar (yanlış hız, yanlış kod yüklü vb.)
 setInterval(() => {
   if (port && sonVeri && performance.now() - sonVeri > 1500) {
-    $('durum').textContent = 'Veri gelmiyor: Arduino\'ya temassiz_midi.ino yüklü mü?';
+    $('durum').textContent = "Veri gelmiyor: Arduino'ya temassiz_midi.ino yüklü mü?";
     sonVeri = 0; mesafeGeldi(null);
   }
 }, 500);
 
-// ---------- Ayar değişince ----------
-alanlar.forEach(a => $(a).addEventListener('change', () => {
-  ayarKaydet();
-  if (ses) ses.osc.type = $('dalga').value;
-  caliyor = -1;
-  bantlariCiz();
-}));
-$('duzey').addEventListener('input', ayarKaydet);
-bantlariCiz();
+arayuzuDoldur();
 </script>
 </body>
 </html>
