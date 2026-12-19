@@ -577,7 +577,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
   <button type="button" data-for="bAuto">Otopilot</button>
   <button type="button" data-for="bAsk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Hey Plaka</button>
   <button type="button" data-for="bApp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Plaka uygulaması</button>
-  <button type="button" data-for="bJob">Meslek</button><button type="button" data-for="bLook">Karakter</button><button type="button" id="bHero">Karakter değiştir (X)</button><button type="button" data-for="bTour"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5l-2 4M13 5l-2 4M18 5l-2 4"/></svg>Sunum modu</button>
+  <button type="button" data-for="bJob">Meslek</button><button type="button" data-for="bLook">Karakter</button><button type="button" data-for="bTour"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5l-2 4M13 5l-2 4M18 5l-2 4"/></svg>Sunum modu</button>
   <button type="button" data-for="bFoot">Arabadan in / bin</button>
   <button type="button" data-for="bCab">İç kamera</button>
   <button type="button" data-for="bFpv">FPV drone</button>
@@ -754,6 +754,8 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 <script type="module" src="js/soygun.js?v=20261217e"></script>
 <script type="module" src="js/aranma.js?v=20261219a"></script>
 <script type="module" src="js/benzin.js?v=20261219a"></script>
+<script type="module" src="js/is.js?v=20261219a"></script>
+<script type="module" src="js/karakter-gecis.js?v=20261219a"></script>
 <script type="module" src="js/radyo.js?v=20261217e"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -5399,7 +5401,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyM'&&S.mode==='serbest')openMap();
   if(e.code==='Enter'&&S.ui==='play')footToggle();
   if(e.code==='KeyR'&&FOOT.on){if(cbArmed()&&CB.relT<=0&&CB.clip[CB.wpn]<WPN[CB.wpn].mag&&WPN[CB.wpn].mag>1){CB.relT=WPN[CB.wpn].rel;CB.zoom=CB.wpn==='sniper'?false:CB.zoom;gsfx('click');pop('Şarjör değişiyor…');cbUi();}else footRun();}
-  if(e.code==='KeyX'&&S.mode==='serbest')heroSec();
+  if(e.code==='KeyX'&&S.mode==='serbest'&&!window.KARGEC)heroSec();
   if(e.code==='KeyU')tappOpen();
   if(e.code==='Escape'&&(TAPP.open||OS.open)){if(TAPP.open)tappOpen(false);if(OS.open)osClose();return;}  /* Esc önce açık telefonu/araç ekranını kapatsın, menüye atmasın */
   if(e.code==='KeyO'){if(OS.open)osClose();else osOpen();}
@@ -5441,7 +5443,7 @@ document.addEventListener('dblclick',e=>{if(isTouch)e.preventDefault();});
 
 document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>{audioInit();if(b.dataset.mode==='online'){openOnline();return;}if(b.dataset.mode==='sunum'){tourStart();return;}if(b.dataset.mode==='kargo'){S.auto=false;S.cargo=true;startMode('serbest');return;}S.cargo=false;if(b.dataset.mode==='auto'){S.auto=true;S.autoSeq=0;startMode('rampa');}else{S.auto=false;startMode(b.dataset.mode);}}));
 function openTMenu(){const m=$('tmenu');m.hidden=!m.hidden;if(m.hidden)return;m.dataset.t=Date.now();releaseAll();m.querySelectorAll('[data-for]').forEach(b=>{const o=$(b.dataset.for);b.hidden=o.hidden;if(o.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',o.getAttribute('aria-pressed'));});}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmenu').hidden){$('tmenu').hidden=true;e.stopPropagation();}},true);$('tmenu').addEventListener('click',e=>{if(Date.now()-(+$('tmenu').dataset.t||0)<450){e.stopPropagation();e.preventDefault();}},true);/* menüyü açan dokunuşun tıklaması altındaki düğmeye (telefonda Garaj) düşmesin */$('tmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tmenu').hidden=true;if(b.dataset.for)$(b.dataset.for).click();});$('bHero').addEventListener('click',()=>heroSec());
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tmenu').hidden){$('tmenu').hidden=true;e.stopPropagation();}},true);$('tmenu').addEventListener('click',e=>{if(Date.now()-(+$('tmenu').dataset.t||0)<450){e.stopPropagation();e.preventDefault();}},true);/* menüyü açan dokunuşun tıklaması altındaki düğmeye (telefonda Garaj) düşmesin */$('tmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tmenu').hidden=true;if(b.dataset.for)$(b.dataset.for).click();});
 function toggleSlow(){S.slow=!S.slow;$('bSlow').setAttribute('aria-pressed',String(S.slow));$('tbSlow').setAttribute('aria-pressed',String(S.slow));$('tbSlow').classList.toggle('on',S.slow);pop(S.slow?'Ağır çekim':'Normal hız');}
 $('bSlow').addEventListener('click',toggleSlow);
 $('bSide').addEventListener('click',()=>{S.side=!S.side;S.camMode=S.side?2:0;$('bSide').setAttribute('aria-pressed',String(S.side));snapCam=true;});
@@ -5508,7 +5510,7 @@ else{const L=$('loading'),go=$('kiGo');L.querySelector('.b').hidden=true;$('ldTx
   addEventListener('keydown',done,true);L.addEventListener('pointerdown',done);}
 // açık dünya eklentileri (js/suc.js: araba çalma, boyacı, hurdacı) oyunun içine bu köprüyle erişir
 window.TT={THREE,scene,TRAF,TCARS,TR,FOOT,POL,CITY,PREV,cam,S,SET,get CAREER(){return CAREER;},get car(){return car;},get CAR(){return CAR;},AY,
-  placeCar,polWant,polClear,pop,bigMsg,sfx,nf,saveCareer,buildPerson,heroLegs,basisQuat,footToggle,newsAdd,REST,STORE,cbArmed,AU,NEWS,
+  placeCar,releaseAll,polWant,polClear,pop,bigMsg,sfx,nf,saveCareer,buildPerson,heroLegs,basisQuat,footToggle,newsAdd,REST,STORE,cbArmed,AU,NEWS,
   GUN,inCab,footBoard,TUN,get PASS(){return PASS;},keys,touchK,fxTracer,fxMuzzle,fxBoom,gsfx,sparks,cbDamage,accSpot,viewPos,HELI,YAYA,SIL,CB,WPN,KAZA,INT,get NET(){return NET;},olu:()=>CB.dead>0,AP_on:()=>AP.on,snap(){snapCam=true;},busy(){return TUN.on||INT.on||KAZA.st!=='off'||INJ.st!=='off'||!!PASS.id||FOOT.inTaxi||!!FOOT.sit||AP.on;}};
 // kendi fizik motoru (oyun/fizik.js): araç dinamiği, çarpışmalar, yaya bez bebek, sokak eşyaları
 window.__fz={THREE,scene,CITY,GATE,TRAF,PEDS,POL,S,SET,P,M,keys,touchK,padK,isTouch,get CAR(){return CAR},get car(){return car},get FOOT(){return FOOT},
