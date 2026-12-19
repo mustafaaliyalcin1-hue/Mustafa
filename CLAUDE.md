@@ -74,3 +74,6 @@
   + `cbTargets/cbHit` içinde `window.__dusman` kancası). İki ana karakter id `kerem` (Kerem Aksoy) ve `zeynep` (Zeynep Arslan); modeller `window.KARAKTER.sec(id)`.
   Görevler `GOREVLER` dizisinde adım listesi (git, bekle, kovala, takip, kac, catisma, havada, hiz, konus, karakter). Panel: "Hikaye" düğmesi / J. Kayıt `tepetaklak2.hikaye`.
   Test: `window.HIKAYE.baslat('g3')`, `HIKAYE.atla()`. Ton ciddi suç/aksiyon (kullanıcı istedi: "Tepetaklak ruhunu unut"), çatışma ve GTA tarzı kovalamaca olsun.
+- GTA güncellemesi (2026-12-19, mali istedi): polis kapatılamaz, 6 yıldız (`js/aranma.js` SWAT/ordu), benzinlik (`js/benzin.js` tamir + sınırlı benzin), market/banka soygunu (index SOY, `models/binalar/ic-banka.js`),
+  legal iş (`js/is.js`), sol düğme sütunu + Tab karakter geçişi (`js/karakter-gecis.js`), her binanın kapısı (homeIn ← CITY.blds), 81 il yerine ada şehri (CITY.adaF/land/waterAt; `js/ada.js` tekne, şehir dışında göktaşı),
+  3B cepheler (`models/binalar/cephe3b.js`), 24 saat gün döngüsü (`js/gokyuzu.js`), gece lambaları (`js/sokak-blender.js`). CITY.isLand(x,z) dünya koordinatı, blok için CITY.land(i,j). Video `rampa/gta-guncellemesi.mp4` (`video/scripts/gta_guncelleme_cekim.cjs`, `GtaGuncelleme.tsx`).
