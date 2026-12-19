@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temassız Enstrüman</title>
+<style>
+  :root { --bg:#14161a; --kart:#1e2127; --cizgi:#2e333b; --yazi:#e8eaed; --soluk:#9aa0a8; --vurgu:#4fb3a9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--yazi); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 40px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .alt { color:var(--soluk); margin:0 0 20px; }
+  .kart { background:var(--kart); border:1px solid var(--cizgi); border-radius:16px; padding:20px; margin-bottom:16px; }
+  .satir { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; border:1px solid var(--cizgi); background:#262a31; color:var(--yazi); border-radius:12px; padding:10px 16px; cursor:pointer; }
+  button.ana { background:var(--vurgu); border-color:var(--vurgu); color:#0d1513; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  #durum { color:var(--soluk); }
+  .sahne { display:grid; grid-template-columns:1fr 90px; gap:20px; align-items:stretch; }
+  #nota { font-size:72px; font-weight:700; line-height:1; letter-spacing:-1px; }
+  #detay { color:var(--soluk); margin-top:8px; min-height:1.4em; }
+  #cubuk { position:relative; height:260px; border:1px solid var(--cizgi); border-radius:12px; background:#181b20; overflow:hidden; touch-action:none; cursor:ns-resize; }
+  #cubuk .bant { position:absolute; left:0; right:0; border-top:1px solid #2a2f37; font-size:11px; color:#6b717a; padding-left:6px; }
+  #el { position:absolute; left:6px; right:6px; height:10px; border-radius:6px; background:var(--vurgu); display:none; transform:translateY(-50%); }
+  .ipucu { font-size:13px; color:var(--soluk); margin-top:8px; }
+  label { display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--soluk); min-width:150px; flex:1; }
+  select, input[type=number] { font:inherit; background:#181b20; color:var(--yazi); border:1px solid var(--cizgi); border-radius:10px; padding:8px 10px; }
+  input[type=range] { width:100%; }
+  .izgara { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; }
+  .uyari { color:#e0b25b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Temassız Enstrüman</h1>
+  <p class="alt">Arduino mesafeyi gönderir, ses bu bilgisayardan çıkar.</p>
+
+  <div class="kart">
+    <div class="satir">
+      <button id="bBaglan" class="ana">Arduino'ya bağlan</button>
+      <button id="bKes" disabled>Bağlantıyı kes</button>
+      <span id="durum">Bağlı değil</span>
+    </div>
+    <p class="ipucu" id="destek"></p>
+  </div>
+
+  <div class="kart sahne">
+    <div>
+      <div id="nota">—</div>
+      <div id="detay">Elini sensörün üstüne getir</div>
+      <p class="ipucu">Arduino'suz denemek için sağdaki şeritte fareyle ya da parmakla aşağı-yukarı sürükle.</p>
+    </div>
+    <div id="cubuk"><div id="el"></div></div>
+  </div>
+
+  <div class="kart">
+    <div class="izgara">
+      <label>Çalma biçimi
+        <select id="mod">
+          <option value="nota">Nota nota (pentatonik)</option>
+          <option value="kayan">Kayarak (theremin gibi)</option>
+        </select>
+      </label>
+      <label>Yön
+        <select id="yon">
+          <option value="yakinTiz">El yaklaşınca tiz</option>
+          <option value="yakinPes">El yaklaşınca pes</option>
+        </select>
+      </label>
+      <label>Ses rengi
+        <select id="dalga">
+          <option value="triangle">Yumuşak</option>
+          <option value="sine">Saf (flüt gibi)</option>
+          <option value="sawtooth">Parlak</option>
+          <option value="square">Oyun konsolu</option>
+        </select>
+      </label>
+      <label>En yakın (cm)<input type="number" id="minCm" value="5" min="2" max="100"></label>
+      <label>En uzak (cm)<input type="number" id="maxCm" value="41" min="5" max="150"></label>
+      <label>Ses düzeyi<input type="range" id="duzey" min="0" max="100" value="60"></label>
+      <label>MIDI çıkışı (isteğe bağlı)
+        <select id="midiOut"><option value="">Kapalı</option></select>
+      </label>
+    </div>
+    <p class="ipucu">MIDI çıkışı seçersen notalar bilgisayardaki müzik programına (GarageBand, FL Studio vb.) da gider; ses programın enstrümanıyla çalar.</p>
+  </div>
+</main>
+
+<script>
+// ---------- Ayarlar ----------
+const $ = id => document.getElementById(id);
+const AYAR_ANAHTARI = 'temassiz-enstruman';
+const alanlar = ['mod', 'yon', 'dalga', 'minCm', 'maxCm', 'duzey'];
+try {
+  const k = JSON.parse(localStorage.getItem(AYAR_ANAHTARI) || '{}');
+  alanlar.forEach(a => { if (k[a] != null) $(a).value = k[a]; });
+} catch (e) {}
+function ayarKaydet() {
+  const k = {};
+  alanlar.forEach(a => k[a] = $(a).value);
+  localStorage.setItem(AYAR_ANAHTARI, JSON.stringify(k));
+}
+
+// Do majör pentatonik: Do4 Re4 Mi4 Sol4 La4 Do5 Re5 Mi5 Sol5
+const NOTALAR = [60, 62, 64, 67, 69, 72, 74, 76, 79];
+const ISIM = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
+const notaAdi = m => ISIM[m % 12] + (Math.floor(m / 12) - 1);
+const frekans = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function aralik() {
+  let a = +$('minCm').value || 5, b = +$('maxCm').value || 41;
+  if (b <= a + 2) b = a + 3;
+  return [a, b];
+}
+
+// ---------- Ses ----------
+let ses = null; // { ctx, osc, gain }
+function sesHazirla() {
+  if (ses) { if (ses.ctx.state === 'suspended') ses.ctx.resume(); return; }
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  osc.type = $('dalga').value;
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+  ses = { ctx, osc, gain };
+}
+function sesCal(hz) {
+  if (!ses) return;
+  const t = ses.ctx.currentTime;
+  ses.osc.frequency.setTargetAtTime(hz, t, $('mod').value === 'kayan' ? 0.03 : 0.008);
+  ses.gain.gain.setTargetAtTime((+$('duzey').value / 100) * 0.5, t, 0.02);
+}
+function sesSustur() {
+  if (!ses) return;
+  ses.gain.gain.setTargetAtTime(0, ses.ctx.currentTime, 0.06);
+}
+
+// ---------- MIDI (isteğe bağlı) ----------
+let midi = null, midiNota = null;
+if (navigator.requestMIDIAccess) {
+  navigator.requestMIDIAccess().then(m => {
+    midi = m;
+    const doldur = () => {
+      const sec = $('midiOut'), eski = sec.value;
+      sec.innerHTML = '<option value="">Kapalı</option>';
+      m.outputs.forEach(o => sec.add(new Option(o.name, o.id)));
+      sec.value = [...sec.options].some(o => o.value === eski) ? eski : '';
+    };
+    doldur();
+    m.onstatechange = doldur;
+  }).catch(() => { $('midiOut').disabled = true; });
+} else {
+  $('midiOut').disabled = true;
+}
+function midiCikis() { return midi && $('midiOut').value ? midi.outputs.get($('midiOut').value) : null; }
+function midiGonder(nota) {
+  const o = midiCikis();
+  if (midiNota !== null && midiNota !== nota) { if (o) o.send([0x80, midiNota, 0]); midiNota = null; }
+  if (nota !== null && midiNota !== nota) { if (o) o.send([0x90, nota, 100]); midiNota = nota; }
+}
+
+// ---------- Mesafe → nota ----------
+let caliyor = -1; // NOTALAR indeksi
+function notaIndeksi(cm) {
+  const [a, b] = aralik();
+  const bant = (b - a) / NOTALAR.length;
+  let i = Math.floor((cm - a) / bant);
+  if (i < 0 || i >= NOTALAR.length) return -1;
+  // Sınırın biraz içine girmeden değiştirme (iki nota arasında zıplamasın)
+  if (caliyor >= 0 && Math.abs(i - caliyor) === 1) {
+    const sinir = a + Math.max(i, caliyor) * bant, pay = Math.min(1, bant * 0.25);
+    if (Math.abs(cm - sinir) < pay) return caliyor;
+  }
+  return i;
+}
+
+function mesafeGeldi(cm) {
+  elGoster(cm);
+  const [a, b] = aralik();
+  const yakinTiz = $('yon').value === 'yakinTiz';
+  if (cm == null || cm < a || cm > b) {
+    caliyor = -1;
+    sesSustur(); midiGonder(null);
+    $('nota').textContent = '—';
+    $('detay').textContent = cm == null ? 'El yok' : `${cm.toFixed(1)} cm · alan dışında`;
+    return;
+  }
+  if ($('mod').value === 'kayan') {
+    let oran = (cm - a) / (b - a);           // 0 = en yakın, 1 = en uzak
+    if (yakinTiz) oran = 1 - oran;
+    const m = NOTALAR[0] + oran * (NOTALAR[NOTALAR.length - 1] - NOTALAR[0]);
+    sesCal(frekans(m));
+    const yakin = Math.round(m);
+    midiGonder(yakin);
+    $('nota').textContent = notaAdi(yakin);
+    $('detay').textContent = `${cm.toFixed(1)} cm · ${frekans(m).toFixed(0)} Hz`;
+  } else {
+    caliyor = notaIndeksi(cm);
+    if (caliyor < 0) { sesSustur(); midiGonder(null); return; }
+    const m = NOTALAR[yakinTiz ? NOTALAR.length - 1 - caliyor : caliyor];
+    sesCal(frekans(m));
+    midiGonder(m);
+    $('nota').textContent = notaAdi(m);
+    $('detay').textContent = `${cm.toFixed(1)} cm · MIDI ${m} · ${frekans(m).toFixed(0)} Hz`;
+  }
+}
+
+// ---------- Şerit (görsel + fareyle deneme) ----------
+// Şeridin altı sensör (0 cm), üstü en uzak mesafenin biraz ötesi.
+function seritUst() { return aralik()[1] + 6; }
+function bantlariCiz() {
+  const c = $('cubuk');
+  c.querySelectorAll('.bant').forEach(e => e.remove());
+  const [a, b] = aralik(), ust = seritUst();
+  const bant = (b - a) / NOTALAR.length;
+  const yakinTiz = $('yon').value === 'yakinTiz';
+  for (let i = 0; i <= NOTALAR.length; i++) {
+    const cm = a + i * bant;
+    const d = document.createElement('div');
+    d.className = 'bant';
+    d.style.bottom = (cm / ust * 100) + '%';
+    if (i < NOTALAR.length && $('mod').value === 'nota') {
+      d.textContent = notaAdi(NOTALAR[yakinTiz ? NOTALAR.length - 1 - i : i]);
+      d.style.transform = 'translateY(100%)';
+    }
+    c.appendChild(d);
+  }
+}
+function elGoster(cm) {
+  const el = $('el');
+  if (cm == null) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.style.top = (100 - Math.min(cm / seritUst(), 1) * 100) + '%';
+}
+let surukle = false;
+function seritMesafe(e) {
+  const r = $('cubuk').getBoundingClientRect();
+  const oran = 1 - (e.clientY - r.top) / r.height;
+  return Math.max(0, Math.min(1, oran)) * seritUst();
+}
+$('cubuk').addEventListener('pointerdown', e => {
+  sesHazirla(); surukle = true; $('cubuk').setPointerCapture(e.pointerId); mesafeGeldi(seritMesafe(e));
+});
+$('cubuk').addEventListener('pointermove', e => { if (surukle) mesafeGeldi(seritMesafe(e)); });
+['pointerup', 'pointercancel'].forEach(t => $('cubuk').addEventListener(t, () => { surukle = false; mesafeGeldi(null); }));
+
+// ---------- Arduino (Web Serial) ----------
+let port = null, okuyucu = null, sonVeri = 0;
+if (!('serial' in navigator)) {
+  $('bBaglan').disabled = true;
+  $('destek').innerHTML = '<span class="uyari">Bu tarayıcı USB seri bağlantıyı desteklemiyor. Sayfayı bilgisayarda <b>Chrome</b> ya da <b>Edge</b> ile aç.</span>';
+} else {
+  $('destek').textContent = 'Arduino USB ile takılı olsun ve Arduino IDE\'nin Seri Monitör\'ü kapalı olsun. Listeden Arduino\'nun portunu seç (COM3, usbmodem… gibi).';
+}
+
+$('bBaglan').onclick = async () => {
+  sesHazirla();
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+  } catch (e) {
+    $('durum').textContent = e.name === 'NotFoundError' ? 'Port seçilmedi' : 'Açılamadı: ' + e.message;
+    port = null;
+    return;
+  }
+  $('durum').textContent = 'Bağlandı, veri bekleniyor…';
+  $('bBaglan').disabled = true; $('bKes').disabled = false;
+  oku();
+};
+$('bKes').onclick = () => kes('Bağlantı kesildi');
+
+async function oku() {
+  const cozucu = new TextDecoderStream();
+  const kapanis = port.readable.pipeTo(cozucu.writable).catch(() => {});
+  okuyucu = cozucu.readable.getReader();
+  let tampon = '';
+  try {
+    while (true) {
+      const { value, done } = await okuyucu.read();
+      if (done) break;
+      tampon += value;
+      let n;
+      while ((n = tampon.indexOf('\n')) >= 0) {
+        satirGeldi(tampon.slice(0, n).trim());
+        tampon = tampon.slice(n + 1);
+      }
+    }
+  } catch (e) {
+    kes('Bağlantı koptu (kablo çıktı mı?)');
+    return;
+  }
+  await kapanis;
+}
+
+function satirGeldi(s) {
+  if (!s.startsWith('D')) return;
+  if (!sonVeri) $('durum').textContent = 'Bağlı';
+  sonVeri = performance.now();
+  const v = s.slice(1).trim();
+  if (surukle) return; // fareyle denerken sensörü yok say
+  mesafeGeldi(v === '-' ? null : parseFloat(v));
+}
+
+async function kes(mesaj) {
+  try { if (okuyucu) { await okuyucu.cancel(); okuyucu.releaseLock(); } } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  okuyucu = null; port = null; sonVeri = 0;
+  $('bBaglan').disabled = false; $('bKes').disabled = true;
+  $('durum').textContent = mesaj;
+  mesafeGeldi(null);
+}
+
+// Veri kesilirse uyar (yanlış hız, yanlış kod yüklü vb.)
+setInterval(() => {
+  if (port && sonVeri && performance.now() - sonVeri > 1500) {
+    $('durum').textContent = 'Veri gelmiyor: Arduino\'ya temassiz_midi.ino yüklü mü?';
+    sonVeri = 0; mesafeGeldi(null);
+  }
+}, 500);
+
+// ---------- Ayar değişince ----------
+alanlar.forEach(a => $(a).addEventListener('change', () => {
+  ayarKaydet();
+  if (ses) ses.osc.type = $('dalga').value;
+  caliyor = -1;
+  bantlariCiz();
+}));
+$('duzey').addEventListener('input', ayarKaydet);
+bantlariCiz();
+</script>
+</body>
+</html>
