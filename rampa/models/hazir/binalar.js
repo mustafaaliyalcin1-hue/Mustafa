@@ -29,7 +29,7 @@ const DEF=[
   // (pz = kapılı ön cephe, nz = arka, px = yan; nx yan yüzle aynı dokuyu kullanır). s: izin verilen ölçek aralığı (kat boyu bozulmasın)
   ...[['apt-krem',18,12,15.75],['apt-gri',24,12,18.75],['apt-hardal',15,15,12.75],['apt-pembe',21,9,21.75],
       ['apt-beyaz',30,12,15.75],['apt-kiremit',18,18,24.75],['apt-yesil',12,12,12.75],['apt-bej',27,15,18.75]]
-    .map(([f,w,d,h])=>({f,front:true,s:[.78,1.3],kutu:{w,d,h,yan:1}})),
+    .map(([f,w,d,h])=>({f,front:true,s:[.78,1.3],kutu:{w,d,h,yan:1}})).filter(()=>false),/* düz dokulu apartmanlar kalktı: yerlerine 3B cephe (cephe3b.js) */
 ];
 const CAP=260;
 

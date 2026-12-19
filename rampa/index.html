@@ -778,7 +778,8 @@ import {XRControllerModelFactory} from 'three/addons/webxr/XRControllerModelFact
 import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
 import {facadeMaterials} from './models/binalar/cephe.js?v=1';
 import * as BINA_DIS from './models/binalar/dis.js?v=1';
-import * as HZ_BINA from './models/hazir/binalar.js?v=2';
+import * as CEPHE3B from './models/binalar/cephe3b.js?v=1';
+import * as HZ_BINA from './models/hazir/binalar.js?v=3';
 import * as IC_MARKET from './models/binalar/ic-market.js?v=2';
 import * as IC_KAFE from './models/binalar/ic-kafe.js?v=1';
 import * as IC_SPOR from './models/binalar/ic-spor.js?v=1';
@@ -1227,6 +1228,7 @@ const CITY=(()=>{
   window.__facMats=mats;  // karakol/hastane sahne binaları da aynı gerçek cephe malzemesini kullanır (ACCB)
   // facade details (storefronts, awnings, parapets, roof gear, AC units, balconies, fire escapes): models/binalar/dis.js
   const DIS=BINA_DIS.create(THREE,{lite:isTouch});group.add(DIS.group);const disLots=[];
+  const C3B=CEPHE3B.create(THREE,{lite:isTouch});group.add(C3B.group);window.__c3b=C3B;/* 3B cephe: yakındaki binalarda gerçek pencere girintisi (models/binalar/cephe3b.js) */
   // ready-made building models (rampa/models/hazir/binalar.js): replace fitting boxes once loaded, then the city is rebuilt
   const HZB=HZ_BINA.create(THREE,{load:glbLoad,merge:mergeGeometries,lite:isTouch});group.add(HZB.group);window.__hzb=HZB;
   const box=new THREE.BoxGeometry(1,1,1),o=new THREE.Object3D(),MAXB=SPAN*SPAN*10;
@@ -1389,9 +1391,9 @@ const CITY=(()=>{
     for(const m of [dPlant,dGrass,dBar,dRing,dPole,dSign])m.instanceMatrix.needsUpdate=true;o.rotation.set(0,0,0);o.scale.set(1,1,1);
     for(let i=I-R;i<=I+R+1;i++)for(let j=J-R;j<=J+R+1;j++)for(const [sx,sz] of [[1,1],[-1,-1],[1,-1],[-1,1]]){if(waterAt(nx(i)+sx*8.2,nz(j)+sz*8.2,-1))continue;heads.push({i,j,axis:sx===sz?0:1,x:nx(i)+sx*8.2,z:nz(j)+sz*8.2});}
     o.rotation.set(0,0,0);
-    HZB.take(lots);lots.forEach(arr=>{for(const b of arr)if(b[4]>45)roofs.push([b[0],b[4]+.3,b[1]]);});
+    HZB.take(lots);const c3=C3B.take(lots,nx(I)+B/2,nz(J)+B/2);lots.forEach(arr=>{for(const b of arr)if(b[4]>45)roofs.push([b[0],b[4]+.3,b[1]]);});
     lots.forEach((arr,k)=>{arr.forEach((b,n)=>{o.position.set(b[0],b[4]/2,b[1]);o.scale.set(b[2],b[4],b[3]);o.updateMatrix();bIM[k].setMatrixAt(n,o.matrix);});bIM[k].count=arr.length;bIM[k].instanceMatrix.needsUpdate=true;});
-    disLots.length=0;lots.forEach((arr,k)=>{for(const b of arr)disLots.push([b[0],b[1],b[2],b[3],b[4],k]);});DIS.update(disLots);
+    disLots.length=0;lots.forEach((arr,k)=>{for(const b of arr)disLots.push([b[0],b[1],b[2],b[3],b[4],k]);});for(const b of c3)disLots.push([b[0],b[1],b[2],b[3],b[4],b[8]]);DIS.update(disLots);
     o.scale.set(1,1,1);
     roofs.forEach((p,n)=>{o.position.set(p[0],p[1],p[2]);o.updateMatrix();roofIM.setMatrixAt(n,o.matrix);});roofIM.count=roofs.length;roofIM.instanceMatrix.needsUpdate=true;
     trees.forEach((t,n)=>{o.position.set(t[0],1.5,t[1]);o.scale.set(1,1,1);o.updateMatrix();trunkIM.setMatrixAt(n,o.matrix);o.position.y=3.6*t[2]+1.2;const hv=hash(Math.round(t[0]),Math.round(t[1]),5);o.scale.set(t[2]*(.9+hv*.25),t[2]*(.85+hv*.35),t[2]*(.9+hv*.2));o.rotation.y=hv*6.28;o.updateMatrix();o.rotation.y=0;crownIM.setMatrixAt(n,o.matrix);_tc.setHSL(.24+hv*.07,.42+hv*.15,.42+hv*.12);crownIM.setColorAt(n,_tc);});if(crownIM.instanceColor)crownIM.instanceColor.needsUpdate=true;
