@@ -60,7 +60,7 @@ function gec(id){const T=window.TT;if(!T||G.on)return;const K=window.KARAKTER;if
   if(T.S.mode!=='serbest'||T.S.menuDemo)return;
   if(T.POL.wanted>0){T.pop('Aranırken karakter değiştiremezsin · önce polisi atlat','red');return;}
   if(!T.FOOT.on){T.pop('Karakter değiştirmek için araçtan in','red');return;}
-  if(T.busy()||T.olu()){T.pop('Şu an karakter değiştiremezsin','red');return;}
+  if(T.busy()||T.olu()||(window.ADA&&ADA.tekne())){T.pop('Şu an karakter değiştiremezsin','red');return;}
   const L=K.liste,cur=K.aktif;if(!id){const i=L.findIndex(c=>c.id===cur);id=L[(i+1)%L.length].id;}if(id===cur)return;
   const F=T.FOOT,Y=yer();Y[cur]={x:+F.pos.x.toFixed(1),z:+F.pos.z.toFixed(1),yaw:+F.yaw.toFixed(2)};
   let h=Y[id];if(!h||Math.hypot(h.x-F.pos.x,h.z-F.pos.z)<60||T.CITY.waterAt(h.x,h.z,-3))h=uzakNokta(T,F.pos);Y[id]=h;yerYaz(Y);

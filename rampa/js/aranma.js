@@ -23,7 +23,7 @@ function hud(T){let h=A.hud;if(!h){const tl=document.querySelector('.tl'),hm=doc
     for(let k=0;k<6;k++){const s=document.createElement('i');s.textContent='★';h.appendChild(s);}tl.insertBefore(h,hm);
     const st=document.createElement('style');st.textContent=
       '#wBar{display:flex;gap:1px;margin:2px 0 1px;font-size:25px;line-height:1;font-style:normal;letter-spacing:0;user-select:none}'+
-      '#wBar i{font-style:normal;color:rgba(255,255,255,.16);text-shadow:0 0 0 #000,0 1px 2px rgba(0,0,0,.9),0 0 1px #000;-webkit-text-stroke:1px rgba(0,0,0,.65);transition:color .15s}'+
+      '#wBar i{font-style:normal;color:rgba(18,20,24,.55);text-shadow:0 1px 2px rgba(0,0,0,.6);-webkit-text-stroke:1px rgba(255,255,255,.28);transition:color .15s}'+
       '#wBar i.on{color:#fff}#wBar.ara i.on{animation:wBl .5s steps(1) infinite}#wBar.gor i.on{color:#fff}'+
       '@keyframes wBl{50%{color:rgba(255,255,255,.3)}}body.touch #wBar{font-size:20px}#wStars{display:none!important}';
     document.head.appendChild(st);}
