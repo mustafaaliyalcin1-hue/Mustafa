@@ -747,8 +747,8 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script>setTimeout(function(){if(!window.__tepeReady){var t=document.getElementById('ldTxt');if(t)t.textContent='3D motoru yüklenemedi. Bağlantını kontrol edip sayfayı yenile.';}},15000);</script>
-<script type="module" src="js/suc.js?v=20261218c"></script>
-<script type="module" src="js/binis.js?v=20261218b"></script>
+<script type="module" src="js/suc.js?v=20261219a"></script>
+<script type="module" src="js/binis.js?v=20261219a"></script>
 <script type="module" src="js/mulk.js?v=20261217e"></script>
 <script type="module" src="js/yaris.js?v=20261217e"></script>
 <script type="module" src="js/soygun.js?v=20261217e"></script>
@@ -786,7 +786,7 @@ import * as IC_BANKA from './models/binalar/ic-banka.js?v=1';
 // gerçekçi yayalar/NPC'ler ayrı modülde (rampa/models/yayalar.js); yüklenemezse gri yer tutucu kalır
 let YAYA=null;try{YAYA=await import('./models/yayalar.js');}catch(e){console.warn('yayalar yüklenemedi',e);}
 // hazır gerçekçi yayalar (Microsoft Rocketbox, MIT): arka planda iner, inince herkes aynı grupta gerçek modele döner
-if(YAYA)import('./models/yayalar-hazir.js?v=20261218c').then(m=>m.baglan(YAYA)).catch(e=>console.warn('hazır yayalar yüklenemedi',e));
+if(YAYA)import('./models/yayalar-hazir.js?v=20261219a').then(m=>m.baglan(YAYA)).catch(e=>console.warn('hazır yayalar yüklenemedi',e));
 
 /* ===== DİL / SPRACHE: Türkçe ↔ Deutsch =====
    Oyunun yazıları Türkçe yazılı; Almanca seçilince ekrana çıkan her yazı (HTML, mesajlar, tuval tabelaları, sesli anlatım)
@@ -4473,7 +4473,7 @@ function heroApply(g){g=g||FOOT.g;if(g.userData.dispose){g.userData.dispose();g.
   if(g===FOOT.g&&CB.wpn)try{cbGunMesh();}catch(_){}}
 /* ANA KARAKTERLER: X tuşu / Diğer → Karakter değiştir; hikaye modülü window.KARAKTER.sec(id) çağırır, seçimde 'karakter' olayı atılır */
 const HERO={id:store.get('karakter','kerem')};let KARM=null;
-import('./models/karakterler.js?v=20261218a').then(async m=>{await m.yukle();KARM=m;if(!m.KARAKTERLER.some(c=>c.id===HERO.id))HERO.id=m.KARAKTERLER[0].id;heroApply();}).catch(e=>console.warn('karakterler yüklenemedi',e));
+import('./models/karakterler.js?v=20261219a').then(async m=>{await m.yukle();KARM=m;if(!m.KARAKTERLER.some(c=>c.id===HERO.id))HERO.id=m.KARAKTERLER[0].id;heroApply();}).catch(e=>console.warn('karakterler yüklenemedi',e));
 function heroSec(id,sessiz){if(!KARM){if(!sessiz)pop('Karakterler yükleniyor…');return;}const L=KARM.KARAKTERLER;if(!id){const i=L.findIndex(c=>c.id===HERO.id);id=L[(i+1)%L.length].id;}const C=L.find(c=>c.id===id);if(!C)return;
   const same=id===HERO.id&&FOOT.g.userData.karakter===id;HERO.id=id;store.set('karakter',id);if(!same){heroApply();const f=$('fade');if(f&&!sessiz){f.style.transition='none';f.style.opacity='.85';requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity='0';});}}
   if(!sessiz){bigMsg(C.ad.toLocaleUpperCase('tr-TR'),C.meslek,1800);sfx('chime');}dispatchEvent(new CustomEvent('karakter',{detail:{id}}));}

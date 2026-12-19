@@ -30,7 +30,9 @@ export function kaynak(){if(!SRC)return null;const m=clone(SRC.scene);m.updateMa
   const bones=[];m.traverse(o=>{if(o.isBone)bones.push(o);});const inv=new Map(),hips=m.getObjectByName('Hips'),h0=new THREE.Vector3();hips.getWorldPosition(h0);
   for(const b of bones)inv.set(b,b.getWorldQuaternion(new THREE.Quaternion()).invert());
   const mix=new THREE.AnimationMixer(m),acts={};for(const c of SRC.animations){const a=mix.clipAction(c);a.setLoop(THREE.LoopRepeat);acts[c.name]=a;}
-  const out={d:new Map(),off:new THREE.Vector3(),w:1};for(const b of bones)out.d.set(b.name,new THREE.Quaternion());const hp=new THREE.Vector3();
+  const out={d:new Map(),off:new THREE.Vector3(),w:1,dir:new Map()};for(const b of bones)out.d.set(b.name,new THREE.Quaternion());
+  /* dinlenme pozunda kemik yönleri (kemik → ilk çocuk kemik): hedef karakterin dinlenme pozu farklıysa (Rocketbox kolları T değil) kollar bununla hizalanır */
+  for(const b of bones){const c=b.children.find(o=>o.isBone);if(!c)continue;const a=new THREE.Vector3().setFromMatrixPosition(b.matrixWorld),e=new THREE.Vector3().setFromMatrixPosition(c.matrixWorld);out.dir.set(b.name,e.sub(a).normalize());}const hp=new THREE.Vector3();
   return {sure:ad=>acts[ad]?acts[ad].getClip().duration:1,
     poz(L){for(const k in acts){const a=acts[k];a.enabled=false;a.setEffectiveWeight(0);}
       for(const [ad,t,w] of L){const a=acts[ad];if(!a)continue;a.enabled=true;a.play();a.paused=false;a.setEffectiveTimeScale(1);a.setEffectiveWeight(w==null?1:w);const d=a.getClip().duration;a.time=Math.max(0,Math.min(d-1e-3,t));}

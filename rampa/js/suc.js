@@ -27,7 +27,7 @@ function trafMesh(T,a){const THREE=T.THREE,g=new THREE.Group();let name='Sedan',
     add(R.body,bm,R.L.body);add(R.cab,R.cab.material,R.L.cab);add(R.head,R.head.material,R.L.head);add(R.tail,R.tail.material,R.L.tail);for(const L of R.L.w)add(R.wh,R.wh.material,L);g.userData.paint=bm;}
   T.scene.add(g);return {mesh:g,name,value,hot:true};}
 
-let SURUCU=null;import('../models/blender/surucu.js?v=20261218a').then(m=>m.hazir.then(ok=>{if(ok)SURUCU=m;})).catch(e=>console.warn('sürücü',e));
+let SURUCU=null;import('../models/blender/surucu.js?v=20261219a').then(m=>m.hazir.then(ok=>{if(ok)SURUCU=m;})).catch(e=>console.warn('sürücü',e));
 /* ---------- arabayı bir yere ışınla (oyunun kendi ışınlama düzeniyle aynı) ---------- */
 function teleport(T,x,y,z,yaw,q){const c=T.car,V=T.THREE.Vector3;c.pos.set(x,y,z);c.yaw=yaw;c.vel.set(0,0,0);c.v=0;c.state='free';c.steer=0;
   if(q)c.q.copy(q);else T.basisQuat(c.q,new V(Math.cos(yaw),0,Math.sin(yaw)),T.AY);T.PREV.p.copy(c.pos);T.PREV.q.copy(c.q);T.cam.head=yaw;T.snap();}

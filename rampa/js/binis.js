@@ -8,7 +8,7 @@
    Enter (İN / BİN) animasyon sürerken basılırsa animasyon atlanır. Karakter modeli yüklenmemişse eski anlık biniş kalır. */
 (()=>{
 const B={mesgul:false};window.BINIS=B;
-let SRC=null;import('../models/blender/surucu.js?v=20261218a').then(m=>m.hazir.then(ok=>{if(ok)SRC=m.kaynak();})).catch(e=>console.warn('biniş klipleri',e));
+let SRC=null;import('../models/blender/surucu.js?v=20261219a').then(m=>m.hazir.then(ok=>{if(ok)SRC=m.kaynak();})).catch(e=>console.warn('biniş klipleri',e));
 const HIZ=1.25;// klipler biraz hızlı oynar (oyun temposu)
 const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 let A=null;// süren animasyon
@@ -144,6 +144,14 @@ B.frame=dt=>{const t=T();if(!t||!SRC)return;const F=t.FOOT;
   const v=ok?arac():null;
   if(!v){if(SEAT){SEAT=null;if(!F.on){F.g.visible=false;F.klip=null;}}return;}
   if(!SEAT||SEAT.v.root!==v.root)SEAT={v,t:0};SEAT.v=v;SEAT.t+=dt;
-  v.root.updateMatrixWorld(true);const p=v.root.localToWorld(v.seat.clone());F.g.position.copy(p);v.root.getWorldQuaternion(F.g.quaternion);F.g.visible=true;gunGizle(true);
+  v.root.updateMatrixWorld(true);const p=v.root.localToWorld(v.seat.clone());if(!v.moto){const dy=tavan(v,F);p.y+=dy;}F.g.position.copy(p);v.root.getWorldQuaternion(F.g.quaternion);F.g.visible=true;gunGizle(true);
   const ad=v.moto?'Motor_Sur':'Surus_Otur',D=SRC.sure(ad);const kl=poz([[ad,SEAT.t%D,1]]);kl.w=1;F.klip=kl;};
+/* koltukta baş tavandan çıkmasın (alçak spor arabalarda kafa tavanı deliyordu): tavan = Govde parçalarının üstü, baş kemiğinin
+   üstü (+.2 m) tavanın .1 m altında kalacak kadar karakter aşağı iner (en çok .32 m) */
+function tavan(v,F){const t=T(),r=v.root;let ty=r.userData.tavanY;
+  if(ty===undefined){const b=new t.THREE.Box3(),bb=new t.THREE.Box3(),inv=r.matrixWorld.clone().invert();let ok=false;
+    r.traverse(o=>{if(!o.isMesh||!/^(Govde|Cam)/.test(o.name))return;bb.setFromObject(o).applyMatrix4(inv);b.union(bb);ok=true;});ty=r.userData.tavanY=ok?b.max.y:null;}
+  if(ty==null)return 0;let h=F.g.userData.basK;const icinde=o=>{for(let n=o;n;n=n.parent)if(n===F.g)return true;return false;};if(!h||!icinde(h)){h=null;F.g.traverse(o=>{if(!h&&/Head$/.test(o.name)&&o.isBone)h=o;});F.g.userData.basK=h;}if(!h)return 0;
+  const hp=new t.THREE.Vector3().setFromMatrixPosition(h.matrixWorld);r.worldToLocal(hp);
+  const ilk=SEAT.dy||0,need=ty-.1-(hp.y-ilk+.2);SEAT.dy=lerp(ilk,cl(Math.min(0,need),-.32,0),.25);return SEAT.dy;}
 })();

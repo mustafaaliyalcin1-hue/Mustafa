@@ -18,7 +18,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 // yürüme/koşma/bekleme/telefon/konuşma hareketleri mali'nin Blender paketindeki surucu.glb kliplerinden (Mixamo) aktarılır;
 // klip kaynağı yüklenmezse yayalar.js'nin kodla yapılan pozları kalır
 let KAY = null;
-import('./blender/surucu.js?v=20261218a').then(m => m.hazir.then(ok => { if (ok) KAY = m.kaynak(); })).catch(e => console.warn('yaya klipleri', e));
+import('./blender/surucu.js?v=20261219a').then(m => m.hazir.then(ok => { if (ok) KAY = m.kaynak(); })).catch(e => console.warn('yaya klipleri', e));
 const KLIP = { walk: 'Yuru', run: 'Kos', phone: 'Telefona_Bak', talk: 'Konus', hands: 'Eller_Yukari', idle: 'Bekle', sit: 'Surus_Otur', seatHands: 'Otur_Eller_Yukari', thrown: 'Disari_Atil', getup: 'Yerde_Kalk', punch: 'Yumruk' };
 const TEK = new Set(['Disari_Atil', 'Yerde_Kalk', 'Yumruk']); // bir kez oynar, sonda durur
 const MIXAMO = { Hips: 'Bip01_Pelvis', Spine: 'Bip01_Spine', Spine1: 'Bip01_Spine1', Spine2: 'Bip01_Spine2', Neck: 'Bip01_Neck', Head: 'Bip01_Head' };
@@ -143,6 +143,13 @@ export function yukselt(g) {
   for (const [p, b, f] of MAP) if (bones[b]) drive.set(bones[b], { p: proxy[p], f: f ? fix[f] : null, r: rest.get(bones[b]) });
   const klipAd = new Map(); for (const k in MIXAMO) if (bones[MIXAMO[k]]) klipAd.set(bones[MIXAMO[k]], k);
   const KQ = new THREE.Quaternion(); let KL = null;
+  /* kol hizalama (karakterler.js ile aynı): Rocketbox dinlenme pozu tam T değil, kollar çarpık duruyordu */
+  const HIZA = { RightArm: ['R_UpperArm', 'R_Forearm'], RightForeArm: ['R_Forearm', 'R_Hand'], LeftArm: ['L_UpperArm', 'L_Forearm'], LeftForeArm: ['L_Forearm', 'L_Hand'], RightShoulder: ['R_Clavicle', 'R_UpperArm'], LeftShoulder: ['L_Clavicle', 'L_UpperArm'] };
+  const corr = new Map(); let corrDir = null;
+  const corrFor = (b, ad) => { if (!KL.dir || !b) return null; if (corrDir !== KL.dir) { corr.clear(); corrDir = KL.dir; }
+    if (corr.has(b)) return corr.get(b); let q = null; const h = HIZA[ad], s = KL.dir.get(ad);
+    if (h && s && bones['Bip01_' + h[0]] && bones['Bip01_' + h[1]]) { const t = P('Bip01_' + h[1]).clone().sub(P('Bip01_' + h[0])).normalize(); q = new THREE.Quaternion().setFromUnitVectors(t, s); }
+    corr.set(b, q); return q; };
   const cq = new Map(), D = new THREE.Quaternion(), inv = new THREE.Quaternion();
   const proxyQ = (o, out) => { out.identity(); for (let n = o; n && n !== g; n = n.parent) out.premultiply(n.quaternion); return out; };
   // yalnızca sürülen kemikler ve onların alt kemikleri hesaplanır (parmaklar, yüz kemikleri dinlenmede kalır)
@@ -154,7 +161,7 @@ export function yukselt(g) {
       const kq = KL && klipAd.has(b) ? KL.d.get(klipAd.get(b)) : null;
       if (d || kq) {
         if (d) { proxyQ(d.p, D); if (d.f) D.multiply(d.f); D.multiply(d.r); } else D.copy(pq).multiply(b.quaternion);
-        if (kq) { KQ.copy(kq).multiply(rest.get(b)); if (KL.w >= 1) D.copy(KQ); else D.slerp(KQ, KL.w); }
+        if (kq) { const ka = klipAd.get(b), cr = ka === 'RightHand' || ka === 'LeftHand' ? corrFor(bones['Bip01_' + ka[0] + '_Forearm'], ka[0] === 'R' ? 'RightForeArm' : 'LeftForeArm') : corrFor(b, ka); KQ.copy(kq); if (cr) KQ.multiply(cr); KQ.multiply(rest.get(b)); if (KL.w >= 1) D.copy(KQ); else D.slerp(KQ, KL.w); }
         inv.copy(pq).invert(); b.quaternion.copy(inv.multiply(D)); q.copy(D);
       } else q.copy(pq).multiply(b.quaternion);
     }
