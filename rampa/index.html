@@ -756,7 +756,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 <script type="module" src="js/benzin.js?v=20261219a"></script>
 <script type="module" src="js/is.js?v=20261219a"></script>
 <script type="module" src="js/karakter-gecis.js?v=20261219a"></script>
-<script type="module" src="js/ada.js?v=20261219a"></script>
+<script type="module" src="js/ada.js?v=20261219b"></script>
 <script type="module" src="js/radyo.js?v=20261217e"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -776,7 +776,7 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
 import {XRControllerModelFactory} from 'three/addons/webxr/XRControllerModelFactory.js';
 import {XRHandModelFactory} from 'three/addons/webxr/XRHandModelFactory.js';
-import {facadeMaterials} from './models/binalar/cephe.js?v=1';
+import {facadeMaterials,setNight as facNight} from './models/binalar/cephe.js?v=1';
 import * as BINA_DIS from './models/binalar/dis.js?v=1';
 import * as CEPHE3B from './models/binalar/cephe3b.js?v=1';
 import * as HZ_BINA from './models/hazir/binalar.js?v=3';
@@ -1224,7 +1224,7 @@ const CITY=(()=>{
   // walls have brick / concrete / plaster relief, windows sit in a recess with a frame and sill, glass is glossy and mirrors the sky
   /* MODEL SLOT — city buildings: instanced unit boxes in 5 groups (0 brick, 1 concrete, 2 plaster, 3 tall glass, 4 stone; see put()). The old facades were removed;
      a new facade is a material per group (UV is free: the box is scaled per instance, world-space mapping works best). */
-  const mats=facadeMaterials(THREE,{lite:isTouch});
+  const mats=facadeMaterials(THREE,{lite:isTouch});window.__facMats=mats;
   window.__facMats=mats;  // karakol/hastane sahne binaları da aynı gerçek cephe malzemesini kullanır (ACCB)
   // facade details (storefronts, awnings, parapets, roof gear, AC units, balconies, fire escapes): models/binalar/dis.js
   const DIS=BINA_DIS.create(THREE,{lite:isTouch});group.add(DIS.group);const disLots=[];
@@ -5517,7 +5517,7 @@ $('bGar').addEventListener('click',()=>openGarage(S.ui==='play'&&!S.menuDemo?'ga
 applySet();resize();updateRecords();
 toMenu();
 {const m=/[?&]oda=([A-Za-z0-9]{4})/.exec(location.search);if(m){openOnline();$('onCode').value=m[1].toUpperCase();onMsg('Arkadaşın seni çağırıyor. Adını yaz, “Odaya katıl”a bas.');}}
-import('./js/gokyuzu.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
+import('./js/gokyuzu.js?v=20261219a').then(m=>m.kur({onNight:g=>{try{facNight(window.__facMats||[],g);}catch(_){}if(window.__c3b)__c3b.setNight(g);},THREE,scene,camera,renderer,key,hemi:ENV.hemi,sunOff:SUNOFF,SET,isTouch,rayBoxes,isDay:()=>ENV.day&&!S.menuDemo&&!INT.on,fly:()=>document.body.classList.contains('flying')})).catch(e=>console.warn('gokyuzu',e));
 import('./js/sehir-ses.js?v=20261217e').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
 import('./js/uzak-trafik.js?v=20261217e').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
 import('./js/cop-yaprak.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));

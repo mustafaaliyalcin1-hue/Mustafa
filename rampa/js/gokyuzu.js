@@ -36,13 +36,17 @@ export function kur(o){
       }`});
   const dome=new THREE.Mesh(new THREE.SphereGeometry(800,40,20),mat);dome.renderOrder=-1e6;dome.frustumCulled=false;dome.visible=false;scene.add(dome);
   // gün saati
-  const T={h:10.5,oto:true};const FIX={sabah:7.7,ogle:12.8,aksam:18.4};
+  const T={h:10.5,oto:true};const FIX={sabah:7.7,ogle:12.8,aksam:18.4,gece:23};
   const lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
   const sun=new V3(),tmp=new C(),fogC=new C();
   const L=(c,r,g,b)=>c.setRGB(r,g,b,THREE.LinearSRGBColorSpace);
+  /* tam gün (mali: güneş doğup batsın): 24 saat döner; gece ay ışığı, koyu gökyüzü, pencereler yanar. D = gündüzlük 0..1 */
+  let D=1,geceD=false;const api0={};
   const apply=()=>{const h=T.h,k=(h-6.2)/(19.6-6.2);// 0 doğuş, 1 batış
-    const el=Math.sin(Math.PI*Math.min(1,Math.max(0,k)))*1.05,az=lerp(-1.95,1.95,k);// yükseklik (rad), yön
+    D=sm(5.7,7.0,h)*(1-sm(18.9,20.3,h));
+    const el=Math.sin(Math.PI*Math.min(1,Math.max(0,k)))*1.05,az=lerp(-1.95,1.95,Math.min(1,Math.max(0,k)));// yükseklik (rad), yön
     const e=Math.max(.2,el);sun.set(Math.sin(az)*Math.cos(e),Math.sin(e),-Math.cos(az)*Math.cos(e)*.85-.35).normalize();
+    if(D<1){const mz=(h<12?h+24:h)-20.3,ma=lerp(1.6,-1.6,Math.min(1,Math.max(0,mz/9.4))),me=.75;const moon=new V3(Math.sin(ma)*Math.cos(me),Math.sin(me),-Math.cos(ma)*Math.cos(me)*.8-.3).normalize();if(D<.5)sun.copy(moon);}
     U.uSun.value.copy(sun);sunOff.copy(sun).multiplyScalar(52);
     const g=sm(.15,.75,el);// 0 alçak güneş (sabah/akşam), 1 öğle
     L(U.uSunC.value,lerp(1.,1.,g),lerp(.52,.9,g),lerp(.26,.78,g));
@@ -53,7 +57,12 @@ export function kur(o){
     L(U.uShadeC.value,lerp(.42,.5,g),lerp(.36,.55,g),lerp(.4,.64,g));
     key.color.copy(tmp.copy(U.uSunC.value));key.intensity=lerp(2.1,3.6,g);
     hemi.color.copy(L(tmp,lerp(.6,.62,g),lerp(.6,.77,g),lerp(.7,1,g)));hemi.intensity=lerp(.38,.45,g);
-    fogC.copy(U.uHor.value);};
+    if(D<1){const n=1-D;const mix=(c,r,g,b)=>c.lerp(tmp.setRGB(r,g,b,THREE.LinearSRGBColorSpace),n);
+      mix(U.uZen.value,.004,.008,.024);mix(U.uHor.value,.025,.035,.065);mix(U.uSunC.value,.55,.62,.8);mix(U.uCloudC.value,.06,.07,.1);mix(U.uShadeC.value,.02,.025,.04);
+      key.intensity=lerp(key.intensity,.45,n);key.color.lerp(tmp.setRGB(.55,.65,.9,THREE.LinearSRGBColorSpace),n);hemi.intensity=lerp(hemi.intensity,.14,n);hemi.color.lerp(tmp.setRGB(.35,.42,.6,THREE.LinearSRGBColorSpace),n);}
+    if(api0.env===undefined)api0.env=scene.environmentIntensity;scene.environmentIntensity=api0.env*lerp(.22,1,D);
+    fogC.copy(U.uHor.value);
+    const gece=D<.45;if(gece!==geceD){geceD=gece;try{o.onNight&&o.onNight(gece);}catch(_){}}};
   const parse=()=>{const s=SET.saat||'oto';T.oto=s==='oto';if(!T.oto&&FIX[s])T.h=FIX[s];};
   parse();apply();
   // güneş parlaması: CSS katmanı (ucuz), arada bina var mı diye kutulara ışın
@@ -64,7 +73,7 @@ export function kur(o){
     if(!on){if(gv>0){gv=0;gl.style.opacity=0;}if(baseExp!==null){renderer.toneMappingExposure=baseExp;baseExp=null;}return;}
     if((SET.saat||'oto')!==lastSet){lastSet=SET.saat||'oto';parse();apply();}
     tm+=dt;U.uT.value=tm;
-    if(T.oto){T.h+=dt*(5/60);if(T.h>19)T.h=7.2;if(Math.abs(T.h-last)>.02){last=T.h;apply();}}
+    if(T.oto){T.h+=dt*(D>.5?1/60:1/30);if(T.h>=24)T.h-=24;if(Math.abs(T.h-last)>.02){last=T.h;apply();}}/* gerçek 1 dk = oyunda 1 saat (gece iki kat hızlı) */
     dome.position.copy(camera.position);
     if(scene.fog)scene.fog.color.copy(fogC);if(scene.background&&scene.background.isColor)scene.background.copy(fogC);
     // parlama
@@ -75,4 +84,4 @@ export function kur(o){
       gl.style.background=`radial-gradient(circle at ${x}% ${y}%,rgba(255,236,200,.85) 0,rgba(255,214,160,.35) 14%,rgba(255,200,150,.08) 40%,rgba(255,200,150,0) 70%)`;gl.style.opacity=(gv*.75).toFixed(3);
       if(baseExp===null)baseExp=renderer.toneMappingExposure;renderer.toneMappingExposure=baseExp*(1-.2*gv);}
     else if(gl.style.opacity!=='0'){gl.style.opacity=0;if(baseExp!==null){renderer.toneMappingExposure=baseExp;baseExp=null;}}};
-  const api={tick,dome,saat:()=>T.h,ayarla:h=>{T.h=h;apply();},sun};window.GOKYUZU=api;return api;}
+  const api={tick,dome,saat:()=>T.h,ayarla:h=>{T.h=h;apply();},sun,get gece(){return geceD;},gunduz:()=>D};window.GOKYUZU=api;return api;}

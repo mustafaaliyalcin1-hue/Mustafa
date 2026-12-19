@@ -82,7 +82,15 @@ function kur(){const TT=T();if(!TT||!TT.CITY||!TT.CITY.adaF||!TT.CITY.land)retur
     const b={g,x:hx,z:hz,yaw,v:0,home:{x:hx,z:hz,yaw},isk,m,t:Math.random()*9};TT.scene.add(g);A.boats.push(b);}
   const yol=cevreYolu(TT);A.yol=yol;
   for(let k=0;k<3;k++){const g=tekneYap(THREE,[0x30343a,0x0d3b66,0x8c2f39][k]);g.scale.setScalar(k===1?1.6:1.15);TT.scene.add(g);A.npc.push({g,u:k/3*yol.length,sp:(k===1?7:10)/1,dir:k%2?1:-1});}
-  A.hazir=true;return true;}
+  denizYap(TT);A.hazir=true;return true;}
+/* gerçekçi deniz (mali: tüm oyun gerçekçi olsun): kodla üretilmiş dalga normal haritası, düşük pürüz, gökyüzü yansıması; dalgalar kayar */
+function denizYap(TT){const S=TT.CITY.sea;if(!S)return;const THREE=TT.THREE,N=256,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),d=im.data;
+  const W=[];for(let k=0;k<14;k++)W.push([1+Math.floor(Math.random()*6),Math.floor(Math.random()*7)-3,Math.random()*6.28,.6/(1+k*.35)]);
+  const H=(x,y)=>{let s=0;for(const [a,b,p,m] of W)s+=Math.sin((a*x+b*y)/N*6.2832*2+p)*m;return s;};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=H(x-1,y)-H(x+1,y),dy=H(x,y-1)-H(x,y+1),l=Math.hypot(dx,dy,.35),i=(y*N+x)*4;d[i]=(dx/l*.5+.5)*255;d[i+1]=(dy/l*.5+.5)*255;d[i+2]=(.35/l*.5+.5)*255;d[i+3]=255;}
+  g.putImageData(im,0,0);const n=new THREE.CanvasTexture(c);n.wrapS=n.wrapT=THREE.RepeatWrapping;n.repeat.set(2.5,2.5);
+  const mk=()=>new THREE.MeshPhysicalMaterial({color:0x174a5c,roughness:.07,metalness:0,normalMap:n,normalScale:new THREE.Vector2(.45,.45),envMapIntensity:1.25,clearcoat:.5,clearcoatRoughness:.12,ior:1.33,specularIntensity:1});
+  S.seaM.material=mk();const far=mk();const n2=n.clone();n2.needsUpdate=true;n2.repeat.set(950,950);far.normalMap=n2;S.seaFar.material=far;A.dn=[n,n2];}
 
 /* ---------- arayüz: bin istemi, tekne göstergesi, şehir dışı uyarısı ---------- */
 let btn,hud,uy;
@@ -182,7 +190,7 @@ function frame(TT,simDt,dt){if(!A.hazir){if(!kur())return;}ui();
   const Y=A.yol;for(const n of A.npc){n.g.visible=on;if(!Y)continue;n.u=(n.u+n.dir*n.sp*dt/((Y.length&&Math.hypot(Y[1][0]-Y[0][0],Y[1][1]-Y[0][1]))||40)+Y.length)%Y.length;
     const i=Math.floor(n.u),f=n.u-i,a=Y[i],c=Y[(i+1)%Y.length],x=lerp(a[0],c[0],f),z=lerp(a[1],c[1],f),yaw=Math.atan2(c[1]-a[1],c[0]-a[0])+(n.dir<0?Math.PI:0);
     n.g.position.set(x,.02+Math.sin(performance.now()/700+n.u)*.05,z);n.g.rotation.order='YXZ';n.g.rotation.y=-yaw;n.g.rotation.z=.04;if(Math.random()<dt*6)iz(TT,x-Math.cos(yaw)*4*n.g.scale.x,z-Math.sin(yaw)*4*n.g.scale.x,1);}
-  izTick(dt);
+  izTick(dt);if(A.dn){A.dn[0].offset.x+=dt*.012;A.dn[0].offset.y+=dt*.007;A.dn[1].offset.x+=dt*4.5;A.dn[1].offset.y+=dt*2.6;}
   const y=on&&!A.cur?yakin(TT):null;if(btn){btn.hidden=!y;if(y)btn.textContent='TEKNEYE BİN · Enter';}
   if(on)sinir(TT,dt);metTick(TT,dt);}
 function mini(TT,x,P){for(const b of A.boats){const [u,v]=P(b.x,b.z);x.fillStyle='#7fd3ff';x.beginPath();x.arc(u,v,3.2,0,Math.PI*2);x.fill();}}
