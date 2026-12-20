@@ -2,7 +2,8 @@
 // Tek ultrasonik sensör (HC-SR04) yukarı bakıyor. Elini üstünde aşağı-yukarı oynat:
 //   el aşağıda (yakın) = pes nota, el yukarıda (uzak) = tiz nota, el yok = sessiz.
 //
-// Ses artık Arduino'nun üstündeki BUZZER'dan çıkar, bilgisayar gerekmez.
+// Ses Arduino'ya takılı AKTİF buzzer'dan çıkar: el yaklaştıkça bip-bip hızlanır.
+// Pasif buzzer takarsan AKTIF_BUZZER 0, KAYAN_SES 1 yap: theremin gibi kayan ses çalar.
 // Arduino yine de mesafeyi USB'den gönderir, yani calgi.html sayfası da eskisi gibi çalışır.
 //
 // Bağlantı:
@@ -10,8 +11,8 @@
 //   Buzzer: + → 8,  - → GND   (3 bacaklı modülse: S/I/O → 8, + / VCC → 5V, - → GND)
 //
 // ---------------- AYARLAR (sadece burayı değiştir) ----------------
-#define AKTIF_BUZZER 0   // 0 = pasif buzzer (nota çalar)   1 = aktif buzzer (tek ses, bip-bip)
-#define KAYAN_SES    1   // 1 = theremin gibi kayarak çalar   0 = nota nota çalar
+#define AKTIF_BUZZER 1   // 0 = pasif buzzer (nota çalar)   1 = aktif buzzer (tek ses, bip-bip)
+#define KAYAN_SES    0   // 1 = theremin gibi kayarak çalar (sadece pasif)   0 = nota nota
 #define BILGISAYAR   1   // 1 = mesafeyi calgi.html sayfasına da gönder   0 = gönderme
 
 const int BUZZER_PIN = 8;
