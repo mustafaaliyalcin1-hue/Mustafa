@@ -11,7 +11,7 @@
 //
 // ---------------- AYARLAR (sadece burayı değiştir) ----------------
 #define AKTIF_BUZZER 0   // 0 = pasif buzzer (nota çalar)   1 = aktif buzzer (tek ses, bip-bip)
-#define KAYAN_SES    0   // 0 = nota nota çalar   1 = theremin gibi kayarak çalar (sadece pasif)
+#define KAYAN_SES    1   // 1 = theremin gibi kayarak çalar   0 = nota nota çalar
 #define BILGISAYAR   1   // 1 = mesafeyi calgi.html sayfasına da gönder   0 = gönderme
 
 const int BUZZER_PIN = 8;
