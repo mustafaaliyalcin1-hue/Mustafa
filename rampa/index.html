@@ -71,6 +71,8 @@ h2{font-family:var(--font-d);font-weight:900;font-size:clamp(40px,8vw,64px);line
 #settings .card>.row:last-child{position:sticky;bottom:-22px;margin:16px -22px -22px!important;padding:14px 22px;background:#0f1116;z-index:2;border-top:1px solid var(--line)}
 .airrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.airrow small{color:#a9b1bc;font-size:12.5px}
 #lfRec{margin-top:6px;font-size:12px;letter-spacing:.04em;color:#ffd0d0;background:rgba(160,20,30,.55);border:1px solid rgba(255,90,100,.6);padding:4px 8px;border-radius:3px;animation:recp 1.6s ease-in-out infinite}#lfRec b{color:#fff}
+body.touch #lfRec{position:fixed;left:calc(max(10px,env(safe-area-inset-left,0px)) + 164px);top:calc(env(safe-area-inset-top,0px) + 54px);margin:0;font-size:10px;padding:2px 6px}
+@media (orientation:portrait){html body.touch #wanted{top:calc(env(safe-area-inset-top,0px) + 280px);bottom:auto;left:max(12px,env(safe-area-inset-left,0px));transform:none}body.touch #lfRec{left:auto;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 140px)}}
 body:not(.touch) #lfRec{position:fixed;left:calc(max(16px,env(safe-area-inset-left,0px)) + 162px);top:calc(env(safe-area-inset-top,0px) + 176px);margin:0}@keyframes recp{50%{background:rgba(160,20,30,.3)}}
 #cardUi{display:none}body.cardboard #cardUi{display:block}body.cardboard *{visibility:hidden!important}body.cardboard #c,body.cardboard #cardUi,body.cardboard #cardUi *{visibility:visible!important}
 #cardTap{position:fixed;inset:0;z-index:60}#cbL,#cbR{position:fixed;bottom:16%;z-index:61;transform:translateX(-50%);font:700 14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 4px #000;pointer-events:none}#cbL{left:25%}#cbR{left:75%}
@@ -756,7 +758,7 @@ body.touch #tmenu{grid-template-columns:1fr 1fr;max-height:calc(100vh - 24px);ov
 <script type="module" src="js/aranma.js?v=20261219a"></script>
 <script type="module" src="js/benzin.js?v=20261219b"></script>
 <script type="module" src="js/is.js?v=20261219a"></script>
-<script type="module" src="js/karakter-gecis.js?v=20261219a"></script>
+<script type="module" src="js/karakter-gecis.js?v=20261219b"></script>
 <script type="module" src="js/ada.js?v=20261219d"></script>
 <script type="module" src="js/radyo.js?v=20261217e"></script>
 <script type="module">
@@ -2564,7 +2566,7 @@ const CUBE=(()=>{const rt=new THREE.WebGLCubeRenderTarget(isTouch?128:256,{type:
 function realismTick(){
   const day=ENV.day,ultra=SET.ultra&&!LOW&&day;
   if(CUBE.on!==ultra){CUBE.on=ultra;for(const m of CUBE.mats){m.envMap=ultra?CUBE.rt.texture:null;m.needsUpdate=true;}}
-  if(ultra&&(CUBE.n++%(window.__cubeEvery||3)===0)){const was=CAR.g.visible;CAR.g.visible=false;CUBE.cc.position.set(car.pos.x,car.pos.y+1.1,car.pos.z);CUBE.cc.update(renderer,scene);CAR.g.visible=was;}}
+  if(ultra&&!FOOT.on&&(CUBE.n++%(window.__cubeEvery||(isTouch?45:5))===0)){const was=CAR.g.visible,au=renderer.shadowMap.autoUpdate;CAR.g.visible=false;renderer.shadowMap.autoUpdate=false;CUBE.cc.position.set(car.pos.x,car.pos.y+1.1,car.pos.z);CUBE.cc.update(renderer,scene);renderer.shadowMap.autoUpdate=au;CAR.g.visible=was;}}/* mali: telefonda optimizasyon kötü; yansıma küpü 6 kez tüm şehri çiziyordu, telefonda 45 karede bir, gölge haritası yeniden hesaplanmaz */
 /* ================= TRAFFIC MODELS: placeholders (see carTrafficGeo) — new traffic models plug in there ================= */
 const TCARS={ready:false,types:[]};
 (()=>{const names=['sedan','hatch','suv','van','hero','taxi'];
@@ -5523,8 +5525,8 @@ import('./js/gokyuzu.js?v=20261219b').then(m=>m.kur({onNight:g=>{try{facNight(wi
 import('./js/sehir-ses.js?v=20261217e').then(m=>m.kur({AU,cars:()=>TRAF.cars,dinleyici:()=>camera,acik:()=>S.mode==='serbest'&&!S.menuDemo&&!SET.mute&&!INT.on&&!TUN.on&&S.ui==='play',gunduz:()=>ENV.day})).catch(e=>console.warn('sehir-ses',e));
 import('./js/uzak-trafik.js?v=20261217e').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,merge:mergeGeometries,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('uzak-trafik',e));
 import('./js/cop-yaprak.js?v=20261217e').then(m=>m.kur({THREE,scene,camera,isTouch,car:()=>car,cars:()=>TRAF.cars,zemin:cityGroundAt,acik:()=>detay()<1&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on&&!document.body.classList.contains('flying')})).catch(e=>console.warn('cop-yaprak',e));
-import('./js/sokak-blender.js?v=20261219a').then(m=>m.kur({THREE,CITY,load:glbLoad})).catch(e=>console.warn('sokak lamba/ışık',e));
-import('./models/agac/agaclar.js?v=20261219a').then(m=>m.kur({THREE,CITY,load:glbLoad})).catch(e=>console.warn('ağaçlar',e));
+import('./js/sokak-blender.js?v=20261219b').then(m=>m.kur({THREE,CITY,load:glbLoad})).catch(e=>console.warn('sokak lamba/ışık',e));
+import('./models/agac/agaclar.js?v=20261219b').then(m=>m.kur({THREE,CITY,load:glbLoad})).catch(e=>console.warn('ağaçlar',e));
 import('./js/sokak-esya.js?v=20261218b').then(m=>m.kur({THREE,scene,CITY,camera,isTouch,load:glbLoad,lambalar:()=>CITY.lamps,engeller:()=>ELEV.list,kapilar:()=>REST.list.concat(STORE.list,HOME.list).map(r=>r.door),acik:()=>detay()<2&&S.mode==='serbest'&&!S.menuDemo&&!INT.on&&!TUN.on})).catch(e=>console.warn('sokak-esya',e));
 import('./js/kamera-kaza.js?v=20261217e').then(m=>m.kur({THREE,scene,S,cam,FOOT,TUN,get car(){return car},get CAR(){return CAR},setCamMode,snap:()=>{snapCam=true;},pop,emit,camDt:()=>camDt,inBuilding,audio:()=>AU.ctx,muted:()=>SET.mute||S.menuDemo,
   footFree:()=>!PASS.id&&!LOOKUI.on&&!INT.on&&!FOOT.inTaxi&&!cbArmed()})).catch(e=>console.warn('kamera-kaza',e));

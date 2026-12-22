@@ -27,7 +27,7 @@ const SC=path.resolve(process.argv[2]),DEV=process.argv[3]||'masa',OUT=(process.
   // FAST: çizim yalnız ekran görüntüsünden önce (yazılımsal GPU'da bir kare ~2 sn sürüyor); benzetim her karede çalışır
   if(process.env.FAST!=='0')await p.evaluate(()=>{const R=__tt.renderer,o=R.render.bind(R);window.__draw=0;R.render=(s,c)=>{if(window.__draw)o(s,c);};});
   const ff=async k=>{for(let i=0;i<k;i+=10)await p.evaluate(n=>{for(let j=0;j<n;j++)__tick(1000/30);},Math.min(10,k-i));};
-  let si=0;const shot=async n=>{await p.evaluate(()=>{window.__draw=1;__tick(1000/30);window.__draw=0;});await p.screenshot({path:OUT+String(++si).padStart(2,'0')+'-'+n+'.jpg',type:'jpeg',quality:80});};
+  let si=0;const shot=async n=>{await p.evaluate(()=>{window.__draw=1;__tick(1000/30);window.__draw=0;});await p.screenshot({path:OUT+String(++si).padStart(2,'0')+'-'+n+'.jpg',type:'jpeg',quality:80,timeout:240000});};
   const log=(...a)=>console.log(...a);
   try{await require(SC)({p,ff,shot,log,errs,DEV});}catch(e){console.log('SENARYO HATA',e.message);await shot('hata').catch(()=>{});}
   const u=[...new Set(errs)];console.log('HATALAR',u.length);for(const e of u.slice(0,40))console.log(' -',e);

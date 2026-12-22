@@ -5,7 +5,7 @@
    yapraksız ağaç = sokak ağacının dal + gövdesi; çam kodla kurulur (Poly Haven fir_tree_01 gövde dokusu + çizilmiş iğne yaprak kartları).
    kur({THREE, CITY, load})  · CITY.treeIM={trunkIM,crownIM} ve CITY.onTrees(trees) index.html'den gelir. */
 export function kur({THREE,CITY,load}){
-  const touch=matchMedia('(pointer:coarse)').matches,N=touch?26:64;
+  const touch=matchMedia('(pointer:coarse)').matches,N=touch?12:48;
   const url=f=>new URL('./'+f,import.meta.url).href;
   const flo=g=>{const o=g.clone();for(const k in o.attributes){const a=o.attributes[k];if(a.isInterleavedBufferAttribute||a.normalized||!(a.array instanceof Float32Array)){const n=a.count,s=a.itemSize,arr=new Float32Array(n*s),G=['getX','getY','getZ','getW'];for(let i=0;i<n;i++)for(let c=0;c<s;c++)arr[i*s+c]=a[G[c]](i);o.setAttribute(k,new THREE.BufferAttribute(arr,s));}}return o;};
   const tl=new THREE.TextureLoader(),tex=(f,srgb)=>{const t=tl.load(url(f));t.wrapS=t.wrapT=THREE.RepeatWrapping;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;};
@@ -44,7 +44,7 @@ export function kur({THREE,CITY,load}){
   Promise.all([load(url('sokak-agaci.glb')),load(url('genis-agac.glb'))]).then(([A,Bm])=>{
     // tür: [parçalar, temel ölçek aralığı]
     const TUR=[{p:parca(A,7.2),s:[.85,1.2]},{p:parca(Bm,6.4),s:[.9,1.25]},{p:parca(A,7.6,true),s:[.85,1.15]},{p:cam(),s:[.75,1.1]}];
-    for(const T of TUR){T.im=T.p.map(q=>{const im=new THREE.InstancedMesh(q.g,q.mt,N);im.count=0;im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;CITY.group.add(im);return im;});}
+    for(const T of TUR){T.im=T.p.map(q=>{const im=new THREE.InstancedMesh(q.g,q.mt,N);im.count=0;im.castShadow=!(touch&&q.yaprak);im.receiveShadow=!touch;im.frustumCulled=false;CITY.group.add(im);return im;});}
     const hs=(x,z,k)=>{const v=Math.sin(x*12.9898+z*78.233+k*37.719)*43758.5453;return v-Math.floor(v);};
     const tur=(x,z,park)=>{const h=hs(x,z,1);return park?(h<.45?3:h<.7?0:h<.88?1:2):(h<.2?3:h<.6?0:h<.78?1:2);};
     let trees=[],kopT=null,kopC=null,sonX=1e9,sonZ=1e9,bekle=0;

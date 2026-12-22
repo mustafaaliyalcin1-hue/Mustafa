@@ -21,7 +21,7 @@ export function kur({THREE,CITY,load}){
     const ISIKIM=LAMBA.filter(im=>im.userData.ad==='isik'),hc=new THREE.Vector3();
     if(ISIKIM[0]){ISIKIM[0].geometry.computeBoundingBox();ISIKIM[0].geometry.boundingBox.getCenter(hc);}
     const GUN=new THREE.Color(0x9a978c),GECE=new THREE.Color(0xffe2b0).multiplyScalar(2.4),tmpC=new THREE.Color();
-    const NL=matchMedia('(pointer:coarse)').matches?4:8,PL=[];
+    const NL=matchMedia('(pointer:coarse)').matches?0:4,PL=[];
     for(let k=0;k<NL;k++){const l=new THREE.PointLight(0xffc98a,0,26,2);l.castShadow=false;CITY.group.add(l);PL.push(l);}
     let HP=[],gecK=-1;
     const gecTick=()=>{const G=window.GOKYUZU,D=G&&G.gunduz?G.gunduz():1,g=Math.min(1,Math.max(0,(.62-D)/.4));

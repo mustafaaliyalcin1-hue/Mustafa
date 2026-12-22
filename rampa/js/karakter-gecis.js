@@ -5,7 +5,10 @@
 (()=>{
 const css=document.createElement('style');
 css.textContent=`#solBtn{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 340px);display:flex;flex-direction:column;gap:10px;z-index:30;pointer-events:none}
-body.touch #solBtn{top:calc(env(safe-area-inset-top,0px) + 322px)}
+body.touch #solBtn{top:calc(env(safe-area-inset-top,0px) + 8px);left:calc(max(10px,env(safe-area-inset-left,0px)) + 164px);flex-direction:row;gap:8px}
+body.touch #solBtn button{height:40px;width:40px;padding:0;justify-content:center;border-radius:50%}
+body.touch #solBtn button span{display:none}
+body.touch #solBtn button i{width:auto;height:auto;background:none;font-size:18px}
 #solBtn button{pointer-events:auto;display:flex;align-items:center;gap:8px;height:42px;padding:0 14px 0 6px;border-radius:21px;border:1px solid rgba(255,255,255,.16);background:rgba(10,11,14,.72);color:#f2f2f2;font:600 13px/1 Lexend,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
 #solBtn button i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:16px;background:rgba(255,255,255,.08)}
 #solBtn button.on{border-color:#ffc83d;color:#ffc83d}
