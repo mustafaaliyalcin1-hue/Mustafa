@@ -80,3 +80,7 @@
 - DUYGU-OKU proje ödevi (tek dosyalık HTML belge + çalışan prototip): `duygu-oku/index.html` ELLE DÜZENLENMEZ, `node duygu-oku/derle.mjs` ile `duygu-oku/src/`'den üretilir
   (`src/temel` ortak stil/API `window.DO`/duygu ve öykü verisi, `src/parca/<ad>.html|css|js` bölümler, sıra `src/sira.json`, Lucide ikonlar `src/ikon`).
   Kaynakça künyeleri yalnızca aramayla denetlendi; uydurma kaynak/sonuç eklenmez. Güvenlik taraması `p3-yansit.js` `tara()`.
+  3B kapak "Duygu Evreni" (kullanıcı istedi: fantastik ama uçuk değil, kaliteli): modeller `src/temel/dunya.js` (altı ada `DO.adalar`, kitap, öykü ağacı; deftere eklenen her sözcük ağaçta fener),
+  kamera/panel/dalış `src/parca/evren.*`, three.js alt kümesi `src/temel/three-ozel.js` (`three-giris.js`'ten esbuild ile). WebGL yoksa ve hareket azaltmada da çalışır. `?cekim` kare kare çekim (`DO.evren`).
+  Tanıtım: `video/scripts/duygu_oku_cekim.cjs <sahne> <klasör>` → `video/public/duyguoku/<sahne>.mp4`, kurgu `video/src/fragman/DuyguOku.tsx`, müzik `video/scripts/muzik_synth_duygu.py`, çıktı `duygu-oku/tanitim.mp4`.
+  Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/duygu-oku/ (kullanıcı onayladı)

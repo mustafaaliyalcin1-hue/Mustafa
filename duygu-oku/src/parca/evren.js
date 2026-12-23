@@ -110,7 +110,7 @@ function koyEt(b, p, op) { var g = op < .04 || !p.on; b.classList.toggle('gizli'
 function etiketle() {
   var tm = kok.classList.contains('tam'), engelX = !dar && !tm ? kok.querySelector('.ev-sutun').offsetLeft + kok.querySelector('.ev-sutun').offsetWidth : 0, engelY = dar && !tm ? giris.offsetTop + giris.offsetHeight + 18 : 0;
   D.adalar.forEach(function (a, i) { var p = ekran(a.grup, -1.15), op = durum.ada ? 0 : Math.max(0, Math.min(1, (K.uz + 5 - p.uz) / 6)); op = Math.max(op, durum.ada || dar ? 0 : .72); if (p.x - 70 < engelX && engelX) op = 0; if (p.y < engelY || p.y > H - 104) op = 0; if (K.uz > hedef.uz + 9) op = 0; if (p.x < 10 || p.x > W - 10) op = 0; koyEt(adEt[i], p, op); });
-  D.kureler.forEach(function (o, i) { var b = kuEt[i]; if (o.ada.odak < .6) { b.classList.add('gizli'); return; } var p = ekran(o.grup, -.42 - o.sec * .1); b.classList.toggle('secili', durum.duygu === o.ad); koyEt(b, p, p.x < engelX + 20 && engelX ? 0 : (o.ada.odak - .6) / .4 * (durum.duygu && durum.duygu !== o.ad ? (dar ? 0 : .75) : 1)); });
+  D.kureler.forEach(function (o, i) { var b = kuEt[i]; if (o.ada.odak < .6) { b.classList.add('gizli'); return; } var p = ekran(o.grup, -.42 - o.sec * .1); b.classList.toggle('secili', durum.duygu === o.ad); var disi = durum.duygu !== o.ad && (p.x < 14 || p.x > W - 14); koyEt(b, p, disi || p.x < engelX + 20 && engelX ? 0 : (o.ada.odak - .6) / .4 * (durum.duygu && durum.duygu !== o.ad ? (dar ? 0 : .75) : 1)); });
 }
 
 /* ---------- Kare ---------- */

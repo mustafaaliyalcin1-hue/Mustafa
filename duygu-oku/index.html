@@ -6423,12 +6423,12 @@ DO.dunya = function (tuval, ayar) {
       var uc = V(b[0], b[1], zt + b[2]), bas = V(.05, 2.05 + (i % 3) * .2, zt), orta = V(b[0] * .5, 2.8 + (i % 2) * .22, zt + b[2] * .45); T.ekle(dal([bas, orta, uc], b[3], .045, 7), G0, { ust: G1 }); uclar.push(uc);
       for (var k = 0; k < 3; k++) { var a = Math.atan2(b[2], b[0]) + (k - 1) * .95, q = V(uc.x + Math.cos(a) * .72, uc.y + .12 + k * .16, uc.z + Math.sin(a) * .72); T.ekle(dal([orta.clone().lerp(uc, .5), uc.clone().lerp(q, .4), q], .06, .02, 5), G0, { ust: G1 }); uclar.push(q); } });
     var kum = [], kt = tohum;
-    uclar.forEach(function (u, i) { var k = i % 4 === 0 ? ar(.66, .8) : ar(.42, .58); kum.push([u, k]); T.ekle(new U.IcosahedronGeometry(1, 3), 0xa8622f, { x: u.x, y: u.y + .14, z: u.z, k: k, sy: .8, ry: i, ust: 0xffd983, egri: top3(i * 3.1), oyna: .05, yumusak: false }); });
-    kum.push([V(0, 4.75, zt), .85]); T.ekle(new U.IcosahedronGeometry(1, 3), 0xb56a33, { x: 0, y: 4.75, z: zt, k: .92, sy: .78, ust: 0xffe39a, egri: top3(77) });
-    var am = T.mesh(new U.MeshStandardMaterial({ vertexColors: true, roughness: .85, emissive: 0x7a4415, emissiveIntensity: .75 })); merkez.add(am);
+    uclar.forEach(function (u, i) { var k = i % 4 === 0 ? ar(.66, .8) : ar(.42, .58); kum.push([u, k]); T.ekle(new U.IcosahedronGeometry(1, 3), 0xa8622f, { x: u.x, y: u.y + .14, z: u.z, k: k, sy: .8, ry: i, ust: 0xf0ad4a, egri: top3(i * 3.1), oyna: .05, yumusak: false }); });
+    kum.push([V(0, 4.75, zt), .85]); T.ekle(new U.IcosahedronGeometry(1, 3), 0xb56a33, { x: 0, y: 4.75, z: zt, k: .92, sy: .78, ust: 0xf5b957, egri: top3(77) });
+    var am = T.mesh(new U.MeshStandardMaterial({ vertexColors: true, roughness: .85, emissive: 0x7a4415, emissiveIntensity: .5 })); merkez.add(am);
     // Yaprak kabuğu: kümelerin yüzeyinde küçük yapraklar
     var n = hafif ? 900 : 2200, yg = new U.BufferGeometry(); yg.setAttribute('position', new U.Float32BufferAttribute([0, 0, -.5, .24, .06, 0, 0, 0, .5, 0, 0, -.5, 0, 0, .5, -.24, .06, 0], 3)); yg.computeVertexNormals();
-    var ym = new U.InstancedMesh(yg, new U.MeshStandardMaterial({ roughness: .8, side: U.DoubleSide, emissive: 0x8a5a1c, emissiveIntensity: .7 }), n), M = new U.Matrix4(), Q = new U.Quaternion(), c1 = renk(0xb8702f), c2 = renk(0xffdf90), c3 = renk(0x9db36a), tc = new U.Color();
+    var ym = new U.InstancedMesh(yg, new U.MeshStandardMaterial({ roughness: .8, side: U.DoubleSide, emissive: 0x7a4212, emissiveIntensity: .5 }), n), M = new U.Matrix4(), Q = new U.Quaternion(), c1 = renk(0xb4602a), c2 = renk(0xffc35c), c3 = renk(0x9db36a), tc = new U.Color();
     for (var i = 0; i < n; i++) { var K = kum[r() * kum.length | 0], a = r() * TAU, y = ar(-.75, 1), s = Math.sqrt(1 - y * y), R2 = K[1] * ar(.94, 1.14); M.compose(V(K[0].x + Math.cos(a) * s * R2, K[0].y + .14 + y * R2 * .82, K[0].z + Math.sin(a) * s * R2), Q.setFromEuler(new U.Euler(ar(-1, 1), a, ar(-1, 1))), V(1, 1, 1).multiplyScalar(ar(.12, .21))); ym.setMatrixAt(i, M); tc.copy(c1).lerp(c2, Math.max(0, Math.min(1, y * .5 + .5 + ar(-.2, .2)))); if (r() < .1) tc.lerp(c3, .7); ym.setColorAt(i, tc); }
     ym.castShadow = true; merkez.add(ym); tohum = kt;
     var pr1 = parilti(0xffc36b, 9.5, .2); pr1.position.set(0, 3.6, zt); merkez.add(pr1);
@@ -6746,7 +6746,7 @@ function koyEt(b, p, op) { var g = op < .04 || !p.on; b.classList.toggle('gizli'
 function etiketle() {
   var tm = kok.classList.contains('tam'), engelX = !dar && !tm ? kok.querySelector('.ev-sutun').offsetLeft + kok.querySelector('.ev-sutun').offsetWidth : 0, engelY = dar && !tm ? giris.offsetTop + giris.offsetHeight + 18 : 0;
   D.adalar.forEach(function (a, i) { var p = ekran(a.grup, -1.15), op = durum.ada ? 0 : Math.max(0, Math.min(1, (K.uz + 5 - p.uz) / 6)); op = Math.max(op, durum.ada || dar ? 0 : .72); if (p.x - 70 < engelX && engelX) op = 0; if (p.y < engelY || p.y > H - 104) op = 0; if (K.uz > hedef.uz + 9) op = 0; if (p.x < 10 || p.x > W - 10) op = 0; koyEt(adEt[i], p, op); });
-  D.kureler.forEach(function (o, i) { var b = kuEt[i]; if (o.ada.odak < .6) { b.classList.add('gizli'); return; } var p = ekran(o.grup, -.42 - o.sec * .1); b.classList.toggle('secili', durum.duygu === o.ad); koyEt(b, p, p.x < engelX + 20 && engelX ? 0 : (o.ada.odak - .6) / .4 * (durum.duygu && durum.duygu !== o.ad ? (dar ? 0 : .75) : 1)); });
+  D.kureler.forEach(function (o, i) { var b = kuEt[i]; if (o.ada.odak < .6) { b.classList.add('gizli'); return; } var p = ekran(o.grup, -.42 - o.sec * .1); b.classList.toggle('secili', durum.duygu === o.ad); var disi = durum.duygu !== o.ad && (p.x < 14 || p.x > W - 14); koyEt(b, p, disi || p.x < engelX + 20 && engelX ? 0 : (o.ada.odak - .6) / .4 * (durum.duygu && durum.duygu !== o.ad ? (dar ? 0 : .75) : 1)); });
 }
 
 /* ---------- Kare ---------- */
