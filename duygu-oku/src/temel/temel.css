@@ -69,3 +69,6 @@ body.yazdir-defter>*:not(#defter){display:none!important}}
 .bildirim{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--metin);color:var(--zemin);padding:12px 20px;border-radius:var(--kose-k);z-index:300;transition:.2s;width:max-content;max-width:calc(100vw - 32px)}
 .bildirim.acik{opacity:1;transform:translate(-50%,0)}
 @media print{.bildirim{display:none}}
+
+/* Başka sayfanın çerçevesinde (yayın) window.print çalışmaz: düğmeler gizlenir */
+html.cercevede :is(#gz-yazdir,#df-yazdir){display:none!important}

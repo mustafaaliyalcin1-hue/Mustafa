@@ -50,3 +50,4 @@ DO.oturum = {
 };
 /* Kısa durum bildirimi (alert yerine) */
 var bh; DO.bildir = function (m) { if (!bh) { bh = DO.el('div', { class: 'bildirim', role: 'status' }); document.body.append(bh); } bh.textContent = m; bh.classList.add('acik'); clearTimeout(bh.t); bh.t = setTimeout(function () { bh.classList.remove('acik'); }, 3200); };
+if (window.self !== window.top) document.documentElement.classList.add('cercevede');

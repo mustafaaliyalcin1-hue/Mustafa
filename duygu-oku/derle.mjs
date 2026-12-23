@@ -40,6 +40,7 @@ const doc = `<!DOCTYPE html>
 <meta name="description" content="Duygu kelimelerine dayalı dijital bibliyoterapi arayüzü DUYGU-OKU: proje analizi ve çalışan oturum prototipi.">
 <meta name="color-scheme" content="light dark">
 <title>DUYGU-OKU Proje Analizi ve Etkileşimli Oturum Prototipi</title>
+<meta name="claude:search" content="Öykülerle duyguları tanımayı amaçlayan DUYGU-OKU projesinin analiz belgesi ve çalışan oturum prototipi. Okur duygusunu seçer, önerilen kısa öyküyü okur, yansıtma sorularını yanıtlar ve kayıtlarını defterde görür. Bölümlü, açık ve koyu temalı Türkçe bir proje raporu; bibliyoterapi ve okuma ödevi olarak da aranabilir.">
 <script>try{var t=localStorage.getItem('duyguOkuTema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 ${css}
