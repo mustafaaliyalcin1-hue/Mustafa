@@ -29,9 +29,9 @@ function satir(h, yakin, duygu, sinif) {
     : yakin === 1 ? 'Yakın bir duyguyu anlatıyor: ' + h.ana : 'Ana duygu: ' + h.ana;
   if (h.sure) neden += ' · ' + h.sure;
   if (!uygun(h, sinif)) neden += ' · ' + sinifYaz(h.siniflar) + ' için';
-  return el('li', {}, el('button', { type: 'button', class: 'secenek oku-oyku', 'data-id': h.id, 'aria-pressed': String(ot.al().hikaye === h.id),
+  return el('li', {}, el('button', { type: 'button', class: 'secenek oku-oyku', 'data-kume': kume(h.ana), 'data-id': h.id, 'aria-pressed': String(ot.al().hikaye === h.id),
     onclick: function () { ot.koy({ hikaye: h.id }); } }, [
-    DO.ikon(h.ikon || 'book-open'),
+    el('span', { class: 'oku-kapak', 'aria-hidden': 'true' }, el('span', {}, DO.ikon(h.ikon || 'book-open'))),
     el('strong', { class: 'oku-ad' }, h.baslik), el('span', {}, h.ozet),
     el('small', { 'data-kume': kume(yakin > 1 ? duygu : h.ana) }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), neden]),
     h.yogunluk === 'Yüksek' ? el('small', {}, 'Duyguları yoğun bir öykü. Hazır hissettiğinde ya da güvendiğin bir yetişkinle okuyabilirsin.') : null]));

@@ -1,0 +1,66 @@
+/* Duygu evreni: 3B kapak. Kendi alacakaranlık paleti vardır, tema ile değişmez; metin her yerde koyu zemin üstünde açık. */
+.evren{--ey:#f8efdc;--es:#cfe0dc;--eg:#0b2730;position:relative;height:calc(100vh - 0px);height:100svh;min-height:600px;max-height:1000px;overflow:hidden;isolation:isolate;color:var(--ey);background:linear-gradient(#0a2430,#1d5260 55%,#b98567)}
+.ev-tuval{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .9s}
+.ev-tuval.hazir{opacity:1}.ev-tuval.tutuldu{cursor:grabbing}
+.ev-golge{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(7,27,34,.84) 0,rgba(7,27,34,.7) 18%,rgba(7,27,34,.42) 34%,rgba(7,27,34,.16) 48%,rgba(7,27,34,.04) 58%,rgba(7,27,34,0) 68%),linear-gradient(0deg,rgba(7,27,34,.62) 0,rgba(7,27,34,0) 20%)}
+.ev-sutun{position:absolute;left:clamp(24px,4.5vw,72px);top:0;bottom:104px;width:min(410px,42%);display:grid;align-items:center;pointer-events:none}
+.ev-sutun>*{grid-area:1/1;pointer-events:auto;min-width:0}
+.ev-giris{transition:opacity .4s,transform .5s cubic-bezier(.2,.7,.2,1)}
+.evren h1{font-size:clamp(2.3rem,1.5rem + 2.6vw,3.7rem);font-weight:600;line-height:1.08;letter-spacing:-.015em;color:var(--ey)}
+.ev-soz{margin-top:20px;font:400 1.2rem/1.6 var(--okuma);color:#e6ebe0;max-width:34ch}
+.ev-eylem{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.ev-dugme{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:11px 22px;border-radius:14px;border:1px solid transparent;background:#ffd98f;color:#2c2210;font-weight:600;line-height:1.3;text-decoration:none;transition:background .2s,transform .2s}
+.ev-dugme:hover{background:#ffe6b3}.ev-dugme:active{transform:translateY(1px)}
+.ev-dugme.ikincil{background:rgba(9,35,43,.6);border-color:rgba(248,239,220,.42);color:var(--ey)}.ev-dugme.ikincil:hover{background:rgba(20,62,72,.85)}
+.evren :focus-visible{outline:3px solid #ffd98f;outline-offset:3px;border-radius:14px}.evren h2:focus{outline:none}
+/* Ada ve duygu paneli */
+.ev-panel{animation:ev-gir .5s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes ev-gir{from{opacity:0;transform:translateX(-18px)}}
+.evren.odakta .ev-giris{opacity:0;visibility:hidden;transform:translateX(-18px)}
+.evren h2{font-size:clamp(1.9rem,1.3rem + 1.8vw,2.7rem);font-weight:600;line-height:1.12;color:var(--ey)}
+.ev-geri{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 0;margin-bottom:6px;border:0;background:none;color:#ffe0a6;font-size:.95rem}.ev-geri:hover{text-decoration:underline;text-underline-offset:4px}
+.ev-kume{display:flex;align-items:center;gap:9px;margin-top:8px;font-size:.95rem;color:var(--es)}
+.ev-metin{margin-top:16px;font:400 1.14rem/1.6 var(--okuma);color:#eef0e4;max-width:38ch}
+.ev-ornek{margin-top:12px;padding-left:14px;border-left:2px solid var(--c,#ffd98f);color:var(--es);line-height:1.55;max-width:42ch}
+.ev-duygular{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.ev-duygular button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 15px 8px 12px;border-radius:14px;border:1px solid rgba(248,239,220,.32);background:rgba(9,35,43,.62);color:var(--ey);line-height:1.3}
+.ev-duygular button:hover{background:rgba(30,80,90,.9);border-color:rgba(248,239,220,.6)}
+.ev-panel .ev-eylem{margin-top:22px}
+.ev-dugme[aria-disabled=true]{cursor:default;color:var(--es);border-color:transparent}
+/* Ada seçici */
+.ev-adalar{position:absolute;left:clamp(16px,4vw,64px);right:clamp(16px,4vw,64px);bottom:26px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px}.ev-adalar::-webkit-scrollbar{display:none}
+.ev-adalar button{position:relative;flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:8px 14px;border:0;border-radius:14px;background:none;color:#e4ebe4;font-size:.94rem;white-space:nowrap;transition:background .2s}
+.ev-adalar button:hover{background:rgba(248,239,220,.1)}
+.ev-adalar button[aria-current=true]{background:rgba(248,239,220,.16);color:#fff;font-weight:600}
+.evren .nokta{width:11px;height:11px}
+.evren [data-kume=gerilim]{--c:#6fb0ee}.evren [data-kume=ofke]{--c:#f79257}.evren [data-kume=bag]{--c:#4fd6b6}.evren [data-kume=kesif]{--c:#f8c44e}.evren [data-kume=kendilik]{--c:#f59abd}.evren [data-kume=umut]{--c:#8cda72}
+.ev-arac{position:absolute;top:18px;right:20px;display:flex;gap:8px}
+.ev-arac button{display:grid;place-items:center;width:46px;height:46px;padding:0;border-radius:14px;border:1px solid rgba(248,239,220,.28);background:rgba(9,35,43,.6);color:var(--ey)}.ev-arac button:hover{background:rgba(30,80,90,.9)}.ev-arac button[aria-pressed=true]{background:#ffd98f;color:#2c2210;border-color:transparent}
+/* Sahnedeki adlar: fareyle kısayol; ekran okuyucu ve klavye aynı seçimi panelde ve ada seçicide yapar */
+.ev-etiketler{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ev-etiketler button{position:absolute;left:0;top:0;will-change:transform;pointer-events:auto;min-height:32px;padding:4px 11px;border:0;border-radius:10px;background:rgba(7,29,36,.66);color:var(--ey);font-size:.9rem;line-height:1.35;white-space:nowrap;opacity:0;transition:background .2s}
+.ev-etiketler button:hover{background:rgba(24,72,82,.95)}.ev-etiketler button.gizli{visibility:hidden}
+.ev-etiketler button.secili{background:#ffd98f;color:#2c2210;font-weight:600}
+/* Tam ekran gezinti (tarayıcının tam ekran izni gerekmez) */
+.evren.tam{position:fixed;inset:0;z-index:180;height:auto;min-height:0;max-height:none}.evren.tam .ev-tuval{touch-action:none}
+.evren.tam:not(.odakta) .ev-sutun{visibility:hidden}.evren.tam:not(.odakta) .ev-golge{background:linear-gradient(0deg,rgba(7,27,34,.62) 0,rgba(7,27,34,0) 20%)}
+body.ev-kilit{overflow:hidden}
+/* Kitaba dalış */
+.ev-sayfa{position:fixed;inset:0;z-index:190;background:#f6ecd6;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s,visibility 0s .45s}.ev-sayfa.acik{opacity:1;visibility:visible;transition:opacity .5s}
+.evren.sade .ev-arac,.evren.sade .ev-etiketler{display:none}
+/* Kitaba dalarken sahne tek başına kalır */
+.ev-sutun,.ev-adalar,.ev-golge{transition:opacity .35s}.evren.dalista :is(.ev-sutun,.ev-adalar,.ev-golge){opacity:0;pointer-events:none}
+@media(max-width:1099px){.evren{height:calc(100svh - 56px)}}
+@media(max-width:760px){
+.evren{min-height:560px}
+.ev-golge,.evren.tam.odakta .ev-golge{background:linear-gradient(180deg,rgba(7,27,34,.78) 0,rgba(7,27,34,.5) 30%,rgba(7,27,34,0) 50%),linear-gradient(0deg,rgba(7,27,34,.7) 0,rgba(7,27,34,0) 18%)}
+.evren.odakta .ev-golge{background:linear-gradient(0deg,rgba(7,27,34,.96) 0,rgba(7,27,34,.9) 42%,rgba(7,27,34,.55) 56%,rgba(7,27,34,0) 72%)!important}
+.ev-sutun{left:20px;right:20px;width:auto;top:26px;bottom:76px;align-items:start}
+.evren h1{max-width:calc(100% - 100px);font-size:2.2rem}
+.ev-soz{margin-top:12px;font-size:1.05rem;line-height:1.5}.ev-eylem{margin-top:16px;gap:10px}.ev-dugme{min-height:48px;padding:10px 17px}
+.ev-panel{align-self:end}.ev-metin{margin-top:10px;font-size:1.05rem;line-height:1.5}.ev-duygular{margin-top:14px}.ev-geri{margin-bottom:0}.ev-panel .ev-eylem{margin-top:14px}.ev-ornek{margin-top:8px;font-size:.95rem}
+@keyframes ev-gir{from{opacity:0;transform:translateY(18px)}}
+.ev-adalar{left:0;right:0;bottom:14px;padding:4px 16px;-webkit-mask:linear-gradient(90deg,transparent,#000 16px calc(100% - 34px),transparent);mask:linear-gradient(90deg,transparent,#000 16px calc(100% - 34px),transparent)}
+.ev-arac{top:16px;right:14px;gap:6px}.ev-arac button{width:44px;height:44px}
+.ev-etiketler button{font-size:.84rem;padding:3px 9px}}
+@media print{.evren{height:auto;min-height:0;background:none;color:#000;overflow:visible}.ev-sutun{position:static;display:block;width:auto}.evren h1{color:#000;font-size:24pt}}

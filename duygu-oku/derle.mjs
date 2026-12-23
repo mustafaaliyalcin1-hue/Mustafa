@@ -18,7 +18,7 @@ const sirali = [...kullan].sort((a, b) => (SIRA.indexOf(a) + 1 || 99) - (SIRA.in
 let html = adlar.map(govde).join('\n');
 const css = [oku(path.join(T, 'temel.css')), ...sirali.map(a => oku(path.join(P, a + '.css')))].filter(Boolean).join('\n')
   .replace(/url\(yazi:([\w-]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(T, f + '.woff2')).toString('base64')})`);
-const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')],
+const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')], ['temel/dunya', path.join(T, 'dunya.js')],
   ...sirali.map(a => [a, path.join(P, a + '.js')])].map(([a, f]) => [a, oku(f)]).filter(x => x[1]);
 // İkonlar: kaynakta geçen adlar sprite'a girer
 const ikonDir = [path.join(src, 'ikon'), process.env.IKONLAR || ''].filter(Boolean), ikon = new Set();
@@ -40,7 +40,7 @@ const doc = `<!DOCTYPE html>
 <meta name="description" content="Duygu kelimelerine dayalı dijital bibliyoterapi arayüzü DUYGU-OKU: proje analizi ve çalışan oturum prototipi.">
 <meta name="color-scheme" content="light dark">
 <title>DUYGU-OKU Proje Analizi ve Etkileşimli Oturum Prototipi</title>
-<meta name="claude:search" content="Öykülerle duyguları tanımayı amaçlayan DUYGU-OKU projesinin analiz belgesi ve çalışan oturum prototipi. Okur duygusunu seçer, önerilen kısa öyküyü okur, yansıtma sorularını yanıtlar ve kayıtlarını defterde görür. Bölümlü, açık ve koyu temalı Türkçe bir proje raporu; bibliyoterapi ve okuma ödevi olarak da aranabilir.">
+<meta name="claude:search" content="Öykülerle duyguları tanımayı amaçlayan DUYGU-OKU projesinin analiz belgesi ve çalışan oturum prototipi. Okur duygusunu seçer, önerilen kısa öyküyü okur, yansıtma sorularını yanıtlar ve kayıtlarını defterde görür. Girişte altı duygu adasından oluşan, gezilebilen üç boyutlu bir öykü dünyası vardır. Bölümlü, açık ve koyu temalı Türkçe bir proje raporu; bibliyoterapi ve okuma ödevi olarak da aranabilir.">
 <script>try{var t=localStorage.getItem('duyguOkuTema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 ${css}
@@ -50,6 +50,9 @@ ${css}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${sembol}</defs></svg>
 <a class="atla" href="#icerik">İçeriğe geç</a>
 ${html}
+<script>/* three.js 0.170 (MIT) — yalnızca kullanılan parçalar; bkz. src/temel/three-giris.js */
+try{${oku(path.join(T, 'three-ozel.js')).replace(/<\/script/gi, '<\\/script')};window.UCB=UCB}catch(e){console.error('[three]',e)}
+</script>
 <script>
 ${js}
 </script>

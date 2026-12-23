@@ -66,7 +66,12 @@ div.aralik{display:grid;gap:4px}
 .dugme[aria-disabled=true]{background:var(--yuzey2);border-color:var(--cizgi2);color:var(--soluk);cursor:not-allowed}
 .pr-ok{display:contents}
 .pr-basili{display:none}
-@media(max-width:600px){
+/* Seçilen duygunun adası: yalnızca seçim ve bitiş adımlarında; okurken ve yazarken gizli (dikkat dağıtmasın) */
+.pr-manzara{display:block;width:100%;height:190px;background:#1d4954}
+/* Adım değişince sayfa çevrilir. perspective kapsayıcıya verilmez: alttan açılan sözcük kartının konumunu bozar */
+@media(prefers-reduced-motion:no-preference){.adim:not([hidden]){transform-origin:0 50%;animation:pr-cevir .55s cubic-bezier(.2,.7,.2,1) backwards}}
+@keyframes pr-cevir{from{opacity:0;transform:perspective(1600px) rotateY(-16deg)}}
+@media(max-width:600px){.pr-manzara{height:140px}
 .pr-ust{padding:10px 14px}.pr-marka .soluk{display:block;margin:0}
 .pr-ilerleme{padding:12px 6px 8px}.pr-ilerleme button{font-size:.78rem}
 .pr-govde{padding:22px 16px 26px}

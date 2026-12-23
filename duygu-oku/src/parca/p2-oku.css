@@ -8,7 +8,13 @@
 @media(min-width:700px){.oku-liste.iki{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .oku-liste>li{display:grid}
 .oku-oyku .oku-ad{font:650 1.1rem/1.35 var(--okuma)}
-.oku-oyku>.ikon{align-self:start}
+/* Üç boyutlu küçük kitap: üzerine gelince kapağı aralanır */
+.secenek.oku-oyku{column-gap:18px}
+.oku-oyku>.oku-kapak{grid-column:1;grid-row:1/span 4;align-self:center;position:relative;width:50px;height:68px;perspective:420px}
+.oku-kapak::before{content:"";position:absolute;inset:3px -4px 3px 3px;border-radius:2px 4px 4px 2px;background:repeating-linear-gradient(90deg,#fbf5e6 0 2px,#d9cdb2 2px 3px);box-shadow:3px 4px 8px rgba(15,40,35,.25)}
+.oku-kapak>span{position:absolute;inset:0;display:grid;place-items:center;border-radius:3px 5px 5px 3px;color:#fff;background:linear-gradient(90deg,rgba(0,0,0,.28) 0 5px,rgba(255,255,255,.16) 6px,transparent 9px),color-mix(in oklab,var(--c,#51635c) 72%,#14312b);transform-origin:0 50%;transform:rotateY(-10deg);transition:transform .45s cubic-bezier(.2,.7,.2,1);backface-visibility:hidden}
+.oku-kapak .ikon{width:1.5rem;height:1.5rem}
+.oku-oyku:hover .oku-kapak>span,.oku-oyku[aria-pressed=true] .oku-kapak>span{transform:rotateY(-38deg)}
 .oku-oyku small{margin-top:3px}.oku-oyku small .nokta{display:inline-block;margin-right:7px}
 .oku-bos{display:grid;gap:12px;justify-items:start}
 .oku-arac{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--cizgi)}
