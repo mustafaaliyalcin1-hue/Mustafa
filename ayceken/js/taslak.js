@@ -1,0 +1,25 @@
+// AYÇEKEN · taslaklar: asıl modül yoksa ya da hata verirse oyun yine açılsın diye en basit karşılıklar.
+import * as THREE from 'three';
+import { DUNYA, HAREKET } from './veri.js';
+import * as ZEMIN from './zemin.js';
+export const malzeme = () => ({ al: () => new THREE.MeshStandardMaterial({ color: 0x888899 }), parlak: r => new THREE.MeshBasicMaterial({ color: r }) });
+export const ayarlar = () => ({ deger: { muzik: .7, efekt: .9, hassasiyet: 1, tersY: false, kalite: 'oto', titresim: true, sarsinti: true } });
+export const gok = G => { G.sahne.background = new THREE.Color(0x24365a); G.sahne.add(new THREE.HemisphereLight(0x9fb8ff, 0x3a3048, 1.4)); const d = new THREE.DirectionalLight(0xffe2b8, 2); d.position.set(-40, 80, 30); G.sahne.add(d); return { isik: () => ({ sil() {} }) }; };
+export const su = G => { const m = new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b5f78, transparent: true, opacity: .75, roughness: .2 })); G.sahne.add(m); return { dalga: () => 0, sicrat() {}, guncelle() { m.position.y = G.gelgit.seviye; } }; };
+export const arazi = G => { const { N, V, IZGARA } = ZEMIN, g = new THREE.PlaneGeometry(DUNYA.yari * 2, DUNYA.yari * 2, N, N).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < V * V; i++) p.setY(i, IZGARA[i]); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xb9a98c, roughness: 1 })); m.receiveShadow = true; G.sahne.add(m); return {}; };
+export const giris = G => { const b = new Set(), yeni = new Set(), K = { Space: 'zipla', KeyJ: 'vur', KeyK: 'at', ShiftLeft: 'kacin', KeyE: 'etkiles', KeyR: 'gelgitArti', KeyF: 'gelgitEksi', Tab: 'kilit', Escape: 'duraklat' }, t = new Set(); const g = { hareket: { x: 0, y: 0 }, bakis: { x: 0, y: 0 }, cihaz: 'klavye', basili: a => b.has(a), basti: a => yeni.has(a), sanal(a, v) { if (v) { if (!b.has(a)) bek.add(a); b.add(a); } else b.delete(a); }, titret() {}, guncelle() { yeni.clear(); bek.forEach(a => yeni.add(a)); bek.clear(); g.hareket.x = (t.has('KeyD') ? 1 : 0) - (t.has('KeyA') ? 1 : 0); g.hareket.y = (t.has('KeyW') ? 1 : 0) - (t.has('KeyS') ? 1 : 0); } }, bek = new Set();
+  addEventListener('keydown', e => { t.add(e.code); if (K[e.code] && !e.repeat) g.sanal(K[e.code], 1); }); addEventListener('keyup', e => { t.delete(e.code); if (K[e.code]) g.sanal(K[e.code], 0); }); return g; };
+export const oyuncu = G => { const o = { pos: new THREE.Vector3(0, 8, 22), vel: new THREE.Vector3(), yon: Math.PI, r: HAREKET.r, h: HAREKET.h, yerde: false, suda: false, anim: { hal: 'dur', t: 0, hiz: 0 }, isinla(x, z, yon = 0, y) { o.pos.set(x, y ?? G.fizik.zemin(x, z).y + .1, z); o.vel.set(0, 0, 0); o.yon = yon; }, hasarAl() {}, guncelle(dt) { const g = G.giris, a = G.kamera.aci ?? 0, s = Math.sin(a), k = Math.cos(a), mx = -g.hareket.x * k + g.hareket.y * s, mz = g.hareket.x * s + g.hareket.y * k; o.suda = o.pos.y < G.gelgit.seviye - .9; o.vel.x = mx * 6.2; o.vel.z = mz * 6.2; if (mx || mz) o.yon = Math.atan2(mx, mz); if (o.suda) o.vel.y += ((G.gelgit.seviye - 1 - o.pos.y) * 6 - o.vel.y) * Math.min(1, dt * 6); else o.vel.y -= 22 * dt; if (g.basti('zipla') && (o.yerde || o.suda)) o.vel.y = 8.4; G.fizik.hareket(o, dt); o.anim.hal = o.suda ? 'yuz' : !o.yerde ? 'dus' : mx || mz ? 'kos' : 'dur'; } }; return o; };
+export const karakter = G => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.4, .7), new THREE.MeshStandardMaterial({ color: 0xff7f79 })); m.geometry.translate(0, .75, 0); G.sahne.add(m); const uc = new THREE.Object3D(); uc.position.set(.5, 1.8, .2); m.add(uc); return { grup: m, asaUcu: uc, guncelle() { m.position.copy(G.oyuncu.pos); m.rotation.y = G.oyuncu.yon; } }; };
+export const kamera = G => { const k = { aci: Math.PI, egim: .35, sarsi() {}, odak: new THREE.Vector3(), guncelle(dt) { const p = G.oyuncu.pos; k.aci -= G.giris.bakis.x; k.egim = Math.max(-.2, Math.min(1.2, k.egim + G.giris.bakis.y)); G.kam.position.set(p.x - Math.sin(k.aci) * 7 * Math.cos(k.egim), p.y + 1.4 + Math.sin(k.egim) * 7, p.z - Math.cos(k.aci) * 7 * Math.cos(k.egim)); G.kam.lookAt(p.x, p.y + 1.2, p.z); } }; return k; };
+export const ay = G => ({ pos: new THREE.Vector3(), guncelle() { if (G.giris.basti('gelgitArti')) G.gelgit.ayarla(G.gelgit.kademe + 1); if (G.giris.basti('gelgitEksi')) G.gelgit.ayarla(G.gelgit.kademe - 1); } });
+export const efekt = () => ({ patlat() {}, halka() {}, iz() { return { sil() {} }; } });
+export const ses = () => ({ cal() {}, muzik() {}, ac() {} });
+export const nesne = () => ({});
+export const esya = () => ({});
+export const dusman = () => ({ liste: [] });
+export const boss = () => ({});
+export const gorev = () => ({ metin: '' });
+export const kayit = () => ({ var: () => false });
+export const grafik = () => ({ gorus: 170 });
+export const arayuz = G => { G.on('mod', e => e.mod === 'menu' && G.basla()); return { bildir() {}, diyalog: (s, c) => c?.() }; };
