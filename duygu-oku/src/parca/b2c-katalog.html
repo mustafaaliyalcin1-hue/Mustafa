@@ -1,0 +1,28 @@
+<h3 id="katalog">Etiketli metin kataloğu (örnek prototip)</h3>
+<p>Katalog; her metnin ana duygu, ikincil duygu, tema, sınıf, okuma süresi ve yoğunluk etiketleriyle nasıl listeleneceğini gösterir. Süzgeçler birleştirilerek öneri mantığı denenebilir.</p>
+<p class="not"><strong>Kurgu örnek kayıtlar.</strong> Katalogdaki 20 metin gerçek eser değildir; etiketleme mantığını göstermek için kurgulanmıştır. Gerçek havuzda her kaydın etiketini en az iki değerlendirici atamalı ve uyuşma düzeyi raporlanmalıdır.</p>
+
+<h4 id="kt-kapsam-b">Kapsama: hangi duygu kümesinde, hangi sınıf için kaç metin var?</h4>
+<p id="kt-kapsam-ozet"></p>
+<div class="tablo kt-isi"><table aria-labelledby="kt-kapsam-b" aria-describedby="kt-kapsam-ozet"><thead id="kt-isi-bas"></thead><tbody id="kt-isi"></tbody></table></div>
+<p class="kucuk soluk">Sayım ana duyguya göredir, kilitli metinler de dâhildir.<span class="ekran"> Bir hücre seçildiğinde aşağıdaki katalog o küme ve sınıfa göre süzülür.</span></p>
+
+<div class="kt ekran" id="kt" role="region" aria-labelledby="kt-b">
+<h4 id="kt-b">Katalogda metin bulma</h4>
+<fieldset class="kt-gorunum"><legend class="gizli-metin">Katalog görünümü</legend>
+<label><input type="radio" name="kt-gor" value="ogrenci" checked><span>Öğrenci görünümü</span></label>
+<label><input type="radio" name="kt-gor" value="ogretmen"><span>Öğretmen görünümü</span></label>
+</fieldset>
+<p class="kucuk soluk" id="kt-gor-ac"></p>
+<button class="dugme ikincil kt-katla" id="kt-katla" type="button" aria-expanded="false" aria-controls="kt-suz">{{ikon:sliders-horizontal}}<span>Süzgeçler</span></button>
+<div class="kt-suz" id="kt-suz"></div>
+<div class="kt-sonuc">
+<p id="kt-sayi" role="status" tabindex="-1"></p>
+<div class="kt-etkin" id="kt-etkin" role="group" aria-label="Etkin süzgeçler"></div>
+</div>
+<ul class="kt-liste" id="kt-liste"></ul>
+<div class="kt-bos kart" id="kt-bos" hidden></div>
+<button class="dugme ikincil kt-daha" id="kt-daha" type="button" hidden></button>
+</div>
+
+<div class="kt-yazdir tablo"><table><thead><tr><th colspan="8" scope="colgroup">Katalogdaki örnek kayıtların tamamı</th></tr><tr><th>Kod</th><th>Metin</th><th>Ana duygu</th><th>İkincil duygu</th><th>Tema</th><th>Sınıf</th><th>Süre</th><th>Yoğunluk</th></tr></thead><tbody id="kt-yazdir"></tbody></table></div>

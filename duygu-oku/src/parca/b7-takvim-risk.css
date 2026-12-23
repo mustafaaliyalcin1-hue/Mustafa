@@ -1,0 +1,47 @@
+/* Takvim: 15 eşit sütun (0-14. hafta) */
+.tk-gantt{display:grid;gap:14px;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:var(--kose);padding:20px}
+.tk-satir{display:grid;grid-template-columns:250px minmax(0,1fr);gap:4px 16px;align-items:center}
+.tk-hafta,.tk-iz{display:grid;grid-template-columns:repeat(15,minmax(0,1fr))}
+.tk-hafta{font-size:.8rem;line-height:1.4;text-align:center;color:var(--soluk);font-variant-numeric:tabular-nums;row-gap:4px}
+.tk-hafta b{color:var(--metin);font-weight:600;border-bottom:2px solid var(--cizgi2);padding-bottom:3px;margin:0 2px;white-space:nowrap}
+.tk-hafta b+span,.tk-hafta span{grid-row:2}
+.tk-grup{border-top:1px solid var(--cizgi);padding-top:10px}
+.tk-grup h4{font-size:1rem}
+.tk-grup ul{list-style:none;padding:0;display:grid;margin-top:6px}
+.tk-ad{font-size:.9rem;line-height:1.4;padding:5px 0}
+.tk-ad small{display:block;font-size:.8rem;color:var(--soluk)}
+.tk-iz{min-height:44px;align-items:center;align-self:stretch;background:linear-gradient(to right,var(--cizgi) 1px,transparent 1px) 0 0/calc(100%/15) 100%}
+.tk-cubuk{height:22px;margin:0 2px 0 3px;border-radius:4px;font:600 .75rem/22px var(--yazi);text-align:center;white-space:nowrap;grid-row:1}
+.tk-olcum{background:var(--metin)}
+.tk-oturum{background:var(--soluk);color:var(--yuzey)}
+.tk-diger{background:var(--yuzey2);border:2px solid var(--cizgi2)}
+.tk-gantt figcaption{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:.84rem;border-top:1px solid var(--cizgi);padding-top:12px}
+.tk-gantt figcaption span{display:inline-flex;align-items:center;gap:8px}
+.tk-ornek{width:20px;height:12px;border-radius:3px;flex:none}
+.tk-tablo th[scope=row]{white-space:nowrap;font-weight:600}
+.tk-tablo td:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tk-tablo tfoot th,.tk-tablo tfoot td{border-bottom:0;background:var(--yuzey2)}
+.tk-tablo tbody tr:last-child>*{border-bottom:1px solid var(--cizgi)}
+/* Risk matrisi */
+.rk-sekil{display:grid;gap:10px}
+.rk-matris{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px;margin:-3px}
+.rk-matris thead td{width:92px}
+.rk-matris th{font-size:.84rem;font-weight:600;line-height:1.35;padding:4px}
+.rk-matris th span{font-weight:400;color:var(--soluk)}
+.rk-matris tbody th{text-align:left}
+.rk-matris tbody td{height:84px;padding:8px;vertical-align:top;border-radius:6px;background:var(--rk)}
+.rk-d0{--rk:color-mix(in srgb,var(--metin) 3%,var(--yuzey))}.rk-d1{--rk:color-mix(in srgb,var(--metin) 7%,var(--yuzey))}.rk-d2{--rk:color-mix(in srgb,var(--metin) 13%,var(--yuzey))}.rk-d3{--rk:color-mix(in srgb,var(--metin) 21%,var(--yuzey))}.rk-d4{--rk:color-mix(in srgb,var(--metin) 31%,var(--yuzey))}
+.rk-dugme{display:block;width:100%;min-height:44px;padding:7px 10px;text-align:left;font-size:.86rem;line-height:1.35;background:var(--yuzey);border:1px solid var(--cizgi2);border-radius:var(--kose-k);overflow-wrap:break-word}
+.rk-dugme+.rk-dugme{margin-top:6px}
+.rk-dugme:hover{background:var(--ana-zemin)}
+.rk-dugme[aria-pressed=true]{background:var(--ana-zemin);border-color:var(--ana);box-shadow:inset 0 0 0 1px var(--ana)}
+.rk-ozet:empty{display:none}
+.rk-ozet{border-left:3px solid var(--ana);padding:2px 0 2px 16px;display:grid;gap:4px;max-width:70ch}
+.rk-ozet a{display:inline-flex;align-items:center;min-height:44px;justify-self:start}
+.rk-tablo{min-width:720px!important}
+.rk-tablo th[scope=row]{font-weight:600;min-width:150px}
+.rk-tablo tr.secili>*{background:var(--ana-zemin)}
+.rk-tablo tr.secili>:first-child{box-shadow:inset 4px 0 0 var(--ana)}
+@media(max-width:700px){.tk-gantt{padding:16px 12px}.tk-satir{grid-template-columns:minmax(0,1fr)}.tk-eksen .tk-ad{display:none}.tk-hafta{font-size:.75rem}.tk-iz{min-height:32px}.tk-ad{padding:0}.tk-grup ul{gap:12px}
+.rk-matris thead td{width:66px}.rk-matris th{font-size:.78rem;padding:2px}.rk-matris th span{display:block}.rk-matris tbody td{padding:4px}.rk-dugme{padding:6px;font-size:.78rem;border-radius:6px}}
+@media print{.rk-tablo{min-width:0!important}.rk-tablo tr.secili>*{background:none;box-shadow:none!important}.rk-dugme[aria-pressed=true]{background:none;border-color:var(--cizgi2);box-shadow:none}}

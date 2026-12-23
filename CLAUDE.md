@@ -77,3 +77,6 @@
 - GTA güncellemesi (2026-12-19, mali istedi): polis kapatılamaz, 6 yıldız (`js/aranma.js` SWAT/ordu), benzinlik (`js/benzin.js` tamir + sınırlı benzin), market/banka soygunu (index SOY, `models/binalar/ic-banka.js`),
   legal iş (`js/is.js`), sol düğme sütunu + Tab karakter geçişi (`js/karakter-gecis.js`), her binanın kapısı (homeIn ← CITY.blds), 81 il yerine ada şehri (CITY.adaF/land/waterAt; `js/ada.js` tekne, şehir dışında göktaşı),
   3B cepheler (`models/binalar/cephe3b.js`), 24 saat gün döngüsü (`js/gokyuzu.js`), gece lambaları (`js/sokak-blender.js`). CITY.isLand(x,z) dünya koordinatı, blok için CITY.land(i,j). Video `rampa/gta-guncellemesi.mp4` (`video/scripts/gta_guncelleme_cekim.cjs`, `GtaGuncelleme.tsx`).
+- DUYGU-OKU proje ödevi (tek dosyalık HTML belge + çalışan prototip): `duygu-oku/index.html` ELLE DÜZENLENMEZ, `node duygu-oku/derle.mjs` ile `duygu-oku/src/`'den üretilir
+  (`src/temel` ortak stil/API `window.DO`/duygu ve öykü verisi, `src/parca/<ad>.html|css|js` bölümler, sıra `src/sira.json`, Lucide ikonlar `src/ikon`).
+  Kaynakça künyeleri yalnızca aramayla denetlendi; uydurma kaynak/sonuç eklenmez. Güvenlik taraması `p3-yansit.js` `tara()`.

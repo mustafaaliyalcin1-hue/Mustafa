@@ -1,0 +1,41 @@
+#kuramsal-tutarlilik .tablo tbody th{font-weight:600}
+#kuramsal-tutarlilik .tablo tbody tr:last-child th{border-bottom:0}
+.kt-uyum table{min-width:0}
+.kt-var{white-space:nowrap}
+.kt-basamak{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;max-width:none!important}
+.kt-basamak>li{border-top:2px solid var(--cizgi2);padding-top:14px}
+.kt-basamak dl{margin-top:8px}
+.kt-basamak dt{color:var(--soluk);font-size:.875rem;margin-top:8px}
+.kt-basamak dd{margin:0;line-height:1.55}
+.kt-basamak .kt-durum{font-weight:600}
+.kt-model{display:grid;gap:12px;padding:8px 0}
+.kt-model svg{display:block;width:100%;height:auto;overflow:visible}
+.kt-model .kt-dar{display:none;max-width:420px}
+.kt-model text{fill:var(--metin);font:600 18px var(--yazi);text-anchor:middle}
+.kt-model .kt-rol{fill:var(--soluk);font-size:15px;font-weight:400}
+.kt-model .kt-harf{font:italic 650 23px var(--okuma)}
+.kt-kutu rect{fill:var(--yuzey);stroke:var(--cizgi2);stroke-width:1.5}
+.kt-yol{fill:none;stroke:var(--metin);stroke-width:2.5}
+.kt-dogrudan{stroke-width:1.5}
+.kt-model marker path{fill:var(--metin)}
+.kt-yollar{display:grid;gap:10px;max-width:70ch}
+.kt-yollar>div{display:grid;grid-template-columns:3.6rem minmax(0,1fr);gap:8px}
+.kt-yollar dt{font:650 1.06rem/1.6 var(--okuma)}
+.kt-yollar dd{margin:0}
+@media screen and (max-width:719px){
+.kt-basamak{grid-template-columns:minmax(0,1fr)}
+.kt-basamak dl{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:6px 8px}
+.kt-basamak dt{margin:0;line-height:1.75}
+.kt-model .kt-genis{display:none}.kt-model .kt-dar{display:block}
+}
+@media screen and (max-width:600px){
+.kt-uyum table{font-size:.84rem}.kt-uyum th,.kt-uyum td{padding:10px 8px}
+.kt-olcum table{min-width:0}
+.kt-olcum table,.kt-olcum tbody,.kt-olcum tr,.kt-olcum tbody th,.kt-olcum td{display:block}
+.kt-olcum thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.kt-olcum tr{padding:12px 14px;border-bottom:1px solid var(--cizgi)}
+.kt-olcum tr:last-child{border-bottom:0}
+.kt-olcum tbody th,.kt-olcum td{padding:2px 0;border:0}
+.kt-olcum td{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:8px}
+.kt-olcum td::before{content:attr(data-ad);color:var(--soluk)}
+}

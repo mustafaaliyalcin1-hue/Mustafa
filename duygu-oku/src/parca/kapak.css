@@ -1,0 +1,29 @@
+.kapak{background:var(--yuzey);border-bottom:1px solid var(--cizgi)}
+.kapak-ic{max-width:880px;margin:0 auto;padding:64px 24px 40px}
+.kapak h1{font-size:clamp(2rem,1.4rem + 2.6vw,3.1rem);font-weight:650;line-height:1.15;letter-spacing:-.015em}
+.kapak-aciklama{max-width:66ch;margin-top:16px;color:var(--soluk);font-size:1.06rem}
+.kapak-eylem{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.kapak-oyku{margin-top:44px;padding-top:28px;border-top:1px solid var(--cizgi)}
+.kapak-oyku blockquote{margin:0;font:400 clamp(1.5rem,1rem + 2.4vw,2.6rem)/1.65 var(--okuma);text-wrap:balance}
+/* Sözcük: renk bandı kümeyi, altındaki ince çizgi dokunulabilirliği gösterir */
+.kapak-oyku button{position:relative;isolation:isolate;padding:0 .08em .1em;border:0;background:none;font:inherit;line-height:1.35;white-space:nowrap;border-bottom:2px solid var(--metin)}
+.kapak-oyku button::before{content:"";position:absolute;left:0;right:0;z-index:-1;bottom:0;height:.2em;background:var(--c);transform-origin:0 50%;animation:kapak-ciz .5s ease-out backwards;transition:height .2s}
+.kapak-oyku button::after{content:"";position:absolute;inset:50% -2px auto;height:44px;transform:translateY(-50%)}
+.kapak-oyku button:nth-of-type(1)::before{animation-delay:.3s}
+.kapak-oyku button:nth-of-type(2)::before{animation-delay:.6s}
+.kapak-oyku button:hover::before{height:.3em}
+.kapak-oyku button[aria-pressed=true]{background:var(--yuzey2);border-radius:4px 4px 0 0}
+.kapak-oyku button[aria-pressed=true]::before{height:.3em}
+@keyframes kapak-ciz{from{transform:scaleX(0)}}
+.kapak-tanim{margin-top:20px;min-height:5.4em}
+.kapak-tanim-ad{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-weight:600}
+.kapak-tanim-ad span:last-child{font-weight:400}
+.kapak-oyku figcaption{margin-top:12px}
+@media(max-width:600px){
+.kapak-ic{padding:32px 16px 28px}
+.kapak-aciklama{font-size:1rem;line-height:1.6;margin-top:12px}
+.kapak-eylem{margin-top:20px}
+.kapak-oyku{margin-top:28px;padding-top:20px}
+.kapak-oyku blockquote{line-height:2}
+.kapak-tanim{margin-top:16px;min-height:10.3em}}
+@media print{.kapak{border:0}.kapak-oyku button::before{animation:none}.kapak-ic{max-width:none;padding:0 0 24px}.kapak-oyku{margin-top:20px;padding-top:16px}.kapak-oyku blockquote{font-size:15pt;line-height:1.6}.kapak-tanim{min-height:0}}

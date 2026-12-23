@@ -1,0 +1,50 @@
+<h3 id="b2b-baslik">Öğrenci dostu duygu sözlüğü</h3>
+<p>Girdiler soyut tanımlardan kaçınır: her sözcükte kısa bir açıklama, günlük yaşamdan bir örnek ve benzer ile karşıt duygu ipuçları bulunur. Öğrenci sözcüğe dokununca bunları görür, isterse sözcüğü duygu defterine ekler.</p>
+<div id="b2b-sozluk" class="ekran" role="group" aria-labelledby="b2b-baslik">
+  <label class="b2b-etk" for="b2b-ara">Bir duygu ara</label>
+  <div class="b2b-ara">{{ikon:search}}<input class="alan" type="search" id="b2b-ara" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Örneğin: öfke, sınav, umutsuz" aria-controls="b2b-liste"></div>
+  <div class="b2b-kumeler" id="b2b-kumeler" role="group" aria-label="Duygu kümesine göre süz"></div>
+  <p class="soluk kucuk" id="b2b-sayi" role="status" aria-live="polite"></p>
+  <ul class="b2b-liste" id="b2b-liste" role="list"></ul>
+  <div class="not b2b-bos" id="b2b-bos" hidden>
+    <p>Bu aramaya uyan bir duygu yok. Daha kısa yazmayı ya da yakın anlamlı bir sözcüğü dene.</p>
+    <button type="button" class="dugme ikincil" id="b2b-temizle">Bütün duyguları göster</button>
+  </div>
+</div>
+<div class="tablo b2b-baski"><table>
+  <thead><tr><th scope="col">Duygu</th><th scope="col">Kısa açıklama</th><th scope="col">Günlük örnek</th><th scope="col">Benzer</th><th scope="col">Karşıt / dengeleyici</th></tr></thead>
+  <tbody id="b2b-baski"></tbody>
+</table></div>
+
+<h3>Etiketleme şeması ve öneri mantığı</h3>
+<p>Havuzdaki her metin aşağıdaki yedi alanla etiketlenir. Ana duygu, sözlükteki 22 duygudan biridir; böylece öğrencinin seçtiği sözcük ile metnin etiketi aynı listeden gelir.</p>
+<div class="tablo b2b-sema"><table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Alan</th><th role="columnheader" scope="col">Değerler</th><th role="columnheader" scope="col">Amaç</th></tr></thead>
+  <tbody role="rowgroup">
+    <tr role="row"><th role="rowheader" scope="row">Ana duygu</th><td role="cell"><ul class="b2b-degerler" id="b2b-degerler" role="list"></ul></td><td role="cell">Öğrencinin seçimiyle birincil eşleşme</td></tr>
+    <tr role="row"><th role="rowheader" scope="row">İkincil duygu</th><td role="cell">Aynı listeden en fazla 2 etiket</td><td role="cell">Duygu karmaşıklığını yansıtma</td></tr>
+    <tr role="row"><th role="rowheader" scope="row">Tema</th><td role="cell">Arkadaşlık, sınav, aile, kabul görme, keşif, azim, adalet, değişim vb.</td><td role="cell">İlgi ve özdeşim çeşitliliği</td></tr>
+    <tr role="row"><th role="rowheader" scope="row">Sınıf düzeyi</th><td role="cell">5, 6, 7, 8</td><td role="cell">Uygun dil ve zorluk</td></tr>
+    <tr role="row"><th role="rowheader" scope="row">Okuma süresi</th><td role="cell">3-5, 6-8, 9-12 dk</td><td role="cell">Direnci düşük başlangıç, kademeli uzatma</td></tr>
+    <tr role="row"><th role="rowheader" scope="row">Yoğunluk</th><td role="cell">Hafif, orta, yüksek</td><td role="cell">Hassas içeriğin kontrollü sunumu</td></tr>
+    <tr role="row"><th role="rowheader" scope="row">Çıkış yönü <span class="soluk">(isteğe bağlı)</span></th><td role="cell">Umut, rahatlama, onarma, aidiyet</td><td role="cell">Bibliyoterapide arınma ve içgörüye köprü</td></tr>
+  </tbody>
+</table></div>
+
+<div class="b2b-oneri">
+<h4 id="b2b-akis-b">Öneri sırası</h4>
+<p>Metinler şu sırayla değerlendirilir. Güvenlik kuralı dördüncü adımda devreye girer. Prototipin havuzu 12 öyküyle sınırlı olduğu için orada daha kısa bir sıra kullanılır: önce ana, ikincil ya da aynı kümeden duygu yakınlığı, sonra sınıf düzeyi. Süre tercihi yalnızca bu tasarımda vardır.</p>
+<ol class="b2b-akis" aria-labelledby="b2b-akis-b">
+  <li><div class="b2b-adim"><strong>1. Ana duygu eşleşmesi</strong><span>Metnin ana duygusu, öğrencinin seçtiği duygu mu?</span></div></li>
+  <li><div class="b2b-adim"><strong>2. Sınıf düzeyi</strong><span>Metin, öğrencinin sınıfına uygun mu?</span></div></li>
+  <li><div class="b2b-adim"><strong>3. Süre tercihi</strong><span>Okuma süresi, öğrencinin tercihine uyuyor mu?</span></div></li>
+  <li class="b2b-catal"><div class="b2b-adim"><strong>4. Yoğunluk filtresi</strong><span>Metnin yoğunluğu yüksek mi?</span></div>
+    <div class="b2b-kol"><span class="b2b-yon">Evet</span><div class="not uyari"><strong>{{ikon:lock}} Güvenlik kuralı: metin kilitli başlar</strong><p>Yüksek yoğunluklu metinler, rehber öğretmen protokolü olmadan otomatik önerilmez. Yalnızca onayla açılır.</p></div></div>
+    <span class="b2b-yon b2b-hayir">Hayır, hafif veya orta</span></li>
+  <li><div class="b2b-adim"><strong>5. İkincil duygu yakınlığı</strong><span>Kalan metinlerden hangisinin ikincil duyguları daha yakın?</span></div></li>
+  <li><div class="b2b-adim b2b-son"><strong>Metin öğrenciye önerilir</strong></div></li>
+</ol>
+</div>
+
+<h4>Ölçüm bağlantısı</h4>
+<p>Seçilen duygu, tıklanan sözcük ve günlük notları süreç göstergesidir. Tutum ve kaygı ölçeklerinin yerine geçmez, onları destekler.</p>

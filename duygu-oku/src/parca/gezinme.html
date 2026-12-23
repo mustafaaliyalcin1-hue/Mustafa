@@ -1,0 +1,42 @@
+<div class="gz-cubuk ekran">
+  <span class="gz-konum" id="gz-konum">DUYGU-OKU</span>
+  <button type="button" class="gz-kare" id="gz-basa-ust" aria-label="Sayfa başına dön" hidden>{{ikon:arrow-up}}</button>
+  <button type="button" class="gz-ac" id="gz-ac" aria-haspopup="dialog" aria-expanded="false" aria-controls="gz-menu">{{ikon:menu}} Menü</button>
+</div>
+<div class="gz-ilerleme ekran" aria-hidden="true"><span id="gz-ilerleme"></span></div>
+<div class="gz-perde ekran" id="gz-perde" hidden></div>
+<aside class="gz-menu ekran" id="gz-menu" aria-label="Menü">
+  <div class="gz-bas">
+    <p class="gz-ad">DUYGU-OKU</p>
+    <button type="button" class="gz-kare gz-kapat" id="gz-kapat" aria-label="Menüyü kapat">{{ikon:x}}</button>
+  </div>
+  <nav class="gz-liste" id="gz-liste" aria-label="Bölümler">
+    <ul>
+      <li><a href="#ozet-analiz">Genel analiz</a></li>
+      <li><a href="#uygulamali-prototip">Uygulamalı prototip</a></li>
+      <li><a href="#kuramsal-tutarlilik"><span class="gz-no">1</span> <span>Kuramsal tutarlılık</span></a></li>
+      <li><a href="#metin-havuzu"><span class="gz-no">2</span> <span>Metin ve duygu mimarisi</span></a></li>
+      <li><a href="#arayuz-gunluk"><span class="gz-no">3</span> <span>Arayüz ve günlük</span></a></li>
+      <li><a href="#oyunla-ogrenme"><span class="gz-no">4</span> <span>Oyunla öğrenme</span></a></li>
+      <li><a href="#etik"><span class="gz-no">5</span> <span>Etik ve veri</span></a></li>
+      <li><a href="#arastirma-deseni"><span class="gz-no">6</span> <span>Araştırma ve ölçüm</span></a></li>
+      <li><a href="#takvim"><span class="gz-no">7</span> <span>Takvim</span></a></li>
+      <li><a href="#riskler"><span class="gz-no">8</span> <span>Riskler</span></a></li>
+      <li><a href="#eylem"><span class="gz-no">9</span> <span>Eylem listesi</span></a></li>
+      <li><a href="#kaynakca">Kaynakça</a></li>
+    </ul>
+  </nav>
+  <div class="gz-alt">
+    <button type="button" class="dugme ikincil" id="gz-defter">{{ikon:notebook-pen}} Duygu defterim</button>
+    <fieldset class="gz-tema">
+      <legend class="gizli-metin">Tema</legend>
+      <label><input type="radio" name="gz-tema" value="light"><span>Açık</span></label>
+      <label><input type="radio" name="gz-tema" value="dark"><span>Koyu</span></label>
+      <label><input type="radio" name="gz-tema" value=""><span>Sistem</span></label>
+    </fieldset>
+    <div class="gz-ikili">
+      <button type="button" id="gz-yazdir">{{ikon:printer}} Yazdır / PDF</button>
+      <button type="button" id="gz-basa">{{ikon:arrow-up}} Başa dön</button>
+    </div>
+  </div>
+</aside>

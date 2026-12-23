@@ -1,0 +1,58 @@
+<dialog id="defter" aria-labelledby="df-baslik">
+<div class="df-pencere">
+<header class="df-ust">
+<div><h2 id="df-baslik">Duygu defterim</h2><p class="soluk kucuk" id="df-sayac"></p></div>
+<button type="button" class="dugme sade df-kare" id="df-kapat" aria-label="Defteri kapat">{{ikon:x}}</button>
+</header>
+<div class="df-sekmeler" role="tablist" aria-label="Defter bölümleri">
+<button type="button" role="tab" id="df-s-kelimeler" aria-controls="df-p-kelimeler" aria-selected="true">Sözcüklerim</button>
+<button type="button" role="tab" id="df-s-notlar" aria-controls="df-p-notlar" aria-selected="false" tabindex="-1">Notlarım</button>
+<button type="button" role="tab" id="df-s-ozet" aria-controls="df-p-ozet" aria-selected="false" tabindex="-1">Özet</button>
+</div>
+<div class="df-govde" id="df-govde">
+
+<section role="tabpanel" id="df-p-kelimeler" aria-labelledby="df-s-kelimeler" tabindex="0">
+<form class="df-ekle" id="df-ekle">
+<label for="df-sozcuk">Deftere sözcük ekle</label>
+<div><select class="alan" id="df-sozcuk"><option value="">Duygu sözcüğü seç</option></select>
+<button class="dugme">{{ikon:plus}}Ekle</button></div>
+</form>
+<p class="soluk" id="df-soz-bos">Henüz duygu sözcüğün yok. Okurken ya da oyunda karşılaştığın bir sözcüğü ekleyebilir veya yukarıdaki listeden seçebilirsin.</p>
+<ul class="df-sozler" id="df-sozler" aria-label="Defterindeki sözcükler"></ul>
+<div id="df-temizle"></div>
+</section>
+
+<section role="tabpanel" id="df-p-notlar" aria-labelledby="df-s-notlar" tabindex="0" hidden>
+<form class="df-not-yaz" id="df-not-yaz">
+<div class="df-alan"><label for="df-not">Kişisel notum</label>
+<textarea class="alan" id="df-not" rows="4" maxlength="2000" placeholder="Bugün kendimi … hissediyorum çünkü …" aria-describedby="df-not-sayi"></textarea>
+<p class="soluk kucuk df-sag" id="df-not-sayi"></p></div>
+<div class="df-alan"><label for="df-not-duygu">Duygu etiketi <span class="soluk">(istersen)</span></label>
+<select class="alan" id="df-not-duygu"><option value="">Etiket yok</option></select></div>
+<button class="dugme">Notumu kaydet</button>
+</form>
+<div class="not uyari" id="df-yardim" role="status" hidden><p><strong>Bunu tek başına taşımak zorunda değilsin.</strong> Ailenden ya da okulundan güvendiğin bir yetişkinle, örneğin rehber öğretmeninle konuşabilirsin. Destek için <a href="tel:183">ALO 183</a>, şu anda tehlikedeysen <a href="tel:112">112</a> aranır.</p><p class="kucuk">Bu yazı bir gösterimdir; kimseye bildirim gitmez. Yardım istiyorsan bunu birine kendin söylemen gerekir.</p></div>
+<h3>Kayıtlı notlar</h3>
+<p class="soluk" id="df-not-bos">Henüz kişisel not eklemedin.</p>
+<ul class="df-notlar" id="df-notlar"></ul>
+</section>
+
+<section role="tabpanel" id="df-p-ozet" aria-labelledby="df-s-ozet" tabindex="0" hidden>
+<p class="df-ozet" id="df-ozet"></p>
+<div class="df-hafta"><h3>Haftalık hatırlatma</h3><p id="df-hafta-giris"></p><ul id="df-hafta-liste"></ul></div>
+<div id="df-gunler-kap"><h3>Son yedi günde eklediklerin</h3><ul class="df-gunler" id="df-gunler"></ul></div>
+<p class="not" id="df-destek">Duygular gün içinde değişebilir. Kendini zor durumda hissedersen güvendiğin bir yetişkinle konuşabilirsin.</p>
+<p class="soluk kucuk">Bu özet başka öğrencilerle karşılaştırılmaz; yalnızca senin keşif yolunu hatırlatır.</p>
+<div class="df-eylem">
+<button type="button" class="dugme ikincil" id="df-yazdir">{{ikon:printer}}Yazdır veya PDF kaydet</button>
+<button type="button" class="dugme sade" id="df-kopyala">{{ikon:copy}}Hatırlatmayı kopyala</button>
+</div>
+<p class="soluk kucuk">Yazdırınca sözcüklerin ve notların da çıktıda yer alır.</p>
+</section>
+
+<p class="df-gizlilik soluk kucuk">{{ikon:lock}}<span>Yazdıkların bu tarayıcıda, yalnızca bu cihazda saklanır; sunucuya gönderilmez. İstediğin zaman silebilirsin. Gerçek uygulamada saklama süresi ve erişim yetkileri okul protokolüyle belirlenir.</span></p>
+</div>
+<p class="df-durum" id="df-durum" role="status"></p>
+</div>
+<article class="df-basim" id="df-basim"></article>
+</dialog>

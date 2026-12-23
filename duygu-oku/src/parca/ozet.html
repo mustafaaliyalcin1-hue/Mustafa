@@ -1,0 +1,54 @@
+<section class="bolum" id="ozet-analiz"><h2>Genel Analiz ve İstatistiklerimiz</h2>
+<p class="giris"><strong>DUYGU-OKU</strong>, ortaokul öğrencilerinde görülen okuma direncini ve okuma kaygısını azaltmayı amaçlayan bir dijital bibliyoterapi projesidir. Duygu seçimini, metin içi duygu sözlüğünü ve katarsis günlüğünü tek bir ortamda buluşturur.</p>
+<p>Projenin en güçlü yönü, ergenlik döneminin duygusal yoğunluğunu öğrencinin metin seçme özerkliğiyle birleştirmesidir. Okuma, zorunlu bir görev olmaktan çıkıp “Şu an ne hissediyorum?” sorusuna verilen bir yanıta dönüşür.</p>
+
+<h3>Çekirdek fikir</h3>
+<figure class="oz-sema">
+<ol class="oz-akis">
+<li><b>Duygu seçimi</b><span>Öğrenci o anki duygusunu kendisi seçer.</span><small>Özerklik</small>{{ikon:arrow-right}}</li>
+<li><b>Uygun metin</b><span>Seçilen duyguya yakın bir öykü önerilir.</span><small>Özdeşim</small>{{ikon:arrow-right}}</li>
+<li><b>Duygu sözcükleri</b><span>Metindeki sözcüklere dokunup anlamını keşfeder.</span><small>Duyguyu adlandırma</small>{{ikon:arrow-right}}</li>
+<li><b>Günlük</b><span>Metnin uyandırdıklarını yazıya döker.</span><small>Katarsis (arınma)</small>{{ikon:arrow-right}}</li>
+<li><b>İçgörü</b><span>Kendine ne aldığını ve sonraki adımını düşünür.</span><small>İçgörü ve uygulama</small></li>
+</ol>
+<figcaption class="kucuk soluk">Üstte öğrencinin yaptığı, altta bu adımın kuramsal karşılığı. Özdeşim, katarsis ve içgörü bibliyoterapinin üç basamağıdır.</figcaption>
+</figure>
+
+<h3>Genel değerlendirme</h3>
+<dl class="oz-deger">
+<div><dt>Güçlü yan</dt><dd>Bibliyoterapinin özdeşim ve arınma adımlarını dijital etkileşimle somutlaştırır, hedef kitleye özgüdür ve öğrenciye seçim özerkliği tanır.</dd></div>
+<div><dt>Kritik iyileştirme</dt><dd>Amaç ve alt hedeflerdeki değişken adları birebir hizalanmalı (<a href="#kuramsal-tutarlilik">Bölüm&nbsp;1</a>), içgörü basamağı günlükte desteklenmeli (<a href="#arayuz-gunluk">Bölüm&nbsp;3</a>), etik ve güvenlik protokolü yazılı hâle getirilmelidir (<a href="#etik">Bölüm&nbsp;5</a>).</dd></div>
+<div><dt>Ölçülebilirlik</dt><dd>Ön test ve son test verileri, sistem içi duygu ve sözcük kullanım kayıtlarıyla birlikte okunabilir. Bunun için ölçek ve örneklem kararlarının netleştirilmesi gerekir (<a href="#arastirma-deseni">Bölüm&nbsp;6</a>).</dd></div>
+</dl>
+
+<h3>Duygu Defterimiz</h3>
+<p>Okuma, oyun ve kişisel notlarla biriken duygu sözcükleri bu defterde toplanır. Sözcükler, notlar, haftalık hatırlatma ve yazdırılabilir özet tek panelde açılır. Sıralama veya sınıf karşılaştırması yoktur.</p>
+<p class="not ekran"><strong>Bu sayılar araştırma bulgusu değildir.</strong> Yalnızca bu cihazdaki tarayıcıda saklanan kişisel defterden hesaplanır; projenin etkisi veya başka öğrenciler hakkında bir şey göstermez.</p>
+<div class="kart ekran oz-defter" id="oz-defter">
+<dl class="oz-sayilar">
+<div><dt>Defterdeki sözcük</dt><dd id="oz-toplam">0</dd></div>
+<div><dt>Bu hafta eklenen</dt><dd id="oz-hafta">0</dd></div>
+<div><dt>Son eklenen</dt><dd id="oz-son" class="oz-soz">Henüz yok</dd></div>
+</dl>
+<div id="oz-bos" class="oz-bos"><p>Defter şu an boş. Uygulamalı oturumda bir duygu sözcüğüne dokunup deftere eklediğinde burada görünür.</p></div>
+<div id="oz-dolu" class="oz-dolu" hidden>
+<div><h4 id="oz-dag-b">Sözcüklerin duygu kümelerine dağılımı</h4><ul class="oz-dag" id="oz-dag" aria-labelledby="oz-dag-b"></ul>
+<p class="kucuk soluk" id="oz-diger" hidden>“Diğer”, duygu sözlüğünde kümesi bulunmayan sözcük ve ifadelerdir.</p></div>
+<div><h4 id="oz-kay-b">Defter kayıtları</h4><ul class="oz-kayit" id="oz-kayit" aria-labelledby="oz-kay-b"></ul>
+<button type="button" class="dugme sade" id="oz-tum" aria-expanded="false" aria-controls="oz-kayit" hidden></button></div>
+</div>
+<div class="oz-alt"><button type="button" class="dugme ikincil" id="oz-ac">{{ikon:notebook-pen}} Defterimi aç</button><a id="oz-git" class="dugme ikincil" href="#uygulamali-prototip">Oturuma git</a><span class="kucuk soluk">“Bu hafta” son 7 günü kapsar.</span></div>
+</div>
+
+<details class="oz-surum"><summary>Bu sürümde neler değişti?</summary>
+<ul class="liste">
+<li><strong>Öyküler:</strong> Öykü önerisi artık seçilen duyguya göre çalışır; öyküler genişletildi.</li>
+<li><strong>Duygu sözcükleri:</strong> Etkileşimli duygu haritası ve aranabilir duygu sözlüğü eklendi.</li>
+<li><strong>Araştırma planı:</strong> Örneklem büyüklüğü için güç analizi hesaplayıcısı eklendi.</li>
+<li><strong>Uygulama planı:</strong> Takvim zaman çizelgesiyle, riskler risk matrisiyle gösterildi; eylem listesi işaretlenebilir oldu.</li>
+<li><strong>Kaynaklar:</strong> Belgenin sonuna kaynakça eklendi.</li>
+<li><strong>Okuma ve erişim:</strong> Karanlık tema ve yazdırma düzeni eklendi.</li>
+</ul>
+<p class="kucuk soluk">Önceki sürümden korunanlar: ortak terimler (bibliyoterapi, katarsis günlüğü, okuma direnci), oyunla öğrenme, etik ve veri güvenliği bölümleri, değişken-ölçek eşleştirmesi, etiketleme şeması, analiz planı ve haftalık hatırlatmalı duygu defteri.</p>
+</details>
+</section>

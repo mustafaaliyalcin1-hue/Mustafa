@@ -1,0 +1,72 @@
+html.df-kilit{overflow:hidden;padding-right:var(--df-cubuk,0)}
+#defter{width:min(660px,calc(100vw - 48px));max-width:none;height:min(740px,calc(100vh - 48px));height:min(740px,calc(100dvh - 48px));max-height:none;margin:auto;padding:0;border:1px solid var(--cizgi);border-radius:var(--kose);background:var(--yuzey);color:var(--metin);overflow:hidden}
+#defter::backdrop{background:rgb(0 0 0/.5)}
+.df-pencere{height:100%;display:flex;flex-direction:column;position:relative}
+.df-ust{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 16px 8px 24px}
+.df-ust h2{font-size:1.5rem;font-weight:650}
+#defter .df-kare{width:44px;padding:0;flex:none}
+.df-sekmeler{display:flex;padding:0 24px;gap:4px;border-bottom:1px solid var(--cizgi);flex:none}
+.df-sekmeler button{min-height:48px;padding:8px 16px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;color:var(--soluk);font-weight:500}
+.df-sekmeler button:hover{color:var(--metin)}
+.df-sekmeler [aria-selected=true]{color:var(--metin);font-weight:600;border-color:var(--ana)}
+.df-sekmeler button:focus-visible,.df-govde>section:focus-visible{outline-offset:-3px}
+.df-govde{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 28px}
+.df-govde>section{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.df-govde h3{font-size:1.1rem;font-weight:650}
+.df-govde label{font-weight:500}
+.df-ekle{display:grid;gap:6px}.df-ekle>div{display:flex;gap:8px}.df-ekle select{flex:1;min-width:0}
+.df-sozler,.df-notlar,.df-gunler{list-style:none;padding:0}
+.df-sozler:not(:empty),.df-notlar:not(:empty){border-top:1px solid var(--cizgi)}
+.df-sozler>li,.df-notlar>li{border-bottom:1px solid var(--cizgi)}
+.df-satir{display:flex;align-items:center;gap:4px}
+.df-soz{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;padding:8px 4px;border:0;background:none;text-align:left;line-height:1.4}
+.df-soz:hover b{text-decoration:underline;text-underline-offset:3px}
+.df-soz>span:nth-child(2){flex:1;min-width:0}.df-soz b{font-weight:600;display:block}
+.df-soz .ikon{color:var(--soluk)}.df-soz[aria-expanded=true] .ikon{transform:rotate(180deg)}
+#defter .df-sil{color:var(--soluk)}#defter .df-sil:hover{color:var(--tehlike-metin);background:var(--tehlike-zemin)}
+.df-tanim{padding:0 4px 16px 26px;display:grid;gap:10px}
+.df-tanim>p{font-family:var(--okuma);font-size:1.06rem}
+.df-tanim dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:.94rem;line-height:1.55}
+.df-tanim dt{color:var(--soluk)}.df-tanim dd{margin:0}
+.df-onay{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--kose-k);background:var(--tehlike-zemin);color:var(--tehlike-metin)}
+.df-onay p{flex:1 1 200px}
+#defter .df-onay .dugme{background:var(--yuzey);border-color:var(--tehlike-metin);color:var(--tehlike-metin)}
+#defter .df-onay .dugme.df-evet{background:var(--tehlike-metin);color:var(--tehlike-zemin)}
+.df-not-yaz{display:grid;gap:14px;justify-items:start;padding-bottom:6px}.df-alan{display:grid;gap:6px;width:100%}.df-sag{text-align:right}
+.df-notlar>li{padding:12px 0 16px;display:grid;gap:4px}
+.df-not-ust{display:flex;align-items:center;gap:8px 12px;min-height:44px}.df-not-ust>.df-sil{margin-left:auto}
+.df-not-ust .etiket{color:var(--metin)}
+.df-metin{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--okuma)}
+.df-ozet{font:400 1.15rem/1.6 var(--okuma)}
+.df-hafta{display:grid;gap:10px}.df-hafta ul{padding-left:20px;display:grid;gap:8px}
+.df-gunler{margin-top:8px}
+.df-gunler>li{display:grid;grid-template-columns:9.5rem minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--cizgi)}
+.df-gunler>li>div{display:flex;flex-wrap:wrap;gap:4px 16px}
+.df-gunler span{display:inline-flex;align-items:center;gap:7px}
+.df-eylem{display:flex;flex-wrap:wrap;gap:8px}
+.df-gizlilik{display:flex;gap:10px;margin-top:28px;padding-top:16px;border-top:1px solid var(--cizgi)}.df-gizlilik .ikon{margin-top:.15em}
+.df-durum{position:absolute;left:16px;right:16px;bottom:16px;margin:0 auto;width:fit-content;max-width:calc(100% - 32px);padding:10px 18px;border-radius:var(--kose-k);background:var(--metin);color:var(--zemin);pointer-events:none}
+#df-not::placeholder{color:var(--soluk);opacity:1}
+#df-temizle>.dugme{margin-left:-14px}
+.df-durum:empty{padding:0}
+.df-basim{display:none}
+@media(max-width:600px){
+#defter{width:100%;height:92vh;height:92dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:var(--kose) var(--kose) 0 0}
+.df-ust{padding:16px 8px 4px 16px}.df-sekmeler{padding:0 8px}.df-sekmeler button{flex:1;padding:8px 4px}
+.df-govde{padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+.df-gunler>li{grid-template-columns:minmax(0,1fr)}.df-eylem .dugme,.df-onay p{flex:1 1 100%}}
+@media print{
+html.df-kilit{overflow:visible;padding:0}
+html:has(body.yazdir-defter){color-scheme:light!important}
+#defter{display:none!important}
+#defter::backdrop{display:none}
+body.yazdir-defter #defter{display:block!important;position:static;width:auto;height:auto;margin:0;border:0;border-radius:0;overflow:visible;color-scheme:light;background:white;color:black;--metin:black;--soluk:rgb(70 70 70);--cizgi:rgb(190 190 190)}
+.df-pencere,#df-yardim{display:none}
+.df-basim{display:block;line-height:1.5}
+.df-basim h1{font-size:20pt;font-weight:650}.df-basim h2{font-size:14pt;font-weight:650;margin:18pt 0 6pt}
+.df-basim ul{padding-left:16pt;margin:6pt 0}.df-basim li{break-inside:avoid}
+.df-basim table{width:100%;border-collapse:collapse}
+.df-basim th,.df-basim td{text-align:left;vertical-align:top;padding:5pt 8pt 5pt 0;border-bottom:1px solid var(--cizgi)}
+.df-basim th:last-child,.df-basim td:last-child{white-space:nowrap;padding-right:0}
+.df-basim .df-b-not{margin-top:10pt;orphans:3;widows:3}.df-basim .df-b-not .soluk{break-after:avoid}
+}

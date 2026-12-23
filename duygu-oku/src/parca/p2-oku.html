@@ -1,0 +1,31 @@
+<section class="adim" data-adim="1" id="p2-sec">
+<h3 class="adim-baslik" tabindex="-1">Hangi öyküyü okumak istersin?</h3>
+<p class="adim-ipucu">Seçtiğin duyguya ve sınıfına göre birkaç öykü öneriyoruz. Başka birini de seçebilirsin.</p>
+<div class="oku-sinif"><label for="p2-sinif">Sınıf düzeyin</label>
+<select class="alan" id="p2-sinif"><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="7">7. sınıf</option><option value="8">8. sınıf</option></select></div>
+<div class="oku-havuz" id="p2-havuz"></div>
+<p class="soluk kucuk">Öyküler örnek prototip içeriğidir. Uygulamada yaş ve sınıf düzeyine göre editoryal olarak gözden geçirilmiş metinlerle değiştirilebilir.</p>
+</section>
+<section class="adim" data-adim="2" id="p2-oku">
+<h3 class="adim-baslik" tabindex="-1">Öyküyü oku, duygu sözcüklerini keşfet</h3>
+<div class="oku-bos" id="p2-bos"><p>Henüz bir öykü seçmedin.</p><button type="button" class="dugme ikincil" id="p2-geri">Öykü seç</button></div>
+<div class="oku-dolu" id="p2-dolu" hidden>
+<p class="adim-ipucu">Altı çizili sözcüklere dokun: anlamı ve günlük hayattan bir örnek açılır. Acele etme, istediğin yerde durabilirsin.</p>
+<div class="oku-arac ekran" role="group" aria-label="Okuma araçları">
+<div class="oku-grup" role="group" aria-label="Yazı boyutu"><span aria-hidden="true">Yazı</span><button type="button" data-ayar="yazi" data-yon="-1" aria-label="Yazıyı küçült">{{ikon:minus}}</button><button type="button" data-ayar="yazi" data-yon="1" aria-label="Yazıyı büyüt">{{ikon:plus}}</button></div>
+<div class="oku-grup" role="group" aria-label="Satır aralığı"><span aria-hidden="true">Satır aralığı</span><button type="button" data-ayar="satir" data-yon="-1" aria-label="Satır aralığını daralt">{{ikon:minus}}</button><button type="button" data-ayar="satir" data-yon="1" aria-label="Satır aralığını genişlet">{{ikon:plus}}</button></div>
+<div class="oku-ses"><button type="button" class="dugme ikincil" id="p2-ses" hidden></button><button type="button" class="dugme sade" id="p2-bastan" hidden>Baştan oku</button><span class="soluk kucuk" id="p2-sesyok" hidden></span></div>
+<span class="gizli-metin" role="status" id="p2-durum"></span>
+</div>
+<div class="oku-govde" id="p2-govde">
+<article class="oku-metin" id="p2-metin" aria-labelledby="p2-baslik"><h4 id="p2-baslik"></h4><p class="oku-kunye" id="p2-kunye"></p><div id="p2-yazi"></div></article>
+<div class="oku-kart" id="p2-kart" role="dialog" aria-labelledby="p2-kart-ad" tabindex="-1" hidden>
+<div class="oku-kart-ust"><h4 id="p2-kart-ad"></h4><span class="oku-kume" id="p2-kart-kume"></span><button type="button" class="oku-kapat" id="p2-kapat" aria-label="Kartı kapat">{{ikon:x}}</button></div>
+<dl><div><dt>Kısaca</dt><dd id="p2-tanim"></dd></div><div><dt>Günlük örnek</dt><dd id="p2-ornek"></dd></div><div class="oku-yari"><dt>Benzer duygu</dt><dd id="p2-benzer"></dd></div><div class="oku-yari"><dt>Karşıt yönde olabilecek duygu</dt><dd id="p2-karsit"></dd></div></dl>
+<button type="button" class="dugme" id="p2-ekle"></button>
+</div>
+</div>
+<div class="oku-iz"><p><span id="p2-kesif"></span><span class="soluk" id="p2-eklenen"></span></p><button type="button" class="dugme sade ekran" id="p2-defter">{{ikon:notebook-text}} Duygu defterimi aç</button></div>
+<p class="soluk kucuk">Herkesin bir duyguyu yaşama biçimi farklı olabilir.</p>
+</div>
+</section>

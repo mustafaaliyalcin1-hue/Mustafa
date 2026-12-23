@@ -1,0 +1,36 @@
+<!-- Kabuk. Ortak adım sınıflarının işaretleme örnekleri prototip.css başındadır. -->
+<section class="bolum" id="uygulamali-prototip">
+<h2>Uygulamalı <span class="pr-ad">DUYGU-OKU</span> Oturum Prototipi</h2>
+<p>Aşağıdaki çerçeve, öğrencinin göreceği ekranın çalışan bir örneğidir. Altı adımlı oturum “Devam et” ve “Geri” düğmeleriyle ilerler; öğrenci metindeki duygu sözcüklerine dokunarak açıklamalarını okur ve isterse duygu defterine ekler.</p>
+<p class="soluk">Günlük metinleri sunucuya gönderilmez. Oturum yanıtları sayfa yenilenince silinir; duygu defteri yalnızca bu tarayıcıda saklanır.</p>
+
+<div class="pr-uygulama ekran" id="oturum-uygulama" role="group" aria-label="Öğrenci ekranı: DUYGU-OKU oturumu">
+  <div class="pr-ust">
+    <p class="pr-marka">{{ikon:book-open}}<span><strong>DUYGU-OKU</strong> <span class="soluk kucuk">Öğrenci ekranı</span></span></p>
+    <button type="button" class="dugme ikincil pr-defter" id="pr-defter">{{ikon:notebook-pen}}Defterim</button>
+  </div>
+  <nav class="pr-ilerleme" aria-label="Oturum adımları">
+    <ol>
+      <li><button type="button" data-git="0"><span class="pr-no"><span>1</span>{{ikon:check}}</span>Duygu<span class="gizli-metin pr-durum"></span></button></li>
+      <li><button type="button" data-git="1"><span class="pr-no"><span>2</span>{{ikon:check}}</span>Metin<span class="gizli-metin pr-durum"></span></button></li>
+      <li><button type="button" data-git="2"><span class="pr-no"><span>3</span>{{ikon:check}}</span>Keşfet<span class="gizli-metin pr-durum"></span></button></li>
+      <li><button type="button" data-git="3"><span class="pr-no"><span>4</span>{{ikon:check}}</span>Özdeşim<span class="gizli-metin pr-durum"></span></button></li>
+      <li><button type="button" data-git="4"><span class="pr-no"><span>5</span>{{ikon:check}}</span>Günlük<span class="gizli-metin pr-durum"></span></button></li>
+      <li><button type="button" data-git="5"><span class="pr-no"><span>6</span>{{ikon:check}}</span>Sonrası<span class="gizli-metin pr-durum"></span></button></li>
+    </ol>
+  </nav>
+  <div class="pr-govde">
+    <p class="pr-karsila" id="pr-karsila"><strong>Bugün içinde neler var?</strong> Bir duygu seç, kısa bir öykü oku ve sende bıraktığı düşünceleri keşfet.</p>
+{{parca:p1-duygu}}
+{{parca:p2-oku}}
+{{parca:p3-yansit}}
+{{parca:p6-sonra}}
+  </div>
+  <div class="pr-alt">
+    <button type="button" class="dugme ikincil" id="pr-geri">{{ikon:arrow-left}}Geri</button>
+    <p class="pr-neden kucuk" id="pr-neden" role="status"></p>
+    <button type="button" class="dugme" id="pr-ileri" aria-describedby="pr-neden"><span id="pr-ileri-ad">Devam et</span><span class="pr-ok">{{ikon:arrow-right}}</span></button>
+  </div>
+</div>
+<p class="pr-basili">Etkileşimli bölüm dijital sürümde yer alır.</p>
+</section>

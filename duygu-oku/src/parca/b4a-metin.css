@@ -1,0 +1,48 @@
+.oy-ayrim{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--cizgi)}
+.oy-ayrim>div{display:grid;gap:8px;align-content:start;padding:18px 24px 18px 0}
+.oy-ayrim>div+div{padding:18px 0 18px 24px;border-left:1px solid var(--cizgi)}
+.oy-mek th[scope=row]{width:17%}.oy-mek tbody th,.oy-kars tbody th{font-weight:600}
+.oy-kars th[scope=row]{width:18%}.oy-kars thead th{width:41%}
+.oy-kars thead td{background:var(--yuzey2)}
+#hikaye-yolu{display:grid;gap:16px;justify-self:start;width:100%;max-width:720px}
+#hikaye-yolu h4{font-size:1.25rem}
+.hy-metin{font:400 1.1rem/1.75 var(--okuma);max-width:62ch}
+.hy-secim,.hy-sonuc{display:grid;gap:14px}
+.hy-soru,.hy-dusun{font-weight:600}
+/* Dallanma çizgisi: sahneden üç yola */
+.hy-yollar{list-style:none;padding:0 0 0 28px;display:grid;gap:10px}
+.hy-yollar li{position:relative}
+.hy-yollar li::before{content:"";position:absolute;left:-20px;top:-18px;width:20px;height:calc(50% + 18px);border:solid var(--cizgi2);border-width:0 0 2px 2px;border-bottom-left-radius:10px}
+.hy-yollar li+li::before{top:calc(-50% - 24px);height:calc(100% + 24px)}
+.hy-yollar .dugme{width:100%;justify-content:space-between;text-align:left;font-weight:500;color:var(--metin);gap:4px 14px;flex-wrap:wrap}
+.hy-goruldu{font-size:.84rem;font-weight:400;color:var(--soluk)}
+.hy-sonuc{border-top:1px solid var(--cizgi);padding-top:16px}
+.hy-duygu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.94rem}
+.hy-secilen:focus{outline:0}
+.hy-son{display:grid;gap:14px;justify-items:start}
+.oy-akis{list-style:none;padding:0;counter-reset:adim;max-width:70ch}
+.oy-akis>li{counter-increment:adim;position:relative;padding:0 0 22px 48px;display:grid;gap:4px}
+.oy-akis>li:last-child{padding-bottom:0}
+.oy-akis>li::before{content:counter(adim);position:absolute;left:0;top:-3px;width:30px;height:30px;border:2px solid var(--cizgi2);border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.9rem;line-height:1}
+.oy-akis>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:31px;bottom:7px;width:2px;background:var(--cizgi)}
+.oy-akis ul{padding-left:20px;margin-top:4px}
+@media screen and (max-width:640px){
+.oy-ayrim{grid-template-columns:1fr}.oy-ayrim>div{padding:16px 0}.oy-ayrim>div+div{padding:16px 0;border-left:0;border-top:1px solid var(--cizgi)}
+.oy-mek table,.oy-kars table{display:block;min-width:0}
+.oy-mek tbody,.oy-kars tbody{display:block}
+.oy-mek thead,.oy-kars thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.oy-mek,.oy-kars{position:relative}
+.oy-mek tr,.oy-kars tr{display:grid;gap:8px;padding:14px 16px;border-bottom:1px solid var(--cizgi)}
+.oy-mek tr:last-child,.oy-kars tr:last-child{border-bottom:0}
+.oy-mek tbody :is(th,td),.oy-kars tbody :is(th,td){display:block;padding:0;border:0;width:auto!important}
+.oy-mek tbody th,.oy-kars tbody th{font-size:1.04rem}
+.oy-mek td::before,.oy-kars td::before{content:attr(data-ad);display:block;font-size:.82rem;color:var(--soluk)}
+.oy-kars td::before{font-weight:600;color:var(--metin)}
+.oy-kars tbody td{padding-left:12px!important;border-left:3px solid var(--ana)!important}
+.oy-kars tbody td:last-child{border-left:3px dashed var(--cizgi2)!important}
+}
+@media print{
+#hikaye-yolu{max-width:none;break-inside:auto}
+#hikaye-yolu .hy-secim,#hikaye-yolu .hy-sonuc{display:grid!important;break-inside:avoid}
+#hikaye-yolu .hy-yollar,#hikaye-yolu .hy-goruldu{display:none!important}
+}

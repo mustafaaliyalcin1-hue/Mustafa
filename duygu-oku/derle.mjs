@@ -1,0 +1,58 @@
+// Parçaları tek HTML dosyasında birleştirir.
+// node derle.mjs [--out yol] [--only ad,ad]  (--only: yalnızca bu parçalar + temel)
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const kok = path.dirname(fileURLToPath(import.meta.url)), src = path.join(kok, 'src'), P = path.join(src, 'parca'), T = path.join(src, 'temel');
+const arg = n => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : null; };
+const out = path.resolve(arg('out') || path.join(kok, 'index.html')), only = arg('only')?.split(',');
+const oku = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
+const SIRA = JSON.parse(oku(path.join(src, 'sira.json')));
+const adlar = SIRA.filter(a => !only || only.includes(a));
+// {{parca:ad}} ile iç içe parça, {{ikon:ad}} ile Lucide ikonu
+const ac = html => html.replace(/\{\{parca:([\w-]+)\}\}/g, (_, a) => ac(oku(path.join(P, a + '.html'))));
+const govde = ad => ac(oku(path.join(P, ad + '.html')));
+const icerdeki = fs.readdirSync(P).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
+const kullan = new Set(adlar);
+if (only) { const gez = a => { kullan.add(a); for (const m of oku(path.join(P, a + '.html')).matchAll(/\{\{parca:([\w-]+)\}\}/g)) gez(m[1]); }; adlar.forEach(gez); }
+else fs.readdirSync(P).forEach(f => kullan.add(f.replace(/\.\w+$/, '')));
+const sirali = [...kullan].sort((a, b) => (SIRA.indexOf(a) + 1 || 99) - (SIRA.indexOf(b) + 1 || 99) || a.localeCompare(b));
+let html = adlar.map(govde).join('\n');
+const css = [oku(path.join(T, 'temel.css')), ...sirali.map(a => oku(path.join(P, a + '.css')))].filter(Boolean).join('\n')
+  .replace(/url\(yazi:([\w-]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(T, f + '.woff2')).toString('base64')})`);
+const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')],
+  ...sirali.map(a => [a, path.join(P, a + '.js')])].map(([a, f]) => [a, oku(f)]).filter(x => x[1]);
+// İkonlar: kaynakta geçen adlar sprite'a girer
+const ikonDir = [path.join(src, 'ikon'), process.env.IKONLAR || ''].filter(Boolean), ikon = new Set();
+const ikonHtml = (a, s = '') => { ikon.add(a); return `<svg class="ikon${s}" aria-hidden="true"><use href="#i-${a}"/></svg>`; };
+html = html.replace(/\{\{ikon:([\w-]+)\}\}/g, (_, a) => ikonHtml(a));
+for (const [, j] of jsler) { for (const m of j.matchAll(/(?:DO\.ikon\(|ikon:\s*)['"]([\w-]+)['"]/g)) ikon.add(m[1]); }
+const sembol = [...ikon].sort().map(a => {
+  const f = ikonDir.map(d => path.join(d, a + '.svg')).find(fs.existsSync);
+  if (!f) { console.error('UYARI ikon yok: ' + a); return ''; }
+  const hedef = path.join(src, 'ikon', a + '.svg'); if (f !== hedef) { fs.mkdirSync(path.dirname(hedef), { recursive: true }); fs.copyFileSync(f, hedef); }
+  return `<symbol id="i-${a}" viewBox="0 0 24 24">${oku(f).replace(/<!--[\s\S]*?-->/g, '').replace(/^[\s\S]*?<svg[\s\S]*?>|<\/svg>\s*$/g, '').replace(/\s+/g, ' ')}</symbol>`;
+}).join('');
+const js = jsler.map(([a, j]) => `/* === ${a} === */\ntry{(function(){\n${j}\n})()}catch(e){console.error('[${a}]',e)}`).join('\n').replace(/<\/script/gi, '<\\/script');
+const doc = `<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Duygu kelimelerine dayalı dijital bibliyoterapi arayüzü DUYGU-OKU: proje analizi ve çalışan oturum prototipi.">
+<meta name="color-scheme" content="light dark">
+<title>DUYGU-OKU Proje Analizi ve Etkileşimli Oturum Prototipi</title>
+<script>try{var t=localStorage.getItem('duyguOkuTema');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+${css}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${sembol}</defs></svg>
+<a class="atla" href="#icerik">İçeriğe geç</a>
+${html}
+<script>
+${js}
+</script>
+</body>
+</html>
+`;
+fs.writeFileSync(out, doc); console.log(out, (doc.length / 1024).toFixed(0) + ' KB', 'parça:', sirali.join(' '));

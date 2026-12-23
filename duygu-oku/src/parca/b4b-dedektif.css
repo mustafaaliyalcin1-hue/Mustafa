@@ -1,0 +1,33 @@
+.dd-oyun{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.dd-oyun h4:focus,.dd-oyun .dd-bas:focus{outline:none}
+.dd-bas{display:grid;gap:8px}
+.dd-cumle{font:500 clamp(1.25rem,1.1rem + .8vw,1.55rem)/1.55 var(--okuma);text-wrap:pretty}
+.dd-cumle mark{background:var(--ana-zemin);color:inherit;border-bottom:2px solid var(--ana);padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.dd-secim,.dd-ipucu,.dd-goz,.dd-ekle{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.dd-secenekler{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dd-sec{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 12px;text-align:left;line-height:1.3;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);color:var(--metin)}
+.dd-sec:hover{background:var(--yuzey2)}
+.dd-sec .ikon{width:18px;height:18px;margin-left:auto;visibility:hidden}
+.dd-sec[aria-pressed=true]{background:var(--ana-zemin);border-color:var(--ana);box-shadow:inset 0 0 0 1px var(--ana);font-weight:600}
+.dd-sec[aria-pressed=true] .ikon{visibility:visible}
+.dd-sira{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dd-ipucu,.dd-goz,.dd-ekle{border-top:1px solid var(--cizgi);padding-top:20px}
+.dd-canli{display:grid;gap:10px}
+.dd-kapali{margin-top:-20px}
+.dd-iliski{list-style:none;padding:0;display:grid;gap:8px}
+.dd-iliski li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:10px;line-height:1.5}
+.dd-iliski .nokta{margin-top:.45em}
+.dd-goz label{font-weight:600}
+.dd-goz textarea.alan{min-height:84px}
+.dd-ozet{display:grid;gap:0;margin:0}
+.dd-ozet>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 20px;padding:10px 0;border-top:1px solid var(--cizgi)}
+.dd-ozet dt{font-family:var(--okuma)}
+.dd-ozet dd{margin:0}
+.dd-etiketler{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
+.dd-baski{display:none}
+@media(max-width:600px){
+.dd-secenekler{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dd-sec{gap:6px;padding:8px;font-size:.94rem}.dd-sec .ikon{width:16px;height:16px}
+.dd-ileri .dugme{width:100%}
+.dd-ozet>div{grid-template-columns:minmax(0,1fr)}}
+@media print{.dd-baski{display:grid;gap:8px}}
