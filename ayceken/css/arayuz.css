@@ -5,7 +5,7 @@
 :where(#arayuz) button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none;outline:none}
 #arayuz button:disabled{opacity:.5;cursor:default}
 :where(#arayuz) :is(h2,h3,p,ul,dl,dd,figure){margin:0;padding:0;list-style:none}
-#arayuz kbd{display:inline-block;min-width:1.65em;padding:.08em .42em .1em;border:1.5px solid currentColor;border-bottom-width:3px;border-radius:6px 5px 7px 5px;font:700 .88em/1.25 var(--g);text-align:center;white-space:nowrap}
+#arayuz .tek{white-space:nowrap}#arayuz kbd{display:inline-block;min-width:1.65em;padding:.08em .42em .1em;border:1.5px solid currentColor;border-bottom-width:3px;border-radius:6px 5px 7px 5px;font:700 .88em/1.25 var(--g);text-align:center;white-space:nowrap}
 
 /* ---------- HUD ---------- */
 #arayuz .hud{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}

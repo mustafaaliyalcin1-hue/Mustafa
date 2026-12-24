@@ -7,7 +7,7 @@ const SIVA = [0xdba765, 0xc9806a, 0x86b3a2, 0xd9b071, 0x7fa6b8, 0xc78f88], BEZ =
 const TURKUAZ = 0x2fb9ad, KOBALT = 0x1f5f9e, AHSAP = 0x8a5a3c, KOYU = 0x14303a, KREM = 0xeadcbc, BAKIR = 0xd98a4e;
 
 export const yerlesim = {
-  aynalar: [{ x: -37.2, y: -3.4, z: -1.5, yon: PI / 2 }, { x: -24.5, y: 6.9, z: -34.3, yon: 0 }, { x: 36.9, y: 6.4, z: -1, yon: -PI / 2 }],
+  aynalar: [{ x: -37.2, y: -3.4, z: -1.5, yon: PI / 2, giris: { x: -32, z: 7, ust: 3.6, ic: (x, z) => x > -39.5 && x < -24.5 && z > -9 && z < 6 } }, { x: -24.5, y: 6.9, z: -34.3, yon: 0 }, { x: 36.9, y: 6.4, z: -1, yon: -PI / 2 }],
   can: { x: 0, y: 4.6, z: 33, yon: PI },
   kontroller: [{ id: 'carsi', x: -10, y: 4.8, z: -37, yon: 0 }, { id: 'carsi-cati', x: -5.6, y: 4.5, z: -23.6, yon: 0 }],
   dusmanlar: [{ tur: 'murek', x: 8, z: -7 }, { tur: 'murek', x: -8, z: 4 }, { tur: 'murek', x: 0, z: -22 }, { tur: 'murek', x: -21.7, z: 12 }, { tur: 'murek', x: 24, z: -7 }, { tur: 'murek', x: 5.5, z: 34 },

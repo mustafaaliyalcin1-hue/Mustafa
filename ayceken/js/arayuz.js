@@ -21,7 +21,7 @@ export function kur(G) {
   const U = { G, kok, el, ikon, kacis };
   const tus = U.tus = ad => G.giris?.etiket?.(ad) ?? YEDEK[ad] ?? ad;
   const tusHtml = U.tusHtml = ad => `<kbd>${kacis(tus(ad))}</kbd>`;
-  const zengin = U.zengin = s => kacis(s).replace(/\{(\w+)\}/g, (m, a) => YEDEK[a] ? tusHtml(a) : m);
+  const zengin = U.zengin = s => kacis(s).replace(/\(\{\w+\}\)[,.:]?/g, m => `<span class="tek">${m}</span>`).replace(/\{(\w+)\}/g, (m, a) => YEDEK[a] ? tusHtml(a) : m);   // “(Q),” satır sonunda bölünmez
   U.toplam = () => ({ kirik: 15, inci: 150, ...G.esya?.toplam?.() });   // bölgelerin yerleştirdiği gerçek sayılar
   const sesCal = U.sesCal = (ad, o) => G.ses?.cal?.(ad, o);
 

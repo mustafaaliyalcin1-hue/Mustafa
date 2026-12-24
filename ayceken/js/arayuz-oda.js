@@ -1,7 +1,7 @@
 // AYÇEKEN · çevrim içi ekranlar ve göstergeler: oda kur/katıl, davet, arkadaş listesi, ad ve pelerin seçimi, isim etiketleri, işaret paleti. Stil css/oda.css.
 // Oda mantığı cevrim.js'te (C); burası yalnızca gösterir ve çağırır. odaEkranlari(U, E): ekranları ekler. odaHud(U): oyun içi katman {guncelle, tuslar, paletAcik}.
 import { BOLGE } from './veri.js';
-import { kenarIt } from './arayuz-hud.js';
+import { kenarIt, elips } from './arayuz-hud.js';
 import { Vector3 } from '../vendor/three/three.module.min.js';
 
 const DURUM = { duraklat: 'molada', diyalog: 'konuşuyor', olum: 'yenildi, uyanıyor', final: 'sonu izliyor' };
@@ -119,10 +119,10 @@ export function odaHud(U) {
   const kenar = [];
   function yerles(e, x3, y3, z3, w, h) {
     v.set(x3, y3, z3).applyMatrix4(G.kam.matrixWorldInverse); const arka = v.z > -.1; v.applyMatrix4(G.kam.projectionMatrix); let x = v.x, y = v.y; if (arka) { x = -x; y = -Math.abs(y) - .2; const n = Math.hypot(x, y) || 1; x = x / n * 2; y = y / n * 2; }
-    const rx = 1 - 96 / w, ry = 1 - (w < h ? 470 : 150) / h, m = Math.hypot(x / rx, y / ry), dis = arka || Math.abs(x) > 1 - 40 / w || Math.abs(y) > 1 - 30 / h; if (dis) { x /= m || 1; y /= m || 1; }
+    const rx = 1 - 96 / w, [ry, orta] = elips(w, h, 150), m = Math.hypot(x / rx, (y - orta) / ry), dis = arka || Math.abs(x) > 1 - 40 / w || Math.abs(y) > 1 - 30 / h; if (dis) { x /= m || 1; y = orta + (y - orta) / (m || 1); }
     // Kenardakiler: yazı içeriye doğru yaslanır, aynı yandakiler üst üste binmez
     let Y = (1 - y) * h / 2, X = (x + 1) * w / 2, yan = ''; if (dis) { X = kenarIt(kok, X, Y, w, h); yan = X < w * .375 ? 'sol' : X > w * .625 ? 'sag' : 'orta'; const adim = Y > h * .5 ? -44 : 44; for (let i = 0; i < 6 && kenar.some(k => k[0] === yan && Math.abs(k[1] - Y) < 44); i++) Y += adim; kenar.push([yan, Y]); }
-    e.o.style.transform = `translate(${Math.round(X)}px,${Math.round(Y)}px)`; yaz(e, 'dis', yan, d => { e.o.classList.toggle('dis', !!d); e.o.dataset.yan = d; }); if (dis) yaz(e, 'aci', Math.round(Math.atan2(x * w, y * h) * 57.3 / 3) * 3, d => { e.ok.style.transform = `rotate(${d}deg)`; });
+    e.o.style.transform = `translate(${Math.round(X)}px,${Math.round(Y)}px)`; yaz(e, 'dis', yan, d => { e.o.classList.toggle('dis', !!d); e.o.dataset.yan = d; }); if (dis) yaz(e, 'aci', Math.round(Math.atan2(x * w, (y - orta) * h) * 57.3 / 3) * 3, d => { e.ok.style.transform = `rotate(${d}deg)`; });
   }
   const balonYaz = (e, s) => yaz(e, 'bal', s ? s.n : -1, n => { e.balon.hidden = n < 0; e.o.classList.toggle('sesli', n >= 0); if (n >= 0) e.balon.innerHTML = ikon(C.ISARET[n].ikon) + kacis(C.ISARET[n].ad); });
   function guncelle(dt) {

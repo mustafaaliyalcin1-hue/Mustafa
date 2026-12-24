@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BOLGE, CANLI } from './veri.js';
 import { SETLER } from './zemin.js';
-import { NINE, URUN, YAZIT, KAFES, OGRET, SON } from './diyalog.js';
+import { NINE, URUN, YAZIT, KAFES, OGRET, SON, GIRIS } from './diyalog.js';
 
 export function kur(G) {
   const O = {}, etk = [], bek = [], sonra = (s, f) => bek.push({ s, f }), v3 = (x, y, z) => new THREE.Vector3(x, y, z), g = () => G.durum.gorev, uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -25,7 +25,9 @@ export function kur(G) {
   const kapiYeri = p => { const k = G.nesne?.kapi?.yerler; if (!k?.length) return nokta.burun; return uz(p, k[0]) < uz(p, k[1]) ? k[0] : k[1]; };
   function bolgeHedefi(b, p) { const L = G.nesne?.liste, B = BOLGE[b], c = L?.canlar[b], n = G.nesne?.aynalar?.(b) || { yanan: 0, toplam: 0 }, ad = B.ad;
     if (uz(p, B) > B.r * 1.02) return [gitYazi(b), yolda(p, b)];
-    if (n.yanan < n.toplam) { let en = null, ed = 1e9; for (const a of L.aynalar) if (a.bolge === b && !a.yandi) { const d = uz(p, a) - (a === aynaSec ? 7 : 0); if (d < ed) { ed = d; en = a; } } aynaSec = en; return [`${ad}: ay aynalarını yak (${n.yanan}/${n.toplam})`, en.hedef.pos]; }
+    if (n.yanan < n.toplam) { let en = null, ed = 1e9; for (const a of L.aynalar) if (a.bolge === b && !a.yandi) { const q = a.giris, d = (!q ? uz(p, a) : q.icinde(p) ? 0 : uz(p, q)) - (a === aynaSec ? 7 : 0); if (d < ed) { ed = d; en = a; } } aynaSec = en;
+      if (en.giris && !en.giris.icinde(p)) return [GIRIS[en.id][G.gelgit.kademe > -1 ? 0 : 1], en.giris];   // ayna mağarada, ambarda: önce kapısını bulsun
+      return [`${ad}: ay aynalarını yak (${n.yanan}/${n.toplam})`, en.hedef.pos]; }
     return [`${ad}: Med Çanını çal`, c?.hedef.pos || nokta[b]]; }
   const YON = { tuzla: 'batısına', carsi: 'güneyine', koru: 'doğusuna', gemi: 'kuzeybatısına' }, EK = { tuzla: 'Tuzla\'ya', carsi: 'Batık Çarşı\'ya', koru: 'Yosun Korusu\'na', gemi: 'Gemi Mezarlığı\'na', burun: 'Kör Burun\'a' };
   const gitYazi = b => G.gelgit.kademe >= 0 && b === 'tuzla' ? `Denizi çek ({gelgitEksi}), kum yoldan ${EK[b]} yürü` : `Köyün ${YON[b]}, ${EK[b]} git`;

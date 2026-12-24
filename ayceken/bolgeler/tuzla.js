@@ -20,7 +20,7 @@ const DEGIRMEN = [[28, -14, .9, 8.4], [-7, 16.6, .75, 8.2], [-38.8, -15.2, 1.35,
 const FENER = [[38.5, -6.6], [28.5, -7], [15, -6.6], [4.7, -15.6], [-8.5, -1.6], [-27.6, -7.2, 5.2], [-28.2, -6.4 + 7.6, 8.2]];
 
 export const yerlesim = {
-  aynalar: [{ x: 17, z: -25, y: 1.9, yon: 0 }, { x: -16.5, z: 31.4, yon: PI }, { x: -11.2, z: -36, y: 3.2, yon: 1.8 }],
+  aynalar: [{ x: 17, z: -25, y: 1.9, yon: 0 }, { x: -16.5, z: 31.4, yon: PI, giris: { x: 3.6, z: MG.tz, ust: 1.6, ic: (x, z) => hypot(x - MG.x, z - MG.z) < 7.2 || x > MG.x && x < 2.4 && Math.abs(z - MG.tz) < 3.2 } }, { x: -11.2, z: -36, y: 3.2, yon: 1.8 }],
   can: { x: CAN.x - .6, z: CAN.z, y: CAN.y, yon: PI / 2 },
   kontroller: [{ id: 'tuzla', x: 37, z: -1.6, yon: -PI / 2 }, { id: 'tuzla-ust', x: -26.6, z: -11.6, y: 5.2, yon: -PI / 2 }],
   dusmanlar: [{ tur: 'tuzcuk', x: 25, z: 9.5 }, { tur: 'tuzcuk', x: 11, z: -3.5, devriye: 4 }, { tur: 'tuzcuk', x: 6, z: -14.5, devriye: 3 }, { tur: 'tuzcuk', x: -9, z: 1.5, devriye: 4 }, { tur: 'tuzcuk', x: -10, z: -9.5, devriye: 3 },
