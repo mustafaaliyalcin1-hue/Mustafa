@@ -1,0 +1,70 @@
+/* AYÇEKEN · dokunmatik düzen. --x/--y: sağ alt köşeden (solakta sol alt) düğme merkezine uzaklık, --d: çap */
+#dokunmatik{--k:1;--ex:0px;--ey:0px;visibility:hidden;opacity:0;transition:opacity .2s,visibility 0s .2s;touch-action:none;-webkit-touch-callout:none;font-family:var(--g)}
+#dokunmatik.acik{visibility:visible;opacity:1;transition:opacity .2s}
+#dokunmatik .dk{position:absolute;width:calc(var(--d)*var(--k));height:calc(var(--d)*var(--k));right:calc((var(--x) - var(--d)/2)*var(--k) + var(--sr) + var(--ex));bottom:calc((var(--y) - var(--d)/2)*var(--k) + var(--sb) + var(--ey));
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0;padding:0;border:1.5px solid rgba(255,236,204,.5);border-radius:50%;background:rgba(13,20,40,.5);color:var(--yazi);
+  font:700 12px/1.05 var(--g);pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-appearance:none;appearance:none;outline:none;transition:opacity .15s}
+#dokunmatik.solak .dk{right:auto;left:calc((var(--x) - var(--d)/2)*var(--k) + var(--sl) + var(--ex))}
+#dokunmatik .dk::before{content:"";position:absolute;inset:-5px;border-radius:inherit}
+#dokunmatik .dk>*{pointer-events:none}
+#dokunmatik .dk svg{width:47%;height:47%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#dokunmatik .dk .i2{opacity:.62;stroke-width:1.8}
+#dokunmatik .dk span{text-shadow:0 1px 2px rgba(6,10,24,.9)}
+#dokunmatik .dk.soluk{opacity:.52}
+#dokunmatik .dk.bas{opacity:1;background:rgba(255,226,168,.9);border-color:var(--ay);color:var(--gece)}
+#dokunmatik .dk.bas span{text-shadow:none}
+
+#dokunmatik .dk-zipla{--d:76px;--x:56px;--y:58px;font-size:13px}
+#dokunmatik .dk-vur{--d:80px;--x:143px;--y:82px;font-size:14px;border-color:var(--ay);border-width:2px;background:rgba(36,51,87,.62)}
+#dokunmatik .dk-at{--d:64px;--x:110px;--y:162px}
+#dokunmatik .dk-kacin{--d:60px;--x:223px;--y:52px}
+#dokunmatik .dk-kilit{--d:54px;--x:187px;--y:154px;font-size:11.5px}
+#dokunmatik .dk-kilit.acik{color:var(--mercan);border-color:var(--mercan)}
+#dokunmatik .dk-kilit.acik.bas{color:var(--gece)}
+
+/* Ay atışı: dolunay yeteneği varken şarj halkası (G.ay.sarj) */
+#dokunmatik .dk .dolum{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);transform:rotate(-90deg);opacity:0}
+#dokunmatik .dolum circle{stroke:var(--deniz);stroke-width:3.5;stroke-dasharray:100;stroke-dashoffset:100}
+
+/* Gelgit: sağ kenarda dikey hap; ortasındaki üç çizgi o anki kademe */
+#dokunmatik .gelgit{--gy:106px;position:absolute;right:calc(12px*var(--k) + var(--sr) + var(--ex));bottom:calc(var(--gy)*var(--k) + var(--sb) + var(--ey));width:calc(58px*var(--k));display:flex;flex-direction:column;border:1.5px solid rgba(95,224,200,.62);border-radius:30px;background:rgba(13,20,40,.5)}
+#dokunmatik.solak .gelgit{right:auto;left:calc(12px*var(--k) + var(--sl) + var(--ex))}
+#dokunmatik .gelgit .dk,#dokunmatik.solak .gelgit .dk{position:relative;inset:auto;width:100%;height:calc(58px*var(--k));border:0;background:none;border-radius:28px 28px 10px 10px;color:#c9fff4}
+#dokunmatik .gelgit .dk-gelgitEksi,#dokunmatik.solak .gelgit .dk-gelgitEksi{border-radius:10px 10px 28px 28px}
+#dokunmatik .gelgit .dk::before{inset:-4px -8px 0}
+#dokunmatik .gelgit .dk-gelgitEksi::before{inset:0 -8px -2px}
+#dokunmatik .gelgit .dk.bas{background:rgba(95,224,200,.92);color:var(--gece)}
+#dokunmatik .kademe{display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0}
+#dokunmatik .kademe i{width:22px;height:3px;border-radius:2px;background:rgba(169,180,207,.45)}
+#dokunmatik .gelgit.kapali .kademe i:first-child{width:7px}
+#dokunmatik .gelgit.k1 .kademe i:nth-child(1),#dokunmatik .gelgit.k0 .kademe i:nth-child(2),#dokunmatik .gelgit.k-1 .kademe i:nth-child(3){background:var(--deniz);width:30px}
+
+#dokunmatik .dk-etkiles,#dokunmatik.solak .dk-etkiles{--d:56px;--y:228px;display:none;flex-direction:row;gap:8px;width:auto;max-width:min(230px,46vw);right:calc(82px*var(--k) + var(--sr) + var(--ex));padding:0 18px 0 14px;border-radius:28px;border-color:var(--ay);background:rgba(36,51,87,.82);color:var(--ay);font-size:16px;line-height:1.05}
+#dokunmatik.solak .dk-etkiles{right:auto;left:calc(82px*var(--k) + var(--sl) + var(--ex))}
+#dokunmatik .dk-etkiles.var{display:flex}
+#dokunmatik .dk-etkiles svg{width:28px;height:28px;flex:none}
+#dokunmatik .dk-etkiles span{text-align:left;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* Çubuk: boştayken soluk iz, dokununca parmağın altında */
+#dokunmatik .cubuk{position:absolute;left:calc(88px + var(--sl));top:calc(100% - 92px - var(--sb));width:0;height:0;opacity:.4;transition:opacity .15s}
+#dokunmatik.solak .cubuk{left:calc(100% - 88px - var(--sr))}
+#dokunmatik .cubuk::before{content:"";position:absolute;left:-54px;top:-54px;width:108px;height:108px;border-radius:50%;border:1.5px solid rgba(255,236,204,.55);background:radial-gradient(circle,rgba(13,20,40,.16) 55%,rgba(13,20,40,.46))}
+#dokunmatik .cubuk i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;border:1.5px solid rgba(255,236,204,.75);background:rgba(253,243,225,.24)}
+#dokunmatik .cubuk.var{left:0;top:0;opacity:1}
+#dokunmatik .cubuk.var i{background:rgba(255,226,168,.62)}
+
+@media (orientation:portrait){
+  #dokunmatik{--ey:18px}
+  #dokunmatik .dk-zipla{--x:54px}
+  #dokunmatik .dk-vur{--x:140px;--y:78px}
+  #dokunmatik .dk-kacin{--x:178px;--y:157px}
+  #dokunmatik .dk-at{--x:108px;--y:160px}
+  #dokunmatik .dk-kilit{--x:115px;--y:229px}
+  #dokunmatik .dk-etkiles,#dokunmatik.solak .dk-etkiles{--y:300px;right:calc(12px*var(--k) + var(--sr) + var(--ex))}
+  #dokunmatik.solak .dk-etkiles{right:auto;left:calc(12px*var(--k) + var(--sl) + var(--ex))}
+  #dokunmatik .cubuk{top:calc(100% - 118px - var(--sb))}
+}
+@media (max-height:340px) and (orientation:landscape){#dokunmatik{--k:.94}}
+@media (min-width:700px) and (min-height:600px){#dokunmatik{--k:1.2;--ex:14px;--ey:34px}#dokunmatik .dk-at,#dokunmatik .dk-kacin,#dokunmatik .dk-kilit,#dokunmatik .gelgit .dk{font-size:14px}#dokunmatik .dk-vur,#dokunmatik .dk-zipla{font-size:16px}#dokunmatik .dk-etkiles{font-size:18px;border-radius:34px}}
+/* Dokunmatikte etkileşim düğmesi buradaki; arayüzün orta alttaki eşi (arayuz-hud .etkilesim) ikilenmesin */
+#arayuz .dokunma .etkilesim,#arayuz.dokunma .etkilesim{display:none!important}
