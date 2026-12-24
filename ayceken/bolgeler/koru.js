@@ -23,7 +23,8 @@ const YUZEN = [[-20.5, -3, 1.9], [-16, 9, 2.1], [-7, -13, 1.8], [2.5, -17.5, 1.9
 
 export const yerlesim = {
   aynalar: [
-    { x: MAG.x - Math.cos(MAG.kapi) * 3.6, z: MAG.z - Math.sin(MAG.kapi) * 3.6, yon: Math.atan2(Math.cos(MAG.kapi), Math.sin(MAG.kapi)) },
+    { x: MAG.x - Math.cos(MAG.kapi) * 3.6, z: MAG.z - Math.sin(MAG.kapi) * 3.6, yon: Math.atan2(Math.cos(MAG.kapi), Math.sin(MAG.kapi)),
+      giris: { x: MAG.x + Math.cos(MAG.kapi) * 7.3, z: MAG.z + Math.sin(MAG.kapi) * 7.3, ust: MAG.tavan, ic: (x, z) => Math.hypot(x - MAG.x, z - MAG.z) < 6.75 } },
     { x: DAL.x + Math.cos(DALA) * .8, z: DAL.z + Math.sin(DALA) * .8, y: DAL.y, yon: Math.atan2(-Math.cos(DALA), -Math.sin(DALA)) },
     { x: KUTUK.x + .9, z: KUTUK.z + 1.4, y: KUTUK.dip, yon: -2.57 }],
   can: { x: C.x + .3, z: 0, y: C.ust, yon: -Math.PI / 2 },

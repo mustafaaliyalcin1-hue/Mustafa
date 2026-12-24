@@ -15,6 +15,7 @@ export const NINE = {
     [n('Tuzla batıda. Denizi çek, setten yürü. Tuzcuklar sudan korkar, erirler; aklında olsun.')],
     [n('Aynalara asayla vurma, darılırlar. Onlar ay ister: Dolun\'u fırlat.')],
     [n('Bir aynaya ulaşamıyorsan suyun boyunu değiştir. Yol çoğu zaman denizin altındadır.')],
+    [n('Aynalardan biri tuz mağarasında durur. Kapısını deniz tutar: sen suyu çekince kendi kalkar.')],
   ],
   tuzlaBitti: [
     n('Duydum! Fincanlarım şıngırdadı. Tuzla\'nın çanı bu.'),
@@ -54,6 +55,14 @@ export const YAZIT = {
   koru: ['Burada tohum ekilmez, şarkı söylenir. Yosun hangi şarkıyı sevdiyse o yana büyür.', 'Rüzgâr koruya her gece aynı soruyu sorar. Yapraklar her gece başka cevap verir.'],
   gemi: ['Buraya gemiler ölmeye değil, beklemeye gelir. Kaptanlar yanlış anladı.', 'Seyir defteri, son sayfa: Fenerin ışığı söndü. Sonra fener, bize doğru yürüdü.'],
   burun: ['Fener bekçisinin notu: Bu gece ay düşerse ışığımı ona veririm. Deniz karanlıkta kalmasın.', 'Altına, başka bir elle: Verdi. Sonra karanlıkta kalan o oldu.'],
+};
+
+// Kapalı yerdeki aynaların yolu: [deniz çekilmemişken, çekikken]
+export const GIRIS = {
+  'tuzla-1': ['Ayna tuz mağarasında. Denizi çek ({gelgitEksi}), kapısı açılsın', 'Ayna tuz mağarasında. Açılan kapıdan gir'],
+  'carsi-0': ['Ayna hamamın içinde. Denizi çek ({gelgitEksi}), kapısı sudan çıksın', 'Ayna hamamın içinde. Kapısından gir'],
+  'koru-0': ['Ayna kök mağarasında. Denizi çek ({gelgitEksi}), ağzı sudan çıksın', 'Ayna kök mağarasında. Köklerin arasından gir'],
+  'gemi-0': ['Ayna yan yatmış geminin içinde. Denizi çek ({gelgitEksi}), yarığı sudan çıksın', 'Ayna yan yatmış geminin içinde. Gövdedeki yarıktan gir'],
 };
 
 export const KAFES = { tuzla: 'Tuz çözülüyor, kafes açıldı.', carsi: 'Çarşının kafesi açıldı.', koru: 'Mercan dallar aralandı.', gemi: 'Kafes gıcırdayarak açıldı.' };

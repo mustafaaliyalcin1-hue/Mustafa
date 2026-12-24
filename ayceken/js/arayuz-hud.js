@@ -3,10 +3,15 @@ import { ikon, damla } from './ikon.js';
 import { CANLI } from './veri.js';
 import { Vector3 } from '../vendor/three/three.module.min.js';
 
-// Dokunmatik yatay ekranda alt köşeler çubuk ve düğmelerle doludur: ekran dışını gösteren oklar aşağı indikçe ortadaki boşluğa kayar. → yeni x
+// Ekran dışını gösteren oklar düğmelere değmesin. Dikey ekranda elips üst göstergelerle düğmeler arasındaki boşluğa oturur → [yarıçap, orta] (−1..1)
+export const elips = (w, h, pay) => w < h ? [Math.max(.12, 1 - (400 + pay) / h), 129 / h] : [1 - pay / h, 0];
+// Dokunmatik yatay ekranda alt köşeler çubuk ve düğmelerle doludur: oklar aşağı indikçe ortadaki boşluğa kayar. [alttan yükseklik, kenardan uzaklık], düzen css/dokunmatik.css → yeni x
+const DUGME = [[330, 0], [287, 104], [239, 176], [226, 250], [140, 290], [127, 330]], SOLAK = [[300, 0], [277, 320]], CUBUK = [[230, 0], [191, 174]];
+const ara = (l, d) => { let i = 0; while (i < l.length && d < l[i][0]) i++; if (!i) return 0; if (i === l.length) return l[i - 1][1]; const [a, x] = l[i - 1], [b, y] = l[i]; return x + (y - x) * (a - d) / (a - b); };
+let cen = { w: 0, h: 0, sol: 0, sag: 0 };   // çentik payı (env(safe-area-inset-*))
 export function kenarIt(kok, x, y, w, h) {
-  if (w < h || !kok.classList.contains('dokunma')) return x; const t = Math.min(1, Math.max(0, (y - h * .36) / (h * .2))), ters = kok.classList.contains('solak'), sol = ters ? 330 : 172, sag = ters ? 172 : 330;
-  return x + (Math.min(w - sag, Math.max(sol, x)) - x) * t;
+  if (w < h || !kok.classList.contains('dokunma')) return x; if (cen.w !== w || cen.h !== h) { const s = getComputedStyle(kok), p = a => parseFloat(s.getPropertyValue(a)) || 0; cen = { w, h, sol: p('--sl'), sag: p('--sr') }; }
+  const ters = kok.classList.contains('solak'), d = h - y; return Math.min(w - cen.sag - ara(ters ? CUBUK : DUGME, d), Math.max(cen.sol + ara(ters ? SOLAK : CUBUK, d), x));
 }
 
 export function hudKur(U) {
@@ -56,8 +61,8 @@ export function hudKur(U) {
     okYer = null; let uz = -1; if (H && p && (uz = Math.hypot(H.x - p.x, H.z - p.z)) > 5) {
       v.set(H.x, (H.y ?? 0) + 1.8, H.z).applyMatrix4(G.kam.matrixWorldInverse); const arka = v.z > -.1; v.applyMatrix4(G.kam.projectionMatrix); let x = v.x, y = v.y; if (arka) { x = -x; y = -Math.abs(y) - .2; const n = Math.hypot(x, y) || 1; x = x / n * 2; y = y / n * 2; }
       // Ekran dışındaysa elips üzerine çek: köşelerdeki göstergelere ve dokunmatik düğmelere değmez
-      const dar = w < h, rx = 1 - 88 / w, ry = 1 - (dar ? 440 : 110) / h, m = Math.hypot(x / rx, y / ry), dis = m > 1; if (dis) { x /= m; y /= m; }
-      const Y = (1 - y) * h / 2; let X = (x + 1) * w / 2; if (dis) X = kenarIt(kok, X, Y, w, h); okYer = dis ? [X < w * .375 ? 'sol' : X > w * .625 ? 'sag' : 'orta', Y] : null; yerlestir(ok, Math.round(X), Math.round(Y)); yaz('okDis', dis, d => ok.classList.toggle('dis', d)); if (dis) { const a = Math.round(Math.atan2(x * w, y * h) * 57.3 / 3) * 3; yaz('okAci', a, d => { okS.style.transform = `rotate(${d}deg)`; }); }
+      const rx = 1 - 88 / w, [ry, orta] = elips(w, h, 110), m = Math.hypot(x / rx, (y - orta) / ry), dis = m > 1; if (dis) { x /= m; y = orta + (y - orta) / m; }
+      const Y = (1 - y) * h / 2; let X = (x + 1) * w / 2; if (dis) X = kenarIt(kok, X, Y, w, h); okYer = dis ? [X < w * .375 ? 'sol' : X > w * .625 ? 'sag' : 'orta', Y] : null; yerlestir(ok, Math.round(X), Math.round(Y)); yaz('okDis', dis, d => ok.classList.toggle('dis', d)); if (dis) { const a = Math.round(Math.atan2(x * w, (y - orta) * h) * 57.3 / 3) * 3; yaz('okAci', a, d => { okS.style.transform = `rotate(${d}deg)`; }); }
       yaz('okUz', Math.round(uz / (uz > 40 ? 5 : 1)) * (uz > 40 ? 5 : 1), d => { okY.textContent = d + ' m'; });
     }
     yaz('okVar', uz > 5, d => ok.classList.toggle('var', d));

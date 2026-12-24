@@ -110,6 +110,8 @@ export function kur(G) {
     const huz = new THREE.Mesh(huzmeGeo, huzmeMal()); huz.visible = false; huz.renderOrder = 5; huz.frustumCulled = false; huz.position.z = .12; tabak.add(huz); grup.add(govde, tabak);
     const a = { ...o, id: `${o.bolge}-${o.no}`, yandi: false, k: 0, sars: 0, grup, tabak, mal, huz, yon0: o.yon || 0, yonH: o.yon || 0, egH: -.3 };
     G.fizik.silindir({ x: o.x, z: o.z, r: .72, y0: o.y - 1, y1: o.y + .5, kameraGecer: true, tur: 'tas' }); G.fizik.silindir({ x: o.x, z: o.z, r: .5, y0: o.y + .5, y1: o.y + 2.75, kameraGecer: true, tur: 'metal' });
+    // kapalı yerdeki ayna: giris { x, z, ust (tavan), ic(x, z) → içeride mi } bölgeye göre yerel; görev işareti dışarıdayken aynayı değil kapıyı gösterir
+    if (o.giris) { const q = o.giris, x = B.x + q.x, z = B.z + q.z; a.giris = { x, z, y: q.y ?? G.fizik.yukseklik(x, z), icinde: p => p.y < q.ust && q.ic(p.x - B.x, p.z - B.z) }; }
     a.isik = G.gok?.isik?.({ x: o.x, y: o.y + 1.9, z: o.z, renk: 0xa9cdff, guc: .35, menzil: 6, titre: .2 });
     a.hedef = { pos: V(o.x, o.y + 1.75, o.z), r: 1.15, h: 2, tur: 'ayna', aktif: true, kilit: true, hasarAl(m, yon, kaynak) {
       if (a.yandi) return false; a.sars = 1; if (kaynak !== 'ay' && kaynak !== 'dolunay') { uyar('ayna', 'Bu ayna yalnızca ay ışığıyla uyanır.', { alt: `Dolun'u fırlat: {at}` }); G.ses?.cal?.('isabetsiz', { pos: a.hedef.pos, guc: .4 }); return false; } yakAyna(a); return true; } };

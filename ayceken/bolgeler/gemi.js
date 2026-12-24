@@ -174,7 +174,8 @@ export function kur(G, B) {
   // ================= yerleşim =================
   const y = (p, dy = 0) => ({ x: +p.x.toFixed(2), y: +(p.y + dy).toFixed(2), z: +p.z.toFixed(2) }), zem = p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2) }), don = (p, h) => Math.atan2(h.x - p.x, h.z - p.z);
   const am = yer(Cg, -.1, 4.1), ae = yer(E, 0, -6.1), ac = yer(A, 0, 8.7, KU - .12);
-  Y.aynalar.push({ ...zem(i1), yon: don(i1, i3) }, { ...y(am), yon: don(am, yer(Cg, 0, 0)) }, { ...y(ae), yon: don(ae, yer(E, 0, 0)) });
+  const yr = A2.P(-1, -1.3, .25, .5), ox = i1.x - i2.x, oz = i1.z - i2.z;   // ambara girilen yarık; ambarın içi = i2–i1 omurga hattının çevresi (hat baş tarafta biraz uzar)
+  Y.aynalar.push({ ...zem(i1), yon: don(i1, i3), giris: { ...zem(yr), ust: 3, ic: (x, z) => { const t = Math.min(1.14, Math.max(.04, ((x - i2.x) * ox + (z - i2.z) * oz) / (ox * ox + oz * oz))); return Math.hypot(x - i2.x - ox * t, z - i2.z - oz * t) < 2.95; } } }, { ...y(am), yon: don(am, yer(Cg, 0, 0)) }, { ...y(ae), yon: don(ae, yer(E, 0, 0)) });
   Y.can = { ...y(ac), yon: Math.PI / 2 };
   const kg = yer(A, 0, -.2); Y.kontroller.push({ id: 'gemi', x: TEPE.x, z: TEPE.z, yon: Math.PI * 1.19 }, { id: 'gemi-guverte', ...y(kg), yon: -Math.PI / 2 });
   Y.dusmanlar.push({ tur: 'pasli', x: -12, z: -5, devriye: 5 }, { tur: 'pasli', x: 13, z: -5.5, devriye: 5 }, { tur: 'pasli', x: -14, z: 14, devriye: 5 }, { tur: 'tuzcuk', ...zem(i3), devriye: 1.5 }, { tur: 'tuzcuk', ...zem(i2), devriye: 1.5 }, { tur: 'tuzcuk', ...y(yer(Bg, -2.9, 6.5)), devriye: 1.5 }, { tur: 'tuzcuk', ...y(yer(A, -2.2, -6.2)), devriye: 2 }, { tur: 'cirpi', x: -6, y: 11, z: -18, devriye: 8 }, { tur: 'cirpi', x: -15, y: 12, z: -3, devriye: 8 }, { tur: 'murek', x: 5, y: -2.5, z: -1, devriye: 6 }, { tur: 'murek', x: -11.5, y: -2.5, z: 8, devriye: 6 });
