@@ -2,9 +2,9 @@
 // Oyun döngüsü çizimsizdir (?dur) ve gerçek zamana göre ilerletilir; ekran görüntüsü istenince birkaç kare çizilir.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { yayinci } = require('./mqtt-yerel.cjs');
 const KOK = path.resolve(__dirname, '..'), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', woff2: 'font/woff2', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml' };
-async function kur({ port = 8790 + Math.floor(Math.random() * 400), sunucu = 1 } = {}) {
+async function kur({ port = 8790 + Math.floor(Math.random() * 400), sunucu = 1, gecikme = null } = {}) {
   const web = http.createServer((q, r) => { let f = path.join(KOK, decodeURIComponent(new URL(q.url, 'http://y').pathname)); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(KOK) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[f.split('.').pop()] || 'application/octet-stream'); fs.createReadStream(f).pipe(r); });
-  await new Promise((t, h) => { web.once('error', h); web.listen(port, '127.0.0.1', t); }); const Y = []; for (let i = 0; i < sunucu; i++) { const y = yayinci(port + 1000 + i); await y.ac(); Y.push(y); }
+  await new Promise((t, h) => { web.once('error', h); web.listen(port, '127.0.0.1', t); }); const Y = []; for (let i = 0; i < sunucu; i++) { const y = yayinci(port + 1000 + i); y.gecikme = gecikme; await y.ac(); Y.push(y); }
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }), kok = `http://127.0.0.1:${port}/`, mqtt = Y.map((_, i) => `ws://127.0.0.1:${port + 1000 + i}`).join(','), acik = [];
   async function oyuncu(ad, { sorgu = '', boy = [960, 540], dokunma = false, baglam } = {}) {
     const c = baglam || await b.newContext({ viewport: { width: boy[0], height: boy[1] }, hasTouch: dokunma, isMobile: dokunma, deviceScaleFactor: 1 }), p = await c.newPage(), hata = [];
