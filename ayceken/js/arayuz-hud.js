@@ -3,6 +3,12 @@ import { ikon, damla } from './ikon.js';
 import { CANLI } from './veri.js';
 import { Vector3 } from 'three';
 
+// Dokunmatik yatay ekranda alt köşeler çubuk ve düğmelerle doludur: ekran dışını gösteren oklar aşağı indikçe ortadaki boşluğa kayar. → yeni x
+export function kenarIt(kok, x, y, w, h) {
+  if (w < h || !kok.classList.contains('dokunma')) return x; const t = Math.min(1, Math.max(0, (y - h * .36) / (h * .2))), ters = kok.classList.contains('solak'), sol = ters ? 330 : 172, sag = ters ? 172 : 330;
+  return x + (Math.min(w - sag, Math.max(sol, x)) - x) * t;
+}
+
 export function hudKur(U) {
   const { G, kok, el, kacis } = U, tusHtml = U.tusHtml;
   // Değer değişmedikçe DOM'a dokunmayan yazıcı
@@ -44,13 +50,14 @@ export function hudKur(U) {
   const yerlestir = (o, x, y) => { o.style.transform = `translate(${x}px,${y}px)`; };
 
   function sayac(o, e) { e.classList.remove('art'); void e.offsetWidth; e.classList.add('art'); }
+  let okYer = null;   // hedef oku kenardaysa yeri: arkadaş etiketleri üstüne binmesin
   function dunyaGuncelle() {
     const w = innerWidth, h = innerHeight, p = G.oyuncu?.pos, H = G.gorev?.hedefYer;
-    let uz = -1; if (H && p && (uz = Math.hypot(H.x - p.x, H.z - p.z)) > 5) {
+    okYer = null; let uz = -1; if (H && p && (uz = Math.hypot(H.x - p.x, H.z - p.z)) > 5) {
       v.set(H.x, (H.y ?? 0) + 1.8, H.z).applyMatrix4(G.kam.matrixWorldInverse); const arka = v.z > -.1; v.applyMatrix4(G.kam.projectionMatrix); let x = v.x, y = v.y; if (arka) { x = -x; y = -Math.abs(y) - .2; const n = Math.hypot(x, y) || 1; x = x / n * 2; y = y / n * 2; }
       // Ekran dışındaysa elips üzerine çek: köşelerdeki göstergelere ve dokunmatik düğmelere değmez
       const dar = w < h, rx = 1 - 88 / w, ry = 1 - (dar ? 440 : 110) / h, m = Math.hypot(x / rx, y / ry), dis = m > 1; if (dis) { x /= m; y /= m; }
-      yerlestir(ok, Math.round((x + 1) * w / 2), Math.round((1 - y) * h / 2)); yaz('okDis', dis, d => ok.classList.toggle('dis', d)); if (dis) { const a = Math.round(Math.atan2(x * w, y * h) * 57.3 / 3) * 3; yaz('okAci', a, d => { okS.style.transform = `rotate(${d}deg)`; }); }
+      const Y = (1 - y) * h / 2; let X = (x + 1) * w / 2; if (dis) X = kenarIt(kok, X, Y, w, h); okYer = dis ? [X < w * .375 ? 'sol' : X > w * .625 ? 'sag' : 'orta', Y] : null; yerlestir(ok, Math.round(X), Math.round(Y)); yaz('okDis', dis, d => ok.classList.toggle('dis', d)); if (dis) { const a = Math.round(Math.atan2(x * w, y * h) * 57.3 / 3) * 3; yaz('okAci', a, d => { okS.style.transform = `rotate(${d}deg)`; }); }
       yaz('okUz', Math.round(uz / (uz > 40 ? 5 : 1)) * (uz > 40 ? 5 : 1), d => { okY.textContent = d + ' m'; });
     }
     yaz('okVar', uz > 5, d => ok.classList.toggle('var', d));
@@ -84,6 +91,7 @@ export function hudKur(U) {
   tuslar();
   return {
     guncelle, tuslar, sifirla() { son.clear(); inciZ = kirikZ = 0; tuslar(); }, mod(m) { hud.classList.toggle('acik', m === 'oyun'); },
+    get okYer() { return okYer; },
     kilitSars() { gelgit.classList.remove('sars'); void gelgit.offsetWidth; gelgit.classList.add('sars'); },
   };
 }

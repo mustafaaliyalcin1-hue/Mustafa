@@ -1,0 +1,46 @@
+/* AYÇEKEN · çevrim içi oda: ekranlar, arkadaş şeridi, isim etiketleri, işaret paleti */
+#arayuz .oda .ayar-iki>div{gap:8px}
+#arayuz .oda-kod{width:100%;height:58px;padding:0 0 0 .34em;border:2px solid var(--mur);border-radius:10px 8px 12px 7px;background:#f7f0dd;color:var(--mur);font:750 32px/1 var(--b);font-variant-numeric:lining-nums;letter-spacing:.34em;text-align:center;text-transform:uppercase;pointer-events:auto;-webkit-user-select:text;user-select:text;touch-action:manipulation;outline:none}
+#arayuz .oda-kod:focus{border-color:var(--kirmizi)}#arayuz .oda-kod::placeholder{color:#a59c85}
+.oda-kodu{display:flex;gap:6px}.oda-kodu i{flex:1 1 0;max-width:58px;height:62px;display:grid;place-items:center;border:2px solid var(--mur);border-radius:10px 8px 11px 7px;background:#f7f0dd;font:750 34px/1 var(--b);font-style:normal;font-variant-numeric:lining-nums}
+#arayuz .pelerin{display:block;width:36px;height:36px;flex:none;overflow:visible}.pelerin .cz{fill:none;stroke:var(--mur);stroke-width:2;stroke-linejoin:round}
+#arayuz .kimlik{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:11px;width:100%;min-height:56px;padding:7px 12px;border:1.5px dashed var(--mur2);border-radius:var(--ks)}
+#arayuz :is(.kimlik,.kisi,.oda-son) b{display:block;font:700 20px/1.15 var(--b)}#arayuz :is(.kimlik,.kisi,.oda-son) small{display:block;font:500 16px/1.25 var(--g);color:var(--mur2)}
+.kimlik em{font:700 16px/1 var(--g);color:var(--dalga);text-decoration:underline;text-underline-offset:3px}
+#arayuz.tuslu :is(.kimlik,.oda-son,.adlar button,.renkler button):focus{outline:3px solid var(--kirmizi);outline-offset:1px}
+.odalar{display:flex;flex-direction:column}
+#arayuz .oda-son{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:10px;min-height:48px;padding:5px 6px;border-bottom:1.5px dashed rgba(28,43,78,.35)}.oda-son b{letter-spacing:.06em;font-variant-numeric:lining-nums}.oda-son .ik{color:var(--dalga)}
+#arayuz .oda-son:active,#arayuz .kimlik:active{background:rgba(28,43,78,.12)}
+.kisiler{display:flex;flex-direction:column}.kisi{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:11px;min-height:58px;padding:5px 2px;border-bottom:1.5px dashed rgba(28,43,78,.35)}
+#arayuz .kisi .dg{min-height:44px;padding:5px 13px 6px 9px;gap:7px;font-size:17px;border-color:var(--mur)}.yalniz{padding-top:12px!important}
+.adlar,.renkler{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#arayuz .adlar button{min-height:44px;padding:3px 2px;text-align:center;font:700 17px/1.1 var(--g);border:1.5px solid var(--mur2);border-radius:10px 8px 11px 7px}
+#arayuz .renkler button{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:76px;padding:8px 2px 6px;text-align:center;font:600 16px/1.05 var(--g);border:1.5px solid transparent;border-radius:10px 8px 11px 7px}
+#arayuz :is(.adlar,.renkler) button:disabled{opacity:.38;text-decoration:line-through}#arayuz .renkler [aria-pressed=true] .cz{stroke:var(--kagit)}
+/* bağlanırken: kabarıp çekilen üç ay */
+.bekle{display:flex;justify-content:center;gap:12px;height:40px;align-items:center}.bekle i{width:14px;height:14px;border-radius:50%;background:#ffd98f;border:2px solid var(--mur);animation:gelgit 1.3s ease-in-out infinite}.bekle i:nth-child(2){animation-delay:.18s}.bekle i:nth-child(3){animation-delay:.36s}
+@keyframes gelgit{0%,100%{transform:translateY(9px)}50%{transform:translateY(-9px)}}
+/* telefonda klavye açıkken kâğıt yukarı yaslanır, kod kutusu klavyenin üstünde kalır */
+#arayuz.yaziyor .kagit{top:calc(6px + var(--st));transform:translate(-50%,0)}#arayuz.yaziyor .oda .ayar-iki{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+
+/* ---------- oyun içi ---------- */
+.dostlar{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.cip{display:flex;align-items:center;gap:7px;padding:3px 11px 3px 3px;border-radius:17px 14px 17px 15px;background:rgba(13,20,40,.66);font:700 16px/1 var(--g);transition:opacity .3s}
+.cip i{position:relative;width:30px;height:30px;flex:none;border-radius:50%;background:conic-gradient(var(--r) calc(var(--o,1)*360deg),rgba(253,243,225,.16) 0);font-style:normal}
+.cip u{position:absolute;inset:3.5px;display:grid;place-items:center;border-radius:50%;background:#111a33;color:var(--r);font:800 12.5px/1 var(--g);text-decoration:none}#arayuz .cip .ik{width:14px;height:14px}
+.cip:not([data-mod=oyun]){opacity:.72}.kopuk{display:flex;align-items:center;gap:6px;padding:5px 11px 6px 8px;border-radius:var(--ks);background:rgba(13,20,40,.8);color:var(--mercan);font:700 16px/1.1 var(--g)}
+.dad{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;will-change:transform;color:var(--r)}.dad.var{visibility:visible}
+.dad b,.dad small{position:absolute;left:0;white-space:nowrap;text-shadow:0 1px 0 #0d1428,0 0 4px #0d1428,0 0 4px #0d1428}.dad b{bottom:0;transform:translateX(-50%);font:800 16px/1.1 var(--g)}.dad small{top:0;transform:translateX(-50%);font:700 14px/1.1 var(--g);color:var(--yazi)}
+.dad-ok{position:absolute;left:-28px;top:-28px;width:56px;height:56px;fill:var(--r);stroke:#1a1a2e;stroke-width:1.4;stroke-linejoin:round;opacity:0}.dad.dis .dad-ok{opacity:1}.dad.dis b{bottom:-6px;font-size:15px}.dad.dis small{top:7px}
+.dad[data-yan=sol] :is(b,small,.balon){left:16px;transform:none}.dad[data-yan=sag] :is(b,small,.balon){left:auto;right:16px;transform:none}.dad[data-yan=orta] b{bottom:13px}.dad[data-yan=orta] small{display:none}
+.balon{position:absolute;left:0;bottom:21px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:5px 12px 6px 8px;border-radius:14px 11px 15px 10px;background:var(--kagit);color:var(--mur);font:700 16px/1.1 var(--g);white-space:nowrap;border-bottom:3px solid var(--r);animation:balon .28s}.dad.ben .balon{bottom:4px}.dad.dis .balon{bottom:9px;animation-name:belir}.dad[data-yan=orta] .balon{bottom:32px}
+@keyframes balon{from{opacity:0;transform:translate(-50%,8px) scale(.85)}}
+.isaretler{position:absolute;right:calc(12px + var(--sr));top:calc(68px + var(--st));display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px;border-radius:18px 14px 19px 13px;background:rgba(13,20,40,.86);border:1.5px solid rgba(255,236,204,.42);animation:gir .16s}
+#arayuz .isaretler button{display:flex;align-items:center;gap:8px;min-height:46px;padding:5px 14px 6px 10px;border-radius:13px 10px 14px 9px;font:700 17px/1.1 var(--g);white-space:nowrap}#arayuz .isaretler button:active,#arayuz .isaretler .secili{background:var(--ay);color:var(--gece)}
+.isaretler .ik{color:var(--ay);font-size:18px}#arayuz .isaretler :is(button:active,.secili) .ik{color:var(--gece)}#arayuz.dokunma .isaretler kbd{display:none}#arayuz .isaretler kbd{font-size:14px;opacity:.85}
+
+@media (max-width:900px),(max-height:480px){.dostlar{flex-direction:row;flex-wrap:wrap}.cip{padding:2px}.cip b{display:none}}
+@media (max-height:480px){.durmaz{display:none}.liste .dg small{display:inline;margin-left:8px;white-space:nowrap}.oda-kodu i{height:52px;font-size:30px}#arayuz .oda-kod{height:52px;font-size:28px}.bekle{height:32px}.isaretler{top:calc(62px + var(--st))}#arayuz .renkler button{min-height:70px}}
+@media (max-width:1240px) and (min-width:621px){#arayuz.birlikte .bildirimler{right:calc(190px + var(--sr))}}
+@media (max-width:620px){#arayuz.birlikte .canlar{max-width:calc(100vw - 268px)}.adlar{grid-template-columns:repeat(3,1fr)}#arayuz .oda .ayar-iki{gap:18px}.oda-kodu i{max-width:none}.isaretler{top:calc(118px + var(--st))}}
+@media (max-width:380px){#arayuz .kisi .dg{font-size:16px;padding-right:9px}}

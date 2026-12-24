@@ -34,7 +34,8 @@ export function kur(G) {
     odaOzet(k) { const y = ac(depo.al('oda:' + k) || ''); return y && { can: Object.keys(y.durum.canlar).length, kirik: Object.keys(y.durum.kiriklar).length, sure: y.durum.sure, bitti: y.durum.bossBitti }; },
     odaSil(k) { depo.sil('oda:' + k); depo.koy('odalar', JSON.stringify(C.odalar().filter(o => o.kod !== k))); },
 
-    // Odaya gir (yoksa kurulur). secim: 'yeni' | 'kayit' (yalnızca oda boşken geçerli). Hata mesajları kullanıcıya gösterilecek Türkçe metindir.
+    // Odaya gir (yoksa kurulur). secim: 'yeni' | 'kayit' (yalnızca oda boşken geçerli) | 'katil' (oda boşsa ve burada kaydı yoksa girmez, 'bos' hatası) | 'geri' (kayıtlı odaya dönüş).
+    // Hata mesajları kullanıcıya gösterilecek Türkçe metindir ('iptal' ve 'bos' dışında).
     async gir(k, secim = 'yeni') {
       k = kodDuzelt(k); if (!kodTam(k)) throw new Error('Kod beş harf ya da rakam olmalı.'); if (durum !== 'kapali') C.cik(true); const no = ++denemeNo, vaz = () => no !== denemeNo;
       durum = 'baglaniyor'; kod = k; gelen = { dunya: [], kisi: new Map() }; gel = [0, '', 0]; olaylar.length = 0; sonP.length = 0; let o;
@@ -43,6 +44,7 @@ export function kur(G) {
       // Odadakilerin dünyası gelene kadar bekle (kimse yoksa oda yeni demektir)
       const bas = simdi(); await new Promise(bitti => { const s = setInterval(() => { const g = simdi() - bas, d = gelen?.dunya.length; if (vaz() || d && g > 500 || g > (gelen?.kisi.size ? 5000 : 2600)) { clearInterval(s); bitti(); } }, 60); });
       if (vaz()) { o.ayril(); throw new Error('iptal'); }
+      if (secim === 'katil' && !gelen.kisi.size && !depo.al('oda:' + k)) { o.ayril(); sifirla(); throw new Error('bos'); }
       if (gelen.kisi.size >= ENCOK) { o.ayril(); sifirla(); throw new Error(`Bu oda dolu (${ENCOK} kişi). Yeni bir oda kurabilirsin.`); }
       basla(secim); return C;
     },
@@ -80,7 +82,7 @@ export function kur(G) {
     // Bir arkadaşın yanında başla (başlangıç noktasına yakınsa gerek yok)
     let en = null, ed = 1e9; for (const f of dostlar.values()) if (f.iyi) { const u = uzaklik(f.iyi, G.oyuncu.pos); if (u < ed) { ed = u; en = f; } } if (en && ed > 14) C.yaninaGit(en.id); else if (gel[0]) { const p = G.oyuncu.pos, y = C.kuruYer({ x: p.x, y: p.y, z: p.z }); G.oyuncu.isinla(y.x, y.z, y.yon ?? G.oyuncu.yon, y.y); }
     sonP.length = 0; dunyaT = simdi() + OLAY_SURE; oda.iste(); G.yay('odaAcildi', { kod, kisi: dostlar.size });
-    setTimeout(() => { if (C.acik) bildir(dostlar.size ? 'Odaya katıldın' : 'Oda kuruldu', dostlar.size ? [...dostlar.keys()].map(kimAd).join(', ') + ' burada. {isaret} ile işaret ver.' : `Kodun ${kod}. Arkadaşlarını Duraklat ekranından çağırabilirsin.`, 'dost', 6); }, 1200);
+    if (dostlar.size) setTimeout(() => { if (C.acik && dostlar.size) bildir('Odaya katıldın', [...dostlar.keys()].map(kimAd).join(', ') + ' burada. {isaret} ile işaret ver.', 'dost', 6); }, 1200);
   }
 
   /* ===== gönderme ===== */
@@ -103,7 +105,7 @@ export function kur(G) {
       if (Array.isArray(m.e)) { const son = m.e.reduce((n, e) => Array.isArray(e) && tam(e[0], 1, 1e9) ? Math.max(n, e[0]) : n, d.olayNo); if (!d.ilkPaket) for (const e of m.e.slice(0, 60)) if (Array.isArray(e) && tam(e[0], d.olayNo + 1, 1e9)) olayAl(d, e); d.olayNo = son; } d.ilkPaket = false;
       if (w) birlestir(d, w); if (Array.isArray(m.d)) C.dusman?.al(d, m.d); if (Array.isArray(m.b)) G.boss?.agAl?.(d, m.b);
     },
-    gitti(id, bilerek) { const d = dostlar.get(id); if (gelen) gelen.kisi.delete(id); if (!d) return; bildir(`${kimAd(id)} ${bilerek ? 'ayrıldı' : 'bağlantısı koptu'}`, '', 'dost', 3.5); dostSil(id); },
+    gitti(id, bilerek) { const d = dostlar.get(id); if (gelen) gelen.kisi.delete(id); if (!d) return; bildir(`${kimAd(id)} ${bilerek ? 'ayrıldı' : 'bağlantıyı yitirdi'}`, '', 'dost', 3.5); dostSil(id); },
     bag(n) { hatVar = n; if (durum !== 'acik') return; if (!n && !kopuk) kopuk = simdi(); else if (n && kopuk) { if (simdi() - kopuk > 4000) bildir('Bağlantı geri geldi', '', 'dost', 3); kopuk = 0; dunyaT = simdi() + OLAY_SURE; } G.yay('odaDegisti'); },
   };
 
@@ -153,7 +155,7 @@ export function kur(G) {
   function olayAl(d, e) {
     const [, tur, ...a] = e;
     if (tur === 'i') { if (typeof a[1] === 'string' && a[1].length < 40) ilerle(a[0], a[1], kimAd(d.id)); }
-    else if (tur === 's') { if (ISARET[a[0]] && sayi(a[1], -320, 320) && sayi(a[2], -80, 200) && sayi(a[3], -320, 320)) { d.isaret = { n: a[0], t: G.t, x: a[1], y: a[2], z: a[3] }; G.yay('dostIsaret', { id: d.id, n: a[0] }); bildir(`${kimAd(d.id)}: ${ISARET[a[0]].ad}`, '', 'dost', 3.5); G.ses?.cal?.('bildirim', { perde: 1.15 }); } }
+    else if (tur === 's') { if (ISARET[a[0]] && sayi(a[1], -320, 320) && sayi(a[2], -80, 200) && sayi(a[3], -320, 320)) { d.isaret = { n: a[0], t: G.t, x: a[1], y: a[2], z: a[3] }; G.yay('dostIsaret', { id: d.id, n: a[0] }); if (G.mod !== 'oyun') bildir(`${kimAd(d.id)}: ${ISARET[a[0]].ad}`, '', 'dost', 3.5); /* oyundayken balon arkadaşın başında görünür */ G.ses?.cal?.('bildirim', { perde: 1.15 }); } }
     else if (typeof tur === 'string' && tur[0] === 'd') C.dusman?.olay(d, tur, a); else if (typeof tur === 'string' && tur[0] === 'b') G.boss?.agOlay?.(d, tur, a);
   }
 

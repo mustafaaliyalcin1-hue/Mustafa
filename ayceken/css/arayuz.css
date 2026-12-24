@@ -195,7 +195,7 @@
 @media (max-width:620px){
   .hud-sol{left:calc(8px + var(--sl));max-width:calc(100vw - 16px)}.canlar{max-width:calc(100vw - 210px);min-height:52px;align-content:center}.canlar .d{width:25px;height:23px}.hedef{font-size:16px;max-width:calc(100vw - 96px)}.hud-bilgi{padding-top:0}
   .hud-alt{bottom:calc(290px + var(--sb))}.tuslu .hud-alt{bottom:calc(40px + var(--sb))}.bildirimler{top:calc(226px + var(--st))}.bolge-kart{top:31%}
-  .perde.p-menu{background:linear-gradient(rgba(8,13,30,.72),transparent 34%,transparent 44%,rgba(8,13,30,.88) 72%)}.e-menu{left:20px;justify-content:flex-start;padding-top:calc(48px + var(--st));padding-bottom:calc(22px + var(--sb))}.menu-ana{margin-top:auto;align-items:stretch}.menu-ana .dg{min-width:0}
+  .perde.p-menu{background:linear-gradient(rgba(8,13,30,.82),rgba(8,13,30,.6) 25%,transparent 41%,transparent 47%,rgba(8,13,30,.88) 72%)}.e-menu{left:20px;justify-content:flex-start;padding-top:calc(48px + var(--st));padding-bottom:calc(22px + var(--sb))}.menu-ana{margin-top:auto;align-items:stretch}.menu-ana .dg{min-width:0}
   .kagit>.ic{margin:17px;padding:12px 11px 14px}.ayar-iki{grid-template-columns:1fr}.tuslar dl{grid-template-columns:1fr}.tuslar dl div{grid-template-columns:108px 1fr}.gelgit-ders{gap:8px}#arayuz .kagit h2{font-size:29px}.ozet{gap:4px}
   .dukkan>.ic{flex-direction:column!important;gap:12px!important}.nine-kol{width:100%;display:grid;grid-template-columns:112px 1fr;column-gap:14px;align-items:center}.nine-kol>div{grid-row:1/3}.nine-kol h2{align-self:end}.d-not{align-self:start}
   #arayuz .urun{grid-template-columns:30px 1fr 62px;row-gap:3px}.u-ik{grid-row:1/3}.u-ad{grid-row:1/3}.u-kad{justify-content:flex-end}
@@ -218,4 +218,6 @@
 .govde{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px;touch-action:pan-y;overscroll-behavior:contain;margin:0 -8px -10px;padding:0 8px 10px;scrollbar-width:thin;scrollbar-color:var(--mur2) transparent}
 @media (max-height:480px){.gelgit-ders figure{display:flex;gap:10px;align-items:center}.gelgit-ders svg{width:112px;flex:none}#arayuz .satir{min-height:44px}}
 @media (max-height:480px) and (min-width:621px){.kagit.harita{width:min(calc(100vw - 20px - var(--sl) - var(--sr)),calc((100vh - 20px)*1.82))}}
-@media (max-width:620px){.logo{width:250px}.e-menu{padding-top:calc(24px + var(--st))}.menu-alt{margin-top:auto!important}.menu-ana{margin-top:0}}
+@media (max-width:620px){.logo{width:250px}.e-menu{padding-top:calc(24px + var(--st))}}
+/* yatay telefon: ana düğmeler iki satıra sığar, başlık kesilmez */
+@media (max-height:480px) and (min-width:621px){.menu-ana{flex-direction:row;flex-wrap:wrap;gap:2px 0}.menu-ana .dg{min-width:0}.menu-ana .birinci{min-width:280px;margin-right:calc(100% - 280px)}}

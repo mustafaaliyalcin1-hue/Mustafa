@@ -68,8 +68,10 @@ export function haritaEkrani(U) {
     for (const y of G.nesne?.yerler?.() || []) isaret(x, y, T(y.x), T(y.z), olcek);
     for (const id in BOLGE) { const b = BOLGE[id]; yazi(x, b.ad, T(b.x), T(b.z) + ETIKET[id][1] * .8 * olcek + (harf - 13 * oran), harf); }   // adlar işaretlerin üstünde kalsın
     const H = G.gorev?.hedefYer; if (H) { const X = T(H.x), Y = T(H.z), r = 7 * olcek; x.lineCap = 'round'; for (const [w, c] of [[6 * olcek, K.kagit], [3.2 * olcek, K.mercan]]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(X - r, Y - r); x.quadraticCurveTo(X, Y, X + r, Y + r * .9); x.moveTo(X + r, Y - r); x.quadraticCurveTo(X, Y, X - r * .9, Y + r); x.stroke(); } }
-    const p = G.oyuncu?.pos; if (p) { x.save(); x.translate(T(p.x), T(p.z)); x.rotate(Math.PI - (G.oyuncu.yon || 0)); x.scale(olcek, olcek); x.beginPath(); x.moveTo(0, -14); x.quadraticCurveTo(4, -2, 9, 8); x.quadraticCurveTo(0, 3, -9, 8); x.quadraticCurveTo(-4, -2, 0, -14); x.closePath(); x.lineWidth = 4; x.strokeStyle = K.kagit; x.stroke(); x.fillStyle = K.murekkep; x.fill(); x.fillStyle = '#ffd27a'; x.beginPath(); x.arc(0, 0, 2.6, 0, 7); x.fill(); x.restore(); }
+    const C = G.cevrim; if (C?.acik) for (const d of C.dostlar.values()) { yolcu(x, T(d.yer.x), T(d.yer.z), d.yer.yon, olcek * .9, C.PELERIN[d.renk].bez[1], '#fff6e4'); if (tuval.clientWidth > 420) yazi(x, C.AD[d.ad], T(d.yer.x), T(d.yer.z) - 15 * olcek, harf * .92, { stil: 'normal' }); }
+    const p = G.oyuncu?.pos; if (p) yolcu(x, T(p.x), T(p.z), G.oyuncu.yon, olcek, K.murekkep, '#ffd27a');
   }
+  const yolcu = (x, X, Y, yon, o, renk, ic) => { x.save(); x.translate(X, Y); x.rotate(Math.PI - (yon || 0)); x.scale(o, o); x.beginPath(); x.moveTo(0, -14); x.quadraticCurveTo(4, -2, 9, 8); x.quadraticCurveTo(0, 3, -9, 8); x.quadraticCurveTo(-4, -2, 0, -14); x.closePath(); x.lineWidth = 4; x.strokeStyle = K.kagit; x.stroke(); x.fillStyle = renk; x.fill(); x.fillStyle = ic; x.beginPath(); x.arc(0, 0, 2.6, 0, 7); x.fill(); x.restore(); };
   function isaret(x, y, X, Y, o) {
     const tur = y.tur || y.tip || '', yanik = y.tamam ?? (tur === 'ayna' ? D.aynalar[`${y.bolge}-${y.no}`] : tur === 'can' ? D.canlar[y.bolge] : D.kontrol === y.id); x.save(); x.translate(X, Y); x.scale(o, o); x.lineWidth = 1.6; x.strokeStyle = K.murekkep; x.fillStyle = yanik ? '#ffcf6b' : K.kagit; x.beginPath();
     if (tur === 'ayna') { x.arc(0, 0, 4.6, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.moveTo(-2, 1); x.lineTo(1, -2); x.stroke(); }
@@ -79,5 +81,5 @@ export function haritaEkrani(U) {
   }
   function boyutla() { const c = Math.floor(Math.min(kap.clientWidth, kap.clientHeight)); if (c < 40) return; tuval.style.width = tuval.style.height = c + 'px'; const B = Math.min(1100, Math.round(c * Math.min(2, devicePixelRatio || 1))); if (B !== boy) { boy = tuval.width = tuval.height = B; } ciz(); }
   secili(); let birak = G.on('boyut', () => setTimeout(boyutla, 0)); document.fonts?.load('italic 700 16px Piazzolla').then(() => boy && oge.isConnected && ciz()); setTimeout(boyutla, 0);
-  return { oge, ilk: yan.querySelector('.dg'), kapaninca() { birak(); zeminler.clear(); }, guncelle(dt) { if (!boy && (sayac += dt) > .05) { sayac = 0; boyutla(); } } };
+  return { oge, ilk: yan.querySelector('.dg'), kapaninca() { birak(); zeminler.clear(); }, guncelle(dt) { sayac += dt; if (!boy && sayac > .05) { sayac = 0; boyutla(); } else if (boy && sayac > .3 && G.cevrim?.acik) { sayac = 0; ciz(); } } };   // çevrim içinde arkadaşlar yürümeyi sürdürür
 }
