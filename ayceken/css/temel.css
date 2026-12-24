@@ -1,0 +1,21 @@
+@font-face{font-family:Piazzolla;font-weight:100 900;font-display:swap;src:url(../fonts/piazzolla-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(../fonts/alegreya-sans-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(../fonts/alegreya-sans-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(../fonts/alegreya-sans-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:'Alegreya Sans';font-weight:800;font-display:swap;src:url(../fonts/alegreya-sans-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:Piazzolla;font-weight:100 900;font-display:swap;src:url(../fonts/piazzolla-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02AF,U+1E00-1EFF}
+@font-face{font-family:'Alegreya Sans';font-weight:400;font-display:swap;src:url(../fonts/alegreya-sans-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02AF,U+1E00-1EFF}
+@font-face{font-family:'Alegreya Sans';font-weight:500;font-display:swap;src:url(../fonts/alegreya-sans-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02AF,U+1E00-1EFF}
+@font-face{font-family:'Alegreya Sans';font-weight:700;font-display:swap;src:url(../fonts/alegreya-sans-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02AF,U+1E00-1EFF}
+@font-face{font-family:'Alegreya Sans';font-weight:800;font-display:swap;src:url(../fonts/alegreya-sans-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02AF,U+1E00-1EFF}
+:root{color-scheme:dark;--gece:#0d1428;--gece2:#18233f;--gece3:#243357;--cizgi:rgba(255,236,204,.16);--yazi:#fdf3e1;--soluk:#a9b4cf;--ay:#ffe2a8;--deniz:#5fe0c8;--mercan:#ff7f79;--b:Piazzolla,Georgia,serif;--g:'Alegreya Sans',system-ui,sans-serif;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--gece);color:var(--yazi);font:500 18px/1.35 var(--g);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+canvas#c{position:fixed;left:0;top:0;display:block;touch-action:none;outline:none}
+#dokunmatik{position:fixed;inset:0;pointer-events:none;z-index:4}
+#arayuz{position:fixed;inset:0;pointer-events:none;z-index:6}
+#yukleniyor{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--gece);transition:opacity .8s}
+#yukleniyor.bitti{opacity:0;pointer-events:none}
+#yukleniyor b{font:700 clamp(44px,10vw,84px)/1 var(--b);color:var(--ay)}
+#yukleniyor i{width:220px;height:4px;border-radius:2px;background:linear-gradient(var(--deniz),var(--deniz)) 0/calc(var(--o,0)*100%) 100% no-repeat var(--gece3)}
+#yukleniyor span{color:var(--soluk);max-width:320px;text-align:center}
