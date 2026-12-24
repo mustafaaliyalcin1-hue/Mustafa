@@ -5,7 +5,7 @@
 // API: dalga(x,z) → yüzeyin gelgit.seviye'den farkı (m, |·|≤.28; köşe gölgelendiricisiyle birebir), yuzey(x,z) → mutlak yükseklik,
 //   sicrat(x,z,guc=1) halka, sualti (bool), maskele() su çizgisi maskesini yeniden pişirir. Olay: yay('sualti', bool).
 //   Fizik kutusunda kopuk:false → çevresinde köpük çizilmez (görünmez duvarlar için).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import * as ZEMIN from './zemin.js';
 import { DUNYA } from './veri.js';
 const Y = DUNYA.yari, SIRA = -10, HALKA = 16, LAMBA = 6, MN = 1024, MUZAK = 3, MIC = 1.5;

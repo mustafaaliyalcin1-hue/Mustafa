@@ -1,6 +1,6 @@
 // AYÇEKEN · Batık Çarşı yapı kiti: pahlı kutu, kubbe, kemer, tente, fener, mercan... Hepsi kovalara (malzeme başına) toplanıp birleştirilir.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { gurultu, yumusak } from '../js/zemin.js';
 const PI = Math.PI, R = new THREE.Color(), R2 = new THREE.Color(), V = new THREE.Vector3(), NM = new THREE.Matrix3();
 export function rastgele(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

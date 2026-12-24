@@ -1,5 +1,5 @@
 // AYÇEKEN · Kör Burun: yıkılmış fenerin temelleri, siper duvarları, dev zincirler, sönmüş mercek parçaları, yağmur.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { YER } from './burun.zemin.js';
 import { rast, boya, blok, koy, silindir, halka, zincir, kristal, midye, birlestir, tasMalzeme, sade } from '../js/boss-kit.js';
 const po = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], disari = a => Math.atan2(Math.cos(a), Math.sin(a));

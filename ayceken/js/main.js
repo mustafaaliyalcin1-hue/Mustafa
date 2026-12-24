@@ -1,5 +1,5 @@
 // AYÇEKEN · çekirdek: modülleri yükler, döngüyü çevirir. (Sahibi: birleştirici. Ajanlar değiştirmez; sorun varsa bildirir.)
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import * as VERI from './veri.js';
 import * as ZEMIN from './zemin.js';
 import * as TASLAK from './taslak.js';

@@ -34,17 +34,18 @@ export function kur(G) {
     odaOzet(k) { const y = ac(depo.al('oda:' + k) || ''); return y && { can: Object.keys(y.durum.canlar).length, kirik: Object.keys(y.durum.kiriklar).length, sure: y.durum.sure, bitti: y.durum.bossBitti }; },
     odaSil(k) { depo.sil('oda:' + k); depo.koy('odalar', JSON.stringify(C.odalar().filter(o => o.kod !== k))); },
 
-    // Odaya gir (yoksa kurulur). secim: 'yeni' | 'kayit' (yalnızca oda boşken geçerli) | 'katil' (oda boşsa ve burada kaydı yoksa girmez, 'bos' hatası) | 'geri' (kayıtlı odaya dönüş).
-    // Hata mesajları kullanıcıya gösterilecek Türkçe metindir ('iptal' ve 'bos' dışında).
+    // Odaya gir (yoksa kurulur). secim: 'yeni' | 'kayit' (yalnızca oda boşken geçerli) | 'katil' (oda boşsa ve burada kaydı yoksa birisi gelene kadar hatta bekler, 'odaBos' olayı) | 'geri' (kayıtlı odaya dönüş).
+    // Hata mesajları kullanıcıya gösterilecek Türkçe metindir ('iptal' dışında).
     async gir(k, secim = 'yeni') {
       k = kodDuzelt(k); if (!kodTam(k)) throw new Error('Kod beş harf ya da rakam olmalı.'); if (durum !== 'kapali') C.cik(true); const no = ++denemeNo, vaz = () => no !== denemeNo;
       durum = 'baglaniyor'; kod = k; gelen = { dunya: [], kisi: new Map() }; gel = [0, '', 0]; olaylar.length = 0; sonP.length = 0; let o;
       try { o = await baglan(k, geri); } catch { if (!vaz()) sifirla(); throw new Error('Sunuculara ulaşılamadı. İnternetini denetleyip yeniden dene; okul ya da iş yeri ağları bu bağlantıyı engelleyebilir.'); }
       if (vaz()) { o.ayril(); throw new Error('iptal'); } oda = o; hatVar = o.hatlar; durum = 'bekliyor'; o.iste();
       // Odadakilerin dünyası gelene kadar bekle (kimse yoksa oda yeni demektir)
-      const bas = simdi(); await new Promise(bitti => { const s = setInterval(() => { const g = simdi() - bas, d = gelen?.dunya.length; if (vaz() || d && g > 500 || g > (gelen?.kisi.size ? 5000 : 2600)) { clearInterval(s); bitti(); } }, 60); });
+      const dunyaBekle = () => new Promise(bitti => { const bas = simdi(), s = setInterval(() => { const g = simdi() - bas, d = gelen?.dunya.length; if (vaz() || d && g > 500 || g > (gelen?.kisi.size ? 5000 : 2600)) { clearInterval(s); bitti(); } }, 60); }); await dunyaBekle();
+      // Davetle gelen kimseyi bulamadı: çağıran belki bağlantıyı yollamak için başka uygulamada, oyunu uykuda. Dönene kadar bekle.
+      if (secim === 'katil' && !vaz() && !gelen.kisi.size && !depo.al('oda:' + k)) { G.yay('odaBos', { kod: k }); while (!vaz() && !gelen.kisi.size) await new Promise(r => setTimeout(r, 200)); if (!vaz()) await dunyaBekle(); }
       if (vaz()) { o.ayril(); throw new Error('iptal'); }
-      if (secim === 'katil' && !gelen.kisi.size && !depo.al('oda:' + k)) { o.ayril(); sifirla(); throw new Error('bos'); }
       if (gelen.kisi.size >= ENCOK) { o.ayril(); sifirla(); throw new Error(`Bu oda dolu (${ENCOK} kişi). Yeni bir oda kurabilirsin.`); }
       basla(secim); return C;
     },

@@ -1,5 +1,5 @@
 // AYÇEKEN · Yosa'nın pelerini: 31×11 noktalı Verlet kumaş, gövde küreleriyle çarpışır; yamalı doku canvas'ta çizilir.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { giydir, KEMIK } from './karakter-model.js';
 const SU = 31, SA = 11, N = SU * SA, T0 = -.75, T1 = 4.45, kis = (x, a, b) => x < a ? a : x > b ? b : x;
 // Bez renkleri (üst, orta, etek): 0 Yosa'nın kendi petrol yeşili; ötekiler çevrim içi arkadaşları ayırmak için. isaret: isim etiketi, harita ve listedeki açık ton

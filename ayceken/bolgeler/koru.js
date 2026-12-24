@@ -1,6 +1,6 @@
 // AYÇEKEN · Yosun Korusu: deniz dibinden göğe uzanan dev yosun ormanı. Yerleşim, çarpışmalar, yüzen/yaylanan yapraklar, uyanış.
 // Biçimler koru-bicim.js'te, zemin koru.zemin.js'te. Buradaki koordinatlar bölgeye göre YEREL.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { Yigin, TAU, renk, kar, carp, yum, rast, yaprakTabla, serit, agac, damarlar, damar, kese, fener, mantar, govdeR } from './koru-bicim.js';
 
 const kut = (x, z, a, r) => [x + Math.cos(a) * r, z + Math.sin(a) * r];

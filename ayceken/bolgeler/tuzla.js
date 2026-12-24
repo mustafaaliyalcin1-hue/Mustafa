@@ -1,7 +1,7 @@
 // AYÇEKEN · Tuzla: teraslı pembe tuz havuzları. İlk bölge; yalnızca çekik/orta gelgit ve tek zıplamayla biter.
 // Rota: doğu rampası → düzlük → (1) kuzey kıyısında ay atışı aynası → (2) güney çekik düzlüğü, kapaklı tuz mağarası → (3) kuzey lagününde sallar → batı terasları → çan.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { MAGARA as MG } from './tuzla.zemin.js';
 import { Yigin, yer, arasi, pahli, donel, kristalG, yumru, rasgele, tuzBoya, kristalBoya, tahtaBoya, duzBoya, canlandir, suMalzeme, U, R, TUZ, TAHTA } from './tuzla-yapi.js';
 const { PI, sin, cos, hypot, max, min, round } = Math;

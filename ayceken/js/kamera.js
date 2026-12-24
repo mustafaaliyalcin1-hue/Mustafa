@@ -1,6 +1,6 @@
 // AYÇEKEN · kamera: yaylı üçüncü şahıs takip, çarpışma, kilit kadrajı, sinematikler (menü turu, odak, ölüm, final).
 // aci = baktığı yatay yön (yon ile aynı ölçü), egim + = yukarıdan bakış. Oyun akmazken oyuncu.pasif(dt)'i de buradan çağırır.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { BOLGE, BASLANGIC } from './veri.js';
 const PI2 = Math.PI * 2, sar = a => { a = (a + Math.PI) % PI2; return (a < 0 ? a + PI2 : a) - Math.PI; }, kis = (x, a, b) => x < a ? a : x > b ? b : x, us = (h, dt) => 1 - Math.exp(-h * dt), yum = t => { t = kis(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
 // Kamera ile Yosa arasına giren süs eşyası (çarpışmasız kaya, ot, kameraGecer kutular) noktalanarak saydamlaşır. Bütün MeshStandardMaterial'lere

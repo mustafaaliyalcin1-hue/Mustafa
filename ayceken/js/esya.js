@@ -1,8 +1,8 @@
 // AYÇEKEN · toplanabilirler: inciler (kabuk yatağında), ay kırıkları, kırılan deniz kapları, yere saçılan geçici inciler.
 // Hepsi InstancedMesh: inci 2 çizim + ortak ışıltı 1, kırık 2 (kristal, huzme), kap çeşit başına 1, kırık parçası 1.
 // Kapların incisi yalnızca ilk kırılışta düşer (durum.kaplar[id]); kap 'kontrol'de geri gelir ama içi boş ve soluktur.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 const GECICI = 48, PARCA = 72, ISIK = 420, KIVIL = 96, GORUS = 78, OMUR = 20, PI = Math.PI;
 const rast = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const ozet = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 99991; return h; };

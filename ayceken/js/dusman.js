@@ -1,8 +1,8 @@
 // AYÇEKEN · düşman yöneticisi: doğurma, uyutma, ortak yapay zekâ (devriye/fark/dönüş), yol bulma, mermi ve şok halkası havuzları, model kiti (K).
 // Türler ayrı dosyada (dusman-<tur>.js): kur(G,K) → { can,r,h,orta,gorus,yuru,kos,inci,patla,yap(),basla?(d),zeka(d,dt),poz(d,dt),vur?(d,m,yon,kaynak)→kabul edilen hasar|false }
 // Çevrim içi (cevrim-dusman.js): ag kancası doluyken d.kukla olan düşmanı başkası yönetir; tür ayrıca kukla?(d,dt,öncekiHal|null), ek?(d)→sayılar, ekAl?(d,sayılar) verir.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { BOLGE } from './veri.js';
 import * as tuzcuk from './dusman-tuzcuk.js';
 import * as murek from './dusman-murek.js';

@@ -1,7 +1,7 @@
 // AYÇEKEN · arkadaş karakteri: ağdan gelen duruma göre hareket eden, renkli pelerinli ikinci bir Yosa ve onun Dolun'u (çevrim içi, cevrim.js kullanır).
 // karakter.js'i sahte bir G ile kurar; böylece pozlar, kumaş ve ayak yerleşimi oyuncununkiyle aynıdır.
 // Durum paketleri küçük bir gecikmeyle (ağ titremesi kadar) araları doldurularak oynatılır.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { kur as karakterKur } from './karakter.js';
 import { gorselKur, R0, NIP, RENK } from './ay.js';
 import { PELERIN } from './karakter-pelerin.js';

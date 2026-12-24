@@ -1,7 +1,7 @@
 // Gemi Mezarlığı · çamur düzlüğünde altı enkaz. Yerleşim: A büyük yelkenlinin kıçı (çan), A2 onun yan yatmış burnu (ambar: ayna 1), B paslı buharlı,
 // C buharlının sırtına binmiş balıkçı teknesi (ayna 2), E fener gemisi (ayna 3, gelgitle yükselen duba), D yalnız kaburgaları kalmış iskelet gemi.
 // Yükseklikler: çamur −3 · kabarık deniz +4 (≤4.9 kenara tırmanılır) · E güvertesi ≈6 (yalnızca dubadan) · E alt galerisi 1.7 (yalnızca ortada dubadan).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { malzemeler, yiginlar, tekne, rampa, rs } from './gemi-parca.js';
 import { TEPE } from './gemi.zemin.js';
 const V3 = THREE.Vector3, v3 = (x, y, z) => new V3(x, y, z);

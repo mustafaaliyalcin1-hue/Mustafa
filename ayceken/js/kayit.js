@@ -83,7 +83,7 @@ export function kur(G) {
   };
   G.on('basla', e => { acik = true; istek = false; sayac = 0; bekle = !yuva && !!e?.yeni && !!oku(); });
   for (const ad of ['kontrol', 'can', 'kirik', 'satinal', 'bossBitti']) G.on(ad, () => { if (acik) { bekle = false; istek = true; } }); // yazma bir sonraki karede: öbür dinleyiciler durumu önce işlesin
-  G.on('bossBitti', () => { if (yuva) return; const r = rekor(), sure = Math.max(1, Math.round(G.durum.sure)); if (!r || sure < r.sure) { depo.koy('rekor', JSON.stringify({ sure, tarih: Date.now(), kirik: Object.keys(G.durum.kiriklar).length, olum: G.durum.olum })); G.yay('rekor', { sure, onceki: r?.sure ?? null }); } });
+  G.on('bossBitti', () => { const r = rekor(), sure = Math.max(1, Math.round(G.durum.sure)); G.durum.gorev.bitis ??= sure; if (yuva) return; if (!r || sure < r.sure) { depo.koy('rekor', JSON.stringify({ sure, tarih: Date.now(), kirik: Object.keys(G.durum.kiriklar).length, olum: G.durum.olum })); G.yay('rekor', { sure, onceki: r?.sure ?? null }); } });
   G.on('mod', e => { if (e.mod === 'menu') { K.yaz(); acik = false; } else if (e.mod === 'duraklat') K.yaz(); });
   addEventListener('pagehide', () => K.yaz()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') K.yaz(); });
   addEventListener('storage', e => { if (!e.key || e.key.startsWith(ON)) onbellek = undefined; });

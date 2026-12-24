@@ -1,5 +1,5 @@
 // AYÇEKEN · boss efektleri: yer uyarı daireleri, tarama yelpazesi, şok halkası, yıldırım, tuz güllesi. Hepsi örneklenmiş, az çizim.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { rast, blok, boya, kristal, birlestir, koy, tasMalzeme } from './boss-kit.js';
 const SON = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
 export function fx(G) {

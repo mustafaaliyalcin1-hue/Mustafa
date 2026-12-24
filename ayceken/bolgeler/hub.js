@@ -1,6 +1,6 @@
 // AYÇEKEN · Fener Köyü (merkez ada): tekne gövdesinden evler, çaydanlık evi, köy feneri kulesi, iskele, deniz bahçesi, köy halkı.
 // Geometri tek kurulumda yığınlara toplanır (hub-kit.js); çanlar çaldıkça pencereler ve fenerler sırayla yanar (isi listesi, esik = gereken çan sayısı).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { PATIKA, patikaUzak } from './hub.zemin.js';
 import { Yigin, yer, rasgele, sec, renk, kar, kutuG, boru, lathe, kure, silindirG, halka, kaya, tekneYuzey, tekne, tasDuvar, cephe, kabukG, boyaMat, salMat, tutum } from './hub-kit.js';
 import { nineKur, lombozKur, pitirKur } from './hub-nine.js';

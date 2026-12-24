@@ -43,5 +43,6 @@
 @media (max-width:900px),(max-height:480px){.dostlar{flex-direction:row;flex-wrap:wrap}.cip{padding:2px}.cip b{display:none}}
 @media (max-height:480px){.durmaz{display:none}.liste .dg small{display:inline;margin-left:8px;white-space:nowrap}.oda-kodu i{height:52px;font-size:30px}#arayuz .oda-kod{height:52px;font-size:28px}.bekle{height:32px}.isaretler{top:calc(62px + var(--st))}#arayuz .renkler button{min-height:70px}}
 @media (max-width:1240px) and (min-width:621px){#arayuz.birlikte .bildirimler{right:calc(190px + var(--sr))}}
-@media (max-width:620px){#arayuz.birlikte .canlar{max-width:calc(100vw - 268px)}.adlar{grid-template-columns:repeat(3,1fr)}#arayuz .oda .ayar-iki{gap:18px}.oda-kodu i{max-width:none}.isaretler{top:calc(118px + var(--st))}}
+@media (max-width:479px),(max-width:620px) and (min-height:421px){#arayuz.birlikte .canlar{max-width:calc(100vw - 268px)}.adlar{grid-template-columns:repeat(3,1fr)}#arayuz .oda .ayar-iki{gap:18px}.oda-kodu i{max-width:none}.isaretler{top:calc(118px + var(--st))}}
+@media (max-height:420px) and (min-width:480px) and (max-width:620px){.adlar{grid-template-columns:repeat(3,1fr);gap:5px}#arayuz .adlar button{font-size:16px;padding-inline:2px}#arayuz.birlikte .bildirimler{right:calc(182px + var(--sr))}}
 @media (max-width:380px){#arayuz .kisi .dg{font-size:16px;padding-right:9px}}

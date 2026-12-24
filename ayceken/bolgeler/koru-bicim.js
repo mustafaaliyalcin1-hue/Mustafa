@@ -1,6 +1,6 @@
 // AYÇEKEN · Yosun Korusu biçim kiti: her şey parametrik yüzeylerden örülür ve malzemeye göre tek geometride toplanır.
 // Köşe öznitelikleri: position, normal, color ve ek = (sallanma m, evre, ışıma, nabız evresi)
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 const c1 = new THREE.Color(), TAU = Math.PI * 2;
 export const renk = h => { c1.setHex(h); return [c1.r, c1.g, c1.b]; };
 export const kar = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];

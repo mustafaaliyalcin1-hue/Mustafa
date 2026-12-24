@@ -4,7 +4,7 @@
 // Ek API: hal, hedefSu (o an işe yarayan gelgit kademesi ya da null), sifirla(), test {gec(asama), oturt()}.
 // Çevrim içi (cevrim.js, 'ag' doluyken): dövüşü tek kişi yönetir; ötekiler ('kukla') aynı saldırıları aynı ayarlarla kendi ekranında oynatır, her ekran yalnız kendi oyuncusuna vurur.
 // H() saldırının hedefi olan oyuncu, P() bu ekrandaki oyuncu; tek kişilikte ikisi aynıdır. savas: dövüş sürüyor · api.aktif: bu oyuncu dövüşün yanında (müzik, can çubuğu, kamera).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { model } from './boss-model.js';
 import { fx } from './boss-fx.js';
 import { YER, hendekte } from '../bolgeler/burun.zemin.js';

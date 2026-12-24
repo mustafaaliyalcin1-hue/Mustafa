@@ -1,6 +1,6 @@
 // AYÇEKEN · parçacık, halka, iz ve ortam zerrecikleri. Toplam üç çizim çağrısı; hareketin hepsi GPU'da (doğuş anı + hız + yerçekimi), CPU yalnızca doğurur.
 // API: patlat(pos,tur,{guc,renk,yon}) tur: tuz murekkep su toz kivilcim ay kumas pas sifa · halka(pos,renk,r) · iz(object3D,renk,{en,boy})→{guc,sil()}
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 const ADIM = 18, SUTUN = { pos: [4, 0], vel: [4, 4], par: [4, 8], renk: [4, 12], ek: [2, 16] };
 // Biçimler (gölgelendiricideki tur): 0 kıymık 1 mürekkep 2 su 3 toz 4 kıvılcım 5 ay tozu 6 kumaş 7 pul 8 şifa 9 yer halkası 10 parıltı
 // Katman: b biçim, n adet, r doğuş yarıçapı, v [yatay, dikey], g yerçekimi, k sürtünme, o ömür, s boy, c renkler, p ışıma (0 örter, 1 ekler)

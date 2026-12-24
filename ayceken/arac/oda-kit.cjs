@@ -15,7 +15,7 @@ async function kur({ port = 8790 + Math.floor(Math.random() * 400), sunucu = 1, 
       window.bekle = ms => new Promise(r => setTimeout(r, ms)); window.kosul = async (f, ms = 4000) => { const b = performance.now(); while (performance.now() - b < ms) { if (f()) return Math.round(performance.now() - b); await bekle(25); } return -1; }; });
     await hazirla(); const js = (kod, arg) => p.evaluate(async ([k, a]) => { const G = window.__A, C = G.cevrim; return await (new (Object.getPrototypeOf(async function () { }).constructor)('G', 'C', 'O', 'arg', k))(G, C, G.oyuncu, a); }, [kod, arg]);
     const foto = async f => { await p.evaluate(async () => { for (let i = 0; i < 3; i++) { window.__A.ciz(1 / 60); await new Promise(r => setTimeout(r, 60)); } }); await p.screenshot({ path: f }); };
-    const o = { ad, p, c, js, foto, hata, kur: hazirla, kapat: () => p.close({ runBeforeUnload: false }) }; acik.push(o); return o; }
+    const o = { ad, dokunma, p, c, js, foto, hata, kur: hazirla, kapat: () => p.close({ runBeforeUnload: false }) }; acik.push(o); return o; }
   return { oyuncu, yayin: Y, kok, mqtt, b, acik, async kapat() { await b.close(); for (const y of Y) await y.kapat().catch(() => { }); web.close(); } };
 }
 module.exports = { kur };

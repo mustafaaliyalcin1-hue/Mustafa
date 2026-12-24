@@ -1,7 +1,7 @@
 // AYÇEKEN · görev akışı: hedef metni ve yeri, etkileşimler, Kabuk Nine, dükkân, öğretici, yazıtlar, final. Metinler diyalog.js'te.
 // Akış her an G.durum'dan hesaplanır (saklı adım numarası yok); bu yüzden hangi kayıttan dönülürse dönülsün takılmaz.
 // durum.gorev: {nine, soz{tuzla,burun}, satir, ogr{}, yazit{}, fener{}, final}
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { BOLGE, CANLI } from './veri.js';
 import { SETLER } from './zemin.js';
 import { NINE, URUN, YAZIT, KAFES, OGRET, SON } from './diyalog.js';

@@ -21,17 +21,18 @@ const cerceve = (tur, on, govde) => { const g = govde ? govde.length : 0, bas = 
 
 // Tek sunucuya MQTT 3.1.1 hattı (QoS 0). Koparsa artan aralıklarla yeniden bağlanır; yankısı gelmeyen hat ölü sayılıp yenilenir.
 function hat(no, adres, konu, al, degisti) {
-  let ws = null, kalan = new Uint8Array(0), acik = false, bitti = false, deneme = 0, bekle = 0, ping = 0, son = 0; const kb = metin(konu);
+  let ws = null, kalan = new Uint8Array(0), acik = false, bitti = false, deneme = 0, bekle = 0, ping = 0, son = 0, uyanma = 0, sureB = 0; const kb = metin(konu);
   const kapat = () => { try { ws?.close(); } catch { /* zaten kapalı */ } };
+  const birak = () => { const w = ws; ws = null; clearInterval(ping); clearTimeout(sureB); try { w?.close(); } catch { /* zaten kapalı */ } durum(false); if (!bitti) deneme = 0; sonra(); };   // ölü hat: kapanış yanıtını (10 sn sürebilir) beklemeden yenisini kur
   const durum = v => { if (acik === v) return; acik = v; if (H) H.bek = 0; degisti(); };
   function sonra() { if (bitti || bekle) return; bekle = setTimeout(() => { bekle = 0; ac(); }, Math.min(12000, 700 * 2 ** deneme++) * (.8 + Math.random() * .4)); }
   function ac() {
     if (bitti) return; kalan = new Uint8Array(0); let w; try { w = new WebSocket(adres, 'mqtt'); } catch { return sonra(); } ws = w; w.binaryType = 'arraybuffer';
-    const sure = setTimeout(() => { if (ws === w && !acik) kapat(); }, 7000);
+    clearTimeout(sureB); sureB = setTimeout(() => { if (ws === w && !acik) { ws = null; try { w.close(); } catch { /* zaten kapalı */ } sonra(); } }, 7000);
     w.onopen = () => { try { w.send(cerceve(0x10, [...metin('MQTT'), 4, 2, 0, 60, ...metin('ayc' + rast(12, HARF))])); } catch { kapat(); } };
     w.onmessage = e => { if (ws !== w || !(e.data instanceof ArrayBuffer)) return; son = Date.now(); const d = new Uint8Array(e.data); if (kalan.length) { const n = new Uint8Array(kalan.length + d.length); n.set(kalan); n.set(d, kalan.length); kalan = n; } else kalan = d; coz(); };
     w.onerror = () => { try { w.close(); } catch { /* kapanıyor */ } };
-    w.onclose = () => { clearTimeout(sure); if (ws !== w) return; clearInterval(ping); durum(false); sonra(); };
+    w.onclose = () => { if (ws !== w) return; clearTimeout(sureB); clearInterval(ping); durum(false); sonra(); };
   }
   function coz() { while (kalan.length >= 2) { let c = 1, v = 0, i = 1, b; do { if (i >= kalan.length || i > 4) return; b = kalan[i++]; v += (b & 127) * c; c *= 128; } while (b & 128); if (kalan.length < i + v) return; const h = kalan[0], p = kalan.subarray(i, i + v); kalan = kalan.subarray(i + v); isle(h, p); } }
   function isle(h, p) { const t = h >> 4;
@@ -43,9 +44,10 @@ function hat(no, adres, konu, al, degisti) {
     saglam: t => acik && !(H.bek && t - H.bekT > YANKI),                                            // gönderdiği geri yansıyor mu
     yanki(s, t) { if (H.bek && s >= H.bek) { if (s === H.bek) H.gecikme += (t - H.bekT - H.gecikme) * .2; H.bek = 0; } },
     yolla(bayt, s, t) { if (acik && ws.readyState === 1 && ws.bufferedAmount < 60000) try { ws.send(cerceve(0x30, kb, bayt)); if (s && !H.bek) { H.bek = s; H.bekT = t; } } catch { /* sıradaki paket telafi eder */ } },
-    yokla(simdi, dondu) { if (dondu) { son = simdi; H.bek = 0; } else if (acik && simdi - son > HAT_OLU) kapat(); },
+    yokla(simdi, dondu) {                                                                          // donan sayfa uyanınca hatta 3 sn'de ses gelmezse hat ölmüştür (telefon uykusu)
+      if (dondu) { uyanma = simdi; H.bek = 0; } if (!acik) return; if (uyanma) { if (son >= uyanma) uyanma = 0; else if (simdi - uyanma > 3000) { uyanma = 0; birak(); } } else if (simdi - son > HAT_OLU) birak(); },
     uyan() { if (bitti || acik) return; deneme = 0; if (bekle) { clearTimeout(bekle); bekle = 0; ac(); } },
-    kapat() { bitti = true; acik = false; clearInterval(ping); clearTimeout(bekle); try { if (ws?.readyState === 1) ws.send(new Uint8Array([0xe0, 0])); } catch { /* kapanışta */ } kapat(); },
+    kapat() { bitti = true; acik = false; clearInterval(ping); clearTimeout(bekle); clearTimeout(sureB); try { if (ws?.readyState === 1) ws.send(new Uint8Array([0xe0, 0])); } catch { /* kapanışta */ } kapat(); },
   };
   ac(); return H;
 }

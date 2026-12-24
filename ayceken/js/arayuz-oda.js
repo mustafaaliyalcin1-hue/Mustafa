@@ -2,7 +2,7 @@
 // Oda mantığı cevrim.js'te (C); burası yalnızca gösterir ve çağırır. odaEkranlari(U, E): ekranları ekler. odaHud(U): oyun içi katman {guncelle, tuslar, paletAcik}.
 import { BOLGE } from './veri.js';
 import { kenarIt } from './arayuz-hud.js';
-import { Vector3 } from 'three';
+import { Vector3 } from '../vendor/three/three.module.min.js';
 
 const DURUM = { duraklat: 'molada', diyalog: 'konuşuyor', olum: 'yenildi, uyanıyor', final: 'sonu izliyor' };
 export const davetAdresi = kod => `${location.href.split(/[?#]/)[0]}?oda=${kod}`;
@@ -27,7 +27,8 @@ export function odaEkranlari(U, E, { dg, kagit, geriDg, sureYazi }) {
     const durum = el('p.sonuc', { role: 'status' }), de = (m, k) => { durum.textContent = m; durum.classList.toggle('kotu', !!k); };
     const giris = el('input.oda-kod', { type: 'text', maxlength: 200, autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', 'aria-label': 'Beş harfli oda kodu', placeholder: '•••••' });
     giris.addEventListener('input', () => { const k = C.kodDuzelt(giris.value); if (giris.value !== k) giris.value = k; de(''); }); giris.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); katil.click(); } });
-    giris.addEventListener('focus', () => U.kok.classList.toggle('yaziyor', U.dokunma())); giris.addEventListener('blur', () => { U.kok.classList.remove('yaziyor'); scrollTo(0, 0); });
+    let yaziZ = 0; giris.addEventListener('focus', () => { clearTimeout(yaziZ); U.kok.classList.toggle('yaziyor', U.dokunma()); });
+    giris.addEventListener('blur', () => { clearTimeout(yaziZ); yaziZ = setTimeout(() => { U.kok.classList.remove('yaziyor'); scrollTo(0, 0); }, 350); });   // hemen kalksa kâğıt parmağın altından kayar, “Katıl” dokunuşu boşa giderdi
     const oge = kagit('Arkadaşlarla oyna', 'Arkadaşlarla oyna', [el('div.ayar-iki', null, [
       el('div', null, [el('h3', null, 'Oda kur'), el('p.kural.durmaz', null, `Körfezi birlikte uyandırın. Deniz, aynalar ve çanlar ortaktır; Kör Fener’e birlikte çıkarsınız. En çok ${C.ENCOK} kişi.`), kur,
         kayit ? dg('devam', 'Kayıtlı yolculuğumla kur', () => bagla(C.kodUret(), 'kayit'), '', 'Tek kişilik kaydın değişmez.') : null, el('h3', null, 'Sen'), kim]),
@@ -47,15 +48,15 @@ export function odaEkranlari(U, E, { dg, kagit, geriDg, sureYazi }) {
   E.baglan = ({ kod, secim }) => {
     const baslik = el('h2'), yazi = el('p.kural', { role: 'status' }), dalga = el('div.bekle', { 'aria-hidden': 'true' }, '<i></i><i></i><i></i>'), alt = el('div.alt.yan'); let bitti = false;
     const cik = () => { bitti = true; C.vazgec(); U.kapat(); }, dugmeler = l => { alt.replaceChildren(...l); if (oge.isConnected) U.odakla(l[0]); };
+    // Odada kimse yok: hatta beklenir, arkadaş gelince oda kendiliğinden açılır
+    const bosta = G.on('odaBos', e => { if (e.kod !== kod || bitti || !oge.isConnected) return; baslik.textContent = 'Arkadaşını bekliyorum'; yazi.textContent = `${kod} odasında şu an kimse yok. Arkadaşın oyuna dönünce kendiliğinden girersin. Kod yanlışsa geri dönüp düzelt.`; dugmeler([dg('dost', 'Beklemeden başla', () => dene('yeni'), 'ana'), dg('geri', 'Geri', cik)]); });
     async function dene(s) {
       dalga.hidden = false; baslik.textContent = s === 'yeni' || s === 'kayit' ? 'Oda kuruluyor' : 'Odaya giriliyor'; yazi.textContent = `Kod: ${kod}`; dugmeler([dg('kapat', 'Vazgeç', cik)]);
       try { await C.gir(kod, s); bitti = true; } catch (e) {
-        if (bitti || e.message === 'iptal') return; dalga.hidden = true; const bos = e.message === 'bos'; baslik.textContent = bos ? 'Odada kimse yok' : 'Odaya girilemedi'; U.sesCal('kilitli', { guc: .4 });
-        yazi.textContent = bos ? `${kod} odasında şu an kimse görünmüyor. Kodu denetle ya da odayı sen aç, arkadaşın gelince buluşursunuz.` : e.message;
-        dugmeler([dg('sure', 'Yeniden dene', () => dene(s), 'ana'), bos ? dg('dost', 'Odayı aç', () => dene('yeni')) : null, dg('geri', 'Geri', cik)].filter(Boolean)); }
+        if (bitti || e.message === 'iptal') return; dalga.hidden = true; baslik.textContent = 'Odaya girilemedi'; yazi.textContent = e.message; U.sesCal('kilitli', { guc: .4 }); dugmeler([dg('sure', 'Yeniden dene', () => dene(s), 'ana'), dg('geri', 'Geri', cik)]); }
     }
     const oge = kagit('Oda bağlantısı', '', [baslik, dalga, yazi, alt], 'dar'); dene(secim);
-    return { oge, ilk: alt.firstChild, geri: cik, kapaninca() { if (!bitti) { bitti = true; C.vazgec(); } } };
+    return { oge, ilk: alt.firstChild, geri: cik, kapaninca() { bosta(); if (!bitti) { bitti = true; C.vazgec(); } } };
   };
 
   /* ---- arkadaşlar ve davet ---- */

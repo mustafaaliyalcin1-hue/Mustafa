@@ -1,5 +1,5 @@
 // AYÇEKEN · arazi: kodla üretilen döşenebilir dokular ve kıyı/su altı GLSL parçaları (arazi.js ve arazi-doga.js kullanır).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 const h2 = (x, y, s) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
 const mod = (a, b) => (a % b + b) % b;
 function deger(u, v, P, s) { u *= P; v *= P; const i = Math.floor(u), j = Math.floor(v); let a = u - i, b = v - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); const i0 = mod(i, P), i1 = mod(i + 1, P), j0 = mod(j, P), j1 = mod(j + 1, P);

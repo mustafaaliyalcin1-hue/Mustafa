@@ -1,8 +1,8 @@
 // AYÇEKEN · Dolun: ipe bağlı küçük ay. Takip, atış (erken çağırma, sekme), dolunay şarjı, nişan yardımı/kilit ve gelgit çekme.
 // Yüzü yoktur: ruh hâlini ışığının rengi, evresi (hilal → dolunay), toz halkasının hızı/eğimi ve jöle gibi ezilip uzaması anlatır.
 // Ek API: G.ay.sarj 0..1, G.ay.ruh, G.ay.menzil, G.ay.birak() (kilidi bırak), G.ay.sevin(sn).
-import * as THREE from 'three';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeVertices } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { fbm, yumusak } from './zemin.js';
 const V3 = THREE.Vector3, { PI, sin, cos, min, max, abs, exp, hypot, random } = Math, sinir = (x, a, b) => min(b, max(a, x)), YUM = (h, dt) => 1 - exp(-h * dt);
 const R0 = .19, NIP = 20, TOZ = 120;

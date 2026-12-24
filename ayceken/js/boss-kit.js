@@ -1,6 +1,6 @@
 // AYÇEKEN · boss ve Kör Burun için ortak taş/ahşap/zincir geometri kiti (vertex renkli, tek malzeme).
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 export const rast = t => { let s = t | 0; return () => { s = s + 0x6D2B79F5 | 0; let x = Math.imul(s ^ s >>> 15, 1 | s); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
 const C = new THREE.Color(), D = new THREE.Color();
 // Vertex rengi: üst yüz açık-sıcak, alt koyu-soğuk, köşede leke

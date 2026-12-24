@@ -1,7 +1,7 @@
 // AYÇEKEN · oyun içi göstergeler: can, inci, gelgit direği, hedef, aynalar, nefes, etkileşim, boss. DOM yalnızca değer değişince yazılır.
 import { ikon, damla } from './ikon.js';
 import { CANLI } from './veri.js';
-import { Vector3 } from 'three';
+import { Vector3 } from '../vendor/three/three.module.min.js';
 
 // Dokunmatik yatay ekranda alt köşeler çubuk ve düğmelerle doludur: ekran dışını gösteren oklar aşağı indikçe ortadaki boşluğa kayar. → yeni x
 export function kenarIt(kok, x, y, w, h) {

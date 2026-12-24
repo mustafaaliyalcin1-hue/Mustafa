@@ -1,7 +1,7 @@
 // AYÇEKEN · dünya nesneleri: ay aynası, Med Çanı, fener taşı (kontrol noktası), yazıt taşı, Kör Burun'un tuz mührü.
 // Hepsi kodla üretilir; her nesne en çok 2–5 çizim çağrısı. Görünüm her zaman G.durum'dan yeniden kurulabilir ('basla').
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { ODUL, CANLI, BOLGE } from './veri.js';
 import { gurultu } from './zemin.js';
 

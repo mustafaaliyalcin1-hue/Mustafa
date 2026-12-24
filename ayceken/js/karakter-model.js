@@ -1,6 +1,6 @@
 // AYÇEKEN · Yosa'nın modeli: kodla üretilmiş yüzeyler, tek SkinnedMesh (gövde+şapka+çanta+asa), yüz (SDF ile çizilen gözler), kemikler.
 // Bağlama pozu: ayakta, kollar iki yana açık, +z'ye bakar; sağ taraf −x. Kemiklerin hepsi 'kok'un doğrudan çocuğu (konumları karakter.js hesaplar).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, kis = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, yum = (a, b, x) => { x = kis((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const OLCU = { kalca: .54, bel: .63, gogus: .75, omuzX: .145, omuzY: .845, boyun: .915, bas: 1.095, bacakX: .088, uyluk: .235, baldir: .22, bilek: .085, kol: .172, onkol: .165, el: .062, pivot: .64, asaAlt: .78 };
 const O = OLCU;

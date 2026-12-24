@@ -1,6 +1,6 @@
 // AYÇEKEN · Yosa: model + pelerin + pozlar burada birleşir. Her karede: hedef poz → haller arası karışım → iki kemik IK (eller asada, ayaklar zeminde) → yaylı ikincil hareket → kumaş.
 // Dışarıya: grup, asaUcu (ipin bağlandığı kanca ucu), basUcu, guncelle(dt), sifirla(), gorunur (yakın kamerada 0..1)
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { modelKur, OLCU as O, KEMIK } from './karakter-model.js';
 import { pelerinKur } from './karakter-pelerin.js';
 import { I, NK, KLIP, TEMEL_POZ, oku, yer, hava, takla, yuvarlan, yuz, suzul, tirman, sevinc, oyalan } from './karakter-poz.js';

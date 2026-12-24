@@ -3,7 +3,7 @@
 //     titre 0..1 (true=1); takip: Object3D (x,y,z ona göre kayma olur); oncelik >1 öne alır; hale: parıltı yarıçapı m (0 = yok).
 //   G.gok.gunes yönlü ışık · ruh('boss'|'final'|null) · ayDoldu() → Promise · renkler {ufuk,tepe,sis,ayYon,ayRenk} (canlı nesneler, kopyalamadan oku)
 //   Olaylar: 'simsek'{yon,guc} (boss fırtınası), 'ayDoldu' (dolunay tamamlandı).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 
 const AY_YON = new THREE.Vector3(.17, .245, -1).normalize(), AY_R = 98, AY_UZAK = 520;
 const ISIK_YON = new THREE.Vector3(.62, .95, -.38).normalize();       // gölge veren ışık görünen aydan daha yüksek: okunaklı gölge

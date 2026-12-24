@@ -127,12 +127,12 @@ export function ekranlariKur(U) {
 
   /* ---- final ---- */
   E.final = () => {
-    const D = G.durum, top = U.toplam(), kir = Object.keys(D.kiriklar).length, kirT = top.kirik, inc = Object.keys(D.inciler).length || D.inci, incT = top.inci, sure = sureYazi(D.sure), r = G.kayit?.rekor?.();
+    const D = G.durum, top = U.toplam(), kir = Object.keys(D.kiriklar).length, kirT = top.kirik, inc = Object.keys(D.inciler).length || D.inci, incT = top.inci, bitis = Number.isFinite(D.gorev.bitis) ? D.gorev.bitis : Math.round(D.sure), sure = sureYazi(bitis), r = C?.acik ? null : G.kayit?.rekor?.();
     const durum = el('p.sonuc', { role: 'status' }), adres = location.href.split(/[?#]/)[0], metin = `Ayçeken’i bitirdim: ${sure}, ${inc} inci, ${kir}/${kirT} ay kırığı. Ay yeniden doğdu.`;
     const paylas = dg('paylas', 'Sonucu paylaş', async () => { if (navigator.share) try { await navigator.share({ title: 'Ayçeken', text: metin, url: adres }); return; } catch (e) { if (e.name === 'AbortError') return; } durum.textContent = await panoya(metin + ' ' + adres) ? 'Sonuç kopyalandı, istediğin yere yapıştır.' : metin; });
     const ilk = dg('devam', 'Keşfe devam et', () => U.devam(), 'ana'), k = (i, b, a) => `<li>${ikon(i)}<b>${b}</b><span>${a}</span></li>`;
     const oge = kagit('Son', 'Ay yeniden doğdu', [el('p.kural', null, 'Kör Fener artık yürümüyor; ışığı yerinde, denize bakıyor. Suskun Körfez yeniden kabarıp çekiliyor. Yosa asasını omzuna aldı, Dolun gökyüzüne uzun uzun baktı ve kalmayı seçti.'),
-      el('ul.ozet', null, k('sure', sure, r && r.sure < Math.round(D.sure) ? `en iyi ${sureYazi(r.sure)}` : 'süre') + k('inci', inc + (incT ? '/' + incT : ''), 'inci') + k('kirik', `${kir}/${kirT}`, 'ay kırığı') + k('dalga', D.olum, 'kıyıya vurma')),
+      el('ul.ozet', null, k('sure', sure, r && r.sure < bitis ? `en iyi ${sureYazi(r.sure)}` : 'süre') + k('inci', inc + (incT ? '/' + incT : ''), 'inci') + k('kirik', `${kir}/${kirT}`, 'ay kırığı') + k('dalga', D.olum, 'kıyıya vurma')),
       el('p.tesekkur', null, kir < kirT ? `Oynadığın için teşekkürler. Körfezde hâlâ ${kirT - kir} ay kırığı seni bekliyor.` : 'Oynadığın için teşekkürler. Körfezin bütün kırıklarını buldun.'), durum,
       el('div.alt.yan', null, [ilk, paylas, dg('ev', C?.acik ? 'Odadan ayrıl' : 'Ana menü', () => { G.kayit?.yaz?.(); G.modAyarla('menu'); })])], 'final');
     return { oge, ilk, kapanmaz: true };

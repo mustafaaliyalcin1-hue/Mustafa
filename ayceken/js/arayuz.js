@@ -63,7 +63,7 @@ export function kur(G) {
   const yazida = e => e?.tagName === 'TEXTAREA' || e?.tagName === 'INPUT';
   addEventListener('keydown', e => { if (!ust() || yazida(e.target) && e.code !== 'Tab') return; if (['Enter', 'Space', 'NumpadEnter', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.code === 'Tab') { e.preventDefault(); const l = odaklar(), i = l.indexOf(document.activeElement); odakla(l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]); } });
   addEventListener('keyup', e => { if (ust() && e.code === 'Space' && !yazida(e.target)) e.preventDefault(); });
-  sahne.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('button,[tabindex="0"]'); if (b && !b.disabled && b !== document.activeElement && !b.closest('[hidden]')) b.focus({ preventScroll: true }); });
+  sahne.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || yazida(document.activeElement)) return;   /* kod yazılırken fare odağı çalmasın */ const b = e.target.closest?.('button,[tabindex="0"]'); if (b && !b.disabled && b !== document.activeElement && !b.closest('[hidden]')) b.focus({ preventScroll: true }); });
   sahne.addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('.e-diyalog')) sesCal('dugme'); });
 
   function menuGiris() {

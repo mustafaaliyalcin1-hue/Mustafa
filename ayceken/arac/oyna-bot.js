@@ -15,7 +15,7 @@
   const bas = (ad, kare = 4) => { if (basili.has(ad)) return false; I.sanal(ad, true); basili.set(ad, kare); return true; }, birak = ad => { basili.delete(ad); I.sanal(ad, false); };
   const hizdan = v => v < 2.6 * .35 ? .15 : v < 2.6 ? max(.15, (v / 2.6 - .35) / 1.3) : min(1, .5 + (v - 2.6) / 3.6 * .42);   // istenen hız → çubuk eğimi (oyuncu.js'in tersi)
   const sorun = s => { if (B.sorun.length < 40 && !B.sorun.includes(s)) { B.sorun.push(s); yaz('SORUN', s); } };
-  // İz: her yarım saniyede konum + can, tek sayıya özetlenir. Aynı tohum + aynı oyun = aynı iz
+  // İz: her yarım saniyede konum + can, tek sayıya özetlenir. Rastgele sayılar bölüm başında ve her adımda yeniden tohumlanır (window.__tohum): aynı tohum + aynı oyun = aynı iz
   B.iz = 0x811c9dc5; const izle = (...l) => { for (const v of l) B.iz = Math.imul(B.iz ^ Math.round(v * 1000), 0x01000193) >>> 0; };
   B.rnd = window.__botRnd || Math.random;
   // Tek kare: çubuğu kameraya göre yaz, kamerayı çevir, adımla, sağlık denetle
@@ -120,6 +120,6 @@
   /* ===== koşturucu ===== */
   let ur = null;
   Object.assign(B, { G, O, bas, birak, yaz, yer, sorunYaz: sorun, kare, bekle, oyuna, yolBul, noktaya, varis, gelgit, ayAt, aynaVur, canCal, rota, dur, yon, acilar, canli, tehdit, guvenli, savas, sar, bak(a, e = null) { bakA = a; bakE = e; }, bolum: {},
-    baslat(ad, ...a) { ur = B.bolum[ad](...a); },
+    baslat(ad, ...a) { window.__tohum?.(-1); ur = B.bolum[ad](...a); },
     kos(ms) { const t = performance.now(); while (performance.now() - t < ms && !window.__foto) { let r; try { r = ur.next(); } catch (e) { return { bitti: true, hata: e.stack?.slice(0, 700) }; } if (r.done) return { bitti: true, deger: r.value }; } return { bitti: false, t: G.t, yer: yer(), mod: G.mod }; } });
 })();

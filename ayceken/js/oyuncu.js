@@ -1,6 +1,6 @@
 // AYÇEKEN · oyuncu: Yosa'nın hareketi, yüzmesi, asa dövüşü, canı. Görünüm karakter.js'te; burası G.oyuncu.anim'i doldurur.
 // Ek alanlar (sözleşme dışı): anim.faz (adım fazı, π'de bir ayak basar), anim.yon (gidişin bakışa göre açısı, + sol), kayiyor, dirilt(), hasarT (yanıp sönme süresi).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { HAREKET as H, SU, BASLANGIC } from './veri.js';
 
 const YC = { cik: H.yercekimi, birak: 54, dus: 26.5, enHizli: 23 };          // yerçekimi: çıkarken / tuş bırakılınca / düşerken
