@@ -1,7 +1,7 @@
 // AYÇEKEN · Yosa: model + pelerin + pozlar burada birleşir. Her karede: hedef poz → haller arası karışım → iki kemik IK (eller asada, ayaklar zeminde) → yaylı ikincil hareket → kumaş.
 // Dışarıya: grup, asaUcu (ipin bağlandığı kanca ucu), basUcu, guncelle(dt), sifirla(), gorunur (yakın kamerada 0..1)
 import * as THREE from 'three';
-import { modelKur, OLCU as O, KEMIK, U, yuzU } from './karakter-model.js';
+import { modelKur, OLCU as O, KEMIK } from './karakter-model.js';
 import { pelerinKur } from './karakter-pelerin.js';
 import { I, NK, KLIP, TEMEL_POZ, oku, yer, hava, takla, yuvarlan, yuz, suzul, tirman, sevinc, oyalan } from './karakter-poz.js';
 const PI = Math.PI, S = Math.sin, C = Math.cos, kis = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, kar = (a, b, t) => a + (b - a) * t, yum = (a, b, x) => { x = kis((x - a) / (b - a)); return x * x * (3 - 2 * x); }, sar = a => Math.atan2(S(a), C(a));
@@ -9,7 +9,7 @@ const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const GIRIS = { vur1: .045, vur2: .04, vur3: .06, kacin: .04, hasar: .05, cift: .06, zipla: .09, at: .05, ol: .12, dus: .2, suzul: .18, yuz: .25, gelgit: .12 }; // hale geçiş süresi (sn)
 const BACAK = [I.fLx, I.fLy, I.fLz, I.fLp, I.fLw, I.fRx, I.fRy, I.fRz, I.fRp, I.fRw, I.hx, I.hy, I.hry, I.hrz];
 export function kur(G) {
-  const M = modelKur(), k = M.k, grup = M.grup, pel = pelerinKur(grup, k); G.sahne.add(grup);
+  const M = modelKur(), { U, yuz: yuzU } = M, k = M.k, grup = M.grup, pel = pelerinKur(grup, k, U); G.sahne.add(grup);
   const P = new Float32Array(TEMEL_POZ), H = new Float32Array(TEMEL_POZ), E = new Float32Array(TEMEL_POZ), Y = new Float32Array(NK);
   const eu = new THREE.Euler(0, 0, 0, 'YXZ'), Qh = Q(), Qc = Q(), Qb = Q(), Qs = Q(), Qa = Q(), q1 = Q(), q2 = Q(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), v6 = V(), pH = V(), pB = V(), pG = V(), sag = V(), sol = V(), diz = V(), tut = V(), asaY = V(), yon1 = V(), yon2 = V(), kut = V(), bak = V();
   const son = V(), gor = V(); let sonYon = 0, yonH = 0, hal = '', halT = 0, gecis = 1, gecisS = .15, T = 0, ilk = true, hizY = 0, yatma = 0, ivme = 0, yKay = 0, sq = 1, sqV = 0, onceYer = true, dusHiz = 0, kirp = 2, kirpT = -1, faz = 0, oyT = 7, oyNo = 0, oyS = -1, bakT = 0, bX = 0, bY = 0, hX = 0, hY = 0, gelYon = 1, sonAnimT = 0, soluk = 1, basX = 0, basY = 0, gX = 0, gY = 0;
@@ -43,7 +43,7 @@ export function kur(G) {
     let x = bX, y = bY; if (hedef || bX === 9) { const h = hedef || G.ay?.pos; if (h) { const dx = h.x - gor.x, dz = h.z - gor.z; x = sar(Math.atan2(dx, dz) - yonH); y = -Math.atan2(h.y - gor.y - 1.1, Math.hypot(dx, dz) || .1); if (Math.abs(x) > 1.9) x = 0, y = 0; } else x = 0; } else if (!sakin) { x *= .25; y *= .3; }
     x = kis(x, -1.15, 1.15); y = kis(y, -.65, .5); hX = x; hY = y; const s = 1 - Math.exp(-dt * 7); basX += (x * .72 - basX) * s; basY += (y * .7 - basY) * s; const s2 = 1 - Math.exp(-dt * 28); gX += (kis((hX - basX) * 1.6, -1, 1) - gX) * s2; gY += (kis(-(hY - basY) * 1.6, -1, 1) - gY) * s2; }
 
-  function guncelle(dt) { const o = G.oyuncu, a = o?.anim; if (!a || !(dt > 0)) return; if (G.mod === 'duraklat') return; dt = Math.min(dt, .05); T += dt; const oy = G.oynuyor, p = o.pos;
+  function guncelle(dt) { const o = G.oyuncu, a = o?.anim; if (!a || !(dt > 0)) return; if (G.mod === 'duraklat' && !G.cevrim?.acik) return; dt = Math.min(dt, .05); T += dt; const oy = G.oynuyor, p = o.pos;
     const isinlandi = ilk || son.distanceToSquared(p) > 9; if (isinlandi) { son.copy(p); sonYon = yonH = o.yon; yKay = 0; pel.sifirla(); for (const y of YAY) y.h = 0; }
     let dx = p.x - son.x, dy = p.y - son.y, dz = p.z - son.z; son.copy(p); // basamak yumuşatma
     if (o.yerde && onceYer && Math.abs(dy) > .035 && Math.abs(dy) < .7 && Math.abs(dy) / dt > 1.2) yKay = kis(yKay - dy, -.5, .5); const yk0 = yKay; yKay *= Math.exp(-dt * 13); gor.set(p.x, p.y + yKay, p.z);
@@ -92,6 +92,6 @@ export function kur(G) {
       // dünya yönündeki toplam ivme (yerçekimi − ivme − hava direnci) ebeveyn uzayına
       const s = b.name === 'sapka' ? 0 : 9.8, gx = -ax * f - as.x * .5, gy = -s - ay * f, gz = -az * f - as.z * .5, n = Math.hypot(e[0], e[1], e[2]) || 1, lx = (e[0] * gx + e[1] * gy + e[2] * gz) / n, ly = (e[4] * gx + e[5] * gy + e[6] * gz) / n, lz = (e[8] * gx + e[9] * gy + e[10] * gz) / n; let tx, tz; if (s) { const h = Math.hypot(lx, ly, lz) || 1; tx = -Math.asin(kis(lz / h, -1, 1)); tz = Math.asin(kis(lx / h, -1, 1)); if (ly > 0) { tx = Math.sign(tx) * 1.5; } } else { tx = lz * .012; tz = -lx * .012; } const xs = y.xs || .9; tx = kis(tx * (y.s || 1), y.xn ?? -xs, y.xx ?? xs); tz = kis(tz * (y.s || 1), y.zn, y.zx);
       y.vx += ((tx - y.x) * y.K - y.vx * y.D) * dt; y.vz += ((tz - y.z) * y.K - y.vz * y.D) * dt; y.x = kis(y.x + y.vx * dt, y.xn ?? -xs, y.xx ?? xs); y.z = kis(y.z + y.vz * dt, y.zn, y.zx); b.quaternion.setFromEuler(eu.set(y.x, 0, y.z, 'XYZ')); if (b.name === 'sapka') b.rotation.x += 0; b.updateMatrixWorld(true); } }
-  const api = { grup, asaUcu: M.asaUcu, basUcu: M.basUcu, gorunur: 1, guncelle, sifirla() { ilk = true; }, _model: M, _poz: P };
+  const api = { grup, asaUcu: M.asaUcu, basUcu: M.basUcu, gorunur: 1, guncelle, sifirla() { ilk = true; }, pelerin: pel, golge, _model: M, _poz: P };   // pelerin.boya(no): çevrim içi renk
   G.on?.('basla', () => { ilk = true; }); return api;
 }

@@ -2,7 +2,7 @@
 import { BOLGE, ODUL } from './veri.js';
 import { ikon } from './ikon.js';
 import { hudKur } from './arayuz-hud.js';
-import { ekranlariKur } from './arayuz-ekranlar.js';
+import { ekranlariKur, YETENEKLER } from './arayuz-ekranlar.js';
 
 export const kacis = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Küçük öğe kurucu: el('div.sinif', {öznitelik}, 'html' | [çocuklar])
@@ -106,7 +106,7 @@ export function kur(G) {
     hud.mod(mod);
   });
   G.on('basla', () => { sonBolge = null; sira.length = bekleyenKart.length = 0; hud.sifirla(); });
-  G.on('can', e => { const y = ODUL[e?.bolge]; if (y) { bekleyenKart.push({ yetenek: y, bolge: e.bolge }); kartBekle = 5; } });
+  G.on('can', e => { const y = ODUL[e?.bolge]; if (y && e.uzak?.uzakta) return bildir(`${e.uzak.kim || 'Arkadaşın'} ${BOLGE[e.bolge].ad} çanını çaldı`, { alt: `Hepinize yeni yetenek: ${YETENEKLER[y].ad}. ${YETENEKLER[y].nasil}`, tur: 'can', sure: 8 }); if (y) { bekleyenKart.push({ yetenek: y, bolge: e.bolge }); kartBekle = 5; } });
   G.on('gelgitKilitli', () => { hud.kilitSars(); bildir('Deniz bundan fazla kabarmıyor', { alt: 'Tuzla’nın Med Çanı çalınırsa Dolun suyu daha yükseğe çekebilir.', tur: 'uyari' }); });
 
   siniflar();

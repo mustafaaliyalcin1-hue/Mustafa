@@ -59,7 +59,7 @@ export const sureYazi = s => { s = Math.floor(s); const h = Math.floor(s / 3600)
 export function yuzde(d, top = {}) { const say = o => Object.keys(o || {}).length, oran = (a, b) => b ? Math.min(1, a / b) : 1; return Math.floor(48 * oran(say(d.canlar), 4) + 18 * oran(say(d.aynalar), 12) + 14 * !!d.bossBitti + 12 * oran(say(d.kiriklar), top.kirik ?? 12) + 8 * oran(say(d.inciler), top.inci ?? 150) + 1e-6); }
 
 export function kur(G) {
-  let onbellek, acik = false, bekle = false, istek = false, sayac = 0; // acik: süren bir oyun var · bekle: yeni oyun henüz eski kaydın üzerine yazmasın
+  let onbellek, acik = false, bekle = false, istek = false, sayac = 0, yuva = null; // acik: süren bir oyun var · bekle: yeni oyun henüz eski kaydın üzerine yazmasın · yuva: çevrim içi odanın ayrı kaydı
   const oku = () => { if (onbellek !== undefined) return onbellek; const a = depo.al('kayit'), A = a && ac(a); if (A?.saglam) return onbellek = A; const y = depo.al('yedek'), Y = y && ac(y); return onbellek = Y?.saglam ? Y : A || Y || null; };
   const koy = metin => { const eski = depo.al('kayit'); if (eski && ac(eski)?.saglam) depo.koy('yedek', eski); depo.koy('kayit', metin); onbellek = undefined; };
   const rekor = () => { try { const r = JSON.parse(depo.al('rekor')); return nesneMi(r) && sayi(r.sure, 1, 3.6e6, 0) === r.sure ? r : null; } catch { return null; } };
@@ -68,20 +68,22 @@ export function kur(G) {
     var: () => !!oku(),
     yukle: () => { const k = oku(); return k ? temizle(k.durum) : null; },            // her çağrıda taze kopya
     // Yeni oyunda ilk ilerlemeye kadar eski kaydı korur; yaz(true) zorla yazar. → yazıldı mı
-    yaz(zorla) { if (!acik && !zorla || bekle && !zorla) return false; bekle = istek = false; sayac = 0; koy(paketle(G.durum)); G.yay('kaydedildi', { kalici: depo.kalici }); return true; },
+    yaz(zorla) { if (!acik && !zorla || bekle && !zorla) return false; bekle = istek = false; sayac = 0; if (yuva) depo.koy(yuva, paketle(G.durum)); else koy(paketle(G.durum)); G.yay('kaydedildi', { kalici: depo.kalici }); return true; },
+    // Çevrim içi oyun kendi yuvasına yazar; tek kişilik kayda dokunmaz. null: yuva kapanır, yazma durur (sıradaki 'basla'ya dek)
+    yuva(ad) { yuva = ad; if (!ad) acik = istek = false; },
     sil() { depo.sil('kayit'); depo.sil('yedek'); onbellek = undefined; acik = istek = false; },
     ozet() { const k = oku(); if (!k) return null; const d = k.durum, top = { inci: 150, kirik: 12, ...G.esya?.toplam?.() }, say = o => Object.keys(o).length;
       let tarihYazi = ''; try { if (k.t) tarihYazi = new Date(k.t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); } catch { }
       return { yuzde: yuzde(d, top), sure: d.sure, sureYazi: sureYazi(d.sure), can: say(d.canlar), canToplam: 4, kirik: say(d.kiriklar), kirikToplam: top.kirik, inci: d.inci, olum: d.olum, bitti: d.bossBitti, tarih: k.t, tarihYazi }; },
     rekor, sureYazi,                                                                   // rekor() → {sure,tarih,kirik,olum} | null
-    kisaKod() { const d = acik && !bekle ? G.durum : oku()?.durum; return d ? kodla(d) : ''; },
+    kisaKod() { const d = acik && !bekle && !yuva ? G.durum : oku()?.durum; return d ? kodla(d) : ''; },
     // Kodu kayda yazar (eskisi yedekte kalır); ardından G.basla(G.kayit.yukle()) → {tamam, hata?, ozet?}
     koddanYukle(kod) { const d = coz(kod); if (!d) return { tamam: false, hata: 'Kod eksik ya da yanlış. Tamamını kopyaladığından emin ol.' }; acik = false; koy(paketle(d)); return { tamam: true, ozet: K.ozet() }; },
     guncelle(dt) { if (istek) { istek = false; K.yaz(); } else if (G.oynuyor && acik && (sayac += dt) > 30) { sayac = 0; K.yaz(); } },
   };
-  G.on('basla', e => { acik = true; istek = false; sayac = 0; bekle = !!e?.yeni && !!oku(); });
+  G.on('basla', e => { acik = true; istek = false; sayac = 0; bekle = !yuva && !!e?.yeni && !!oku(); });
   for (const ad of ['kontrol', 'can', 'kirik', 'satinal', 'bossBitti']) G.on(ad, () => { if (acik) { bekle = false; istek = true; } }); // yazma bir sonraki karede: öbür dinleyiciler durumu önce işlesin
-  G.on('bossBitti', () => { const r = rekor(), sure = Math.max(1, Math.round(G.durum.sure)); if (!r || sure < r.sure) { depo.koy('rekor', JSON.stringify({ sure, tarih: Date.now(), kirik: Object.keys(G.durum.kiriklar).length, olum: G.durum.olum })); G.yay('rekor', { sure, onceki: r?.sure ?? null }); } });
+  G.on('bossBitti', () => { if (yuva) return; const r = rekor(), sure = Math.max(1, Math.round(G.durum.sure)); if (!r || sure < r.sure) { depo.koy('rekor', JSON.stringify({ sure, tarih: Date.now(), kirik: Object.keys(G.durum.kiriklar).length, olum: G.durum.olum })); G.yay('rekor', { sure, onceki: r?.sure ?? null }); } });
   G.on('mod', e => { if (e.mod === 'menu') { K.yaz(); acik = false; } else if (e.mod === 'duraklat') K.yaz(); });
   addEventListener('pagehide', () => K.yaz()); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') K.yaz(); });
   addEventListener('storage', e => { if (!e.key || e.key.startsWith(ON)) onbellek = undefined; });

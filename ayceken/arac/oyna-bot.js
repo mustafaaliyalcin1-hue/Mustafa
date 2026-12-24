@@ -15,29 +15,36 @@
   const bas = (ad, kare = 4) => { if (basili.has(ad)) return false; I.sanal(ad, true); basili.set(ad, kare); return true; }, birak = ad => { basili.delete(ad); I.sanal(ad, false); };
   const hizdan = v => v < 2.6 * .35 ? .15 : v < 2.6 ? max(.15, (v / 2.6 - .35) / 1.3) : min(1, .5 + (v - 2.6) / 3.6 * .42);   // istenen hız → çubuk eğimi (oyuncu.js'in tersi)
   const sorun = s => { if (B.sorun.length < 40 && !B.sorun.includes(s)) { B.sorun.push(s); yaz('SORUN', s); } };
+  // İz: her yarım saniyede konum + can, tek sayıya özetlenir. Aynı tohum + aynı oyun = aynı iz
+  B.iz = 0x811c9dc5; const izle = (...l) => { for (const v of l) B.iz = Math.imul(B.iz ^ Math.round(v * 1000), 0x01000193) >>> 0; };
+  B.rnd = window.__botRnd || Math.random;
   // Tek kare: çubuğu kameraya göre yaz, kamerayı çevir, adımla, sağlık denetle
   function* kare(n = 1) { for (; n > 0; n--) {
     const a = G.kamera.aci; if (git && git.k > 0) { I.cubuk.x = (-git.x * cos(a) + git.z * sin(a)) * git.k; I.cubuk.y = (git.x * sin(a) + git.z * cos(a)) * git.k; } else I.cubuk.x = I.cubuk.y = 0;
     if (bakA !== null) { const f = kis(sar(bakA - a) * .16, -.075, .075); I.bak(-f, bakE === null ? kis((.3 - G.kamera.egim) * .05, -.03, .03) : kis((bakE - G.kamera.egim) * .15, -.05, .05)); }
     for (const [ad, k] of basili) if (k <= 0) birak(ad); else basili.set(ad, k - 1);
-    G.adim(H, 1); B.say.adim++; const p = O.pos; if (!Number.isFinite(p.x + p.y + p.z + O.vel.x + O.vel.y + O.vel.z)) { sorun('NaN konum'); throw Error('NaN'); } if (p.y < -22) sorun('dünyadan düştü ' + yer()); yield; } }
+    window.__tohum?.(B.say.adim); G.adim(H, 1); B.say.adim++; const p = O.pos; if (B.say.adim % 30 === 0) izle(p.x, p.y, p.z, G.durum.can); if (!Number.isFinite(p.x + p.y + p.z + O.vel.x + O.vel.y + O.vel.z)) { sorun('NaN konum'); throw Error('NaN'); } if (p.y < -22) sorun('dünyadan düştü ' + yer()); yield; } }
   const dur = () => { git = null; }, yon = (dx, dz, k = 1) => { const m = hypot(dx, dz) || 1; git = { x: dx / m, z: dz / m, k }; };
   function* bekle(sn, f) { for (let i = 0; i < sn * 60; i++) { if (f?.()) return true; yield* kare(); } return !f; }
   // Oyun akmıyorsa (diyalog, kart, dükkân, ölüm) düğmelerle geç
   function* oyuna() { let n = 0; const olu = G.mod === 'olum'; dur(); while (G.mod !== 'oyun') { if (n++ > 60 * 60) { sorun('mod ' + G.mod + ' içinde kilitlendi: ' + G.arayuz.acikEkran); throw Error('kilit'); } if (G.mod === 'diyalog' && n % 24 === 0) bas(G.arayuz.acikEkran === 'dukkan' ? 'geri' : 'onay', 3); if (G.mod === 'final' || G.mod === 'menu') return 'son'; yield* kare(); } if (n) yield* kare(12); return olu ? 'oldu' : n ? 'ara' : null; }
 
   /* ===== yol arama: gerçek çarpışma verisi üstünde A* (yürü, hopla, in, yüz) ===== */
-  const HC = .75; let kapaliMi = false; const kapaliBak = (x, z, y) => { kapaliMi = false; F.yakin(x, z, .6, c => { if (kapaliMi || c.gecirgen || !F.icinde(c, x, z, .32)) return; const u = F.ustY(c, x, z), a = c.tip === 'sil' ? c.y0 : c.y - c.hy; if (u > y + .52 && a < y + 1.42) kapaliMi = true; }); return kapaliMi; };
-  function yolBul(hx, hz, { hy = null, enCok = 60000, pay = 1, yuzme = 46 } = {}) {
-    B.say.yolArama++; const su = G.gelgit.hedef, p = O.pos, acik = new Map(), yigin = [];
+  const HC = .75; let kapaliMi = false; const kapaliBak = (x, z, y, hop = 1.02) => { kapaliMi = false; F.yakin(x, z, .6, c => { if (kapaliMi || c.gecirgen || !F.icinde(c, x, z, .32)) return; const u = F.ustY(c, x, z), a = c.tip === 'sil' ? c.y0 : c.y - c.hy; if (u > y + hop && a < y + 1.42) kapaliMi = true; }); return kapaliMi; };
+  function yolBul(hx, hz, { hy = null, enCok = 60000, pay = 1, yuzme = 46, cift = false, atla = 0 } = {}) {
+    B.say.yolArama++; const hop = cift ? 2.55 : 1.02, su = G.gelgit.hedef, p = O.pos, acik = new Map(), yigin = [];
     const it = n => { let i = yigin.push(n) - 1; while (i) { const j = i - 1 >> 1; if (yigin[j].f <= n.f) break; yigin[i] = yigin[j]; i = j; } yigin[i] = n; };
     const cek = () => { const t = yigin[0], n = yigin.pop(); if (yigin.length) { let i = 0; for (;;) { let j = 2 * i + 1; if (j >= yigin.length) break; if (j + 1 < yigin.length && yigin[j + 1].f < yigin[j].f) j++; if (yigin[j].f >= n.f) break; yigin[i] = yigin[j]; i = j; } yigin[i] = n; } return t; };
     const uz = (x, z) => hypot(hx - x, hz - z), an = (i, j, y) => (i + 1000) * 4000 + j + 1000 + Math.round((y + 20) * 1.5) * 1e8, b = { i: 0, j: 0, x: p.x, z: p.z, y: O.suda ? su - 1 : p.y, g: 0, s: 0, f: uz(p.x, p.z) }; it(b); acik.set(an(0, 0, b.y), 0); let say = 0;
     while (yigin.length && say++ < enCok) { const n = cek(); if (uz(n.x, n.z) < pay && (hy === null || abs(n.y - hy) < 1.2)) { const l = []; let q = n; while (q) { l.unshift(q); q = q.o; } return l; } if (n.kap) continue; n.kap = true;
       for (let k = 0; k < 8; k++) { const di = [1, 1, 0, -1, -1, -1, 0, 1][k], dj = [0, 1, 1, 1, 0, -1, -1, -1][k], i = n.i + di, j = n.j + dj, x = p.x + i * HC, z = p.z + j * HC, l = HC * (k & 1 ? 1.414 : 1), sudan = n.y <= su - .95; if (abs(x) > 184 || abs(z) > 184) continue;
-        const q = F.zemin(x, z, sudan ? su + .85 : n.y + 1.02, .12, 0); let y = q.y; const yuzer = y < su - 1; if (yuzer) y = su - 1; if (n.y - y > 8 || !q.c && !yuzer && !sudan && (y - n.y) / l > 1.15) continue; if (!q.c && !yuzer) { const e = F.normal(x, z).y; if (e < .635) continue; }
-        const ust = max(y, n.y); if (kapaliBak(x, z, y) || kapaliBak((x + n.x) / 2, (z + n.z) / 2, ust)) continue; const s = yuzer ? n.s + l : 0; if (s > yuzme) continue;
-        const g = n.g + l * (yuzer ? 1.9 : 1) + (y - n.y > .5 ? 1.2 : 0) + (n.y - y > 1.5 ? 1.5 : 0), a = an(i, j, y), e = acik.get(a); if (e !== undefined && e <= g) continue; acik.set(a, g); it({ i, j, x, z, y, g, s, o: n, f: g + uz(x, z) * 1.02, yuzer, hop: y - n.y > .5 }); } }
+        const q = F.zemin(x, z, sudan ? su + .85 : n.y + hop, .12, 0); let y = q.y; const yuzer = y < su - 1; if (yuzer) y = su - 1; if (n.y - y > 8 || !q.c && !yuzer && !sudan && (y - n.y) / l > 1.15) continue; if (!q.c && !yuzer) { const e = F.normal(x, z).y; if (e < .635) continue; }
+        const ust = max(y, n.y); if (kapaliBak(x, z, y, hop) || kapaliBak((x + n.x) / 2, (z + n.z) / 2, ust, hop)) continue; const s = yuzer ? n.s + l : 0; if (s > yuzme) continue;
+        const g = n.g + l * (yuzer ? 1.9 : 1) + (y - n.y > .5 ? 1.2 : 0) + (y - n.y > 1.1 ? 3 : 0) + (n.y - y > 1.5 ? 1.5 : 0), a = an(i, j, y), e = acik.get(a); if (e !== undefined && e <= g) continue; acik.set(a, g); it({ i, j, x, z, y, g, s, o: n, f: g + uz(x, z) * 1.02, yuzer, hop: y - n.y > .5 }); }
+      // uzun atlama: önü boş kenardan karşıya
+      if (atla && n.y > su - .9) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, dx = sin(a), dz = cos(a); if (F.zemin(n.x + dx * .9, n.z + dz * .9, n.y, .1).y > n.y - .6) continue;
+        for (let L = 1.6; L <= atla; L += .75) { const i = n.i + Math.round(dx * L / HC), j = n.j + Math.round(dz * L / HC), x = p.x + i * HC, z = p.z + j * HC, l = hypot(x - n.x, z - n.z); if (l > atla) break; if (kapaliBak(n.x + dx * L * .5, n.z + dz * L * .5, n.y + .9, .3)) break; const q = F.zemin(x, z, n.y + (cift ? 1.9 : .8), .12, 0); if (q.y < su - .5 || q.y < n.y - 5) continue; if (!q.c && F.normal(x, z).y < .7 || kapaliBak(x, z, q.y, .5)) continue;
+          const g = n.g + l * 1.3 + 2.5, A = an(i, j, q.y), e = acik.get(A); if (e === undefined || e > g) { acik.set(A, g); it({ i, j, x, z, y: q.y, g, s: 0, o: n, f: g + uz(x, z) * 1.02, yuzer: false, hop: true }); } break; } } }
     return null; }
 
   /* ===== noktaya git ===== */
@@ -47,27 +54,27 @@
     for (let i = 0; i < sure * 60; i++) {
       if (G.mod !== 'oyun') { const r = yield* oyuna(); if (r === 'oldu') return 'oldu'; if (r === 'son') return 'son'; continue; }
       if (B.savasAcik && !n.Z && O.yerde && i % 6 === 0 && tehdit()) { yield* savas(); en = 1e9; enT = 0; if (G.mod === 'olum') continue; }
-      const p = O.pos, dx = hedef.x - p.x, dz = hedef.z - p.z, d = hypot(dx, dz), hy = hedef.y; if (d < (n.gezer ? 1 : tol) && (hy == null || p.y > hy - .7) && (!n.Z || O.yerde)) return 'tamam';
+      const p = O.pos, dx = hedef.x - p.x, dz = hedef.z - p.z, d = hypot(dx, dz), hy = hedef.y; if (d < (n.gezer ? 1 : n.t || tol) && (hy == null || p.y > hy - .7) && (!n.Z || O.yerde)) return 'tamam';
       if (d < en - .15) { en = d; enT = 0; } else if ((enT += H) > (n.gezer ? 12 : 4)) { B.say.takilma++; return 'takildi'; }
       if (n.Z && i > 20 && (O.yerde || O.suda) && p.y < min(y0, hy ?? 1e9) - 1.3) return 'dustu';
       let k = 1; bakA = d > .8 ? atan2(dx, dz) : bakA; bakE = null; const ux = dx / (d || 1), uz = dz / (d || 1); zipT -= H;
-      if (O.yerde) { havada = 0; B.cift = 0; if (!hizli && !n.Z || d < .8) k = hizdan(max(1.2, min(6.2, d * 5))); const bos = F.zemin(p.x + ux * .5, p.z + uz * .5, p.y, .1).y < p.y - .7;
-        if (n.gezer && bos && d > 4.0 - (hy > p.y + .6 ? .9 : 0)) k = 0;                                              // platform yaklaşsın
+      if (O.yerde) { havada = 0; if (B.cift && basili.has('zipla')) birak('zipla'); B.cift = 0; if (!hizli && !n.Z || d < .8) k = hizdan(max(1.2, min(6.2, d * 5))); const bos = F.zemin(p.x + ux * .5, p.z + uz * .5, p.y, .1).y < p.y - .7;
+        if (n.gezer && bos && d > 4.2 - (hy > p.y + .6 ? .4 : 0)) k = 0;                                              // platform yaklaşsın
         else if (n.Z && zipT <= 0 && (d > .9 || hy > p.y + .5) && (bos || O.duvar || hy > p.y + .5 && d < 2.3)) { if (abs(sar(atan2(O.vel.x, O.vel.z) - atan2(dx, dz))) > .5 && hypot(O.vel.x, O.vel.z) > 1 && yavas++ < 40) k = .1; else { bas('zipla', 26); zipT = .5; } }
         if ((dT += H) > .3) { const y = hypot(p.x - sx, p.z - sz); if (y < .3 && k > .3 && zipT <= 0) { bas('zipla', 26); zipT = .6; } dT = 0; sx = p.x; sz = p.z; }
       } else if (O.suda) { if ((dT += H) > .7) { if (hypot(p.x - sx, p.z - sz) < .6 || hy > G.gelgit.seviye - .2 && d < 1.6) bas('zipla', 10); dT = 0; sx = p.x; sz = p.z; } }
-      else { havada += H; if (O.vel.y < 0 && basili.has('zipla') && havada > .1 && !G.durum.yetenek.suzul) birak('zipla');
+      else { havada += H; if (n.Z && B.cift && G.durum.yetenek.suzul && d > .6) basili.set('zipla', 8); if (O.vel.y < 0 && basili.has('zipla') && havada > .1 && !G.durum.yetenek.suzul) birak('zipla');
         if (n.Z || d < 3) { const ty = hy ?? y0, v = O.vel.y, T = max(.06, (v + Math.sqrt(max(0, v * v + 2 * 24 * (p.y - ty)))) / 24); k = d < .2 ? 0 : hizdan(min(6.6, d / T));
           if (n.Z && G.durum.yetenek.ciftZipla && v < -1.5 && (T * 6.2 < d - .5 || p.y < ty + .25 && d > .6) && !B.cift) { birak('zipla'); B.cift = 1; yield* kare(); bas('zipla', 26); } } }
       yon(dx, dz, k); yield* kare(); if (n.gezer) hedef = gezerBul(n);
     } B.say.takilma++; return 'takildi'; }
   function gezerBul(n) { let e = null, ed = 4; F.yakin(n.x, n.z, 4, c => { if (!c.guncelle) return; const u = F.ustY(c, c.x, c.z); if (n.y != null && abs(u - n.y) > 1.2) return; const d = hypot(c.x - n.x, c.z - n.z); if (d < ed) { ed = d; e = c; } }); return e ? { x: e.x, z: e.z, y: F.ustY(e, e.x, e.z) } : n; }
   // Uzak yere: A* ile yol çıkar, izle, sapınca yeniden ara
-  function* varis(x, z, { hy = null, pay = 1.1, deneme = 8, enCok } = {}) {
+  function* varis(x, z, { hy = null, pay = 1.1, deneme = 8, enCok, cift, atla } = {}) {
     for (let k = 0; k < deneme; k++) { if (G.mod !== 'oyun' && (yield* oyuna()) === 'son') return false; if (hypot(O.pos.x - x, O.pos.z - z) < pay && (hy === null || abs(O.pos.y - hy) < 1.3)) return true; if (!O.yerde && !O.suda) yield* bekle(1, () => O.yerde || O.suda);
-      const l = yolBul(x, z, { hy, pay: pay * .8, enCok }); if (!l) { yaz('yol yok →', x.toFixed(1), z.toFixed(1), hy, 'buradan', yer(), 'kademe', G.gelgit.kademe); return false; }
+      const l = yolBul(x, z, { hy, pay: pay * .8, enCok, cift, atla }); if (!l) { yaz('yol yok →', x.toFixed(1), z.toFixed(1), hy, 'buradan', yer(), 'kademe', G.gelgit.kademe); return false; }
       let r = 'tamam'; for (let i = 1; i < l.length; i++) { let j = i; if (!l[i].hop) while (j + 1 < l.length && !l[j + 1].hop && !l[j + 1].yuzer === !l[i].yuzer && l[j + 1].i - l[j].i === l[i].i - l[i - 1].i && l[j + 1].j - l[j].j === l[i].j - l[i - 1].j) j++; const q = l[i = j];
-        r = yield* noktaya({ x: q.x, z: q.z, y: null }, { tol: q.hop || l[i + 1]?.hop ? .35 : .6, hizli: true, sure: 40 }); if (r !== 'tamam') break; if (abs(O.pos.y - q.y) > 1.6 && O.yerde) { r = 'sapti'; break; } }
+        r = yield* noktaya(q.hop ? { x: q.x, z: q.z, y: q.y, Z: 1 } : { x: q.x, z: q.z, y: null }, { tol: q.hop || l[i + 1]?.hop ? .35 : .6, hizli: true, sure: 40 }); if (r !== 'tamam') break; if (abs(O.pos.y - q.y) > 1.6 && O.yerde) { r = 'sapti'; break; } }
       dur(); if (r === 'son') return false; if (r !== 'tamam') yaz('yolda', r, yer(), 'yeniden'); } return hypot(O.pos.x - x, O.pos.z - z) < pay * 1.5; }
 
   /* ===== gelgit, ay, çan, asa ===== */
@@ -101,7 +108,7 @@
     while (i < adim.length) { const n = adim[i]; let r;
       if (n.g !== undefined) { if (!(yield* gelgit(n.g, !n.hemen))) return false; kademe = n.g; i++; continue; } if (n.bekle) { yield* bekle(n.bekle); i++; continue; }
       if (n.ayna !== undefined) { r = (yield* aynaVur(b, n.ayna)) ? 'tamam' : 'takildi'; if (r === 'tamam') yaz(ad, 'ayna', n.ayna, 'yandı', yer()); } else if (n.can) { r = (yield* canCal(b)) ? 'tamam' : 'takildi'; if (r === 'tamam') yaz(ad, 'çan çaldı'); }
-      else if (ilk || n.uzak) { r = (yield* varis(n.x, n.z, { hy: n.y })) ? 'tamam' : 'takildi'; ilk = false; } else r = yield* noktaya(n);
+      else if (ilk || n.uzak) { r = (yield* varis(n.x, n.z, { hy: n.y, pay: n.t || 1.1 })) ? 'tamam' : 'takildi'; ilk = false; } else r = yield* noktaya(n);
       if (r === 'son') return false; if (r === 'tamam') { if (n.x !== undefined) n.vy = O.pos.y; i++; continue; }
       yaz(ad, 'adım', i, r, yer(), 'hedef', JSON.stringify(n)); if (hak-- <= 0) return false; dur(); yield* oyuna(); yield* bekle(1.5, () => O.yerde || O.suda);
       if (G.gelgit.kademe !== kademe) yield* gelgit(kademe); let bul = false;
@@ -114,5 +121,5 @@
   let ur = null;
   Object.assign(B, { G, O, bas, birak, yaz, yer, sorunYaz: sorun, kare, bekle, oyuna, yolBul, noktaya, varis, gelgit, ayAt, aynaVur, canCal, rota, dur, yon, acilar, canli, tehdit, guvenli, savas, sar, bak(a, e = null) { bakA = a; bakE = e; }, bolum: {},
     baslat(ad, ...a) { ur = B.bolum[ad](...a); },
-    kos(ms) { const t = performance.now(); while (performance.now() - t < ms) { let r; try { r = ur.next(); } catch (e) { return { bitti: true, hata: e.stack?.slice(0, 700) }; } if (r.done) return { bitti: true, deger: r.value }; } return { bitti: false, t: G.t, yer: yer(), mod: G.mod }; } });
+    kos(ms) { const t = performance.now(); while (performance.now() - t < ms && !window.__foto) { let r; try { r = ur.next(); } catch (e) { return { bitti: true, hata: e.stack?.slice(0, 700) }; } if (r.done) return { bitti: true, deger: r.value }; } return { bitti: false, t: G.t, yer: yer(), mod: G.mod }; } });
 })();

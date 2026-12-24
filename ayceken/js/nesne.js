@@ -119,9 +119,10 @@ export function kur(G) {
   // Yanan ayna çanın üstündeki göğe döner; üç huzme orada buluşur
   function aynaHedefi(a) { const c = canlar[a.bolge]; if (!c) { a.yonH = a.yon0; a.egH = -.9; a.huz.scale.set(1.3, 1.3, 26); return; } _d.set(c.x - a.x, c.y + 11 - (a.y + 1.75), c.z - a.z); const y = Math.hypot(_d.x, _d.z), L = _d.length(); a.yonH = Math.atan2(_d.x, _d.z); a.egH = -Math.min(1.35, Math.atan2(_d.y, y)); a.huz.scale.set(1.1, 1.1, L * 1.12); a.huz.material.uniforms.boy.value = L; }
   function aynaGorunum(a) { a.isik?.sil?.(); a.isik = G.gok?.isik?.({ x: a.x, y: a.y + 1.9, z: a.z, renk: a.yandi ? 0xffe2a8 : 0xa9cdff, guc: a.yandi ? 1.5 : .35, menzil: a.yandi ? 13 : 6, titre: .15 }); a.hedef.aktif = !a.yandi; if (a.yandi) aynaHedefi(a); else { a.yonH = a.yon0; a.egH = -.3; } }
-  function yakAyna(a) {
-    a.yandi = true; G.durum.aynalar[a.id] = true; aynaGorunum(a); G.efekt?.patlat?.(a.hedef.pos, 'ay'); G.efekt?.halka?.(a.hedef.pos, 0xffe2a8, 4); G.giris?.titret?.(60, .5);
-    const n = aynaSay(a.bolge); G.yay('ayna', { bolge: a.bolge, no: a.no, ...n }); const c = canlar[a.bolge]; if (c && n.yanan >= n.toplam && !c.acik) kafesAc(c); }
+  // uzak (yalnız çevrim içi): işi bir arkadaş yaptı → { kim, uzakta: burada değilim, sessiz }
+  function yakAyna(a, uzak) {
+    a.yandi = true; G.durum.aynalar[a.id] = true; aynaGorunum(a); if (!uzak?.uzakta) { G.efekt?.patlat?.(a.hedef.pos, 'ay'); G.efekt?.halka?.(a.hedef.pos, 0xffe2a8, 4); } if (!uzak) G.giris?.titret?.(60, .5);
+    const n = aynaSay(a.bolge); G.yay('ayna', { id: a.id, bolge: a.bolge, no: a.no, ...n, uzak }); const c = canlar[a.bolge]; if (c && n.yanan >= n.toplam && !c.acik) kafesAc(c, uzak); }
   const aynaSay = b => { let yanan = 0, toplam = 0; for (const a of aynalar) if (a.bolge === b) { toplam++; if (a.yandi) yanan++; } return { yanan, toplam }; };
   function aynaGuncelle(a, dt, t) {
     a.k += ((a.yandi ? 1 : 0) - a.k) * Math.min(1, dt * (a.yandi ? 1.3 : 6)); a.sars = Math.max(0, a.sars - dt * 1.4); const s = Math.sin(t * 26) * a.sars * a.sars * .12;
@@ -178,12 +179,12 @@ export function kur(G) {
   }
   function kafesCiz(c, k) { if (Math.abs(k - c.k) < .0005) return; c.k = k; for (let i = 0; i < KAB; i++) { const y = i < KAB / 2, a = (y ? 0 : PI) + (-.98 + (i % (KAB / 2)) * .392), g = yum(k * 1.5 - (i % 3) * .22), s = 1 - g * .42; _e.set(-g * 1.22, a + PI, 0, 'YXZ'); _q.setFromEuler(_e); _p.set(Math.sin(a) * (2.02 + g * .35), CY + .1 - g * .06, Math.cos(a) * (2.02 + g * .35)); c.kaf.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(s))); } _s.setScalar(1); c.kaf.instanceMatrix.needsUpdate = true; }
   function kafesDurum(c, acik) { c.acik = acik; c.kH = acik ? 1 : 0; c.hedef.kilit = acik && !c.caldi; if (acik && c.engel) { G.fizik.sil(c.engel); c.engel = null; } if (!acik && !c.engel) c.engel = G.fizik.silindir({ x: c.x, z: c.z, r: 2.2, y0: c.y, y1: c.y + 4.3, tur: 'tas', kameraGecer: true }); }
-  function kafesAc(c) { kafesDurum(c, true); setTimeout0(.9, () => { G.kamera?.odakla?.(V(c.x, c.y + 2.4, c.z), 2.6, { mesafe: 10 }); G.efekt?.patlat?.(V(c.x, c.y + 3.5, c.z), 'tuz'); G.kamera?.sarsi?.(.25, .8); }); G.yay('kafes', { bolge: c.bolge }); }
+  function kafesAc(c, uzak) { kafesDurum(c, true); if (!uzak?.uzakta) setTimeout0(.9, () => { G.kamera?.odakla?.(V(c.x, c.y + 2.4, c.z), 2.6, { mesafe: 10 }); G.efekt?.patlat?.(V(c.x, c.y + 3.5, c.z), 'tuz'); G.kamera?.sarsi?.(.25, .8); }); G.yay('kafes', { bolge: c.bolge, uzak }); }
   const bek = []; const setTimeout0 = (s, f) => bek.push({ s, f }); // oyun saatiyle bekletme
-  function calCan(c, yon) {
-    c.swT = 0; c.sw = .34; c.swY = yon ? Math.atan2(yon.x, yon.z) - c.grup.rotation.y : 0; c.isilti = 1; dalgaBaslat(c); G.kamera?.sarsi?.(.35, .7); G.giris?.titret?.(240, .8); G.efekt?.patlat?.(c.hedef.pos, 'ay'); G.su?.sicrat?.(c.x + 5, c.z, 1.5);
+  function calCan(c, yon, uzak) {
+    c.swT = 0; c.sw = .34; c.swY = yon ? Math.atan2(yon.x, yon.z) - c.grup.rotation.y : 0; c.isilti = 1; dalgaBaslat(c); if (!uzak?.uzakta) { G.kamera?.sarsi?.(.35, .7); G.giris?.titret?.(240, .8); G.efekt?.patlat?.(c.hedef.pos, 'ay'); G.su?.sicrat?.(c.x + 5, c.z, 1.5); }
     if (c.caldi) { G.ses?.cal?.('can', { pos: c.hedef.pos, guc: .6 }); return; }
-    c.caldi = true; c.hedef.kilit = false; const D = G.durum; D.canlar[c.bolge] = true; const y = ODUL[c.bolge]; if (y) D.yetenek[y] = true; doldur(); canGorunum(c); G.yay('can', { bolge: c.bolge, yetenek: y }); kapiYenile(true); }
+    c.caldi = true; c.hedef.kilit = false; const D = G.durum; D.canlar[c.bolge] = true; const y = ODUL[c.bolge]; if (y) D.yetenek[y] = true; if (G.mod !== 'olum') doldur(); canGorunum(c); G.yay('can', { bolge: c.bolge, yetenek: y, uzak }); kapiYenile(true); }
   function canGorunum(c) { c.isik?.sil?.(); c.isik = G.gok?.isik?.({ x: c.x, y: c.y + 2.6, z: c.z, renk: 0xffcf8a, guc: c.caldi ? 2 : c.acik ? .9 : .3, menzil: c.caldi ? 20 : 9, titre: .1 }); }
   function doldur() { const D = G.durum; G.oyuncu?.iyilestir?.(99); D.can = D.canMax; if (G.oyuncu) G.oyuncu.nefes = 1; G.yay('saglik', { can: D.can }); }
   function canGuncelle(c, dt, t) {
@@ -269,6 +270,7 @@ export function kur(G) {
     yazitYenile(); kapiYenile(false); yerlestir = D.kontrol && !G.q.has('basla') ? 1 : 0; }
   G.on('basla', yenile);
   const api = {
+    uzakAyna: yakAyna, uzakCan: (c, uzak) => calCan(c, null, uzak),              // cevrim.js: arkadaşın yaptığı
     ayna, can, kontrol, kontrolYeri, aynalar: aynaSay, duzYer, yazitKur, yazitYenile, liste: { aynalar, canlar, taslar, yazitlar }, kapi,
     yerler() { const l = []; for (const a of aynalar) l.push({ tip: 'ayna', id: a.id, no: a.no, bolge: a.bolge, x: a.x, y: a.y + 1.75, z: a.z, yandi: a.yandi }); for (const b in canlar) { const c = canlar[b]; l.push({ tip: 'can', id: b, bolge: b, x: c.x, y: c.y + 2.4, z: c.z, yandi: c.caldi, kafes: !c.acik }); } for (const id in taslar) { const s = taslar[id]; l.push({ tip: 'kontrol', id, bolge: s.bolge, x: s.x, y: s.y + 1.5, z: s.z, yandi: s.yandi, simdi: G.durum.kontrol === id }); } for (const k of kapi.yerler) l.push({ tip: 'kapi', id: 'kapi', bolge: 'burun', x: k.x, y: 1, z: k.z, yandi: kapi.acik }); return l; },
     hazir() { // bir bölge çanını kuramadıysa oyun kilitlenmesin: ortaya bir çan koy

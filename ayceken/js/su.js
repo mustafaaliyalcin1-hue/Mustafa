@@ -217,7 +217,7 @@ export function kur(G) {
 
   // ---- gelgit halkası ----
   let gelT = -1; const GELSURE = 5.5;
-  G.on('gelgit', e => { if (e?.ani) return; const a = U.ay.value, p = a.lengthSq() ? a : G.oyuncu?.pos || a; gelT = 0; U.uGel.value.set(p.x, p.z, 0, 0); });
+  G.on('gelgit', e => { if (e?.ani && !e.uzak) return; const a = U.ay.value, p = e?.uzak || (a.lengthSq() ? a : G.oyuncu?.pos || a); gelT = 0; U.uGel.value.set(p.x, p.z, 0, 0); });
   let maskeBekle = -1; G.on('hazir', maskele); G.on('basla', () => maskeBekle = .4); G.on('can', () => maskeBekle = 4);
 
   const lambalar = [], sira = []; let lambaT = 0; const yon = new THREE.Vector3(), yon2 = new THREE.Vector3(), CIVIT = renk(0x101a44), AYR = renk(0xfff0d0), tut = new THREE.Color();

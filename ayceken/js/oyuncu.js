@@ -54,13 +54,14 @@ export function kur(G) {
     kilitle(sn) { kilitT = Math.max(kilitT, sn); },
     // Son kontrol noktasında can dolu doğar (arayüz de çağırabilir)
     dirilt() {
-      const D = G.durum, k = D.kontrol && G.nesne?.kontrolYeri?.(D.kontrol) || BASLANGIC; olu = false; D.can = D.canMax; const y = k.y ?? durulacak(k.x, k.z);
-      let kd = G.gelgit.kademe; while (kd > -1 && SU[kd] - y > .6) kd--; if (kd !== G.gelgit.kademe) { const eski = G.gelgit.kademe; G.gelgit.ani(kd); G.yay('gelgit', { kademe: kd, eski, ani: true }); }
+      const D = G.durum, C = G.cevrim?.acik ? G.cevrim : null; let k = D.kontrol && G.nesne?.kontrolYeri?.(D.kontrol) || BASLANGIC; olu = false; D.can = D.canMax; let y = k.y ?? durulacak(k.x, k.z);
+      if (C) { k = C.kuruYer({ x: k.x, y, z: k.z, yon: k.yon }); y = k.y; }                  // çevrim içi: deniz herkesin, taş su altındaysa kuru bir yerde uyanır
+      let kd = G.gelgit.kademe; if (!C) while (kd > -1 && SU[kd] - y > .6) kd--; if (kd !== G.gelgit.kademe) { const eski = G.gelgit.kademe; G.gelgit.ani(kd); G.yay('gelgit', { kademe: kd, eski, ani: true }); }
       o.isinla(k.x, k.z, k.yon ?? 0, y); dokT = 1.5; G.yay('saglik', { can: D.can, canMax: D.canMax }); G.yay('dogdu'); G.modAyarla('oyun');
     },
     guncelle(dt) { if (dt > 0) adim(dt, true); },
     // Oyun akmazken (menü, diyalog, ölüm, final) kamera.js çağırır: yere iner, yüzer, animasyon süresi ilerler
-    pasif(dt) { if (G.mod === 'duraklat' || G.mod === 'yukleniyor' || !(dt > 0)) return; o.zeminC = null; adim(dt, false); if (olu && G.mod === 'olum' && (olumT += dt) > 2.4) o.dirilt(); },
+    pasif(dt) { if (G.mod === 'duraklat' && !G.cevrim?.acik || G.mod === 'yukleniyor' || !(dt > 0)) return; o.zeminC = null; adim(dt, false); if (olu && G.mod === 'olum' && (olumT += dt) > 2.4) o.dirilt(); },
   };
   function sifirla() { vel.set(0, 0, 0); o.yerde = o.suda = o.kayiyor = false; o.zeminC = null; o.nefes = 1; havaT = tampon = kilitT = itT = dokT = kacDok = kacT = kacBekle = kayT = durma = vurTampon = pencere = atil = ozelT = suT = tirBas = 0; vur = sonVur = -1; ozel = tir = null; ziplandi = suzuluyor = false; ciftHak = havaKacin = true; havaVur = 2; hal('dur'); anim.hiz = 0; }
   function ol() { olu = true; olumT = 0; G.durum.olum++; ozel = null; vur = -1; hal('ol', true); G.kamera?.sarsi?.(.7, .5); G.yay('olum', { pos }); G.modAyarla('olum'); }
@@ -207,7 +208,7 @@ export function kur(G) {
   G.on('ayAt', () => { if (vur < 0 && kacT <= 0) oyna('at', .34); });
   G.on('gelgit', e => { if (!e?.ani && o.yerde && vur < 0 && kacT <= 0 && G.oynuyor) oyna('gelgit', .8); });
   const sevin = sn => { if (o.yerde && !o.suda) oyna('sevinc', sn); else sevincBek = 1.2; };
-  G.on('can', () => { if (o.yerde) oyna('sevinc', 2.4); }); G.on('kirik', () => sevin(1.6));
+  G.on('can', e => { if (o.yerde && !e?.uzak?.uzakta) oyna('sevinc', 2.4); }); G.on('kirik', e => { if (!e?.uzak) sevin(1.6); });
   G.on('mod', ({ mod, eski }) => {
     if (mod === 'diyalog' || mod === 'final' || mod === 'menu') { vel.x = vel.z = 0; vur = -1; kacT = itT = tampon = vurTampon = 0; ozel = null; suzuluyor = false; tir = null; if (o.yerde) hal('dur'); anim.hiz = 0; }
     if (mod === 'diyalog') { const e = G.gorev?.etkilesimYakin; if (e) { const dx = e.x - pos.x, dz = e.z - pos.z; if (Math.hypot(dx, dz) > .2) o.yon = Math.atan2(dx, dz); } }

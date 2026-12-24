@@ -1,0 +1,83 @@
+// AYÇEKEN · oda: sunucusuz çevrim içi bağlantı. Oyunu bilmez; yalnızca paket taşır (oyun tarafı cevrim.js).
+// Herkese açık MQTT sunucularının hepsine aynı anda bağlanılır (WSS): iki arkadaşın tek bir ortak sunucuda buluşması yeter, biri çökerse oyun sürer.
+// Saniyede bir nabız hepsine gider; aradaki sık paketler yalnızca herkesin bağlı olduğu en hızlı sunucudan (mobil veri boşa harcanmasın).
+// Gelenler kişi başına sıra numarasıyla ayıklanır. Paketlerde rastgele kimlik ve oyun durumundan başka şey yoktur
+// (bu sunucuları herkes dinleyebilir; bu yüzden serbest yazı, gerçek ad ve sohbet bilerek yok).
+// Deneme: ?mqtt=ws://127.0.0.1:9001 (virgülle birden fazla adres)
+const SUNUCU = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
+const ARA = 95, NABIZ = 1000, SESSIZ = 8000, HAT_OLU = 9000, YANKI = 1500, BAGLAN_SURE = 12000, ENCOK = 12000;   // ms; ENCOK: kabul edilen en büyük paket (bayt)
+const HARF = 'ABCDEFGHJKMNPRSTUVYZ23456789', BOY = 5;                                             // karışan harfler (I L O Q W X 0 1) yok
+const ENC = new TextEncoder(), DEC = new TextDecoder();
+const rast = (n, harf) => { const a = new Uint32Array(n); (globalThis.crypto || { getRandomValues: x => x.forEach((_, i) => { x[i] = Math.random() * 4294967296; }) }).getRandomValues(a); let s = ''; for (const v of a) s += harf[v % harf.length]; return s; };
+
+export const kodUret = () => rast(BOY, HARF);
+// Yazılan ya da yapıştırılan metinden kodu çıkarır (bütün bağlantı yapıştırılsa da olur)
+export const kodDuzelt = s => { s = String(s ?? ''); const m = /[?&#]oda=([^&#\s]+)/i.exec(s); return [...(m ? m[1] : s).toUpperCase()].filter(c => HARF.includes(c)).join('').slice(0, BOY); };
+export const kodTam = s => kodDuzelt(s).length === BOY;
+
+const boyYaz = n => { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; o.push(d); } while (n); return o; };
+const metin = s => { const b = ENC.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+const cerceve = (tur, on, govde) => { const g = govde ? govde.length : 0, bas = [tur, ...boyYaz(on.length + g)], p = new Uint8Array(bas.length + on.length + g); p.set(bas); p.set(on, bas.length); if (g) p.set(govde, bas.length + on.length); return p; };
+
+// Tek sunucuya MQTT 3.1.1 hattı (QoS 0). Koparsa artan aralıklarla yeniden bağlanır; yankısı gelmeyen hat ölü sayılıp yenilenir.
+function hat(no, adres, konu, al, degisti) {
+  let ws = null, kalan = new Uint8Array(0), acik = false, bitti = false, deneme = 0, bekle = 0, ping = 0, son = 0; const kb = metin(konu);
+  const kapat = () => { try { ws?.close(); } catch { /* zaten kapalı */ } };
+  const durum = v => { if (acik === v) return; acik = v; if (H) H.bek = 0; degisti(); };
+  function sonra() { if (bitti || bekle) return; bekle = setTimeout(() => { bekle = 0; ac(); }, Math.min(12000, 700 * 2 ** deneme++) * (.8 + Math.random() * .4)); }
+  function ac() {
+    if (bitti) return; kalan = new Uint8Array(0); let w; try { w = new WebSocket(adres, 'mqtt'); } catch { return sonra(); } ws = w; w.binaryType = 'arraybuffer';
+    const sure = setTimeout(() => { if (ws === w && !acik) kapat(); }, 7000);
+    w.onopen = () => { try { w.send(cerceve(0x10, [...metin('MQTT'), 4, 2, 0, 60, ...metin('ayc' + rast(12, HARF))])); } catch { kapat(); } };
+    w.onmessage = e => { if (ws !== w || !(e.data instanceof ArrayBuffer)) return; son = Date.now(); const d = new Uint8Array(e.data); if (kalan.length) { const n = new Uint8Array(kalan.length + d.length); n.set(kalan); n.set(d, kalan.length); kalan = n; } else kalan = d; coz(); };
+    w.onerror = () => { try { w.close(); } catch { /* kapanıyor */ } };
+    w.onclose = () => { clearTimeout(sure); if (ws !== w) return; clearInterval(ping); durum(false); sonra(); };
+  }
+  function coz() { while (kalan.length >= 2) { let c = 1, v = 0, i = 1, b; do { if (i >= kalan.length || i > 4) return; b = kalan[i++]; v += (b & 127) * c; c *= 128; } while (b & 128); if (kalan.length < i + v) return; const h = kalan[0], p = kalan.subarray(i, i + v); kalan = kalan.subarray(i + v); isle(h, p); } }
+  function isle(h, p) { const t = h >> 4;
+    if (t === 2) { if (p[1] === 0) ws.send(cerceve(0x82, [0, 1, ...kb, 0])); else kapat(); }
+    else if (t === 9) { if (p[2] > 2) return kapat(); deneme = 0; clearInterval(ping); ping = setInterval(() => { try { if (ws.readyState === 1) ws.send(new Uint8Array([0xc0, 0])); } catch { /* kapanışta */ } }, 20000); durum(true); }
+    else if (t === 3) { const o = 2 + (p[0] << 8 | p[1]) + (h >> 1 & 3 ? 2 : 0), n = p.length - o; if (n > 0 && n <= ENCOK) al(DEC.decode(p.subarray(o)), H); } }
+  const H = {
+    no, gecikme: 80, bek: 0, bekT: 0, get acik() { return acik; },
+    saglam: t => acik && !(H.bek && t - H.bekT > YANKI),                                            // gönderdiği geri yansıyor mu
+    yanki(s, t) { if (H.bek && s >= H.bek) { if (s === H.bek) H.gecikme += (t - H.bekT - H.gecikme) * .2; H.bek = 0; } },
+    yolla(bayt, s, t) { if (acik && ws.readyState === 1 && ws.bufferedAmount < 60000) try { ws.send(cerceve(0x30, kb, bayt)); if (s && !H.bek) { H.bek = s; H.bekT = t; } } catch { /* sıradaki paket telafi eder */ } },
+    yokla(simdi) { if (acik && simdi - son > HAT_OLU) kapat(); },
+    uyan() { if (bitti || acik) return; deneme = 0; if (bekle) { clearTimeout(bekle); bekle = 0; ac(); } },
+    kapat() { bitti = true; acik = false; clearInterval(ping); clearTimeout(bekle); try { if (ws?.readyState === 1) ws.send(new Uint8Array([0xe0, 0])); } catch { /* kapanışta */ } kapat(); },
+  };
+  ac(); return H;
+}
+
+// Odaya bağlan. geri: { paket() → gönderilecek nesne | null, mesaj(id, m, ilk), gitti(id, bilerek), bag(açık hat sayısı) }
+// → { ben, kod, iste() en kısa sürede paket gönder, hatlar (açık hat sayısı), gecikme (ms), ayril() }
+export function baglan(kod, geri) {
+  let q = null; try { q = new URLSearchParams(location.search).get('mqtt'); } catch { /* Node */ } const liste = q ? q.split(',').filter(Boolean) : SUNUCU;
+  return new Promise((tamam, olmadi) => {
+    const ben = rast(8, 'abcdefghijkmnpqrstuvwxyz23456789'), oteki = new Map(), giden = new Set(), konu = 'ayceken/v1/' + kod; let sira = 0, sonGiden = 0, sonNabiz = 0, zaman = 0, bitti = false, kuruldu = false, ana = null;
+    // Sık paketlerin yolu: herkesin bağlı olduğu, yankısı gelen hatlardan en hızlısı (az farkta hat değiştirilmez). Ortak hat yoksa hepsi.
+    const yol = t => { const l = hatlar.filter(h => h.saglam(t) && [...oteki.values()].every(o => o.h >> h.no & 1)); if (!l.includes(ana)) ana = null; for (const h of l) if (!ana || h.gecikme < ana.gecikme * .7 - 10) ana = h; return ana ? [ana] : hatlar; };
+    const gonder = () => { zaman = 0; if (bitti) return; const t = Date.now(), nabiz = t - sonNabiz >= NABIZ - 40, o = geri.paket(nabiz); if (!o) return; o.i = ben; o.s = ++sira; o.h = hatlar.reduce((m, h) => m | (h.saglam(t) ? 1 << h.no : 0), 0); sonGiden = t; if (nabiz) sonNabiz = t;
+      const b = ENC.encode(JSON.stringify(o)); for (const h of nabiz || !oteki.size ? hatlar : yol(t)) h.yolla(b, sira, t); };
+    const oda = {
+      ben, kod, get hatlar() { return hatlar.reduce((n, h) => n + h.acik, 0); }, get gecikme() { return Math.round(ana?.gecikme ?? Math.min(...hatlar.filter(h => h.acik).map(h => h.gecikme), 999)); },
+      iste() { if (bitti || zaman) return; const g = Date.now() - sonGiden; if (g >= ARA) gonder(); else zaman = setTimeout(gonder, ARA - g); },
+      ayril() { if (bitti) return; bitti = true; clearTimeout(zaman); clearInterval(saat); const b = ENC.encode(JSON.stringify({ i: ben, bye: 1 })); for (const h of hatlar) h.yolla(b); setTimeout(() => hatlar.forEach(h => h.kapat()), 200); removeEventListener('pagehide', oda.ayril); document.removeEventListener('visibilitychange', uyan); removeEventListener('online', uyan); },
+    };
+    const uyan = () => { if (document.visibilityState !== 'hidden') for (const h of hatlar) h.uyan(); };
+    function al(s, hat) {
+      if (bitti) return; let m; try { m = JSON.parse(s); } catch { return; } if (!m || typeof m !== 'object' || typeof m.i !== 'string' || !/^[a-z0-9]{8}$/.test(m.i)) return; const t = Date.now();
+      if (m.i === ben) return hat.yanki(m.s, t); if (giden.has(m.i)) return;                        // veda edenin yolda kalmış paketi
+      if (m.bye === 1) { if (oteki.delete(m.i)) { giden.add(m.i); geri.gitti(m.i, true); } return; }
+      if (!Number.isSafeInteger(m.s) || m.s < 1) return; const o = oteki.get(m.i), h = Number.isInteger(m.h) ? m.h & 255 : 0;
+      if (o) { o.t = t; if (m.s <= o.s) return; o.s = m.s; o.h = h; } else { if (oteki.size >= 12) return; oteki.set(m.i, { s: m.s, t, h }); }   // eski ya da başka sunucudan gelen kopya
+      geri.mesaj(m.i, m, !o); if (!o) { sonNabiz = 0; oda.iste(); }                                 // yeni gelene hemen kendini tanıt
+    }
+    const hatlar = [], degisti = () => { if (bitti) return; const n = oda.hatlar; geri.bag(n); if (n && !kuruldu) { kuruldu = true; clearTimeout(sure); tamam(oda); } if (n) { sonNabiz = 0; oda.iste(); } };
+    liste.slice(0, 8).forEach((u, k) => hatlar.push(hat(k, u, konu, al, degisti)));
+    const saat = setInterval(() => { const t = Date.now(); for (const h of hatlar) h.yokla(t); if (t - sonNabiz >= NABIZ) oda.iste(); for (const [id, o] of oteki) if (t - o.t > SESSIZ) { oteki.delete(id); geri.gitti(id, false); } }, 250);
+    const sure = setTimeout(() => { if (kuruldu || bitti) return; bitti = true; clearInterval(saat); hatlar.forEach(h => h.kapat()); olmadi(new Error('baglanti')); }, BAGLAN_SURE);
+    addEventListener('pagehide', oda.ayril); document.addEventListener('visibilitychange', uyan); addEventListener('online', uyan);
+  });
+}

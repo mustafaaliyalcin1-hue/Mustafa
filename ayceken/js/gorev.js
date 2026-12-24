@@ -54,7 +54,7 @@ export function kur(G) {
 
   /* ===== öğretici ===== */
   const yap = {}, isaret = (olay, ad, f) => G.on(olay, e => { if (!f || f(e)) yap[ad] = 1; });
-  isaret('zipla', 'zipla'); isaret('vurus', 'vur'); isaret('ayAt', 'at'); isaret('gelgit', 'gelgitEksi', e => e.kademe === -1); isaret('gelgit', 'gelgitArti', e => e.kademe === 1); isaret('kacin', 'kacin'); isaret('ayKilit', 'kilit', e => e?.hedef); isaret('zipla', 'ciftZipla', e => e?.cift || e?.no === 2 || G.oyuncu?.anim?.hal === 'cift');
+  isaret('zipla', 'zipla'); isaret('vurus', 'vur'); isaret('ayAt', 'at'); isaret('gelgit', 'gelgitEksi', e => e.kademe === -1 && !e.uzak); isaret('gelgit', 'gelgitArti', e => e.kademe === 1 && !e.uzak); isaret('kacin', 'kacin'); isaret('ayKilit', 'kilit', e => e?.hedef); isaret('zipla', 'ciftZipla', e => e?.cift || e?.no === 2 || G.oyuncu?.anim?.hal === 'cift');
   let yol = 0, bakis = 0, suzT = 0; const eski = v3(0, 0, 0); const yakinDusman = r => { const p = G.oyuncu.pos; for (const h of G.hedefler) if (h.aktif && h.kilit !== false && h.tur !== 'ayna' && h.tur !== 'can' && h.tur !== 'kap' && h.pos.distanceTo(p) < r) return true; return false; };
   const turYakin = (tur, r) => { const p = G.oyuncu.pos; for (const h of G.hedefler) if (h.aktif && h.tur === tur && h.pos.distanceTo(p) < r) return true; return false; };
   // [ad, ne zaman, bitiş (yap[ad] dışında), en uzun gösterim sn]
@@ -78,9 +78,9 @@ export function kur(G) {
     G.nesne.yazitKur(l); for (const o of l) etk.push({ x: o.x, y: o.y, z: o.z, r: 2, yazi: 'Yazıtı oku', tur: 'yazit', is() { (g().yazit ??= {})[o.id] = 1; G.nesne.yazitYenile(); konus([{ kim: 'Yazıt', yazi: o.metin }]); } }); }
 
   /* ===== olaylar ===== */
-  G.on('ayna', e => { if (e.yanan < e.toplam) bildir('Ay aynası uyandı', { alt: `${BOLGE[e.bolge].ad}: ${e.yanan}/${e.toplam}`, tur: 'ayna' }); });
-  G.on('kafes', e => bildir(KAFES[e.bolge] || 'Kafes açıldı.', { alt: 'Çana asayla ya da Dolun\'la vur.', tur: 'can', sure: 5 }));
-  G.on('can', e => { const c = G.nesne?.liste?.canlar[e.bolge]; if (c) { G.oyuncu.kilitle?.(1.2); sonra(.5, () => G.kamera?.odakla?.(v3(c.x, c.y + 3, c.z), 3, { mesafe: 13 })); } secili = null; ara = 9; });
+  G.on('ayna', e => { if (e.yanan < e.toplam && !e.uzak?.sessiz) bildir(e.uzak?.kim ? `${e.uzak.kim} bir ay aynası yaktı` : 'Ay aynası uyandı', { alt: `${BOLGE[e.bolge].ad}: ${e.yanan}/${e.toplam}`, tur: 'ayna' }); });
+  G.on('kafes', e => { if (!e.uzak?.sessiz) bildir(KAFES[e.bolge] || 'Kafes açıldı.', { alt: 'Çana asayla ya da Dolun\'la vur.', tur: 'can', sure: 5 }); });
+  G.on('can', e => { const c = G.nesne?.liste?.canlar[e.bolge]; if (c && !e.uzak?.uzakta) { G.oyuncu.kilitle?.(1.2); sonra(.5, () => G.kamera?.odakla?.(v3(c.x, c.y + 3, c.z), 3, { mesafe: 13 })); } secili = null; ara = 9; });
   G.on('kapiAcildi', () => { sonra(6.5, () => bildir('Kör Burun\'un mührü çözüldü', { alt: 'Dört çanın sesi tuzu çatlattı. Kuzeydoğuya git.', tur: 'can', sure: 6 })); });
   G.on('bossBitti', () => { G.durum.bossBitti = true; final(1.5); });
   // Final: fenere bakış → ay doğar → son sözler → 'final' ekranı

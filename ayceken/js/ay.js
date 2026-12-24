@@ -21,15 +21,17 @@ function govdeGeo() {
   g.setAttribute('aK', new THREE.BufferAttribute(aK, 1)); g.setAttribute('aC', new THREE.BufferAttribute(aC, 1)); g.computeVertexNormals(); return g;
 }
 
-export function kur(G) {
+// Dolun'un görünen parçaları: gövde, toz halkası, hâle, ip. Arkadaşların ayı da (dost.js) bununla kurulur.
+let geoAy = null;
+export function gorselKur(sahne) {
   const U = { t: { value: 0 }, renk: { value: new THREE.Color(RENK.sakin) }, faz: { value: .65 }, guc: { value: 1 }, eksen: { value: new V3(0, 1, 0) }, esne: { value: 1 }, sarj: { value: 0 }, donus: { value: 0 }, boyPx: { value: 540 }, sikis: { value: 1 } };
   const SM = (vs, fs, u, o = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...u }, vertexShader: vs, fragmentShader: fs, ...o });
   const EKLE = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
-  const grup = new THREE.Group(); grup.name = 'dolun'; G.sahne.add(grup);
+  const grup = new THREE.Group(); grup.name = 'dolun'; sahne.add(grup); geoAy ??= govdeGeo();
   const ESNE = 'uniform vec3 eksen; uniform float esne; vec3 esnet(vec3 w){ float a=dot(w,eksen); return (w-eksen*a)/sqrt(esne)+eksen*a*esne; }';
 
   // --- gövde
-  const govde = new THREE.Mesh(govdeGeo(), SM(`${ESNE} attribute float aK; attribute float aC; varying vec3 vN,vP,vO; varying float vK,vC;
+  const govde = new THREE.Mesh(geoAy, SM(`${ESNE} attribute float aK; attribute float aC; varying vec3 vN,vP,vO; varying float vK,vC;
     void main(){ vK=aK; vC=aC; vO=position; vec3 m=modelMatrix[3].xyz, w=esnet((modelMatrix*vec4(position,1.)).xyz-m); vN=normalize(mat3(viewMatrix)*(mat3(modelMatrix)*normal)); vec4 q=viewMatrix*vec4(m+w,1.); vP=q.xyz; gl_Position=projectionMatrix*q; }`,
   `uniform vec3 renk; uniform float faz,guc,t,sarj; varying vec3 vN,vP,vO; varying float vK,vC;
     void main(){ vec3 N=normalize(vN), E=normalize(-vP); float a=mix(2.2,.35,faz); vec3 L=normalize(vec3(sin(a)*.93,sin(a)*.36,cos(a)));
@@ -57,7 +59,13 @@ export function kur(G) {
   ig.setAttribute('position', new THREE.BufferAttribute(iPoz, 3).setUsage(THREE.DynamicDrawUsage)); ig.setAttribute('aT', new THREE.BufferAttribute(iTeg, 3).setUsage(THREE.DynamicDrawUsage)); ig.setAttribute('aY', new THREE.BufferAttribute(iYan, 2)); ig.setIndex(iIn);
   const ipU = { kay: { value: new V3() }, akis: { value: 0 }, parla: { value: 0 } };
   const ip = new THREE.Mesh(ig, SM(`attribute vec3 aT; attribute vec2 aY; uniform vec3 kay; uniform float boyPx; varying vec2 vY; void main(){ vY=aY; float g=1.-aY.y; vec4 q=viewMatrix*vec4(position+kay*g*g,1.); vec3 T=mat3(viewMatrix)*aT; vec2 n=normalize(vec2(-T.y,T.x)+1e-5); float w=max(.015,1.7*-q.z/(projectionMatrix[1][1]*boyPx)); q.xy+=n*aY.x*w; gl_Position=projectionMatrix*q; }`,
-  `uniform vec3 renk; uniform float akis,parla,guc; varying vec2 vY; void main(){ float k=1.-abs(vY.x), f=fract(vY.y*2.-akis), n=exp(-pow((f-.5)*7.,2.)); vec3 c=mix(vec3(1.,.86,.62),renk,smoothstep(.0,.7,vY.y)); gl_FragColor=vec4(c*(.75+n*.9+parla*1.4),smoothstep(0.,.8,k)*(.5+.4*n+.3*parla)); ${CIK} }`, ipU, { ...EKLE, side: THREE.DoubleSide })); ip.frustumCulled = false; ip.name = 'dolun-ip'; G.sahne.add(ip);
+  `uniform vec3 renk; uniform float akis,parla,guc; varying vec2 vY; void main(){ float k=1.-abs(vY.x), f=fract(vY.y*2.-akis), n=exp(-pow((f-.5)*7.,2.)); vec3 c=mix(vec3(1.,.86,.62),renk,smoothstep(.0,.7,vY.y)); gl_FragColor=vec4(c*(.75+n*.9+parla*1.4),smoothstep(0.,.8,k)*(.5+.4*n+.3*parla)); ${CIK} }`, ipU, { ...EKLE, side: THREE.DoubleSide })); ip.frustumCulled = false; ip.name = 'dolun-ip'; sahne.add(ip);
+  return { U, SM, EKLE, DON, kare, grup, govde, halka, hale, ip, ig, ipP, ipE, iPoz, iTeg, ipU };
+}
+
+export { R0, NIP, RENK };
+export function kur(G) {
+  const { U, SM, EKLE, DON, kare, grup, govde, halka, hale, ip, ig, ipP, ipE, iPoz, iTeg, ipU } = gorselKur(G.sahne);
 
   // --- hedef işareti: dönen hilaller
   const isU = { kil: { value: 0 }, alfa: { value: 0 }, ton: { value: new THREE.Color() } };
@@ -161,9 +169,10 @@ export function kur(G) {
     for (let r = 7; r < 75; r += 6) for (let i = -3; i <= 3; i++) { const a = k + i * .16, x = p.x + sin(a) * r, z = p.z + cos(a) * r; if (abs(x) > 195 || abs(z) > 195 || G.fizik.yukseklik(x, z) > s) continue; const c = abs(r - 20) + abs(i) * 4 + (r < 12 ? 10 : 0); if (c < en) { en = c; o.x = x; o.z = z; } } return o; }
   function gelgitGirdi(dt) { cekKapi -= dt; const g = G.giris, k = g.basti('gelgitArti') ? 1 : g.basti('gelgitEksi') ? -1 : 0; if (k && cekKapi <= 0) { cekKapi = .35; const oldu = G.gelgit.ayarla(G.gelgit.kademe + k); if (!oldu && titre < .5) titre = .55; } }
   G.on('gelgitKilitli', () => { titre = 1; it(-4); G.giris.titret?.(40, .4); });
-  G.on('gelgit', e => { if (!G.oynuyor || e.ani) return; cekYon = e.kademe > e.eski ? 1 : -1; halkaSay = 0; sutunT = 0; denizBul(sutunYer); suU.yon.value = -cekYon; if (ad === 'takip' || ad === 'sarj' || ad === 'cekiyor') { sarjT = -1; dur('cekiyor'); cekT = 0; it(cekYon * 7); } parla = 1.8; G.oyuncu.gelgitPoz?.(cekYon); G.kamera?.sarsi?.(.12, 1.1); G.giris.titret?.(90, .5); });
+  G.on('gelgit', e => { if (e.uzak) cekKapi = max(cekKapi, .9);   // arkadaş denizi yeni çevirdiyse aynı anda basılan tuş onu geri almasın
+    if (!G.oynuyor || e.ani) return; cekYon = e.kademe > e.eski ? 1 : -1; halkaSay = 0; sutunT = 0; denizBul(sutunYer); suU.yon.value = -cekYon; if (ad === 'takip' || ad === 'sarj' || ad === 'cekiyor') { sarjT = -1; dur('cekiyor'); cekT = 0; it(cekYon * 7); } parla = 1.8; G.oyuncu.gelgitPoz?.(cekYon); G.kamera?.sarsi?.(.12, 1.1); G.giris.titret?.(90, .5); });
   G.on('hasar', () => { if (ad === 'sarj') { sarjT = -1; dur('takip'); G.oyuncu.sarjPoz?.(false); G.yay('aySarj', { ac: false }); } it(-6); titre = max(titre, .4); });
-  for (const o of ['ayna', 'kafes', 'can', 'kirik']) G.on(o, () => { sevinc = o === 'can' ? 5 : 2.4; it(5); });
+  for (const o of ['ayna', 'kafes', 'can', 'kirik']) G.on(o, e => { if (e?.uzak?.uzakta) return; sevinc = o === 'can' ? 5 : 2.4; it(5); });
   G.on('basla', () => { ilk = true; kilit = oner = null; gezilen.clear(); sarjT = -1; sarj = 0; dolu = false; izSil(); dur('takip'); sutunT = 9; api.hedef = null; api.kilitli = false; });
 
   // ---------- takip ve görünüş

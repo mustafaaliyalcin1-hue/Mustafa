@@ -49,7 +49,7 @@ export function kur(G, B) {
   B.grup.add(yag);
   let bitti = false, sim = 3 + R() * 4; const yenile = () => { bitti = !!G.durum.bossBitti; if (bitti) ym.uniforms.g.value = 0; };
   G.on('basla', yenile); G.on('bossBitti', () => bitti = true);
-  return { guncelle(dt, t) { if (!G.oynuyor && G.mod !== 'duraklat' && G.boss?.hal === 'fener') G.boss.guncelle?.(dt, t);   // diyalog ve final ekranında da fener dönsün
+  return { guncelle(dt, t) { if (!G.oynuyor && G.mod !== 'duraklat' && !G.cevrim?.acik && G.boss?.hal === 'fener') G.boss.guncelle?.(dt, t);   // diyalog ve final ekranında da fener dönsün
     const u = ym.uniforms.g; u.value = Math.max(0, Math.min(1, u.value + (bitti ? -dt * .2 : dt))); yag.visible = u.value > .01 && B.uzak < 22; cam.emissiveIntensity += ((bitti ? .55 : .28) - cam.emissiveIntensity) * Math.min(1, dt); cam.emissive.setHex(bitti ? 0xffb35c : 0x3d7f92);
     if (!bitti && B.uzak < 10 && (sim -= dt) < 0) { sim = 9 + R() * 12; G.ses?.cal?.('simsek', { guc: .3, perde: .8 }); G.grafik?.flas?.(0xaab8ff, .16, .25); } } };
 }
