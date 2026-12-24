@@ -18,6 +18,6 @@ Oyunun kendi sunucusu yoktur. "Arkadaşlarla oyna" seçilince oyuncunun konumu, 
 
 | Üçüncü taraf | Konum | Lisans |
 |---|---|---|
-| three.js r170 ve eklentileri | `vendor/three/` | MIT (`vendor/three/LICENSE`) |
+| three.js r170 ve eklentileri (eklentilerde yalnızca import yolları göreli yapıldı) | `vendor/three/` | MIT (`vendor/three/LICENSE`) |
 | Piazzolla yazı tipi | `fonts/piazzolla-*` | SIL OFL 1.1 (`fonts/OFL-piazzolla.txt`) |
 | Alegreya Sans yazı tipi | `fonts/alegreya-sans-*` | SIL OFL 1.1 (`fonts/OFL-alegreya-sans.txt`) |

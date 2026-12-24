@@ -24,7 +24,7 @@ x doğu, z güney, y yukarı. Dünya [-200,200]². `js/veri.js` BOLGE: hub(0,0 r
 Bölge zemini: `bolgeler/<id>.zemin.js` → `export function zemin(lx, lz, a, {gurultu,fbm,yumusak,karis}) { return yükseklik }` (yerel koordinat, a = varsayılan; r'nin dış %10'unda varsayılana karışır; saf fonksiyon, 1.25 m ızgaraya örneklenir: ince duvarları mesh+kutu yap).
 
 ## 4. Modül biçimi
-`js/<ad>.js` ve `bolgeler/<id>.js`: `export function kur(G[, B])` (async olabilir) → `{ guncelle?(dt,t), hazir?(), ...api }`; `G.<ad>` olur. `hazir()` her şey kurulunca bir kez. Kurulum sırası: malzeme, ayarlar, grafik, giris, ses, gok, su, arazi, nesne, esya, efekt, karakter, oyuncu, ay, kamera, dusman, boss, gorev, kayit, cevrim, arayuz, bölgeler. Kurulumda henüz olmayan modüle dokunma; çalışırken `G.x?.y?.()` kullan. Dosya yoksa `js/taslak.js` devreye girer. three: `import * as THREE from 'three'`; eklentiler `three/addons/utils/BufferGeometryUtils.js`, `postprocessing/*`, `math/SimplexNoise.js` (vendor'dakiler; başkası yok).
+`js/<ad>.js` ve `bolgeler/<id>.js`: `export function kur(G[, B])` (async olabilir) → `{ guncelle?(dt,t), hazir?(), ...api }`; `G.<ad>` olur. `hazir()` her şey kurulunca bir kez. Kurulum sırası: malzeme, ayarlar, grafik, giris, ses, gok, su, arazi, nesne, esya, efekt, karakter, oyuncu, ay, kamera, dusman, boss, gorev, kayit, cevrim, arayuz, bölgeler. Kurulumda henüz olmayan modüle dokunma; çalışırken `G.x?.y?.()` kullan. Dosya yoksa `js/taslak.js` devreye girer. three: `import * as THREE from '../vendor/three/three.module.min.js'`; eklentiler `'../vendor/three/addons/utils/BufferGeometryUtils.js'`, `postprocessing/*`, `math/SimplexNoise.js` (vendor'dakiler; başkası yok). Yalın `'three'` adı kullanma: import haritası yok, iOS 15 onu tanımıyor.
 
 ### Çekirdek (`main.js`, `fizik.js`, `veri.js`, `zemin.js` — birleştiricinin, DEĞİŞTİRME)
 - `G.mod`: 'yukleniyor' | 'menu' | 'oyun' | 'duraklat' | 'diyalog' | 'olum' | 'final'. `G.modAyarla(m)`; `G.oynuyor` = mod==='oyun'. Duraklamada oyuncu/ay/dusman/boss/gorev/fizik güncellenmez; diğerleri güncellenir.
@@ -69,7 +69,7 @@ Sunucu yok: `js/oda.js` herkese açık dört MQTT sunucusuna aynı anda bağlan�
 - **Kayıt:** oda ayrı yuvaya yazar (`ayceken:oda:<KOD>`, son 6 oda); tek kişilik kayda hiç dokunulmaz.
 - **Güvenlik:** ağdan gelen her alan aralık denetiminden geçer; serbest yazı taşınmaz (ad, renk, işaret hazır listeden sıra numarası). `innerHTML`'e ağdan gelen metin girmez.
 - **Adres:** `?oda=KOD` davet ekranını açar. Yerel deneme: `node arac/mqtt-yerel.cjs 9001`, sayfa `?mqtt=ws://127.0.0.1:9001`.
-- **Test:** `node arac/oda-test.cjs [ekran|ortak|dusman|kopma|saldiri|olum|boss] [--foto klasör]` (yerel sunucu + 2–3 gerçek tarayıcı). Olaylar: `odaAcildi {kod,kisi}`, `odaKapandi`, `odaDegisti`, `dostIsaret {id,n,ben?}`; uzaktan gelen 'ayna'/'can'/'kirik'/'gelgit' olaylarında `uzak` alanı doludur.
+- **Test:** `node arac/oda-test.cjs [ekran|ortak|dusman|kopma|saldiri|olum|boss] [--foto klasör] [--gecikme 90,80]` (yerel sunucu + 2–3 gerçek tarayıcı; gecikme uzak sunucuyu taklit eder). Olaylar: `odaAcildi {kod,kisi}`, `odaKapandi`, `odaDegisti`, `dostIsaret {id,n,ben?}`; uzaktan gelen 'ayna'/'can'/'kirik'/'gelgit' olaylarında `uzak` alanı doludur.
 
 ## 6. Sahiplik ve kurallar
 Herkes yalnızca KENDİ dosyalarını yazar. Başka dosyada hata görürsen raporunda söyle. git komutu çalıştırma (commit'i birleştirici yapar). Kod sıkı ama okunur; dosya başına kısa Türkçe açıklama. Dosyayı hep çalışır durumda kaydet (başkaları aynı anda test ediyor).
