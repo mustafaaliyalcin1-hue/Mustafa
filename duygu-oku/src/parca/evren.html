@@ -1,10 +1,11 @@
+<div class="ev-dunya ekran" id="ev-dunya" aria-hidden="true"><canvas class="ev-tuval" id="ev-tuval"></canvas></div>
 <header class="evren" id="evren">
-  <canvas class="ev-tuval ekran" id="ev-tuval" aria-hidden="true"></canvas>
+  <div class="ev-yuzey ekran" id="ev-yuzey" aria-hidden="true"></div>
   <div class="ev-etiketler ekran" id="ev-etiketler" aria-hidden="true"></div>
   <div class="ev-golge ekran" aria-hidden="true"></div>
   <div class="ev-sutun">
     <div class="ev-giris" id="ev-giris">
-      <h1>DUYGU-OKU Proje Analizi</h1>
+      <h1><span class="ev-tek">DUYGU-OKU</span> Proje Analizi</h1>
       <p class="ev-soz ekran">Her duygunun bir adası, her adanın bir öyküsü var. Sana yakın olana dokun, kitap oradan açılsın.</p>
       <div class="ev-eylem ekran">
         <button type="button" class="ev-dugme" id="ev-gez">{{ikon:compass}}Adaları gez</button>
@@ -20,7 +21,7 @@
   </div>
   <nav class="ev-adalar ekran" id="ev-adalar" aria-label="Duygu adaları"></nav>
   <div class="ev-arac ekran">
-    <button type="button" id="ev-ses" aria-pressed="false" aria-label="Adaların sesi">{{ikon:volume-x}}</button>
+    <button type="button" class="ev-ses" data-ses>{{ikon:volume-x}}Sesi aç</button>
     <button type="button" id="ev-tam" aria-pressed="false" aria-label="Tam ekran gez">{{ikon:maximize}}</button>
   </div>
 </header>

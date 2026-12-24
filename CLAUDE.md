@@ -82,5 +82,8 @@
   Kaynakça künyeleri yalnızca aramayla denetlendi; uydurma kaynak/sonuç eklenmez. Güvenlik taraması `p3-yansit.js` `tara()`.
   3B kapak "Duygu Evreni" (kullanıcı istedi: fantastik ama uçuk değil, kaliteli): modeller `src/temel/dunya.js` (altı ada `DO.adalar`, kitap, öykü ağacı; deftere eklenen her sözcük ağaçta fener),
   kamera/panel/dalış `src/parca/evren.*`, three.js alt kümesi `src/temel/three-ozel.js` (`three-giris.js`'ten esbuild ile). WebGL yoksa ve hareket azaltmada da çalışır. `?cekim` kare kare çekim (`DO.evren`).
-  Tanıtım: `video/scripts/duygu_oku_cekim.cjs <sahne> <klasör>` → `video/public/duyguoku/<sahne>.mp4`, kurgu `video/src/fragman/DuyguOku.tsx`, müzik `video/scripts/muzik_synth_duygu.py`, çıktı `duygu-oku/tanitim.mp4`.
+  Dünya bütün sayfanın arkasında (kullanıcı istedi: her yer fantastik): sabit tuval `#ev-dunya`, kaydırmaya bağlı kamera durakları `evren.js` `YOL`, gök paletleri `dunya.js` `HAVA`, gök balinası/ay/şelale;
+  bölüm metinleri kitap yaprağında (`derle.mjs` `.yaprak` ile sarar), görünüm `src/parca/yolculuk.css`. Sesler ElevenLabs'ten (kullanıcı istedi): `src/ses/*.mp3` HTML'ye gömülür, çalar `src/parca/ses.js` (`DO.ses`, varsayılan kapalı);
+  ücretsiz plan atıf ister, altbilgideki "elevenlabs.io" künyesi silinmez. Video sesleri `video/public/duygu-ses/` (anlatıcı s1–s10, müzik, ortam), kurgudaki `SOZ`/`Sesler`.
+  Tanıtım: `video/scripts/duygu_oku_cekim.cjs <sahne> <klasör>` → `video/public/duyguoku/<sahne>.mp4`, kurgu `video/src/fragman/DuyguOku.tsx`, çıktı `duygu-oku/tanitim.mp4`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/duygu-oku/ (kullanıcı onayladı)

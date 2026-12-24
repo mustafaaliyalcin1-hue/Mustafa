@@ -1,0 +1,60 @@
+/* YOLCULUK — 3B dünya bütün sayfanın arkasında durur; metin, onun önündeki kitap yapraklarındadır.
+   Dünyanın üstündeki yazılar her temada açık renktir; yapraklar temayı izler. */
+@media screen{
+:root:not([data-theme=dark]){--zemin:#fbf6e9;--yuzey:#fffdf7;--yuzey2:#f0eedd;--cizgi:#dfdac6;--cizgi2:#8f917f;--soluk:#53605a;--ana-zemin:#e2eedd}
+:root{--gece:#0b2730;--krem:#f8efdc;--altin:#ffd98f;--kenar:#d9cda8;--kenar2:#b8a77c}
+:root[data-theme=dark]{--kenar:#2c3f3a;--kenar2:#1d2c29}
+}
+@media screen and (prefers-color-scheme:dark){:root:not([data-theme=light]){--zemin:#121a17;--yuzey:#1a2420;--yuzey2:#24312b;--cizgi:#33443c;--cizgi2:#70857b;--soluk:#a6b8b0;--ana-zemin:#23443a;--kenar:#2c3f3a;--kenar2:#1d2c29}
+:root:not([data-theme=light]) .yaprak>.giris:first-child::first-letter{color:color-mix(in srgb,var(--kurdele,#1f6b52) 55%,#fff)}}
+@media screen{
+:root[data-theme=dark] .yaprak>.giris:first-child::first-letter{color:color-mix(in srgb,var(--kurdele,#1f6b52) 55%,#fff)}
+body{background:var(--gece)}
+.ev-dunya{position:fixed;z-index:-1;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;background:linear-gradient(#0a2430,#1d5260 55%,#8a6a58)}
+.ev-dunya.tam{z-index:179}
+.evren{background:none;max-height:none}
+.ev-yuzey{position:absolute;inset:0;touch-action:pan-y;cursor:grab}.ev-yuzey.tutuldu{cursor:grabbing}.evren.tam .ev-yuzey{touch-action:none}
+.ev-tuval{cursor:auto;touch-action:auto}.ev-tek{white-space:nowrap}
+.ev-arac .ev-ses{display:inline-flex;align-items:center;gap:9px;width:auto;padding:0 16px;font-weight:500;font-size:.95rem}
+.ev-ses.acik{background:var(--altin);color:#2c2210;border-color:transparent}
+
+/* Bölüm: önce manzara ve başlık, sonra yaprak */
+main{gap:0;padding-top:0;padding-bottom:0;max-width:948px}
+.bolum{gap:0}
+.bolum h2{display:flex;flex-direction:column;justify-content:flex-end;min-height:74vh;min-height:74svh;padding:0 34px 30px;border:0;font-size:clamp(2rem,1.2rem + 3.1vw,3.5rem);font-weight:600;line-height:1.12;letter-spacing:-.012em;color:var(--krem);background:radial-gradient(50% 46% at 50% 84%,rgba(5,22,28,.5),rgba(5,22,28,0));text-shadow:0 1px 2px rgba(5,22,28,.85),0 2px 18px rgba(5,22,28,.75),0 0 46px rgba(5,22,28,.6)}
+.bolum h2 .no{margin:0 0 .12em;color:var(--altin);font-size:1.15em;line-height:1}
+.bolum h2 .pr-ad{display:inline}
+#uygulamali-prototip h2{display:block;padding-top:calc(74svh - 5.2em)}
+/* Yaprak: altında görünen kenarlar bir kitap bloğu gibi üst üste durur; sol üstte kurdele */
+.yaprak{position:relative;background:var(--zemin);border-radius:6px 20px 20px 6px;padding:46px 34px 52px;box-shadow:inset 26px 0 26px -26px rgba(60,42,14,.34),0 1px 0 var(--kenar2),4px 5px 0 -1px var(--zemin),5px 6px 0 -1px var(--kenar),8px 10px 0 -2px var(--zemin),9px 11px 0 -2px var(--kenar),12px 15px 0 -3px var(--zemin),13px 16px 0 -3px var(--kenar2),0 34px 70px rgba(3,16,21,.5)}
+.bolum>.yaprak::before{content:"";position:absolute;top:-9px;right:44px;width:30px;height:74px;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,0) 30%,rgba(255,255,255,.14) 60%,rgba(0,0,0,.12)),var(--kurdele,#1f6b52);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+#ozet-analiz,#arastirma-deseni{--kurdele:#3c6c93}#metin-havuzu{--kurdele:#c25f86}#arayuz-gunluk,#kaynakca{--kurdele:#1d8a73}#oyunla-ogrenme{--kurdele:#c98a1c}#etik{--kurdele:#3d6ea8}#riskler{--kurdele:#c4522b}#takvim,#eylem{--kurdele:#4b8f3f}
+.yaprak>h3:first-child{margin-top:0}.yaprak>:first-child{padding-right:64px}
+.yaprak>.giris:first-child::first-letter{float:left;margin:.07em .12em 0 0;font:600 3.5em/.8 var(--okuma);color:var(--kurdele,var(--ana))}
+/* Açılış yaprağı */
+.kapak{background:none;border:0;max-width:948px;margin:0 auto;padding:36vh 24px 0}
+.kapak-ic{max-width:none;padding:46px 34px 44px}
+/* Son manzara */
+.alt{border:0;color:var(--krem);min-height:88vh;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;text-shadow:0 1px 3px rgba(5,22,28,.95),0 0 26px rgba(5,22,28,.9)}.alt a{color:var(--altin)}
+/* Menü: gece haritası; bölümler yıldızlarla bağlı bir yol */
+.gz-menu,.gz-cubuk{--yuzey:#0b2730;--yuzey2:#163c47;--metin:#f5ecd9;--soluk:#b4cac6;--cizgi:#24505b;--cizgi2:#5f8a92;--ana:#ffd98f;--ana-koyu:#ffe0a6;--ana-zemin:#1c4a56;--ana-ustu:#2c2210;color:var(--metin);color-scheme:dark}
+.gz-ad{color:var(--metin)}
+.gz-ilerleme span{background:#ffd98f}
+.gz-liste li{position:relative}
+.gz-liste li+li::before{content:"";position:absolute;left:19px;top:-15px;height:30px;border-left:2px dotted #4f7c86}
+.gz-liste a{position:relative;padding-left:40px}
+.gz-liste a::before{content:"";position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-8px;background:#7fa3a8;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);transition:transform .3s}
+.gz-liste a[aria-current]::before{background:#ffd98f;transform:scale(1.55) rotate(45deg)}
+.gz-ses{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:none;color:var(--metin);font-weight:600}.gz-ses:hover{background:var(--yuzey2)}.gz-ses.acik{background:#ffd98f;color:#2c2210;border-color:#ffd98f}
+/* WebGL yoksa manzara boşlukları kısalır */
+.duz-dunya .bolum h2{min-height:0;padding-top:84px!important}.duz-dunya .kapak{padding-top:40px}.duz-dunya .alt{min-height:0;padding-top:70px}
+}
+@media screen and (min-width:1100px){.ev-dunya:not(.tam){left:var(--yan)}}
+@media screen and (max-width:1099.98px){.ev-dunya:not(.tam){top:56px;height:calc(100lvh - 56px)}}
+@media screen and (max-width:600px){
+main{padding:0 8px}.kapak{padding:34vh 8px 0}
+.bolum h2{min-height:64svh;padding:0 14px 22px}#uygulamali-prototip h2{padding-top:calc(64svh - 6.4em)}
+.yaprak,.kapak-ic{padding:34px 16px 36px;border-radius:4px 14px 14px 4px;box-shadow:inset 18px 0 18px -18px rgba(60,42,14,.3),2px 4px 0 -1px var(--zemin),3px 5px 0 -1px var(--kenar),4px 8px 0 -2px var(--zemin),5px 9px 0 -2px var(--kenar2),0 24px 50px rgba(3,16,21,.5)}
+.bolum>.yaprak::before{right:20px;width:24px;height:58px}.yaprak>:first-child{padding-right:36px}
+.ev-arac .ev-ses{width:44px;padding:0;justify-content:center;font-size:0;gap:0}.ev-arac .ev-ses .ikon{width:20px;height:20px}.evren h1{max-width:calc(100% - 100px);font-size:2.05rem}}
+@media print{.kapak-ic.yaprak{padding:0 0 24px}}

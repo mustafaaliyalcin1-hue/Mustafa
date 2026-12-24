@@ -192,12 +192,12 @@ function vurgula(i) {
   p.classList.add('okunuyor'); p.scrollIntoView({ block: 'nearest' });
 }
 function sus(sifirla) {
-  kosu++; if (sentez && okuyor) sentez.cancel();
+  kosu++; if (sentez && okuyor) sentez.cancel(); if (DO.ses) DO.ses.kis(false);
   okuyor = false; if (sifirla) kalan = 0; vurgula(null); sesCiz();
 }
 function oku(i) {
   var ps = DO.$$('[data-p]', yazi); if (!ses || !ps.length) return;
-  sentez.cancel(); okuyor = true; var ben = ++kosu; sesCiz();
+  sentez.cancel(); okuyor = true; if (DO.ses) DO.ses.kis(true); var ben = ++kosu; sesCiz();
   (function sonraki(n) {
     if (n >= ps.length) { sus(true); return; }
     kalan = n; vurgula(n);

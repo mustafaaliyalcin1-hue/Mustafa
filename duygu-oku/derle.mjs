@@ -16,6 +16,9 @@ if (only) { const gez = a => { kullan.add(a); for (const m of oku(path.join(P, a
 else fs.readdirSync(P).forEach(f => kullan.add(f.replace(/\.\w+$/, '')));
 const sirali = [...kullan].sort((a, b) => (SIRA.indexOf(a) + 1 || 99) - (SIRA.indexOf(b) + 1 || 99) || a.localeCompare(b));
 let html = adlar.map(govde).join('\n');
+// Her bölümün başlığı 3B manzaranın üstünde, geri kalanı kitap yaprağında (.yaprak) durur
+html = html.split(/(?=<section class="bolum")/).map(p => { if (!p.startsWith('<section class="bolum"')) return p; const i = p.indexOf('</h2>') + 5, j = p.lastIndexOf('</section>'); return p.slice(0, i) + '\n<div class="yaprak">' + p.slice(i, j) + '</div>\n' + p.slice(j); }).join('');
+const SES = path.join(src, 'ses'), sesler = fs.existsSync(SES) && !only ? Object.fromEntries(fs.readdirSync(SES).filter(f => f.endsWith('.mp3')).sort().map(f => [f.slice(0, -4), fs.readFileSync(path.join(SES, f)).toString('base64')])) : {};
 const css = [oku(path.join(T, 'temel.css')), ...sirali.map(a => oku(path.join(P, a + '.css')))].filter(Boolean).join('\n')
   .replace(/url\(yazi:([\w-]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(T, f + '.woff2')).toString('base64')})`);
 const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')], ['temel/dunya', path.join(T, 'dunya.js')],
@@ -50,6 +53,7 @@ ${css}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${sembol}</defs></svg>
 <a class="atla" href="#icerik">İçeriğe geç</a>
 ${html}
+<script type="application/json" id="do-sesler">${JSON.stringify(sesler)}</script>
 <script>/* three.js 0.170 (MIT) — yalnızca kullanılan parçalar; bkz. src/temel/three-giris.js */
 try{${oku(path.join(T, 'three-ozel.js')).replace(/<\/script/gi, '<\\/script')};window.UCB=UCB}catch(e){console.error('[three]',e)}
 </script>

@@ -24,7 +24,7 @@ function hesapla() {
   var esik = 120 + (h - 120) * (son > 0 ? Math.max(0, 1 - (son - y) / Math.min(h, son)) : 0);
   baglar.forEach(function (b) {
     var e = document.getElementById(b.id); if (!e) return;
-    if (hedef ? b.id === hedef : e.getBoundingClientRect().top <= esik) yeni = b;
+    if (hedef ? b.id === hedef : e.offsetParent && e.getBoundingClientRect().top <= esik) yeni = b;
   });
   if (yeni === etkin) return;
   if (etkin) etkin.a.removeAttribute('aria-current');
