@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Vizör: telefonun silah, sokak arena</title>
+<meta name="description" content="Kameranla gerçek hayatta oynanan takım savaşı. Oda kur, QR kodu okut, 10'a 10 oyna.">
+<meta name="theme-color" content="#0f1614"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vizör">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="ikon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="preload" href="fonts/saira-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/vizor.css">
+</head>
+<body>
+<main id="menu" class="ekran">
+  <header class="kapak"><div class="kare"><h1>Vizör</h1></div><p>Telefonun silah. Kameranda gördüğün rakibe nişan al, ateş et.</p></header>
+  <div class="sutun">
+    <p id="yonetici" hidden>Yönetici modu: her şey açık</p>
+    <section id="davet" class="davet" hidden><h2>Maça çağrıldın</h2><p>Oda kodu <b id="davetKod"></b>. Adını yaz ve katıl.</p><button id="davetGir" class="ana" type="button">Odaya katıl</button></section>
+    <label class="alan">Adın<input id="ad" maxlength="14" autocomplete="nickname" placeholder="Rakiplerin bunu görür" enterkeyhint="done"></label>
+    <button id="kur" class="ana" type="button">Maç kur</button>
+    <form id="katilF" class="katil"><label class="alan">Oda kodu<input id="kod" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8 harf ve rakam" enterkeyhint="go"></label><button id="katil" class="ikinci" type="submit">Katıl</button><button id="okut" class="ikinci" type="button" data-i="tara">QR okut</button></form>
+    <button id="idman" class="ikinci" type="button">Tek başına antrenman</button>
+    <section class="hesap"><dl><div><dt>Puan</dt><dd id="mPuan">0</dd></div><div><dt>Galibiyet</dt><dd id="mGal">0</dd></div><div><dt>Maç</dt><dd id="mMac">0</dd></div></dl><button id="depoAc" class="ikinci" type="button">Cephanelik</button></section>
+    <section class="nasil"><h2>Nasıl oynanır</h2>
+      <p>Açık bir alanda buluşun. Biri maçı kurar, ötekiler QR kodu telefon kamerasıyla okutur. Takımını seç, izinleri ver, dağılın.</p>
+      <p>Rakibin kameraya girince üstünde kırmızı işaret çıkar. Artıyı üstüne getir ve ateş et. Baş, iki kat hasar verir.</p>
+      <p>Şarjör için telefonu yere doğru indir ya da düğmeye bas. Vurulunca 10 saniye sonra dönersin.</p>
+      <p>Her galibiyet 100 puan. Puanla silah, dürbün ve donanım alırsın.</p></section>
+    <section class="nasil"><h2>Dikkat</h2><p>Koşarken ekrana değil önüne bak. Yol kenarında ve yabancıların arasında oynama. Kamera görüntüsü telefonundan çıkmaz. Konumun yalnızca odadakilere, şifreli gider.</p></section>
+    <footer><button id="sesAc" class="duz" type="button"></button><span>Vizör 1.0</span></footer>
+  </div>
+</main>
+
+<main id="depo" class="ekran" hidden><div class="ust"><button id="depoGeri" class="yuvar" type="button" aria-label="Geri" data-i="geri"></button><h1>Cephanelik</h1><b id="dPuan"></b></div><div id="depoListe" class="sutun"></div></main>
+
+<main id="lobi" class="ekran" hidden>
+  <div class="ust"><button id="lobiGeri" class="yuvar" type="button" aria-label="Odadan ayrıl" data-i="geri"></button><h1>Oda</h1><b id="lSayi"></b></div>
+  <div class="sutun">
+    <section class="cagir"><div id="qr"></div><div><span>Oda kodu</span><strong id="lKod"></strong><button id="paylas" class="ikinci" type="button" data-i="paylas" data-b="18">Bağlantı gönder</button></div></section>
+    <div id="takimlar"></div>
+    <section id="ayarK"><h2>Kurallar</h2><p id="ayarNot">Kuralları maçı kuran kişi seçer.</p><div id="ayarlar"></div><p id="vurusNot"></p></section>
+    <button id="lDepo" class="duz" type="button">Cephaneliğe bak</button>
+  </div>
+  <div class="alt"><p id="lYer" hidden></p><p id="lDurum" role="status"></p><button id="hazir" class="ana" type="button">Kamerayı aç ve hazır ol</button><button id="baslat" class="ana" type="button" hidden>Maçı başlat</button></div>
+</main>
+
+<main id="sonuc" class="ekran" hidden><div class="sutun orta"><h1 id="sBas"></h1><p id="sPuan"></p><ol id="sListe"></ol><p id="sKendi"></p><button id="sTekrar" class="ana" type="button" hidden>Yeniden oyna</button><button id="sDon" class="ikinci" type="button"></button></div></main>
+
+<video id="video" playsinline muted autoplay></video>
+<main id="oyun" class="ekran" hidden>
+  <canvas id="gor"></canvas><canvas id="cizim"></canvas>
+  <div id="tepe"><button id="mola" class="yuvar" type="button" aria-label="Maç menüsü" data-i="menu"></button><div id="skorlar"></div><b id="sure"></b></div>
+  <div id="akis" aria-live="polite"></div><p id="uyari" hidden></p><p id="mesaj" role="status"></p><div id="buyuk" hidden><b></b><span></span></div>
+  <div id="zoomCubuk" role="slider" tabindex="0" aria-label="Yakınlaştırma" aria-valuemin="1" hidden><i></i></div>
+  <div id="sag"><button id="gorus" class="dg" type="button" data-i="goz"><span>Görüş</span></button><button id="lazer" class="dg" type="button" data-i="lazer"><span>Lazer</span></button><button id="durbun" class="dg" type="button" data-i="durbun"><span id="zoomYazi">1x</span></button></div>
+  <button id="ates" type="button">Ateş</button>
+  <div id="dip"><div id="silahlar" hidden></div><div id="can" data-i="can" data-b="20"><b>100</b><span class="cb"><i></i></span></div><div class="sr"><button id="silahAd" type="button" data-i="silah" data-b="16"><b></b></button><button id="doldur" type="button" data-i="doldur" data-b="18" aria-label="Şarjör doldur"><span id="mermi"><b>0</b> <span></span></span></button></div></div>
+</main>
+
+<dialog id="duraklat"><h2>Maç sürüyor</h2><div id="hizalaK"><p id="hizalaN"></p><div id="hizala"></div></div><button id="devam" class="ana" type="button">Oyuna dön</button><button id="macCik" class="ikinci" type="button">Maçtan çık</button></dialog>
+<dialog id="dokun"><h2>Maç başlıyor</h2><p>Kamerayı, konumu ve pusulayı açman gerekiyor.</p><button id="dokunB" class="ana" type="button">Aç ve gir</button></dialog>
+<dialog id="okuyucu"><h2>QR kodu çerçeveye al</h2><video id="okuV" playsinline muted></video><form method="dialog"><button class="ikinci">Vazgeç</button></form></dialog>
+<div id="balon" role="status" hidden></div>
+<noscript>Bu oyun için JavaScript gerekli.</noscript>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

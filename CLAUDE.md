@@ -94,3 +94,7 @@
   arkadaş modeli `js/dost.js`, ekranlar `js/arayuz-oda.js` + `css/oda.css`; ayrıntı SOZLESME §5. Online test `node ayceken/arac/oda-test.cjs [bölüm] [--gecikme 90,80]` (yerel sunucu; gerçek sunuculara buradan bağlanılamıyor).
   Test: `node ayceken/arac/foto.cjs "<sorgu>" <png> [--telefon|--dikey] [--t sn] [--js kod]` (sorgu: `oyna`, `basla=x,z,yon`, `gelgit=`, `yetenek=`, `kam=`), baştan sona `ayceken/arac/tam-test.cjs`.
   GLSL'de `smoothstep(büyük,küçük)` yazma. Kamera önündeki eşya yalnızca MeshStandardMaterial ise saydamlaşır. Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/ayceken/
+- Vizör (Mali istedi: telefon kamerasıyla gerçek hayatta FPS; silah ekranda ASLA görünmez, telefonun kendisi silahtır): `vizor/` (tek sayfa, derlemesiz). Silah/ürün/fiyat `js/veri.js`,
+  maç mantığı `js/mac.js` (ekransız; skor = herkesin yayınladığı kendi ölümlerinin toplamı), oda `js/oda.js` (Ayçeken'den; paketler AES-GCM şifreli çünkü konum taşır, 8 haneli kod), GPS+pusula `js/sensor.js`,
+  kamera/WebGL görüşler/kişi izleme `js/kamera.js` + `js/isci.js` (MediaPipe, worker), nişan/HUD `js/oyun.js` (`eslestir`: kutu ↔ oyuncu), ekranlar `js/main.js`. Yalnız galibiyet 100 puan verir; UV 25.000 = 250 galibiyet.
+  Yönetici modu (menüde en altta 10 sn, sonra en üstte 10 sn) oyunda hiçbir yerde anlatılmaz. Test: `node vizor/arac/test.cjs <mac|tek|kalabalik> <kamera.mjpeg> <foto klasörü>`. Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/vizor/
