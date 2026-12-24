@@ -79,5 +79,5 @@ export function haritaEkrani(U) {
   }
   function boyutla() { const c = Math.floor(Math.min(kap.clientWidth, kap.clientHeight)); if (c < 40) return; tuval.style.width = tuval.style.height = c + 'px'; const B = Math.min(1100, Math.round(c * Math.min(2, devicePixelRatio || 1))); if (B !== boy) { boy = tuval.width = tuval.height = B; } ciz(); }
   secili(); let birak = G.on('boyut', () => setTimeout(boyutla, 0)); document.fonts?.load('italic 700 16px Piazzolla').then(() => boy && oge.isConnected && ciz()); setTimeout(boyutla, 0);
-  return { oge, ilk: yan.querySelector('.dg'), geri: () => { U.sesCal('geri'); U.devam(); }, kapaninca() { birak(); zeminler.clear(); }, guncelle(dt) { if (!boy && (sayac += dt) > .05) { sayac = 0; boyutla(); } } };
+  return { oge, ilk: yan.querySelector('.dg'), kapaninca() { birak(); zeminler.clear(); }, guncelle(dt) { if (!boy && (sayac += dt) > .05) { sayac = 0; boyutla(); } } };
 }

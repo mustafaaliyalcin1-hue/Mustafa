@@ -84,3 +84,8 @@
   kamera/panel/dalış `src/parca/evren.*`, three.js alt kümesi `src/temel/three-ozel.js` (`three-giris.js`'ten esbuild ile). WebGL yoksa ve hareket azaltmada da çalışır. `?cekim` kare kare çekim (`DO.evren`).
   Tanıtım: `video/scripts/duygu_oku_cekim.cjs <sahne> <klasör>` → `video/public/duyguoku/<sahne>.mp4`, kurgu `video/src/fragman/DuyguOku.tsx`, müzik `video/scripts/muzik_synth_duygu.py`, çıktı `duygu-oku/tanitim.mp4`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/duygu-oku/ (kullanıcı onayladı)
+- Ayçeken (kullanıcı istedi: arkadaşları için tamamen özgün 3B oyun, 20 ajanla yapıldı): `ayceken/` (tek sayfa, derlemesiz; three.js r170 `ayceken/vendor`). Ana mekanik: asadaki küçük ay (Dolun) ile
+  bütün dünyanın deniz seviyesi üç kademe (−4/0/+4) değişir. Oyuncu Yosa, son düşman Kör Fener. Tasarım + modül API'leri `ayceken/SOZLESME.md`; çekirdek `js/main.js`, `fizik.js`, `zemin.js`, `veri.js`;
+  bölgeler `bolgeler/<id>.js` + `<id>.zemin.js`. Bütün model/doku/ses kodla üretilir; bilinen oyunlar taklit edilmez. Kayıt localStorage `ayceken:`.
+  Test: `node ayceken/arac/foto.cjs "<sorgu>" <png> [--telefon|--dikey] [--t sn] [--js kod]` (sorgu: `oyna`, `basla=x,z,yon`, `gelgit=`, `yetenek=`, `kam=`), baştan sona `ayceken/arac/tam-test.cjs`.
+  GLSL'de `smoothstep(büyük,küçük)` yazma. Kamera önündeki eşya yalnızca MeshStandardMaterial ise saydamlaşır. Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/ayceken/

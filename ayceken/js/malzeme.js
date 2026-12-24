@@ -63,27 +63,27 @@ vec3 aAg = pow(abs(normalize(aN)) + 1e-3, vec3(4.)); aAg /= aAg.x + aAg.y + aAg.
 vec4 aX = texture2D(aDoku, aQ.zy), aY = texture2D(aDoku, aQ.xz), aZ = texture2D(aDoku, aQ.xy), aD = aX*aAg.x + aY*aAg.y + aZ*aAg.z;
 float aIri = texture2D(aDoku, aQ.xz*.17 + aQ.yx*vec2(.13, .07)).r, aTon = (aD.r - .5) * aDet.y * 1.5 + (aIri - .5) * aDet.y * .8, aUz = length(vViewPosition);
 diffuseColor.rgb *= max(1. + aTon, .2) * mix(vec3(.9,.95,1.1), vec3(1.08,1.01,.92), clamp(.5 + aTon, 0., 1.));
-float aEg = length(fwidth(aN)) / (length(fwidth(aP)) + 1e-4); diffuseColor.rgb *= 1. + .3 * smoothstep(1.5, 14., aEg) * smoothstep(30., 10., aUz) * (.4 + aD.r) * step(.01, aDet.y);
+float aEg = length(fwidth(aN)) / (length(fwidth(aP)) + 1e-4); diffuseColor.rgb *= 1. + .3 * smoothstep(1.5, 14., aEg) * (1. - smoothstep(10., 30., aUz)) * (.4 + aD.r) * step(.01, aDet.y);
 float aYer = aW.y - texture2D(aArazi, (aW.xz + ${(DUNYA.yari + DUNYA.hucre / 2).toFixed(4)}) / ${(ZEMIN.V * DUNYA.hucre).toFixed(4)}).r;
 vec3 aWn = inverseTransformDirection(normalize(aM * aN) * (gl_FrontFacing ? 1. : -1.), viewMatrix);
 float aAo = mix(mix(1., .52, aDet.w*.6+.4), 1., smoothstep(-.15, 1.5, aYer)) * mix(.62, 1., smoothstep(-1., .25, aWn.y));
 diffuseColor.rgb *= mix(vec3(.2,.26,.46), vec3(1.), aAo);
-float aGr = aIri * .7 + aD.r * .3 - .5, aH = aW.y - aSu, aYos = aDet.w * smoothstep(.9, -1., aW.y - aGr * 5.) , aKir = aDet.w * smoothstep(4.5, 3., aW.y - aGr * 3.);
+float aGr = aIri * .7 + aD.r * .3 - .5, aH = aW.y - aSu, aYos = aDet.w * (1. - smoothstep(-1., .9, aW.y - aGr * 5.)) , aKir = aDet.w * (1. - smoothstep(3., 4.5, aW.y - aGr * 3.));
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.66,.78,.62) + vec3(.004,.012,.006), aKir * .55);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.06,.16,.07) * (.5 + aD.r * 1.3), aYos * (.42 + .3 * max(aWn.y, 0.)));
 float aCz = aDet.w * (exp(-pow((aW.y - 4.25 - aGr * 2.) * 6., 2.)) * .5 + exp(-pow((aW.y - .75 - aGr * 3.) * 5., 2.)) * .3) * smoothstep(.4, .62, aD.r + aGr);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78,.74,.76), aCz);
-float aIs = smoothstep(.75 + aGr, .08, aW.y - max(aSu, aIslak)) * mix(.35, 1., aDet.w), aDer = max(-aH, 0.), aAlt = smoothstep(.04, -.12, aH);
+float aIs = (1.-smoothstep(.08,.75 + aGr, aW.y - max(aSu, aIslak))) * mix(.35, 1., aDet.w), aDer = max(-aH, 0.), aAlt = (1. - smoothstep(-.12, .04, aH));
 diffuseColor.rgb *= mix(1., .58, aIs) * mix(vec3(1.), mix(vec3(.62,1.02,1.), vec3(.2,.62,.7), 1. - exp(-aDer * .35)), aAlt);`;
 const FN = `#include <normal_fragment_maps>
 vec3 aDz = normal; { vec2 a = aX.gb*2.-1., b = aY.gb*2.-1., c = aZ.gb*2.-1.; vec3 d = vec3(0., a.y, a.x)*aAg.x + vec3(b.x, 0., b.y)*aAg.y + vec3(c.x, c.y, 0.)*aAg.z;
-normal = normalize(normal + aM * d * aDet.z * (gl_FrontFacing ? 1. : -1.) * (1. - aIs * .35) * smoothstep(60., 20., aUz)); }
+normal = normalize(normal + aM * d * aDet.z * (gl_FrontFacing ? 1. : -1.) * (1. - aIs * .35) * (1. - smoothstep(20., 60., aUz))); }
 roughnessFactor = clamp(mix(roughnessFactor * (.72 + aD.a * .56), .24, aIs * .75 * (1. - aAlt)), .06, 1.);
 float aNv = clamp(dot(normalize(mix(aDz, normal, .25)), normalize(vViewPosition)), 0., 1.), aFr = pow(1. - aNv, 3.);
 totalEmissiveRadiance *= mix(.62, 1.12, aNv);
 if (opacity < .99) diffuseColor.a = mix(diffuseColor.a, 1., aFr * .7);
 if (aH < 2.4) { vec2 q = aW.xz * .15 + aW.y * vec2(.05, .07); float l = log2(max(aUz * .12, 1.)), k = min(textureLod(aKos, q + aT * vec2(.021, .013), l).r, textureLod(aKos, q * 1.27 - aT * vec2(.017, .023), l).r);
-  totalEmissiveRadiance += diffuseColor.rgb * k * vec3(1.2, 2.5, 2.1) * (aAlt * exp(-aDer * .22) * (.35 + .65 * max(aWn.y, 0.)) + (1. - aAlt) * .3 * smoothstep(2.4, 0., aH) * (1. - max(aWn.y, 0.))); }
+  totalEmissiveRadiance += diffuseColor.rgb * k * vec3(1.2, 2.5, 2.1) * (aAlt * exp(-aDer * .22) * (.35 + .65 * max(aWn.y, 0.)) + (1. - aAlt) * .3 * (1. - smoothstep(0., 2.4, aH)) * (1. - max(aWn.y, 0.))); }
 totalEmissiveRadiance += aRim * aFr * (diffuseColor.rgb + .05) * (.35 + .65 * smoothstep(-.6, .6, aWn.y)) * (1. - .92 * smoothstep(.7, .97, aWn.y)) * (1. - .6 * aAlt);`;
 // ortam yansıması: ayrı ortam dokusu yokken metal/cam/ıslak yüzey gökyüzünü iki renkle yansıtır
 const FE = `#include <lights_fragment_end>

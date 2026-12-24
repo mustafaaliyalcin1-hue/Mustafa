@@ -58,8 +58,8 @@ export function model(G) {
       float bu=n(vP.xy*2.2+vec2(t*.13,t*.07))*.6+n(vP.xy*5.-t*.1)*.4, yiv=.5+.5*cos(r*44.);
       vec3 kor0=mix(vec3(.30,.37,.45),vec3(.72,.77,.82),bu)*(.62+.2*yiv); kor0*=mix(1.,.55,smoothstep(.45,1.,r)); kor0+=vec3(.5,.62,.78)*fr*.5+sp*.7; float goz=(1.-smoothstep(.2,.36,r+.05*bu)); kor0=mix(kor0,vec3(.83,.86,.9),goz*.55);
       vec3 kar=mix(vec3(.02,.0,.05),vec3(.62,.05,.3),smoothstep(.75,1.05,r+.16*sin(a*7.+t*6.)*bu))+vec3(.5,.1,.42)*fr; kor0=mix(kor0,kar,karanlik);
-      vec2 q=vP.xy*3.4; float c1=abs(n(q+3.)-.5), c2=abs(n(q*1.9+9.)-.5); float ct=smoothstep(.035*catlak+.001,0.,c1)*smoothstep(1.35-catlak*1.5,.9-catlak*1.1,r*.6+n(q*.7)*.5)+.7*smoothstep(.03*catlak+.001,0.,c2)*step(.45,catlak); kor0=mix(kor0,vec3(1.4,.75,.3)*(.6+kor),clamp(ct,0.,1.)*step(.02,catlak));
-      vec3 at=mix(vec3(1.5,.5,.12),vec3(2.7,1.9,.95),smoothstep(1.,0.,r)+.25*sin(t*9.+r*9.)*.4)*(.75+.35*yiv); float ku=smoothstep(1.-kor*1.25,1.12-kor*.95,1.-r+bu*.3); kor0=mix(kor0,at,clamp(ku*step(.01,kor),0.,1.)); kor0+=vur*vec3(1.6,1.5,1.7); gl_FragColor=vec4(kor0,1.);
+      vec2 q=vP.xy*3.4; float c1=abs(n(q+3.)-.5), c2=abs(n(q*1.9+9.)-.5); float ct=(1.-smoothstep(0.,.035*catlak+.001,c1))*(1.-smoothstep(.9-catlak*1.1,1.35-catlak*1.5,r*.6+n(q*.7)*.5))+.7*(1.-smoothstep(0.,.03*catlak+.001,c2))*step(.45,catlak); kor0=mix(kor0,vec3(1.4,.75,.3)*(.6+kor),clamp(ct,0.,1.)*step(.02,catlak));
+      vec3 at=mix(vec3(1.5,.5,.12),vec3(2.7,1.9,.95),(1. - smoothstep(0., 1.,r))+.25*sin(t*9.+r*9.)*.4)*(.75+.35*yiv); float ku=smoothstep(1.-kor*1.25,1.12-kor*.95,1.-r+bu*.3); kor0=mix(kor0,at,clamp(ku*step(.01,kor),0.,1.)); kor0+=vur*vec3(1.6,1.5,1.7); gl_FragColor=vec4(kor0,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` }); const mercek = new THREE.Mesh(mg, mercekMat); mercek.position.set(0, 1.55, 1.12); mercek.frustumCulled = false; bas.add(mercek);

@@ -120,7 +120,7 @@ void main(){
     // hızlı gelgitte sığda köpüren su
     float dantel=smoothstep(.06,.5,isAg+(leke-.5)*.35); kop=max(kop,hz*smoothstep(.42,.66,leke)*(1.-smoothstep(.1,1.6,der))*(.16+.6*dantel));
     // açıkta seyrek fırça çizgileri
-    vec4 fc=texture2D(uDoku,vec2(p.x*.030+p.y*.012,p.y*.10-p.x*.034)+vec2(.006,.012)*t); float fk=.011+min(uz,40.)*.0006, firca=smoothstep(fk*2.6,fk,abs(fc.w-.5-(d1.x-.5)*.10))*smoothstep(.50,.66,d1.w*.5+d0.w*.5+vD.z*.5)*exp(-uz*.034);
+    vec4 fc=texture2D(uDoku,vec2(p.x*.030+p.y*.012,p.y*.10-p.x*.034)+vec2(.006,.012)*t); float fk=.011+min(uz,40.)*.0006, firca=(1.-smoothstep(fk,fk*2.6,abs(fc.w-.5-(d1.x-.5)*.10)))*smoothstep(.50,.66,d1.w*.5+d0.w*.5+vD.z*.5)*exp(-uz*.034);
     col+=vec3(.05,.24,.27)*firca*smoothstep(1.,3.,der); alfa=max(alfa,firca*.3);
     #if KALITE>0
     // dipte oynaşan ışık ağı (kırılan bakış ışınının dibe değdiği yer)
@@ -196,8 +196,8 @@ export function kur(G) {
   const perde = new THREE.Mesh(new THREE.SphereGeometry(58, 24, 14), new THREE.ShaderMaterial({ uniforms: { r: U.uAltRenk }, side: THREE.BackSide, vertexShader: 'varying float y; void main(){ y=normalize(position).y; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 r; varying float y; void main(){ gl_FragColor=vec4(r,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
   perde.frustumCulled = false; perde.visible = false; perde.renderOrder = 5; sahne.add(perde);
   const KN = 70, kp = new Float32Array(KN * 3), kg = new THREE.BufferGeometry(); for (let i = 0; i < KN * 3; i++) kp[i] = Math.random(); kg.setAttribute('position', new THREE.BufferAttribute(kp, 3));
-  const kab = new THREE.Points(kg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.t, su: U.su, uB: { value: 500 } }, vertexShader: `uniform float t,su,uB; varying float vA; void main(){ float h=fract(position.x*37.+position.z*11.); vec3 p=position*vec3(14.,8.,14.)+vec3(sin(t*1.7+h*20.)*.12,t*(.5+h*.7),cos(t*1.3+h*30.)*.12); vec3 b=vec3(14.,8.,14.); p=cameraPosition+mod(p-cameraPosition+b*.5,b)-b*.5; vec4 m=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(40.,uB*(.025+.07*h*h)/max(.4,-m.z)); vA=smoothstep(.5,1.4,-m.z)*smoothstep(7.,4.,-m.z)*step(p.y,su-.1); }`,
-    fragmentShader: 'varying float vA; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=length(q); float a=(smoothstep(1.,.86,d)*(.18+.75*smoothstep(.55,.9,d))+.9*(1.-smoothstep(.1,.3,length(q-vec2(-.35,-.38)))))*vA; if(a<.01) discard; gl_FragColor=vec4(.55,.95,.92,min(a,.8));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+  const kab = new THREE.Points(kg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.t, su: U.su, uB: { value: 500 } }, vertexShader: `uniform float t,su,uB; varying float vA; void main(){ float h=fract(position.x*37.+position.z*11.); vec3 p=position*vec3(14.,8.,14.)+vec3(sin(t*1.7+h*20.)*.12,t*(.5+h*.7),cos(t*1.3+h*30.)*.12); vec3 b=vec3(14.,8.,14.); p=cameraPosition+mod(p-cameraPosition+b*.5,b)-b*.5; vec4 m=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(40.,uB*(.025+.07*h*h)/max(.4,-m.z)); vA=smoothstep(.5,1.4,-m.z)*(1. - smoothstep(4., 7.,-m.z))*step(p.y,su-.1); }`,
+    fragmentShader: 'varying float vA; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=length(q); float a=((1. - smoothstep(.86, 1.,d))*(.18+.75*smoothstep(.55,.9,d))+.9*(1.-smoothstep(.1,.3,length(q-vec2(-.35,-.38)))))*vA; if(a<.01) discard; gl_FragColor=vec4(.55,.95,.92,min(a,.8));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
   kab.frustumCulled = false; kab.visible = false; kab.renderOrder = 20; sahne.add(kab);
   // Sis yalnızca çizim sırasında değişir ve geri konur: gök modülünün geçişlerine karışmaz
   const eskiR = new THREE.Color(); let eskiY = 0, takas = false;

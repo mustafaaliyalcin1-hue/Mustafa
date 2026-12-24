@@ -49,7 +49,7 @@ export const duzBoya = (r1, r2 = r1, golge = .45) => { const a = R(r1), b = R(r2
 export const U = { r: { value: -10 }, m: { value: new THREE.Vector3() }, parilti: { value: .1 } };
 export function canlandir(mat, { oz = 0, buyu = false } = {}) { const m = mat.clone(), yamali = Object.hasOwn(m, 'onBeforeCompile') ? m : mat, eski = yamali.onBeforeCompile, anahtar = yamali.customProgramCacheKey?.() || ''; m.onBeforeCompile = (s, r) => { eski?.call(yamali, s, r); s.uniforms.uR = U.r; s.uniforms.uM = U.m;
     s.vertexShader = 'attribute vec3 renk2; varying float vCan; varying float vOn; uniform float uR; uniform vec3 uM;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      { vec4 wq = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n float uz = distance((modelMatrix*wq).xz, uM.xz); vCan = smoothstep(uR, uR-7., uz); vOn = vCan*(1.-smoothstep(uR-7., uR-16., uz)); vColor.rgb = mix(vColor.rgb, renk2, vCan); ${buyu ? 'transformed *= vCan*(1.+.5*vOn);' : ''} }`);
+      { vec4 wq = vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq;\n#endif\n float uz = distance((modelMatrix*wq).xz, uM.xz); vCan = (1.-smoothstep(uR-7.,uR, uz)); vOn = vCan*(1.-(1.-smoothstep(uR-16.,uR-7., uz))); vColor.rgb = mix(vColor.rgb, renk2, vCan); ${buyu ? 'transformed *= vCan*(1.+.5*vOn);' : ''} }`);
     s.fragmentShader = 'varying float vCan; varying float vOn;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n totalEmissiveRadiance += vOn*vec3(.10,.42,.38) + diffuseColor.rgb*(${oz.toFixed(3)}*(1.+vCan));`); };
   m.customProgramCacheKey = () => 'tuzla' + oz + buyu + anahtar; return m; }
 // Sığ havuz suyu: aynamsı alacakaranlık yansıması, tuz kenarı; canlanınca turkuaz ışır
@@ -62,7 +62,7 @@ void main(){ vB=bilgi; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vec4 mvPo
 #include <fog_pars_fragment>
 float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); }
 float g(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-void main(){ vec3 V=normalize(cameraPosition-vW); vec2 p=vW.xz; float uz=distance(p,uM.xz), can=smoothstep(uR,uR-7.,uz), on=can*(1.-smoothstep(uR-7.,uR-16.,uz));
+void main(){ vec3 V=normalize(cameraPosition-vW); vec2 p=vW.xz; float uz=distance(p,uM.xz), can=(1.-smoothstep(uR-7.,uR,uz)), on=can*(1.-(1.-smoothstep(uR-16.,uR-7.,uz)));
  float a=g(p*1.3+vec2(t*.22,-t*.17)), b=g(p*2.7-vec2(t*.3,t*.12)); vec2 e=(vec2(a,b)-.5)*(.05+.05*can); vec3 N=normalize(vec3(e.x,1.,e.y)), R=reflect(-V,N);
  float f=.22+.78*pow(1.-max(dot(V,N),0.),2.2); vec3 gok=mix(vec3(.92,.43,.47),vec3(.25,.21,.52),smoothstep(0.,.30,R.y)); gok=mix(gok,vec3(.09,.12,.33),smoothstep(.4,1.,R.y));
  float bul=smoothstep(.5,.85,g(R.xz/(R.y+.35)*3.+4.)); gok+=bul*vec3(.20,.10,.13); vec2 yq=R.xz/(R.y+.3)*26.; float y=h(floor(yq)); gok+=step(.985,y)*(1.-smoothstep(.0,.35,length(fract(yq)-.5)))*(.5+.5*sin(t*2.+y*90.))*.9;

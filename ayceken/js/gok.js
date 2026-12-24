@@ -38,7 +38,7 @@ void main(){
   c+=(vec3(.20,.20,.46)*toz+vec3(.34,.20,.30)*toz*toz)*sb*smoothstep(.1,.45,H)*(1.-.7*yar*exp(-sm*sm*120.))*.62*uYildiz;
   // kutup ışığı perdesi (kuzey)
   if(uKutup>.01&&d.z<.25){ float a=d.x/(abs(d.z)+.35), n=texture2D(uG,vec2(a*.16+uT*.004,.13)).r, e=h-(.30+.24*(n-.5)+.05*sin(a*2.6+uT*.09));
-    float isin=.45+.55*texture2D(uG,vec2(a*1.1+n*.5-uT*.006,.37+h*.05)).a, p=smoothstep(-.018,.03,e)*exp(-max(e,0.)*7.5)*isin*smoothstep(.25,-.25,d.z)*smoothstep(.2,.55,n+.12);
+    float isin=.45+.55*texture2D(uG,vec2(a*1.1+n*.5-uT*.006,.37+h*.05)).a, p=smoothstep(-.018,.03,e)*exp(-max(e,0.)*7.5)*isin*(1. - smoothstep(-.25, .25,d.z))*smoothstep(.2,.55,n+.12);
     c+=mix(vec3(.10,.78,.60),vec3(.46,.24,.80),smoothstep(0.,.26,e))*p*uKutup; }
   // ay hâlesi
   c+=uAyRenk*(exp(-ay*70.)*.34+exp(-ay*20.)*.17+exp(-ay*5.)*.05)*uAyGuc*(1.+.4*uDolu);
@@ -53,7 +53,7 @@ void main(){
     float u=abs(yn-k), dal=abs(yn-k-(h-.2)*.55-(texture2D(uG,vec2(uSimsek.z+.6,h*3.)).a-.5)*.14);
     float ci=(.0016/(u+.0016)+.5*.0011/(dal+.0011)*step(h,.2))*smoothstep(-.01,.02,h)*(1.-smoothstep(.3,.55,h))*step(0.,on);
     c+=vec3(1.,.72,.78)*(ci*1.5+(.12+.5*bu)*exp(-(1.-on)*3.2)*(.4+.6*exp(-H*2.)))*uSimsek.w; }
-  c=mix(c,uSis,smoothstep(.022,-.03,h)*.92);
+  c=mix(c,uSis,(1. - smoothstep(-.03, .022,h))*.92);
   c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/190.;
   gl_FragColor=vec4(max(c,0.),1.);${SON}}`;
 
@@ -106,7 +106,7 @@ void main(){ vec3 n=normalize(vN); float l=max(dot(n,normalize(mix(vec3(-.62,.42
   vec3 kor=mix(vec3(1.,.42,.10),vec3(.95,.17,.06),vI)*(.42+.5*vI)*(.75+.5*ince)*(1.+.12*sin(uT*.8+vP.y*5.));   // kırık yüzeyi: içten gelen kehribar ışık
   c=mix(c,kor+kab*l*.35,smoothstep(.012,.10,vI)*mix(.85,1.25,uDolu)); c*=.84+.24*uDolu;
   c=mix(c,kab*(l*.7+.12),vF); c*=mix(vec3(1.),vec3(1.05,.42,.36),uKizil); c*=uAyGuc; c+=uAyRenk*uParla;
-  float h=normalize(vD).y; vec3 pus=mix(uUfuk*.85,uOrta,smoothstep(.03,.4,h)); c=mix(c,pus,mix(.10,.92,smoothstep(.095,-.005,h))*(1.-.4*uDolu));
+  float h=normalize(vD).y; vec3 pus=mix(uUfuk*.85,uOrta,smoothstep(.03,.4,h)); c=mix(c,pus,mix(.10,.92,(1. - smoothstep(-.005, .095,h)))*(1.-.4*uDolu));
   gl_FragColor=vec4(c,1.);${SON}}`;
 const TOZ_V = `
 attribute vec4 aH; uniform mat4 uM; uniform float uT,uDagi,uPx,uParla; varying float vA; varying float vS; ${HALKA}
@@ -163,7 +163,7 @@ export function kur(G) {
 
   // ---- ortam haritası (metal/cam yansıması): bir kez üretilir
   try { const os = new THREE.Scene(), pm = new THREE.PMREMGenerator(G.render), m = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: { value: AY_YON } }, vertexShader: 'varying vec3 v; void main(){ v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec3 v; uniform vec3 a; void main(){ vec3 d=normalize(v); float h=d.y; vec3 c=mix(vec3(1.05,.50,.36),mix(vec3(.24,.20,.50),vec3(.07,.10,.32),smoothstep(.2,.8,h)),smoothstep(.0,.32,h)); c=mix(c,vec3(.05,.10,.17),smoothstep(.03,-.08,h)); float g=dot(d,a); c+=vec3(1.,.9,.7)*(smoothstep(.955,.975,g)*7.+exp((g-1.)*9.)*.5); g=dot(d,normalize(vec3(-.5,.75,.5))); c+=vec3(.4,.55,1.)*smoothstep(.86,.95,g)*1.4; gl_FragColor=vec4(c*1.5,1.); }' });
+    fragmentShader: 'varying vec3 v; uniform vec3 a; void main(){ vec3 d=normalize(v); float h=d.y; vec3 c=mix(vec3(1.05,.50,.36),mix(vec3(.24,.20,.50),vec3(.07,.10,.32),smoothstep(.2,.8,h)),smoothstep(.0,.32,h)); c=mix(c,vec3(.05,.10,.17),(1. - smoothstep(-.08, .03,h))); float g=dot(d,a); c+=vec3(1.,.9,.7)*(smoothstep(.955,.975,g)*7.+exp((g-1.)*9.)*.5); g=dot(d,normalize(vec3(-.5,.75,.5))); c+=vec3(.4,.55,1.)*smoothstep(.86,.95,g)*1.4; gl_FragColor=vec4(c*1.5,1.); }' });
     os.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10), m)); S.environment = pm.fromScene(os, .03).texture; pm.dispose(); m.dispose(); } catch (e) { console.warn('ortam haritası kurulamadı', e); }
 
   // ---- fener ışığı havuzu: sabit sayıda PointLight, istekler arasında yumuşak dağıtım + tek çizimde hâleler

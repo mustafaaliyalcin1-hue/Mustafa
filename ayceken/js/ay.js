@@ -44,7 +44,7 @@ export function kur(G) {
   tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TOZ * 3), 3)); tg.setAttribute('aO', new THREE.BufferAttribute(to, 4));
   const halka = new THREE.Points(tg, SM(`attribute vec4 aO; uniform float donus,boyPx,t,sikis,guc; varying float vA; void main(){ float a=aO.y+donus/pow(aO.x,1.5), r=mix(1.35,aO.x,sikis); vec3 p=vec3(cos(a)*r,aO.z+sin(t*1.7+aO.y*3.)*.05,sin(a)*r); vec4 q=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q;
       float s=aO.w*length(modelMatrix[0].xyz)*projectionMatrix[1][1]*boyPx/-q.z; vA=min(1.,s*s*.3)*(.55+.45*sin(t*2.3+aO.y*17.)); gl_PointSize=max(1.6,s); }`,
-  `uniform vec3 renk; uniform float guc; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.1,d)*vA; gl_FragColor=vec4(mix(renk,vec3(1.,.95,.85),.45)*(.7+.7*guc),a); ${CIK} }`, {}, EKLE)); halka.frustumCulled = false; grup.add(halka);
+  `uniform vec3 renk; uniform float guc; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=(1. - smoothstep(.1, 1.,d))*vA; gl_FragColor=vec4(mix(renk,vec3(1.,.95,.85),.45)*(.7+.7*guc),a); ${CIK} }`, {}, EKLE)); halka.frustumCulled = false; grup.add(halka);
 
   // --- hâle (kameraya dönük)
   const DON = 'vec4 q=viewMatrix*vec4(modelMatrix[3].xyz,1.); float o=length(modelMatrix[0].xyz); q.xy+=position.xy*o; q.z+=min(o*.55,-q.z*.3); gl_Position=projectionMatrix*q;', kare = new THREE.PlaneGeometry(2, 2);

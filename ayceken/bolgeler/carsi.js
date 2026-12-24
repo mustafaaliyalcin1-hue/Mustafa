@@ -165,7 +165,7 @@ export function kur(G, B) {
   // ── malzemeler ─────────────────────────────────────────────
   const uCan = { value: 0 }, M = G.malzeme, cini = new THREE.MeshStandardMaterial({ map: ciniDoku(), vertexColors: true, roughness: .34, metalness: .05 });
   const bezM = salla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide }), G, 'float gr=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(mix(vec3(gr),diffuseColor.rgb,.38)*vec3(.5,.62,.62),diffuseColor.rgb,uCan);', { uCan });
-  const fenM = salla(new THREE.MeshBasicMaterial({ vertexColors: true }), G, 'diffuseColor.rgb*=mix(.75,2.1,uCan);', { uCan }), bitM = salla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }), G);
+  const fenM = salla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0 }), G, 'diffuseColor.rgb*=mix(.75,2.1,uCan); totalEmissiveRadiance=diffuseColor.rgb; diffuseColor.rgb=vec3(0.);', { uCan }), bitM = salla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }), G);
   const MZ = { govde: M.al('boya', { vc: true, puruz: .86 }), cini, kubbe: M.al('boya', { vc: true, puruz: .3 }), metal: M.al('boya', { vc: true, puruz: .34, metal: .75 }), tente: bezM, fener: fenM, bitki: bitM }; MZ.ince = MZ.govde; MZ.imetal = MZ.metal; const mesh = Y.bitir(k => MZ[k], B.grup), ince = Object.keys(mesh).filter(k => /^i/.test(k)).map(k => mesh[k]); for (const m of ince) m.visible = false;
 
   // ── sandallar ──────────────────────────────────────────────

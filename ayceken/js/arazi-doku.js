@@ -28,7 +28,7 @@ uniform float uSu, uIslak, uT; uniform sampler2D tVeri, tNorA, tNorB;
 vec3 kiyi(vec3 c, vec3 p, vec3 n, inout float puruz, float kaya, float yosunlu, out vec3 isima){
   vec2 q = p.xz + p.y * vec2(.37, .61); float a = texture2D(tVeri, q * .083).r - .5, b = texture2D(tVeri, q * .39 + .3).r - .5, y = p.y + a * 1.1 + b * .5;
   // orta su çizgisinin altı: yosun kuşağı; üstünde midye/kireç benekleri
-  float kus = smoothstep(.35, -.35, y) * smoothstep(-6.5, -1.4, y), leke = smoothstep(-.08, .12, a + b * .7);
+  float kus = (1. - smoothstep(-.35, .35, y)) * smoothstep(-6.5, -1.4, y), leke = smoothstep(-.08, .12, a + b * .7);
   c = mix(c, mix(vec3(.030, .085, .050), vec3(.075, .135, .045), b + .5) * (1. + b), kus * mix(leke * .5, .80, kaya) * yosunlu);
   c = mix(c, vec3(.036, .060, .048), (1.-smoothstep(.05,.55, abs(y - .45))) * .55 * mix(leke, 1., kaya) * yosunlu);
   float ben = smoothstep(.55, .8, texture2D(tVeri, q * .62).b) * smoothstep(-1., .1, y) * (1.-smoothstep(.7,1.7, y)) * kaya * step(-.05, a); c = mix(c, vec3(.36, .35, .33), ben * .5);
@@ -36,7 +36,7 @@ vec3 kiyi(vec3 c, vec3 p, vec3 n, inout float puruz, float kaya, float yosunlu, 
   float ust = (1.-smoothstep(.06,.34, abs(y - 3.75))) * smoothstep(-.12, .16, b + a * .5); c = mix(c, vec3(.045, .042, .026), ust * .72 * yosunlu);
   c = mix(c, c * 1.25 + .05, (1.-smoothstep(.02,.16, abs(y - 4.15))) * .45 * yosunlu);
   // ıslaklık (deniz çekilince yavaş kurur)
-  float isl = smoothstep(uIslak + .42, uIslak - .02, p.y + a * .5 + b * .2), su = smoothstep(-.05, .25, uSu - p.y);
+  float isl = (1. - smoothstep(uIslak - .02, uIslak + .42, p.y + a * .5 + b * .2)), su = smoothstep(-.05, .25, uSu - p.y);
   c *= mix(1., .60, isl); c = mix(c, c * c * 1.2 + c * .35, isl * .5);
   float duz = smoothstep(.75, .98, n.y); puruz = mix(puruz, mix(.42, .20, duz * smoothstep(.0, .22, .12 - b)), isl * (1. - su));
   float der = max(uSu - p.y, 0.); c *= mix(vec3(1.), vec3(.50, .80, .86), clamp(der * .12, 0., 1.));
