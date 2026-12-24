@@ -43,7 +43,7 @@ function hat(no, adres, konu, al, degisti) {
     saglam: t => acik && !(H.bek && t - H.bekT > YANKI),                                            // gönderdiği geri yansıyor mu
     yanki(s, t) { if (H.bek && s >= H.bek) { if (s === H.bek) H.gecikme += (t - H.bekT - H.gecikme) * .2; H.bek = 0; } },
     yolla(bayt, s, t) { if (acik && ws.readyState === 1 && ws.bufferedAmount < 60000) try { ws.send(cerceve(0x30, kb, bayt)); if (s && !H.bek) { H.bek = s; H.bekT = t; } } catch { /* sıradaki paket telafi eder */ } },
-    yokla(simdi) { if (acik && simdi - son > HAT_OLU) kapat(); },
+    yokla(simdi, dondu) { if (dondu) { son = simdi; H.bek = 0; } else if (acik && simdi - son > HAT_OLU) kapat(); },
     uyan() { if (bitti || acik) return; deneme = 0; if (bekle) { clearTimeout(bekle); bekle = 0; ac(); } },
     kapat() { bitti = true; acik = false; clearInterval(ping); clearTimeout(bekle); try { if (ws?.readyState === 1) ws.send(new Uint8Array([0xe0, 0])); } catch { /* kapanışta */ } kapat(); },
   };
@@ -76,7 +76,8 @@ export function baglan(kod, geri) {
     }
     const hatlar = [], degisti = () => { if (bitti) return; const n = oda.hatlar; geri.bag(n); if (n && !kuruldu) { kuruldu = true; clearTimeout(sure); tamam(oda); } if (n) { sonNabiz = 0; oda.iste(); } };
     liste.slice(0, 8).forEach((u, k) => hatlar.push(hat(k, u, konu, al, degisti)));
-    const saat = setInterval(() => { const t = Date.now(); for (const h of hatlar) h.yokla(t); if (t - sonNabiz >= NABIZ) oda.iste(); for (const [id, o] of oteki) if (t - o.t > SESSIZ) { oteki.delete(id); geri.gitti(id, false); } }, 250);
+    // Sayfa donduysa (telefon kilidi, arka plan) bekleyen paketler henüz okunmamıştır: kimseyi ve hiçbir hattı düşürmeden önce yeniden süre tanı
+    let sonTik = Date.now(); const saat = setInterval(() => { const t = Date.now(), dondu = t - sonTik > 2500; sonTik = t; if (dondu) for (const o of oteki.values()) o.t = t; for (const h of hatlar) h.yokla(t, dondu); if (t - sonNabiz >= NABIZ) oda.iste(); for (const [id, o] of oteki) if (t - o.t > SESSIZ) { oteki.delete(id); geri.gitti(id, false); } }, 250);
     const sure = setTimeout(() => { if (kuruldu || bitti) return; bitti = true; clearInterval(saat); hatlar.forEach(h => h.kapat()); olmadi(new Error('baglanti')); }, BAGLAN_SURE);
     addEventListener('pagehide', oda.ayril); document.addEventListener('visibilitychange', uyan); addEventListener('online', uyan);
   });

@@ -84,10 +84,10 @@ export function kur(G) {
   G.on('kapiAcildi', () => { sonra(6.5, () => bildir('Kör Burun\'un mührü çözüldü', { alt: 'Dört çanın sesi tuzu çatlattı. Kuzeydoğuya git.', tur: 'can', sure: 6 })); });
   G.on('bossBitti', () => { G.durum.bossBitti = true; final(1.5); });
   // Final: fenere bakış → ay doğar → son sözler → 'final' ekranı
-  function final(bas) { if (finalde) return; finalde = true; const B = BOLGE.burun, bp = G.boss?.pos, f = v3(bp?.x ?? B.x, (bp?.y ?? 4) + 9, bp?.z ?? B.z); G.oyuncu.kilitle?.(bas + 9.5);
+  function final(bas) { if (finalde) return; finalde = true; const B = BOLGE.burun, bp = G.boss?.pos, f = v3(bp?.x ?? B.x, (bp?.y ?? 4) + 9, bp?.z ?? B.z); G.oyuncu.kilitle?.(bas + 9.5); G.oyuncu.dokunulmaz = true; G.oyuncu.nefes = 1;   // çevrim içinde başka bölgede dövüşen de bu sahneyi güvende izler
     sonra(bas, () => { G.ses?.muzik?.('final'); G.kamera?.odakla?.(f, 3.4, { mesafe: 24 }); }); sonra(bas + 3.2, () => { G.gok?.ruh?.('final'); G.gok?.ayDoldu?.(); G.efekt?.patlat?.(f, 'ay'); });
     sonra(bas + 3.8, () => { const y = G.gok?.renkler?.ayYon, k = G.oyuncu.pos; if (y) G.kamera?.odakla?.(v3(k.x + y.x * 90, k.y + y.y * 90, k.z + y.z * 90), 4.6, { mesafe: 12 }); G.oyuncu.anim && G.giris?.titret?.(200, .4); });
-    sonra(bas + 9, () => konus(SON, () => { g().final = 1; finalde = false; G.kayit?.yaz?.(true); G.modAyarla('final'); })); }
+    sonra(bas + 9, () => konus(SON, () => { g().final = 1; finalde = false; G.oyuncu.dokunulmaz = 1; G.kayit?.yaz?.(true); G.modAyarla('final'); })); }
   G.on('basla', () => { bek.length = 0; for (const k in yap) delete yap[k]; yol = bakis = suzT = 0; ders = O.ders = null; ara = 2.5; secili = aynaSec = null; finalde = false; sonraki = 0; O.metin = ''; O.hedefYer = null; O.etkilesimYakin = null;
     if (G.durum.bossBitti) { if (g().final) G.gok?.ayDoldu?.(true); else final(2.5); } });
 

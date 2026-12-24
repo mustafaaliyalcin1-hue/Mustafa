@@ -37,6 +37,7 @@
 @keyframes balon{from{opacity:0;transform:translate(-50%,8px) scale(.85)}}
 .isaretler{position:absolute;right:calc(12px + var(--sr));top:calc(68px + var(--st));display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px;border-radius:18px 14px 19px 13px;background:rgba(13,20,40,.86);border:1.5px solid rgba(255,236,204,.42);animation:gir .16s}
 #arayuz .isaretler button{display:flex;align-items:center;gap:8px;min-height:46px;padding:5px 14px 6px 10px;border-radius:13px 10px 14px 9px;font:700 17px/1.1 var(--g);white-space:nowrap}#arayuz .isaretler button:active,#arayuz .isaretler .secili{background:var(--ay);color:var(--gece)}
+#arayuz:has(.isaretler:not([hidden])) .hud{z-index:3}   /* açık palet bildirimlerin üstünde */
 .isaretler .ik{color:var(--ay);font-size:18px}#arayuz .isaretler :is(button:active,.secili) .ik{color:var(--gece)}#arayuz.dokunma .isaretler kbd{display:none}#arayuz .isaretler kbd{font-size:14px;opacity:.85}
 
 @media (max-width:900px),(max-height:480px){.dostlar{flex-direction:row;flex-wrap:wrap}.cip{padding:2px}.cip b{display:none}}
