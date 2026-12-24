@@ -3,7 +3,7 @@
 // Ek seçenekler: leke:0..1 (yosun/tuz lekesi ve ıslaklık; HAREKETLİ varlıklarda 0 ver), olcek (doku sıklığı çarpanı).
 // Bütün malzemeler tek gölgelendirici yamasını paylaşır (program sayısı az kalır): doku nesnenin kendi uzayında üç eksenden giydirilir (hareket edince kaymaz),
 // gelgit bandı, yosun, kostik ve yere değen koyuluk dünya koordinatından gelir. M.uygula(mat,ad,o) dışarıda yaratılmış MeshStandardMaterial'e aynı yamayı takar.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import * as ZEMIN from './zemin.js';
 import { DUNYA } from './veri.js';
 //        renk, pürüz, metal, [doku sıklığı 1/m, ton gücü, kabartma]

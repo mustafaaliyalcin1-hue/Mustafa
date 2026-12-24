@@ -1,6 +1,6 @@
 // AYÇEKEN · parçacık, halka, iz ve ortam zerrecikleri. Toplam üç çizim çağrısı; hareketin hepsi GPU'da (doğuş anı + hız + yerçekimi), CPU yalnızca doğurur.
 // API: patlat(pos,tur,{guc,renk,yon}) tur: tuz murekkep su toz kivilcim ay kumas pas sifa · halka(pos,renk,r) · iz(object3D,renk,{en,boy})→{guc,sil()}
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 const ADIM = 18, SUTUN = { pos: [4, 0], vel: [4, 4], par: [4, 8], renk: [4, 12], ek: [2, 16] };
 // Biçimler (gölgelendiricideki tur): 0 kıymık 1 mürekkep 2 su 3 toz 4 kıvılcım 5 ay tozu 6 kumaş 7 pul 8 şifa 9 yer halkası 10 parıltı
 // Katman: b biçim, n adet, r doğuş yarıçapı, v [yatay, dikey], g yerçekimi, k sürtünme, o ömür, s boy, c renkler, p ışıma (0 örter, 1 ekler)
@@ -112,7 +112,7 @@ export function kur(G) {
   G.on('inis', e => { const h = e?.hiz || 0; if (h > 9) { halka(ayak(), 0xe8dcc6, 1.5); toz(5, 2.6, .5, e?.tur); } else if (h > 3) toz(Math.round(4 + h * .7), .9 + h * .16, .24 + h * .02, e?.tur); });
   G.on('zipla', e => { if (e?.cift) { const p = ayak(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; dogur(5, p.x + Math.cos(a) * .3, p.y, p.z + Math.sin(a) * .3, Math.cos(a) * 1.6, -1, Math.sin(a) * 1.6, rnd(.4, .7), rnd(.07, .13), Math.random(), 0, 3, rk(0xbfe8ff), 1, -50); } } else toz(5, 1, .22, G.oyuncu.zeminTur); });
   G.on('saglik', e => { const c = e?.can ?? G.durum.can; if (sonCan !== null && c > sonCan && G.oynuyor) patlat(V.copy(G.oyuncu.pos).setY(G.oyuncu.pos.y + .5), 'sifa', { guc: .8 }); sonCan = c; }); G.on('basla', () => { sonCan = G.durum.can; });
-  G.on('can', () => { const p = G.oyuncu.pos, B = G.bolgeBul(p.x, p.z), r = G.VERI.BOLGE[B]?.renk ?? 0xffe2a8, c = rk(r); halka(p, r, 9); for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, d = 1.5 + Math.random() * 12; dogur(5, p.x + Math.cos(a) * d, p.y + rnd(-.5, 1), p.z + Math.sin(a) * d, 0, rnd(.8, 2.4), 0, rnd(1.6, 3.4), rnd(.1, .24), Math.random(), -.2, .4, i & 1 ? c : rk(0xfff2d0), 1, -50, d * .06); } });   // çan: dalga oyuncudan dışa doğru ışık kaldırır
+  G.on('can', e => { if (e?.uzak?.uzakta) return; const p = G.oyuncu.pos, B = G.bolgeBul(p.x, p.z), r = G.VERI.BOLGE[B]?.renk ?? 0xffe2a8, c = rk(r); halka(p, r, 9); for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, d = 1.5 + Math.random() * 12; dogur(5, p.x + Math.cos(a) * d, p.y + rnd(-.5, 1), p.z + Math.sin(a) * d, 0, rnd(.8, 2.4), 0, rnd(1.6, 3.4), rnd(.1, .24), Math.random(), -.2, .4, i & 1 ? c : rk(0xfff2d0), 1, -50, d * .06); } });   // çan: dalga oyuncudan dışa doğru ışık kaldırır
 
   const api = {
     patlat, halka, iz, turler: Object.keys(TUR),

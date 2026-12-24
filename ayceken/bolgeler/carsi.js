@@ -1,6 +1,6 @@
 // AYÇEKEN · Batık Çarşı: denize gömülmüş kubbeli kapalıçarşı. Sokaklar y≈−3, çatılar 4.5, köşkler 5.6–6.9, büyük kubbe altında çan terası 4.6.
 // Yerel eksen: x doğu, z güney. Bütün yapı kutuları yerelde verilir, çarpışma dünyaya çevrilir.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { Yapi, mat, pahli, sade, torna, sil, kubbeG, kubbeProfil, kemerG, kemerDolu, kopruG, bezG, mercanG, sarmasikG, seritG, ciniDoku, salla, rastgele } from './carsi-kit.js';
 const PI = Math.PI, T0 = -3;
 const SIVA = [0xdba765, 0xc9806a, 0x86b3a2, 0xd9b071, 0x7fa6b8, 0xc78f88], BEZ = [[0xe8604f, 0xffe9c8], [0x1fa79c, 0xf7ecd0], [0xe9a93c, 0xfff1d2], [0x7a5bb0, 0xf3dcea], [0x2f74b5, 0xf5e8c8], [0xd8487a, 0xffe3c4]], ISIK = [0xffb347, 0x54e8d2, 0xff7d6a, 0xb79bff, 0xffd36e];

@@ -1,6 +1,6 @@
 // AYÇEKEN · Kör Fener'in gövdesi: taş kule, kaburgalar, balkon, göz kapaklı dev mercek, üç bacak (direk + taş dikme + zincir), tuz düğümleri.
 // Poz: M.yer (gövde merkezi, kalça hizası), M.yon, M.egim (öne yatış), M.bas {yaw,pitch}, M.kapak 0 kapalı..1 açık, ayak[i] dünya konumu. M.guncelle(dt) matrisleri kurar.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { rast, boya, blok, koy, silindir, halka, boru, zincir, kristal, midye, kabuk, birlestir, tasMalzeme, sade } from './boss-kit.js';
 const V = THREE.Vector3, { PI, sin, cos, sqrt, max, min } = Math;
 export const UST = 4.9, ALT = 5.35, BOYUN = 5.15, MERCEK = new V(0, 1.55, 1.05);

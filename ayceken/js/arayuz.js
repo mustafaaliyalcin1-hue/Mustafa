@@ -2,7 +2,8 @@
 import { BOLGE, ODUL } from './veri.js';
 import { ikon } from './ikon.js';
 import { hudKur } from './arayuz-hud.js';
-import { ekranlariKur } from './arayuz-ekranlar.js';
+import { ekranlariKur, YETENEKLER } from './arayuz-ekranlar.js';
+import { odaHud, adresYaz } from './arayuz-oda.js';
 
 export const kacis = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Küçük öğe kurucu: el('div.sinif', {öznitelik}, 'html' | [çocuklar])
@@ -13,7 +14,7 @@ export function el(tanim, oz, ic) {
   if (Array.isArray(ic)) e.append(...ic.filter(Boolean)); else if (ic != null) e.innerHTML = ic; return e;
 }
 // Eylem adı {zipla} gibi yazılırsa o cihazın tuşuna çevrilir
-const YEDEK = { zipla: 'Boşluk', vur: 'Sol tık', at: 'Sağ tık', kacin: 'Shift', etkiles: 'E', gelgitArti: 'R', gelgitEksi: 'F', kilit: 'Q', duraklat: 'Esc', harita: 'M', hareket: 'W A S D', bakis: 'Fare', onay: 'Enter', geri: 'Esc' };
+const YEDEK = { zipla: 'Boşluk', vur: 'Sol tık', at: 'Sağ tık', kacin: 'Shift', etkiles: 'E', gelgitArti: 'R', gelgitEksi: 'F', kilit: 'Q', duraklat: 'Esc', harita: 'M', isaret: 'T', hareket: 'W A S D', bakis: 'Fare', onay: 'Enter', geri: 'Esc' };
 
 export function kur(G) {
   const kok = document.getElementById('arayuz'); kok.textContent = '';
@@ -30,7 +31,7 @@ export function kur(G) {
   G.on('cihaz', () => { siniflar(); hud.tuslar(); const y = ust(); y?.cihaz?.(); }); G.on('ayar', siniflar);
 
   /* ---- katmanlar ---- */
-  const hud = U.hud = hudKur(U);
+  const hud = U.hud = hudKur(U), C = G.cevrim?.gir ? G.cevrim : null, oda = C && odaHud(U);   // C: çevrim içi (cevrim.js yüklenmediyse yok sayılır)
   const bildirimler = el('div.bildirimler', { role: 'status', 'aria-live': 'polite' }), bolgeKart = el('div.bolge-kart', { 'aria-hidden': 'true' }), perde = el('div.perde'), sahne = el('div.ekranlar');
   kok.append(bildirimler, bolgeKart, perde, sahne);
 
@@ -38,14 +39,14 @@ export function kur(G) {
   // Ekran: {ad, oge, ilk?, geri?, kapaninca?, cihaz?(), guncelle?(dt)}; yalnızca en üstteki görünür
   const yigin = []; const ust = () => yigin[yigin.length - 1];
   const KUR = ekranlariKur(U);
-  const odaklar = () => { const y = ust(); return y ? [...y.oge.querySelectorAll('button,[tabindex="0"],textarea')].filter(e => !e.disabled && e.getClientRects().length) : []; };
+  const odaklar = () => { const y = ust(); return y ? [...y.oge.querySelectorAll('button,[tabindex="0"],textarea,input')].filter(e => !e.disabled && e.getClientRects().length) : []; };
   const odakla = U.odakla = e => { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); };
   const goster = () => { const y = ust(); for (const k of yigin) k.oge.hidden = k !== y; perde.className = 'perde' + (y ? ' acik p-' + y.ad : ''); kok.dataset.ekran = y?.ad || ''; };
   const ac = U.ac = (ad, veri) => {
     if (ust()?.ad === ad && ad !== 'diyalog') return ust(); const y = KUR[ad]?.(veri); if (!y) return null; y.ad = ad; if (ust()) y.onceki = document.activeElement;
     y.oge.classList.add('ekran', 'e-' + ad); sahne.append(y.oge); yigin.push(y); goster(); odakla(y.ilk || odaklar()[0]); return y;
   };
-  const kapat = U.kapat = () => { const y = yigin.pop(); if (!y) return; y.oge.remove(); y.kapaninca?.(); goster(); if (ust()) odakla(y.onceki?.isConnected ? y.onceki : odaklar()[0]); };
+  const kapat = U.kapat = () => { const y = yigin.pop(); if (!y) return; y.oge.remove(); y.kapaninca?.(); goster(); ust()?.tazele?.(); if (ust()) odakla(y.onceki?.isConnected ? y.onceki : odaklar()[0]); };
   const temizle = U.temizle = () => { while (yigin.length) { const y = yigin.pop(); y.oge.remove(); y.kapaninca?.(); } goster(); document.activeElement?.blur?.(); };
   const geri = () => { const y = ust(); if (!y || y.kapanmaz) return; if (y.geri) y.geri(); else { sesCal('dugme', { perde: .8 }); yigin.length > 1 ? kapat() : devam(); } };
   const devam = U.devam = () => { temizle(); G.modAyarla('oyun'); };
@@ -59,13 +60,14 @@ export function kur(G) {
     if (!en && dikey) en = s > 0 ? l[0] : l[l.length - 1]; if (en) { odakla(en); sesCal('dugme', { guc: .25, perde: 1.3 }); }
   }
   // Giriş modülü menü eylemlerini basti() ile verir; tarayıcının kendi Enter/Boşluk tıklaması çift basmasın diye engellenir
-  addEventListener('keydown', e => { if (!ust() || e.target.tagName === 'TEXTAREA') return; if (['Enter', 'Space', 'NumpadEnter', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.code === 'Tab') { e.preventDefault(); const l = odaklar(), i = l.indexOf(document.activeElement); odakla(l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]); } });
-  addEventListener('keyup', e => { if (ust() && e.code === 'Space' && e.target.tagName !== 'TEXTAREA') e.preventDefault(); });
-  sahne.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('button,[tabindex="0"]'); if (b && !b.disabled && b !== document.activeElement && !b.closest('[hidden]')) b.focus({ preventScroll: true }); });
+  const yazida = e => e?.tagName === 'TEXTAREA' || e?.tagName === 'INPUT';
+  addEventListener('keydown', e => { if (!ust() || yazida(e.target) && e.code !== 'Tab') return; if (['Enter', 'Space', 'NumpadEnter', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (e.code === 'Tab') { e.preventDefault(); const l = odaklar(), i = l.indexOf(document.activeElement); odakla(l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]); } });
+  addEventListener('keyup', e => { if (ust() && e.code === 'Space' && !yazida(e.target)) e.preventDefault(); });
+  sahne.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || yazida(document.activeElement)) return;   /* kod yazılırken fare odağı çalmasın */ const b = e.target.closest?.('button,[tabindex="0"]'); if (b && !b.disabled && b !== document.activeElement && !b.closest('[hidden]')) b.focus({ preventScroll: true }); });
   sahne.addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('.e-diyalog')) sesCal('dugme'); });
 
   function menuGiris() {
-    const b = G.giris?.basti, y = ust(); if (!b || !y) return; if (document.activeElement?.tagName === 'TEXTAREA' && !b('geri')) return;
+    const b = G.giris?.basti, y = ust(); if (!b || !y) return; if (yazida(document.activeElement) && !b('geri')) return;
     if (b('geri') || b('duraklat') || b('harita') && y.ad === 'harita') return geri();
     if (y.ad === 'diyalog') { if (b('onay') || b('etkiles') || b('zipla') || b('vur')) y.ilerle(); return; }
     if (b('onay')) { const a = document.activeElement; if (odaklar().includes(a)) a.click(); else odakla(y.ilk || odaklar()[0]); return; }
@@ -73,7 +75,7 @@ export function kur(G) {
   }
 
   /* ---- bildirim ---- */
-  const BIKON = { kazanc: 'inci', uyari: 'uyari', kirik: 'kirik', ayna: 'ayna', can: 'can', kayit: 'tas', kontrol: 'tas', ipucu: 'ay', ogret: 'soru', bilgi: 'bayrak' };
+  const BIKON = { kazanc: 'inci', uyari: 'uyari', kirik: 'kirik', ayna: 'ayna', can: 'can', kayit: 'tas', kontrol: 'tas', ipucu: 'ay', ogret: 'soru', bilgi: 'bayrak', dost: 'dost' };
   function bildir(yazi, { alt, sure, tur = 'bilgi' } = {}) {
     const omur = sure || Math.max(3.2, (yazi.length + (alt?.length || 0)) * .06), anahtar = yazi + '|' + (alt || ''); for (const b of bildirimler.children) if (b._a === anahtar && b._s > 0) { b._s = omur; return; }
     const b = el('div.bildirim.b-' + (BIKON[tur] ? tur : 'bilgi'), null, `${ikon(BIKON[tur] || BIKON.bilgi)}<span><b>${zengin(yazi)}</b>${alt ? `<small>${zengin(alt)}</small>` : ''}</span>`); b._a = anahtar; b._s = omur;
@@ -102,11 +104,15 @@ export function kur(G) {
   let acilacak = null, kartBekle = 0; const bekleyenKart = [];
   G.on('mod', ({ mod }) => {
     if (mod === 'oyun') { if (ust()) temizle(); } else if (mod === 'menu') { temizle(); sira.length = bekleyenKart.length = 0; bildirimler.textContent = ''; bolgeKart.classList.remove('gor'); ac('menu'); }
-    else if (mod === 'duraklat') { temizle(); ac(acilacak || 'duraklat'); acilacak = null; } else if (mod === 'olum') { temizle(); ac('olum'); } else if (mod === 'final') { temizle(); ac('final'); }
+    else if (mod === 'duraklat') { temizle(); ac(acilacak || 'duraklat', davet); acilacak = davet = null; } else if (mod === 'olum') { temizle(); ac('olum'); } else if (mod === 'final') { temizle(); ac('final'); }
+    if (mod !== 'oyun') for (const b of bildirimler.querySelectorAll('.b-ogret')) b.remove();   // yürüme/zıplama ipuçları menülerin üstünde durmasın
     hud.mod(mod);
   });
+  // Oda açılınca adres çubuğu davet bağlantısı olur; kimse yoksa davet ekranı gelir
+  let davet = null;
+  if (C) { G.on('odaAcildi', ({ kod, kisi }) => { adresYaz(kod); if (!kisi) { acilacak = 'arkadaslar'; davet = 'yeni'; G.modAyarla('duraklat'); } }); G.on('odaKapandi', () => adresYaz('')); }
   G.on('basla', () => { sonBolge = null; sira.length = bekleyenKart.length = 0; hud.sifirla(); });
-  G.on('can', e => { const y = ODUL[e?.bolge]; if (y) { bekleyenKart.push({ yetenek: y, bolge: e.bolge }); kartBekle = 5; } });
+  G.on('can', e => { const y = ODUL[e?.bolge]; if (y && e.uzak?.uzakta) return bildir(`${e.uzak.kim || 'Arkadaşın'} ${BOLGE[e.bolge].ad} çanını çaldı`, { alt: `Hepinize yeni yetenek: ${YETENEKLER[y].ad}. ${YETENEKLER[y].nasil}`, tur: 'can', sure: 8 }); if (y) { bekleyenKart.push({ yetenek: y, bolge: e.bolge }); kartBekle = 5; } });
   G.on('gelgitKilitli', () => { hud.kilitSars(); bildir('Deniz bundan fazla kabarmıyor', { alt: 'Tuzla’nın Med Çanı çalınırsa Dolun suyu daha yükseğe çekebilir.', tur: 'uyari' }); });
 
   siniflar();
@@ -114,7 +120,8 @@ export function kur(G) {
     bildir, diyalog, dukkan, ikon,
     ekran(ad) { if (!ad || ad === 'oyun') return devam(); if (ad === 'harita' && G.mod === 'oyun') { acilacak = 'harita'; G.modAyarla('duraklat'); } else ac(ad); },
     get acikEkran() { return ust()?.ad || null; }, bolgeGoster,
-    hazir() { siniflar(); if (G.mod === 'menu' && !ust()) ac('menu'); },
+    get paletAcik() { return !!oda?.paletAcik; },
+    hazir() { siniflar(); if (G.mod === 'menu' && !ust()) ac('menu'); const k = C && G.q?.get('oda'); if (k) setTimeout(() => { if (G.mod !== 'menu' || C.durum !== 'kapali') return; if (C.kodTam(k)) ac('davetli', C.kodDuzelt(k)); else { adresYaz(''); bildir('Davet bağlantısı eksik', { alt: 'Arkadaşından beş harfli oda kodunu iste.', tur: 'uyari', sure: 6 }); } }, 0); },
     guncelle(dt) {
       if (bolgeZ <= 0) bildirimSay(dt); if (bolgeZ > 0 && (bolgeZ -= dt) <= 0) bolgeKart.classList.remove('gor');
       if (G.mod === 'oyun') {
@@ -124,7 +131,7 @@ export function kur(G) {
         if (bekleyenKart.length && (kartBekle -= dt) <= 0) sira.push({ kart: bekleyenKart.shift() });
         siradaki();
       } else { menuGiris(); ust()?.guncelle?.(dt); }
-      hud.guncelle(dt);
+      hud.guncelle(dt); oda?.guncelle(dt);
     },
   };
 }

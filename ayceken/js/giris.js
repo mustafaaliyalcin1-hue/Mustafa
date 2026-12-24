@@ -4,18 +4,19 @@
 // bakis.x + = sağa, bakis.y + = aşağı bakış (kamera yükselir); tersY burada uygulanır.
 import { kur as dokunmatikKur } from './dokunmatik.js';
 
-const TUS = { Space: 'zipla', KeyJ: 'vur', KeyK: 'at', ShiftLeft: 'kacin', ShiftRight: 'kacin', KeyC: 'kacin', KeyE: 'etkiles', KeyR: 'gelgitArti', KeyF: 'gelgitEksi', PageUp: 'gelgitArti', PageDown: 'gelgitEksi', KeyQ: 'kilit', Tab: 'kilit', Escape: 'duraklat', KeyP: 'duraklat', KeyM: 'harita' };
+const TUS = { Space: 'zipla', KeyJ: 'vur', KeyK: 'at', ShiftLeft: 'kacin', ShiftRight: 'kacin', KeyC: 'kacin', KeyE: 'etkiles', KeyR: 'gelgitArti', KeyF: 'gelgitEksi', PageUp: 'gelgitArti', PageDown: 'gelgitEksi', KeyQ: 'kilit', Tab: 'kilit', Escape: 'duraklat', KeyP: 'duraklat', KeyM: 'harita', KeyT: 'isaret' };
+for (let i = 1; i < 7; i++) TUS['Digit' + i] = 'isaret' + i;                     // çevrim içi: arkadaşlara hazır işaretler (arayuz-oda.js)
 const YON = { KeyW: [0, 1, 'yukari'], ArrowUp: [0, 1, 'yukari'], KeyS: [0, -1, 'asagi'], ArrowDown: [0, -1, 'asagi'], KeyA: [-1, 0, 'sol'], ArrowLeft: [-1, 0, 'sol'], KeyD: [1, 0, 'sag'], ArrowRight: [1, 0, 'sag'] };
 const MENU = { Enter: 'onay', NumpadEnter: 'onay', Space: 'onay', Escape: 'geri', Backspace: 'geri' };
 const FARE = { 0: 'vur', 2: 'at' };
 // Standart düzen: 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Select, 9 Start, 10 L3, 11 R3, 12-15 yön tuşları
-const KUMANDA = { 0: 'zipla', 1: 'kacin', 2: 'vur', 3: 'etkiles', 4: 'gelgitEksi', 5: 'gelgitArti', 6: 'kilit', 7: 'at', 8: 'harita', 9: 'duraklat', 11: 'kilit', 12: 'gelgitArti', 13: 'gelgitEksi' };
+const KUMANDA = { 0: 'zipla', 1: 'kacin', 2: 'vur', 3: 'etkiles', 4: 'gelgitEksi', 5: 'gelgitArti', 6: 'kilit', 7: 'at', 8: 'harita', 9: 'duraklat', 11: 'kilit', 12: 'gelgitArti', 13: 'gelgitEksi', 14: 'isaretOnceki', 15: 'isaretSonraki' };
 const KUMANDA_MENU = { 0: 'onay', 1: 'geri', 12: 'yukari', 13: 'asagi', 14: 'sol', 15: 'sag' };
 const YAZI = {
   klavye: { vur: 'Sol tık', at: 'Sağ tık', bakis: 'Fare', onay: 'Enter', geri: 'Esc' },
-  xbox: { zipla: 'A', kacin: 'B', vur: 'X', etkiles: 'Y', gelgitEksi: 'LB', gelgitArti: 'RB', kilit: 'LT', at: 'RT', harita: 'Görünüm', duraklat: 'Menü', hareket: 'Sol çubuk', bakis: 'Sağ çubuk', onay: 'A', geri: 'B' },
-  ps: { zipla: '✕', kacin: '○', vur: '□', etkiles: '△', gelgitEksi: 'L1', gelgitArti: 'R1', kilit: 'L2', at: 'R2', harita: 'Create', duraklat: 'Options', hareket: 'Sol çubuk', bakis: 'Sağ çubuk', onay: '✕', geri: '○' },
-  dokunma: { zipla: 'Zıpla', vur: 'Vur', at: 'At', kacin: 'Kaçın', etkiles: 'Dokun', gelgitArti: 'Kabart', gelgitEksi: 'Çek', kilit: 'Kilit', duraklat: 'Duraklat', harita: 'Harita', hareket: 'Sol başparmak', bakis: 'Sağ başparmak', onay: 'Dokun', geri: 'Geri' },
+  xbox: { zipla: 'A', kacin: 'B', vur: 'X', etkiles: 'Y', gelgitEksi: 'LB', gelgitArti: 'RB', kilit: 'LT', at: 'RT', harita: 'Görünüm', duraklat: 'Menü', isaret: 'Yön tuşu →', hareket: 'Sol çubuk', bakis: 'Sağ çubuk', onay: 'A', geri: 'B' },
+  ps: { zipla: '✕', kacin: '○', vur: '□', etkiles: '△', gelgitEksi: 'L1', gelgitArti: 'R1', kilit: 'L2', at: 'R2', harita: 'Create', duraklat: 'Options', isaret: 'Yön tuşu →', hareket: 'Sol çubuk', bakis: 'Sağ çubuk', onay: '✕', geri: '○' },
+  dokunma: { zipla: 'Zıpla', vur: 'Vur', at: 'At', kacin: 'Kaçın', etkiles: 'Dokun', gelgitArti: 'Kabart', gelgitEksi: 'Çek', kilit: 'Kilit', duraklat: 'Duraklat', harita: 'Harita', isaret: 'Balon düğmesi', hareket: 'Sol başparmak', bakis: 'Sağ başparmak', onay: 'Dokun', geri: 'Geri' },
 };
 const TUS_ADI = { Space: 'Boşluk', ShiftLeft: 'Shift', Escape: 'Esc', Tab: 'Tab' };
 const FARE_HIZ = .0023, CUBUK_HIZ = 3.1;
@@ -141,8 +142,9 @@ export function kur(G) {
     if (ad !== kYon.ad) { kYon.ad = ad; kYon.t = .4; if (ad) bek.add(ad); } else if (ad && (kYon.t -= dt) <= 0) { kYon.t = .14; bek.add(ad); }
   }
   function kumandaTus(i, v) {
-    if (v === kOnce[i]) return; kOnce[i] = v; const ad = KUMANDA[i];
-    if (!v) { if (ad) birak(ad, 'k' + i); return; }
+    if (v === kOnce[i]) return; kOnce[i] = v; let ad = KUMANDA[i];
+    if (!v) { if (ad) birak(ad, 'k' + i); if (i === 3) birak('isaretTamam', 'k3'); return; }
+    if (i === 3 && G.arayuz?.paletAcik) ad = 'isaretTamam';           // işaret paleti açıkken Y seçileni gönderir
     g.cihazAyarla('kumanda'); if (ad && (oyunda() || i < 12)) bas(ad, 'k' + i); if (!oyunda() && i < 2) bek.add(KUMANDA_MENU[i]);
   }
 

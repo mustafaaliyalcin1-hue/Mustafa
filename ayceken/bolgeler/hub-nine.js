@@ -1,5 +1,5 @@
 // AYÇEKEN · Fener Köyü sakinleri: Kabuk Nine (çaydanlığı kabuk edinmiş keşiş yengeci), lomboz halkı (iki balıkçı), pıtırlar (kaçışan minikler).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { Yigin, yer, kar, renk, boru, lathe, kure, silindirG, halka, kutuG, boyaMat, rasgele } from './hub-kit.js';
 const parca = (mat, f, golge = true) => { const Y = new Yigin(); f(Y); const m = new THREE.Mesh(Y.geo('b'), mat); m.castShadow = golge; return m; };
 const yum = (a, h, dt) => a + (h - a) * Math.min(1, dt);

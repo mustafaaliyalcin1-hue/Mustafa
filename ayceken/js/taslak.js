@@ -1,5 +1,5 @@
 // AYÇEKEN · taslaklar: asıl modül yoksa ya da hata verirse oyun yine açılsın diye en basit karşılıklar.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { DUNYA, HAREKET } from './veri.js';
 import * as ZEMIN from './zemin.js';
 export const malzeme = () => ({ al: () => new THREE.MeshStandardMaterial({ color: 0x888899 }), parlak: r => new THREE.MeshBasicMaterial({ color: r }) });

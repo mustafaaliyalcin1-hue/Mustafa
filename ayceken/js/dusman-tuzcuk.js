@@ -36,6 +36,10 @@ export function kur(G, K) {
       else if (d.hal === 'sersem') { K.dur(d, dt); if (d.ht > 1.7) K.hal(d, 'kovala'); }
       else K.hal(d, 'kovala');
       K.fizik(d, dt); },
+    // çevrim içi: başkası yönetirken buradaki sesler, izler ve temas
+    ek: d => d.erime > 0 ? [Math.round(d.erime * 100) / 100] : [], ekAl(d, e) { d.erime = kis(e[0], 0, 1.5); },
+    kukla(d, dt, once) { if (once !== null) { if (d.hal === 'hazir') K.ses('tuzcuk_saldir', d); else if (d.hal === 'sersem' && once === 'saldir') { K.patlat(d, 'tuz', .1); K.ses('sapla', d); } }
+      if (d.hal === 'saldir') K.temas(d, 1.0); if (G.gelgit.seviye > d.pos.y + .22) { d.eriT = (d.eriT || 0) - dt; if (d.eriT <= 0) { d.eriT = .25; K.patlat(d, 'su', .3); K.ses('cizirti', d); G.su?.sicrat?.(d.pos.x, d.pos.z, .4); } } else d.erime = max(0, d.erime - dt * .5); },
     poz(d, dt) { const m = d.m, t = G.t + d.faz, h = d.hal, k = 1 - Math.exp(-dt * 13); let y = .74 + sin(t * 2.1) * .025, rx = 0, rz = sin(t * 1.4) * .04, sy = 1, hiz = 0, ac = 0, kal = 0, don = 0, e = .06;
       const v = hypot(d.vel.x, d.vel.z), ad = d.at * 5.2;
       if (h === 'devriye' || h === 'don' || h === 'kovala') { const w = min(1, v / 1.5); e = .06 + w * .42; y += w * Math.abs(sin(ad)) * .07; rx = w * .1; rz += w * sin(ad) * .1; don = h === 'devriye' && v < .3 ? sin(t * .9) * .6 : 0; }

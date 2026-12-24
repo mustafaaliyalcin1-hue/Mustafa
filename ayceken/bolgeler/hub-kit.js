@@ -1,5 +1,5 @@
 // AYÇEKEN · Fener Köyü yapı kiti: parçaları malzeme yığınlarında toplar (az çizim çağrısı), köşe rengini elle boyanmış gibi verir.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 const V = THREE.Vector3, _v = new V(), _n = new V(), _m3 = new THREE.Matrix3(), _c = new THREE.Color(), _M = new THREE.Matrix4();
 let tohum = 7; export const rasgele = (a = 0, b = 1) => { tohum = Math.imul(tohum ^ tohum >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; const n = Math.imul(tohum ^ tohum >>> 13, 0x297a2d39); return a + (b - a) * (((n ^ n >>> 16) >>> 0) / 4294967296); };
 // İnce parçalarda (ip, halka, küçük küre) köşe sayısını kısar; hub.js köyü kurarken açar, Kabuk Nine için kapatır

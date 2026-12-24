@@ -1,5 +1,5 @@
 // Gemi Mezarlığı · yapı kiti: köşe rengi pişirilmiş geometri yığını, tekne gövdesi (sıra tahta/sac), kaburga, güverte, yelken, halat; çarpışma kutuları aynı yüzeyden türetilir.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { gurultu } from '../js/zemin.js';
 const V3 = THREE.Vector3, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), yum = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 let tohum = 7; export const rs = (a = 0, b = 1) => { tohum = Math.imul(tohum ^ tohum >>> 15, 2246822519) + 0x6d2b79f5 | 0; let t = Math.imul(tohum ^ tohum >>> 13, 3266489917); return a + (b - a) * (((t ^ t >>> 16) >>> 0) / 4294967296); };

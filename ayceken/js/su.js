@@ -5,7 +5,7 @@
 // API: dalga(x,z) → yüzeyin gelgit.seviye'den farkı (m, |·|≤.28; köşe gölgelendiricisiyle birebir), yuzey(x,z) → mutlak yükseklik,
 //   sicrat(x,z,guc=1) halka, sualti (bool), maskele() su çizgisi maskesini yeniden pişirir. Olay: yay('sualti', bool).
 //   Fizik kutusunda kopuk:false → çevresinde köpük çizilmez (görünmez duvarlar için).
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import * as ZEMIN from './zemin.js';
 import { DUNYA } from './veri.js';
 const Y = DUNYA.yari, SIRA = -10, HALKA = 16, LAMBA = 6, MN = 1024, MUZAK = 3, MIC = 1.5;
@@ -217,7 +217,7 @@ export function kur(G) {
 
   // ---- gelgit halkası ----
   let gelT = -1; const GELSURE = 5.5;
-  G.on('gelgit', e => { if (e?.ani) return; const a = U.ay.value, p = a.lengthSq() ? a : G.oyuncu?.pos || a; gelT = 0; U.uGel.value.set(p.x, p.z, 0, 0); });
+  G.on('gelgit', e => { if (e?.ani && !e.uzak) return; const a = U.ay.value, p = e?.uzak || (a.lengthSq() ? a : G.oyuncu?.pos || a); gelT = 0; U.uGel.value.set(p.x, p.z, 0, 0); });
   let maskeBekle = -1; G.on('hazir', maskele); G.on('basla', () => maskeBekle = .4); G.on('can', () => maskeBekle = 4);
 
   const lambalar = [], sira = []; let lambaT = 0; const yon = new THREE.Vector3(), yon2 = new THREE.Vector3(), CIVIT = renk(0x101a44), AYR = renk(0xfff0d0), tut = new THREE.Color();

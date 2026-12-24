@@ -1,8 +1,8 @@
 // AYÇEKEN · toplanabilirler: inciler (kabuk yatağında), ay kırıkları, kırılan deniz kapları, yere saçılan geçici inciler.
 // Hepsi InstancedMesh: inci 2 çizim + ortak ışıltı 1, kırık 2 (kristal, huzme), kap çeşit başına 1, kırık parçası 1.
 // Kapların incisi yalnızca ilk kırılışta düşer (durum.kaplar[id]); kap 'kontrol'de geri gelir ama içi boş ve soluktur.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 const GECICI = 48, PARCA = 72, ISIK = 420, KIVIL = 96, GORUS = 78, OMUR = 20, PI = Math.PI;
 const rast = n => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const ozet = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 99991; return h; };
@@ -138,6 +138,13 @@ export function kur(G) {
     G.arayuz?.bildir?.(`Ay kırığı ${n}/${kiriklar.length}`, { alt: tam ? 'Bir can kazandın, canın doldu' : `Yeni can için ${3 - n % 3} kırık daha`, sure: 3.6, tur: 'kirik' });
     G.yay('kirik', { id: k.id, sayi: n, canArtti: tam }); if (tam) G.yay('saglik', { can: D.can, canMax: D.canMax });
   }
+  // Çevrim içi: kırığı bir arkadaş aldı; herkesin sayılır, sahnesi yalnız alanda oynar
+  function uzakKirik(k, uzak) {
+    const D = G.durum; k.alindi = true; D.kiriklar[k.id] = 1; k.isik?.sil?.(); k.isik = null; const n = Object.keys(D.kiriklar).length, tam = n % 3 === 0; if (tam) { D.canMax = Math.max(D.canMax, 5 + n / 3 + (D.yukseltme.can || 0)); if (G.mod !== 'olum') D.can = D.canMax; }
+    if (!uzak.uzakta) { kivilcim(k.x, k.y, k.z, 30, 3.4, .7, .86, 1.2); G.efekt?.patlat?.(V.set(k.x, k.y, k.z), 'ay'); }
+    G.arayuz?.bildir?.(`${uzak.kim || 'Arkadaşın'} ay kırığı buldu: ${n}/${kiriklar.length}`, { alt: tam ? 'Hepiniz bir can kazandınız' : `Yeni can için ${3 - n % 3} kırık daha`, sure: 3.6, tur: 'kirik' });
+    G.yay('kirik', { id: k.id, sayi: n, canArtti: tam, uzak }); if (tam) G.yay('saglik', { can: D.can, canMax: D.canMax });
+  }
   // Oyuncuya yatay r içinde mi? Yüzerken altta kalana ek pay (alt)
   const erisir = (o, r, alt) => { const p = G.oyuncu.pos, dx = o.x - p.x, dz = o.z - p.z, dy = o.y - p.y; return dx * dx + dz * dz < r * r && dy < 2.3 && dy > (G.oyuncu.suda ? -alt : -1.1); };
   // Mıknatıslanan inci göğse uçar; vardı mı?
@@ -192,7 +199,7 @@ export function kur(G) {
     kirik(o) { const id = o.id != null ? String(o.id) : `${o.bolge}-k${o.no}`; if (kiriklar.some(k => k.id === id)) console.warn('[esya] yinelenen kırık id', id); kiriklar.push({ id, bolge: o.bolge, x: o.x, y: o.y, z: o.z, h: ozet(id) % 97, alindi: false }); },
     kap(o) { const id = `${o.bolge}-${o.no}`, h = ozet('kap' + id), tip = o.tip ?? h % KAPLAR.length; kaplar.push({ id, bolge: o.bolge, x: o.x, y: o.y, z: o.z, h, tip, T: KAPLAR[tip], i: -1, olcek: .92 + rast(h + 4) * .2, kirik: false }); },
     dusur, hazir, guncelle,
-    toplam: () => ({ inci: inciler.length, kirik: kiriklar.length }),
+    uzakKirik, toplam: () => ({ inci: inciler.length, kirik: kiriklar.length }),
     // harita ve özet için: bölgedeki {alinan,toplam}
     bolge: b => { const s = l => ({ alinan: l.filter(o => o.bolge === b && o.alindi).length, toplam: l.filter(o => o.bolge === b).length }); return { inci: s(inciler), kirik: s(kiriklar) }; },
     _: { inciler, kiriklar, kaplar, gecici },

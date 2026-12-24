@@ -1,5 +1,5 @@
 // AYÇEKEN · çekirdek: modülleri yükler, döngüyü çevirir. (Sahibi: birleştirici. Ajanlar değiştirmez; sorun varsa bildirir.)
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import * as VERI from './veri.js';
 import * as ZEMIN from './zemin.js';
 import * as TASLAK from './taslak.js';
@@ -21,9 +21,10 @@ G.gelgit = { seviye: 0, hedef: 0, kademe: 0, hiz: 0, ayarla(k, zorla) { k = Math
   ani(k) { G.gelgit.kademe = k; G.gelgit.seviye = G.gelgit.hedef = VERI.SU[k]; } };
 G.yeniDurum = () => ({ can: 5, canMax: 5, inci: 0, kiriklar: {}, inciler: {}, aynalar: {}, canlar: {}, yetenek: { kabar: false, ciftZipla: false, suzul: false, dolunay: false }, yukseltme: { can: 0, asa: 0, ay: 0, nefes: 0 }, gorev: {}, kontrol: null, bossBitti: false, sure: 0, olum: 0 });
 G.durum = G.yeniDurum();
-const SIRA = ['malzeme', 'ayarlar', 'grafik', 'giris', 'ses', 'gok', 'su', 'arazi', 'nesne', 'esya', 'efekt', 'karakter', 'oyuncu', 'ay', 'kamera', 'dusman', 'boss', 'gorev', 'kayit', 'arayuz'];
-const GUNCEL = ['giris', 'fizik', 'oyuncu', 'ay', 'karakter', 'dusman', 'boss', 'nesne', 'esya', 'gorev', 'bolge', 'kamera', 'efekt', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'kayit', 'grafik'];
-const HEPOYNAR = new Set(['giris', 'kamera', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'kayit', 'grafik', 'efekt', 'karakter', 'bolge', 'nesne', 'esya']);  // oyun duraklamışken de çalışanlar (G.oynuyor'a bakabilirler)
+const SIRA = ['malzeme', 'ayarlar', 'grafik', 'giris', 'ses', 'gok', 'su', 'arazi', 'nesne', 'esya', 'efekt', 'karakter', 'oyuncu', 'ay', 'kamera', 'dusman', 'boss', 'gorev', 'kayit', 'cevrim', 'arayuz'];
+const GUNCEL = ['giris', 'fizik', 'oyuncu', 'ay', 'karakter', 'cevrim', 'dusman', 'boss', 'nesne', 'esya', 'gorev', 'bolge', 'kamera', 'efekt', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'kayit', 'grafik'];
+const HEPOYNAR = new Set(['giris', 'kamera', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'kayit', 'grafik', 'efekt', 'karakter', 'cevrim', 'bolge', 'nesne', 'esya']);  // oyun duraklamışken de çalışanlar (G.oynuyor'a bakabilirler)
+const ORTAK = new Set(['fizik', 'dusman', 'boss']);                             // çevrim içi oyunda dünya kimse için durmaz: bunlar duraklatma, diyalog ve ölümde de sürer
 async function yukle() {
   const sahne = G.sahne = new THREE.Scene(); sahne.fog = new THREE.FogExp2(0x24365a, .011);
   G.kam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 900); sahne.add(G.kam);
@@ -54,9 +55,9 @@ function yerlestir(B, Y) { if (!Y) return; const k = (o, i, ek = 0) => ({ ...o, 
 function boyut() { const w = innerWidth, h = innerHeight; G.kam.aspect = w / h; G.kam.fov = w < h ? 68 : 55; G.kam.updateProjectionMatrix(); G.render.setSize(w, h); G.yay('boyut', { w, h }); }
 // Tek mantık adımı (çizimsiz). Testler: __A.adim(1/60, 120)
 G.adim = (dt = 1 / 60, n = 1) => { for (let i = 0; i < n; i++) { G.t += dt; G.oynuyor = G.mod === 'oyun'; G.uniform.t.value = G.t;
-  const g = G.gelgit; if (G.mod !== 'duraklat') { const f = g.hedef - g.seviye, h = Math.sign(f) * Math.min(Math.abs(f) / dt, 2.6 * Math.min(1, Math.abs(f) * 1.2 + .15)); g.hiz = h; g.seviye += h * dt; if (Math.abs(f) < .002) { g.seviye = g.hedef; g.hiz = 0; } } G.uniform.su.value = g.seviye;
+  const g = G.gelgit, ortak = !!G.cevrim?.acik && G.mod !== 'menu'; if (G.mod !== 'duraklat' || ortak) { const f = g.hedef - g.seviye, h = Math.sign(f) * Math.min(Math.abs(f) / dt, 2.6 * Math.min(1, Math.abs(f) * 1.2 + .15)); g.hiz = h; g.seviye += h * dt; if (Math.abs(f) < .002) { g.seviye = g.hedef; g.hiz = 0; } } G.uniform.su.value = g.seviye;
   if (G.oynuyor) G.durum.sure += dt;
-  for (const ad of GUNCEL) { const m = G[ad]; if (!m?.guncelle) continue; if (!G.oynuyor && !HEPOYNAR.has(ad)) continue; try { m.guncelle(dt, G.t); } catch (e) { hata('güncelle ' + ad, e); } } } };
+  for (const ad of GUNCEL) { const m = G[ad]; if (!m?.guncelle) continue; if (!G.oynuyor && !HEPOYNAR.has(ad) && !(ortak && ORTAK.has(ad))) continue; try { m.guncelle(dt, G.t); } catch (e) { hata('güncelle ' + ad, e); } } } };
 G.ciz = dt => { try { (G.grafik.ciz || (() => G.render.render(G.sahne, G.kam)))(dt); } catch (e) { hata('çizim', e); G.render.render(G.sahne, G.kam); } };
 // Oyunu başlat: durum verilirse kayıttan devam eder
 G.basla = (durum) => { G.durum = durum ? Object.assign(G.yeniDurum(), durum) : G.yeniDurum(); G.gelgit.ani(0); G.yay('basla', { yeni: !durum }); const p = q.get('basla')?.split(',').map(Number), k = !p && G.durum.kontrol && G.nesne.kontrolYeri?.(G.durum.kontrol), y = p ? { x: p[0], z: p[1], yon: p[2] || 0 } : k || VERI.BASLANGIC; G.oyuncu.isinla?.(y.x, y.z, y.yon, y.y); G.modAyarla('oyun'); };

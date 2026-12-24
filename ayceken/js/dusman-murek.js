@@ -42,6 +42,8 @@ export function kur(G, K) {
         else if (d.hal === 'saldir') { K.dur(d, dt, 1.5); if (d.ht > .5) { K.hal(d, 'kovala'); d.bekle = 2.1 + Math.random(); } }
         else K.hal(d, 'kovala'); }
       const hy = su - .42 + (G.su?.dalga?.(d.pos.x, d.pos.z) || 0) * .7 + sin(G.t * 1.9 + d.faz) * .05; d.vel.y = kis((hy - d.pos.y) * 6, -4, 4); d.vel.x += d.ix; d.vel.z += d.iz; G.fizik.hareket(d, dt); d.vel.x -= d.ix; d.vel.z -= d.iz; },
+    // çevrim içi: başkası yönetirken buradaki sesler (mermi ayrı olay olarak gelir)
+    kukla(d, dt, once) { if (d.irk > 0) d.irk -= dt; d.suda = d.hal !== 'cirpin'; if (once === null) return; if (d.hal === 'hazir') K.ses('murek_saldir', d); else if (d.hal === 'cirpin') K.ses('murekKara', d); else if (d.hal === 'toparla') G.su?.sicrat?.(d.pos.x, d.pos.z, .8); },
     poz(d, dt) { const m = d.m, t = G.t + d.faz, h = d.hal, k = 1 - Math.exp(-dt * 10); let s = 1 + sin(t * 2.4) * .06, yat = 0, rx = kis(hypot(d.vel.x, d.vel.z) * .07, 0, .25) * (h === 'saldir' ? -1.4 : 1), rz = sin(t * 1.3) * .05, hor = 1 + sin(t * 3) * .04, ky = 1, kx = 1, y = 0;
       if (h === 'fark') { s = 1.25; } else if (h === 'hazir') { const q = yum(d.ht / .8); s = 1 - .2 * q; hor = 1 + 1.05 * q; rx = -.32 * q; rz = sin(t * 45) * .035 * q; } else if (h === 'saldir') { s = 1.3 - min(.3, d.ht * .8); hor = .7; }
       else if (h === 'cirpin') { yat = 1; const c = sin(t * 9) * .05; s = d.yerde ? .74 + c : 1.05; ky = .24; kx = 1.45; y = -.2; rx = sin(t * 3.1) * .2 + .2; rz = cos(t * 2.3) * .3; hor = .8 + sin(t * 12) * .1; } else if (h === 'olu') { const q = d.ht / T.olumSure; s = 1 + q * .5; hor = 1.6; d.m.grup.scale.setScalar(1 + q * .15); rz = sin(t * 70) * .08; }

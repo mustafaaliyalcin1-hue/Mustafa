@@ -1,7 +1,7 @@
 // AYÇEKEN · doğa: bölgeler arasındaki kayalar, deniz yığınları, kemerler, mercan, yosun, ot, midye, yol direkleri ve ufuk silueti.
 // Her tür tek InstancedMesh; örnekler 25 m'lik hücrelere dizilir, her karede yalnızca görünen hücreler tampona kopyalanır (tür başına 1 çizim).
-import * as THREE from 'three';
-import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
 import { BOLGE, DUNYA } from './veri.js';
 import { SETLER, fbm, gurultu, normal } from './zemin.js';
 const TAU = Math.PI * 2, HU = 25, HN = 16, R1 = 197;

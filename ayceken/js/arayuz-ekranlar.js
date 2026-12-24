@@ -3,6 +3,7 @@
 import { logo } from './ikon.js';
 import { BOLGE, CANLI } from './veri.js';
 import { haritaEkrani } from './arayuz-harita.js';
+import { odaEkranlari } from './arayuz-oda.js';
 
 export const YETENEKLER = {
   kabar: { ad: 'Kabarma', ikon: 'kabar', tus: 'gelgitArti', ne: 'Dolun artık denizi bir kademe daha yukarı çekiyor. Çatılara yüzerek çık, salları yükselt.', nasil: '{gelgitArti} ile denizi kabart, {gelgitEksi} ile geri çek.' },
@@ -19,14 +20,14 @@ export function ekranlariKur(U) {
   const kagit = (ad, baslik, ic, sinif = '') => el('section.kagit' + (sinif && '.' + sinif), { role: 'dialog', 'aria-modal': 'true', 'aria-label': ad }, [el('div.ic', null, sinif === 'genis' ? [el('div.bas', null, [el('h2', null, baslik), ic.pop()]), el('div.govde', null, ic)] : [baslik ? el('h2', null, baslik) : null, ...ic])]);   // geniş kâğıtta başlık ve Geri (son öğe) sabit, gövde kayar
   const geriDg = (yazi = 'Geri') => dg('geri', yazi, () => U.kapat(), 'ana');
   const sureYazi = s => G.kayit?.sureYazi?.(s) || (s >= 3600 ? `${Math.floor(s / 3600)} sa ` : '') + `${Math.floor(s / 60) % 60} dk`;
-  const E = {};
+  const E = {}, C = G.cevrim?.gir ? G.cevrim : null;   // C: çevrim içi
 
   /* ---- ana menü ---- */
   E.menu = () => {
     const o = G.kayit?.ozet?.() || null, var_ = !!G.kayit?.var?.(); const basla = d => { U.temizle(); G.basla(d); };
     const yeni = () => var_ ? U.ac('onay', { baslik: 'Yeni oyun başlasın mı?', yazi: 'Kayıtlı yolculuğun ilk fener taşında bu yenisinin üzerine yazılır. Saklamak istersen önce “Kaydı taşı” ile kodunu al.', evet: 'Yeni oyun', is: () => basla() }) : basla();
     const ozet = o ? [`${o.can ?? 0}/4 çan`, `${o.kirik ?? 0}/${o.kirikToplam ?? U.toplam().kirik} ay kırığı`, o.sureYazi || sureYazi(o.sure || 0)].join(' · ') : '';
-    const ana = el('div.menu-ana', null, [var_ ? dg('devam', o?.bitti ? 'Keşfe devam et' : 'Devam et', () => basla(G.kayit.yukle()), 'birinci', ozet) : null, dg('yeni', 'Yeni oyun', yeni, var_ ? '' : 'birinci')]);
+    const ana = el('div.menu-ana', null, [var_ ? dg('devam', o?.bitti ? 'Keşfe devam et' : 'Devam et', () => basla(G.kayit.yukle()), 'birinci', ozet) : null, dg('yeni', 'Yeni oyun', yeni, var_ ? '' : 'birinci'), C ? dg('dost', 'Arkadaşlarla oyna', () => U.ac('oda')) : null]);
     const yan = el('div.menu-yan', null, [dg('soru', 'Nasıl oynanır', () => U.ac('nasil')), dg('ayar', 'Ayarlar', () => U.ac('ayarlar')), dg('tasi', 'Kaydı taşı', () => U.ac('tasi'))]);
     const oge = el('nav.menu', { 'aria-label': 'Ana menü' }, [el('h1', null, logo()), el('p.menu-alt', null, 'Ay denize döküldü, gelgit durdu.<br>Asandaki son parça hâlâ denizi çekebiliyor.'), ana, yan]);
     return { oge, ilk: ana.firstChild, kapanmaz: true };
@@ -36,10 +37,12 @@ export function ekranlariKur(U) {
   E.duraklat = () => {
     const D = G.durum, tek = (i, d, a) => `<li>${ikon(i)}<b>${d}</b><span>${a}</span></li>`;
     const ilk = dg('devam', 'Oyuna dön', () => U.devam(), 'ana');
+    const birlikte = !!C?.acik, odadan = () => U.ac('onay', { baslik: 'Odadan ayrılsın mı?', yazi: `Yolculuk bu cihazda ${C.kod} odasının kaydında durur; “Arkadaşlarla oyna” ekranından geri dönebilirsin.`, evet: 'Odadan ayrıl', is: () => G.modAyarla('menu') });
     const oge = kagit('Duraklatıldı', 'Demir attın', [
       G.gorev?.metin ? el('p.not', null, ikon('bayrak') + `<span>${U.zengin(G.gorev.metin)}</span>`) : null,
       el('ul.ozet', null, tek('can', CANLI.filter(b => D.canlar[b]).length + '/4', 'çan') + tek('kirik', Object.keys(D.kiriklar).length + '/' + U.toplam().kirik, 'ay kırığı') + tek('inci', D.inci, 'inci') + tek('sure', sureYazi(D.sure), 'yolda')),
-      el('div.liste', null, [ilk, dg('harita', 'Harita', () => U.ac('harita')), dg('soru', 'Nasıl oynanır', () => U.ac('nasil')), dg('ayar', 'Ayarlar', () => U.ac('ayarlar')), dg('ev', 'Ana menüye dön', () => U.ac('onay', { baslik: 'Ana menüye dönülsün mü?', yazi: 'Yolculuğun kaydedilir; devam edince son fener taşında uyanırsın.', evet: 'Menüye dön', is: () => { G.kayit?.yaz?.(); G.modAyarla('menu'); } }))])]);
+      birlikte ? el('p.kucuk.durmaz', null, 'Arkadaşların oynamayı sürdürüyor. Buradayken yaratıklar sana ilişmez.') : null,
+      el('div.liste', null, [ilk, birlikte ? dg('dost', `Arkadaşlar <small class="yan-kod">${C.kod} · ${C.sayi} kişi</small>`, () => U.ac('arkadaslar')) : null, dg('harita', 'Harita', () => U.ac('harita')), dg('soru', 'Nasıl oynanır', () => U.ac('nasil')), dg('ayar', 'Ayarlar', () => U.ac('ayarlar')), birlikte ? dg('cikis', 'Odadan ayrıl', odadan) : dg('ev', 'Ana menüye dön', () => U.ac('onay', { baslik: 'Ana menüye dönülsün mü?', yazi: 'Yolculuğun kaydedilir; devam edince son fener taşında uyanırsın.', evet: 'Menüye dön', is: () => { G.kayit?.yaz?.(); G.modAyarla('menu'); } }))])]);
     return { oge, ilk, geri: () => { U.sesCal('dugme', { perde: .8 }); U.devam(); } };
   };
 
@@ -67,7 +70,7 @@ export function ekranlariKur(U) {
   const GEL = (y, ad, alt) => `<figure><svg viewBox="0 0 120 84" aria-hidden="true"><path class="kum" d="M0 84V66q14-6 26-4l10-22q8-6 18 0l8 20 14 4 6-34h22l5 34 11 2v18z"/><path class="ev" d="M80 30l13-12 14 12M88 30v-0M90 44h7v8h-7z"/><path class="deniz" d="M0 ${y}q7-6 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V84H0z"/><circle class="ayk" cx="26" cy="15" r="7"/><path class="ip" d="M26 22V${y - 2}"/></svg><figcaption><b>${ad}</b>${alt}</figcaption></figure>`;
   E.nasil = () => {
     const govde = el('div.tuslar'); const c = () => G.giris?.cihaz || 'klavye';
-    const doldur = () => { const dok = c() === 'dokunma', L = [['hareket', dok ? 'Yürü: ekranın bir yanında parmağını sürükle' : 'Yürü ve koş'], ['bakis', dok ? 'Etrafa bak: öbür yanda parmağını kaydır' : 'Etrafa bak'], ['zipla', 'Zıpla; suda kenara tırman'], ['vur', 'Asayla vur, üç vuruş art arda'], ['at', 'Dolun’u fırlat; aynaları yakar, geri döner'], ['kacin', 'Kaçın'], ['gelgitArti', 'Denizi kabart'], ['gelgitEksi', 'Denizi çek'], ['etkiles', 'Konuş, dinlen, al'], ['kilit', 'Hedefe kilitlen'], ['harita', 'Harita'], ['duraklat', 'Duraklat']];
+    const doldur = () => { const dok = c() === 'dokunma', L = [['hareket', dok ? 'Yürü: ekranın bir yanında parmağını sürükle' : 'Yürü ve koş'], ['bakis', dok ? 'Etrafa bak: öbür yanda parmağını kaydır' : 'Etrafa bak'], ['zipla', 'Zıpla; suda kenara tırman'], ['vur', 'Asayla vur, üç vuruş art arda'], ['at', 'Dolun’u fırlat; aynaları yakar, geri döner'], ['kacin', 'Kaçın'], ['gelgitArti', 'Denizi kabart'], ['gelgitEksi', 'Denizi çek'], ['etkiles', 'Konuş, dinlen, al'], ['kilit', 'Hedefe kilitlen'], ['harita', 'Harita'], ['duraklat', 'Duraklat']]; if (C?.acik) L.push(['isaret', 'Arkadaşlarına işaret ver']);
       govde.innerHTML = `<h3>${{ dokunma: 'Dokunmatik', kumanda: 'Oyun kumandası', klavye: 'Klavye ve fare' }[c()]}</h3><dl>` + L.map(([a, y]) => `<div><dt>${U.tusHtml(a)}</dt><dd>${y}</dd></div>`).join('') + '</dl>'; };
     doldur(); const oge = kagit('Nasıl oynanır', 'Nasıl oynanır', [
       el('div.gelgit-ders', null, GEL(74, 'Çekik', 'Batık yollar açılır.') + GEL(58, 'Orta', 'Denizin uyuduğu yer.') + GEL(36, 'Kabarık', 'Yüzerek çatılara çık. Tuzla çanı verir.')),
@@ -77,7 +80,7 @@ export function ekranlariKur(U) {
   };
 
   /* ---- kaydı taşı ---- */
-  async function panoya(m) { try { await navigator.clipboard.writeText(m); return true; } catch { const t = el('textarea', { style: 'position:fixed;opacity:0' }); t.value = m; document.body.append(t); t.select(); let r = false; try { r = document.execCommand('copy'); } catch { } t.remove(); return r; } }
+  const panoya = U.panoya = async m => { try { await navigator.clipboard.writeText(m); return true; } catch { const t = el('textarea', { style: 'position:fixed;opacity:0' }); t.value = m; document.body.append(t); t.select(); let r = false; try { r = document.execCommand('copy'); } catch { } t.remove(); return r; } };
   E.tasi = () => {
     const kod = G.kayit?.kisaKod?.() || '', durumYazi = el('p.sonuc', { role: 'status' }), giris = el('textarea', { rows: 3, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': 'Kayıt kodunu yapıştır', placeholder: 'Kodu buraya yapıştır' });
     const de = (m, k) => { durumYazi.textContent = m; durumYazi.classList.toggle('kotu', !!k); };
@@ -124,17 +127,18 @@ export function ekranlariKur(U) {
 
   /* ---- final ---- */
   E.final = () => {
-    const D = G.durum, top = U.toplam(), kir = Object.keys(D.kiriklar).length, kirT = top.kirik, inc = Object.keys(D.inciler).length || D.inci, incT = top.inci, sure = sureYazi(D.sure), r = G.kayit?.rekor?.();
+    const D = G.durum, top = U.toplam(), kir = Object.keys(D.kiriklar).length, kirT = top.kirik, inc = Object.keys(D.inciler).length || D.inci, incT = top.inci, bitis = Number.isFinite(D.gorev.bitis) ? D.gorev.bitis : Math.round(D.sure), sure = sureYazi(bitis), r = C?.acik ? null : G.kayit?.rekor?.();
     const durum = el('p.sonuc', { role: 'status' }), adres = location.href.split(/[?#]/)[0], metin = `Ayçeken’i bitirdim: ${sure}, ${inc} inci, ${kir}/${kirT} ay kırığı. Ay yeniden doğdu.`;
     const paylas = dg('paylas', 'Sonucu paylaş', async () => { if (navigator.share) try { await navigator.share({ title: 'Ayçeken', text: metin, url: adres }); return; } catch (e) { if (e.name === 'AbortError') return; } durum.textContent = await panoya(metin + ' ' + adres) ? 'Sonuç kopyalandı, istediğin yere yapıştır.' : metin; });
     const ilk = dg('devam', 'Keşfe devam et', () => U.devam(), 'ana'), k = (i, b, a) => `<li>${ikon(i)}<b>${b}</b><span>${a}</span></li>`;
     const oge = kagit('Son', 'Ay yeniden doğdu', [el('p.kural', null, 'Kör Fener artık yürümüyor; ışığı yerinde, denize bakıyor. Suskun Körfez yeniden kabarıp çekiliyor. Yosa asasını omzuna aldı, Dolun gökyüzüne uzun uzun baktı ve kalmayı seçti.'),
-      el('ul.ozet', null, k('sure', sure, r && r.sure < Math.round(D.sure) ? `en iyi ${sureYazi(r.sure)}` : 'süre') + k('inci', inc + (incT ? '/' + incT : ''), 'inci') + k('kirik', `${kir}/${kirT}`, 'ay kırığı') + k('dalga', D.olum, 'kıyıya vurma')),
+      el('ul.ozet', null, k('sure', sure, r && r.sure < bitis ? `en iyi ${sureYazi(r.sure)}` : 'süre') + k('inci', inc + (incT ? '/' + incT : ''), 'inci') + k('kirik', `${kir}/${kirT}`, 'ay kırığı') + k('dalga', D.olum, 'kıyıya vurma')),
       el('p.tesekkur', null, kir < kirT ? `Oynadığın için teşekkürler. Körfezde hâlâ ${kirT - kir} ay kırığı seni bekliyor.` : 'Oynadığın için teşekkürler. Körfezin bütün kırıklarını buldun.'), durum,
-      el('div.alt.yan', null, [ilk, paylas, dg('ev', 'Ana menü', () => { G.kayit?.yaz?.(); G.modAyarla('menu'); })])], 'final');
+      el('div.alt.yan', null, [ilk, paylas, dg('ev', C?.acik ? 'Odadan ayrıl' : 'Ana menü', () => { G.kayit?.yaz?.(); G.modAyarla('menu'); })])], 'final');
     return { oge, ilk, kapanmaz: true };
   };
 
   E.harita = () => haritaEkrani(U);
+  if (C) odaEkranlari(U, E, { dg, kagit, geriDg, sureYazi });
   return E;
 }

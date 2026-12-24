@@ -36,7 +36,10 @@ export function kur(G, K) {
     gp = K.birlestir(p);
     gg = K.gozler([-1, 1].flatMap(s => { const e = (r, x, y, z, o) => K.yer(new THREE.SphereGeometry(r, 9, 5), [s * x, y, z], [0, s * .35, s * .3], o); return [[e(.09, .26, .12, .145, [1.3, .6, .4])], [e(.05, .25, .118, .17, [.4, .95, .4]), 1]]; }));
     M = K.malzeme({ puruz: .62, metal: .3, kenar: 0x7f9ad8, kenarGuc: .45 }); Y = M; }
-  const onde = d => { const P = K.P(); return cos(Math.atan2(P.x - d.pos.x, P.z - d.pos.z) - d.yon) > -.15; };
+  const onde = d => { if (d.zorla) return false; const P = K.P(); return cos(Math.atan2(P.x - d.pos.x, P.z - d.pos.z) - d.yon) > -.15; };
+  // Çapa yere iner: temas, şok halkası, toz
+  function carp(d) { const x = d.pos.x + sin(d.yon) * 1.75, z = d.pos.z + cos(d.yon) * 1.75, y = max(d.pos.y - .3, G.fizik.zemin(x, z, d.pos.y + .3).y); const degdi = K.temas(d, 1.25, 2, 0, 1.7); K.halka(x, y, z, 5.4, .75, 0xffa050, false, degdi ? 0 : 1, d); d.m.toz = d.m.toz || new K.THREE.Vector3(); G.efekt?.patlat?.(d.m.toz.set(x, y + .1, z), 'toz'); K.ses('pasliVur', d); if (d.u < 16) G.kamera?.sarsi?.(.35, .35); }
+  const adimla = d => { const o = Math.floor(d.at / .78); if (o !== d.adimF) { d.adimF = o; K.ses('pasliAdim', d, { guc: .6 }); if (d.u < 6) G.kamera?.sarsi?.(.06, .12); } };
   const T = { can: 6, r: .85, h: 2.3, orta: 1.35, gorus: 13, dikey: 3.5, yuru: .95, kos: 2.5, inci: [3, 3], patla: 'pas', agir: 5, olumSure: 1.15, alan: 5, tacY: 2.75, tac: 1.6,
     yap() { if (!gv) geo(); const grup = new K.THREE.Group(), ust = new K.THREE.Group(), bas = new K.THREE.Group(), govde = K.mesh(gv, M, ust, 1), capa = K.mesh(gk, M, bas, 1), gozler = K.mesh(gg, K.goz.sakin, bas), kapak = K.mesh(gp, Y, ust), bac = [-1, 1].map(s => { const b = K.mesh(gb, M, grup, 1); b.position.set(s * .36, .86, 0); return b; }); bas.position.set(0, 1.62, .82); kapak.position.set(0, 1.87, -.72); kapak.rotation.x = .33; ust.add(bas); grup.add(ust); return { grup, ust, bas, govde, capa, gozler, kapak, bac }; },
     basla(d) { d.kap = 0; d.adimF = 0; d.tik = 0; },
@@ -47,11 +50,14 @@ export function kur(G, K) {
     zeka(d, dt) { const P = K.P(); if (d.tik > 0) d.tik -= dt; if (K.temel(d, dt)) return K.fizik(d, dt);
       if (d.hal === 'kovala') { if (K.birak(d)) return; const f = K.bak(d, 1.7, dt); if (d.u < 3.3 && f < .45 && d.yerde && d.bekle <= 0 && abs(P.y - d.pos.y) < 1.6 && K.izin(d)) { K.hal(d, 'hazir'); K.ses('pasli_saldir', d); } else if (d.u > 2.5) K.git(d, P.x, P.z, T.kos * (f > 1 ? .35 : 1), dt, 0); else K.dur(d, dt); }
       else if (d.hal === 'hazir') { K.dur(d, dt); if (d.ht < .75) K.bak(d, 1.3, dt); if (d.ht > 1.05) { K.hal(d, 'saldir'); } }
-      else if (d.hal === 'saldir') { K.dur(d, dt); if (d.ht > .13 && !d.indi) { d.indi = 1; const x = d.pos.x + sin(d.yon) * 1.75, z = d.pos.z + cos(d.yon) * 1.75, y = max(d.pos.y - .3, G.fizik.zemin(x, z, d.pos.y + .3).y); const degdi = K.temas(d, 1.25, 2, 0, 1.7); K.halka(x, y, z, 5.4, .75, 0xffa050, false, degdi ? 0 : 1, d); d.m.toz = d.m.toz || new K.THREE.Vector3(); G.efekt?.patlat?.(d.m.toz.set(x, y + .1, z), 'toz'); K.ses('pasliVur', d); if (d.u < 16) G.kamera?.sarsi?.(.35, .35); } if (d.ht > 1.35) { d.indi = 0; K.hal(d, 'kovala'); d.bekle = 1.3; } }
+      else if (d.hal === 'saldir') { K.dur(d, dt); if (d.ht > .13 && !d.indi) { d.indi = 1;  carp(d); } if (d.ht > 1.35) { d.indi = 0; K.hal(d, 'kovala'); d.bekle = 1.3; } }
       else if (d.hal === 'sersem') { d.indi = 0; K.dur(d, dt); if (d.ht > 3.5) { K.hal(d, 'kovala'); d.bekle = .7; K.ses('metalTik', d); } }
       else K.hal(d, 'kovala');
-      const o = Math.floor(d.at / .78); if (o !== d.adimF) { d.adimF = o; K.ses('pasliAdim', d, { guc: .6 }); if (d.u < 6) G.kamera?.sarsi?.(.06, .12); }
+      adimla(d);
       K.fizik(d, dt); },
+    // çevrim içi: başkası yönetirken buradaki sesler ve çapanın inişi
+    kukla(d, dt, once) { if (d.tik > 0) d.tik -= dt; if (once !== null) { d.indi = 0; if (d.hal === 'hazir') K.ses('pasli_saldir', d); else if (d.hal === 'sersem' && performance.now() - d.ag.vurT > 700) { K.kivilcim(d, .6); K.ses('pasliAcil', d); } }
+      if (d.hal === 'saldir' && d.ht > .13 && !d.indi) { d.indi = 1; carp(d); } adimla(d); },
     poz(d, dt) { const m = d.m, t = G.t + d.faz, h = d.hal, k = 1 - Math.exp(-dt * 9), v = min(1, hypot(d.vel.x, d.vel.z) / .9), f = d.at / .78 * PI; let ux = sin(t * 1.5) * .015 + v * .05, uz = v * sin(f) * .085, uy = v * abs(cos(f)) * .06 - v * .03, bx = sin(t * 1.5 + 1) * .03, by = h === 'devriye' && v < .2 ? sin(t * .7) * .4 : 0, hz = k, kap = 0;
       if (h === 'fark') { bx = -.35; ux = -.1; } else if (h === 'hazir') { const q = yum(d.ht / .7); ux = -.3 * q; bx = -.75 * q; uy = -.08 * q; uz = d.ht > .6 ? sin(t * 48) * .018 : 0; } else if (h === 'saldir') { const c = yum((d.ht - .75) / .55); ux = .5 * (1 - c); bx = .62 * (1 - c); uy = -.16 * (1 - c); hz = min(1, dt * 26); }
       else if (h === 'sersem') { const c = yum((d.ht - 3) / .5); ux = (.2 + sin(t * 2.2) * .06) * (1 - c); uz = cos(t * 2.2) * .12 * (1 - c); bx = (.45 + sin(t * 2.7) * .1) * (1 - c); by = sin(t * 1.9) * .25; uy = -.17 * (1 - c); kap = 1 - yum((d.ht - 3.1) / .3); }

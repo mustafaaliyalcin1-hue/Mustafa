@@ -1,11 +1,11 @@
 // AYÇEKEN · grafik: çizim zinciri (sahne → ışıma → tek son geçiş), kalite kademeleri ve kare süresine göre kendini ayarlama.
 // Kalite 2/1: EffectComposer (HalfFloat). Kalite 0: doğrudan ekrana çizim + tek yarı saydam örtü (vinyet, parlama, hasar).
 // API: ciz(dt), kalite 0|1|2, oran (piksel oranı), gorus (m), flas(renk,guc,sure), vinyet(guc), olcum() → {ms,kalite,oran,kademe}. Sorgu: ?kalite=0|1|2 sabitler.
-import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import * as THREE from '../vendor/three/three.module.min.js';
+import { EffectComposer } from '../vendor/three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from '../vendor/three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from '../vendor/three/addons/postprocessing/UnrealBloomPass.js';
+import { Pass, FullScreenQuad } from '../vendor/three/addons/postprocessing/Pass.js';
 
 // Işıma: UnrealBloom'un aynısı, ama eşik yumuşak ve sonuç sahneye geri yazılmaz (MSAA hedefi ikinci kez çözülmez); son geçiş dokuyu kendi okur.
 class Isima extends UnrealBloomPass {

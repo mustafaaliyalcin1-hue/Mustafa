@@ -1,6 +1,6 @@
 // AYÇEKEN · arazi: parçalı yükseklik meshi (fizikle aynı köşegen, dikişsiz seyrek kademeler) + bölgeye göre karışan malzeme. Doğa öğeleri arazi-doga.js'te.
 // API: G.arazi.kiyiMalzeme(mat) → verilen MeshStandardMaterial'a gelgit izi, ıslaklık ve kostik ekler; .dolu(x,z) → yapı var mı; .patika(x,z) → en yakın kum seti eksenine uzaklık
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { DUNYA, BOLGE } from './veri.js';
 import { IZGARA, N, V, SETLER, gurultu, yukseklik } from './zemin.js';
 import { dokular, KIYI } from './arazi-doku.js';

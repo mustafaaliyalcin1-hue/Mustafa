@@ -1,5 +1,5 @@
 // AYÇEKEN · Tuzla yapı kiti: tek yığında birleşen geometri üreticileri + çanla yayılan "canlanma dalgası" malzemeleri.
-import * as THREE from 'three';
+import * as THREE from '../vendor/three/three.module.min.js';
 import { gurultu } from '../js/zemin.js';
 const V = new THREE.Vector3(), Nn = new THREE.Vector3(), NM = new THREE.Matrix3(), PI = Math.PI;
 export const R = h => new THREE.Color(h);
