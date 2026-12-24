@@ -16,7 +16,7 @@ const NINE = '<svg class="nine" viewBox="0 0 200 170" fill="none" stroke="curren
 export function ekranlariKur(U) {
   const { G, el, ikon, kacis } = U, A = () => G.ayarlar.deger;
   const dg = (ik, yazi, is, sinif = '', alt = '') => el('button.dg' + (sinif && '.' + sinif), { onclick: is }, `${ikon(ik)}<span>${yazi}${alt ? `<small>${alt}</small>` : ''}</span>`);
-  const kagit = (ad, baslik, ic, sinif = '') => el('section.kagit' + (sinif && '.' + sinif), { role: 'dialog', 'aria-modal': 'true', 'aria-label': ad }, [el('div.ic', null, [baslik ? el('h2', null, baslik) : null, ...ic])]);
+  const kagit = (ad, baslik, ic, sinif = '') => el('section.kagit' + (sinif && '.' + sinif), { role: 'dialog', 'aria-modal': 'true', 'aria-label': ad }, [el('div.ic', null, sinif === 'genis' ? [el('div.bas', null, [el('h2', null, baslik), ic.pop()]), el('div.govde', null, ic)] : [baslik ? el('h2', null, baslik) : null, ...ic])]);   // geniş kâğıtta başlık ve Geri (son öğe) sabit, gövde kayar
   const geriDg = (yazi = 'Geri') => dg('geri', yazi, () => U.kapat(), 'ana');
   const sureYazi = s => G.kayit?.sureYazi?.(s) || (s >= 3600 ? `${Math.floor(s / 3600)} sa ` : '') + `${Math.floor(s / 60) % 60} dk`;
   const E = {};
@@ -59,12 +59,12 @@ export function ekranlariKur(U) {
     const yuzde = v => '%' + Math.round(v * 100), tam = document.fullscreenEnabled ? el('button.satir.anahtar', { role: 'switch', 'aria-checked': !!document.fullscreenElement, onclick: async e => { const b = e.currentTarget; try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { } const v = !!document.fullscreenElement; b.setAttribute('aria-checked', v); b.lastChild.textContent = v ? 'Açık' : 'Kapalı'; } }, `<span class="s-ad">${ikon('tam')}Tam ekran</span><span class="acma"><i></i></span><output>${document.fullscreenElement ? 'Açık' : 'Kapalı'}</output>`) : null;
     const oge = kagit('Ayarlar', 'Ayarlar', [el('div.ayar-iki', null, [
       el('div', null, [el('h3', null, 'Ses'), surgu('muzik', 'Müzik', 'muzik', 0, 1, .1, yuzde), surgu('ses', 'Efektler', 'efekt', 0, 1, .1, yuzde), el('h3', null, 'Görüntü'), secim('kalite', 'Kalite', 'kalite', [['oto', 'Otomatik'], ['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']]), anahtar('sarsinti', 'Sarsıntı', 'sarsinti'), tam]),
-      el('div', null, [el('h3', null, 'Kontrol'), surgu('goz', 'Kamera hızı', 'hassasiyet', .2, 3, .1, v => v.toFixed(1).replace('.', ',') + '×'), anahtar('ters', 'Dikey bakış ters', 'tersY'), anahtar('titresim', 'Titreşim', 'titresim'), anahtar('el', 'Sol el düzeni', 'solak'), el('p.kucuk', null, 'Sol el düzeni dokunmatik düğmeleri sola, yürüme çubuğunu sağa alır.')])]), el('div.alt', null, [geriDg()])], 'genis');
+      el('div', null, [el('h3', null, 'Kontrol'), surgu('goz', 'Kamera hızı', 'hassasiyet', .2, 3, .1, v => v.toFixed(1).replace('.', ',') + '×'), anahtar('ters', 'Ters dikey', 'tersY'), anahtar('titresim', 'Titreşim', 'titresim'), anahtar('el', 'Sol el düzeni', 'solak'), el('p.kucuk', null, 'Sol el düzeni dokunmatik düğmeleri sola, yürüme çubuğunu sağa alır.')])]), el('div.alt', null, [geriDg()])], 'genis');
     return { oge, ilk: oge.querySelector('.surgu') };
   };
 
   /* ---- nasıl oynanır ---- */
-  const GEL = (y, ad, alt) => `<figure><svg viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="kum" d="M0 84V66q14-6 26-4l10-22q8-6 18 0l8 20 14 4 6-34h22l5 34 11 2v18z"/><path class="ev" d="M80 30l13-12 14 12M88 30v-0M90 44h7v8h-7z"/><path class="deniz" d="M0 ${y}q7-6 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V84H0z"/><circle class="ayk" cx="26" cy="15" r="7"/><path class="ip" d="M26 22V${y - 2}"/></svg><figcaption><b>${ad}</b>${alt}</figcaption></figure>`;
+  const GEL = (y, ad, alt) => `<figure><svg viewBox="0 0 120 84" aria-hidden="true"><path class="kum" d="M0 84V66q14-6 26-4l10-22q8-6 18 0l8 20 14 4 6-34h22l5 34 11 2v18z"/><path class="ev" d="M80 30l13-12 14 12M88 30v-0M90 44h7v8h-7z"/><path class="deniz" d="M0 ${y}q7-6 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V84H0z"/><circle class="ayk" cx="26" cy="15" r="7"/><path class="ip" d="M26 22V${y - 2}"/></svg><figcaption><b>${ad}</b>${alt}</figcaption></figure>`;
   E.nasil = () => {
     const govde = el('div.tuslar'); const c = () => G.giris?.cihaz || 'klavye';
     const doldur = () => { const dok = c() === 'dokunma', L = [['hareket', dok ? 'Yürü: ekranın bir yanında parmağını sürükle' : 'Yürü ve koş'], ['bakis', dok ? 'Etrafa bak: öbür yanda parmağını kaydır' : 'Etrafa bak'], ['zipla', 'Zıpla; suda kenara tırman'], ['vur', 'Asayla vur, üç vuruş art arda'], ['at', 'Dolun’u fırlat; aynaları yakar, geri döner'], ['kacin', 'Kaçın'], ['gelgitArti', 'Denizi kabart'], ['gelgitEksi', 'Denizi çek'], ['etkiles', 'Konuş, dinlen, al'], ['kilit', 'Hedefe kilitlen'], ['harita', 'Harita'], ['duraklat', 'Duraklat']];
@@ -73,7 +73,7 @@ export function ekranlariKur(U) {
       el('div.gelgit-ders', null, GEL(74, 'Çekik', 'Batık yollar açılır.') + GEL(58, 'Orta', 'Denizin uyuduğu yer.') + GEL(36, 'Kabarık', 'Yüzerek çatılara çık. Tuzla çanı verir.')),
       el('p.kural', null, 'Her bölgede üç <b>ay aynası</b> var. Üçünü Dolun’la yakınca çanın kafesi açılır. Çana vur, bölge uyansın ve sana yeni bir yetenek versin.'), govde,
       el('p.kural', null, 'Tuz yaratıkları suda erir, mürekkepliler karada çaresizdir. Önce denizi, sonra asanı kullan. Soğuk suda nefesin azalır; halka boşalmadan sığa çık.'), el('div.alt', null, [geriDg()])], 'genis');
-    return { oge, ilk: oge.querySelector('.alt button'), cihaz: doldur, guncelle() { const y = G.giris?.basti; if (!y) return; const ic = oge.firstChild; if (y('asagi')) ic.scrollBy({ top: 130, behavior: 'smooth' }); if (y('yukari')) ic.scrollBy({ top: -130, behavior: 'smooth' }); } };
+    return { oge, ilk: oge.querySelector('.alt button'), cihaz: doldur, guncelle() { const y = G.giris?.basti; if (!y) return; const ic = oge.querySelector('.govde'); if (y('asagi')) ic.scrollBy({ top: 130, behavior: 'smooth' }); if (y('yukari')) ic.scrollBy({ top: -130, behavior: 'smooth' }); } };
   };
 
   /* ---- kaydı taşı ---- */

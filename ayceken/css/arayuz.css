@@ -131,7 +131,7 @@
 #arayuz [aria-pressed=true]{background:var(--mur);color:var(--kagit)}.sekme .ik{font-size:14px}
 
 /* nasıl oynanır */
-.gelgit-ders{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.gelgit-ders svg{width:100%;display:block;border:2px solid var(--mur);border-radius:10px 8px 11px 7px;background:#cfdcd6;max-height:130px}
+.gelgit-ders{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.gelgit-ders svg{width:100%;display:block;border:2px solid var(--mur);border-radius:10px 8px 11px 7px;background:#cfdcd6;aspect-ratio:120/84;max-width:190px}
 .gelgit-ders .kum{fill:#d0ab6c;stroke:var(--mur);stroke-width:1.6}.gelgit-ders .ev{fill:var(--kirmizi);stroke:var(--mur);stroke-width:1.6;stroke-linejoin:round}.gelgit-ders .deniz{fill:rgba(28,111,114,.78);stroke:var(--mur);stroke-width:1.8}.gelgit-ders .ayk{fill:#ffd98f;stroke:var(--mur);stroke-width:1.8}.gelgit-ders .ip{stroke:var(--mur);stroke-width:1.4;stroke-dasharray:2 4;fill:none}
 .gelgit-ders figcaption{font-size:16px;line-height:1.25;margin-top:5px}.gelgit-ders b{display:block;font:700 19px/1.2 var(--b)}
 .tuslar dl{display:grid;grid-template-columns:1fr 1fr;gap:0 34px;margin-top:4px!important}.tuslar dl div{display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:center;min-height:40px;border-bottom:1px solid rgba(28,43,78,.22);padding:4px 0}.tuslar dt{text-align:right}.tuslar kbd{white-space:normal}.tuslar dd{font-size:17px;line-height:1.2}
@@ -202,7 +202,7 @@
   .harita>.ic{flex-direction:column!important;gap:12px!important;padding:6px!important}.kagit.harita{width:calc(100vw - 16px);height:auto}.harita-kap{flex:none;aspect-ratio:1;width:100%}.harita-yan{width:auto;gap:11px}.lejant{grid-template-columns:1fr 1fr}#arayuz .harita-yan h2{display:none}
   .d-kutu{min-height:170px;bottom:calc(26px + var(--sb))}#arayuz .d-kutu p{font-size:20px}.alt.yan .dg{flex:1 1 auto}
 }
-@media (min-width:1500px) and (min-height:850px){#arayuz .hud,#arayuz .bildirimler,#arayuz .bolge-kart{zoom:1}.e-menu{width:660px}.kagit{zoom:1.15;max-height:calc((100% - 20px)/1.15)}.kagit.harita{zoom:1.15;width:min(calc((100vw - 60px)/1.15),calc((100vh - 60px)/1.15*1.34));height:calc((100% - 60px)/1.15)}.hud-sol,.hud-sag,.hud-alt,.bildirimler{zoom:1.2}.d-kutu{zoom:1.2}}
+@media (min-width:1500px) and (min-height:850px){#arayuz .hud,#arayuz .bildirimler,#arayuz .bolge-kart{zoom:1}.e-menu{zoom:1.4}.kagit{zoom:1.15;max-height:calc((100% - 20px)/1.15)}.kagit.harita{zoom:1;font-size:20px}.harita-yan{width:290px}.kagit.harita{width:min(calc(100vw - 60px),calc((100vh - 60px)*1.36));height:calc(100% - 60px)}.hud-sol,.hud-sag,.hud-alt,.bildirimler{zoom:1.2}.d-kutu{zoom:1.2}}
 
 @keyframes gir{from{opacity:0;transform:translateY(8px)}}
 .d-kutu{animation-name:girkutu!important}@keyframes girkutu{from{opacity:0;transform:translate(-50%,14px)}}
@@ -214,7 +214,8 @@
 @keyframes sallan{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @keyframes sars{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 @media (prefers-reduced-motion:reduce){#arayuz *{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}
-/* uzun kâğıtlarda Geri düğmesi hep elin altında */
-.genis>.ic>.alt{position:sticky;bottom:-16px;margin:0 -6px -16px;padding:10px 6px 14px;background:linear-gradient(transparent,#e6dbbf 26%);z-index:1}
-@media (max-height:480px){.gelgit-ders svg{height:88px}.genis>.ic>.alt{bottom:-10px;margin-bottom:-10px;padding-bottom:9px}#arayuz .satir{min-height:44px}}
+.bas{display:flex;align-items:center;justify-content:space-between;gap:14px;flex:none}.bas .alt{margin:0}.genis>.ic{overflow:hidden!important}
+.govde{overflow:auto;min-height:0;display:flex;flex-direction:column;gap:14px;touch-action:pan-y;overscroll-behavior:contain;margin:0 -8px -10px;padding:0 8px 10px;scrollbar-width:thin;scrollbar-color:var(--mur2) transparent}
+@media (max-height:480px){.gelgit-ders figure{display:flex;gap:10px;align-items:center}.gelgit-ders svg{width:112px;flex:none}#arayuz .satir{min-height:44px}}
 @media (max-height:480px) and (min-width:621px){.kagit.harita{width:min(calc(100vw - 20px - var(--sl) - var(--sr)),calc((100vh - 20px)*1.82))}}
+@media (max-width:620px){.logo{width:250px}.e-menu{padding-top:calc(24px + var(--st))}.menu-alt{margin-top:auto!important}.menu-ana{margin-top:0}}

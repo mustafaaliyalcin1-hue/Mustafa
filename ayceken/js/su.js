@@ -55,7 +55,7 @@ void main(){
   #include <fog_vertex>
 }`;
 const PARCA = `${ORTAK}
-uniform sampler2D uDoku, uMaske; uniform vec3 oyuncu, ay, uKademe, uGun, uGunRenk, uUfuk, uOrta, uTepe, uAltRenk; uniform float uHiz, uAlt, uOy; uniform vec4 uGel;
+uniform sampler2D uDoku, uMaske; uniform vec3 oyuncu, ay, uKademe, uGun, uGunRenk, uUfuk, uOrta, uTepe, uAltRenk; uniform float uHiz, uAlt, uOy, uGorus; uniform vec4 uGel;
 uniform vec4 uHalka[${HALKA}]; uniform int uHalkaN; uniform vec4 uLamba[${LAMBA}]; uniform vec3 uLambaR[${LAMBA}]; uniform int uLambaN;
 varying vec3 vP; varying vec3 vD;
 #include <common>
@@ -108,17 +108,17 @@ void main(){
     float yansi=F*smoothstep(0.,.35,der); col=mix(col,gok,yansi); alfa=max(alfa,yansi*.9); 
     // kıyı köpüğü: su çizgisine yatay uzaklık; yapılarda maskeden
     float sd=max(der,0.)/max(z.y,.075); float hz=uHiz;
-    vec3 mk=texture2D(uMaske,(p+${f(Y)})*${f(.5 / Y)}).rgb; vec3 mw=mk*step(.02,uKademe); float mm=max(mw.x,max(mw.y,mw.z)), us=${f(MUZAK)}-mm*${f(MUZAK + MIC)}, md=us<0.?-us*3.:us; // us<0: gövdenin içi (köpük yalnız kenarda ince bant)
+    vec3 mk=texture2D(uMaske,(p+${f(Y)})*${f(.5 / Y)}).rgb; vec3 mw=mk*step(.02,uKademe)*(1.-smoothstep(uGorus*.8,uGorus,distance(cameraPosition.xz,p))); float mm=max(mw.x,max(mw.y,mw.z)), us=${f(MUZAK)}-mm*${f(MUZAK + MIC)}, md=us<0.?-us*3.:us; // us<0: gövdenin içi (köpük yalnız kenarda ince bant)
     // geçişte yalnız bir kademede suya değen yapının köpüğü solar; o sırada batık kalan gövdenin üstüne köpük binmez
     float mg=dot(smoothstep(0.,.06,mk),uKademe)*smoothstep(-.45,-.1,us); float yapi=step(md,sd);
-    sd=min(sd,md); float dk=smoothstep(3.4,1.2,der)*(1.-yapi)+yapi*mg; float gen=mix(4.6,1.7,yapi)*(1.+hz*1.1), kat=mix(1.,.8,yapi);
+    sd=min(sd,md); float dk=(1.-smoothstep(1.2,3.4,der))*(1.-yapi)+yapi*mg; float gen=mix(4.6,1.7,yapi)*(1.+hz*1.1), kat=mix(1.,.8,yapi);
     float sw=sd+(leke-.5)*mix(1.1,.45,yapi)+(d1.z-.3)*.16, aa=clamp(uz*.0028,.03,.45), duz=mix(1.,smoothstep(.02,.16,z.y),1.-yapi); // düz sığlıkta dolu beyaz leke olmaz
     float kenar=1.-smoothstep(mix(.20,.06,yapi)-aa,mix(.34,.20,yapi)+aa,sw-(.12+.10*sin(t*.9+d0.w*18.))*kat-hz*.32);
     float faz=sw/mix(1.55,.85,yapi)+t*(.30+hz*.55)+d0.w*1.5, fr=abs(fract(faz)-.5)*2., sol=clamp(1.-sd/gen,0.,1.);
     float ince=mix(.93,.70,sol*sol)-hz*.16, cizgi=smoothstep(ince-aa*1.2,ince+aa*1.2+.02,fr)*smoothstep(.0,.35,sol)*smoothstep(.30,.52,leke+sol*.28+hz*.3)*clamp(1.6-aa*3.,0.,1.);
     float kop=max(kenar*mix(.12+.4*smoothstep(.5,.7,leke),1.,duz)*mix(1.,.55+.45*smoothstep(.3,.6,leke),step(.2,hz)),cizgi*.78)*dk*smoothstep(-.02,.05,der);
     // hızlı gelgitte sığda köpüren su
-    float dantel=smoothstep(.06,.5,isAg+(leke-.5)*.35); kop=max(kop,hz*smoothstep(.42,.66,leke)*smoothstep(1.6,.1,der)*(.16+.6*dantel));
+    float dantel=smoothstep(.06,.5,isAg+(leke-.5)*.35); kop=max(kop,hz*smoothstep(.42,.66,leke)*(1.-smoothstep(.1,1.6,der))*(.16+.6*dantel));
     // açıkta seyrek fırça çizgileri
     vec4 fc=texture2D(uDoku,vec2(p.x*.030+p.y*.012,p.y*.10-p.x*.034)+vec2(.006,.012)*t); float fk=.011+min(uz,40.)*.0006, firca=smoothstep(fk*2.6,fk,abs(fc.w-.5-(d1.x-.5)*.10))*smoothstep(.50,.66,d1.w*.5+d0.w*.5+vD.z*.5)*exp(-uz*.034);
     col+=vec3(.05,.24,.27)*firca*smoothstep(1.,3.,der); alfa=max(alfa,firca*.3);
@@ -162,7 +162,7 @@ void main(){
 export function kur(G) {
   const { sahne } = G, renk = h => new THREE.Color(h), U = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), t: G.uniform.t, su: G.uniform.su, oyuncu: G.uniform.oyuncu, ay: G.uniform.ay,
-    uYuk: { value: yukDoku() }, uDoku: { value: desenDoku() }, uMaske: { value: null }, uMerkez: { value: new THREE.Vector3(0, 0, 50) }, uKademe: { value: new THREE.Vector3(0, 1, 0) },
+    uYuk: { value: yukDoku() }, uDoku: { value: desenDoku() }, uMaske: { value: null }, uGorus: { value: 170 }, uMerkez: { value: new THREE.Vector3(0, 0, 50) }, uKademe: { value: new THREE.Vector3(0, 1, 0) },
     uGun: { value: new THREE.Vector3(-.5, .25, .4).normalize() }, uGunRenk: { value: renk(0xffe2b8) }, uUfuk: { value: renk(0x4a5c8c) }, uOrta: { value: renk(0x3a3f78) }, uTepe: { value: renk(0x141d46) }, uAltRenk: { value: renk(0x0b5a66) },
     uHiz: { value: 0 }, uAlt: { value: 0 }, uOy: { value: 0 }, uGel: { value: new THREE.Vector4() },
     uHalka: { value: Array.from({ length: HALKA }, () => new THREE.Vector4()) }, uHalkaN: { value: 0 }, uLamba: { value: Array.from({ length: LAMBA }, () => new THREE.Vector4()) }, uLambaR: { value: Array.from({ length: LAMBA }, () => new THREE.Color()) }, uLambaN: { value: 0 },
@@ -197,7 +197,7 @@ export function kur(G) {
   perde.frustumCulled = false; perde.visible = false; perde.renderOrder = 5; sahne.add(perde);
   const KN = 70, kp = new Float32Array(KN * 3), kg = new THREE.BufferGeometry(); for (let i = 0; i < KN * 3; i++) kp[i] = Math.random(); kg.setAttribute('position', new THREE.BufferAttribute(kp, 3));
   const kab = new THREE.Points(kg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.t, su: U.su, uB: { value: 500 } }, vertexShader: `uniform float t,su,uB; varying float vA; void main(){ float h=fract(position.x*37.+position.z*11.); vec3 p=position*vec3(14.,8.,14.)+vec3(sin(t*1.7+h*20.)*.12,t*(.5+h*.7),cos(t*1.3+h*30.)*.12); vec3 b=vec3(14.,8.,14.); p=cameraPosition+mod(p-cameraPosition+b*.5,b)-b*.5; vec4 m=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*m; gl_PointSize=min(40.,uB*(.025+.07*h*h)/max(.4,-m.z)); vA=smoothstep(.5,1.4,-m.z)*smoothstep(7.,4.,-m.z)*step(p.y,su-.1); }`,
-    fragmentShader: 'varying float vA; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=length(q); float a=(smoothstep(1.,.86,d)*(.18+.75*smoothstep(.55,.9,d))+.9*smoothstep(.3,.1,length(q-vec2(-.35,-.38))))*vA; if(a<.01) discard; gl_FragColor=vec4(.55,.95,.92,min(a,.8));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+    fragmentShader: 'varying float vA; void main(){ vec2 q=gl_PointCoord*2.-1.; float d=length(q); float a=(smoothstep(1.,.86,d)*(.18+.75*smoothstep(.55,.9,d))+.9*(1.-smoothstep(.1,.3,length(q-vec2(-.35,-.38)))))*vA; if(a<.01) discard; gl_FragColor=vec4(.55,.95,.92,min(a,.8));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
   kab.frustumCulled = false; kab.visible = false; kab.renderOrder = 20; sahne.add(kab);
   // Sis yalnızca çizim sırasında değişir ve geri konur: gök modülünün geçişlerine karışmaz
   const eskiR = new THREE.Color(); let eskiY = 0, takas = false;
@@ -229,6 +229,7 @@ export function kur(G) {
       const k = G.kam.position, s = G.gelgit.seviye, o = G.oyuncu, u = U;
       deniz.position.set(Math.round(k.x / hucre) * hucre, 0, Math.round(k.z / hucre) * hucre); u.uMerkez.value.x = k.x; u.uMerkez.value.y = k.z;
       u.uKademe.value.set(yum(0, 1, -s / 4), 1 - yum(0, 1, Math.abs(s) / 4), yum(0, 1, s / 4)); u.uHiz.value += (Math.min(1, Math.abs(G.gelgit.hiz) / 2.2) - u.uHiz.value) * Math.min(1, dt * 3);
+      U.uGorus.value = G.grafik.gorus || 170;   // uzakta çizilmeyen bölgenin köpüğü de görünmez
       if (maskeBekle > 0 && (maskeBekle -= dt) <= 0) { maskele(); lambaTopla(); }
       // ışık ve gök rengi
       const g = G.gok?.gunes; if (g) { g.getWorldPosition(yon); if (g.target) yon.sub(g.target.getWorldPosition(yon2)); const y = Math.hypot(yon.x, yon.z) || 1; yon.y = Math.min(Math.max(yon.y, y * .16), y * .30); u.uGun.value.copy(yon.normalize()); u.uGunRenk.value.copy(g.color).lerp(AYR, .35).multiplyScalar(Math.min(1.25, .55 + g.intensity * .25)); }

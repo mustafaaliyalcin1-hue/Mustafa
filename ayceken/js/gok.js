@@ -51,7 +51,7 @@ void main(){
   // şimşek: bulut içi parlama + çatal
   if(uSimsek.w>.004){ vec2 sy=uSimsek.xy; float on=dot(y,sy), yn=y.x*sy.y-y.y*sy.x; float k=(texture2D(uG,vec2(uSimsek.z,h*.9)).a-.5)*.34+(texture2D(uG,vec2(uSimsek.z+.3,h*4.)).a-.5)*.07;
     float u=abs(yn-k), dal=abs(yn-k-(h-.2)*.55-(texture2D(uG,vec2(uSimsek.z+.6,h*3.)).a-.5)*.14);
-    float ci=(.0016/(u+.0016)+.5*.0011/(dal+.0011)*step(h,.2))*smoothstep(-.01,.02,h)*smoothstep(.55,.3,h)*step(0.,on);
+    float ci=(.0016/(u+.0016)+.5*.0011/(dal+.0011)*step(h,.2))*smoothstep(-.01,.02,h)*(1.-smoothstep(.3,.55,h))*step(0.,on);
     c+=vec3(1.,.72,.78)*(ci*1.5+(.12+.5*bu)*exp(-(1.-on)*3.2)*(.4+.6*exp(-H*2.)))*uSimsek.w; }
   c=mix(c,uSis,smoothstep(.022,-.03,h)*.92);
   c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/190.;

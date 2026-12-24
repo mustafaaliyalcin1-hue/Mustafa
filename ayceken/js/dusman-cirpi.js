@@ -35,12 +35,13 @@ export function kur(G, K) {
   const yuksel = (d, h, dt) => { d.vel.y += (kis((h + (d.engel ? 3 : 0) - d.pos.y) * 2.2, -4, 5) - d.vel.y) * min(1, dt * 4); };
   const T = { can: 2, r: .55, h: .8, orta: .1, gorus: 17, dikey: 11, yuru: 2.6, kos: 6, inci: [1, 2], patla: 'kumas', itilir: 5, olumSure: .5, alan: 6, git: uc, tacY: .75,
     yap() { if (!gv) geo(); const grup = new K.THREE.Group(), ic = new K.THREE.Group(); grup.add(ic); const govde = K.mesh(gv, M, ic, 1), sol = K.mesh(gsol, B, ic, 1), sag = K.mesh(gsag, B, ic, 1), kuyruk = K.mesh(gkuy, B, ic), gozler = K.mesh(gg, K.goz.sakin, ic); sol.position.set(-.06, .07, .12); sag.position.set(.06, .07, .12); kuyruk.position.set(0, .05, -.7); sol.rotation.order = sag.rotation.order = 'ZXY'; return { grup, ic, govde, sol, sag, kuyruk, gozler }; },
-    basla(d) { d.pos.y = max(d.ev.y, G.gelgit.seviye) + YUK; d.yat = d.cz = 0; d.aci = Math.random() * 6; d.gomx = 0; d.kanat = .2; },
+    basla(d) { const z = G.fizik.zemin(d.ev.x, d.ev.z, d.ev.y + .3).y; d.yuva = d.ev.y > z + 2 ? d.ev.y : d.ev.y + YUK; d.pos.y = max(d.yuva, G.gelgit.seviye + 2.5);   // yerleşimde havada verilmişse o yükseklikte döner
+      d.yat = d.cz = 0; d.aci = Math.random() * 6; d.gomx = 0; d.kanat = .2; },
     vur(d, n, yon, kaynak) { const ay = kaynak !== 'asa'; if (d.hal === 'sapli' || d.hal === 'dusus') return n; if (ay) { K.hal(d, 'dusus'); d.vel.set(yon?.x * 2 || 0, 1, yon?.z * 2 || 0); return n * 2; } if (d.hal !== 'saldir') { K.hal(d, 'sek'); d.vel.y = 3; d.bekle = max(d.bekle, 1); } return n; },
     zeka(d, dt) { const P = K.P(), z0 = taban(d); d.ix *= .5; d.iz *= .5;
       if (d.hal === 'devriye' && !d.nokta) { d.aci += dt * T.yuru / max(3, d.alan) * d.taraf; d.dn = [d.ev.x + sin(d.aci) * d.alan * .8, d.ev.z + cos(d.aci) * d.alan * .8]; d.bekl = 0; }
       if (d.hal === 'fark') { K.dur(d, dt, 3); K.bak(d, 7, dt); yuksel(d, z0 + YUK + .8, dt); if (d.ht > .6) K.hal(d, 'kovala'); }
-      else if (K.temel(d, dt)) yuksel(d, z0 + YUK * .9 + sin(G.t + d.faz) * .4, dt);
+      else if (K.temel(d, dt)) yuksel(d, max(z0 + 2.5, d.yuva) + sin(G.t + d.faz) * .4, dt);
       else if (d.hal === 'kovala') { if (K.birak(d)) return; d.aci = Math.atan2(d.pos.x - P.x, d.pos.z - P.z) + d.taraf * .75; uc(d, P.x + sin(d.aci) * 5.6, P.z + cos(d.aci) * 5.6, T.kos * .82, dt); yuksel(d, max(z0 + 2.5, P.y + 4), dt);
         if (d.u > 3.6 && d.u < 8 && d.pos.y > P.y + 2.6 && d.bekle <= 0 && !G.oyuncu.suda && K.acik(d) && K.izin(d)) { K.hal(d, 'hazir'); d.hx = P.x; d.hz = P.z; K.ses('cirpi_saldir', d); d.isaret = K.halka(P.x, G.fizik.zemin(P.x, P.z, P.y + .4).y, P.z, .75, .85, 0xff5a4a, true); } else if (d.ht > 6) { d.ht = 0; d.taraf *= -1; } }
       else if (d.hal === 'hazir') { K.dur(d, dt, 4); K.bak(d, 8, dt); d.vel.y = d.ht < .5 ? 1.2 : 0; if (d.ht < .62) { d.hx += (P.x - d.hx) * min(1, dt * 12); d.hz += (P.z - d.hz) * min(1, dt * 12); d.hy = P.y; if (d.isaret?.isaret) { const y = G.fizik.zemin(d.hx, d.hz, P.y + .4).y; d.isaret.m.position.set(d.hx, y + .04, d.hz); } }

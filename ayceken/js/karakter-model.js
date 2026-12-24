@@ -54,7 +54,7 @@ float gPuruz = .24;`;
 // Göz: midye kabuğu biçimli oyuk; içinde hilâl (bakış) ve denizle birlikte yükselen ışıklı su çizgisi (uIfade.w)
 const YUZ = `{ vec3 q = vBp - vec3(0., ${O.bas}, 0.); float ax = atan(q.x, q.z), sg = ax < 0. ? -1. : 1., ay = q.y * KY; vec2 e = vec2(abs(ax) - .45, ay + .05); float x0 = e.x * sg; vec3 r = diffuseColor.rgb, is = vec3(0.);
   float mk = (length(vec2(ax / 1.06, (ay - .06) / .93)) - 1.) * .9, ms = ic(mk); r *= .94 + .06 * sin(q.x * 40. + sin(q.y * 34.) * 2.) ;
-  r = mix(r, r * vec3(.72, .76, .9), smoothstep(-.2, 0., mk)); r = mix(r, vec3(1., .97, .9), ic(abs(mk + .025) - .012) * .8); r = mix(vec3(.05, .17, .22), r, ms); r *= 1. - .75 * smoothstep(.1, .0, abs(mk - .03)) * (1. - ms); gPuruz = mix(.7, .16, ms);
+  r = mix(r, r * vec3(.72, .76, .9), smoothstep(-.2, 0., mk)); r = mix(r, vec3(1., .97, .9), ic(abs(mk + .025) - .012) * .8); r = mix(vec3(.05, .17, .22), r, ms); r *= 1. - .75 * (1.-smoothstep(.0,.1, abs(mk - .03))) * (1. - ms); gPuruz = mix(.7, .16, ms);
   if (q.z > 0.) { float ga = exp(-dot(e / vec2(.34, .36), e / vec2(.34, .36)) * 1.6); r *= 1. - .3 * ga * vec3(.7, .75, .45);
   for (int i = 0; i < 3; i++) { float n = float(i); vec2 o = vec2(abs(ax) - .60 - n * .09, ay + .47 - n * .055); r = mix(r, vec3(.85, .24, .2), ic(cz(o, vec2(-.02, -.055), vec2(.035, .05 - n * .012)) - .017 + n * .002) * .9); }
   float ac = uGoz.x; vec2 p = vec2(e.x * .966 - e.y * .26, e.x * .26 + e.y * .966); float ry = .265 * (1. - .95 * p.x - 1.2 * p.x * p.x); float d = (length(vec2(p.x / .262, p.y / max(ry, .05))) - 1.) * .2; float ust = mix(-.26, .36, ac) - e.x * .22 - e.x * e.x * 1.1 - uIfade.x * e.x * .5; float kapak = e.y - ust, acik = step(.12, ac), goz = ic(max(d, kapak)) * acik;

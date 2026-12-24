@@ -36,15 +36,15 @@ const PF = `${SIS} varying vec2 q; varying vec4 vR; flat varying float vB; varyi
 float gr(vec2 p) { vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9,78.2)), dot(i+vec2(1,0), vec2(12.9,78.2)), dot(i+vec2(0,1), vec2(12.9,78.2)), dot(i+vec2(1,1), vec2(12.9,78.2)))) * 43758.5); return mix(mix(h.x,h.y,f.x), mix(h.z,h.w,f.x), f.y); }
 void main() { float r = length(q), a = 0., u = vU; vec3 c = vR.rgb;
   if (vB < .5) { float e = abs(q.x) * 1.5 + abs(q.y + .25 * q.x); a = step(e, .95); c *= q.x > q.y * .3 ? 1.25 : .72 + .2 * vS; c += smoothstep(.82, .98, abs(vS)) * .7; }           // kıymık: iki yüzlü elmas, dönerken çakar
-  else if (vB < 1.5) { float w = r - .12 * sin(atan(q.y, q.x) * 3. + vH * 9.); a = smoothstep(.95, .8, w); c += vec3(.12,.1,.3) * smoothstep(.45, .9, w) + vec3(.9,.95,1.) * smoothstep(.28, .12, length(q - vec2(-.3, .35))); }
-  else if (vB < 2.5) { a = smoothstep(1., .7, r); c *= .85 + .3 * smoothstep(.2, .9, r); c += .6 * smoothstep(.35, .1, length(q - vec2(-.25, .3))); a *= .72 + .28 * smoothstep(.3, .9, r); }
+  else if (vB < 1.5) { float w = r - .12 * sin(atan(q.y, q.x) * 3. + vH * 9.); a = (1.-smoothstep(.8,.95, w)); c += vec3(.12,.1,.3) * smoothstep(.45, .9, w) + vec3(.9,.95,1.) * (1.-smoothstep(.12,.28, length(q - vec2(-.3, .35)))); }
+  else if (vB < 2.5) { a = smoothstep(1., .7, r); c *= .85 + .3 * smoothstep(.2, .9, r); c += .6 * (1.-smoothstep(.1,.35, length(q - vec2(-.25, .3)))); a *= .72 + .28 * smoothstep(.3, .9, r); }
   else if (vB < 3.5) { float n = gr(q * 1.7 + vH * 31.) * .65 + gr(q * 3.9 + vH * 17. + vY) * .35; a = smoothstep(1., .25, r + (n - .5) * .9) * pow(1. - vY, 1.4) * smoothstep(0., .06, vY) * .62; c *= .7 + .5 * n + .2 * q.y; }
   else if (vB < 4.5) { a = smoothstep(1., .0, abs(q.x)) * smoothstep(1., .2, abs(q.y)); c = mix(c, vec3(1.), .5 * smoothstep(.5, 0., abs(q.x))) * 2.6; a *= 1. - vY * vY; }
-  else if (vB < 5.5) { vec2 p = abs(q); float s = max(0., 1. - r); a = s * s * s * .5 + smoothstep(.06, 0., p.x * p.y * (1. + 3. * r)) * s * s * .9 + smoothstep(.22, .1, r); c *= 1.7; }
+  else if (vB < 5.5) { vec2 p = abs(q); float s = max(0., 1. - r); a = s * s * s * .5 + smoothstep(.06, 0., p.x * p.y * (1. + 3. * r)) * s * s * .9 + (1.-smoothstep(.1,.22, r)); c *= 1.7; }
   else if (vB < 6.5) { float y = max(abs(q.x + .12 * sin(q.y * 9. + vH * 9.)), abs(q.y + .1 * sin(q.x * 11.))); a = step(y, .82); c *= .75 + .2 * step(.5, fract(q.x * 3.)) + .25 * q.y; }
   else if (vB < 7.5) { float w = r + .12 * sin(atan(q.y, q.x) * 3. + vH * 20.) + .07 * sin(atan(q.y, q.x) * 7. + vH * 50.); a = step(w, .8); c *= .7 + .5 * gr(q * 3. + vH * 9.) + .15 * vS; }
-  else if (vB < 8.5) { float k = smoothstep(.85, .75, r) * smoothstep(.62, .74, length(q - vec2(.38, .12))); a = k + .22 * pow(max(0., 1. - r), 2.); c *= 1.5; }                             // şifa: küçük hilâl
-  else if (vB < 9.5) { float n = gr(vec2(atan(q.y, q.x) * 4., vH * 9.)), g = 1. - vY; a = (smoothstep(.985, .93, r) * smoothstep(.72 - .1 * n, .95, r) + .22 * smoothstep(1., .2, 1. - r) * step(r, .96)) * g * g * 1.1; c *= 1.5; }
+  else if (vB < 8.5) { float k = (1.-smoothstep(.75,.85, r)) * smoothstep(.62, .74, length(q - vec2(.38, .12))); a = k + .22 * pow(max(0., 1. - r), 2.); c *= 1.5; }                             // şifa: küçük hilâl
+  else if (vB < 9.5) { float n = gr(vec2(atan(q.y, q.x) * 4., vH * 9.)), g = 1. - vY; a = ((1.-smoothstep(.93,.985, r)) * smoothstep(.72 - .1 * n, .95, r) + .22 * smoothstep(1., .2, 1. - r) * step(r, .96)) * g * g * 1.1; c *= 1.5; }
   else { a = pow(max(0., 1. - r), 2.4) * pow(1. - vY, 1.6) * .85; c *= 1.6; }
   a *= vR.a; if (a < .004) discard; if (u < .5) c = mix(sisR, c, vR.a); gl_FragColor = vec4(c * a, a * (1. - u));
   #include <tonemapping_fragment>
@@ -56,7 +56,7 @@ const OV = `attribute vec4 toh; uniform vec3 mer, kay, kutu; uniform vec4 oA; un
 void main() { vec3 p = mod(toh.xyz * kutu + kay * (.6 + .8 * toh.w) - mer, kutu) - kutu * .5, k = abs(p) / (kutu * .5); float f = toh.w * 6.283; p += mer; p += vec3(sin(t * .7 + f * 5.), sin(t * .9 + f * 3.) * .5, cos(t * .6 + f * 7.)) * .6 * oA.w;
   vec4 m = viewMatrix * vec4(p, 1.); float d = -m.z, y = .5 + .5 * sin(t * oA.y * 6.283 * (.6 + toh.w) + f * 11.); vR.rgb = mix(r1, r2, fract(toh.w * 5.7)); vR.a = oA.z * mix(.12, 1., y * y) * smoothstep(1., .7, max(k.x, max(k.y, k.z))) * smoothstep(.4, 2., d) * sis(d) * smoothstep(su - .05, su + .3, p.y);
   gl_Position = projectionMatrix * m; gl_PointSize = clamp(oA.x * (.6 + .9 * fract(toh.w * 13.)) * yuk * projectionMatrix[1][1] / max(d, .3) * 2.2, 1.5, 48.); if (vR.a < .01) gl_Position = vec4(3., 3., 3., 1.); }`;
-const OF = `varying vec4 vR; void main() { float r = length(gl_PointCoord - .5) * 2., a = pow(max(0., 1. - r), 2.) * .55 + smoothstep(.36, .2, r); a *= vR.a; if (a < .004) discard; gl_FragColor = vec4(vR.rgb * a * 1.5, 0.);
+const OF = `varying vec4 vR; void main() { float r = length(gl_PointCoord - .5) * 2., a = pow(max(0., 1. - r), 2.) * .55 + (1.-smoothstep(.2,.36, r)); a *= vR.a; if (a < .004) discard; gl_FragColor = vec4(vR.rgb * a * 1.5, 0.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

@@ -29,7 +29,7 @@ export const yerlesim = {
   can: { x: C.x + .3, z: 0, y: C.ust, yon: -Math.PI / 2 },
   kontroller: [{ id: 'koru', x: -33, z: 5.5, yon: Math.PI / 2 }, { id: 'koru-ust', x: -.6, z: -5.9, y: 4.8, yon: Math.PI / 2 }],
   dusmanlar: [
-    { tur: 'murek', x: -9, z: 15, devriye: 5 }, { tur: 'murek', x: 24, z: 5, devriye: 5 }, { tur: 'murek', x: 6, z: -21, devriye: 5 }, { tur: 'murek', x: -20, z: 17, devriye: 4 },
+    { tur: 'murek', x: -9, z: 15, devriye: 5 }, { tur: 'murek', x: 26, z: 14, devriye: 5 }, { tur: 'murek', x: 6, z: -21, devriye: 5 }, { tur: 'murek', x: -20, z: 17, devriye: 4 },
     { tur: 'cirpi', x: 17, z: 13, y: 10, devriye: 6 }, { tur: 'cirpi', x: 25, z: -19, y: 12, devriye: 6 }, { tur: 'cirpi', x: -20, z: -24, y: 6.5, devriye: 6 },
     { tur: 'tuzcuk', x: -13, z: -17, devriye: 2 }, { tur: 'tuzcuk', x: 15, z: 17, devriye: 2 }, { tur: 'tuzcuk', x: 29, z: -1, devriye: 3 },
     { tur: 'pasli', x: 34, z: -5, devriye: 3 }],

@@ -32,14 +32,14 @@ export function kur(G) {
         kum = mix(kum, vec3(.36, .175, .10), gemi * smoothstep(-.3, .25, g2 + g1) * .7); kum = mix(kum, vec3(.15, .30, .275), carsi * .55); kum = mix(kum, vec3(.165, .155, .195), burun * .8); kum = mix(kum, vec3(.21, .245, .13), koru * .6);
         kum *= .90 + g3 * .55 + (texture2D(tVeri, aP.xz * .83).r - .5) * .35 * yk;
         // dalga izleri: kum ve deniz dibinde yön değiştiren oluklar
-        float yon = g1 * 3.2 + .5; vec2 dy = vec2(cos(yon), sin(yon)); float faz = dot(aP.xz, dy) * 7.4 + g2 * 9. + g3 * 2.2, oluk = sin(faz), dvar = smoothstep(2.2, -.6, y) * smoothstep(-.08, .16, g2 + g1 * .5) * smoothstep(.25, .08, egim) * smoothstep(48., 16., uzk) * (1. - tuz * .8);
+        float yon = g1 * 3.2 + .5; vec2 dy = vec2(cos(yon), sin(yon)); float faz = dot(aP.xz, dy) * 7.4 + g2 * 9. + g3 * 2.2, oluk = sin(faz), dvar = smoothstep(2.2, -.6, y) * smoothstep(-.08, .16, g2 + g1 * .5) * (1.-smoothstep(.08,.25, egim)) * smoothstep(48., 16., uzk) * (1. - tuz * .8);
         kum *= 1. + oluk * .08 * dvar;
         vec2 nA = texture2D(tNorA, aP.xz * .42).rg * 2. - 1.; vec3 dn = vec3(nA.x, 0., nA.y) * .30 * yk; dn.xz -= dy * cos(faz) * .20 * dvar;
         // çakıl
-        float cv = smoothstep(.02, .2, g2 * 1.1 + g3 * .35 + egim * .5 + burun * .12 + carsi * .1 - set * .10 - .02) * smoothstep(5.2, 2.5, y) * (1. - tuz); vec2 cu = aP.xz * .29; float ch = texture2D(tVeri, cu).b; vec4 nB = texture2D(tNorB, cu) * 2. - 1.;
-        float ck = cv * smoothstep(.10, .32, ch); vec3 cak = mix(vec3(.20, .205, .26), vec3(.47, .42, .38), fract(ch * .4 + m2.b * 3.1 + g3)) * (.45 + ch * .75); vec3 c = mix(kum * (1. - cv * .35 * smoothstep(.3, .05, ch)), cak, ck); dn = mix(dn, vec3(nB.x, 0., nB.y) * .85, ck * smoothstep(70., 25., uzk)); aPuruz = mix(aPuruz, .72, ck);
+        float cv = smoothstep(.02, .2, g2 * 1.1 + g3 * .35 + egim * .5 + burun * .12 + carsi * .1 - set * .10 - .02) * (1.-smoothstep(2.5,5.2, y)) * (1. - tuz); vec2 cu = aP.xz * .29; float ch = texture2D(tVeri, cu).b; vec4 nB = texture2D(tNorB, cu) * 2. - 1.;
+        float ck = cv * smoothstep(.10, .32, ch); vec3 cak = mix(vec3(.20, .205, .26), vec3(.47, .42, .38), fract(ch * .4 + m2.b * 3.1 + g3)) * (.45 + ch * .75); vec3 c = mix(kum * (1. - cv * .35 * (1.-smoothstep(.05,.3, ch))), cak, ck); dn = mix(dn, vec3(nB.x, 0., nB.y) * .85, ck * smoothstep(70., 25., uzk)); aPuruz = mix(aPuruz, .72, ck);
         // yosun / çayır
-        float cy = smoothstep(3.6, 5.2, y) * max(hub, .55 * (1. - burun) * (1. - tuz)) + koru * smoothstep(-5.5, -2.5, y) * (.55 + g2 * 1.6) + hub * smoothstep(1.2, 3.8, y) * smoothstep(-.02, .16, g2 + g3 * .4) * .8; cy = clamp(cy, 0., 1.) * smoothstep(.42, .20, egim + g3 * .15); cy = smoothstep(.28, .62, cy + g3 * .55);
+        float cy = smoothstep(3.6, 5.2, y) * max(hub, .55 * (1. - burun) * (1. - tuz)) + koru * smoothstep(-5.5, -2.5, y) * (.55 + g2 * 1.6) + hub * smoothstep(1.2, 3.8, y) * smoothstep(-.02, .16, g2 + g3 * .4) * .8; cy = clamp(cy, 0., 1.) * (1.-smoothstep(.20,.42, egim + g3 * .15)); cy = smoothstep(.28, .62, cy + g3 * .55);
         vec3 cim = mix(vec3(.052, .110, .058), vec3(.170, .225, .070), smoothstep(-.3, .35, g2 + g3 * .9)); cim = mix(cim, vec3(.235, .235, .085), smoothstep(.05, .3, g1 + g2 * .4) * .6); cim *= .75 + texture2D(tVeri, aP.xz * .71).r * .75 * mix(.6, 1., yk); c = mix(c, cim, cy); dn = mix(dn, dn * 1.5 + vec3(nA.y, 0., nA.x) * .3 * yk, cy); aPuruz = mix(aPuruz, 1., cy);
         // kaya (dik yerler, burun)
         float kv = smoothstep(.17, .36, egim + g3 * .22 + g2 * .16 + burun * .10); 
@@ -50,7 +50,7 @@ export function kur(G) {
           float tab = sin(aP.y * 3.1 + g2 * 9. + g1 * 12.); vec3 ky = mix(vec3(.135, .145, .215), vec3(.36, .325, .335), clamp(kh * 1.25 - .15 + aN.y * .25 + tab * .10, 0., 1.)); ky = mix(ky, ky * vec3(.62, .58, .72), burun); ky = mix(ky, ky * vec3(1.35, .95, .75), gemi * .6); ky = mix(ky, ky * vec3(1.6, 1.42, 1.5) + .05, tuz);
           c = mix(c, ky, kv); dn = mix(dn, kn * .95, kv); aPuruz = mix(aPuruz, .82, kv); }
         // tuz kabuğu: çokgen çatlaklar, pembe su izleri
-        float tv = tuz * smoothstep(-2.9, -1.0, y + g3 * 2.) * smoothstep(.5, .22, egim); if (tv > .003) { vec2 tu = aP.xz * .085 + g3 * .02; float ct = texture2D(tVeri, tu).g, ct2 = texture2D(tVeri, tu * 3.1).g; vec4 nt = texture2D(tNorB, tu) * 2. - 1.;
+        float tv = tuz * smoothstep(-2.9, -1.0, y + g3 * 2.) * (1.-smoothstep(.22,.5, egim)); if (tv > .003) { vec2 tu = aP.xz * .085 + g3 * .02; float ct = texture2D(tVeri, tu).g, ct2 = texture2D(tVeri, tu * 3.1).g; vec4 nt = texture2D(tNorB, tu) * 2. - 1.;
           vec3 tz = mix(vec3(.80, .56, .62), vec3(.86, .80, .83), smoothstep(-.2, .22, g2 + g3 * .6)); tz = mix(tz, vec3(.70, .34, .42), smoothstep(.06, .3, -g1 - g2 * .5) * .6); tz *= .86 + g3 * .4; tz = mix(vec3(.93, .87, .88), tz, smoothstep(.2, .95, ct)); tz *= mix(.86, 1., ct2);
           c = mix(c, tz, tv); dn = mix(dn, vec3(-nt.z, 0., -nt.w) * .7 + dn * .3, tv * smoothstep(90., 30., uzk)); aPuruz = mix(aPuruz, .48 + g3 * .3, tv); }
         vec3 pN = normalize(aN + dn); c = kiyi(c, aP, pN, aPuruz, max(kv, ck * .5), (1. - tv) * (1. - set * .35), aIsima);

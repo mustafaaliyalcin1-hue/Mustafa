@@ -77,7 +77,7 @@ export function haritaEkrani(U) {
     else if (tur === 'kontrol') { x.moveTo(-4, 5); x.lineTo(-3, -4); x.quadraticCurveTo(0, -7, 3, -4); x.lineTo(4, 5); x.closePath(); x.fill(); x.stroke(); }
     x.restore();
   }
-  function boyutla() { const r = kap.getBoundingClientRect(), c = Math.floor(Math.min(r.width, r.height)); if (c < 40) return; tuval.style.width = tuval.style.height = c + 'px'; const B = Math.min(1100, Math.round(c * Math.min(2, devicePixelRatio || 1))); if (B !== boy) { boy = tuval.width = tuval.height = B; } ciz(); }
+  function boyutla() { const c = Math.floor(Math.min(kap.clientWidth, kap.clientHeight)); if (c < 40) return; tuval.style.width = tuval.style.height = c + 'px'; const B = Math.min(1100, Math.round(c * Math.min(2, devicePixelRatio || 1))); if (B !== boy) { boy = tuval.width = tuval.height = B; } ciz(); }
   secili(); let birak = G.on('boyut', () => setTimeout(boyutla, 0)); document.fonts?.load('italic 700 16px Piazzolla').then(() => boy && oge.isConnected && ciz()); setTimeout(boyutla, 0);
   return { oge, ilk: yan.querySelector('.dg'), geri: () => { U.sesCal('geri'); U.devam(); }, kapaninca() { birak(); zeminler.clear(); }, guncelle(dt) { if (!boy && (sayac += dt) > .05) { sayac = 0; boyutla(); } } };
 }

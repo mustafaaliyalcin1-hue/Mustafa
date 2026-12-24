@@ -25,7 +25,7 @@ varying vec3 vYel;float yh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 {vec2 q=vYel.xy;float n=yn(q*vec2(6.,4.)+vYel.z*7.)*.65+yn(q*vec2(17.,13.)+vYel.z*3.)*.35;float kenar=min(q.x,1.-q.x);if(n>.8-.27*q.y*q.y||q.y>1.02-.5*yn(vec2(q.x*9.+vYel.z*5.,2.))*yn(vec2(q.x*2.5+vYel.z,7.))-.06*yn(vec2(q.x*40.,1.))||kenar<.03*yn(vec2(q.y*22.,vYel.z)))discard;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-{float dk=smoothstep(.018,.0,abs(fract(vYel.x*5.)-.5));diffuseColor.rgb*=1.-.28*dk;diffuseColor.rgb*=.82+.3*yn(vYel.xy*vec2(9.,30.));diffuseColor.rgb*=1.-.3*vYel.y;}`); };
+{float dk=(1.-smoothstep(.0,.018,abs(fract(vYel.x*5.)-.5)));diffuseColor.rgb*=1.-.28*dk;diffuseColor.rgb*=.82+.3*yn(vYel.xy*vec2(9.,30.));diffuseColor.rgb*=1.-.3*vYel.y;}`); };
   const fener = new THREE.MeshStandardMaterial({ color: 0x3a1608, emissive: 0xff7a35, emissiveIntensity: .35, roughness: .4 });
   const pencere = new THREE.MeshStandardMaterial({ color: 0x241820, emissive: 0xffa750, emissiveIntensity: .08, roughness: .3, side: THREE.DoubleSide });
   return { ahsap: std({ map: ahsapDoku(), roughness: .9 }), pas: std({ map: pasDoku(), roughness: .78, metalness: .15 }), boya: std({ roughness: .8 }), yelken, fener, pencere, dolu: yel.dolu };
