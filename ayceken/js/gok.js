@@ -143,7 +143,7 @@ export function kur(G) {
   const ruh = () => dolu > 0 || doluT >= 0 ? 'final' : ruhAdi || (G.boss?.aktif ? 'boss' : null);
 
   // ---- gök çizimleri
-  const px = () => G.render.getPixelRatio() * Math.max(.75, Math.min(1.5, innerHeight / 700));
+  const px = () => G.vr?.acik ? Math.max(.75, Math.min(2.2, G.vr.pxTan / 690)) : G.render.getPixelRatio() * Math.max(.75, Math.min(1.5, innerHeight / 700));
   const u = { uG: { value: doku }, uT: U.t, uKutup: { value: .4 }, uBulut: { value: .2 }, uFirtina: { value: 0 }, uDolu: { value: 0 }, uAyGuc: { value: 1 }, uYildiz: { value: 1 }, uUfuk: { value: su.ufuk }, uOrta: { value: su.orta }, uTepe: { value: su.tepe }, uSis: { value: su.sis }, uAyYon: { value: AY_YON }, uAyRenk: { value: su.ay }, uSimsek: { value: new THREE.Vector4(0, -1, 0, 0) }, uM: { value: new THREE.Matrix4() }, uDagi: { value: 1 }, uParla: { value: 0 }, uKizil: { value: 0 }, uPx: { value: 1 } };
   { const z = AY_YON.clone().negate(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), p = AY_YON.clone().multiplyScalar(AY_UZAK); u.uM.value.makeBasis(x, y, z).scale(new THREE.Vector3(AY_R, AY_R, AY_R)).setPosition(p); }
   const mal = (v, f, o) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, fog: false, ...o }), ek = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };

@@ -22,4 +22,5 @@ export const boss = () => ({});
 export const gorev = () => ({ metin: '' });
 export const kayit = () => ({ var: () => false });
 export const grafik = () => ({ gorus: 170 });
+export const vr = () => ({ acik: false });
 export const arayuz = G => { G.on('mod', e => e.mod === 'menu' && G.basla()); return { bildir() {}, diyalog: (s, c) => c?.() }; };

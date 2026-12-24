@@ -51,12 +51,13 @@ export function hudKur(U) {
 
   const v = new Vector3(); let inciZ = 0, kirikZ = 0, hedefZ, hedefler = null;
   const KAD = { '-1': 'Çekik', 0: 'Orta', 1: 'Kabarık' };
-  const tuslar = () => { const d = G.giris?.cihaz === 'dokunma'; gUst.innerHTML = d ? '' : tusHtml('gelgitArti'); gAlt.innerHTML = d ? '' : tusHtml('gelgitEksi'); son.delete('etk'); };
+  const tuslar = () => { const d = /dokunma|bakis/.test(G.giris?.cihaz); gUst.innerHTML = d ? '' : tusHtml('gelgitArti'); gAlt.innerHTML = d ? '' : tusHtml('gelgitEksi'); son.delete('etk'); };
   const yerlestir = (o, x, y) => { o.style.transform = `translate(${x}px,${y}px)`; };
 
   function sayac(o, e) { e.classList.remove('art'); void e.offsetWidth; e.classList.add('art'); }
   let okYer = null;   // hedef oku kenardaysa yeri: arkadaş etiketleri üstüne binmesin
   function dunyaGuncelle() {
+    if (G.vr?.acik) { okYer = null; return; }   // VR'da bunlar üç boyutlu etiketlerdir (vr-panel.js)
     const w = innerWidth, h = innerHeight, p = G.oyuncu?.pos, H = G.gorev?.hedefYer;
     okYer = null; let uz = -1; if (H && p && (uz = Math.hypot(H.x - p.x, H.z - p.z)) > 5) {
       v.set(H.x, (H.y ?? 0) + 1.8, H.z).applyMatrix4(G.kam.matrixWorldInverse); const arka = v.z > -.1; v.applyMatrix4(G.kam.projectionMatrix); let x = v.x, y = v.y; if (arka) { x = -x; y = -Math.abs(y) - .2; const n = Math.hypot(x, y) || 1; x = x / n * 2; y = y / n * 2; }
@@ -87,7 +88,7 @@ export function hudKur(U) {
     const p = G.oyuncu?.pos, b = p ? G.bolgeBul(p.x, p.z) : null; let ay = ''; if (b && CANLI.includes(b) && !D.canlar[b]) { const r = G.nesne?.aynalar?.(b) || { yanan: [0, 1, 2].filter(i => D.aynalar[`${b}-${i}`]).length, toplam: 3 }; if (r.toplam) ay = r.yanan + '/' + r.toplam; }
     yaz('ayna', ay, d => { const [y, t] = d.split('/').map(Number); aynalar.classList.toggle('var', !!d); if (d) { aynalar.innerHTML = Array.from({ length: t }, (_, i) => `<span class="${i < y ? 'yan' : ''}">${ikon('ayna')}</span>`).join('') + `<b>${y === t ? 'Çan açıldı' : d}</b>`; aynalar.setAttribute('aria-label', `Ay aynaları ${d}`); } });
     // etkileşim
-    const E = G.gorev?.etkilesimYakin; yaz('etk', E ? (typeof E.yazi === 'function' ? E.yazi() : E.yazi) || 'Etkileş' : '', y => { etk.hidden = !y; if (y) etk.innerHTML = (G.giris?.cihaz === 'dokunma' ? ikon('el') : tusHtml('etkiles')) + `<span>${kacis(y)}</span>`; });
+    const E = G.gorev?.etkilesimYakin; yaz('etk', E ? (typeof E.yazi === 'function' ? E.yazi() : E.yazi) || 'Etkileş' : '', y => { etk.hidden = !y; if (y) etk.innerHTML = (/dokunma|bakis/.test(G.giris?.cihaz) ? ikon('el') : tusHtml('etkiles')) + `<span>${kacis(y)}</span>`; });
     // boss
     const B = G.boss; yaz('boss', !!B?.aktif, d => { boss.hidden = !d; if (d) boss.firstChild.textContent = B.ad || 'Kör Fener'; });
     if (B?.aktif) yaz('bossCan', Math.max(0, Math.round((B.can / (B.canMax || 1)) * 200) / 200), o => { bIc.style.transform = `scaleX(${o})`; bCiz.style.transform = `scaleX(${o})`; boss.setAttribute('aria-label', `${B.ad || 'Kör Fener'} canı yüzde ${Math.round(o * 100)}`); });

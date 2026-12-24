@@ -71,7 +71,7 @@ export function kur(G) {
     const p = G.oyuncu.pos, d = Math.hypot(p.x - eski.x, p.z - eski.z); if (d < 2) yol += d; eski.copy(p); if (G.oyuncu.anim?.hal === 'suzul') suzT += dt; bakis += Math.abs(G.giris.bakis?.x || 0) + Math.abs(G.giris.bakis?.y || 0); if ((ara -= dt) > 0) return; const ogr = g().ogr ??= {};
     if (!ders) { for (const D of DERS) if (!ogr[D[0]]) { if (yap[D[0]] || D[0] !== 'yuz' && D[2]?.(0)) { ogr[D[0]] = 1; continue; } if (D[1]()) { ders = D; dersT = 0; dersYaz = 0; break; } } if (!ders) ara = .5; O.ders = ders?.[0] || null; return; }
     dersT += dt; if ((yap[ders[0]] || ders[2]?.(dersT)) && dersT > .8 || dersT > ders[3]) { ogr[ders[0]] = 1; ders = O.ders = null; ara = 1.6; return; } if (dersT > 2.5 && !ders[1]()) { ders = O.ders = null; ara = 1; return; }
-    if ((dersYaz -= dt) <= 0) { dersYaz = 1; const m = OGRET[ders[0]], c = G.giris.cihaz, [y, alt] = (c === 'dokunma' ? m.d : c === 'kumanda' ? m.g : 0) || m.k; bildir(y, { alt, sure: 1.7, tur: 'ogret' }); } }
+    if ((dersYaz -= dt) <= 0) { dersYaz = 1; const m = OGRET[ders[0]], c = G.giris.cihaz, [y, alt] = m[{ dokunma: 'd', kumanda: 'g', vr: 'v', bakis: 'b' }[c]] || m.k; bildir(y, { alt, sure: 1.7, tur: 'ogret' }); } }
 
   /* ===== yazıtlar ===== */
   function yazitlariKur() { const L = G.nesne?.liste; if (!L || !G.nesne.duzYer) return; const l = [];

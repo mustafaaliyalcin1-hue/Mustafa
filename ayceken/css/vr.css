@@ -1,0 +1,35 @@
+/* AYÇEKEN · VR: sayfa görünmez ama çalışır; levhalara çizilen düzen burada sabitlenir (js/vr-panel.js, js/vr-cizer.js) */
+#arayuz.vr{inset:auto;left:0;top:0;width:1180px;height:680px;opacity:0}
+#arayuz.vr,#arayuz.vr *{animation:none!important;transition:none!important;pointer-events:none!important}
+#arayuz.vr :is(.hud,.e-menu,.kagit,.hud-sol,.hud-alt,.bildirimler,.bolge-kart,.d-kutu){zoom:1!important}
+#arayuz.vr :is(.hud-sag,.yon,.nefes,.dadlar,.perde,.isaretler kbd){display:none!important}
+#arayuz.vr .hud-sol{left:0;top:20px;max-width:none}#arayuz.vr .gg-ad{top:calc(100% + 18px)}#arayuz.vr .gg-t{white-space:nowrap}
+#arayuz.vr .hud-alt{bottom:20px}#arayuz.vr .bolge-kart{left:50%;top:40%;width:max-content}#arayuz.vr .bolge-kart b{font-size:46px}
+#arayuz.vr .bildirimler{left:50%!important;right:auto!important;top:20px!important;bottom:auto!important;width:400px!important;transform:translateX(-50%)!important;flex-direction:column!important;align-items:center!important;opacity:1!important}
+#arayuz.vr .isaretler{top:20px;right:20px}
+#arayuz.vr .e-menu{left:30px;width:470px;padding:0;gap:14px;overflow:visible;justify-content:center}#arayuz.vr .e-menu>*{margin-block:0}#arayuz.vr .logo{width:330px}#arayuz.vr :is(.menu-ana,.menu-yan){flex-direction:column;align-items:flex-start;margin:0}#arayuz.vr .menu-ana .birinci{margin:0}
+#arayuz.vr .kagit{max-height:660px}#arayuz.vr .kagit.harita{width:900px;height:600px}
+#arayuz.vr .son{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:620px}#arayuz.vr .son h2{font-size:44px}
+/* telefon gözlüğü: görüş daha dar, piksel daha az → kâğıt küçük, yazı büyük */
+#arayuz.vrtel{width:560px;height:430px}
+#arayuz.vrtel .kagit{width:530px!important;max-height:420px}#arayuz.vrtel .kagit:is(.dar,.yetenek){width:450px!important}#arayuz.vrtel .kagit.harita{width:556px!important;height:392px}
+#arayuz.vrtel :is(.ayar-iki,.tuslar dl){grid-template-columns:1fr}#arayuz.vrtel .liste{grid-template-columns:1fr 1fr}#arayuz.vrtel .d-kutu{width:500px}#arayuz.vrtel .son{width:480px}#arayuz.vrtel .son h2{font-size:36px}
+#arayuz.vrtel .e-menu{width:400px;gap:8px}#arayuz.vrtel .logo{width:230px}#arayuz.vrtel .menu-alt{display:none}#arayuz.vrtel .harita-yan{width:206px}#arayuz.vrtel .lejant{grid-template-columns:1fr}#arayuz.vrtel .dukkan>.ic{gap:14px!important}#arayuz.vrtel .nine-kol{width:120px}#arayuz.vrtel .urun{grid-template-columns:28px 1fr auto 62px;gap:8px}
+/* alçak düğmeler (tek düğmeli gözlükler) ve kaydırma okları */
+.vr-dugmeler{position:absolute;left:20px;bottom:20px;display:grid;grid-template-columns:repeat(4,96px);gap:8px;width:max-content}
+.vr-kaydir{position:absolute;right:0;top:120px;display:grid;gap:10px}
+#arayuz .vr-dg{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:96px;height:74px;border-radius:18px 14px 19px 13px;background:rgba(13,20,40,.8);border:1.5px solid rgba(255,236,204,.5);font:700 17px/1 var(--g);text-align:center}
+#arayuz .vr-dg .ik{width:30px;height:30px}#arayuz .vr-dg.acik{background:var(--ay);color:var(--gece)}#arayuz .vr-dg.kapali{opacity:.45}#arayuz .vr-kaydir .vr-dg{width:62px;height:62px}.vr-kaydir span{display:none}#arayuz .vr-dg:disabled{opacity:.3}
+/* sayfanın üstündeki katman */
+#vr-kat{position:fixed;inset:0;z-index:15;touch-action:none;-webkit-user-select:none;user-select:none;color:var(--yazi);font:500 18px/1.35 var(--g)}
+#vr-kat p{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;text-align:center;width:min(320px,86vw)}#vr-kat p b{display:block;font:750 27px/1.2 var(--b);margin-bottom:4px}#vr-kat .ik{width:1.4em;height:1.4em;display:block}#vr-kat p .ik{width:54px;height:54px;margin:0 auto 12px;transform:rotate(90deg)}
+#vr-kat.dik{background:var(--gece)}#vr-kat.dik .vr-yan,#vr-kat.gozluk .vr-gozlukte{display:block}#vr-kat.gozluk{background:var(--gece);display:grid;place-items:center}
+#vr-kat .vr-cik{position:absolute;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);display:flex;align-items:center;gap:8px;min-width:44px;height:44px;padding:0 10px;border:0;border-radius:14px;background:rgba(13,20,40,.6);color:var(--yazi);font:700 18px/1 var(--g);opacity:.7;cursor:pointer;touch-action:manipulation}#vr-kat.telefon .vr-cik span{display:none}
+#vr-kat:is(.gozluk,.dik) .vr-cik{top:calc(50% + 74px);height:50px;padding:0 20px 0 14px;opacity:1;border:1.5px solid rgba(255,236,204,.5)}#vr-kat.telefon.dik .vr-cik span{display:inline}
+/* VR ekranı */
+#arayuz .vr-ic{display:flex;flex-direction:column;gap:14px}.vr-ic .dg.ana{align-self:flex-start}#arayuz .vr-adim{margin:12px 0 16px;padding-left:1.3em;line-height:1.4}.vr-adim li{margin-bottom:6px}
+#arayuz .dar-tus dl{grid-template-columns:1fr}#arayuz .dar-tus dl div{grid-template-columns:128px 1fr;min-height:44px}
+#arayuz .vr-yol{display:grid;gap:10px}.vr-yol div{display:grid;grid-template-columns:230px 1fr;gap:16px;padding:8px 0;border-bottom:1px solid rgba(28,43,78,.22);line-height:1.35}.vr-yol dt{display:flex;gap:10px;align-items:center;font-weight:700}.vr-yol dt .ik{color:var(--dalga)}
+@media (max-width:620px){.vr-yol div{grid-template-columns:1fr;gap:3px}}
+#arayuz.vr .dar-tus dl div{grid-template-columns:176px 1fr}#arayuz.vrtel .dar-tus dl div{grid-template-columns:104px 1fr}#arayuz.vr .kagit.vr-hos{width:660px}#arayuz.vrtel .kagit.vr-hos{width:500px!important}
+.tus-takimi{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}#arayuz .tus-takimi button{height:40px;display:grid;place-items:center;border:1.5px solid var(--mur2);border-radius:9px 7px 10px 6px;font:700 19px/1 var(--g)}#arayuz .tus-takimi .sil{font-size:16px}

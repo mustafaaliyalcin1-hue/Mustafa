@@ -2,6 +2,7 @@
 // Dokunmatik düzen js/dokunmatik.js'te; buraya cubuk + bak() + sanal() ile bağlanır.
 // Oyun eylemlerine ek olarak menüde gezinme eylemleri de basti() ile okunur: yukari, asagi, sol, sag, onay, geri (yalnız mod 'oyun' değilken).
 // bakis.x + = sağa, bakis.y + = aşağı bakış (kamera yükselir); tersY burada uygulanır.
+// VR'da (js/vr-giris.js) cihaz 'vr' (iki el kumandası) ya da 'bakis' (telefon gözlüğü, kumandasız) olur; aynı sanal() yolundan girer.
 import { kur as dokunmatikKur } from './dokunmatik.js';
 
 const TUS = { Space: 'zipla', KeyJ: 'vur', KeyK: 'at', ShiftLeft: 'kacin', ShiftRight: 'kacin', KeyC: 'kacin', KeyE: 'etkiles', KeyR: 'gelgitArti', KeyF: 'gelgitEksi', PageUp: 'gelgitArti', PageDown: 'gelgitEksi', KeyQ: 'kilit', Tab: 'kilit', Escape: 'duraklat', KeyP: 'duraklat', KeyM: 'harita', KeyT: 'isaret' };
@@ -17,6 +18,8 @@ const YAZI = {
   xbox: { zipla: 'A', kacin: 'B', vur: 'X', etkiles: 'Y', gelgitEksi: 'LB', gelgitArti: 'RB', kilit: 'LT', at: 'RT', harita: 'Görünüm', duraklat: 'Menü', isaret: 'Yön tuşu →', hareket: 'Sol çubuk', bakis: 'Sağ çubuk', onay: 'A', geri: 'B' },
   ps: { zipla: '✕', kacin: '○', vur: '□', etkiles: '△', gelgitEksi: 'L1', gelgitArti: 'R1', kilit: 'L2', at: 'R2', harita: 'Create', duraklat: 'Options', isaret: 'Yön tuşu →', hareket: 'Sol çubuk', bakis: 'Sağ çubuk', onay: '✕', geri: '○' },
   dokunma: { zipla: 'Zıpla', vur: 'Vur', at: 'At', kacin: 'Kaçın', etkiles: 'Dokun', gelgitArti: 'Kabart', gelgitEksi: 'Çek', kilit: 'Kilit', duraklat: 'Duraklat', harita: 'Harita', isaret: 'Balon düğmesi', hareket: 'Sol başparmak', bakis: 'Sağ başparmak', onay: 'Dokun', geri: 'Geri' },
+  vr: { zipla: 'A', vur: 'B', at: 'Sağ tetik', kacin: 'Sol tetik', etkiles: 'X', duraklat: 'Y', gelgitArti: 'Sağ kabza', gelgitEksi: 'Sol kabza', kilit: 'Sağ çubuğa bas', harita: 'Sol çubuğa bas', isaret: 'Sağ çubuk ↓', hareket: 'Sol çubuk', bakis: 'Başın', onay: 'Tetik', geri: 'B' },
+  bakis: { zipla: 'Zıpla', vur: 'Dokun', at: 'Dokun', kacin: 'Kaçın', etkiles: 'Dokun', duraklat: 'Duraklat', gelgitArti: 'Kabart', gelgitEksi: 'Çek', kilit: 'Bak', harita: 'Harita', isaret: 'İşaret', hareket: 'Basılı tut', bakis: 'Başın', onay: 'Dokun', geri: 'Geri' },
 };
 const TUS_ADI = { Space: 'Boşluk', ShiftLeft: 'Shift', Escape: 'Esc', Tab: 'Tab' };
 const FARE_HIZ = .0023, CUBUK_HIZ = 3.1;
@@ -37,11 +40,12 @@ export function kur(G) {
     hareket: { x: 0, y: 0 }, bakis: { x: 0, y: 0 }, cubuk: { x: 0, y: 0 }, cihaz: G.telefon ? 'dokunma' : 'klavye',
     basti: ad => yeni.has(ad),
     basili: ad => basan.get(ad)?.size > 0 || yeni.has(ad),   // çok kısa dokunuş da en az bir adım basılı sayılır
-    sanal(ad, v) { v ? bas(ad, 'sanal') : birak(ad, 'sanal'); },
+    sanal(ad, v, kaynak = 'sanal') { v ? bas(ad, kaynak) : birak(ad, kaynak); },
+    menuTus(ad) { bek.add(ad); },                            // menü eylemi: yukari, asagi, sol, sag, onay, geri
     bak(x, y) { const h = ayar('hassasiyet') ?? 1; bx += x * h; by += y * h * (ayar('tersY') ? -1 : 1); },
-    cihazAyarla(c) { if (c === g.cihaz) return; g.cihaz = c; G.yay('cihaz', c); },
+    cihazAyarla(c) { if (c === g.cihaz || G.vr?.acik && c !== 'vr' && c !== 'bakis' && c !== 'kumanda') return; g.cihaz = c; G.yay('cihaz', c); },
     etiket(ad) {
-      if (g.cihaz === 'dokunma') return YAZI.dokunma[ad] || ad;
+      if (YAZI[g.cihaz] && g.cihaz !== 'klavye') return YAZI[g.cihaz][ad] || ad;
       if (g.cihaz === 'kumanda') return YAZI[ps ? 'ps' : 'xbox'][ad] || ad;
       const h = c => TUS_ADI[c] || harf[c] || c.replace(/^Key/, '');
       if (YAZI.klavye[ad]) return YAZI.klavye[ad];
@@ -52,8 +56,9 @@ export function kur(G) {
     titret(ms = 30, guc = .5) {
       if (ayar('titresim') === false) return;
       try {
-        if (g.cihaz === 'kumanda') { const v = kumanda()?.vibrationActuator; v?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, guc), weakMagnitude: Math.min(1, guc * .7) })?.catch?.(() => {}); }
-        else if (g.cihaz === 'dokunma' && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(Math.max(8, Math.round(ms * (.5 + guc * .5))));
+        if (g.cihaz === 'vr') G.vr.titret(ms, guc);
+        else if (g.cihaz === 'kumanda') { const v = kumanda()?.vibrationActuator; v?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, guc), weakMagnitude: Math.min(1, guc * .7) })?.catch?.(() => {}); }
+        else if (g.cihaz !== 'klavye' && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(Math.max(8, Math.round(ms * (.5 + guc * .5))));
       } catch { /* titreşim yoksa sessizce geç */ }
     },
   };
@@ -127,7 +132,7 @@ export function kur(G) {
 
   /* ---- kumanda ---- */
   let kNo = -1; const kOnce = new Array(20).fill(false), kYon = { ad: null, t: 0 };
-  function kumanda() { const l = navigator.getGamepads?.(); if (!l) return null; if (l[kNo]?.connected) return l[kNo]; for (const p of l) if (p?.connected) { kNo = p.index; ps = /054c|playstation|dualsense|dualshock|wireless controller/i.test(p.id) && !/xbox/i.test(p.id); return p; } kNo = -1; return null; }
+  function kumanda() { const l = navigator.getGamepads?.(); if (!l) return null; if (l[kNo]?.connected) return l[kNo]; for (const p of l) if (p?.connected && p.mapping !== 'xr-standard') { kNo = p.index; ps = /054c|playstation|dualsense|dualshock|wireless controller/i.test(p.id) && !/xbox/i.test(p.id); return p; } kNo = -1; return null; }
   const kSol = { x: 0, y: 0 }, kSag = { x: 0, y: 0 };
   const cubukOku = (o, x = 0, y = 0, us) => { const b = Math.hypot(x, y), k = b < .16 ? 0 : Math.pow(Math.min(1, (b - .16) / .78), us) / b; o.x = x * k; o.y = y * k; };
   function kumandaOku(dt) {
@@ -149,9 +154,9 @@ export function kur(G) {
   }
 
   /* ---- ortak ---- */
-  const odakGitti = () => { tuslar.clear(); hepsiniBirak(); dok.birak(); };
+  const odakGitti = () => { if (G.vr?.oturum) return; tuslar.clear(); hepsiniBirak(); dok.birak(); };
   addEventListener('blur', odakGitti);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { odakGitti(); if (oyunda()) G.modAyarla('duraklat'); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !G.vr?.oturum) { odakGitti(); if (oyunda()) G.modAyarla('duraklat'); } });
   G.on('mod', ({ mod, eski }) => {
     if (mod !== 'oyun' && eski !== 'oyun') { yeni.clear(); bek.clear(); return; }
     hepsiniBirak(); bx = by = 0; g.bakis.x = g.bakis.y = 0;        // menüde basılan tuş oyuna, oyunda basılan menüye sızmasın
@@ -161,7 +166,7 @@ export function kur(G) {
   });
 
   g.guncelle = dt => {
-    kumandaOku(dt);
+    kumandaOku(dt); if (G.vr?.acik) G.vr.girdi(dt);
     yeni.clear(); for (const ad of bek) yeni.add(ad); bek.clear();
     const oy = oyunda();
     if (oy && yeni.has('duraklat')) { G.modAyarla('duraklat'); dok.guncelle(); return; }

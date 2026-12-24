@@ -21,9 +21,9 @@ G.gelgit = { seviye: 0, hedef: 0, kademe: 0, hiz: 0, ayarla(k, zorla) { k = Math
   ani(k) { G.gelgit.kademe = k; G.gelgit.seviye = G.gelgit.hedef = VERI.SU[k]; } };
 G.yeniDurum = () => ({ can: 5, canMax: 5, inci: 0, kiriklar: {}, inciler: {}, aynalar: {}, canlar: {}, yetenek: { kabar: false, ciftZipla: false, suzul: false, dolunay: false }, yukseltme: { can: 0, asa: 0, ay: 0, nefes: 0 }, gorev: {}, kontrol: null, bossBitti: false, sure: 0, olum: 0 });
 G.durum = G.yeniDurum();
-const SIRA = ['malzeme', 'ayarlar', 'grafik', 'giris', 'ses', 'gok', 'su', 'arazi', 'nesne', 'esya', 'efekt', 'karakter', 'oyuncu', 'ay', 'kamera', 'dusman', 'boss', 'gorev', 'kayit', 'cevrim', 'arayuz'];
-const GUNCEL = ['giris', 'fizik', 'oyuncu', 'ay', 'karakter', 'cevrim', 'dusman', 'boss', 'nesne', 'esya', 'gorev', 'bolge', 'kamera', 'efekt', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'kayit', 'grafik'];
-const HEPOYNAR = new Set(['giris', 'kamera', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'kayit', 'grafik', 'efekt', 'karakter', 'cevrim', 'bolge', 'nesne', 'esya']);  // oyun duraklamışken de çalışanlar (G.oynuyor'a bakabilirler)
+const SIRA = ['malzeme', 'ayarlar', 'grafik', 'giris', 'ses', 'gok', 'su', 'arazi', 'nesne', 'esya', 'efekt', 'karakter', 'oyuncu', 'ay', 'kamera', 'dusman', 'boss', 'gorev', 'kayit', 'cevrim', 'arayuz', 'vr'];
+const GUNCEL = ['giris', 'fizik', 'oyuncu', 'ay', 'karakter', 'cevrim', 'dusman', 'boss', 'nesne', 'esya', 'gorev', 'bolge', 'kamera', 'efekt', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'vr', 'kayit', 'grafik'];
+const HEPOYNAR = new Set(['giris', 'kamera', 'su', 'arazi', 'gok', 'ses', 'arayuz', 'kayit', 'grafik', 'efekt', 'karakter', 'cevrim', 'bolge', 'nesne', 'esya', 'vr']);  // oyun duraklamışken de çalışanlar (G.oynuyor'a bakabilirler)
 const ORTAK = new Set(['fizik', 'dusman', 'boss']);                             // çevrim içi oyunda dünya kimse için durmaz: bunlar duraklatma, diyalog ve ölümde de sürer
 async function yukle() {
   const sahne = G.sahne = new THREE.Scene(); sahne.fog = new THREE.FogExp2(0x24365a, .011);
@@ -52,7 +52,9 @@ function yerlestir(B, Y) { if (!Y) return; const k = (o, i, ek = 0) => ({ ...o, 
   const dene = (ad, f) => { try { f(); } catch (e) { hata('yerleşim ' + B.id + ' ' + ad, e); } };
   Y.aynalar?.forEach((o, i) => dene('ayna', () => G.nesne.ayna?.(k(o, i)))); if (Y.can) dene('çan', () => G.nesne.can?.(k(Y.can, 0))); Y.kontroller?.forEach((o, i) => dene('kontrol', () => G.nesne.kontrol?.(k(o, i))));
   Y.dusmanlar?.forEach((o, i) => dene('düşman', () => G.dusman.koy?.(k(o, i)))); Y.inciler?.forEach((o, i) => dene('inci', () => G.esya.inci?.(k(o, i, .6)))); Y.kiriklar?.forEach((o, i) => dene('kırık', () => G.esya.kirik?.(k(o, i, .9)))); Y.kaplar?.forEach((o, i) => dene('kap', () => G.esya.kap?.(k(o, i)))); }
-function boyut() { const w = innerWidth, h = innerHeight; G.kam.aspect = w / h; G.kam.fov = w < h ? 68 : 55; G.kam.updateProjectionMatrix(); G.render.setSize(w, h); G.yay('boyut', { w, h }); }
+function boyut() { if (G.vr?.oturum) return; const w = innerWidth, h = innerHeight; G.kam.aspect = w / h;   // gözlük takılıyken boyu gözlük belirler
+  G.kam.fov = w < h ? 68 : 55; G.kam.updateProjectionMatrix(); G.render.setSize(w, h); G.yay('boyut', { w, h }); }
+G.boyut = boyut;
 // Tek mantık adımı (çizimsiz). Testler: __A.adim(1/60, 120)
 G.adim = (dt = 1 / 60, n = 1) => { for (let i = 0; i < n; i++) { G.t += dt; G.oynuyor = G.mod === 'oyun'; G.uniform.t.value = G.t;
   const g = G.gelgit, ortak = !!G.cevrim?.acik && G.mod !== 'menu'; if (G.mod !== 'duraklat' || ortak) { const f = g.hedef - g.seviye, h = Math.sign(f) * Math.min(Math.abs(f) / dt, 2.6 * Math.min(1, Math.abs(f) * 1.2 + .15)); g.hiz = h; g.seviye += h * dt; if (Math.abs(f) < .002) { g.seviye = g.hedef; g.hiz = 0; } } G.uniform.su.value = g.seviye;
@@ -62,7 +64,11 @@ G.ciz = dt => { try { (G.grafik.ciz || (() => G.render.render(G.sahne, G.kam)))(
 // Oyunu başlat: durum verilirse kayıttan devam eder
 G.basla = (durum) => { G.durum = durum ? Object.assign(G.yeniDurum(), durum) : G.yeniDurum(); G.gelgit.ani(0); G.yay('basla', { yeni: !durum }); const p = q.get('basla')?.split(',').map(Number), k = !p && G.durum.kontrol && G.nesne.kontrolYeri?.(G.durum.kontrol), y = p ? { x: p[0], z: p[1], yon: p[2] || 0 } : k || VERI.BASLANGIC; G.oyuncu.isinla?.(y.x, y.z, y.yon, y.y); G.modAyarla('oyun'); };
 let son = 0, birikim = 0;
-function dongu(ms) { requestAnimationFrame(dongu); if (G.durdur) return; let dt = Math.min(.1, (ms - son) / 1000 || 0); son = ms; birikim += dt; let n = 0; const A = 1 / 60; if (dt > 1 / 75 && dt < 1 / 45) { G.adim(dt); birikim = 0; } else while (birikim >= A && n++ < 5) { G.adim(A); birikim -= A; } if (n > 5) birikim = 0; G.ciz(dt); }
+// Bir kare: ekranda tarayıcının, gözlükte WebXR'ın döngüsü çağırır
+G.kare = ms => { if (G.durdur) return; const dt = Math.max(0, Math.min(.1, (ms - son) / 1000 || 0)), V = G.vr; son = ms;
+  if (V?.acik) { birikim = 0; V.kareBasi(); const n = Math.max(1, Math.ceil(dt * 45 - .01)); if (dt > 0) for (let i = 0; i < n; i++) G.adim(dt / n); return G.ciz(dt); }   // VR'da adımlar kareye eşit bölünür: sabit adım 72-120 Hz'te titretir
+  birikim += dt; let n = 0; const A = 1 / 60; if (dt > 1 / 75 && dt < 1 / 45) { G.adim(dt); birikim = 0; } else while (birikim >= A && n++ < 5) { G.adim(A); birikim -= A; } if (n > 5) birikim = 0; G.ciz(dt); };
+function dongu(ms) { requestAnimationFrame(dongu); if (!G.vr?.oturum) G.kare(ms); }
 yukle().then(() => { const y = $('yukleniyor'); if (y) { y.classList.add('bitti'); setTimeout(() => y.remove(), 900); }
   if (q.has('oyna') || q.has('basla')) { G.basla(); const y = q.get('yetenek'); if (y !== null) for (const k in G.durum.yetenek) G.durum.yetenek[k] = !y || y.split(',').includes(k); if (q.has('gelgit')) G.gelgit.ani(+q.get('gelgit')); } else G.modAyarla('menu');
   if (q.has('kam')) { const v = q.get('kam').split(',').map(Number); const m = G.kamera; G.kamera = { ...m, guncelle() { G.kam.position.set(v[0], v[1], v[2]); G.kam.lookAt(v[3], v[4], v[5]); } }; }

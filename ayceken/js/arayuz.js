@@ -1,5 +1,6 @@
 // AYÇEKEN · arayüz çekirdeği: ekran yığını, odak gezme (klavye/kumanda), bildirim, diyalog, kartlar. HUD arayuz-hud.js, ekranlar arayuz-ekranlar.js, harita arayuz-harita.js.
 import { BOLGE, ODUL } from './veri.js';
+import { depo } from './kayit.js';
 import { ikon } from './ikon.js';
 import { hudKur } from './arayuz-hud.js';
 import { ekranlariKur, YETENEKLER } from './arayuz-ekranlar.js';
@@ -26,9 +27,11 @@ export function kur(G) {
   const sesCal = U.sesCal = (ad, o) => G.ses?.cal?.(ad, o);
 
   /* ---- cihaz ve ayar sınıfları ---- */
-  const siniflar = () => { const c = G.giris?.cihaz || (G.telefon ? 'dokunma' : 'klavye'); kok.classList.toggle('dokunma', c === 'dokunma'); kok.classList.toggle('tuslu', c !== 'dokunma'); kok.classList.toggle('solak', !!G.ayarlar?.deger?.solak); };
+  const siniflar = () => { const c = G.giris?.cihaz || (G.telefon ? 'dokunma' : 'klavye'); kok.classList.toggle('dokunma', c === 'dokunma'); kok.classList.toggle('tuslu', c !== 'dokunma' && !G.vr?.acik);   /* VR'da odağı levha çizer */ kok.classList.toggle('solak', !!G.ayarlar?.deger?.solak); };
   U.dokunma = () => kok.classList.contains('dokunma');
   G.on('cihaz', () => { siniflar(); hud.tuslar(); const y = ust(); y?.cihaz?.(); }); G.on('ayar', siniflar);
+  // VR açılıp kapanınca menü yeniden kurulur (düğmeleri farklıdır); ilk girişte kısa bir tanıtım çıkar
+  G.on('vr', ({ acik, tur }) => { siniflar(); hud.tuslar(); const ilk = yigin[0]?.ad; if (ilk !== 'menu' && ilk !== 'duraklat') return; temizle(); ac(ilk); if (acik && !(depo.al('vrGordu') || '').includes(tur)) { depo.koy('vrGordu', (depo.al('vrGordu') || '') + tur + ' '); ac('vrHos', tur); } });
 
   /* ---- katmanlar ---- */
   const hud = U.hud = hudKur(U), C = G.cevrim?.gir ? G.cevrim : null, oda = C && odaHud(U);   // C: çevrim içi (cevrim.js yüklenmediyse yok sayılır)
@@ -67,7 +70,7 @@ export function kur(G) {
   sahne.addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('.e-diyalog')) sesCal('dugme'); });
 
   function menuGiris() {
-    const b = G.giris?.basti, y = ust(); if (!b || !y) return; if (yazida(document.activeElement) && !b('geri')) return;
+    const b = G.giris?.basti, y = ust(); if (!b || !y) return; if (yazida(document.activeElement) && !G.vr?.acik && !b('geri')) return;
     if (b('geri') || b('duraklat') || b('harita') && y.ad === 'harita') return geri();
     if (y.ad === 'diyalog') { if (b('onay') || b('etkiles') || b('zipla') || b('vur')) y.ilerle(); return; }
     if (b('onay')) { const a = document.activeElement; if (odaklar().includes(a)) a.click(); else odakla(y.ilk || odaklar()[0]); return; }
@@ -117,7 +120,7 @@ export function kur(G) {
 
   siniflar();
   return {
-    bildir, diyalog, dukkan, ikon,
+    bildir, diyalog, dukkan, ikon, ic: { kok, el, ikon, ust, odaklar, odakla },   // ic: js/vr-panel.js arayüzü levhalara bununla çizer
     ekran(ad) { if (!ad || ad === 'oyun') return devam(); if (ad === 'harita' && G.mod === 'oyun') { acilacak = 'harita'; G.modAyarla('duraklat'); } else ac(ad); },
     get acikEkran() { return ust()?.ad || null; }, bolgeGoster,
     get paletAcik() { return !!oda?.paletAcik; },

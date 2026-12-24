@@ -69,20 +69,20 @@ export const KAFES = { tuzla: 'Tuz çözülüyor, kafes açıldı.', carsi: 'Ça
 
 // Öğretici satırları: k klavye-fare, g kumanda, d dokunma (yalnızca k varsa hepsi onu kullanır)
 export const OGRET = {
-  hareket: { k: ['{hareket} ile yürü'], g: ['Sol çubukla yürü'], d: ['Sol yanı sürükle, yürü'] },
-  bakis: { k: ['Fareyle çevrene bak', 'Ekrana tıklarsan imleç gizlenir'], g: ['Sağ çubukla çevrene bak'], d: ['Sağ yanı sürükle, çevrene bak'] },
-  zipla: { k: ['Zıpla: {zipla}'], d: ['{zipla} düğmesine dokun'] },
-  vur: { k: ['Asanı savur: {vur}', 'Art arda basarsan üç vuruşluk bir dans olur'], d: ['Asanı {vur} düğmesiyle savur', 'Art arda dokunursan üç vuruşluk bir dans olur'] },
-  at: { k: ['Dolun\'u fırlat: {at}', 'Aynalar yalnızca ay ışığıyla uyanır'], d: ['Dolun\'u {at} düğmesiyle fırlat', 'Aynalar yalnızca ay ışığıyla uyanır'] },
-  gelgitEksi: { k: ['Denizi çek: {gelgitEksi}', 'Sular alçalınca kum yol ortaya çıkar'], d: ['Denizi alçalt: {gelgitEksi} düğmesi', 'Sular alçalınca kum yol ortaya çıkar'] },
-  gelgitArti: { k: ['Denizi kabart: {gelgitArti}', 'Sular yükselince çatılara yüzebilirsin'], d: ['Denizi yükselt: {gelgitArti} düğmesi', 'Sular yükselince çatılara yüzebilirsin'] },
-  kacin: { k: ['Kaçın: {kacin}', 'Düşman parlayınca yana sıçra'], d: ['Tehlikede {kacin} düğmesine dokun', 'Düşman parlayınca yana sıçra'] },
-  kilit: { k: ['Hedefe kilitlen: {kilit}', 'Bırakmak için yeniden bas'] },
+  hareket: { k: ['{hareket} ile yürü'], g: ['Sol çubukla yürü'], d: ['Sol yanı sürükle, yürü'], v: ['Sol çubukla yürü'], b: ['Basılı tut, baktığın yöne koş', 'Aşağı bakınca “Yürü” düğmesi de var'] },
+  bakis: { k: ['Fareyle çevrene bak', 'Ekrana tıklarsan imleç gizlenir'], g: ['Sağ çubukla çevrene bak'], d: ['Sağ yanı sürükle, çevrene bak'], v: ['Başını çevir, çevrene bak', 'Sağ çubuk seni adım adım döndürür'], b: ['Başını çevir, çevrene bak'] },
+  zipla: { k: ['Zıpla: {zipla}'], d: ['{zipla} düğmesine dokun'], b: ['Zıplamak için dokun', 'Koşarken alçak engelleri kendin aşarsın'] },
+  vur: { k: ['Asanı savur: {vur}', 'Art arda basarsan üç vuruşluk bir dans olur'], d: ['Asanı {vur} düğmesiyle savur', 'Art arda dokunursan üç vuruşluk bir dans olur'], v: ['Asanı savur: {vur}', 'Sağ elini hızla savurman da yeter'], b: ['Yakındakine asanı savurmak için dokun', 'Art arda dokunursan üç vuruşluk bir dans olur'] },
+  at: { k: ['Dolun\'u fırlat: {at}', 'Aynalar yalnızca ay ışığıyla uyanır'], d: ['Dolun\'u {at} düğmesiyle fırlat', 'Aynalar yalnızca ay ışığıyla uyanır'], v: ['Dolun\'u fırlat: {at}', 'Neye bakıyorsan oraya gider; aynalar ay ışığıyla uyanır'], b: ['İşaret beliren hedefe bak ve dokun', 'Dolun oraya uçar; aynalar ay ışığıyla uyanır'] },
+  gelgitEksi: { k: ['Denizi çek: {gelgitEksi}', 'Sular alçalınca kum yol ortaya çıkar'], d: ['Denizi alçalt: {gelgitEksi} düğmesi', 'Sular alçalınca kum yol ortaya çıkar'], v: ['Denizi çek: {gelgitEksi}', 'Ya da kabzayı sıkıp elini aşağı indir'], b: ['Denizi çek: aşağı bak, “Çek”', 'Sular alçalınca kum yol ortaya çıkar'] },
+  gelgitArti: { k: ['Denizi kabart: {gelgitArti}', 'Sular yükselince çatılara yüzebilirsin'], d: ['Denizi yükselt: {gelgitArti} düğmesi', 'Sular yükselince çatılara yüzebilirsin'], v: ['Denizi kabart: {gelgitArti}', 'Ya da kabzayı sıkıp elini yukarı kaldır'], b: ['Denizi kabart: aşağı bak, “Kabart”', 'Sular yükselince çatılara yüzebilirsin'] },
+  kacin: { k: ['Kaçın: {kacin}', 'Düşman parlayınca yana sıçra'], d: ['Tehlikede {kacin} düğmesine dokun', 'Düşman parlayınca yana sıçra'], b: ['Düşman parlayınca başka yöne bak ve koş'] },
+  kilit: { k: ['Hedefe kilitlen: {kilit}', 'Bırakmak için yeniden bas'], b: ['Uzaktaki düşmana bakıp dokun', 'Dolun baktığın düşmana gider'] },
   yuz: { k: ['Soğuk su nefesini tüketir', 'Bitmeden kıyıya ya da sığlığa çık'] },
-  etkiles: { k: ['Yakındayken etkileş: {etkiles}'], d: ['Yaklaşınca çıkan düğmeye dokun'] },
-  ciftZipla: { k: ['Havadayken bir daha zıpla: {zipla}'], d: ['Havadayken {zipla} düğmesine bir daha dokun'] },
-  suzul: { k: ['Süzül: havada {zipla} basılı tut'] },
-  dolunay: { k: ['Dolunay atışı: {at} basılı tut, sonra bırak'] },
+  etkiles: { k: ['Yakındayken etkileş: {etkiles}'], d: ['Yaklaşınca çıkan düğmeye dokun'], b: ['Yakındayken dokun: konuş, oku, al'] },
+  ciftZipla: { k: ['Havadayken bir daha zıpla: {zipla}'], d: ['Havadayken {zipla} düğmesine bir daha dokun'], b: ['Havadayken bir daha dokun, yeniden zıpla'] },
+  suzul: { k: ['Süzül: havada {zipla} basılı tut'], b: ['Havadayken basılı tut, süzül'] },
+  dolunay: { k: ['Dolunay atışı: {at} basılı tut, sonra bırak'], b: ['Aşağı bak, “Dolunay”a dokun', 'Ay dolunca hedefe bakıp bir daha dokun'] },
 };
 
 export const SON = [

@@ -29,10 +29,12 @@ export function odaEkranlari(U, E, { dg, kagit, geriDg, sureYazi }) {
     giris.addEventListener('input', () => { const k = C.kodDuzelt(giris.value); if (giris.value !== k) giris.value = k; de(''); }); giris.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); katil.click(); } });
     let yaziZ = 0; giris.addEventListener('focus', () => { clearTimeout(yaziZ); U.kok.classList.toggle('yaziyor', U.dokunma()); });
     giris.addEventListener('blur', () => { clearTimeout(yaziZ); yaziZ = setTimeout(() => { U.kok.classList.remove('yaziyor'); scrollTo(0, 0); }, 350); });   // hemen kalksa kâğıt parmağın altından kayar, “Katıl” dokunuşu boşa giderdi
+    // VR'da klavye yoktur: kod ışınla ya da bakışla harf harf girilir
+    const harfEkle = h => { giris.value = h ? C.kodDuzelt(giris.value + h) : giris.value.slice(0, -1); de(''); if (C.kodTam(giris.value)) U.odakla(katil); }, takim = G.vr?.acik ? el('div.tus-takimi', { role: 'group', 'aria-label': 'Kod harfleri' }, [...[...C.HARF].map(h => el('button', { onclick: () => harfEkle(h) }, h)), el('button.sil', { onclick: () => harfEkle('') }, 'Sil')]) : null;
     const oge = kagit('Arkadaşlarla oyna', 'Arkadaşlarla oyna', [el('div.ayar-iki', null, [
       el('div', null, [el('h3', null, 'Oda kur'), el('p.kural.durmaz', null, `Körfezi birlikte uyandırın. Deniz, aynalar ve çanlar ortaktır; Kör Fener’e birlikte çıkarsınız. En çok ${C.ENCOK} kişi.`), kur,
         kayit ? dg('devam', 'Kayıtlı yolculuğumla kur', () => bagla(C.kodUret(), 'kayit'), '', 'Tek kişilik kaydın değişmez.') : null, el('h3', null, 'Sen'), kim]),
-      el('div', null, [el('h3', null, 'Odaya katıl'), giris, katil, durum, son.length ? el('h3', null, 'Son odaların') : null, son.length ? el('div.odalar', null, son.slice(0, 4).map(([o, z]) => el('button.oda-son', { onclick: () => bagla(o.kod, 'geri'), 'aria-label': `${o.kod} odasına dön` }, `<b>${o.kod}</b><small>${ozetYazi(z)}</small>${ikon('git')}`))) : null])]),
+      el('div', null, [el('h3', null, 'Odaya katıl'), giris, takim, katil, durum, son.length ? el('h3', null, 'Son odaların') : null, son.length ? el('div.odalar', null, son.slice(0, 4).map(([o, z]) => el('button.oda-son', { onclick: () => bagla(o.kod, 'geri'), 'aria-label': `${o.kod} odasına dön` }, `<b>${o.kod}</b><small>${ozetYazi(z)}</small>${ikon('git')}`))) : null])]),
       el('div.alt', null, [geriDg()])], 'genis');
     oge.classList.add('oda'); return { oge, ilk: kur, tazele: () => kim._ciz(), kapaninca: () => U.kok.classList.remove('yaziyor') };
   };
@@ -63,7 +65,7 @@ export function odaEkranlari(U, E, { dg, kagit, geriDg, sureYazi }) {
   E.arkadaslar = v => {
     const ilkKez = v === 'yeni', kod = C.kod, durum = el('p.sonuc', { role: 'status' }), liste = el('div.kisiler'), baslik = el('h3'), hat = el('p.kucuk'), adres = davetAdresi(kod); let eski = '', t = 0;
     const kopya = dg('kopya', 'Bağlantıyı kopyala', async () => { durum.textContent = await U.panoya(adres) ? 'Bağlantı kopyalandı, arkadaşına gönder.' : `Kopyalanamadı. Arkadaşına kodu söyle: ${kod}`; }, U.dokunma() && navigator.share ? '' : 'ana');
-    const paylas = navigator.share ? dg('paylas', 'Davet gönder', async () => { try { await navigator.share({ title: 'Ayçeken', text: `Ayçeken’de odama gel. Kod: ${kod}`, url: adres }); } catch (e) { if (e.name !== 'AbortError') durum.textContent = `Paylaşılamadı. Arkadaşına kodu söyle: ${kod}`; } }, U.dokunma() ? 'ana' : '') : null;
+    const paylas = navigator.share && !G.vr?.acik ? dg('paylas', 'Davet gönder', async () => { try { await navigator.share({ title: 'Ayçeken', text: `Ayçeken’de odama gel. Kod: ${kod}`, url: adres }); } catch (e) { if (e.name !== 'AbortError') durum.textContent = `Paylaşılamadı. Arkadaşına kodu söyle: ${kod}`; } }, U.dokunma() ? 'ana' : '') : null;
     const satir = (id, ad, renk, alt, dugme) => `<div class="kisi">${pelerin(renk)}<span><b>${kacis(ad)}</b><small>${kacis(alt)}</small></span>${dugme ? `<button class="dg" type="button" data-id="${id}" aria-label="${kacis(ad)} oyuncusunun yanına git">${ikon('git')}Yanına git</button>` : ''}</div>`;
     const ciz = () => {
       const l = [...C.dostlar.values()], yer = d => BOLGE[G.bolgeBul(d.yer.x, d.yer.z)]?.ad || 'Açık deniz'; let h = satir('', C.AD[C.ad], C.renk, 'sen', false); for (const d of l) h += satir(d.id, C.AD[d.ad], d.renk, [yer(d), DURUM[d.mod] || `${Math.ceil(d.can)}/${d.canMax} can`].join(' · '), !!d.iyi); if (!l.length) h += '<p class="kural yalniz">Henüz gelen yok. Bağlantıyı açan doğrudan bu odaya girer; buradan çıkıp oynamaya başlayabilirsin.</p>';
@@ -106,7 +108,7 @@ export function odaHud(U) {
   /* işaret paleti: T / 1–6, kumandada yön tuşu sağ-sol + Y, dokunmatikte haritanın yanındaki düğme */
   const isaretDg = el('button.hud-dg', { hidden: true, tabindex: '-1', 'aria-label': 'İşaret ver', 'aria-expanded': 'false', onclick: () => palet(!acik) }, ikon('isaret')); sag.prepend(isaretDg);
   const pal = el('div.isaretler', { hidden: true, role: 'group', 'aria-label': 'İşaretler' }, C.ISARET.map((s, i) => el('button', { tabindex: '-1', onclick: () => ver(i) }, `<kbd>${i + 1}</kbd>${ikon(s.ikon)}<span>${s.ad}</span>`))); hud.append(pal);
-  const isaretle = () => [...pal.children].forEach((b, i) => b.classList.toggle('secili', i === secili && kok.dataset.cihaz === 'kumanda'));
+  const isaretle = () => [...pal.children].forEach((b, i) => b.classList.toggle('secili', i === secili && /kumanda|vr/.test(kok.dataset.cihaz)));
   function palet(d) { d = !!d && !isaretDg.hidden; sureP = 6; if (d === acik) return; acik = d; pal.hidden = !d; isaretDg.setAttribute('aria-expanded', d); if (d) { kok.dataset.cihaz = G.giris?.cihaz || ''; isaretle(); } }
   function ver(n) { palet(false); if (C.isaretVer(n)) U.sesCal('bildirim', { perde: 1.15, guc: .7 }); }
   addEventListener('pointerdown', e => { if (acik && !pal.contains(e.target) && !isaretDg.contains(e.target)) palet(false); }, true);
@@ -127,13 +129,13 @@ export function odaHud(U) {
   const balonYaz = (e, s) => yaz(e, 'bal', s ? s.n : -1, n => { e.balon.hidden = n < 0; e.o.classList.toggle('sesli', n >= 0); if (n >= 0) e.balon.innerHTML = ikon(C.ISARET[n].ikon) + kacis(C.ISARET[n].ad); });
   function guncelle(dt) {
     if (!C.acik) { if (!serit.hidden || kart.size) esitle(); yaz(benim.e, 'var', false, d => benim.e.o.classList.toggle('var', d)); return; } if (G.mod !== 'oyun') { palet(false); return; }
+    const vr = !!G.vr?.acik;   // VR'da ad etiketleri üç boyutludur (vr-panel.js)
     giris(dt); kenar.length = 0; if (U.hud.okYer) kenar.push(U.hud.okYer); const w = innerWidth, h = innerHeight, p = G.oyuncu.pos; yaz(serit, '_k', C.kopuk, d => { kopuk.hidden = !d; esitle(); });
     for (const [id, k] of kart) {
-      const d = C.dostlar.get(id), D = d?.dost; if (!d) continue; const e = k.e, hazir = !!D?.hazir; yaz(e, 'var', hazir, x => e.o.classList.toggle('var', x)); if (!hazir) continue;
-      D.bas(v); yerles(e, v.x, v.y + .32, v.z, w, h); const u = Math.hypot(v.x - p.x, v.z - p.z); yaz(e, 'mes', u < 9 ? '' : Math.round(u / (u > 40 ? 5 : 1)) * (u > 40 ? 5 : 1) + ' m', m => { e.uz.textContent = m; }); balonYaz(e, d.isaret && G.t - d.isaret.t < 6 ? d.isaret : null);
+      const d = C.dostlar.get(id), D = d?.dost; if (!d) continue; const e = k.e, hazir = !!D?.hazir && !vr; yaz(e, 'var', hazir, x => e.o.classList.toggle('var', x)); if (hazir) { D.bas(v); yerles(e, v.x, v.y + .32, v.z, w, h); const u = Math.hypot(v.x - p.x, v.z - p.z); yaz(e, 'mes', u < 9 ? '' : Math.round(u / (u > 40 ? 5 : 1)) * (u > 40 ? 5 : 1) + ' m', m => { e.uz.textContent = m; }); balonYaz(e, d.isaret && G.t - d.isaret.t < 6 ? d.isaret : null); }
       yaz(k, 'can', Math.round(d.can / d.canMax * 40) / 40, o => k.cip.style.setProperty('--o', o)); yaz(k, 'durum', d.mod, m => { k.cip.dataset.mod = m; k.cip.firstChild.firstChild.innerHTML = m === 'oyun' ? k.harf : ikon({ duraklat: 'duraklat', olum: 'dalga', diyalog: 'isaret' }[m] || 'ay'); });
     }
-    const s = C.isaretim; yaz(benim.e, 'var', !!s, d => benim.e.o.classList.toggle('var', d)); balonYaz(benim.e, s); if (s) yerles(benim.e, p.x, p.y + 2.3, p.z, w, h);
+    const s = vr ? null : C.isaretim; yaz(benim.e, 'var', !!s, d => benim.e.o.classList.toggle('var', d)); balonYaz(benim.e, s); if (s) yerles(benim.e, p.x, p.y + 2.3, p.z, w, h);
   }
   G.on('odaDegisti', esitle); G.on('odaAcildi', esitle); G.on('odaKapandi', () => { palet(false); esitle(); });
   return { guncelle, esitle, get paletAcik() { return acik; } };

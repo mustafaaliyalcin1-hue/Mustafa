@@ -28,23 +28,24 @@ export function kur(G) {
   let aci = BASLANGIC.yon, egim = EGIM, uz = 6, oran = 1, tut = 0, bosta = 9, fovEk = 0, fovSon = 0, taban = 55, dik = false, travma = 0, sarSure = .3, arkaT = 0, ilk = true, odak = null, gecT = 0, gecS = 1, modT = 0, kaldir = 0, kilitK = 0, eskiKilit = false, sGizli = false, basY = 0, menuT = 0;
   let acilis = -1, acW = 0, atla = false;
   const api = {
-    get aci() { return aci; }, set aci(v) { aci = sar(v); }, get egim() { return egim; }, set egim(v) { egim = v; }, odak: pv, get mesafe() { return uz * oran; }, get sinematik() { return !!odak || acilis >= 0 || G.mod !== 'oyun'; },
-    sarsi(guc = .3, sure = .3) { if (G.ayarlar?.deger?.sarsinti === false) return; if (guc >= travma) sarSure = Math.max(.08, sure); travma = Math.min(1, Math.max(travma, guc)); },
+    get aci() { return aci; }, set aci(v) { aci = sar(v); }, get egim() { return egim; }, set egim(v) { egim = v; }, odak: pv, get mesafe() { return uz * oran; }, get sinematik() { if (G.vr?.acik) return G.vr.odakta || G.mod !== 'oyun'; return !!odak || acilis >= 0 || G.mod !== 'oyun'; },
+    sarsi(guc = .3, sure = .3) { if (G.ayarlar?.deger?.sarsinti === false || G.vr?.acik) return;   // VR'da kamera hiç sarsılmaz
+      if (guc >= travma) sarSure = Math.max(.08, sure); travma = Math.min(1, Math.max(travma, guc)); },
     // Kısa sinematik bakış: kamera pos'un karşısına geçer, sure (sn) sonunda oyuncuya döner
-    odakla(pos, sure = 2.5, { mesafe = 7, yukseklik = .38 } = {}) { if (!pos) return; const o = G.oyuncu.pos, y = Math.atan2(o.x - pos.x, o.z - pos.z); odak = { t: 0, sure: Math.max(sure, .8), mesafe, yuk: yukseklik, yon: y, x: pos.x, y: pos.y, z: pos.z, w0: odak ? odak.w : 0, w: 0, gok: pos.y - o.y > 20 && Math.hypot(pos.x - o.x, pos.z - o.z) > 40 }; if (!odak.gok) odakYeri(odak); },
+    odakla(pos, sure = 2.5, { mesafe = 7, yukseklik = .38 } = {}) { if (!pos) return; if (G.vr?.acik) return G.vr.odakla(pos, sure, mesafe, yukseklik); const o = G.oyuncu.pos, y = Math.atan2(o.x - pos.x, o.z - pos.z); odak = { t: 0, sure: Math.max(sure, .8), mesafe, yuk: yukseklik, yon: y, x: pos.x, y: pos.y, z: pos.z, w0: odak ? odak.w : 0, w: 0, gok: pos.y - o.y > 20 && Math.hypot(pos.x - o.x, pos.z - o.z) > 40 }; if (!odak.gok) odakYeri(odak); },
     odakBirak() { if (odak) odak.t = Math.max(odak.t, odak.sure - .7); },
     arkaya(hemen) { if (hemen) { aci = G.oyuncu.yon; egim = EGIM; ilk = true; } else arkaT = .45; },
-    guncelle,
+    guncelle, isin, tabanY, odakYeri,
     hazir() { const kapat = m => { m.defines = { ...m.defines, GECIRMEZ: '' }; m.needsUpdate = true; }; for (const g of [G.karakter?.grup, G.ay?.grup]) g?.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) kapat(m); }); G.sahne.traverse(o => { if (o.isMesh && o.parent === G.sahne && o.geometry.attributes.position?.count > 60000 && !o.isInstancedMesh && o.material.isMeshStandardMaterial) kapat(o.material); }); },
   };
   // Işın + arazi isabetini inceltme: fizik.isin araziyi .6 m adımla yokladığı için ham sonucu kullanmak kamerayı titretir
   const ax = (o, r, t) => o.y + r.y * t - YARI < F.yukseklik(o.x + r.x * t, o.z + r.z * t);
   function isin(o, r, max) { let e = F.isin(o, r, max, YARI); if (e >= max) return max; const k = (e + .1) / .6; if (Math.abs(k - Math.round(k)) < 1e-6 && ax(o, r, e + .5)) { let a = Math.max(0, e - .1), b = e + .5; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (ax(o, r, m)) b = m; else a = m; } e = a; } return Math.max(e, .15); }
-  const tabanY = (x, z) => Math.max(F.yukseklik(x, z) + .42, G.gelgit.seviye + .5 + (G.su?.dalga?.(x, z) ?? 0));
+  function tabanY(x, z) { return Math.max(F.yukseklik(x, z) + .42, G.gelgit.seviye + .5 + (G.su?.dalga?.(x, z) ?? 0)); }
   function odakYeri(o) { gB.set(o.x, o.y, o.z); let en = -1, ey = 0; for (const s of [0, .5, -.5, 1, -1, 1.6, -1.6]) { const y = o.yon + s; d.set(Math.sin(y) * Math.cos(o.yuk), Math.sin(o.yuk), Math.cos(y) * Math.cos(o.yuk)); const u = isin(gB, d, o.mesafe) - Math.abs(s) * .6; if (u > en) { en = u; ey = y; } if (u > o.mesafe - .1) break; } d.set(Math.sin(ey) * Math.cos(o.yuk), Math.sin(o.yuk), Math.cos(ey) * Math.cos(o.yuk)); o.yon = ey; o.uz = Math.max(2.2, isin(gB, d, o.mesafe)); }
 
   function guncelle(dt) {
-    if (!(dt > 0)) return; const mod = G.mod; if (mod === 'yukleniyor') return; if (mod !== 'oyun') G.oyuncu.pasif?.(dt); if (mod === 'duraklat') return;
+    if (!(dt > 0)) return; const mod = G.mod; if (mod === 'yukleniyor') return; if (mod !== 'oyun') G.oyuncu.pasif?.(dt); if (G.vr?.acik) { odak = null; acilis = -1; gecT = 0; G.vr.kamera(dt); return sonra(); } if (mod === 'duraklat') return;
     modT += dt; const o = G.oyuncu;
     dik = kam.aspect < 1; taban = dik ? 68 : 55; let hf = 0;
     if (mod === 'menu') menu(dt); else if (mod === 'final') final(dt); else hf = takip(dt, o, mod);
@@ -55,8 +56,11 @@ export function kur(G) {
     kam.position.copy(p); kam.lookAt(bak);
     if (travma > 0) { const s = travma * travma, t = G.t; kam.position.x += s * .22 * Math.sin(t * 71 + 1); kam.position.y += s * .2 * Math.sin(t * 83 + 4); kam.rotateZ(s * .05 * Math.sin(t * 63)); kam.rotateX(s * .03 * Math.sin(t * 77 + 2)); travma = Math.max(0, travma - dt / sarSure * .6); }
     fovEk += (hf - fovEk) * us(hf > fovEk ? 7 : 4, dt); const f = taban + fovEk; if (Math.abs(f - fovSon) > .02 || Math.abs(kam.fov - f) > .02) { kam.fov = fovSon = f; kam.updateProjectionMatrix(); }
-    kam.updateMatrixWorld(); oy.set(o.pos.x, o.pos.y + 1.25, o.pos.z).applyMatrix4(kam.matrixWorldInverse); yol.x = oy.x; yol.y = oy.y; yol.z = oy.z; yol.w = oy.z < -.8 && !(odak && odak.w > .25) && oy.length() < 20 ? (G.mod === 'menu' ? 1.9 : dik ? 1.4 : 1) : 0;
-    // Kamera karakterin içine girerse karakteri gizle
+    kam.updateMatrixWorld(); sonra();
+  }
+  // Kamera yerini aldıktan sonra: araya giren süsler saydamlaşır, karakter kameranın içindeyse gizlenir
+  function sonra() {
+    const o = G.oyuncu; oy.set(o.pos.x, o.pos.y + 1.25, o.pos.z).applyMatrix4(kam.matrixWorldInverse); yol.x = oy.x; yol.y = oy.y; yol.z = oy.z; yol.w = oy.z < -.8 && !(odak && odak.w > .25) && oy.length() < 20 ? (G.mod === 'menu' ? 1.9 : dik && !G.vr?.acik ? 1.4 : 1) : 0;
     const g = G.karakter?.grup; if (g) { oy.copy(o.pos); oy.y += 1; const y = kam.position.distanceTo(oy) < .75; if (y !== sGizli) { sGizli = y; g.visible = !y; } }
   }
 

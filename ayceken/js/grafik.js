@@ -58,15 +58,15 @@ export function kur(G) {
     C = new EffectComposer(R, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: s })); C.addPass(new RenderPass(G.sahne, G.kam)); C.addPass(isima = new Isima(k === 2 ? 1 : .5)); C.addPass(new Son()); }
   // --- kademeler: önce piksel oranı, sonra ışıma/gölge, en son doğrudan çizim ---
   const dpr = () => window.devicePixelRatio || 1, MERDIVEN = telefon ? [[2, 1.5], [1, 1.5], [1, 1.25], [1, 1], [0, 1], [0, .8], [0, .66]] : [[2, 1.75], [2, 1.35], [2, 1], [1, 1], [1, .82], [0, .82], [0, .66]];
-  let kademe = 0, gecis = false;
+  let kademe = 0, gecis = false, vrde = false;
   const secili = () => sabit ?? { dusuk: 0, orta: 1, yuksek: 2 }[G.ayarlar?.deger?.kalite];
   function oranHesap(o) { const enCok = telefon ? 1.5e6 : 3.8e6, w = innerWidth, h = innerHeight; return Math.max(.5, Math.min(o, Math.max(1, dpr()) * Math.min(1, o), telefon ? 1.5 : 2, Math.sqrt(enCok / (w * h)))); }
-  function boyutla() { const o = oranHesap(MERDIVEN[kademe][1]), w = innerWidth, h = innerHeight; api.oran = o; if (Math.abs(R.getPixelRatio() - o) > .001) R.setPixelRatio(o); if (C) { C._pixelRatio = o; C.setSize(w, h); } U.boy.value.set(Math.round(w * o), Math.round(h * o)); }
-  function uygula(n, hemen) { n = Math.max(0, Math.min(MERDIVEN.length - 1, n)); const yon = n < kademe ? -1 : 1; while (!hemen && MERDIVEN[n + yon] && MERDIVEN[n][0] === api.kalite && Math.abs(oranHesap(MERDIVEN[n][1]) - api.oran) < .01) n += yon;   // bu ekranda aynı çıkan basamaklar atlanır
+  function boyutla() { if (vrde) return; const o = oranHesap(MERDIVEN[kademe][1]), w = innerWidth, h = innerHeight; api.oran = o; if (Math.abs(R.getPixelRatio() - o) > .001) R.setPixelRatio(o); if (C) { C._pixelRatio = o; C.setSize(w, h); } U.boy.value.set(Math.round(w * o), Math.round(h * o)); }
+  function uygula(n, hemen) { if (vrde) return; n = Math.max(0, Math.min(MERDIVEN.length - 1, n)); const yon = n < kademe ? -1 : 1; while (!hemen && MERDIVEN[n + yon] && MERDIVEN[n][0] === api.kalite && Math.abs(oranHesap(MERDIVEN[n][1]) - api.oran) < .01) n += yon;   // bu ekranda aynı çıkan basamaklar atlanır
     const k = MERDIVEN[n][0];
     if (k !== api.kalite && !hemen && R.compileAsync && !gecis) { gecis = true; const v = () => { gecis = false; uygula(n, true); }, eski = R.getRenderTarget(); if (k && !C) zincir(k); R.setRenderTarget(k ? C.readBuffer : null); let s; try { s = R.compileAsync(G.sahne, G.kam); } catch { } R.setRenderTarget(eski); Promise.race([s, new Promise(r => setTimeout(r, 1500))]).then(v, v); return; }  // yeni kademenin programları önceden derlenir, oyun takılmaz
     kademe = n; api.kademe = n; if (k !== cKalite) zincir(k); boyutla(); if (k !== api.kalite) { api.kalite = k; api.gorus = [70, 110, 170][k]; R.shadowMap.autoUpdate = k === 2; R.shadowMap.needsUpdate = true; G.yay('kalite', k); } }
-  function secimUygula() { const s = secili(), k = s ?? (telefon ? 1 : 2); sifirla(); tavan = 0; uygula(MERDIVEN.findIndex(m => m[0] === k), true); }
+  function secimUygula() { if (vrde) return; const s = secili(), k = s ?? (telefon ? 1 : 2); sifirla(); tavan = 0; uygula(MERDIVEN.findIndex(m => m[0] === k), true); }
   // --- kare süresi ölçümü ---
   let onceki = 0, top = 0, say = 0, kotu = 0, iyi = 0, bekle = 90, tavan = 0, cikis = 0, ort = 16.7;
   const sifirla = () => { top = say = kotu = iyi = 0; bekle = 60; };
@@ -81,13 +81,15 @@ export function kur(G) {
     flas(r = 0xffffff, guc = .5, sure = .35) { renk.set(r); const l = renk.clone().convertLinearToSRGB(); U.flas.value.set(l.r, l.g, l.b, 0); f.a = Math.min(.9, guc); f.sure = Math.max(.05, sure); f.t = 0; },
     vinyet(guc = 1) { hasar = Math.max(hasar, Math.min(1.2, guc)); },
     olcum: () => ({ ms: +ort.toFixed(1), kalite: api.kalite, oran: api.oran, kademe }),
+    // VR: ışıma zinciri kapanır, sahne doğrudan iki göze çizilir; çözünürlüğü ve görüşü vr.js ayarlar. k: ayrıntı kademesi, null = ekrana dönüş
+    vr(k) { if (k === null) { vrde = false; api.kalite = -1; secimUygula(); return; } vrde = true; gecis = false; zincir(0); R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true; if (api.kalite !== k) { api.kalite = k; G.yay('kalite', k); } },
     guncelle(dt) {
       G.malzeme.tik?.(dt); f.t += dt; U.flas.value.w = f.a * Math.max(0, 1 - f.t / f.sure) ** 1.6; hasar = Math.max(0, hasar - dt * 1.7);
       const az = G.oynuyor && G.durum.can <= 1 ? .3 + .1 * Math.sin(G.t * 4.2) : 0; U.hasar.value = Math.max(hasar, az); U.sualti.value += ((suIc ? 1 : 0) - U.sualti.value) * Math.min(1, dt * 7); isimaEk = Math.max(0, isimaEk - dt * .5);
       const T = TON[G.bolgeBul(G.kam.position.x, G.kam.position.z)] || TON.deniz, k = Math.min(1, dt * .9); U.golge.value.lerp(hedefG.fromArray(T[0]), k); U.isik.value.lerp(hedefI.fromArray(T[1]), k); U.doy.value += (T[2] - U.doy.value) * k; U.kont.value += (T[3] - U.kont.value) * k;
     },
-    ciz() {
-      if (kayip || R.getContext().isContextLost()) return; olc(); kare++; R.info.reset(); if (!R.shadowMap.autoUpdate && kare % (api.kalite ? 2 : 4) === 0) R.shadowMap.needsUpdate = true; U.poz.value = R.toneMappingExposure;
+    ciz(dt) {
+      if (kayip || R.getContext().isContextLost()) return; if (vrde) return G.vr.ciz(dt); olc(); kare++; R.info.reset(); if (!R.shadowMap.autoUpdate && kare % (api.kalite ? 2 : 4) === 0) R.shadowMap.needsUpdate = true; U.poz.value = R.toneMappingExposure;
       if (C) { isima.strength = 1; U.isima.value = .42 + isimaEk * .5; C.render(0); }
       else { R.setRenderTarget(null); R.render(G.sahne, G.kam); const a = R.autoClear; R.autoClear = false; ortu.render(R); R.autoClear = a; }
     },
@@ -96,9 +98,9 @@ export function kur(G) {
   secimUygula();
   G.on('boyut', boyutla); G.on('ayar', e => e.ad === 'kalite' && secimUygula()); G.on('sualti', v => { suIc = !!(v?.icinde ?? v); }); G.on('hasar', () => api.vinyet(.9)); G.on('can', () => { isimaEk = 1; }); G.on('basla', sifirla);
   // Sekme gizlenince duraklat; bağlam kaybolunca bekle, dönünce zinciri yeniden kur
-  const durakla = () => { if (G.mod === 'oyun') G.modAyarla('duraklat'); };
+  const durakla = () => { if (G.mod === 'oyun' && !G.vr?.oturum) G.modAyarla('duraklat'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) durakla(); else { onceki = performance.now(); sifirla(); } }); addEventListener('pagehide', durakla);
   R.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); kayip = true; durakla(); });
-  R.domElement.addEventListener('webglcontextrestored', () => setTimeout(() => { kayip = false; zincir(MERDIVEN[kademe][0]); boyutla(); R.shadowMap.needsUpdate = true; sifirla(); G.yay('baglamDondu'); }, 0));
+  R.domElement.addEventListener('webglcontextrestored', () => setTimeout(() => { kayip = false; zincir(vrde ? 0 : MERDIVEN[kademe][0]); boyutla(); R.shadowMap.needsUpdate = true; sifirla(); G.yay('baglamDondu'); }, 0));
   return api;
 }

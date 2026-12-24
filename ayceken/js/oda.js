@@ -6,7 +6,7 @@
 // Deneme: ?mqtt=ws://127.0.0.1:9001 (virgülle birden fazla adres)
 const SUNUCU = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 const ARA = 95, NABIZ = 1000, SESSIZ = 8000, HAT_OLU = 9000, YANKI = 1500, BAGLAN_SURE = 12000, ENCOK = 12000;   // ms; ENCOK: kabul edilen en büyük paket (bayt)
-const HARF = 'ABCDEFGHJKMNPRSTUVYZ23456789', BOY = 5;                                             // karışan harfler (I L O Q W X 0 1) yok
+export const HARF = 'ABCDEFGHJKMNPRSTUVYZ23456789', BOY = 5;                                             // karışan harfler (I L O Q W X 0 1) yok
 const ENC = new TextEncoder(), DEC = new TextDecoder();
 const rast = (n, harf) => { const a = new Uint32Array(n); (globalThis.crypto || { getRandomValues: x => x.forEach((_, i) => { x[i] = Math.random() * 4294967296; }) }).getRandomValues(a); let s = ''; for (const v of a) s += harf[v % harf.length]; return s; };
 

@@ -248,7 +248,7 @@ export function kur(G) {
       n = 0; const enc = kalite ? LAMBA : 2; for (const l of lambalar) { if (n >= enc) break; if (!l.visible || l.intensity < .01) continue; l.getWorldPosition(yon2); const m = l.distance || 24; if (yon2.y < s || yon2.distanceTo(k) > 90) continue; u.uLamba.value[n].set(yon2.x, yon2.y, yon2.z, 1 / (m * 1.8)); const e = Math.max(l.color.r, l.color.g, l.color.b) || 1; u.uLambaR.value[n++].copy(l.color).multiplyScalar(Math.min(1.4, .25 + l.intensity * .06) / e); } u.uLambaN.value = n;
       // su altı
       const fark = k.y - (s + dalga(k.x, k.z)), alt = api.sualti ? fark < .05 : fark < -.05; if (alt !== api.sualti) { api.sualti = alt; u.uAlt.value = alt ? 1 : 0; perde.visible = kab.visible = alt; G.yay('sualti', alt); }
-      if (alt) { perde.position.copy(k); tut.setHex(0x0b5a66); if (f && !takas) tut.lerp(f.color, .22); u.uAltRenk.value.copy(tut).multiplyScalar(Math.max(.45, 1 + fark * .05)); kab.material.uniforms.uB.value = G.render.domElement.height; }
+      if (alt) { perde.position.copy(k); tut.setHex(0x0b5a66); if (f && !takas) tut.lerp(f.color, .22); u.uAltRenk.value.copy(tut).multiplyScalar(Math.max(.45, 1 + fark * .05)); kab.material.uniforms.uB.value = G.vr?.acik ? G.vr.pxY : G.render.domElement.height; }
     },
   };
   return api;

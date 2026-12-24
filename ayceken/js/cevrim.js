@@ -2,7 +2,7 @@
 // Ortak olanlar: gelgit (son çeviren geçerli), aynalar, çanlar, ay kırıkları, Kör Fener'in sonu (yalnızca artar, birleşimi alınır), düşmanlar ve dövüş (cevrim-dusman.js, boss.js).
 // Kişisel olanlar: can, inci, küp, yükseltme, fener taşı, görev konuşmaları. Tek kişilik kayda hiç dokunulmaz; odanın ayrı kaydı vardır ('oda:<KOD>').
 // Ağdan gelen her alan denetlenir: bozuk ya da kötü niyetli paket oyunu bozamaz. Kişiler arasında serbest yazı yoktur, yalnızca hazır ad ve işaretler gider.
-import { baglan, kodUret, kodDuzelt, kodTam } from './oda.js';
+import { baglan, kodUret, kodDuzelt, kodTam, HARF } from './oda.js';
 import { dostKur, HAL, AY_HAL } from './dost.js';
 import { PELERIN } from './karakter-pelerin.js';
 import { BASLANGIC, BOLGE, CANLI, SU } from './veri.js';
@@ -24,7 +24,7 @@ export function kur(G) {
 
   const C = {
     acik: false, get durum() { return durum; }, get kod() { return kod; }, get ben() { return oda?.ben || ''; }, get hat() { return hatVar; }, get kopuk() { return C.acik && !hatVar; }, get gecikme() { return oda?.gecikme ?? 0; },
-    ad: kimlik.ad, renk: kimlik.renk, dostlar, AD, ISARET, PELERIN, ENCOK, kodUret, kodDuzelt, kodTam, oyuncular: [], isaretim: null, dusman: null,
+    ad: kimlik.ad, renk: kimlik.renk, dostlar, AD, ISARET, PELERIN, ENCOK, kodUret, kodDuzelt, kodTam, HARF, oyuncular: [], isaretim: null, dusman: null,
     kimAd, get sayi() { return dostlar.size + 1; },
     // Ad ve pelerin seçimi: odada başkasının kullandığı seçilemez. → kabul edildi mi
     adSec(n) { if (!tam(n, 0, AD.length - 1) || [...dostlar.values()].some(d => d.ad === n)) return false; C.ad = kimlik.ad = n; kimlikYaz(); return true; },
