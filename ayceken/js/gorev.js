@@ -30,7 +30,7 @@ export function kur(G) {
   const YON = { tuzla: 'batısına', carsi: 'güneyine', koru: 'doğusuna', gemi: 'kuzeybatısına' }, EK = { tuzla: 'Tuzla\'ya', carsi: 'Batık Çarşı\'ya', koru: 'Yosun Korusu\'na', gemi: 'Gemi Mezarlığı\'na', burun: 'Kör Burun\'a' };
   const gitYazi = b => G.gelgit.kademe >= 0 && b === 'tuzla' ? `Denizi çek ({gelgitEksi}), kum yoldan ${EK[b]} yürü` : `Köyün ${YON[b]}, ${EK[b]} git`;
   function hedefHesapla() {
-    const D = G.durum, p = G.oyuncu.pos; if (D.bossBitti) { const k = 12 - Object.keys(D.kiriklar).length; return g().final ? [k > 0 ? `Ay yerinde. Körfezde ${k} ay kırığı daha saklı` : 'Ay yerinde. Körfez senin', null] : ['', null]; }
+    const D = G.durum, p = G.oyuncu.pos; if (D.bossBitti) { const k = (G.esya.toplam?.().kirik || 15) - Object.keys(D.kiriklar).length; return g().final ? [k > 0 ? `Ay yerinde. Körfezde ${k} ay kırığı daha saklı` : 'Ay yerinde. Körfez senin', null] : ['', null]; }
     if (!g().nine && !D.canlar.tuzla) return ['Çaydanlıktaki Kabuk Nine ile konuş', nine];
     if (!D.canlar.tuzla) return bolgeHedefi('tuzla', p);
     if (canSay() < 4) { for (const b of CANLI) if (!D.canlar[b] && uz(p, BOLGE[b]) < BOLGE[b].r) secili = b; if (!secili || D.canlar[secili]) secili = CANLI.find(b => !D.canlar[b]); const h = bolgeHedefi(secili, p); return uz(p, BOLGE[secili]) > BOLGE[secili].r * 1.02 ? [`Med Çanlarını uyandır (${canSay()}/4). ${h[0]}`, h[1]] : h; }
@@ -46,7 +46,7 @@ export function kur(G) {
     const D = G.durum, q = g(), soz = q.soz ??= {}; let s, dukkan = true;
     if (!q.nine && !D.canlar.tuzla) { s = NINE.ilk; q.nine = 1; dukkan = D.inci > 0; } else if (D.bossBitti) s = siradan(NINE.son); else if (!D.canlar.tuzla) s = siradan(NINE.tuzla);
     else if (canSay() >= 4) { if (!soz.burun) { s = NINE.burun; soz.burun = 1; } else s = siradan(NINE.burunSonra); } else if (!soz.tuzla) { s = NINE.tuzlaBitti; soz.tuzla = 1; } else s = siradan(NINE.orta);
-    q.nine = 1; if (dukkan) { const u = NINE.dukkan; s = [...s, { kim: 'Kabuk Nine', yazi: u[(q.satir || 0) % u.length] }]; } G.bolgeler.hub?.api?.nineKonus?.(); G.ses?.cal?.('nine', { pos: nine, guc: .6 });
+    q.nine = 1; if (dukkan) { const u = NINE.dukkan; s = [...s, { kim: 'Kabuk Nine', yazi: u[(q.satir || 0) % u.length] }]; } G.bolgeler.hub?.api?.nine?.selamla?.();
     konus(s, () => dukkan && dukkanAc()); }
   const konus = (s, f) => { if (G.arayuz?.diyalog) G.arayuz.diyalog(s, f); else f?.(); };
   const nineE = { ...nine, r: 3.4, dy: 3, yazi: 'Kabuk Nine ile konuş', tur: 'konus', is: nineKonus }; etk.push(nineE);
@@ -54,8 +54,8 @@ export function kur(G) {
 
   /* ===== öğretici ===== */
   const yap = {}, isaret = (olay, ad, f) => G.on(olay, e => { if (!f || f(e)) yap[ad] = 1; });
-  isaret('zipla', 'zipla'); isaret('vurus', 'vur'); isaret('ayAt', 'at'); isaret('gelgit', 'gelgitEksi', e => e.kademe === -1); isaret('gelgit', 'gelgitArti', e => e.kademe === 1); isaret('kacin', 'kacin'); isaret('ayKilit', 'kilit'); isaret('suzul', 'suzul'); isaret('zipla', 'ciftZipla', e => e?.cift || e?.no === 2 || G.oyuncu?.anim?.hal === 'cift');
-  let yol = 0, bakis = 0; const eski = v3(0, 0, 0); const yakinDusman = r => { const p = G.oyuncu.pos; for (const h of G.hedefler) if (h.aktif && h.kilit !== false && h.tur !== 'ayna' && h.tur !== 'can' && h.tur !== 'kap' && h.pos.distanceTo(p) < r) return true; return false; };
+  isaret('zipla', 'zipla'); isaret('vurus', 'vur'); isaret('ayAt', 'at'); isaret('gelgit', 'gelgitEksi', e => e.kademe === -1); isaret('gelgit', 'gelgitArti', e => e.kademe === 1); isaret('kacin', 'kacin'); isaret('ayKilit', 'kilit', e => e?.hedef); isaret('zipla', 'ciftZipla', e => e?.cift || e?.no === 2 || G.oyuncu?.anim?.hal === 'cift');
+  let yol = 0, bakis = 0, suzT = 0; const eski = v3(0, 0, 0); const yakinDusman = r => { const p = G.oyuncu.pos; for (const h of G.hedefler) if (h.aktif && h.kilit !== false && h.tur !== 'ayna' && h.tur !== 'can' && h.tur !== 'kap' && h.pos.distanceTo(p) < r) return true; return false; };
   const turYakin = (tur, r) => { const p = G.oyuncu.pos; for (const h of G.hedefler) if (h.aktif && h.tur === tur && h.pos.distanceTo(p) < r) return true; return false; };
   // [ad, ne zaman, bitiş (yap[ad] dışında), en uzun gösterim sn]
   const DERS = [
@@ -63,10 +63,10 @@ export function kur(G) {
     ['hareket', () => true, () => yol > 4, 30], ['bakis', () => true, () => bakis > 1.1, 14], ['zipla', () => G.oyuncu.yerde, null, 14], ['etkiles', () => O.etkilesimYakin, () => g().nine || Object.keys(g().yazit || {}).length, 12],
     ['vur', () => yakinDusman(12) || turYakin('kap', 7) || g().nine, null, 12], ['at', () => g().ogr?.vur && (turYakin('ayna', 18) || g().nine), null, 14],
     ['gelgitEksi', () => g().nine && !G.durum.canlar.tuzla && G.gelgit.kademe > -1 && uz(G.oyuncu.pos, BOLGE.hub) > 12, null, 25], ['kilit', () => g().ogr?.kacin && yakinDusman(10), null, 9],
-    ['gelgitArti', () => G.durum.yetenek.kabar && G.gelgit.kademe < 1, null, 20], ['ciftZipla', () => G.durum.yetenek.ciftZipla, null, 14], ['suzul', () => G.durum.yetenek.suzul, null, 14], ['dolunay', () => G.durum.yetenek.dolunay, () => G.ay?.dolunayda || yap.dolunay, 16]];
+    ['gelgitArti', () => G.durum.yetenek.kabar && G.gelgit.kademe < 1, null, 20], ['ciftZipla', () => G.durum.yetenek.ciftZipla, null, 14], ['suzul', () => G.durum.yetenek.suzul, () => suzT > .6, 16], ['dolunay', () => G.durum.yetenek.dolunay, () => G.ay?.dolunayda || yap.dolunay, 16]];
   isaret('aySarj', 'dolunay', e => e?.ac); let ders = null, dersT = 0, dersYaz = 0, ara = 2;
   function ogretici(dt) {
-    const p = G.oyuncu.pos, d = Math.hypot(p.x - eski.x, p.z - eski.z); if (d < 2) yol += d; eski.copy(p); bakis += Math.abs(G.giris.bakis?.x || 0) + Math.abs(G.giris.bakis?.y || 0); if ((ara -= dt) > 0) return; const ogr = g().ogr ??= {};
+    const p = G.oyuncu.pos, d = Math.hypot(p.x - eski.x, p.z - eski.z); if (d < 2) yol += d; eski.copy(p); if (G.oyuncu.anim?.hal === 'suzul') suzT += dt; bakis += Math.abs(G.giris.bakis?.x || 0) + Math.abs(G.giris.bakis?.y || 0); if ((ara -= dt) > 0) return; const ogr = g().ogr ??= {};
     if (!ders) { for (const D of DERS) if (!ogr[D[0]]) { if (yap[D[0]] || D[0] !== 'yuz' && D[2]?.(0)) { ogr[D[0]] = 1; continue; } if (D[1]()) { ders = D; dersT = 0; dersYaz = 0; break; } } if (!ders) ara = .5; O.ders = ders?.[0] || null; return; }
     dersT += dt; if ((yap[ders[0]] || ders[2]?.(dersT)) && dersT > .8 || dersT > ders[3]) { ogr[ders[0]] = 1; ders = O.ders = null; ara = 1.6; return; } if (dersT > 2.5 && !ders[1]()) { ders = O.ders = null; ara = 1; return; }
     if ((dersYaz -= dt) <= 0) { dersYaz = 1; const m = OGRET[ders[0]], c = G.giris.cihaz, [y, alt] = (c === 'dokunma' ? m.d : c === 'kumanda' ? m.g : 0) || m.k; bildir(y, { alt, sure: 1.7, tur: 'ogret' }); } }
@@ -75,7 +75,7 @@ export function kur(G) {
   function yazitlariKur() { const L = G.nesne?.liste; if (!L || !G.nesne.duzYer) return; const l = [];
     for (const b in YAZIT) { if (!G.bolgeler[b]) continue; const t = Object.values(L.taslar).filter(s => s.bolge === b), c = L.canlar[b], B = BOLGE[b], m = { x: B.x, y: G.fizik.zemin(B.x, B.z).y, z: B.z, yon: 0 };
       const y1 = G.nesne.duzYer(t[0] || m, 2.7, 1.15, .6), y2 = c ? G.nesne.duzYer(c, 5.3, .45, .9) : G.nesne.duzYer(t[1] || t[0] || m, t[1] ? 2.7 : 4.6, -1.3, .8); [y1, y2].forEach((y, i) => { if (y && !l.some(o => uz(o, y) < 1.4)) l.push({ ...y, id: `${b}-${i}`, metin: YAZIT[b][i] }); }); }
-    G.nesne.yazitKur(l); for (const o of l) etk.push({ x: o.x, y: o.y, z: o.z, r: 2, yazi: 'Yazıtı oku', tur: 'yazit', is() { (g().yazit ??= {})[o.id] = 1; G.nesne.yazitYenile(); G.ses?.cal?.('sayfa', { guc: .5 }); konus([{ kim: 'Yazıt', yazi: o.metin }]); } }); }
+    G.nesne.yazitKur(l); for (const o of l) etk.push({ x: o.x, y: o.y, z: o.z, r: 2, yazi: 'Yazıtı oku', tur: 'yazit', is() { (g().yazit ??= {})[o.id] = 1; G.nesne.yazitYenile(); konus([{ kim: 'Yazıt', yazi: o.metin }]); } }); }
 
   /* ===== olaylar ===== */
   G.on('ayna', e => { if (e.yanan < e.toplam) bildir('Ay aynası uyandı', { alt: `${BOLGE[e.bolge].ad}: ${e.yanan}/${e.toplam}`, tur: 'ayna' }); });
@@ -88,7 +88,7 @@ export function kur(G) {
     sonra(bas, () => { G.ses?.muzik?.('final'); G.kamera?.odakla?.(f, 3.4, { mesafe: 24 }); }); sonra(bas + 3.2, () => { G.gok?.ruh?.('final'); G.gok?.ayDoldu?.(); G.efekt?.patlat?.(f, 'ay'); });
     sonra(bas + 3.8, () => { const y = G.gok?.renkler?.ayYon, k = G.oyuncu.pos; if (y) G.kamera?.odakla?.(v3(k.x + y.x * 90, k.y + y.y * 90, k.z + y.z * 90), 4.6, { mesafe: 12 }); G.oyuncu.anim && G.giris?.titret?.(200, .4); });
     sonra(bas + 9, () => konus(SON, () => { g().final = 1; finalde = false; G.kayit?.yaz?.(true); G.modAyarla('final'); })); }
-  G.on('basla', () => { bek.length = 0; for (const k in yap) delete yap[k]; yol = bakis = 0; ders = O.ders = null; ara = 2.5; secili = aynaSec = null; finalde = false; sonraki = 0; O.metin = ''; O.hedefYer = null; O.etkilesimYakin = null;
+  G.on('basla', () => { bek.length = 0; for (const k in yap) delete yap[k]; yol = bakis = suzT = 0; ders = O.ders = null; ara = 2.5; secili = aynaSec = null; finalde = false; sonraki = 0; O.metin = ''; O.hedefYer = null; O.etkilesimYakin = null;
     if (G.durum.bossBitti) { if (g().final) G.gok?.ayDoldu?.(true); else final(2.5); } });
 
   Object.assign(O, {

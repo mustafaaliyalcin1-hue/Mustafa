@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import * as ZEMIN from './zemin.js';
 import { DUNYA } from './veri.js';
-const Y = DUNYA.yari, SIRA = -10, HALKA = 16, LAMBA = 6, MN = 1024, MUZAK = 3;
+const Y = DUNYA.yari, SIRA = -10, HALKA = 16, LAMBA = 6, MN = 1024, MUZAK = 3, MIC = 1.5;
 // Dalga bileşenleri: kx, kz (rad/m), hız (rad/sn), boy (m). Toplam .27 m
 const DALGA = [[.21, .12, .72, .1], [-.17, .36, .95, .075], [.52, -.31, 1.28, .055], [-.66, -.62, 1.7, .04]];
 const f = v => { const s = String(v); return /[.e]/.test(s) ? s : s + '.'; };
@@ -73,7 +73,7 @@ void main(){
   vec2 eg=vD.xy*1.5+kir*.13+(d0.xy*2.-1.)*.05;
   float isAg=d1.z*.6; // canlı ışık ağı (Dolun'un çevresi, gelgit halkası, alttan görünüş)
   #if KALITE==1
-  isAg=d2.z*.8;
+  isAg=d2.z*smoothstep(.38,.72,d1.w+kir.x*.2)*.8;
   #elif KALITE>1
   isAg=min(texture2D(uDoku,p*.205+kir*.05+vec2(.02,.013)*t).z,texture2D(uDoku,mat2(.7,.71,-.71,.7)*p*.17-vec2(.018,.011)*t+.3).z)*1.5+max(0.,kir.x)*.12;
   #endif
@@ -108,15 +108,15 @@ void main(){
     float yansi=F*smoothstep(0.,.35,der); col=mix(col,gok,yansi); alfa=max(alfa,yansi*.9); 
     // kıyı köpüğü: su çizgisine yatay uzaklık; yapılarda maskeden
     float sd=max(der,0.)/max(z.y,.075); float hz=uHiz;
-    vec3 mk=texture2D(uMaske,(p+${f(Y)})*${f(.5 / Y)}).rgb; vec3 mw=mk*step(.02,uKademe); float mm=max(mw.x,max(mw.y,mw.z)), md=(1.-mm)*${f(MUZAK)};
+    vec3 mk=texture2D(uMaske,(p+${f(Y)})*${f(.5 / Y)}).rgb; vec3 mw=mk*step(.02,uKademe); float mm=max(mw.x,max(mw.y,mw.z)), us=${f(MUZAK)}-mm*${f(MUZAK + MIC)}, md=us<0.?-us*3.:us; // us<0: gövdenin içi (köpük yalnız kenarda ince bant)
     // geçişte yalnız bir kademede suya değen yapının köpüğü solar; o sırada batık kalan gövdenin üstüne köpük binmez
-    float mg=dot(smoothstep(0.,.06,mk),uKademe)*mix(smoothstep(1.,.93,mm),1.,smoothstep(.85,1.,max(uKademe.x,max(uKademe.y,uKademe.z)))); float yapi=step(md,sd);
+    float mg=dot(smoothstep(0.,.06,mk),uKademe)*smoothstep(-.45,-.1,us); float yapi=step(md,sd);
     sd=min(sd,md); float dk=smoothstep(3.4,1.2,der)*(1.-yapi)+yapi*mg; float gen=mix(4.6,1.7,yapi)*(1.+hz*1.1), kat=mix(1.,.8,yapi);
-    float sw=sd+(leke-.5)*mix(1.1,.45,yapi)+(d1.z-.3)*.16, aa=clamp(uz*.004,.03,.6);
-    float kenar=1.-smoothstep(.20-aa,.34+aa,sw-(.12+.10*sin(t*.9+d0.w*18.))*kat-hz*.32);
+    float sw=sd+(leke-.5)*mix(1.1,.45,yapi)+(d1.z-.3)*.16, aa=clamp(uz*.0028,.03,.45), duz=mix(1.,smoothstep(.02,.16,z.y),1.-yapi); // düz sığlıkta dolu beyaz leke olmaz
+    float kenar=1.-smoothstep(mix(.20,.06,yapi)-aa,mix(.34,.20,yapi)+aa,sw-(.12+.10*sin(t*.9+d0.w*18.))*kat-hz*.32);
     float faz=sw/mix(1.55,.85,yapi)+t*(.30+hz*.55)+d0.w*1.5, fr=abs(fract(faz)-.5)*2., sol=clamp(1.-sd/gen,0.,1.);
     float ince=mix(.93,.70,sol*sol)-hz*.16, cizgi=smoothstep(ince-aa*1.2,ince+aa*1.2+.02,fr)*smoothstep(.0,.35,sol)*smoothstep(.30,.52,leke+sol*.28+hz*.3)*clamp(1.6-aa*3.,0.,1.);
-    float kop=max(kenar*mix(1.,.55+.45*smoothstep(.3,.6,leke),step(.2,hz)),cizgi*.78)*dk*smoothstep(-.02,.05,der);
+    float kop=max(kenar*mix(.12+.4*smoothstep(.5,.7,leke),1.,duz)*mix(1.,.55+.45*smoothstep(.3,.6,leke),step(.2,hz)),cizgi*.78)*dk*smoothstep(-.02,.05,der);
     // hızlı gelgitte sığda köpüren su
     float dantel=smoothstep(.06,.5,isAg+(leke-.5)*.35); kop=max(kop,hz*smoothstep(.42,.66,leke)*smoothstep(1.6,.1,der)*(.16+.6*dantel));
     // açıkta seyrek fırça çizgileri
@@ -125,11 +125,7 @@ void main(){
     #if KALITE>0
     // dipte oynaşan ışık ağı (kırılan bakış ışınının dibe değdiği yer)
     vec2 dip=p-V.xz/max(bak,.35)*min(der,4.)*.7; float ag=texture2D(uDoku,dip*.10+vec2(.017,-.011)*t).z;
-    #if KALITE>1
     ag=min(ag,texture2D(uDoku,dip*.083-vec2(.012,.015)*t+.37).z);
-    #else
-    ag*=.6;
-    #endif
     ek+=vec3(.30,.85,.70)*ag*exp(-der*.55)*smoothstep(.05,.5,der)*.55*exp(-uz*.02);
     #endif
     // yakamoz: ay yönünden kırık parlak iz
@@ -138,7 +134,11 @@ void main(){
     ince2=(texture2D(uDoku,mat2(.94,-.34,.34,.94)*p*.41+vec2(.03,-.022)*t).xy*2.-1.)*.17*clamp(1.4-uz*.012,.35,1.);
     #endif
     vec3 Ni=normalize(vec3(-eg.x*yay-ince2.x,1.,-eg.y*yay-ince2.y)), Ri=reflect(-V,Ni); float g=max(dot(Ri,uGun),0.);
-    float iz=pow(g,26.)*.10+pow(g,90.)*.22+smoothstep(.42,.72,pow(g,210.))*.85; ek+=uGunRenk*iz*smoothstep(.0,.6,der);
+    float iz=pow(g,26.)*.10+pow(g,90.)*.22+smoothstep(.42,.72,pow(g,210.))*.85;
+    #if KALITE==0
+    iz*=.6;
+    #endif
+    ek+=uGunRenk*iz*smoothstep(.0,.6,der);
     // Dolun ve fenerler
     vec3 A=ay-vP; float ad=dot(A,A), as=pow(max(dot(Ri,normalize(A)),0.),90.); float hale=exp(-ad*.085); 
     ek+=YAKAMOZ*(hale*(.14+.62*smoothstep(.10,.75,isAg))+as*1.2/(1.+ad*.03));
@@ -167,18 +167,18 @@ export function kur(G) {
     uHiz: { value: 0 }, uAlt: { value: 0 }, uOy: { value: 0 }, uGel: { value: new THREE.Vector4() },
     uHalka: { value: Array.from({ length: HALKA }, () => new THREE.Vector4()) }, uHalkaN: { value: 0 }, uLamba: { value: Array.from({ length: LAMBA }, () => new THREE.Vector4()) }, uLambaR: { value: Array.from({ length: LAMBA }, () => new THREE.Color()) }, uLambaN: { value: 0 },
   };
-  // su çizgisi maskesi: R,G,B = çekik/orta/kabarık denizde en yakın yapıya uzaklık (255 = değiyor, 0 = MUZAK ötesi)
+  // su çizgisi maskesi: R,G,B = çekik/orta/kabarık denizde en yakın yapıya uzaklık (0 = MUZAK ötesi, 170 = kenar, üstü = gövde içi)
   const md = new Uint8Array(MN * MN * 4), maske = U.uMaske.value = new THREE.DataTexture(md, MN, MN, THREE.RGBAFormat); maske.magFilter = maske.minFilter = THREE.LinearFilter; maske.needsUpdate = true;
   function maskele() {
     md.fill(0); const gor = new Set(), B = 2 * Y / MN, SU = [-4, 0, 4];
     for (const l of G.fizik._hash.values()) for (const c of l) { if (gor.has(c) || !c.aktif) continue; gor.add(c); if (c.gecirgen || c.kopuk === false || c.guncelle && c.bord === undefined) continue;
       const sil = c.tip === 'sil', S = sil ? 0 : Math.sin(c.ry), K = sil ? 1 : Math.cos(c.ry), hx = sil ? c.r : c.hx, hz = sil ? c.r : c.hz, R = Math.hypot(hx, hz) + MUZAK, ek = c.egim ? Math.abs(c.egim) * c.hz : 0;
-      SU.forEach((s, k) => { let a = sil ? c.y0 : c.y - c.hy, b = sil ? c.y1 : c.y + c.hy; if (c.bord !== undefined) { const y = Math.min(c.ustMax, Math.max(c.altMin, s + c.bord - c.hy)); a = y - c.hy; b = y + c.hy; } if (a > s + .05 || b + ek < s - .05) return;
+      SU.forEach((s, k) => { let a = sil ? c.y0 : c.y - c.hy, b = sil ? c.y1 : c.y + c.hy; if (c.bord !== undefined) { const y = Math.min(c.ustMax, Math.max(c.altMin, s + c.bord - c.hy)); a = y - c.hy; b = y + c.hy; } if (a > s + .05 || b + ek < s + .1) return;
         const i1 = Math.min(MN - 1, Math.ceil((c.x + R + Y) / B)), j1 = Math.min(MN - 1, Math.ceil((c.z + R + Y) / B));
         for (let j = Math.max(0, Math.floor((c.z - R + Y) / B)); j <= j1; j++) for (let i = Math.max(0, Math.floor((c.x - R + Y) / B)); i <= i1; i++) {
           const dx = (i + .5) * B - Y - c.x, dz = (j + .5) * B - Y - c.z, lz = dx * S + dz * K; let u;
-          if (sil) u = Math.hypot(dx, dz) - c.r; else { if (c.egim && b + Math.max(-c.hz, Math.min(c.hz, lz)) * c.egim < s) continue; u = Math.hypot(Math.max(0, Math.abs(dx * K - dz * S) - hx), Math.max(0, Math.abs(lz) - hz)); }
-          if (u >= MUZAK) continue; const v = 255 * (1 - Math.max(0, u) / MUZAK) | 0, q = (j * MN + i) * 4 + k; if (v > md[q]) md[q] = v; } }); }
+          if (sil) u = Math.hypot(dx, dz) - c.r; else { if (c.egim && b + Math.max(-c.hz, Math.min(c.hz, lz)) * c.egim < s + .1) continue; { const p = Math.abs(dx * K - dz * S) - hx, q = Math.abs(lz) - hz; u = p > 0 || q > 0 ? Math.hypot(Math.max(0, p), Math.max(0, q)) : Math.max(p, q); } }
+          if (u >= MUZAK) continue; const v = 255 * (MUZAK - Math.max(-MIC, u)) / (MUZAK + MIC) | 0, q = (j * MN + i) * 4 + k; if (v > md[q]) md[q] = v; } }); }
     maske.needsUpdate = true;
   }
   const mal = new THREE.ShaderMaterial({ name: 'deniz', uniforms: U, vertexShader: KOSE, fragmentShader: PARCA, defines: { KALITE: 2 }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
@@ -217,7 +217,7 @@ export function kur(G) {
 
   // ---- gelgit halkası ----
   let gelT = -1; const GELSURE = 5.5;
-  G.on('gelgit', () => { const a = U.ay.value, p = a.lengthSq() ? a : G.oyuncu?.pos || a; gelT = 0; U.uGel.value.set(p.x, p.z, 0, 0); });
+  G.on('gelgit', e => { if (e?.ani) return; const a = U.ay.value, p = a.lengthSq() ? a : G.oyuncu?.pos || a; gelT = 0; U.uGel.value.set(p.x, p.z, 0, 0); });
   let maskeBekle = -1; G.on('hazir', maskele); G.on('basla', () => maskeBekle = .4); G.on('can', () => maskeBekle = 4);
 
   const lambalar = [], sira = []; let lambaT = 0; const yon = new THREE.Vector3(), yon2 = new THREE.Vector3(), CIVIT = renk(0x101a44), AYR = renk(0xfff0d0), tut = new THREE.Color();

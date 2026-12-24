@@ -68,3 +68,8 @@
 @media (min-width:700px) and (min-height:600px){#dokunmatik{--k:1.2;--ex:14px;--ey:34px}#dokunmatik .dk-at,#dokunmatik .dk-kacin,#dokunmatik .dk-kilit,#dokunmatik .gelgit .dk{font-size:14px}#dokunmatik .dk-vur,#dokunmatik .dk-zipla{font-size:16px}#dokunmatik .dk-etkiles{font-size:18px;border-radius:34px}}
 /* Dokunmatikte etkileşim düğmesi buradaki; arayüzün orta alttaki eşi (arayuz-hud .etkilesim) ikilenmesin */
 #arayuz .dokunma .etkilesim,#arayuz.dokunma .etkilesim{display:none!important}
+/* Solak + yatay telefon: sol üstteki deniz göstergesinin altında yer yok; gelgit hapı yayın dışına, etkileşim onun yanına */
+@media (orientation:landscape) and (max-height:599px){
+  #dokunmatik.solak .gelgit{--gy:96px;left:calc(222px*var(--k) + var(--sl))}
+  #dokunmatik.solak .dk-etkiles{--y:124px;left:calc(292px*var(--k) + var(--sl))}
+}

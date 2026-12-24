@@ -21,7 +21,7 @@ export const MUZIK_KAZANC = 1.5, sesEgri = v => Math.pow(Math.max(0, Math.min(1,
 
 const ONCELIK = { can: 9, dolunay: 8, boss_kukre: 8, gelgit_kabar: 8, gelgit_cek: 8, ol: 8, hasar: 7, ayna: 7, kirik: 7, kafes: 7, boss_isin: 7, boss_adim: 6, simsek: 6 }, BUYUK = new Set(['can', 'boss_kukre', 'boss_adim', 'boss_isin', 'kafes', 'simsek', 'dolunay']);
 const KISMA = { can: [.22, 5.5], dolunay: [.45, 1.6], gelgit_kabar: [.55, 3], gelgit_cek: [.6, 2.6], boss_kukre: [.5, 2.6], ayna: [.55, 1.8], kirik: [.4, 2.2], ol: [.3, 3], kafes: [.6, 2], konusma: [.72, .35] };
-const ORTAM = { hub: { ort_kus: 10, ort_gicirti: 15 }, tuzla: { ort_kristal: 5, ort_kus: 13 }, carsi: { ort_damla: 2.4, ort_kus: 16, ort_gicirti: 18 }, koru: { ort_koru: 4.5, ort_kus: 7, ort_gicirti: 13 }, gemi: { ort_gicirti: 6, ort_zincir: 8, ort_kus: 18 }, burun: { ort_inilti: 13, simsek: 28, ort_zincir: 14 } };
+const ORTAM = { hub: { ort_kus: 10, ort_gicirti: 15 }, tuzla: { ort_kristal: 5, ort_kus: 13 }, carsi: { ort_damla: 2.4, ort_kus: 16, ort_gicirti: 18 }, koru: { ort_koru: 4.5, ort_kus: 7, ort_gicirti: 13 }, gemi: { ort_gicirti: 6, ort_zincir: 8, ort_kus: 18 }, burun: { ort_inilti: 13, ort_zincir: 14 } };
 const YANKI = { carsi: .34, tuzla: .2, gemi: .22, burun: .2, koru: .18, hub: .13 }, RUZGAR = { burun: .9, gemi: .55, tuzla: .5, koru: .45, hub: .3, carsi: .25 };
 const PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
 
@@ -60,7 +60,8 @@ export function kur(G) {
   const karma = s => { let h = 7; for (const c of s) h = h * 31 + c.charCodeAt(0) | 0; return (h >>> 0) % 1000 / 1000; };
   function kimSesi(k) { k = String(k || '').toLocaleLowerCase('tr'); return /nine/.test(k) ? .86 : /yosa/.test(k) ? 1.42 : /fener|kör/.test(k) ? .55 : k ? .8 + karma(k) * .7 : 1.1; }
   function cal(ad, { pos, guc = 1, perde = 1, kim, gec = 0, ara = .04 } = {}) {
-    if (!ctx || ctx.state !== 'running' || !(ad in EFEKT) || ad.startsWith('lp_') || ad === 'suzul') return null; const t = ctx.currentTime, grup = ad.startsWith('adim_') ? 'adim' : ad; if (ad === 'konusma') ara = .055; if (!gec) { if (t - (son.get(grup) ?? -9) < Math.max(ara, grup === 'adim' ? .09 : 0)) return null; son.set(grup, t); }
+    if (ad === 'geri') ad = 'dugme_geri';
+    if (!ctx || ctx.state !== 'running' || !(ad in EFEKT) || ad.startsWith('lp_') || ad === 'suzul') return null; const t = ctx.currentTime, grup = ad.startsWith('adim_') ? 'adim' : ad; if (ad === 'konusma') ara = .055; else if (ad === 'bildirim') ara = Math.max(ara, .5); else if (ad === 'simsek' && !gec && guc < .5) ara = Math.max(ara, 1.4); if (perde === 1 && /^(tuzcuk|murek|pasli|cirpi)_hasar$/.test(ad)) cal('isabet', { pos, guc: guc * .75 }); if (!gec) { if (t - (son.get(grup) ?? -9) < Math.max(ara, grup === 'adim' ? .09 : 0)) return null; son.set(grup, t); }
     if (perde <= 0 || !isFinite(perde)) perde = isFinite(perde) ? 2 ** (perde / 12) : 1; perde = Math.min(2.5, Math.max(.4, perde)); if (ad === 'konusma') perde *= kimSesi(kim) * (.94 + Math.random() * .12); else if (EFEKT[ad] > 1) perde *= .96 + Math.random() * .08;
     const n = EFEKT[ad]; let i = Math.random() * n | 0; if (n > 1 && i === sonNo[ad]) i = (i + 1) % n; sonNo[ad] = i; let a = ad + '#' + i, b = havuz.get(a);
     if (!b) { for (let j = 0; j < n && !b; j++) b = havuz.get(ad + '#' + j); if (!b) { iste(cesit(ad), true); const o = performance.now(); bekleyen.set(a, () => { if (performance.now() - o < 220) { son.delete(grup); cal(ad, { pos, guc, perde: 1, kim }); } }); return null; } }
@@ -72,23 +73,25 @@ export function kur(G) {
   }
   const muzik = r => { if (r === ruh) return; ruh = r; if (r && !tel) iste(paket(r)); else if (r) { iste(paket(r), true); } M?.sec(r); };
   // ---- olaylar ----
+  const YER = { x: 0, y: 0, z: 0 };
   const ol = (ad, f) => G.on(ad, v => { if (ctx) f(v || {}); }), P = () => G.oyuncu?.pos, bolgeMuzigi = () => muzik(G.mod === 'menu' ? 'menu' : bolge || 'hub');
   ol('zipla', v => { if (v.cift || v.no === 2 || G.oyuncu.anim?.hal === 'cift') cal('cift'); else if (ctx.currentTime - (son.get('cift') ?? -9) > .06) cal('zipla'); });
   const adimTuru = tur => { const p = P(); if (p && p.y < G.gelgit.seviye + .12 && p.y > G.gelgit.seviye - 1.2) return 'islak'; return 'adim_' + tur in EFEKT ? tur : 'kum'; };
   ol('inis', v => { const h = Math.abs(v.hiz ?? 6), g = Math.min(1.5, .3 + h / 14); cal('inis', { guc: g }); cal('adim_' + adimTuru(v.tur ?? G.oyuncu.zemin?.tur), { guc: Math.min(2, .9 + h / 16) }); });
   ol('adim', v => cal('adim_' + adimTuru(v.tur), { guc: (G.oyuncu.anim?.hal === 'yuru' ? .65 : 1) * (.85 + Math.random() * .3) }));
   ol('vurus', v => cal('vur', { perde: [1, 1, 1.08, .86][v.no] || 1, guc: v.no === 3 ? 1.3 : 1 })); ol('hasar', () => cal('hasar')); ol('olum', () => cal('ol')); ol('ayAt', v => { if (v.dolunay || v.tur === 'dolunay') cal('dolunay'); else cal('at'); });
-  ol('ayVur', v => cal('ay_vur', { pos: v.hedef?.pos || G.ay?.pos })); ol('gelgitKilitli', () => cal('kilitli')); ol('gelgit', v => { cal(v.kademe > (v.eski ?? 0) ? 'gelgit_kabar' : 'gelgit_cek'); M.kademeAyarla(v.kademe); });
-  ol('ayna', v => { const y = G.nesne?.aynalar?.(v.bolge)?.yanan || 1; cal('ayna', { perde: [1, 1, 2 ** (4 / 12), 2 ** (7 / 12)][Math.min(3, y)] }); }); ol('kafes', () => cal('kafes', { ara: .5 })); ol('can', () => { cal('can', { ara: 1 }); }); ol('kontrol', () => cal('kontrol', { ara: .5 }));
+  ol('ayVur', v => cal(v.etkili === false ? 'isabetsiz' : 'ay_vur', { pos: v.pos || v.hedef?.pos, guc: v.dolunay ? 1.25 : 1 })); ol('gelgitKilitli', () => cal('kilitli')); ol('gelgit', v => { cal(v.kademe > (v.eski ?? 0) ? 'gelgit_kabar' : 'gelgit_cek'); M.kademeAyarla(v.kademe); });
+  ol('ayna', v => { const y = G.nesne?.aynalar?.(v.bolge)?.yanan || 1; cal('ayna', { perde: [1, 1, 2 ** (4 / 12), 2 ** (7 / 12)][Math.min(3, y)] }); }); /* 'kafes' sesini nesne.js gecikmeli çalar */ ol('can', () => { cal('can', { ara: 1 }); }); ol('kontrol', v => v.sessiz || cal('kontrol', { ara: .5 }));
   ol('inci', v => { const t = ctx.currentTime; if (t - inciT > 1.1) inciNo = 0; inciT = t; const n = Math.min(5, v.adet || 1); if (t - (son.get('inci') ?? -9) < .04) return; for (let i = 0; i < n; i++) cal('inci', { perde: 2 ** (PENT[Math.min(PENT.length - 1, inciNo++)] / 12), gec: i * .07, guc: i ? .75 : 1 }); son.set('inci', t); });
+  ol('simsek', v => { const t = ctx.currentTime, g = Math.max(.15, Math.min(1.2, v.guc ?? .6)), y = v.yon, k = G.kam.position; if (t - (son.get('simsek') ?? -9) < 1.4) return; son.set('simsek', t);   // gök gürültüsü: ışıktan sonra gelir, zayıfı daha geç ve boğuk
+    const a = typeof y === 'number' ? y : y ? Math.atan2(y.x, y.z) : Math.random() * 6.283; YER.x = k.x + Math.sin(a) * 30; YER.y = k.y + 12; YER.z = k.z + Math.cos(a) * 30; cal('simsek', { pos: YER, guc: .35 + g * .65, perde: .78 + g * .2, gec: 1.2 - g * .65 }); });
   ol('kirik', () => cal('kirik')); ol('satinal', () => cal('satinal')); ol('gorev', () => cal('bildirim', { ara: .6 })); ol('dusmanOldu', v => cal(v.tur + '_ol', { pos: v.pos, ara: .08 }));
-  ol('bossAsama', v => { if (M) M.asama = v.asama || G.boss.asama || 1; cal('boss_kukre', { ara: 1 }); }); ol('ayar', sesler); ol('ayar', gorunum);
-  G.on('bossBasla', () => { bossB = true; if (M) M.asama = 1; muzik('boss'); cal('boss_kukre', { ara: 1 }); }); G.on('bossBitti', () => { bossB = false; muzik('final'); });
+  ol('bossAsama', v => { if (M) M.asama = v.asama || G.boss.asama || 1; }); ol('ayar', sesler); ol('ayar', gorunum);
+  G.on('bossBasla', () => { bossB = true; if (M) M.asama = 1; muzik('boss'); }); G.on('bossBitti', () => { bossB = false; muzik('final'); });
   G.on('mod', ({ mod, eski }) => { sesler(); if (mod === 'menu') { bossB = false; muzik('menu'); } else if (mod === 'final') muzik('final'); else if (mod === 'oyun' && (eski === 'menu' || eski === 'final' || eski === 'yukleniyor')) { bolge = G.bolgeBul(P()?.x || 0, P()?.z || 0) || 'hub'; bolgeMuzigi(); } });
   G.on('basla', () => { bossB = false; M?.kademeAyarla(G.gelgit.kademe); });
   // ---- her kare: ortam, hâl değişimleri ----
   function donguAyar(ad, g, hiz = 1) { let d = dongu[ad]; if (!d) { const b = havuz.get(ad + '#0'); if (!b || g < .01) return; d = dongu[ad] = { s: ctx.createBufferSource(), g: ctx.createGain() }; d.s.buffer = b; d.s.loop = true; d.g.gain.value = 0; d.s.connect(d.g); d.g.connect(ad === 'lp_suzul' || ad === 'suzul' ? Z.efekt : Z.ortam); d.s.start(0, Math.random() * b.duration); } const t = ctx.currentTime; d.g.gain.setTargetAtTime(g, t, ad === 'suzul' ? .12 : .35); d.s.playbackRate.setTargetAtTime(hiz, t, .4); }
-  const YER = { x: 0, y: 0, z: 0 };
   function guncelle(dt) {
     if (!ctx || ctx.state !== 'running') return; const o = G.oyuncu || {}, hal = o.anim?.hal || '', oy = G.oynuyor; saat += dt;
     if (oy && hal !== sonHal) { if (hal === 'kacin') cal('kacin', { ara: .25 }); if (hal === 'cift') cal('cift', { ara: .25 }); sonHal = hal; }
@@ -105,7 +108,7 @@ export function kur(G) {
     const h = Math.max(0, (menu ? k.y * .5 : p.y) - sv), hz = Math.min(1, Math.abs(G.gelgit.hiz) / 2.6), W = bolge && !menu ? RUZGAR[bolge] : .35, alt = k.y < sv - .05; donguAyar('lp_deniz', .22 + .6 * Math.exp(-h / 8) + hz * .5, 1 + hz * .12); donguAyar('lp_dalga', .1 + .6 * Math.exp(-h / 3.5) + hz * .5, 1 + hz * .3); donguAyar('lp_ruzgar', W * (.5 + Math.min(1, Math.max(0, k.y - sv) / 16)) * (.8 + .2 * Math.sin(saat * .23)), .95 + .08 * Math.sin(saat * .11));
     Z.su.frequency.setTargetAtTime(alt ? 650 : Math.min(20000, ctx.sampleRate * .45), ctx.currentTime, .08);
     // seyrek ortam sesleri
-    if (G.mod !== 'duraklat' && G.mod !== 'olum') { const L = ORTAM[menu ? 'hub' : bolge || 'hub'], cn = M.canli ? 1.7 : 1; for (const ad in L) if (Math.random() < gec / L[ad] * (ad === 'ort_kus' ? cn : 1)) { const ac = Math.random() * 6.283, r = 9 + Math.random() * 16; YER.x = k.x + Math.sin(ac) * r; YER.y = k.y + 2 + Math.random() * 5; YER.z = k.z + Math.cos(ac) * r; cal(ad, { pos: YER, guc: (ad === 'simsek' ? .22 : 1.3) * (.6 + Math.random() * .5), perde: ad === 'simsek' ? .8 : 1, ara: 1.2 }); } }
+    if (G.mod !== 'duraklat' && G.mod !== 'olum') { const L = ORTAM[menu ? 'hub' : bolge || 'hub'], cn = M.canli ? 1.7 : 1; for (const ad in L) if (Math.random() < gec / L[ad] * (ad === 'ort_kus' ? cn : 1)) { const ac = Math.random() * 6.283, r = 9 + Math.random() * 16; YER.x = k.x + Math.sin(ac) * r; YER.y = k.y + 2 + Math.random() * 5; YER.z = k.z + Math.cos(ac) * r; cal(ad, { pos: YER, guc: 1.3 * (.6 + Math.random() * .5), ara: 1.2 }); } }
   }
   return { cal, muzik, ac, guncelle, hazir() { if (!G.q.has('dur')) pisir(); }, durum: () => ({ ctx: ctx?.state, ruh, bolge, hazirSes: havuz.size, istenen: istenen.size, calan: canli.size, muzikSes: M?.sesSayisi(), savas: M?.savas, isci: !!isci }) };
 }

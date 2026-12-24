@@ -21,6 +21,7 @@ export function kur(G) {
   const tus = U.tus = ad => G.giris?.etiket?.(ad) ?? YEDEK[ad] ?? ad;
   const tusHtml = U.tusHtml = ad => `<kbd>${kacis(tus(ad))}</kbd>`;
   const zengin = U.zengin = s => kacis(s).replace(/\{(\w+)\}/g, (m, a) => YEDEK[a] ? tusHtml(a) : m);
+  U.toplam = () => ({ kirik: 15, inci: 150, ...G.esya?.toplam?.() });   // bölgelerin yerleştirdiği gerçek sayılar
   const sesCal = U.sesCal = (ad, o) => G.ses?.cal?.(ad, o);
 
   /* ---- cihaz ve ayar sınıfları ---- */
@@ -115,7 +116,7 @@ export function kur(G) {
     get acikEkran() { return ust()?.ad || null; }, bolgeGoster,
     hazir() { siniflar(); if (G.mod === 'menu' && !ust()) ac('menu'); },
     guncelle(dt) {
-      bildirimSay(dt); if (bolgeZ > 0 && (bolgeZ -= dt) <= 0) bolgeKart.classList.remove('gor');
+      if (bolgeZ <= 0) bildirimSay(dt); if (bolgeZ > 0 && (bolgeZ -= dt) <= 0) bolgeKart.classList.remove('gor');
       if (G.mod === 'oyun') {
         if (G.giris?.basti?.('harita')) { acilacak = 'harita'; G.modAyarla('duraklat'); return; }
         if (G.giris?.basti?.('duraklat')) { G.modAyarla('duraklat'); return; }

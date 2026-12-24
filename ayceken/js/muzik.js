@@ -74,7 +74,7 @@ export const RUH = {
   } },
 };
 // Dövüş katmanı (bölge müziğinin üstüne) ve çan çalındıktan sonraki "canlı" katman
-function savasOlcu(o, n) { [[0, .55, 0], [1.5, .3, 0], [2, .42, 0]].forEach(([v, g]) => o.nota('davul', 62, v, 0, g, 'ritim')); [.5, 1, 1.75, 2.5].forEach((v, i) => o.nota('tek', 60 + i, v, 0, i === 1 ? .28 : .15, 'ritim')); [0, .5, 1, 1.5, 2, 2.5].forEach((v, i) => o.nota('yay', 38 + (i === 4 && n % 2 ? 1 : 0), v, .3, i % 2 ? .3 : .44, 'ritim', { a: .02, b: .06 })); }
+function savasOlcu(o, n) { const S = 1.25 / o.ruh.seviye; [[0, .55, 0], [1.5, .3, 0], [2, .42, 0]].forEach(([v, g]) => o.nota('davul', 62, v, 0, g * S, 'ritim')); [.5, 1, 1.75, 2.5].forEach((v, i) => o.nota('tek', 60 + i, v, 0, (i === 1 ? .28 : .15) * S, 'ritim')); [0, .5, 1, 1.5, 2, 2.5].forEach((v, i) => o.nota('yay', 38 + (i === 4 && n % 2 ? 1 : 0), v, .3, (i % 2 ? .34 : .5) * S, 'ritim', { a: .02, b: .06 })); }
 function canliOlcu(o, n, ak) { o.akor(o.ruh.canliAkor || 'akordeon', ak, 57, { g: .22, kat: 'canli', sure: 3 }); const L = o.ak(ak, 74); [.5, 1.5, 2.5].forEach((v, i) => o.nota('cam', L[(i + n) % 3], v, 1.5, .17, 'canli', { ek: .25 })); }
 
 export function muzikKur({ ctx, cikis, yanki, ornek, telefon, tohum = 7 }) {
@@ -93,7 +93,7 @@ export function muzikKur({ ctx, cikis, yanki, ornek, telefon, tohum = 7 }) {
   }
   function kanal(R, c, kat, pan) { const a = c + kat + (pan ?? ''); if (R.kanal[a]) return R.kanal[a]; const g = kaz(1), y = kaz(ISLAK[c]); let u = g; if (ctx.createStereoPanner && (pan ?? PAN[c])) { u = ctx.createStereoPanner(); u.pan.value = pan ?? PAN[c]; g.connect(u); } u.connect(R.kat[kat].k); u.connect(y); y.connect(R.kat[kat].y); return R.kanal[a] = g; }
   function nota(R, c, m, t, sure, guc, kat, { a, b, pan, ek } = {}) {
-    if (R.kat[kat].v < .02) return; const C = CALGI[c], q = C.m.length > 1 ? C.m.reduce((x, y) => Math.abs(y - m) < Math.abs(x - m) ? y : x) : 60, o = ornek(c, q); if (!o) return; if (telefon && kaynak > 40) return;
+    if (R.kat[kat].v < .02) return; const C = CALGI[c], q = C.m.length > 1 ? C.m.reduce((x, y) => Math.abs(y - m) < Math.abs(x - m) ? y : x) : 60, o = ornek(c, q); if (!o) return; if (telefon && kaynak > 56) return;
     const s = ctx.createBufferSource(), g = kaz(0), h = 2 ** ((m - q) / 12), P = g.gain; s.buffer = o; s.playbackRate.value = h; s.connect(g); g.connect(kanal(R, c, kat, pan)); let e = 0; if (ek && !telefon) { e = kaz(ek); g.connect(e); e.connect(R.ek); }
     if (C.surekli) { a ??= Math.min(ATAK[c], sure * .4); b ??= BIRAK[c]; s.loop = true; P.setValueAtTime(0, t); P.linearRampToValueAtTime(guc, t + a); P.setValueAtTime(guc, Math.max(t + a, t + sure - b * .3)); P.setTargetAtTime(0, Math.max(t + a, t + sure - b * .3), b / 2.5); if (c === 'nefes' || (c === 'yay' && kat === 'ezgi')) lfoG.connect(s.playbackRate); s.start(t, r() * o.duration * .9); s.stop(t + sure + b * 2.2); }
     else { P.setValueAtTime(guc, t); if (sure && !C.vurmali) P.setTargetAtTime(0, t + sure, .22); s.start(t); if (sure && !C.vurmali) s.stop(t + sure + 1.4); }

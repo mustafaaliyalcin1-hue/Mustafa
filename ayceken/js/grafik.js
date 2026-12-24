@@ -65,7 +65,7 @@ export function kur(G) {
   function uygula(n, hemen) { n = Math.max(0, Math.min(MERDIVEN.length - 1, n)); const yon = n < kademe ? -1 : 1; while (!hemen && MERDIVEN[n + yon] && MERDIVEN[n][0] === api.kalite && Math.abs(oranHesap(MERDIVEN[n][1]) - api.oran) < .01) n += yon;   // bu ekranda aynı çıkan basamaklar atlanır
     const k = MERDIVEN[n][0];
     if (k !== api.kalite && !hemen && R.compileAsync && !gecis) { gecis = true; const v = () => { gecis = false; uygula(n, true); }, eski = R.getRenderTarget(); if (k && !C) zincir(k); R.setRenderTarget(k ? C.readBuffer : null); let s; try { s = R.compileAsync(G.sahne, G.kam); } catch { } R.setRenderTarget(eski); Promise.race([s, new Promise(r => setTimeout(r, 1500))]).then(v, v); return; }  // yeni kademenin programları önceden derlenir, oyun takılmaz
-    kademe = n; api.kademe = n; if (k !== cKalite) zincir(k); boyutla(); if (k !== api.kalite) { api.kalite = k; api.gorus = [150, 170, 190][k]; R.shadowMap.autoUpdate = k === 2; R.shadowMap.needsUpdate = true; G.yay('kalite', k); } }
+    kademe = n; api.kademe = n; if (k !== cKalite) zincir(k); boyutla(); if (k !== api.kalite) { api.kalite = k; api.gorus = [70, 110, 170][k]; R.shadowMap.autoUpdate = k === 2; R.shadowMap.needsUpdate = true; G.yay('kalite', k); } }
   function secimUygula() { const s = secili(), k = s ?? (telefon ? 1 : 2); sifirla(); tavan = 0; uygula(MERDIVEN.findIndex(m => m[0] === k), true); }
   // --- kare süresi ölçümü ---
   let onceki = 0, top = 0, say = 0, kotu = 0, iyi = 0, bekle = 90, tavan = 0, cikis = 0, ort = 16.7;
@@ -87,7 +87,7 @@ export function kur(G) {
       const T = TON[G.bolgeBul(G.kam.position.x, G.kam.position.z)] || TON.deniz, k = Math.min(1, dt * .9); U.golge.value.lerp(hedefG.fromArray(T[0]), k); U.isik.value.lerp(hedefI.fromArray(T[1]), k); U.doy.value += (T[2] - U.doy.value) * k; U.kont.value += (T[3] - U.kont.value) * k;
     },
     ciz() {
-      if (kayip || R.getContext().isContextLost()) return; olc(); kare++; R.info.reset(); if (!R.shadowMap.autoUpdate && (kare & 1 || api.kalite === 1 && kare < 8)) R.shadowMap.needsUpdate = true; U.poz.value = R.toneMappingExposure;
+      if (kayip || R.getContext().isContextLost()) return; olc(); kare++; R.info.reset(); if (!R.shadowMap.autoUpdate && kare % (api.kalite ? 2 : 4) === 0) R.shadowMap.needsUpdate = true; U.poz.value = R.toneMappingExposure;
       if (C) { isima.strength = 1; U.isima.value = .42 + isimaEk * .5; C.render(0); }
       else { R.setRenderTarget(null); R.render(G.sahne, G.kam); const a = R.autoClear; R.autoClear = false; ortu.render(R); R.autoClear = a; }
     },

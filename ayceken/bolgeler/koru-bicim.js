@@ -35,17 +35,17 @@ const R = { ot: renk(0x86b93f), acik: renk(0xd3e27a), koyu: renk(0x1d5a48), dip:
 export function yaprakTabla(Y, x, y, z, r, { yon = 0, kalin = .3, yarik = .1, evre = 0, isi = 1, nu = 40 } = {}) {
   const kal = (a, v) => (1 + .045 * Math.sin(a * 5 + evre) + .03 * Math.sin(a * 9 + evre * 2)) * (1 - yarik * 2.2 * Math.exp(-Math.pow((((a + Math.PI) % TAU) - Math.PI) * 3.4, 2)) * v);
   const ust = (a, v) => y + (v > .82 ? (v - .82) * (v - .82) * 9 : 0) - .05 * v * (1 - v) + .025 * Math.cos(a * 10) * v * (v < .9 ? 1 : 0);
-  Y.yuzey(nu, 7, (u, v) => { const w = Math.pow(v, .8), a = u * TAU, R_ = r * w * kal(a, w); return [x + Math.cos(a + yon) * R_, ust(a, w), z + Math.sin(a + yon) * R_]; },
+  Y.yuzey(nu, 5, (u, v) => { const w = Math.pow(v, .8), a = u * TAU, R_ = r * w * kal(a, w); return [x + Math.cos(a + yon) * R_, ust(a, w), z + Math.sin(a + yon) * R_]; },
     (u, v) => { const w = Math.pow(v, .8), d = Math.pow(Math.abs(Math.cos(u * TAU * 5)), 10); let k = kar(kar(R.acik, R.ot, yum(0, .55, w)), R.koyu, yum(.45, .95, w) * .55); k = kar(k, R.damar, d * .35 * (1 - w * .5)); return w > .9 ? kar(k, R.kenar, yum(.86, .98, w)) : k; },
     { sar: true, ek: (u, v) => { const w = Math.pow(v, .8), d = Math.pow(Math.abs(Math.cos(u * TAU * 5)), 10); return [0, evre, isi * (w > .96 ? .55 : d * .32 * w + .03), w * 3]; }, ters: true });
-  Y.yuzey(nu >> 1, 3, (u, v) => { const a = u * TAU, R_ = r * v * kal(a, v) * .995; return [x + Math.cos(a + yon) * R_, ust(a, v) - .02 - kalin * (1 - v * v), z + Math.sin(a + yon) * R_]; }, (u, v) => kar(R.dip, R.zar, v), { sar: true, ek: (u, v) => [0, evre, .06 * isi * Math.pow(Math.abs(Math.cos(u * TAU * 5)), 6), v * 3] });
+  Y.yuzey(nu >> 1, 2, (u, v) => { const a = u * TAU, R_ = r * v * kal(a, v) * .995; return [x + Math.cos(a + yon) * R_, ust(a, v) - .02 - kalin * (1 - v * v), z + Math.sin(a + yon) * R_]; }, (u, v) => kar(R.dip, R.zar, v), { sar: true, ek: (u, v) => [0, evre, .06 * isi * Math.pow(Math.abs(Math.cos(u * TAU * 5)), 6), v * 3] });
 }
 // yaprak tonları: [dip, gövde, sıcak uç] — zeytin, deniz yeşili, erik-mercan
 const TONLAR = [[0x1f5a34, 0x86b540, 0xf0b848], [0x15505a, 0x3fae8c, 0xb8d860], [0x3c2350, 0xa8506e, 0xffa662]].map(a => a.map(renk));
 // Sarkan şerit yaprak: (x,y,z)'den yon doğrultusunda fırlar, boy kadar gidip dus kadar iner. Kenarı kıvır kıvır.
 export function serit(Y, x, y, z, yon, boy, en, { kalk = 1, dus = 6, evre = 0, sal = .5, nv = 11, sicak = 0, isi = .1, ton = 0 } = {}) {
   const s = Math.sin(yon), k = Math.cos(yon), t = TONLAR[ton], a0 = t[0], a1 = kar(t[1], t[2], sicak);
-  Y.yuzey(4, nv, (u, v) => { const w = u * 2 - 1, g = en * (Math.sin(Math.PI * Math.pow(v, .62)) * .92 + .08) * (1 - v * .25), yol = boy * Math.sin(v * 1.45), alt = kalk * Math.sin(Math.min(1, v * 2.2) * Math.PI * .5) * 1.2 - dus * v * v, kiv = Math.sin(v * 21 + evre * 3 + w) * .11 * en * Math.abs(w); const yan = w * g * .5; return [x + s * yol + k * yan, y + alt - Math.abs(w) * g * .16 + kiv, z + k * yol - s * yan]; },
+  Y.yuzey(boy > 5 ? 4 : 2, nv, (u, v) => { const w = u * 2 - 1, g = en * (Math.sin(Math.PI * Math.pow(v, .62)) * .92 + .08) * (1 - v * .25), yol = boy * Math.sin(v * 1.45), alt = kalk * Math.sin(Math.min(1, v * 2.2) * Math.PI * .5) * 1.2 - dus * v * v, kiv = Math.sin(v * 21 + evre * 3 + w) * .11 * en * Math.abs(w); const yan = w * g * .5; return [x + s * yol + k * yan, y + alt - Math.abs(w) * g * .16 + kiv, z + k * yol - s * yan]; },
     (u, v) => { const w = Math.abs(u * 2 - 1); return carp(kar(kar(a0, a1, yum(.05, .85, v) * .85 + w * .15), R.acik, w < .1 ? .4 : 0), .86 + .22 * Math.sin(v * 21 + evre * 3 + w)); },
     { ek: (u, v) => [sal * v * v, evre + v * 2.2, isi * (Math.abs(u - .5) < .1 ? 1.8 : .35 * v), v * 6 + evre] });
 }
@@ -56,16 +56,16 @@ const G1 = renk(0x3a5a49), G2 = renk(0x8c8a52), G3 = renk(0x182d3a), G4 = renk(0
 export const govdeBoya = (T, a, y) => { const k = .5 + .5 * Math.sin(a * T.kab + y * .32 + T.ev), v = Math.min(1, Math.max(0, (y - T.y0) / T.boy)); let c = kar(kar(G3, G1, yum(0, .25, v) * .7 + .3), G2, k * .62 * (.4 + v * .6)); c = kar(c, G4, Math.pow(k, 6) * .35); return carp(c, (.5 + .5 * k) * (.72 + .4 * v)); };
 // Dev yosun ağacı. YG: gövde yığını, YY: yaprak yığını
 export function agac(YG, YY, T, rnd) {
-  T.kab ??= 7; T.ev ??= rnd() * 6; T.eg ??= .5; const nv = T.nv ?? 18, y1 = T.y0 + T.boy, bas = T.bas ?? T.y0;
-  YG.yuzey(T.nu ?? 26, nv, (u, v) => { const y = bas + (y1 - bas) * Math.pow(v, bas === T.y0 ? 1.5 : 1), a = -u * TAU, r = govdeR(T, a, y) * (v > .985 ? .3 : 1), [x, z] = govdeX(T, y); return [x + Math.cos(a) * r, y, z + Math.sin(a) * r]; }, (u, v, p) => govdeBoya(T, -u * TAU, p[1]), { sar: true, ters: true });
+  T.kab ??= 7; T.ev ??= rnd() * 6; T.eg ??= .5; const nv = T.nv ?? 13, y1 = T.y0 + T.boy, bas = T.bas ?? T.y0;
+  YG.yuzey(T.nu ?? 21, nv, (u, v) => { const y = bas + (y1 - bas) * Math.pow(v, bas === T.y0 ? 1.5 : 1), a = -u * TAU, r = govdeR(T, a, y) * (v > .985 ? .3 : 1), [x, z] = govdeX(T, y); return [x + Math.cos(a) * r, y, z + Math.sin(a) * r]; }, (u, v, p) => govdeBoya(T, -u * TAU, p[1]), { sar: true, ters: true });
   damarlar(YG, T, T.damar ?? 5, bas + .3, y1 - .5, rnd);
   // gövdeye tutunmuş raf mantarları
   for (let i = 0; i < 6; i++) { const y = Math.max(bas + 1, -2.4) + i * .5 + (i > 2 ? 5 + i * .8 : 0), a = T.ev * 3 + i * .35 + (i > 2 ? 2.4 : 0), r = govdeR(T, a, y) * .9, [x, z] = govdeX(T, y), q = .4 + rnd() * .45; if (T.yasak?.(x + Math.cos(a) * 2, y, z + Math.sin(a) * 2)) continue; raf(YG, x + Math.cos(a) * r, y, z + Math.sin(a) * r, a, q, i > 2 ? 0xffb35c : 0xd87aa0, i); }
   // gövde boyunca küçük yapraklar ve gaz keseleri
   const ara = T.ara ?? 7; for (let i = 0; i < ara; i++) { const y = Math.max(bas, 5.4) + (y1 - Math.max(bas, 5.4)) * (i + .4) / ara, a = i * 2.4 + T.ev, r = govdeR(T, a, y), [x, z] = govdeX(T, y), X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, yon = Math.PI / 2 - a; if (T.yasak?.(X + Math.cos(a) * 2, y, Z + Math.sin(a) * 2)) continue;
-    kese(YG, X + Math.cos(a) * .25, y + .05, Z + Math.sin(a) * .25, .22 + rnd() * .16, rnd() * 6); serit(YY, X, y, Z, yon, 2.4 + rnd() * 1.8, .9 + rnd() * .4, { kalk: .5, dus: 2.4 + rnd() * 2, evre: rnd() * 6, sal: .3, nv: 8, sicak: rnd() * .5, ton: T.ton ?? 0 }); }
+    kese(YG, X + Math.cos(a) * .25, y + .05, Z + Math.sin(a) * .25, .22 + rnd() * .16, rnd() * 6); serit(YY, X, y, Z, yon, 2.4 + rnd() * 1.8, .9 + rnd() * .4, { kalk: .5, dus: 2.4 + rnd() * 2, evre: rnd() * 6, sal: .3, nv: 6, sicak: rnd() * .5, ton: T.ton ?? 0 }); }
   // tepe tacı: üç katlı, uzun sarkan şeritler; en üstte göğe uzanan sürgünler
-  const n = T.tac ?? 15, L = T.tacBoy ?? 7; for (let i = 0; i < n; i++) { const kat = i % 3, y = y1 - .3 - (2 - kat) * T.boy * .085 - rnd() * .7, [x, z] = govdeX(T, y), yon = i * 2.399 + T.ev, l = L * (.7 + rnd() * .45) * [1, .85, .42][kat]; if (T.yasak?.(x + Math.sin(yon) * 3, y - 4, z + Math.cos(yon) * 3)) continue; serit(YY, x + Math.sin(yon) * T.r * .25, y, z + Math.cos(yon) * T.r * .25, yon, l, (T.tacEn ?? 2.3) * (.8 + rnd() * .5) * (kat === 2 ? .75 : 1), { kalk: [1.2, 1.7, 4.6][kat], dus: [1.5, 1.05, .2][kat] * l * (.8 + rnd() * .5), evre: rnd() * 6, sal: .75, nv: 13, sicak: rnd() * .8, ton: T.ton ?? 0 }); }
+  const n = T.tac ?? 15, L = T.tacBoy ?? 7; for (let i = 0; i < n; i++) { const kat = i % 3, y = y1 - .3 - (2 - kat) * T.boy * .085 - rnd() * .7, [x, z] = govdeX(T, y), yon = i * 2.399 + T.ev, l = L * (.7 + rnd() * .45) * [1, .9, .8][kat]; if (T.yasak?.(x + Math.sin(yon) * 3, y - 4, z + Math.cos(yon) * 3)) continue; serit(YY, x + Math.sin(yon) * T.r * .25, y, z + Math.cos(yon) * T.r * .25, yon, l, (T.tacEn ?? 2.3) * (.8 + rnd() * .5) * (kat === 2 ? .75 : 1), { kalk: [1.2, 1.9, 3.4][kat], dus: [1.5, 1, .55][kat] * l * (.8 + rnd() * .5), evre: rnd() * 6, sal: .75, nv: 10, sicak: rnd() * .8, ton: T.ton ?? 0 }); }
   const [tx, tz] = govdeX(T, y1);
   for (let i = 0; i < 4; i++) { const a = i * 1.7 + T.ev; kese(YG, tx + Math.cos(a) * T.r * .55, y1 + .1, tz + Math.sin(a) * T.r * .55, .34 + rnd() * .22, rnd() * 6); }
 }
@@ -73,7 +73,7 @@ export function damarlar(YG, T, n, y0, y1, rnd, kapi) {
   for (let i = 0; i < n; i++) { const a0 = i / n * TAU + T.ev, dv = (rnd() - .5) * .16 + (i % 2 ? .1 : -.1), P = []; for (let j = 0; j <= 11; j++) { const y = y0 + (y1 - y0) * j / 11, a = a0 + (y - y0) * dv + Math.sin(j * 1.3 + i) * .14, r = govdeR(T, a, y) + .015, [x, z] = govdeX(T, y); if (kapi?.(a, y)) { if (P.length > 2) damar(YG, P, .06); P.length = 0; continue; } P.push([x + Math.cos(a) * r, y, z + Math.sin(a) * r]); } if (P.length > 2) damar(YG, P, .045 + T.r * .012); }
 }
 const D1 = renk(0x4fffc0), D2 = renk(0xc8ff6a);
-export function damar(YG, P, r, isi = 1.5) { const y0 = P[0][1]; YG.boru(P, v => r * (1.15 - v * .7), (u, v) => kar(D1, D2, v), { nu: 4, nv: Math.ceil(P.length * 1.4), ek: (u, v, p) => [0, 0, isi, (p[1] - y0) * 1.1 + v * 2] }); }
+export function damar(YG, P, r, isi = 1.5) { const y0 = P[0][1]; YG.boru(P, v => r * (1.15 - v * .7), (u, v) => kar(D1, D2, v), { nu: 3, nv: P.length - 1, ek: (u, v, p) => [0, 0, isi, (p[1] - y0) * 1.1 + v * 2] }); }
 const K1 = renk(0x3a7d4e), K2 = renk(0xffd98a);
 export function kese(YG, x, y, z, r, evre = 0, isi = .9) { YG.top(x, y, z, r, (u, v) => kar(K1, K2, yum(.2, .8, v)), { nu: 7, nv: 4, ry: r * 1.25, ek: (u, v) => [0, evre, isi * yum(.25, .9, v), evre] }); }
 // Asılı spor feneri: ip + süzme petekli çan gövde + içteki ışık

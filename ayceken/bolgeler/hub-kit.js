@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 const V = THREE.Vector3, _v = new V(), _n = new V(), _m3 = new THREE.Matrix3(), _c = new THREE.Color(), _M = new THREE.Matrix4();
 let tohum = 7; export const rasgele = (a = 0, b = 1) => { tohum = Math.imul(tohum ^ tohum >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; const n = Math.imul(tohum ^ tohum >>> 13, 0x297a2d39); return a + (b - a) * (((n ^ n >>> 16) >>> 0) / 4294967296); };
+// İnce parçalarda (ip, halka, küçük küre) köşe sayısını kısar; hub.js köyü kurarken açar, Kabuk Nine için kapatır
+export const tutum = { acik: false };
 export const sec = l => l[Math.floor(rasgele(0, l.length))];
 const lin = new Map(); export const renk = h => { let c = lin.get(h); if (!c) { _c.setHex(h); lin.set(h, c = [_c.r, _c.g, _c.b]); } return c; };
 export const kar = (a, b, t) => { a = renk(a); b = renk(b); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
@@ -33,18 +35,21 @@ export class Yigin {
 // Pahlı kutu
 const kutular = new Map();
 export function kutuG(w, h, d, p = .04) {
+  if (tutum.acik && p <= .031) return new THREE.BoxGeometry(w, h, d);
   const k = [w, h, d, p].map(v => v.toFixed(3)).join(); if (kutular.has(k)) return kutular.get(k); p = Math.min(p, w * .4, h * .4, d * .4); const X = w / 2, Y = h / 2, Z = d / 2, P = [], N = [], T = (...v) => { const a = new V(...v[0]), b = new V(...v[1]), c = new V(...v[2]), n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(); let l = [a, b, c]; if (n.dot(a) + n.dot(b) + n.dot(c) < 0) { n.negate(); l = [a, c, b]; } for (const q of l) { P.push(q.x, q.y, q.z); N.push(n.x, n.y, n.z); } }, Q = (a, b, c, d) => { T(a, b, c); T(a, c, d); };
   const x = X - p, y = Y - p, z = Z - p; for (const s of [1, -1]) { Q([s * X, -y, -z], [s * X, y, -z], [s * X, y, z], [s * X, -y, z]); Q([-x, s * Y, -z], [x, s * Y, -z], [x, s * Y, z], [-x, s * Y, z]); Q([-x, -y, s * Z], [x, -y, s * Z], [x, y, s * Z], [-x, y, s * Z]);
     for (const t of [1, -1]) { Q([s * X, t * y, -z], [s * X, t * y, z], [s * x, t * Y, z], [s * x, t * Y, -z]); Q([s * X, -y, t * z], [s * X, y, t * z], [s * x, y, t * Z], [s * x, -y, t * Z]); Q([-x, s * Y, t * z], [x, s * Y, t * z], [x, s * y, t * Z], [-x, s * y, t * Z]); for (const q of [1, -1]) T([s * X, t * y, q * z], [s * x, t * Y, q * z], [s * x, t * y, q * Z]); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); kutular.set(k, g); return g;
 }
 // Noktalardan boru; r sayı ya da u∈[0,1]→yarıçap
-export function boru(nok, r, seg = 10, rad = 6, kapali = false) { const e = new THREE.CatmullRomCurve3(nok.map(n => new V(...n)), kapali), g = new THREE.TubeGeometry(e, seg, 1, rad, kapali), P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i <= seg; i++) { const c = e.getPointAt(Math.min(1, i / seg)), q = typeof r === 'function' ? r(i / seg) : r; for (let j = 0; j <= rad; j++) { const k = i * (rad + 1) + j; P.setXYZ(k, c.x + N.getX(k) * q, c.y + N.getY(k) * q, c.z + N.getZ(k) * q); } } return g; }
+export function boru(nok, r, seg = 10, rad = 6, kapali = false) { if (tutum.acik) { const q = typeof r === 'function' ? Math.max(r(0), r(.5)) : r; if (q < .035) { rad = 3; seg = Math.min(seg, Math.max(2, Math.ceil(seg * .6))); } else if (q < .13) { rad = Math.min(rad, q < .065 ? 4 : 5); seg = Math.max(2, Math.ceil(seg * .6)); } else { rad = Math.min(rad, 8); seg = Math.ceil(seg * .8); } } const e = new THREE.CatmullRomCurve3(nok.map(n => new V(...n)), kapali), g = new THREE.TubeGeometry(e, seg, 1, rad, kapali), P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i <= seg; i++) { const c = e.getPointAt(Math.min(1, i / seg)), q = typeof r === 'function' ? r(i / seg) : r; for (let j = 0; j <= rad; j++) { const k = i * (rad + 1) + j; P.setXYZ(k, c.x + N.getX(k) * q, c.y + N.getY(k) * q, c.z + N.getZ(k) * q); } } return g; }
 export const lathe = (l, n = 20) => { const g = new THREE.LatheGeometry(l.map(p => new THREE.Vector2(p[0], p[1])), n); return g; };
-export const kure = (r, a = 12, b = 9) => new THREE.SphereGeometry(r, a, b);
+export const kure = (r, a = 12, b = 9) => tutum.acik && r < .3 ? new THREE.SphereGeometry(r, r < .12 ? 5 : 7, r < .12 ? 3 : 5) : new THREE.SphereGeometry(r, a, b);
 export const silindirG = (a, b, h, n = 10, acik = false) => new THREE.CylinderGeometry(a, b, h, n, 1, acik);
-export const halka = (R, r, n = 18, m = 6, yay) => new THREE.TorusGeometry(R, r, m, n, yay);
-export const kaya = (r, d = 1, gu = .25) => { const g = new THREE.IcosahedronGeometry(r, d), P = g.attributes.position, m = new Map(); for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(3)).join(); if (!m.has(k)) m.set(k, 1 + rasgele(-gu, gu)); const s = m.get(k); P.setXYZ(i, P.getX(i) * s, P.getY(i) * s, P.getZ(i) * s); } g.computeVertexNormals(); return g; };
+export const halka = (R, r, n = 18, m = 6, yay) => tutum.acik ? new THREE.TorusGeometry(R, r, r < .07 ? 3 : 5, R < .25 ? Math.min(n, 8) : Math.min(n, R < .65 ? 11 : 18), yay) : new THREE.TorusGeometry(R, r, m, n, yay);
+export const kaya = (r, d = 1, gu = .25) => { // köşeleri kaynaşık, yüzleri yarı yumuşak kaya
+  if (r < .5) d = 0; const g = new THREE.IcosahedronGeometry(r, d), P = g.attributes.position, m = new Map(), Q = [], I = []; for (let i = 0; i < P.count; i++) { const v = [P.getX(i), P.getY(i), P.getZ(i)], k = v.map(q => (q + 10).toFixed(3)).join(); if (!m.has(k)) { const s = 1 + rasgele(-gu, gu); m.set(k, Q.length / 3); Q.push(v[0] * s, v[1] * s, v[2] * s); } I.push(m.get(k)); }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); o.setIndex(I); o.computeVertexNormals(); const f = o.toNonIndexed(), a = f.attributes.position, n = f.attributes.normal, A = new V(), B = new V(), C = new V(); for (let i = 0; i < a.count; i += 3) { A.fromBufferAttribute(a, i); B.fromBufferAttribute(a, i + 1); C.fromBufferAttribute(a, i + 2); B.sub(A); C.sub(A); A.crossVectors(B, C).normalize(); for (let k = i; k < i + 3; k++) { B.fromBufferAttribute(n, k).multiplyScalar(1.6).add(A).normalize(); n.setXYZ(k, B.x, B.y, B.z); } } return f; };
 
 // ---- Tekne gövdesi (ters çevrilmiş: omurga yukarıda). t: 0 kıç (+z) → 1 pruva (−z), a: 0..π kesit açısı
 export function tekneYuzey({ W, L, H }) {

@@ -32,9 +32,9 @@ export function kur(G) {
         kum = mix(kum, vec3(.36, .175, .10), gemi * smoothstep(-.3, .25, g2 + g1) * .7); kum = mix(kum, vec3(.15, .30, .275), carsi * .55); kum = mix(kum, vec3(.165, .155, .195), burun * .8); kum = mix(kum, vec3(.21, .245, .13), koru * .6);
         kum *= .90 + g3 * .55 + (texture2D(tVeri, aP.xz * .83).r - .5) * .35 * yk;
         // dalga izleri: kum ve deniz dibinde yön değiştiren oluklar
-        float yon = g1 * 3.2 + .5; vec2 dy = vec2(cos(yon), sin(yon)); float faz = dot(aP.xz, dy) * 7.4 + g2 * 9. + g3 * 2.2, oluk = sin(faz), dvar = smoothstep(2.2, -.6, y) * smoothstep(-.28, .12, g2 + .1) * smoothstep(.25, .08, egim) * smoothstep(48., 16., uzk) * (1. - tuz * .8);
-        kum *= 1. + oluk * .13 * dvar;
-        vec2 nA = texture2D(tNorA, aP.xz * .42).rg * 2. - 1.; vec3 dn = vec3(nA.x, 0., nA.y) * .30 * yk; dn.xz -= dy * cos(faz) * .24 * dvar;
+        float yon = g1 * 3.2 + .5; vec2 dy = vec2(cos(yon), sin(yon)); float faz = dot(aP.xz, dy) * 7.4 + g2 * 9. + g3 * 2.2, oluk = sin(faz), dvar = smoothstep(2.2, -.6, y) * smoothstep(-.08, .16, g2 + g1 * .5) * smoothstep(.25, .08, egim) * smoothstep(48., 16., uzk) * (1. - tuz * .8);
+        kum *= 1. + oluk * .08 * dvar;
+        vec2 nA = texture2D(tNorA, aP.xz * .42).rg * 2. - 1.; vec3 dn = vec3(nA.x, 0., nA.y) * .30 * yk; dn.xz -= dy * cos(faz) * .20 * dvar;
         // çakıl
         float cv = smoothstep(.02, .2, g2 * 1.1 + g3 * .35 + egim * .5 + burun * .12 + carsi * .1 - set * .10 - .02) * smoothstep(5.2, 2.5, y) * (1. - tuz); vec2 cu = aP.xz * .29; float ch = texture2D(tVeri, cu).b; vec4 nB = texture2D(tNorB, cu) * 2. - 1.;
         float ck = cv * smoothstep(.10, .32, ch); vec3 cak = mix(vec3(.20, .205, .26), vec3(.47, .42, .38), fract(ch * .4 + m2.b * 3.1 + g3)) * (.45 + ch * .75); vec3 c = mix(kum * (1. - cv * .35 * smoothstep(.3, .05, ch)), cak, ck); dn = mix(dn, vec3(nB.x, 0., nB.y) * .85, ck * smoothstep(70., 25., uzk)); aPuruz = mix(aPuruz, .72, ck);

@@ -3,19 +3,39 @@
 import * as THREE from 'three';
 import { BOLGE, BASLANGIC } from './veri.js';
 const PI2 = Math.PI * 2, sar = a => { a = (a + Math.PI) % PI2; return (a < 0 ? a + PI2 : a) - Math.PI; }, kis = (x, a, b) => x < a ? a : x > b ? b : x, us = (h, dt) => 1 - Math.exp(-h * dt), yum = t => { t = kis(t, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); };
+// Kamera ile Yosa arasına giren süs eşyası (çarpışmasız kaya, ot, kameraGecer kutular) noktalanarak saydamlaşır. Bütün MeshStandardMaterial'lere
+// tek ortak uniform'la girer; malzemede defines.GECIRMEZ varsa uygulanmaz (arazi, karakter, ay). yol = Yosa'nın başı (kamera uzayında), w = açık (değeri: bundan yakındaki yüzeyler de erir, m).
+const yol = { x: 0, y: 0, z: -6, w: 0 };
+function saydamKur() {
+  if (THREE.ShaderLib.physical.uniforms.uYol) return; for (const ad of ['standard', 'physical']) THREE.ShaderLib[ad].uniforms.uYol = { value: yol }; const C = THREE.ShaderChunk;
+  C.clipping_planes_pars_fragment += `
+#if defined( STANDARD ) && ! defined( GECIRMEZ )
+uniform vec4 uYol;
+#endif
+`;
+  C.clipping_planes_fragment += `
+#if defined( STANDARD ) && ! defined( GECIRMEZ )
+if ( uYol.w > .5 ) { vec3 yP = - vViewPosition; float yL = length( uYol.xyz ), yT = dot( yP, uYol.xyz ) / ( yL * yL ), yA = smoothstep( .45 * uYol.w, uYol.w, - yP.z );
+if ( yT < 1. - 1.3 / yL ) yA = min( yA, smoothstep( .6, 1., length( yP - uYol.xyz * yT ) / ( 1.85 * max( yT, .12 ) ) ) );
+if ( yA < .999 && yA <= .04 + .96 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) ) discard; }
+#endif
+`;
+}
 const BAS = 1.22, YARI = .3, EGIM = .3;
 
 export function kur(G) {
-  const V = () => new THREE.Vector3(), kam = G.kam, F = G.fizik, p = V(), bak = V(), iP = V(), iB = V(), d = V(), kok = V(), oP = V(), oB = V(), gP = V(), gB = V(), oy = V(), son = V(), sonB = V(), pv = V();
-  let aci = BASLANGIC.yon, egim = EGIM, uz = 6.4, oran = 1, tut = 0, bosta = 9, fovEk = 0, fovSon = 0, taban = 55, dik = false, travma = 0, sarSure = .3, arkaT = 0, ilk = true, odak = null, gecT = 0, gecS = 1, modT = 0, kaldir = 0, kilitK = 0, eskiKilit = false, sGizli = false, basY = 0, menuT = 0;
+  saydamKur(); const V = () => new THREE.Vector3(), kam = G.kam, F = G.fizik, p = V(), bak = V(), iP = V(), iB = V(), d = V(), kok = V(), oP = V(), oB = V(), gP = V(), gB = V(), oy = V(), son = V(), sonB = V(), pv = V();
+  let aci = BASLANGIC.yon, egim = EGIM, uz = 6, oran = 1, tut = 0, bosta = 9, fovEk = 0, fovSon = 0, taban = 55, dik = false, travma = 0, sarSure = .3, arkaT = 0, ilk = true, odak = null, gecT = 0, gecS = 1, modT = 0, kaldir = 0, kilitK = 0, eskiKilit = false, sGizli = false, basY = 0, menuT = 0;
+  let acilis = -1, acW = 0, atla = false;
   const api = {
-    get aci() { return aci; }, set aci(v) { aci = sar(v); }, get egim() { return egim; }, set egim(v) { egim = v; }, odak: pv, get mesafe() { return uz * oran; }, get sinematik() { return !!odak || G.mod !== 'oyun'; },
+    get aci() { return aci; }, set aci(v) { aci = sar(v); }, get egim() { return egim; }, set egim(v) { egim = v; }, odak: pv, get mesafe() { return uz * oran; }, get sinematik() { return !!odak || acilis >= 0 || G.mod !== 'oyun'; },
     sarsi(guc = .3, sure = .3) { if (G.ayarlar?.deger?.sarsinti === false) return; if (guc >= travma) sarSure = Math.max(.08, sure); travma = Math.min(1, Math.max(travma, guc)); },
     // Kısa sinematik bakış: kamera pos'un karşısına geçer, sure (sn) sonunda oyuncuya döner
     odakla(pos, sure = 2.5, { mesafe = 7, yukseklik = .38 } = {}) { if (!pos) return; const o = G.oyuncu.pos, y = Math.atan2(o.x - pos.x, o.z - pos.z); odak = { t: 0, sure: Math.max(sure, .8), mesafe, yuk: yukseklik, yon: y, x: pos.x, y: pos.y, z: pos.z, w0: odak ? odak.w : 0, w: 0, gok: pos.y - o.y > 20 && Math.hypot(pos.x - o.x, pos.z - o.z) > 40 }; if (!odak.gok) odakYeri(odak); },
     odakBirak() { if (odak) odak.t = Math.max(odak.t, odak.sure - .7); },
     arkaya(hemen) { if (hemen) { aci = G.oyuncu.yon; egim = EGIM; ilk = true; } else arkaT = .45; },
     guncelle,
+    hazir() { const kapat = m => { m.defines = { ...m.defines, GECIRMEZ: '' }; m.needsUpdate = true; }; for (const g of [G.karakter?.grup, G.ay?.grup]) g?.traverse(o => { for (const m of [].concat(o.material || [])) if (m.isMeshStandardMaterial) kapat(m); }); G.sahne.traverse(o => { if (o.isMesh && o.parent === G.sahne && o.geometry.attributes.position?.count > 60000 && !o.isInstancedMesh && o.material.isMeshStandardMaterial) kapat(o.material); }); },
   };
   // Işın + arazi isabetini inceltme: fizik.isin araziyi .6 m adımla yokladığı için ham sonucu kullanmak kamerayı titretir
   const ax = (o, r, t) => o.y + r.y * t - YARI < F.yukseklik(o.x + r.x * t, o.z + r.z * t);
@@ -30,11 +50,12 @@ export function kur(G) {
     if (mod === 'menu') menu(dt); else if (mod === 'final') final(dt); else hf = takip(dt, o, mod);
     // Kip değişince eski görüntüden yumuşak geçiş
     if (gecT > 0) { gecT -= dt; const k = yum(1 - gecT / gecS); iP.lerpVectors(son, iP, k); iB.lerpVectors(sonB, iB, k); iP.y = Math.max(iP.y, tabanY(iP.x, iP.z)); }
-    p.copy(iP); bak.copy(iB);
+    p.copy(iP); bak.copy(iB); if (acilis >= 0) acilisKare(dt);
     if (odak && mod !== 'menu') odakKare(dt);
     kam.position.copy(p); kam.lookAt(bak);
     if (travma > 0) { const s = travma * travma, t = G.t; kam.position.x += s * .22 * Math.sin(t * 71 + 1); kam.position.y += s * .2 * Math.sin(t * 83 + 4); kam.rotateZ(s * .05 * Math.sin(t * 63)); kam.rotateX(s * .03 * Math.sin(t * 77 + 2)); travma = Math.max(0, travma - dt / sarSure * .6); }
     fovEk += (hf - fovEk) * us(hf > fovEk ? 7 : 4, dt); const f = taban + fovEk; if (Math.abs(f - fovSon) > .02 || Math.abs(kam.fov - f) > .02) { kam.fov = fovSon = f; kam.updateProjectionMatrix(); }
+    kam.updateMatrixWorld(); oy.set(o.pos.x, o.pos.y + 1.25, o.pos.z).applyMatrix4(kam.matrixWorldInverse); yol.x = oy.x; yol.y = oy.y; yol.z = oy.z; yol.w = oy.z < -.8 && !(odak && odak.w > .25) && oy.length() < 20 ? (G.mod === 'menu' ? 1.9 : dik ? 1.4 : 1) : 0;
     // Kamera karakterin içine girerse karakteri gizle
     const g = G.karakter?.grup; if (g) { oy.copy(o.pos); oy.y += 1; const y = kam.position.distanceTo(oy) < .75; if (y !== sGizli) { sGizli = y; g.visible = !y; } }
   }
@@ -55,7 +76,7 @@ export function kur(G) {
     if (ilk) { pv.set(o.pos.x, o.pos.y, o.pos.z); basY = o.pos.y; oran = 1; kaldir = 0; }
     pv.x += (o.pos.x - pv.x) * us(15, dt); pv.z += (o.pos.z - pv.z) * us(15, dt); { const f = o.pos.y - pv.y, a = Math.abs(f), k = (o.yerde || o.suda ? 9 : 3) + kis(a - 1.1, 0, 1.5) * 9; pv.y += f * us(k, dt); }
     const ex = pv.x - o.pos.x, ez = pv.z - o.pos.z, em = Math.hypot(ex, ez); if (em > 1.2) { pv.x = o.pos.x + ex / em * 1.2; pv.z = o.pos.z + ez / em * 1.2; }
-    let hu = dik ? 8.4 : G.telefon ? 6.9 : 6.4; if (h) hu += 1; if (G.boss?.aktif) hu += dik ? 3 : 2.4; if (sarj) hu -= 1.4; if (dly) hu = dik ? 5.4 : 4.3; if (olum) hu = 7 + Math.min(modT, 4) * 1.6; if (!o.yerde && o.anim.hal === 'suzul') hu += 1.1;
+    let hu = dik ? 7.8 : G.telefon ? 6.3 : 6; if (h) hu += 1; if (G.boss?.aktif) hu += dik ? 3 : 2.4; if (sarj) hu -= 1.4; if (dly) hu = dik ? 5.4 : 4.3; if (olum) hu = 7 + Math.min(modT, 4) * 1.6; if (!o.yerde && o.anim.hal === 'suzul') hu += 1.1;
     if (egim < .1 && !dly) hu *= 1 - kis(.1 - egim, 0, .5) * .7; uz += (hu - uz) * (ilk ? 1 : us(olum ? 1.2 : 3, dt));
 
     // Kilit kadrajı: oyuncu + hedef
@@ -82,12 +103,22 @@ export function kur(G) {
     const uzk = gP.distanceTo(p); p.lerp(gP, w); p.y += Math.sin(Math.PI * w) * Math.min(14, uzk * .12); bak.lerp(gB, w);
   }
 
+  // Yeni oyun: köyden göğe, kırık aya kısa bakış; herhangi bir tuş/dokunuş keser
+  const GEC = ['zipla', 'vur', 'at', 'kacin', 'etkiles', 'gelgitArti', 'gelgitEksi', 'kilit'];
+  function acilisKare(dt) {
+    const I = G.giris; if (G.mod !== 'oyun') { acilis = -1; return; } if (gecT > .5) return; acilis += dt; if (acilis > .15 && acilis < 2.4 && (atla || Math.hypot(I.hareket.x, I.hareket.y) > .3 || GEC.some(a => I.basti(a)))) acilis = 2.5 + (1 - acW) * .5; atla = false;
+    const w = acW = yum(acilis / 1.1) * (1 - yum((acilis - 2.4) / 1)); if (acilis > 3.4) { acilis = -1; return; } const A = G.gok?.renkler?.ayYon; if (!A) return;
+    p.y += w * 1.1; bak.y += w * 1.1; bak.sub(p).normalize(); gB.set(A.x, A.y + (dik ? .05 : .1), A.z).normalize(); bak.lerp(gB, w).normalize().multiplyScalar(8).add(p);
+  }
+  for (const e of ['pointerdown', 'keydown']) globalThis.addEventListener?.(e, () => { if (acilis > .15) atla = true; });
+  G.on('basla', e => { const q = G.q; acilis = e?.yeni && !(q?.has('oyna') || q?.has('basla')) ? 0 : -1; acW = 0; atla = false; });
+
   // Menü: Yosa'ya yakın plan ↔ köyün çevresinde ağır tur (kesintisiz uçuş)
   function menu(dt) {
     menuT += dt; const o = G.oyuncu, per = 52, t = menuT % per, w = yum((t - 17) / 7) * (1 - yum((t - per + 7) / 7)), T = menuT;
     // yakın: karakter yatay ekranda sağda, dikeyde ortada ve üstte
     const s = Math.sin(T * .16) * .16, y = .05 + s, u = dik ? 4.6 : 3.7 + Math.sin(T * .11) * .25; d.set(Math.sin(y), .13, Math.cos(y)).normalize(); oy.set(o.pos.x, o.pos.y + 1.05, o.pos.z); const c = Math.max(1.8, isin(oy, d, u)); iP.copy(oy).addScaledVector(d, c); iP.y = Math.max(iP.y, tabanY(iP.x, iP.z));
-    iB.copy(oy); if (dik) iB.y -= .75; else { const k = c * .3; iB.x -= Math.cos(y) * k; iB.z += Math.sin(y) * k; iB.y += .12; }
+    iB.copy(oy); if (dik) iB.y -= .75; else { const k = c * .43; iB.x -= Math.cos(y) * k; iB.z += Math.sin(y) * k; iB.y += .12; }
     if (w > 0) { const B = BOLGE.hub, a = .35 + T * .045, r = (dik ? 47 : 40) + Math.sin(T * .07) * 4; gP.set(B.x + Math.sin(a) * r, 15 + Math.sin(T * .09) * 3, B.z + Math.cos(a) * r); gP.y = Math.max(gP.y, F.yukseklik(gP.x, gP.z) + 5); gB.set(B.x, 7, B.z); if (!dik) { gB.x -= Math.cos(a) * 7; gB.z += Math.sin(a) * 7; } const uzk = iP.distanceTo(gP); iP.lerp(gP, w); iP.y += Math.sin(Math.PI * w) * uzk * .12; iB.lerp(gB, w); }
   }
   // Final: Yosa'nın arkasından yavaşça geri çekilip yükselir, bakış aya kalkar

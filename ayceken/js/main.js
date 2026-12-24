@@ -41,7 +41,8 @@ async function yukle() {
   for (const id in VERI.BOLGE) { if (kapali.includes(id)) continue; const veri = VERI.BOLGE[id], grup = new THREE.Group(); grup.name = id; grup.position.set(veri.x, 0, veri.z); const B = { ...veri, grup, dx: lx => veri.x + lx, dz: lz => veri.z + lz, y: (lx, lz) => ZEMIN.yukseklik(veri.x + lx, veri.z + lz) }; G.bolgeler[id] = B;
     try { const m = await import(`../bolgeler/${id}.js`); const r = await m.kur(G, B) || {}; B.api = r; if (r.guncelle) bol.push([B, r]); yerlestir(B, m.yerlesim); } catch (e) { hata('bölge ' + id, e); }
     sahne.add(grup); await adim(); }
-  G.bolge = { guncelle(dt, t) { const k = G.kam.position; for (const id in G.bolgeler) { const B = G.bolgeler[id], d = Math.hypot(k.x - B.x, k.z - B.z); B.uzak = d - B.r; B.grup.visible = B.uzak < (G.grafik.gorus || 170); } for (const [B, r] of bol) if (B.uzak < 70) r.guncelle(dt, t); } };
+  G.bolge = { guncelle(dt, t) { const k = G.kam.position; for (const id in G.bolgeler) { const B = G.bolgeler[id], d = Math.hypot(k.x - B.x, k.z - B.z); B.uzak = d - B.r; B.grup.visible = B.uzak < (G.grafik.gorus || 170);
+    const g = B.uzak < 28; if (g !== B.golge) { B.golge = g; B.grup.traverse(m => { if (m.userData.golgeli === undefined) m.userData.golgeli = m.castShadow; m.castShadow = g && m.userData.golgeli; }); } } for (const [B, r] of bol) if (B.uzak < 70) r.guncelle(dt, t); } };
   for (const ad of [...SIRA, 'bolge']) { try { G[ad].hazir?.(); } catch (e) { hata('hazir ' + ad, e); } }
   addEventListener('resize', boyut); addEventListener('orientationchange', () => setTimeout(boyut, 250)); window.visualViewport?.addEventListener('resize', boyut); boyut();
 }
@@ -58,7 +59,7 @@ G.adim = (dt = 1 / 60, n = 1) => { for (let i = 0; i < n; i++) { G.t += dt; G.oy
   for (const ad of GUNCEL) { const m = G[ad]; if (!m?.guncelle) continue; if (!G.oynuyor && !HEPOYNAR.has(ad)) continue; try { m.guncelle(dt, G.t); } catch (e) { hata('güncelle ' + ad, e); } } } };
 G.ciz = dt => { try { (G.grafik.ciz || (() => G.render.render(G.sahne, G.kam)))(dt); } catch (e) { hata('çizim', e); G.render.render(G.sahne, G.kam); } };
 // Oyunu başlat: durum verilirse kayıttan devam eder
-G.basla = (durum) => { G.durum = durum ? Object.assign(G.yeniDurum(), durum) : G.yeniDurum(); G.gelgit.ani(0); G.yay('basla', { yeni: !durum }); const p = q.get('basla')?.split(',').map(Number), k = !p && G.durum.kontrol && G.nesne.kontrolYeri?.(G.durum.kontrol), y = p ? { x: p[0], z: p[1], yon: p[2] || 0 } : k || VERI.BASLANGIC; G.oyuncu.isinla?.(y.x, y.z, y.yon); G.modAyarla('oyun'); };
+G.basla = (durum) => { G.durum = durum ? Object.assign(G.yeniDurum(), durum) : G.yeniDurum(); G.gelgit.ani(0); G.yay('basla', { yeni: !durum }); const p = q.get('basla')?.split(',').map(Number), k = !p && G.durum.kontrol && G.nesne.kontrolYeri?.(G.durum.kontrol), y = p ? { x: p[0], z: p[1], yon: p[2] || 0 } : k || VERI.BASLANGIC; G.oyuncu.isinla?.(y.x, y.z, y.yon, y.y); G.modAyarla('oyun'); };
 let son = 0, birikim = 0;
 function dongu(ms) { requestAnimationFrame(dongu); if (G.durdur) return; let dt = Math.min(.1, (ms - son) / 1000 || 0); son = ms; birikim += dt; let n = 0; const A = 1 / 60; if (dt > 1 / 75 && dt < 1 / 45) { G.adim(dt); birikim = 0; } else while (birikim >= A && n++ < 5) { G.adim(A); birikim -= A; } if (n > 5) birikim = 0; G.ciz(dt); }
 yukle().then(() => { const y = $('yukleniyor'); if (y) { y.classList.add('bitti'); setTimeout(() => y.remove(), 900); }

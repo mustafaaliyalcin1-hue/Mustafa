@@ -107,13 +107,14 @@ export function kur(G) {
     const c = o.zeminC; vel.y = hiz; if (!cift && c?.guncelle && platDt > 0) { vel.x += c.dx / platDt; vel.z += c.dz / platDt; vel.y += kis(c.dy / platDt, 0, 2.5); }
     o.yerde = false; o.zeminC = null; ziplandi = true; tampon = 0; havaT = 1; tusT = 0; kacT = 0; ozel = null; if (vur >= 0) vur = -1; hal(cift ? 'cift' : 'zipla', true); G.yay('zipla', { cift: !!cift });
   }
-  let platDt = 0, atHedef = null, atSon = -9;
+  let platDt = 0, atHedef = null, atSon = -9, sevincBek = 0;
 
   function adim(dt, etkin) {
     platDt = dt; const I = G.giris, D = G.durum, su = G.gelgit.seviye; if (!Number.isFinite(pos.x + pos.y + pos.z + vel.x + vel.y + vel.z)) { vel.set(0, 0, 0); pos.set(BASLANGIC.x, 8, BASLANGIC.z); geriDon(); }
     // Girdi (kameraya göre)
     kilitT = Math.max(0, kilitT - dt); let gx = 0, gz = 0, gm = 0; const serbest = etkin && kilitT <= 0 && itT <= 0;
     if (etkin && kilitT <= 0) { const a = G.kamera?.aci ?? 0, s = Math.sin(a), k = Math.cos(a), hx = I.hareket.x, hy = I.hareket.y; gm = Math.hypot(hx, hy); if (gm > .12) { gx = (-hx * k + hy * s) / gm; gz = (hx * s + hy * k) / gm; gm = Math.min(1, gm); } else gm = 0; }
+    if (sevincBek > 0 && (sevincBek -= dt) > 0 && o.yerde && !o.suda && vur < 0) { sevincBek = 0; oyna('sevinc', 1.6); }      // kırığı havada aldıysa inince sevinir
     tampon -= dt; vurTampon -= dt; dokT = Math.max(0, dokT - dt); kacDok = Math.max(0, kacDok - dt); kacBekle -= dt; pencere -= dt; itT = Math.max(0, itT - dt); tusT += dt;
     if (etkin && kilitT <= 0) { if (I.basti('zipla')) tampon = TAMPON; if (I.basti('vur')) vurTampon = .32; }
     if (durma > 0) { durma -= dt; G.uniform.oyuncu.value.copy(pos); return; }                    // vuruş durması
@@ -205,7 +206,8 @@ export function kur(G) {
   G.on('basla', () => { olu = false; saglam[-1] = saglam[0] = saglam[1] = null; sifirla(); });
   G.on('ayAt', () => { if (vur < 0 && kacT <= 0) oyna('at', .34); });
   G.on('gelgit', e => { if (!e?.ani && o.yerde && vur < 0 && kacT <= 0 && G.oynuyor) oyna('gelgit', .8); });
-  G.on('can', () => { if (o.yerde) oyna('sevinc', 2.4); });
+  const sevin = sn => { if (o.yerde && !o.suda) oyna('sevinc', sn); else sevincBek = 1.2; };
+  G.on('can', () => { if (o.yerde) oyna('sevinc', 2.4); }); G.on('kirik', () => sevin(1.6));
   G.on('mod', ({ mod, eski }) => {
     if (mod === 'diyalog' || mod === 'final' || mod === 'menu') { vel.x = vel.z = 0; vur = -1; kacT = itT = tampon = vurTampon = 0; ozel = null; suzuluyor = false; tir = null; if (o.yerde) hal('dur'); anim.hiz = 0; }
     if (mod === 'diyalog') { const e = G.gorev?.etkilesimYakin; if (e) { const dx = e.x - pos.x, dz = e.z - pos.z; if (Math.hypot(dx, dz) > .2) o.yon = Math.atan2(dx, dz); } }

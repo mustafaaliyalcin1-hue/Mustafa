@@ -24,7 +24,7 @@ export function hudKur(U) {
   /* ---- üst sol: can, inci, hedef, aynalar ---- */
   const can = el('div.canlar', { role: 'img' }), inci = el('div.inci', null, `${ikon('inci')}<b>0</b>`), kirik = el('div.inci.kirik', null, `${ikon('kirik')}<b>0</b>`);
   const hedef = el('div.hedef', { role: 'status', 'aria-live': 'polite' }, `${ikon('bayrak')}<span></span>`), aynalar = el('div.aynalar', { role: 'img' });
-  const ust = el('div.hud-sol', null, [gelgit, el('div.hud-bilgi', null, [el('div.hud-ilk', null, [can, inci, kirik]), hedef, aynalar])]);
+  const ust = el('div.hud-sol', null, [gelgit, el('div.hud-bilgi', null, [can, hedef, el('div.hud-son', null, [aynalar, inci, kirik])])]);
   const dDur = el('button.hud-dg', { 'aria-label': 'Duraklat', onclick: () => G.modAyarla('duraklat') }, ikon('duraklat')), dHar = el('button.hud-dg', { 'aria-label': 'Harita', onclick: () => G.arayuz.ekran('harita') }, ikon('harita'));
   const sag = el('div.hud-sag', null, [dHar, dDur]);
 
@@ -67,7 +67,7 @@ export function hudKur(U) {
     // can
     yaz('can', Math.ceil(D.can) * 100 + D.canMax, (y, e) => { const n = Math.ceil(D.can), m = D.canMax; if (can.children.length !== m) can.innerHTML = `<span class="d">${damla}</span>`.repeat(m); [...can.children].forEach((c, i) => c.classList.toggle('bos', i >= n)); can.classList.toggle('az', n <= 1); can.setAttribute('aria-label', `Can ${n} / ${m}`); if (e !== undefined) { const eski = Math.floor(e / 100); can.classList.remove('vur', 'ek'); void can.offsetWidth; if (n < eski) can.classList.add('vur'); else if (n > eski) can.classList.add('ek'); } });
     // inci ve kırık: değişince belirir
-    yaz('inci', D.inci, (n, e) => { inci.lastChild.textContent = n; if (e !== undefined) { inciZ = 4; sayac(n, inci); } }); yaz('kirik', Object.keys(D.kiriklar).length, (n, e) => { kirik.lastChild.textContent = `${n}/12`; if (e !== undefined && n > e) { kirikZ = 6; sayac(n, kirik); } });
+    yaz('inci', D.inci, (n, e) => { inci.lastChild.textContent = n; if (e !== undefined) { inciZ = 4; sayac(n, inci); } }); yaz('kirik', Object.keys(D.kiriklar).length, (n, e) => { kirik.lastChild.textContent = `${n}/${U.toplam().kirik}`; if (e !== undefined && n > e) { kirikZ = 6; sayac(n, kirik); } });
     inciZ -= dt; kirikZ -= dt; yaz('inciVar', inciZ > 0, d => inci.classList.toggle('var', d)); yaz('kirikVar', kirikZ > 0, d => kirik.classList.toggle('var', d));
     // hedef
     yaz('hedef', G.gorev?.metin || '', m => { hedef.lastChild.innerHTML = U.zengin(m); hedef.classList.toggle('var', !!m); hedef.classList.remove('yeni'); void hedef.offsetWidth; hedef.classList.add('yeni'); });

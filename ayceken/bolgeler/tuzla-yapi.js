@@ -64,12 +64,12 @@ float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); }
 float g(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 void main(){ vec3 V=normalize(cameraPosition-vW); vec2 p=vW.xz; float uz=distance(p,uM.xz), can=smoothstep(uR,uR-7.,uz), on=can*(1.-smoothstep(uR-7.,uR-16.,uz));
  float a=g(p*1.3+vec2(t*.22,-t*.17)), b=g(p*2.7-vec2(t*.3,t*.12)); vec2 e=(vec2(a,b)-.5)*(.05+.05*can); vec3 N=normalize(vec3(e.x,1.,e.y)), R=reflect(-V,N);
- float f=.22+.78*pow(1.-max(dot(V,N),0.),2.2); vec3 gok=mix(vec3(.98,.55,.56),vec3(.24,.22,.52),smoothstep(0.,.45,R.y)); gok=mix(gok,vec3(.09,.12,.33),smoothstep(.4,1.,R.y));
+ float f=.22+.78*pow(1.-max(dot(V,N),0.),2.2); vec3 gok=mix(vec3(.92,.43,.47),vec3(.25,.21,.52),smoothstep(0.,.30,R.y)); gok=mix(gok,vec3(.09,.12,.33),smoothstep(.4,1.,R.y));
  float bul=smoothstep(.5,.85,g(R.xz/(R.y+.35)*3.+4.)); gok+=bul*vec3(.20,.10,.13); vec2 yq=R.xz/(R.y+.3)*26.; float y=h(floor(yq)); gok+=step(.985,y)*smoothstep(.35,.0,length(fract(yq)-.5))*(.5+.5*sin(t*2.+y*90.))*.9;
- vec3 dip=mix(vec3(.86,.50,.55),vec3(.52,.62,.68),vB.y); dip=mix(dip,vec3(.97,.86,.84),smoothstep(.45,1.,vB.x)*.8+.25*g(p*3.));
+ vec3 dip=mix(vec3(.86,.50,.55),vec3(.52,.62,.68),vB.y); dip=mix(dip,vec3(.97,.86,.84),smoothstep(.7,1.,vB.x)*.7+.25*g(p*3.));
  float kos=pow(1.-abs(g(p*1.9+t*.35)-g(p*2.2-t*.3)),9.); dip=mix(dip,vec3(.05,.62,.60)+kos*vec3(.18,.42,.34)+vec3(.0,.10,.12)*smoothstep(.2,1.,vB.x),can);
  vec3 c=mix(dip,gok,f*mix(1.,.62,can)); vec3 L=ay-vW; float l=length(L); c+=vec3(.75,.88,1.)*(pow(max(dot(L/l,R),0.),160.)*1.4+.10/(1.+l*l*.12)); c+=on*vec3(.1,.6,.5);
- float kb=smoothstep(.86,.97,vB.x+(g(p*5.)-.5)*.12); c=mix(c,vec3(.95,.86,.84),kb*(1.-can*.75)); gl_FragColor=vec4(c,1.);
+ float kb=smoothstep(.88,.97,vB.x+(g(p*5.)-.5)*.12); c=mix(c,vec3(.95,.86,.84),kb*(1.-can*.75)); gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 #include <fog_fragment>

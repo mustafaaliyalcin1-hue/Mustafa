@@ -25,7 +25,7 @@ export function ekranlariKur(U) {
   E.menu = () => {
     const o = G.kayit?.ozet?.() || null, var_ = !!G.kayit?.var?.(); const basla = d => { U.temizle(); G.basla(d); };
     const yeni = () => var_ ? U.ac('onay', { baslik: 'Yeni oyun başlasın mı?', yazi: 'Kayıtlı yolculuğun ilk fener taşında bu yenisinin üzerine yazılır. Saklamak istersen önce “Kaydı taşı” ile kodunu al.', evet: 'Yeni oyun', is: () => basla() }) : basla();
-    const ozet = o ? [`${o.can ?? 0}/4 çan`, `${o.kirik ?? 0}/${o.kirikToplam ?? 12} ay kırığı`, o.sureYazi || sureYazi(o.sure || 0)].join(' · ') : '';
+    const ozet = o ? [`${o.can ?? 0}/4 çan`, `${o.kirik ?? 0}/${o.kirikToplam ?? U.toplam().kirik} ay kırığı`, o.sureYazi || sureYazi(o.sure || 0)].join(' · ') : '';
     const ana = el('div.menu-ana', null, [var_ ? dg('devam', o?.bitti ? 'Keşfe devam et' : 'Devam et', () => basla(G.kayit.yukle()), 'birinci', ozet) : null, dg('yeni', 'Yeni oyun', yeni, var_ ? '' : 'birinci')]);
     const yan = el('div.menu-yan', null, [dg('soru', 'Nasıl oynanır', () => U.ac('nasil')), dg('ayar', 'Ayarlar', () => U.ac('ayarlar')), dg('tasi', 'Kaydı taşı', () => U.ac('tasi'))]);
     const oge = el('nav.menu', { 'aria-label': 'Ana menü' }, [el('h1', null, logo()), el('p.menu-alt', null, 'Ay denize döküldü, gelgit durdu.<br>Asandaki son parça hâlâ denizi çekebiliyor.'), ana, yan]);
@@ -38,7 +38,7 @@ export function ekranlariKur(U) {
     const ilk = dg('devam', 'Oyuna dön', () => U.devam(), 'ana');
     const oge = kagit('Duraklatıldı', 'Demir attın', [
       G.gorev?.metin ? el('p.not', null, ikon('bayrak') + `<span>${U.zengin(G.gorev.metin)}</span>`) : null,
-      el('ul.ozet', null, tek('can', CANLI.filter(b => D.canlar[b]).length + '/4', 'çan') + tek('kirik', Object.keys(D.kiriklar).length + '/12', 'ay kırığı') + tek('inci', D.inci, 'inci') + tek('sure', sureYazi(D.sure), 'yolda')),
+      el('ul.ozet', null, tek('can', CANLI.filter(b => D.canlar[b]).length + '/4', 'çan') + tek('kirik', Object.keys(D.kiriklar).length + '/' + U.toplam().kirik, 'ay kırığı') + tek('inci', D.inci, 'inci') + tek('sure', sureYazi(D.sure), 'yolda')),
       el('div.liste', null, [ilk, dg('harita', 'Harita', () => U.ac('harita')), dg('soru', 'Nasıl oynanır', () => U.ac('nasil')), dg('ayar', 'Ayarlar', () => U.ac('ayarlar')), dg('ev', 'Ana menüye dön', () => U.ac('onay', { baslik: 'Ana menüye dönülsün mü?', yazi: 'Yolculuğun kaydedilir; devam edince son fener taşında uyanırsın.', evet: 'Menüye dön', is: () => { G.kayit?.yaz?.(); G.modAyarla('menu'); } }))])]);
     return { oge, ilk, geri: () => { U.sesCal('dugme', { perde: .8 }); U.devam(); } };
   };
@@ -58,13 +58,13 @@ export function ekranlariKur(U) {
   E.ayarlar = () => {
     const yuzde = v => '%' + Math.round(v * 100), tam = document.fullscreenEnabled ? el('button.satir.anahtar', { role: 'switch', 'aria-checked': !!document.fullscreenElement, onclick: async e => { const b = e.currentTarget; try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch { } const v = !!document.fullscreenElement; b.setAttribute('aria-checked', v); b.lastChild.textContent = v ? 'Açık' : 'Kapalı'; } }, `<span class="s-ad">${ikon('tam')}Tam ekran</span><span class="acma"><i></i></span><output>${document.fullscreenElement ? 'Açık' : 'Kapalı'}</output>`) : null;
     const oge = kagit('Ayarlar', 'Ayarlar', [el('div.ayar-iki', null, [
-      el('div', null, [el('h3', null, 'Ses'), surgu('muzik', 'Müzik', 'muzik', 0, 1, .1, yuzde), surgu('ses', 'Efektler', 'efekt', 0, 1, .1, yuzde), el('h3', null, 'Görüntü'), secim('kalite', 'Kalite', 'kalite', [['oto', 'Otomatik'], ['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']]), anahtar('sarsinti', 'Ekran sarsıntısı', 'sarsinti'), tam]),
-      el('div', null, [el('h3', null, 'Kontrol'), surgu('goz', 'Kamera hızı', 'hassasiyet', .2, 3, .1, v => v.toFixed(1).replace('.', ',') + '×'), anahtar('ters', 'Kamera dikeyi ters', 'tersY'), anahtar('titresim', 'Titreşim', 'titresim'), anahtar('el', 'Sol el düzeni', 'solak'), el('p.kucuk', null, 'Sol el düzeni dokunmatik düğmeleri sola, yürüme çubuğunu sağa alır.')])]), el('div.alt', null, [geriDg()])], 'genis');
+      el('div', null, [el('h3', null, 'Ses'), surgu('muzik', 'Müzik', 'muzik', 0, 1, .1, yuzde), surgu('ses', 'Efektler', 'efekt', 0, 1, .1, yuzde), el('h3', null, 'Görüntü'), secim('kalite', 'Kalite', 'kalite', [['oto', 'Otomatik'], ['dusuk', 'Düşük'], ['orta', 'Orta'], ['yuksek', 'Yüksek']]), anahtar('sarsinti', 'Sarsıntı', 'sarsinti'), tam]),
+      el('div', null, [el('h3', null, 'Kontrol'), surgu('goz', 'Kamera hızı', 'hassasiyet', .2, 3, .1, v => v.toFixed(1).replace('.', ',') + '×'), anahtar('ters', 'Dikey bakış ters', 'tersY'), anahtar('titresim', 'Titreşim', 'titresim'), anahtar('el', 'Sol el düzeni', 'solak'), el('p.kucuk', null, 'Sol el düzeni dokunmatik düğmeleri sola, yürüme çubuğunu sağa alır.')])]), el('div.alt', null, [geriDg()])], 'genis');
     return { oge, ilk: oge.querySelector('.surgu') };
   };
 
   /* ---- nasıl oynanır ---- */
-  const GEL = (y, ad, alt) => `<figure><svg viewBox="0 0 120 84" aria-hidden="true"><path class="kum" d="M0 84V66q14-6 26-4l10-22q8-6 18 0l8 20 14 4 6-34h22l5 34 11 2v18z"/><path class="ev" d="M80 30l13-12 14 12M88 30v-0M90 44h7v8h-7z"/><path class="deniz" d="M0 ${y}q7-6 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V84H0z"/><circle class="ayk" cx="26" cy="15" r="7"/><path class="ip" d="M26 22V${y - 2}"/></svg><figcaption><b>${ad}</b>${alt}</figcaption></figure>`;
+  const GEL = (y, ad, alt) => `<figure><svg viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path class="kum" d="M0 84V66q14-6 26-4l10-22q8-6 18 0l8 20 14 4 6-34h22l5 34 11 2v18z"/><path class="ev" d="M80 30l13-12 14 12M88 30v-0M90 44h7v8h-7z"/><path class="deniz" d="M0 ${y}q7-6 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V84H0z"/><circle class="ayk" cx="26" cy="15" r="7"/><path class="ip" d="M26 22V${y - 2}"/></svg><figcaption><b>${ad}</b>${alt}</figcaption></figure>`;
   E.nasil = () => {
     const govde = el('div.tuslar'); const c = () => G.giris?.cihaz || 'klavye';
     const doldur = () => { const dok = c() === 'dokunma', L = [['hareket', dok ? 'Yürü: ekranın bir yanında parmağını sürükle' : 'Yürü ve koş'], ['bakis', dok ? 'Etrafa bak: öbür yanda parmağını kaydır' : 'Etrafa bak'], ['zipla', 'Zıpla; suda kenara tırman'], ['vur', 'Asayla vur, üç vuruş art arda'], ['at', 'Dolun’u fırlat; aynaları yakar, geri döner'], ['kacin', 'Kaçın'], ['gelgitArti', 'Denizi kabart'], ['gelgitEksi', 'Denizi çek'], ['etkiles', 'Konuş, dinlen, al'], ['kilit', 'Hedefe kilitlen'], ['harita', 'Harita'], ['duraklat', 'Duraklat']];
@@ -124,7 +124,7 @@ export function ekranlariKur(U) {
 
   /* ---- final ---- */
   E.final = () => {
-    const D = G.durum, top = G.esya?.toplam?.() || {}, kir = Object.keys(D.kiriklar).length, kirT = top.kirik || 12, inc = Object.keys(D.inciler).length || D.inci, incT = top.inci, sure = sureYazi(D.sure), r = G.kayit?.rekor?.();
+    const D = G.durum, top = U.toplam(), kir = Object.keys(D.kiriklar).length, kirT = top.kirik, inc = Object.keys(D.inciler).length || D.inci, incT = top.inci, sure = sureYazi(D.sure), r = G.kayit?.rekor?.();
     const durum = el('p.sonuc', { role: 'status' }), adres = location.href.split(/[?#]/)[0], metin = `Ayçeken’i bitirdim: ${sure}, ${inc} inci, ${kir}/${kirT} ay kırığı. Ay yeniden doğdu.`;
     const paylas = dg('paylas', 'Sonucu paylaş', async () => { if (navigator.share) try { await navigator.share({ title: 'Ayçeken', text: metin, url: adres }); return; } catch (e) { if (e.name === 'AbortError') return; } durum.textContent = await panoya(metin + ' ' + adres) ? 'Sonuç kopyalandı, istediğin yere yapıştır.' : metin; });
     const ilk = dg('devam', 'Keşfe devam et', () => U.devam(), 'ana'), k = (i, b, a) => `<li>${ikon(i)}<b>${b}</b><span>${a}</span></li>`;
