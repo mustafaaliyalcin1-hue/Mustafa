@@ -1,16 +1,19 @@
 // VİZÖR · kamera, yakınlaştırma, görüntü efektleri (WebGL) ve kameradaki kişilerin izlenmesi.
-import { S, dunyaya, ekrana } from './sensor.js';
+import { S, dunyaya, ekrana } from './sensor.js?2';
 const GENIS = 63 * Math.PI / 180;                                                  // arka ana kameranın uzun kenar görüş açısı (16:9 video)
 export const K = { v: null, acik: false, W: 1, H: 1, zoom: 1, dogal: 1, enDogal: 1, algi: 'yok', izler: [], ox: 0, oy: 0, tepme: 0, ms: 0, sabit: false };
 let akis = null, iz = null, gl = null, prog, U, dokulu = false, tuval, zSaat = 0, zIs = false;
 
 export async function kameraAc() {
-  if (K.acik && iz?.readyState === 'live') return true;
+  if (K.acik && iz?.readyState === 'live') return true; K.hata = '';
+  if (!navigator.mediaDevices?.getUserMedia) { K.hata = 'yok'; return false; }                 // uygulama içi tarayıcı
   try {
-    akis = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
-  } catch { return false; }
+    try { akis = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } }); }
+    catch (h) { if (h.name === 'NotAllowedError' || h.name === 'NotFoundError') throw h; akis = await navigator.mediaDevices.getUserMedia({ audio: false, video: true }); }
+  } catch (h) { K.hata = h.name || 'bilinmiyor'; return false; }
   iz = akis.getVideoTracks()[0]; const c = iz.getCapabilities?.() || {}; K.enDogal = c.zoom?.max > 1 && c.zoom.min <= 1 ? c.zoom.max : 1; K.dogal = 1;
-  K.v.srcObject = akis; try { await K.v.play(); } catch { /* dokununca başlar */ } K.acik = true; iz.onended = () => { K.acik = false; }; return true;
+  K.v.srcObject = akis; await Promise.race([K.v.play().catch(() => { /* dokununca başlar */ }), new Promise(r => setTimeout(r, 2500))]);   // iPhone'da play() hiç dönmeyebiliyor
+  K.acik = true; iz.onended = () => { K.acik = false; }; return true;
 }
 export function kameraKapat() { akis?.getTracks().forEach(t => t.stop()); akis = null; K.acik = false; K.izler = []; if (K.v) K.v.srcObject = null; }
 
@@ -47,13 +50,13 @@ void main(){vec2 q=k.xy+vec2(u.x,1.-u.y)*k.zw;vec3 c;
  if(dur>0.){vec2 d=(u-.5)*ek;float r=length(d)/dur;c*=1.-smoothstep(.985,1.,r)*.97;c*=1.-smoothstep(.75,1.,r)*.5;}
  gl_FragColor=vec4(c,1.);}`;
 export function gorKur(cv) {
-  tuval = cv; gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) return;
+  tuval = cv; gl = cv.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) { document.body.classList.add('glsiz'); return; }
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(o)); return o; };
   const kur = () => {
     prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [a, b] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0]));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     U = {}; for (const n of ['k', 'px', 'ek', 'mod', 'sn', 'dur', 'kes', 'var', 'b']) U[n] = gl.getUniformLocation(prog, n); dokulu = false;
   };
   kur(); cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', kur);
@@ -62,9 +65,9 @@ export function boyut(w, h) { K.W = w; K.H = h; const d = Math.min(devicePixelRa
 // Ekranın gördüğü video parçası (0–1); r: ekran merkezinden genişlik ve yükseklik payı (piksel)
 function parca(w, h, cx = 0, cy = 0) { const [vw, vh] = boy(), s = olcek() * K.zoom / K.dogal; return [.5 + (K.ox + cx - w / 2) / s / vw, .5 + (K.oy + cy - h / 2) / s / vh, w / s / vw, h / s / vh]; }
 export function ciz({ mod = 0, durbun = 0 }) {
-  if (!gl || gl.isContextLost()) return;
+  if (!gl) { K.v.style.transform = `translate(${-K.ox}px,${K.tepme - K.oy}px) scale(${K.zoom / K.dogal})`; return; } if (gl.isContextLost()) return;
   const var_ = K.acik && K.v.readyState >= 2 && K.v.videoWidth > 0;
-  if (var_) try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, K.v); dokulu = true; } catch { /* kare hazır değil */ }
+  if (var_) try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, K.v); dokulu = true; } catch { /* kare hazır değil */ }
   gl.viewport(0, 0, tuval.width, tuval.height); const [vw, vh] = boy();
   gl.uniform4fv(U.k, parca(K.W, K.H, 0, -K.tepme)); gl.uniform2f(U.px, 1 / vw, 1 / vh); gl.uniform2f(U.ek, K.W, K.H); gl.uniform1f(U.mod, mod); gl.uniform1f(U.sn, performance.now() / 1000 % 10);
   gl.uniform1f(U.dur, durbun); gl.uniform1f(U.kes, K.zoom / K.dogal > 2 ? .7 : 0); gl.uniform1f(U.var, var_ && dokulu ? 1 : 0);
@@ -78,7 +81,7 @@ const KOK = new URL('../vendor/vision/', import.meta.url).href;
 export function algiKur() {
   if (K.algi !== 'yok') return; K.algi = 'yukleniyor';
   const olmadi = () => { isci?.terminate(); isci = null; anadaKur(); };
-  try { isci = new Worker(new URL('./isci.js', import.meta.url)); } catch { return anadaKur(); }
+  try { isci = new Worker(new URL('./isci.js?2', import.meta.url)); } catch { return anadaKur(); }
   isci.onerror = olmadi; isci.onmessage = e => { const m = e.data; if (m.hazir) K.algi = 'hazir'; else if (m.hata) { console.warn('işçi:', m.hata); olmadi(); } else sonuc(m.n, m.k); }; isci.postMessage({ kur: 1, kok: KOK });
 }
 // Worker'da çalışmayan tarayıcılarda (eski iPhone) aynı model ana sayfada, daha seyrek çalışır

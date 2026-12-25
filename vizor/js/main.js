@@ -1,12 +1,13 @@
 // VİZÖR · ekranlar: menü, cephanelik, oda, sonuç.
-import { SILAHLAR, URUNLER, TAKIMLAR, kayit, kaydet, sahip, satinAl, macYaz, GALIBIYET_PUANI } from './veri.js';
-import { kodUret, kodDuzelt, kodTam } from './oda.js';
-import { Mac, azamiTakim } from './mac.js';
-import { S, yonAc, yerAc, yerKapat, ara, az } from './sensor.js';
-import { K, gorKur, kameraAc, kameraKapat, algiKur, ortaYon } from './kamera.js';
-import * as oyun from './oyun.js';
-import * as ses from './ses.js';
-import { ikon } from './ikon.js';
+import { SILAHLAR, URUNLER, TAKIMLAR, kayit, kaydet, sahip, satinAl, macYaz, GALIBIYET_PUANI } from './veri.js?2';
+import { kodUret, kodDuzelt, kodTam } from './oda.js?2';
+import { Mac, azamiTakim } from './mac.js?2';
+import { S, yonAc, yerAc, yerKapat, ara, az } from './sensor.js?2';
+import { K, gorKur, kameraAc, kameraKapat, algiKur, ortaYon } from './kamera.js?2';
+import * as oyun from './oyun.js?2';
+import * as ses from './ses.js?2';
+import { ikon } from './ikon.js?2';
+if (!('showModal' in document.createElement('dialog'))) for (const d of document.querySelectorAll('dialog')) { d.showModal = () => { d.setAttribute('open', ''); d.open = true; }; d.close = () => { d.removeAttribute('open'); d.open = false; d.dispatchEvent(new Event('close')); }; }   // iOS 15.3 ve öncesi
 const $ = s => document.querySelector(s), { O } = oyun, mac = new Mac(olay);
 const el = (t, c, y) => { const e = document.createElement(t); if (c) e.className = c; if (y != null) e.textContent = y; return e; };
 document.querySelectorAll('[data-i]').forEach(e => { e.insertAdjacentHTML('afterbegin', ikon(e.dataset.i, +e.dataset.b || 22)); });
@@ -28,12 +29,16 @@ function urun(u, s) {
 function depoYaz() { $('#dPuan').textContent = kayit.admin ? 'Hepsi açık' : puan(kayit.puan) + ' puan'; const l = $('#depoListe'), y = $('#depo').scrollTop; l.textContent = ''; l.append(el('h2', '', 'Silahlar'), ...SILAHLAR.map(s => urun(s, true))); for (const g of ['Dürbün', 'Donanım', 'Görüş']) l.append(el('h2', '', g), ...URUNLER.filter(u => u.grup === g).map(u => urun(u))); $('#depo').scrollTop = y; }
 
 /* ---------- izinler ---------- */
+// İzinler tek tek istenir (iPhone üst üste gelen soruları yutabiliyor); hangi adımda olduğu ekranda yazar. Konum beklenmez: bulununca kendiliğinden devreye girer.
 async function izinler(konum) {
-  ses.sesAc(); const yon = yonAc(), kam = kameraAc(), yer = konum ? yerAc() : null; const yn = await yon; const k = await kam; if (yer) await yer; if (k) algiKur(); uyanik(); return { k, yn: yn || S.yon || !matchMedia('(pointer: coarse)').matches };
+  const adim = t => { O.izin = t; if (ekran === 'lobi') $('#lDurum').textContent = t || ''; };
+  ses.sesAc(); adim('Yön izni isteniyor'); const yn = await Promise.race([yonAc(), new Promise(r => setTimeout(r, 15000, false))]); adim('Kamera açılıyor, izin sorarsa onayla'); const k = await kameraAc(); if (konum) yerAc(); adim(''); if (k) algiKur(); uyanik(); return { k, yn: yn || S.yon || !matchMedia('(pointer: coarse)').matches };
 }
 let kilit = null; async function uyanik() { try { kilit = await navigator.wakeLock?.request('screen'); } catch { /* desteklenmiyor */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (ekran === 'oyun' || ekran === 'lobi') { uyanik(); if (K.v.srcObject) K.v.play().catch(() => { }); if (ekran === 'oyun' && !K.acik) kameraAc(); } });
-const hataYaz = r => { if (!r.k) balon('Kamera açılmadı. Tarayıcı ayarından bu siteye kamera izni ver.'); else if (!r.yn) balon('Hareket ve yön izni yok. Sayfayı kapatıp yeniden aç, sorulunca izin ver.'); else if (S.yerHata === 'izin') balon('Konum izni yok. Rakipleri ayırt etmek zorlaşır; ayarlardan aç.'); };
+function kameraYok() { const i = K.hata === 'yok'; $('#kNeden').textContent = i ? 'Bu sayfa başka bir uygulamanın içinde açılmış ve orada kamera yok. Bağlantıyı kopyalayıp Safari ya da Chrome\'a yapıştır.' : K.hata === 'NotAllowedError' ? 'Kamera izni verilmemiş. iPhone\'da adres çubuğundaki sayfa menüsünden Web Sitesi Ayarları\'na gir, Kamera\'yı İzin Ver yap ve sayfayı yenile.' : `Kamera başlatılamadı (${K.hata}). Kamerayı kullanan başka uygulama varsa kapatıp yeniden dene.`; const d = $('#kameraYok'); if (!d.open) d.showModal(); }
+$('#kKopya').onclick = async () => { const u = mac.kod ? adres() : location.href; try { await navigator.clipboard.writeText(u); balon('Bağlantı kopyalandı'); } catch { balon(u); } }; $('#kYenile').onclick = () => location.reload(); $('#kKapat').onclick = () => $('#kameraYok').close();
+const hataYaz = r => { if (!r.k) kameraYok(); else if (!r.yn) balon('Hareket ve yön izni yok. Sayfayı kapatıp yeniden aç, sorulunca izin ver.'); else if (S.yerHata === 'izin') balon('Konum izni yok. Rakipleri ayırt etmek zorlaşır; ayarlardan aç.'); };
 
 /* ---------- oda ---------- */
 const adres = () => { const u = new URL(location.href); u.hash = 'oda=' + mac.kod; return u.href; };
@@ -107,7 +112,7 @@ function bitti(b) {
   const l = $('#sListe'); l.textContent = ''; for (const [k, n] of Object.entries(b.s).sort((p, q) => q[1] - p[1])) { const d = el('li'); d.style.setProperty('--r', mac.oda.mod === 'tek' ? '#9fb0aa' : TAKIMLAR[k]?.renk); d.append(el('span', '', mac.takimAd(k)), el('b', '', n)); l.append(d); }
   $('#sKendi').textContent = `Sen ${mac.oldurme} kişi indirdin, ${Object.values(mac.olumler).reduce((a, c) => a + c, 0)} kez vuruldun.`; $('#sDon').textContent = 'Odaya dön'; $('#sDon').onclick = () => git('lobi'); $('#sTekrar').hidden = true; git('sonuc');
 }
-async function idman() { const r = await izinler(false); if (!r.k) balon('Kamera açılmadı; antrenman boş arka planla başlıyor.'); git('oyun'); oyun.basla({ idman: true }); }
+async function idman() { if (O.acik) return; git('oyun'); oyun.basla({ idman: true }); const i = O.idman; i.bas = Date.now() + 9e5; const r = await izinler(false); if (O.idman !== i || !O.acik) { if (ekran === 'menu') kameraKapat(); return; } hataYaz(r); oyun.yenidenDiz(); }
 $('#idman').onclick = idman; $('#sTekrar').onclick = idman;
 O.bitir = i => { oyun.dur(); ses.bitis(true); $('#sBas').textContent = `${i.skor} hedef`; $('#sPuan').textContent = 'Antrenman puan vermez'; $('#sPuan').classList.remove('od'); $('#sListe').textContent = ''; $('#sKendi').textContent = i.atis ? `İsabet %${Math.round(i.isabet / i.atis * 100)} (${i.atis} atış)` : 'Hiç ateş etmedin.'; $('#sTekrar').hidden = false; $('#sDon').textContent = 'Menüye dön'; $('#sDon').onclick = () => { kameraKapat(); git('menu'); }; git('sonuc'); };
 
@@ -122,4 +127,4 @@ $('#depoAc').onclick = () => git('depo'); $('#depoGeri').onclick = () => git(mac
   const m = $('#menu'); let asama = 0, bas = 0; const SURE = 10000;
   setInterval(() => { if (ekran !== 'menu' || document.hidden) { asama = 0; bas = 0; return; } const t = Date.now(), ust = m.scrollTop <= 4, alt = m.scrollTop + m.clientHeight >= m.scrollHeight - 4 && m.scrollHeight > m.clientHeight + 40, yer = asama ? ust : alt; if (!yer) { bas = 0; return; } if (!bas) bas = t; else if (t - bas >= SURE) { bas = 0; if (!asama) asama = 1; else { asama = 0; kayit.admin = !kayit.admin; kaydet(); ses.titre([60, 60, 60]); ses.bip(kayit.admin ? 1320 : 440, .4); balon(kayit.admin ? 'Yönetici modu açıldı: her şey sende' : 'Yönetici modu kapandı'); menuYaz(); } } }, 200);
 }
-menuYaz(); hashten(); window.__V = { mac, O, S, K, oyun, kayit, git, olay };
+menuYaz(); hashten(); if (!navigator.mediaDevices?.getUserMedia) { K.hata = 'yok'; kameraYok(); } window.__V = { mac, O, S, K, oyun, kayit, git, olay };

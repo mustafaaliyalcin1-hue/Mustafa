@@ -1,11 +1,12 @@
 // VİZÖR · oyun ekranı: nişan, ateş, işaretler, dürbün. Silah hiç çizilmez; telefonun kendisi silahtır.
-import { SILAHLAR, URUNLER, kayit, sahip as satinAlinmis, hasarHesapla, TAKIMLAR } from './veri.js';
-import { S, yerim, az, ara, hamdan, hamAz, vektor, egim, aciFark, ekrana, dunyaya, fareyle } from './sensor.js';
-import { K, ciz, algila, kutular, ekranda, ortaYon, odak, zoomla, boyut, pay } from './kamera.js';
-import * as ses from './ses.js';
-import { ikon } from './ikon.js';
+import { SILAHLAR, URUNLER, kayit, sahip as satinAlinmis, hasarHesapla, TAKIMLAR } from './veri.js?2';
+import { S, yerim, az, ara, hamdan, hamAz, vektor, egim, aciFark, ekrana, dunyaya, fareyle } from './sensor.js?2';
+import { K, ciz, algila, kutular, ekranda, ortaYon, odak, zoomla, boyut, pay } from './kamera.js?2';
+import * as ses from './ses.js?2';
+import { ikon } from './ikon.js?2';
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (a, b, w, h) { this.rect(a, b, w, h); };   // iOS 15 ve öncesi
 const $ = s => document.querySelector(s), D = Math.PI / 180, W = K;
-export const O = { mac: null, acik: false, idman: null, w: 0, sarjor: {}, yedek: {}, zoom: 1, sonZoom: 0, gorus: 0, lazer: true, doluyor: 0, basili: false, hedefler: [], nisan: null };
+export const O = { izin: '', mac: null, acik: false, idman: null, w: 0, sarjor: {}, yedek: {}, zoom: 1, sonZoom: 0, gorus: 0, lazer: true, doluyor: 0, basili: false, hedefler: [], nisan: null };
 let cv, x, dpr = 1, son = 0, atisT = 0, acilma = 0, duman = null, hasarYon = [], isaretT = 0, isaretKafa = false, hudT = 0, yatikT = 0, mesajT = 0, kuruAtis = 0, sesSayim = 9;
 const GORUS = [['', 'Normal'], ['gece', 'Gece'], ['termal', 'Termal'], ['uv', 'UV']];
 // Antrenmanda bütün silah ve dürbünler denenebilir (UV hariç)
@@ -37,9 +38,12 @@ export function kur() {
 export function basla({ mac = null, idman = false }) {
   O.mac = mac; O.acik = true; O.gorus = 0; O.basili = false; O.doluyor = 0; hasarYon = []; isaretT = 0; acilma = 0; sesSayim = 9; O.hedefler = []; O.nisan = null; $('#akis').textContent = ''; $('#mesaj').textContent = '';
   O.idman = idman ? { bas: Date.now() + 3000, sure: 90000, skor: 0, atis: 0, isabet: 0, bitti: false, botlar: [], get gecen() { return Date.now() - this.bas; } } : null;
-  if (idman) { const m = hamAz(ortaYon()); for (let i = 0; i < 5; i++) O.idman.botlar.push(bot(m, i)); }
+  if (idman) dizBot();
   if (!sahip(sil().id)) O.w = 0; muhimmat(); zoomAyar(1); dugmeler(); son = performance.now(); requestAnimationFrame(kare);
 }
+const dizBot = () => { const m = hamAz(ortaYon()); O.idman.botlar = [0, 1, 2, 3, 4].map(i => bot(m, i)); };
+// İzinler bitince geri sayım başlar ve hedefler bakılan yöne dizilir
+export function yenidenDiz() { O.idman.bas = Date.now() + 3000; setTimeout(() => { if (O.idman) dizBot(); }, 500); }
 export function dur() { O.acik = false; O.basili = false; if (O.mac) { O.mac.lazer = ''; O.mac.gorulen = []; } K.sabit = false; K.ox = K.oy = 0; }
 const bot = (merkez, i) => ({ a: merkez + [0, -28, 32, -60, 65][i % 5] + Math.random() * 14 - 7, m: [9, 14, 20, 30, 48][i % 5] + Math.random() * 5, can: 100, hiz: (Math.random() < .5 ? -1 : 1) * (.8 + Math.random() * .8), faz: Math.random() * 9, olT: 0, no: i });
 export function muhimmat() { for (const s of SILAHLAR) { O.sarjor[s.id] = sarjorBoy(s); O.yedek[s.id] = s.yedek; } O.doluyor = 0; }
@@ -90,7 +94,7 @@ function ates(yeni) {
   const sessiz = satinAlinmis('susturucu'), durb = O.zoom > 1, sac = (durb ? s.durbun : s.sac * (sahip('lazer') && O.lazer ? .5 : 1)) + acilma, px = Math.tan(sac * D) * odak(); acilma = Math.min(1.6, acilma + (s.oto ? .1 : .05)); K.tepme = Math.min(60, K.tepme + (6 + s.hasar * .35) * (durb ? 1.3 : 1)); duman = t;
   ses.ates(O.w, 0, sessiz); ses.titre(Math.min(45, 12 + s.hasar * .4)); if (O.mac) { O.mac.ates = [O.mac.ates[0] + 1, O.w + (sessiz ? 10 : 0)]; }
   const say = new Map(); let dost = false, yabanci = false;
-  for (let i = 0; i < (s.sacma || 1); i++) { const r = Math.sqrt(Math.random()) * px, a = Math.random() * 7, n = noktada(K.W / 2 + Math.cos(a) * r, K.H / 2 + Math.sin(a) * r); if (!n) continue; if (n.h.dost) { dost = true; continue; } if (n.h.yabanci) { yabanci = true; continue; } const e = say.get(n.h) || { d: 0, kafa: false }; e.d += hasarHesapla(s, n.h.m, n.kafa); e.kafa ||= n.kafa; say.set(n.h, e); }
+  for (let i = 0; i < (s.sacma || 1); i++) { const r = Math.sqrt(Math.random()) * px, a = Math.random() * 7, n = noktada(K.W / 2 + Math.cos(a) * r, K.H / 2 + Math.sin(a) * r); if (!n) continue; if (n.h.dost) { dost = true; continue; } if (n.h.yabanci) { yabanci = true; continue; } const e = say.get(n.h) || { d: 0, kafa: false }; e.d += hasarHesapla(s, n.h.m, n.kafa); e.kafa = e.kafa || n.kafa; say.set(n.h, e); }
   if (O.idman) { O.idman.atis++; if (say.size) O.idman.isabet++; }
   for (const [h, e] of say) { isaretT = t; isaretKafa = e.kafa; ses.isabet(e.kafa); if (h.bot) { h.bot.can -= e.d; if (h.bot.can <= 0) { h.bot.olT = t; O.idman.skor++; ses.oldurdu(); mesaj(e.kafa ? 'Kafadan indirdin' : 'İndirdin', 1.2, 'iyi'); } } else O.mac.vur(h.k, O.w, Math.round(e.d), e.kafa, sessiz); }
   if (!say.size && dost) mesaj('Takım arkadaşın', 1, 'kotu'); else if (!say.size && yabanci) mesaj('Bu kişi oyunda görünmüyor', 1.2);
@@ -150,7 +154,7 @@ function serit(yon) { // pusula şeridi
   const w = K.W, y = 104 + guvenli(), g = Math.min(230, w * .56), l = []; x.save(); x.beginPath(); x.rect(w / 2 - g / 2, y - 20, g, 34); x.clip();
   for (let a = Math.floor(yon / 15) * 15 - 60; a <= yon + 75; a += 15) { const px = w / 2 + (a - yon) * g / 100, m = ((a % 360) + 360) % 360, ad = { 0: 'K', 90: 'D', 180: 'G', 270: 'B' }[m]; if (ad) yaz(ad, px, y + 5, 17, m === 0 ? '#ff8a4a' : '#fff', 'center', 800); else l.push([px, y - 5, px, y + 3]); } if (l.length) cizgi(l, 'rgba(255,255,255,.85)', 1.5); x.restore(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(w / 2 - 5, y - 21); x.lineTo(w / 2 + 5, y - 21); x.lineTo(w / 2, y - 14); x.fill();
 }
-let guv = 0; const guvenli = () => guv ||= parseFloat(getComputedStyle($('#oyun')).paddingTop) || .001;
+let guv = 0; const guvenli = () => guv || (guv = parseFloat(getComputedStyle($('#oyun')).paddingTop) || .001);
 function radar(yon) {
   const r = 42, cx = 14 + r, cy = 128 + r + guvenli(), men = 60, m = O.mac; x.fillStyle = 'rgba(8,14,12,.62)'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, r / 2, 0, 7); x.stroke();
   x.fillStyle = 'rgba(255,255,255,.14)'; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, r, -Math.PI / 2 - .3, -Math.PI / 2 + .3); x.fill();
@@ -165,13 +169,14 @@ function hud(t) {
   const s = sil(), m = O.mac, i = O.idman; koy('#mermi b', String(O.sarjor[s.id])); koy('#mermi span', '/ ' + O.yedek[s.id]); $('#mermi').classList.toggle('az', O.sarjor[s.id] <= sarjorBoy(s) * .2);
   const can = i ? 100 : Math.ceil(m.can), az_ = i ? 100 : m.azami; koy('#can b', String(can)); $('#can i').style.transform = `scaleX(${can / az_})`; $('#can').classList.toggle('az', can < 35);
   if (t > mesajT) { koy('#mesaj', ''); }
-  if (i) { koy('#sure', sureYaz(i.gecen < 0 ? i.sure : i.sure - i.gecen)); skorKutu([{ s: i.skor, ad: 'İndirilen', r: '#ff6a1a', ben: 1 }]); if (i.gecen < 0) buyuk(String(Math.ceil(-i.gecen / 1000)), 'Turuncu hedefleri indir'); else buyuk(''); if (i.gecen > i.sure && !i.bitti) { i.bitti = true; O.bitir?.(i); } return; }
+  if (O.izin) { koy('#uyari', O.izin); $('#uyari').hidden = false; } else if (i) { $('#uyari').hidden = K.acik; if (!K.acik) koy('#uyari', 'Kamera kapalı, boş arka planla oynuyorsun'); }
+  if (i) { koy('#sure', sureYaz(i.gecen < 0 ? i.sure : i.sure - i.gecen)); skorKutu([{ s: i.skor, ad: 'İndirilen', r: '#ff6a1a', ben: 1 }]); if (i.gecen < -5000) buyuk(''); else if (i.gecen < 0) buyuk(String(Math.ceil(-i.gecen / 1000)), 'Turuncu hedefleri indir'); else buyuk(''); if (i.gecen > i.sure && !i.bitti) { i.bitti = true; O.bitir?.(i); } return; }
   const g = m.gecen; koy('#sure', sureYaz(g < 0 ? m.oda.sure * 60000 : m.oda.sure * 60000 - g)); const sk = m.skorlar(), ben = m.takim(m.kendi);
   let l = Object.entries(sk).map(([k, n]) => ({ k, s: n, ad: m.takimAd(k), r: m.oda.mod === 'tek' ? (k === ben ? '#2f86ff' : '#ff6a1a') : TAKIMLAR[k].renk, ben: k === ben ? 1 : 0 })); if (m.oda.mod === 'tek') { l.sort((a, b) => b.s - a.s); l = [...l.filter(q => q.ben), ...l.filter(q => !q.ben).slice(0, 2)]; } skorKutu(l);
   if (g < 0) { const n = Math.ceil(-g / 1000); if (n !== sesSayim) { sesSayim = n; ses.bip(660); } buyuk(String(n), m.oda.mod === 'tek' ? 'Herkes rakibin' : `${TAKIMLAR[m.t]?.ad} takımdasın`); }
   else if (!m.canli) buyuk(m.dirilis ? String(Math.max(0, Math.ceil((m.dirilis - Date.now()) / 1000))) : 'Elendin', m.dirilis ? 'Vuruldun. Rakiplerinden uzaklaş.' : 'Maç bitene kadar izle');
   else { if (sesSayim !== 0) { sesSayim = 0; ses.bip(1320, .35); } buyuk(''); }
   document.body.classList.toggle('olu', !m.canli && g > 0);
-  const u = m.bagli === 0 ? 'Bağlantı koptu, yeniden deneniyor' : [...m.kisiler.values()].some(k => k.lz === m.id && !m.dostMu(k)) && m.canli ? 'Üstünde lazer var' : S.yerHata === 'izin' ? 'Konum kapalı: rakipler karışabilir' : K.algi === 'yukleniyor' && !konumModu() ? 'Kişi tanıma yükleniyor' : K.algi === 'olmadi' && m.oda.vurus !== 'konum' ? 'Kişi tanıma çalışmadı, konumla vuruyorsun' : S.pusula === 'kaba' && !konumModu() ? 'Telefonu bir an yere yatır: pusula ayarlanacak' : Date.now() < m.koruma && g > 0 && m.canli ? 'Korumadasın' : ''; koy('#uyari', u); $('#uyari').hidden = !u;
+  const u = m.bagli === 0 ? 'Bağlantı koptu, yeniden deneniyor' : [...m.kisiler.values()].some(k => k.lz === m.id && !m.dostMu(k)) && m.canli ? 'Üstünde lazer var' : S.yerHata === 'izin' ? 'Konum kapalı: rakipler karışabilir' : K.algi === 'yukleniyor' && !konumModu() ? 'Kişi tanıma yükleniyor' : K.algi === 'olmadi' && m.oda.vurus !== 'konum' ? 'Kişi tanıma çalışmadı, konumla vuruyorsun' : S.pusula === 'kaba' && !konumModu() ? 'Telefonu bir an yere yatır: pusula ayarlanacak' : Date.now() < m.koruma && g > 0 && m.canli ? 'Korumadasın' : ''; koy('#uyari', u); $('#uyari').hidden = !u && !O.izin; if (O.izin) koy('#uyari', O.izin);
 }
 function buyuk(a, b = '') { const e = $('#buyuk'); e.hidden = !a; if (a) { koy('#buyuk b', a); koy('#buyuk span', b); } }
