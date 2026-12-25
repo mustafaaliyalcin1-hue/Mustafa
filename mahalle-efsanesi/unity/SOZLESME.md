@@ -1,0 +1,131 @@
+# Mahalle Efsanesi: Sıfırdan Abi — Çalışma sözleşmesi
+
+Türkçe, tarayıcıda çalışan 3B açık dünya komedisi. Unity 6000.3.28f1, URP, WebGL. Hayalî Kavaklıdere mahallesi. Oyuncu ("Abi")
+tefeci Kumbara Kadir'den 7.500 TL borçla motor almış, 5 taksiti ödeyip mahalle efsanesi olmaya çalışıyor.
+Telefonda (dokunmatik) ve bilgisayarda oynanır.
+
+**Değişmez kurallar.** Kan, silah, küfür, cinsellik, kumar, alkol yok; dayak yalnızca tokat ve komik yuvarlanma. Ton: sıcak, zeki, kuru mizah; mahalle ağzı ama temiz.
+Hırt Simulator'dan (ya da başka oyundan) isim, logo, karakter, görsel, cümle, görev metni alınmaz; gerçek marka ve gerçek kişi adı geçmez. Her şey kodla üretilir (model, ses, doku).
+
+## 1. Nasıl çalışırsın
+- Projede YALNIZCA sana verilen dosyaları değiştirirsin (§8). Başkasının dosyasında bir şey gerekiyorsa `istek.sh` ile iste, beklemeden kendi tarafını yaz (yedek davranışla).
+- Çalışma klasörün `S/ajan/<ad>/` (S = `/tmp/claude-0/s/328620736857/scratchpad`). Dosyalarını `S/ajan/<ad>/Kod/` içinde yaz (ilk hâli ortak ağaçtan kopyala). Oradaki dosya, derlemede ortak ağaçtakinin yerine geçer.
+- Araçlar `S/arac/` içinde:
+  | komut | ne yapar | süre |
+  |---|---|---|
+  | `dene.sh <ad>` / `dene.sh <ad> webgl` | senin dosyaların + ortak ağaç derlenir, hatalar yazılır | 2 sn |
+  | `mantik.sh <ad> <test> "<betik>"` | ekransız, hızlı mantık testi (konuşmalar kendiliğinden ilerler) | 5 sn |
+  | `oyna.sh <ad> <test> "<betik>" [en boy] [-dokunmatik 1 -dpr 2 …]` | ekranlı, foto alır (`foto @x.png` → `S/ajan/<ad>/foto/x.png`, Read ile bak) | 15–25 sn + sıra |
+  | `gonder.sh <ad>` | dosyaların derleniyorsa ortak ağaca koyar | 5 sn |
+  | `istek.sh <kimden> <kime> "…"` | başka ajandan istek; sana gelenler `grep "→ <ad>:" S/ajan/istekler.md` | |
+  | `hepsi.sh <ad> [süzgeç]` | bütün `Deneme/*.txt` betiklerini koşar | |
+- Makine 4 çekirdek ve 20 ajan ortak kullanıyor: mantığı `mantik.sh` ile sına, `oyna.sh`'yi az ve dolu kullan (tek çalıştırmada 4–8 foto). Sıra bekleyebilir; Bash çağrılarında `timeout: 600000` ver ya da arka planda çalıştır. Başka süreçleri öldürme.
+- Unity'yi ELLE ÇALIŞTIRMA. (Yalnızca `dunya` ve `acilis`: gölgelendirici/malzeme/şablon değişince `temel.sh`; WebGL derlemesi yalnızca `acilis`: `web.sh`.) git'e DOKUNMA (commit/push yok). Paket kurma, internete bir şey gönderme.
+- Erken ve sık gönder: önce çalışan iskelet, sonra cila. Ortak ağaçta sözleşmedeki açık (public) ad ve imzaları DEĞİŞTİRME/SİLME; yenisini ekleyebilirsin.
+- Kalıcı deneme betiğini `S/ajan/<ad>/Deneme/<ad>.txt` olarak yaz (kontrol/bekleol satırlarıyla, ≤40 sn koşsun); `gonder.sh` onu da gönderir. Değer gerekiyorsa Kur() içinde `Test.Deger("ad", () => …)`, komut gerekiyorsa `Test.Ekle("ad", a => …)`.
+- Taslak: `S/taslak3js/` (js/, css/stil.css) oyunun önceki three.js denemesi; metinler, sayılar, akışlar orada. Kendi bölümünü oku, aynı mantığı buraya taşı ve DAHA İYİSİNİ yap (daha akıcı, daha komik, daha okunaklı). Dikkat: three.js'te sağ el sistemi vardı (§2).
+
+## 2. Koordinatlar
+- 1 birim = 1 m. x doğu, z kuzey (deniz +z tarafında, tepe −z'de), y yukarı. Dünya SX0..SX1 (−146..258) × SZ0..SZ1 (−168..136). Deniz −1,7.
+- Yön (yon/yaw, radyan): ileri = (sin a, cos a), **sağ = (cos a, −sin a)** (x,z). D/sağa dönmek yon'u ARTIRIR. a=0 kuzeye bakar, π/2 doğuya. Sağa yatma: z ekseninde NEGATİF açı. Burun yukarı: x ekseninde negatif açı.
+- Taslaktaki JS'te sağ (−cos…) idi: `yaw -=` olan yerler burada `+=`, sağ vektörü (−fz, fx) olan yerler (fz, −fx).
+- `Harita.Zemin(x,z)`: yürünen yükseklik (kaldırım, iskele dâhil); `Yuk`: çıplak arazi. `Harita.Carp(ref x, ref z, r, y)`: engelden iter, çarpma normalini döner (0 = temas yok). `Harita.Isin(a,b)`: 0..1, ilk engele kadar oran. PhysX/Collider/Rigidbody YOK. Engel: `KutuEkle/DaireEkle`.
+- Yollar ızgara: `VX[7]`, `HZ[6]`, düğüm = i*10+j, `DugumVar`, `Rota(x,z,hx,hz)` (yol noktaları), `YolUzak` (<4 = yolun içi), `YakinKenar`, `SokakAdi`, `YerAdi`. Şerit sağdan akar.
+- Karakterin sağı +x (KOLL/ONL kemikleri sağ kol). Oyuncu `Poz` ile canlandırılır (`Iskelet.Uygula(poz, dt, ayar)`), poz listesi `Insan.cs` sonunda.
+
+## 3. Çekirdek (değiştirilmez; sahibi bütünleştirici)
+- **Durum.cs** `G`: `G.k` kayıt (alt sınıflar `KBorc`, `KDefne`… sahibinin dosyasında), `G.ayar`, `G.t/G.dt` (oyun zamanı; duraklatınca durur). `G.Para(±n, neden)`, `G.Itibar(±n, neden)`, `G.Bildir(başlık, metin, Ikon.x)` (telefona düşer, ses çalar), `G.Soguk(id)`/`G.Sogut(id, saat)` (oyun saati), `G.Isaret/IsaretKoy` (bir defalık), `G.Tl/Sayi/SaatYaz/Ondalik/Sec/Ras`, `G.Uzak(x,z)` (oyuncuya uzaklık).
+  Kilitler: `G.mesgul++/--` (pencere/konuşma: dünya akar, girdi kesik), `G.duraklat++/--` (telefon/duraklatma: dünya durur), `G.kilit` (sahnede oyuncu kıpırdamaz), `G.icerde` (evin içi), `G.isAdi`. ++ yapan mutlaka -- yapar. `G.test` doğruysa uzun beklemeleri kısalt.
+- **Oyun.cs** ana döngü: her sistemin `Kur()`u bir kez, `Adim(dt)`i her kare çağrılır (dt ≤ 0,05). Sahneler `Oyun.Baslat(IEnumerator)`. `WaitForSeconds` kullan (Realtime değil).
+  **"oyunBasladi"** olayı: yeni oyun, kayıttan devam ve sıfırlamada gelir; o ana kadarki bütün coroutine'ler DURDURULMUŞTUR. Sistemin iç durumunu burada sıfırla (çıkardığın botları, yolcuları, geçici nesneleri sil), `G.k`'dan yeniden kur.
+- **Isler.cs**: `Isler.Baslat(ad)` (başka iş varsa false), `Bitir(ad, kazanç)`, `Iptal(neden)`. Tek seferde tek iş. İş adları: raf cay taksi yaris kavga bulusma.
+- **Test.cs**: betik komutları dosyanın içinde açıklamalı. Sık kullanılanlar: `yer kadir`, `git x z [yön]`, `motor [yön]`, `in`, `tut gaz 3 [değer]`, `bas gaz 1`/`birak gaz`, `sec 1 2` (sıradaki konuşma/liste seçimleri), `konus nuri`, `beklebos 30`, `tus Etk`, `gec 5` (saat), `gun 3`, `saat 21`, `para 900`, `ihtiyac 50 50 50`, `kontrol para>=300`, `bekleol mesgul==0 30`, `kayit`, `yukle`, `durum`, `foto @a.png`, `kam x h z yön° eğim°`, `hizli 1`.
+  Mini oyununu betikle oynatabilmek için kendi komutunu ekle (ör. `raf oto`: doğru hamleleri kendisi yapar).
+
+## 4. Olaylar (`Olay.Dinle(ad, f)`, `Olay.Yay(ad, veri)`)
+| ad | veri | kim yayar |
+|---|---|---|
+| oyunBasladi | bool yeni | Oyun |
+| kaydet | – (kayıttan hemen önce; iç durumunu G.k'ya yaz) | G |
+| para, itibar | Hareket{n,neden} | G |
+| rutbe | int | G |
+| bildirim | KBildirim | G |
+| saatBasi | int saat | Yasam |
+| yeniGun | – | Yasam |
+| bayildi | – | Yasam |
+| uyudu | bool evde | Yasam |
+| bindi, indi, korna, kamera | – | Oyuncu/Kamera |
+| dustu | string neden | Oyuncu |
+| kalkti | – | Oyuncu |
+| carpti | float hız (motor duvara/engele) | Motor |
+| numara | Numara{ad, tur: drift/teker/ucus, puan, deger} | Motor |
+| arabaCarp | Araba | Trafik (oyuncu arabaya çarptı) |
+| yayaCarp | Yaya | Yayalar (oyuncu motorla çarptı) |
+| tokat | Vector3 yer (oyuncu tokat salladı) | Kavga |
+| isBasladi, isBitti, isIptalOldu | string iş | Isler |
+| ziyaret | string id ("nuri" gibi; kişiyle konuşma açıldı) | Kisiler |
+| taksit | int ödenen sayısı | Borc |
+| cekildi, geriAlindi | – (motor çekildi / geri alındı) | Borc |
+| modifiye | string parça | Modifiye |
+| defneAsama | int | Defne |
+| kavgaBitti | bool kazandı | Kavga |
+| yarisBitti | int sıra | Yaris |
+| ceza | int tutar | Zabita |
+
+Yeni olay eklersen raporunda yaz.
+
+## 5. Kişiler ve noktalar (`Kisiler.cs`)
+- `Kisiler.Al("kadir").konus = () => Sahnem();` ve `.etiket = () => "Kadir'le konuş"` (null → düğme çıkmaz). `konus` sahnesi `Kisiler.Sahne` içinde çalışır: kamera ve kilit hazırdır, bitince kendiliğinden döner. Sahnede hareketli iş (mini oyun) başlatacaksan `konus` bitmeli; işi `Oyun.Baslat` ile ayrı başlat.
+- Yeni kişi: `Kisiler.Ekle(id, ad, görünüş, x, z, yön)`. `k.poz/k.ayar` ile duruşu, `k.gizli`, `k.sahipli` (hareketini sen yönetirsin).
+- Kişisiz nokta: `Kisiler.NoktaEkle(new Nokta { x, z, r, yazi = () => "Su iç", sahne/fn, motorda, ic })` (ic: yalnızca ev içinde).
+- Konuşma: `yield return Konusma.Konus(kisi, "metin" | new[]{…}, "Seçenek 1", new Secenek("Pahalı", "80 TL", G.k.para < 80));` sonra `Konusma.secim` (0'dan). Tek kutuda en çok 2 kısa cümle (telefonda da sığsın), en çok 4 seçenek, son seçenek hep vazgeçme/çıkış.
+- Balon: `Konusma.Balon(() => yer, "metin", sn)`.
+- Dükkân sahipleri: kadir=borc, nuri=raf (alışveriş için `Yasam.Alisveris("bakkal")`), cemal=cay (`Alisveris("cay")`), hayri=taksi, sevim/ramazan/naim/midye=yasam, defne=defne, saban=zabita, tarik/riza=cete, selami/dursun=ev, ekrem/fikret=modifiye.
+
+## 6. Görünen her şey
+- **Arayüz**: yalnızca `Arayuz` kurucuları (Panel, Metin, Simge, Dugme, Liste, PencereAc, ListePenceresi, Kaydirak, Surgu) ve renkleri. uGUI + eski `Text` (TMP değil). 1 birim = 1 CSS pikseli. Üç boyutta doğru olmalı: 1280×720, telefon yatay 844×390, telefon dik 390×844 (`-dokunmatik 1 -dpr 2` ile, pencere 1688×780 / 780×1688). `Arayuz.dikey`, `kisa`, `boyut`, `boyutDegisti`.
+- **Tarz**: emaye sokak tabelası ve bakkal defteri: koyu petrol + krem kâğıt, demli çay turuncusu yalnızca ana eylemde, para sarı. Başlık Bungee (`Arayuz.baslik`), gövde Barlow. Simgeler yalnızca `Ikon.*` (Lucide); metinde emoji YOK. Yapay zekâ şablonu gibi durma: parıltı, degrade, cam efekti, gereksiz çerçeve, süs simgesi, büyük harfle bağıran etiket yok. Az ve net yazı.
+- Dokunma hedefi ≥44 birim. Yazı ≥14. Panel yazısı koyu zeminde krem, kâğıtta MUR.
+- **Tepki**: oyuncunun her eylemi 100 ms içinde görülür VE duyulur (`Ses.Cal`, `Oyun.parca.Ekle`, sayı zıplaması, `Kamera.sars`, `Kopru.Titret(ms)`). Kişiler donuk durmaz.
+- **3B**: `Yapi` ile düşük çokgenli, tek renk paleti (`Rk` = 0xRRGGBB), doku yok. Hareketli şey = `Nesne(ad, ağ, kemik)`; konumla ve her karede `Yaz(dt)`. Durağan şey dünya ağına girmez, kendi `Nesne`'si olur (az sayıda!). Işıma: `Isik(güç, eşik)`: 0 hep, .012 gece, .034 dükkân.
+- Yeni Material/Shader/kamera/ışık/Canvas oluşturma.
+
+## 7. Kod
+- `namespace Mahalle`, C# 9, Türkçe ad (ASCII harflerle), kısa `///` açıklamalar. Dosya başına bir sistem; ≤300 satır hedefle. `using System; using UnityEngine;` birlikteyken `Random`/`Object` belirsizliği: `UnityEngine.Random`.
+- WebGL: iş parçacığı, Task, dosya, yansıma, `OnAudioFilterRead`, WWW yok. Her karede bellek ayırma (new, LINQ, metin birleştirme, lambda yakalama) yok; `Text.text` yalnızca değişince yazılır. Uzaktakini güncelleme (uzaklığa göre seyrelt). 60 fps hedefi orta telefon.
+- Hata yutma; null kontrolünü gerçekten gereken yere koy. Konuşma/pencere/iş yarıda kalırsa oyuncu asla kilitli kalmaz.
+- Kaydedilecek veri kendi `K…` sınıfında (public alan, JsonUtility; sözlük olmaz). Varsayılan değerler yeni oyunda doğru olmalı.
+
+## 8. Görev dağılımı (dosya sahipliği)
+| # | ad | dosyalar | konu |
+|---|---|---|---|
+| 1 | oyuncu | Oyuncu.cs, Kamera.cs | yürüme, koşma, zıplama, motor fiziği, tek teker, frensiz drift, kameralar |
+| 2 | girdi | Girdi.cs, Dokunmatik.cs | klavye/fare/kumanda, sanal joystick ve düğmeler |
+| 3 | trafik | Trafik.cs, Bot.cs | arabalar, kavşaklar, yapay zekâ motorcu |
+| 4 | yayalar | Yayalar.cs, Hayvanlar.cs | mahalleli, kediler, güvercinler, martılar |
+| 5 | ses | Ses.cs | bütün efektler, motor sesi, ortam, müzik |
+| 6 | gosterge | Arayuz.cs, Gosterge.cs | arayüz takımı, oyun içi göstergeler |
+| 7 | telefon | Telefon.cs, MiniHarita.cs | telefon uygulamaları, harita, hedef işareti |
+| 8 | konusma | Konusma.cs, Kisiler.cs | konuşma kutusu, balonlar, sahne kamerası, kişilerin canlılığı |
+| 9 | yasam | Yasam.cs, Rehber.cs | zaman, ihtiyaçlar, yeme içme, uyku, başlangıç rehberi |
+| 10 | borc | Borc.cs | Kumbara Kadir, taksit, gecikme, çekici, final |
+| 11 | raf | IsRaf.cs | Veresiye Nuri: raf dizme |
+| 12 | cay | IsCay.cs | Demli Cemal: tepsiyle çay taşıma |
+| 13 | taksi | IsTaksi.cs | Hayri Usta: motor taksi |
+| 14 | defne | Defne.cs | tanışma, yakınlaşma, gün batımı |
+| 15 | zabita | Zabita.cs, Kavga.cs | aranma yıldızı, kovalamaca, tokat kavgası |
+| 16 | cete | Cete.cs, Yaris.cs | Baykuşlar, Kırmızı Kasklılar, yarışlar |
+| 17 | ev | Ev.cs, Kus.cs | gecekondu, eşya, güvercin |
+| 18 | modifiye | Modifiye.cs, Berber.cs | Egzozcu Ekrem, Usturacı Fikret |
+| 19 | dunya | Dunya*.cs, Gok.cs, Yapi.cs, Insan.cs, Arac.cs, Cizim.cs, Yazi.cs, Golgelendirici/* | mahallenin güzelliği, ışık, modeller |
+| 20 | acilis | Acilis.cs, Kalite.cs, Kopru.cs, Plugins/, WebGLTemplates/, Editor/Kur.cs | giriş ekranı, web sayfası, kalite, WebGL |
+Çekirdek (Durum, Oyun, Isler, Test, Harita, Ikon) ve bütünleştirme: ana oturum.
+
+## 9. Denge (ortak sayılar)
+- 1 oyun saati = 36 sn, gün ≈ 14,4 dk. Başlangıç: 1. gün 08.12, 180 TL. Taksit 1.500 TL × 5, ilk vade 3. gün 20.00, sonra 2 günde bir. İki günde ≈ 29 dk oyun; dikkatli oynayan rahat, savurgan oynayan zor yetişir.
+- Kazanç: raf 20–330 TL (45 sn, 3 saat bekleme) · çay ≈ 160–260 TL (130 sn, 2,5 saat bekleme) · taksi yolcu başı 85 + 0,75/m + bahşiş, vardiya 5 yolcu ≈ 700–1.100 TL · yarış ödülü 300–350 (giriş 100, günde 2) · kavga kaybı ≤100 TL · zabıta cezası 120 × yıldız.
+- Gider: yemek 5–90 TL, gecikme günü +150, çekiciden geri alma +250, modifiye 150–900, mobilya 60–600.
+- İtibar: 0 Yeni Yetme, 60 Bizim Oğlan, 170 Delikanlı, 340 Birader, 620 Abi, 1.100 Mahalle Efsanesi. İş 6–14, taksit 25 (son 150), numara 1–25, yarış/kavga 20–30, Defne aşaması 20–40.
+
+## 10. Bitti sayılması için
+1. `dene.sh` ve `dene.sh webgl` temiz; dosyalar `gonder.sh` ile gönderilmiş. 2. `Deneme/<ad>.txt` hepsi GEÇTİ (yeni oyun, iptal, kayıt+yükle dâhil). 3. Görünen her şey fotoğrafla ve üç ekran boyunda bakılmış, taşma/üst üste binme yok. 4. Sana gelen istekler cevaplanmış. 5. Rapor (≤15 satır): ne yapıldı, neyi gerçekten sınadın, bilinen eksikler, eklediğin olay/komut/API.

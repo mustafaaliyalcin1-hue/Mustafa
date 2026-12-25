@@ -1,0 +1,21 @@
+fileFormatVersion: 2
+guid: 5a54efccd3c4d9bc3996d54a67bdcb3d
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 48
+  forceTextureCase: 3
+  characterSpacing: 3
+  characterPadding: 3
+  includeFontData: 0
+  fontNames:
+  - Barlow
+  fallbackFontReferences: []
+  customCharacters: " ABC\xC7DEFG\u011EHI\u0130JKLMNO\xD6PQRS\u015ETU\xDCVWXYZ\xC2\xCEabc\xE7defg\u011Fh\u0131ijklmno\xF6pqrs\u015Ftu\xFCvwxyz\xE2\xEE0123456789.,:;!?'\u2019\"()-\u2013\xB7/+%&*#\u20BA"
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

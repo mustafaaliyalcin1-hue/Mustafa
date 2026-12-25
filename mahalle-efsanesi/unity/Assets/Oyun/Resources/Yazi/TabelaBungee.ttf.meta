@@ -1,0 +1,21 @@
+fileFormatVersion: 2
+guid: 9cf715deafa3c8cc985c4d38ea9d686b
+TrueTypeFontImporter:
+  externalObjects: {}
+  serializedVersion: 4
+  fontSize: 72
+  forceTextureCase: 3
+  characterSpacing: 3
+  characterPadding: 3
+  includeFontData: 0
+  fontNames:
+  - Bungee
+  fallbackFontReferences: []
+  customCharacters: " ABC\xC7DEFG\u011EHI\u0130JKLMNO\xD6PQRS\u015ETU\xDCVWXYZ\xC2\xCEabc\xE7defg\u011Fh\u0131ijklmno\xF6pqrs\u015Ftu\xFCvwxyz\xE2\xEE0123456789.,:;!?'\u2019\"()-\u2013\xB7/+%&*#\u20BA"
+  fontRenderingMode: 0
+  ascentCalculationMode: 1
+  useLegacyBoundsCalculation: 0
+  shouldRoundAdvanceValue: 1
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
