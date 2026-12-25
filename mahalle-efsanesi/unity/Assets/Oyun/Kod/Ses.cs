@@ -9,6 +9,8 @@ namespace Mahalle
         public static void Kur() { }
         /// Sesi çalar. yer verilirse uzaklığa göre kısılır ve sağa/sola yerleşir.
         public static void Cal(string ad, float guc = 1, Vector3? yer = null) { }
+        /// Konuşurken çıkan komik mırıltı (sözcük değil). tohum: kişiye özgü ses rengi, sn: süre.
+        public static void Mirilti(int tohum, float sn) { }
         /// Oyuncunun motoru: devir 0..1, gaz 0..1, kay (lastik ciyaklaması) 0..1. Her karede çağrılır.
         public static void MotorSesi(bool acik, float devir, float gaz, float kay) { }
         /// Ayarlardaki ses/müzik düzeyi değişince.

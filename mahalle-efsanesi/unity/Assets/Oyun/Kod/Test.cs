@@ -54,6 +54,8 @@ namespace Mahalle
                         case "tut": bek = TutSn(p[1], p.Length > 3 ? F(p[3]) : 1, F(p[2])); break;            // tut gaz 3 [değer]
                         case "bas": Tut(p[1], p.Length > 2 ? F(p[2]) : 1); break;                             // bas gaz [değer] (bırakana kadar)
                         case "birak": Tut(p[1], 0); break;
+                        case "yuru": bek = Gider(F(p[1]), F(p[2]), p.Length > 3 ? F(p[3]) : 6, false); break; // yuru x z  (koşarak, yolu izleyerek)
+                        case "sur": bek = Gider(F(p[1]), F(p[2]), p.Length > 3 ? F(p[3]) : 13, true); break;   // sur x z [hız]  (motor üstündeyken)
                         case "sec": for (int i = 1; i < p.Length; i++) Konusma.testSecim.Enqueue(int.Parse(p[i]) - 1); break;   // sec 1 2 → sıradaki konuşma seçimleri (1'den başlar)
                         case "konus": { var k = Kisiler.Al(p[1]); Oyuncu.Isinla(k.x + Mathf.Sin(k.yon) * 1.6f, k.z + Mathf.Cos(k.yon) * 1.6f, k.yon + Mathf.PI); Oyun.Baslat(Kisiler.Sahne(k, k.konus())); } break;   // konus kadir
                         case "beklebos": bek = Bos(p.Length > 1 ? F(p[1]) : 30); break;                       // konuşma/pencere bitene kadar bekler
@@ -77,6 +79,21 @@ namespace Mahalle
                 if (bek != null) yield return bek; yield return null;
             }
             calisiyor = false;
+        }
+        /// Otomatik yürüyüş/sürüş: yolu izleyip hedefe gider (yalnızca Girdi üzerinden, gerçek oyuncu gibi).
+        static IEnumerator Gider(float hx, float hz, float hiz, bool mo)
+        {
+            var r = Harita.Rota(Oyuncu.x, Oyuncu.z, hx, hz); int i = Mathf.Min(1, r.Count - 1); float t = 0, dur = 0, yan = 0, enCok = G.test ? 200 : 120; r[r.Count - 1] = new Vector2(hx, hz);
+            if (!mo) { if (Harita.Hip(hx - Oyuncu.x, hz - Oyuncu.z) < 45) { r.Clear(); r.Add(new Vector2(Oyuncu.x, Oyuncu.z)); r.Add(new Vector2(hx, hz)); i = 1; } }
+            Girdi.oto = () =>
+            {
+                float dx = r[i].x - Oyuncu.x, dz = r[i].y - Oyuncu.z, u = Harita.Hip(dx, dz), a = Mathf.Atan2(dx, dz) + yan; bool son = i == r.Count - 1;
+                if (!mo) { Kamera.yaw = a; Girdi.yon = new Vector2(0, 1); Girdi.kos = hiz > 3; return; }
+                float f = Harita.AciFark(Motor.yon, a), v = Mathf.Min(hiz, son ? Mathf.Max(2.5f, u * .8f) : Mathf.Max(5, u * .7f)); if (Mathf.Abs(f) > .5f) v = Mathf.Min(v, 4); Girdi.yon = new Vector2(Mathf.Clamp(f * 2.2f, -1, 1), 0); Girdi.gaz = Motor.hiz < v ? 1 : 0; Girdi.fren = Motor.hiz > v + 1.5f ? 1 : 0; Girdi.teker = Girdi.drift = false;
+            };
+            while (t < enCok) { float u = Harita.Hip(r[i].x - Oyuncu.x, r[i].y - Oyuncu.z); if (i < r.Count - 1 && u < (mo ? 5.5f : 1.5f)) i++; else if (i == r.Count - 1 && u < (mo ? 2.2f : .5f)) break; dur = Oyuncu.hiz < .4f ? dur + Time.deltaTime : 0; yan = dur > 1.5f ? (dur % 4 < 2.7f ? 1.2f : -1.2f) : Mathf.MoveTowards(yan, 0, Time.deltaTime * 2); t += Time.deltaTime; yield return null; }
+            Girdi.oto = mo ? () => { Girdi.yon = default; Girdi.gaz = 0; Girdi.fren = Motor.hiz > .5f ? 1 : 0; } : (Action)null; if (mo) { float q = 0; while (Motor.hiz > .6f && q < 3) { q += Time.deltaTime; yield return null; } Girdi.oto = null; }
+            Debug.Log("[test] " + (t < enCok ? "vardı" : "KALDI varamadı") + $" {Oyuncu.x:0.0},{Oyuncu.z:0.0} ({t:0} sn)");
         }
         static IEnumerator TutSn(string ad, float v, float sn) { Tut(ad, v); yield return new WaitForSeconds(sn); Tut(ad, 0); }
         static IEnumerator Bekle(float sn) { yield return new WaitForSeconds(sn); }

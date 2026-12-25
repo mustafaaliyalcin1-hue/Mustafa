@@ -8,6 +8,8 @@ namespace Mahalle
         public static bool acik;
         public static void Kur() { }
         public static void Ac() { Oyun.Basla(!G.KayitVar()); }
+        /// Oyun içi duraklatma menüsü (Esc ya da ekrandaki düğme).
+        public static void Duraklat() { }
         public static void Adim(float dt) { }
     }
 }

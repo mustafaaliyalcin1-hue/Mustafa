@@ -37,7 +37,7 @@ namespace Mahalle
             Motor.Adim(dt);
             if (mod == Mod.Yaya)
             {
-                float l = G.OyuncuOzgur ? Girdi.yon.magnitude : 0, hz = l * (Girdi.kos ? 6.1f : 2.9f), a = Kamera.yaw + Mathf.Atan2(Girdi.yon.x, Girdi.yon.y), q = Mathf.Min(1, dt * 11); vx += (Mathf.Sin(a) * hz - vx) * q; vz += (Mathf.Cos(a) * hz - vz) * q; x += vx * dt; z += vz * dt; Carp(ref x, ref z, .32f, y + .3f); hiz = Hip(vx, vz);
+                float l = G.OyuncuOzgur ? Girdi.yon.magnitude : 0, hz = l * (Girdi.kos ? 6.1f : 2.9f), a = Kamera.yaw + Mathf.Atan2(Girdi.yon.x, Girdi.yon.y), q = Mathf.Min(1, dt * 11); vx += (Mathf.Sin(a) * hz - vx) * q; vz += (Mathf.Cos(a) * hz - vz) * q; x += vx * dt; z += vz * dt; if (G.icerde) Ev.Carp(ref x, ref z, .32f); else Carp(ref x, ref z, .32f, y + .3f); hiz = Hip(vx, vz);
                 if (hedefYon != null) yon += AciFark(yon, hedefYon.Value) * Mathf.Min(1, dt * 12); else if (hiz > .3f) yon += AciFark(yon, Mathf.Atan2(vx, vz)) * Mathf.Min(1, dt * 12); y = G.icerde ? Ev.ZEMIN : Zemin(x, z);
                 if (ozel != null) s.Uygula(ozel.Value, dt, ozelAyar); else s.Uygula(Poz.Yuru, dt, new PozAyar { hiz = hiz, tepsi = G.isAdi == "cay" }); n.Koy(x, y, z, yon);
             }

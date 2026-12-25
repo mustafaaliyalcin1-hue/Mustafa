@@ -39,7 +39,7 @@ Hırt Simulator'dan (ya da başka oyundan) isim, logo, karakter, görsel, cümle
 - **Oyun.cs** ana döngü: her sistemin `Kur()`u bir kez, `Adim(dt)`i her kare çağrılır (dt ≤ 0,05). Sahneler `Oyun.Baslat(IEnumerator)`. `WaitForSeconds` kullan (Realtime değil).
   **"oyunBasladi"** olayı: yeni oyun, kayıttan devam ve sıfırlamada gelir; o ana kadarki bütün coroutine'ler DURDURULMUŞTUR. Sistemin iç durumunu burada sıfırla (çıkardığın botları, yolcuları, geçici nesneleri sil), `G.k`'dan yeniden kur.
 - **Isler.cs**: `Isler.Baslat(ad)` (başka iş varsa false), `Bitir(ad, kazanç)`, `Iptal(neden)`. Tek seferde tek iş. İş adları: raf cay taksi yaris kavga bulusma.
-- **Test.cs**: betik komutları dosyanın içinde açıklamalı. Sık kullanılanlar: `yer kadir`, `git x z [yön]`, `motor [yön]`, `in`, `tut gaz 3 [değer]`, `bas gaz 1`/`birak gaz`, `sec 1 2` (sıradaki konuşma/liste seçimleri), `konus nuri`, `beklebos 30`, `tus Etk`, `gec 5` (saat), `gun 3`, `saat 21`, `para 900`, `ihtiyac 50 50 50`, `kontrol para>=300`, `bekleol mesgul==0 30`, `kayit`, `yukle`, `durum`, `foto @a.png`, `kam x h z yön° eğim°`, `hizli 1`.
+- **Test.cs**: betik komutları dosyanın içinde açıklamalı. Sık kullanılanlar: `yer kadir`, `git x z [yön]`, `motor [yön]`, `in`, `yuru x z` ve `sur x z [hız]` (yolu izleyip gerçekten gider, varınca döner), `tut gaz 3 [değer]`, `bas gaz 1`/`birak gaz`, `sec 1 2` (sıradaki konuşma/liste seçimleri), `konus nuri`, `beklebos 30`, `tus Etk`, `gec 5` (saat), `gun 3`, `saat 21`, `para 900`, `ihtiyac 50 50 50`, `kontrol para>=300`, `bekleol mesgul==0 30`, `kayit`, `yukle`, `durum`, `foto @a.png`, `kam x h z yön° eğim°`, `hizli 1`.
   Mini oyununu betikle oynatabilmek için kendi komutunu ekle (ör. `raf oto`: doğru hamleleri kendisi yapar).
 
 ## 4. Olaylar (`Olay.Dinle(ad, f)`, `Olay.Yay(ad, veri)`)
@@ -76,6 +76,7 @@ Yeni olay eklersen raporunda yaz.
 
 ## 5. Kişiler ve noktalar (`Kisiler.cs`)
 - `Kisiler.Al("kadir").konus = () => Sahnem();` ve `.etiket = () => "Kadir'le konuş"` (null → düğme çıkmaz). `konus` sahnesi `Kisiler.Sahne` içinde çalışır: kamera ve kilit hazırdır, bitince kendiliğinden döner. Sahnede hareketli iş (mini oyun) başlatacaksan `konus` bitmeli; işi `Oyun.Baslat` ile ayrı başlat.
+- Hikâye aracı: `Trafik.Ozel(tip, renk, x, z, yön)` → `RotaSur`, `Sil`. Motorlu yapay zekâ: `Bot.Yap/RotaSur/Sil`. Arka koltuk: `Motor.Arkaya(yolcuNesnesi)` + `Poz.Arka`.
 - Yeni kişi: `Kisiler.Ekle(id, ad, görünüş, x, z, yön)`. `k.poz/k.ayar` ile duruşu, `k.gizli`, `k.sahipli` (hareketini sen yönetirsin).
 - Kişisiz nokta: `Kisiler.NoktaEkle(new Nokta { x, z, r, yazi = () => "Su iç", sahne/fn, motorda, ic })` (ic: yalnızca ev içinde).
 - Konuşma: `yield return Konusma.Konus(kisi, "metin" | new[]{…}, "Seçenek 1", new Secenek("Pahalı", "80 TL", G.k.para < 80));` sonra `Konusma.secim` (0'dan). Tek kutuda en çok 2 kısa cümle (telefonda da sığsın), en çok 4 seçenek, son seçenek hep vazgeçme/çıkış.
@@ -84,6 +85,7 @@ Yeni olay eklersen raporunda yaz.
 
 ## 6. Görünen her şey
 - **Arayüz**: yalnızca `Arayuz` kurucuları (Panel, Metin, Simge, Dugme, Liste, PencereAc, ListePenceresi, Kaydirak, Surgu) ve renkleri. uGUI + eski `Text` (TMP değil). 1 birim = 1 CSS pikseli. Üç boyutta doğru olmalı: 1280×720, telefon yatay 844×390, telefon dik 390×844 (`-dokunmatik 1 -dpr 2` ile, pencere 1688×780 / 780×1688). `Arayuz.dikey`, `kisa`, `boyut`, `boyutDegisti`.
+- **Ekran bölgeleri** (üst üste binmesin): sol üst = para, saat, taksit, ihtiyaçlar (gosterge) · sağ üst = yuvarlak mini harita Ø140 (kısa/dik ekranda Ø108), solunda alt alta 46'lık iki düğme: telefon (`Telefon.Ac`) ve duraklat (`Acilis.Duraklat`) (telefon) · mini haritanın altı = kısa mesajlar (gosterge) · üst orta = görev kutusu (gosterge; dik ekranda sol üst bölgenin altında) · alt orta = etkileşim düğmesi ve tek çubuk (gosterge) · sol alt = joystick, sağ alt = eylem düğmeleri (girdi) · masaüstünde sağ alt = hız göstergesi, telefonda alt orta (gosterge) · alt = konuşma kutusu (konusma; açıkken göstergeler ve düğmeler gizlenir).
 - **Tarz**: emaye sokak tabelası ve bakkal defteri: koyu petrol + krem kâğıt, demli çay turuncusu yalnızca ana eylemde, para sarı. Başlık Bungee (`Arayuz.baslik`), gövde Barlow. Simgeler yalnızca `Ikon.*` (Lucide); metinde emoji YOK. Yapay zekâ şablonu gibi durma: parıltı, degrade, cam efekti, gereksiz çerçeve, süs simgesi, büyük harfle bağıran etiket yok. Az ve net yazı.
 - Dokunma hedefi ≥44 birim. Yazı ≥14. Panel yazısı koyu zeminde krem, kâğıtta MUR.
 - **Tepki**: oyuncunun her eylemi 100 ms içinde görülür VE duyulur (`Ses.Cal`, `Oyun.parca.Ekle`, sayı zıplaması, `Kamera.sars`, `Kopru.Titret(ms)`). Kişiler donuk durmaz.

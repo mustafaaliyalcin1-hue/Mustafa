@@ -23,6 +23,8 @@ namespace Mahalle
         public static bool Bas(Tus t) => bas.Remove(t);
         public static bool Bakti(Tus t) => bas.Contains(t);
         public static void Ver(Tus t) => bas.Add(t);
+        /// Düğme yazılarında gösterilecek tuş adı ("E", kumandada "A"). Dokunmatikte boş.
+        public static string TusAd(Tus t) => mobil ? "" : t == Tus.Etk ? "E" : t == Tus.Bin ? "F" : t == Tus.Tel ? "T" : t == Tus.Kam ? "V" : t == Tus.Harita ? "M" : t == Tus.Korna ? "H" : t == Tus.Tokat ? "J" : t == Tus.Kacin ? "K" : t == Tus.Zipla ? "Boşluk" : t == Tus.Geri ? "Esc" : "Enter";
         public static void FareBirak() { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
         static float E(KeyCode a, KeyCode b) => Input.GetKey(a) || Input.GetKey(b) ? 1 : 0;
         static void T(KeyCode k, Tus t) { if (Input.GetKeyDown(k)) bas.Add(t); }
