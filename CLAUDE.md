@@ -98,3 +98,9 @@
   maç mantığı `js/mac.js` (ekransız; skor = herkesin yayınladığı kendi ölümlerinin toplamı), oda `js/oda.js` (Ayçeken'den; paketler AES-GCM şifreli çünkü konum taşır, 8 haneli kod), GPS+pusula `js/sensor.js`,
   kamera/WebGL görüşler/kişi izleme `js/kamera.js` + `js/isci.js` (MediaPipe, worker), nişan/HUD `js/oyun.js` (`eslestir`: kutu ↔ oyuncu), ekranlar `js/main.js`. Yalnız galibiyet 100 puan verir; UV 25.000 = 250 galibiyet.
   Yönetici modu (menüde en altta 10 sn, sonra en üstte 10 sn) oyunda hiçbir yerde anlatılmaz. iPhone: izinler tek tek istenir, `play()`/izin beklemesi süreli, kamera yoksa `kameraYok()` açıklar; modül değişince `?2` sürüm eklerini (index.html + js içe aktarmaları) artır. Test: `node vizor/arac/test.cjs <mac|tek|kalabalik> <kamera.mjpeg> <foto klasörü>`. Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/vizor/
+- Mahalle Efsanesi: Sıfırdan Abi (kullanıcı istedi: Unity ile 3B açık dünya mahalle komedisi; başka oyundan model/logo/isim kullanılmaz, kan ve silah yok): `mahalle-efsanesi/`.
+  Yayın dosyaları klasörün kökünde (`index.html`, `Build/`, `kapak.jpg`), Unity projesi `mahalle-efsanesi/unity/` (6000.3.28f1, URP, WebGL). Her şey kodla kurulur (model, doku, ses, arayüz); tek sahne, tek kök `Oyun`,
+  modüller `unity/Assets/Oyun/Kod/*.cs`, sözleşme ve API'ler `unity/SOZLESME.md`. `index.html` elle düzenlenmez, kaynağı `unity/Assets/WebGLTemplates/Mahalle/index.html`.
+  Derleme: Unity `-batchmode -nographics -buildTarget WebGL -executeMethod Mahalle.EditorTools.Kur.WebDerle -cikti <klasör>`; çıktı `Build/` ve `index.html` köke kopyalanır. Unity lisansı makineye bağlıdır, giriş bilgisi depoya yazılmaz.
+  Kayıt localStorage `mahalle-efsanesi:kayit` / `:ayar`. Denemeler `unity/Deneme/*.txt` (Test.cs komutları; `bastan.txt` + `borcyol.txt` baştan sona oynar), tarayıcıda `__oyun.SendMessage('Oyun','Komut','<komutlar>')`.
+  Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/
