@@ -243,7 +243,7 @@ namespace Mahalle
         static void IsaretKur() { var p = Arayuz.Panel(Arayuz.balonKok, Arayuz.PET, 0, "Isaret"); p.sprite = Arayuz.Daire(); isR = p.rectTransform; Arayuz.Yer(isR, 0, 0, 0, 0, 30, 30); isR.pivot = new Vector2(.5f, 0); isG = p.gameObject.AddComponent<CanvasGroup>(); isG.alpha = 0; isG.blocksRaycasts = false; var s = Arayuz.Simge(isR, Ikon.sohbet, 17, Arayuz.KREM); Arayuz.Yer(s.rectTransform, .5f, .5f, 0, 0, 20, 20); isR.gameObject.SetActive(false); }
         static void IsaretAdim(float dt)
         {
-            var k = Kisiler.etkin?.kisi; bool v = k != null && !acik && !BalonVar(k.ayakF()); if (v) isK = k; float a = Mathf.MoveTowards(isG.alpha, v ? 1 : 0, dt * 9); if (a != isG.alpha) isG.alpha = a; if (isR.gameObject.activeSelf != a > 0) isR.gameObject.SetActive(a > 0); if (a <= 0 || isK == null) return;
+            if (isK != null && !isK.n.t) isK = null; var k = Kisiler.etkin?.kisi; bool v = k != null && k.n.t && !acik && !BalonVar(k.ayakF()); if (v) isK = k; float a = Mathf.MoveTowards(isG.alpha, v ? 1 : 0, dt * 9); if (a != isG.alpha) isG.alpha = a; if (isR.gameObject.activeSelf != a > 0) isR.gameObject.SetActive(a > 0); if (a <= 0 || isK == null) return;
             var s = Oyun.kam.WorldToScreenPoint(Kisiler.Tepe(isK) + Vector3.up * .12f); if (s.z < 0) { isG.alpha = 0; return; } isR.anchoredPosition = new Vector2(s.x, s.y) / Arayuz.olcek - Arayuz.balonKok.offsetMin + new Vector2(0, Mathf.Sin(G.t * 3.4f) * 2.5f);
         }
         public static void Adim(float dt) { KutuAdim(dt); BalonAdim(G.dt); IsaretAdim(dt); }

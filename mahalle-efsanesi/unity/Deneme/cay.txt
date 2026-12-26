@@ -41,12 +41,15 @@ sec 1
 konus cemal
 beklebos
 kontrol cayis==0
+# tepsiyle motora binilmez
 cay baslat
 motor
 bekle .5
+kontrol cayis==1
+kontrol mod==0
+cay birak
+bekle .2
 kontrol cayis==0
-kontrol mod==1
-in
 cay baslat
 bekle .5
 cay dus

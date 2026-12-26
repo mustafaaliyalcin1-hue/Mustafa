@@ -312,7 +312,7 @@ namespace Mahalle
                 if (!aktif || kapi >= KAPI || bitT > 0) { Girdi.yon = default; return; } var k = sec[kapi]; float dx = k.on - Oyuncu.x, dz = k.oz - Oyuncu.z, u = Hip(dx, dz); bool cr = k.oz < 17 && Oyuncu.z < 17 && Mathf.Abs(dx) > 7; float h = Mathf.Atan2(cr ? Mathf.Sign(dx) * 9 : dx, cr ? (k.oz < 10 ? 7 : 13) - Oyuncu.z : dz) + yan;
                 yon = tur == "kos" ? h : yon + Mathf.Clamp(AciFark(yon, h), -1, 1) * Mathf.Min(1, G.dt * 3.2f); Kamera.yaw = yon; Girdi.yon = u < 1.25f ? default : new Vector2(0, 1); Girdi.kos = kos && (!dik || (u > 7 && Mathf.Abs(AciFark(yon, h)) < .7f)); if (dik) { Girdi.denSol = yat > .15f; Girdi.denSag = yat < -.15f; }
             };
-            while (aktif && t < 260) { enAz = Mathf.Min(enAz, gost); dur = hiz < .4f && kapi < KAPI && Hip(sec[kapi].on - Oyuncu.x, sec[kapi].oz - Oyuncu.z) > 1.9f ? dur + Time.deltaTime : 0; yan = dur > .8f ? (dur % 3 < 1.9f ? 1.3f : -1.3f) : Mathf.MoveTowards(yan, 0, Time.deltaTime * 1.6f); t += Time.deltaTime; yield return null; }
+            while (aktif && t < 260) { enAz = Mathf.Min(enAz, gost); dur = hiz < .4f && kapi < KAPI && Hip(sec[kapi].on - Oyuncu.x, sec[kapi].oz - Oyuncu.z) > 1.9f ? dur + Time.deltaTime : Mathf.Max(0, dur - Time.deltaTime * .7f); yan = dur > .8f ? (dur % 6 < 3.2f ? 1.3f + dur * .08f : -1.3f - dur * .08f) : Mathf.MoveTowards(yan, 0, Time.deltaTime * 1.6f); t += Time.deltaTime; yield return null; }
             Girdi.oto = null; Debug.Log($"[çay] oto {tur}: {t:0} sn, teslim {teslim}, kırık {kirik}, en düşük denge {enAz:0.00}");
         }
     }

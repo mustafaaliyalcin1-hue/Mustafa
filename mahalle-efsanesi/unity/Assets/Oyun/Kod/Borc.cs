@@ -72,7 +72,7 @@ namespace Mahalle
         static readonly string[] MIRIL = { "Bereket, 1.500 artı 1.500? Aferin kızım.", "Üşüdün mü? Şalını getireyim.", "Kim salladı seni? Dürüst ol.", "On kuruş eksik... Yok, buldum, cebimde uyumuş.", "Bu ay hiç kilo almadın, üzülüyorum." };
 
         // ---- Kurulum
-        const float KX = -47.85f, KZ = 4.3f, CX = -51.4f, CZ = 4.9f, MX = -43.6f, MZ = 6.55f;   // kumbara sehpası · zincirli motor · açılışta motorun yeri
+        const float KX = -47.85f, KZ = 4.3f, CX = -51.4f, CZ = 4.9f, MX = -43.6f, MZ = 6.1f;   // kumbara sehpası · zincirli motor · açılışta motorun yeri
         static Nesne kum, zin, kop, halat; static Engel engel; static Mesh cekiciAg;
         static bool sahne, atla, eskiTest, dur, ozet, odendi, bagli, kalGit; static int soruN, cekA; static GameObject atlaDug; static float den, sal, kumEl, kumTers, konfeti, konB, yas, yasB, cekT, tekA, kalT, lafT = 8; static Araba cek;
         public static void Kur()

@@ -8,7 +8,7 @@ namespace Mahalle
     [Serializable] public class KBildirim { public int g; public float s; public string b, m, t; public bool y; }
     [Serializable] public class KHesap { public int g; public float s; public int n; public string neden; }
     [Serializable] public class KSoguk { public string ad; public float saat; }
-    [Serializable] public class KMotor { public bool var; public float x = -41, z = 8.4f, yon = 1.5708f; public int renk = 0xc8362b, hiz, fren, lastik, egzoz, neon, korna; }
+    [Serializable] public class KMotor { public bool var; public float x = -43.6f, z = 6.1f, yon = 1.5708f; public int renk = 0xc8362b, hiz, fren, lastik, egzoz, neon, korna; }
     [Serializable] public class KGor { public string sacTip = "dik"; public int sac = 0x20140e, biyik, sakal, ust = 0x8e2f2b; }
     [Serializable] public class KRekor { public float drift, teker, ucus; }
     [Serializable] public class Kayit

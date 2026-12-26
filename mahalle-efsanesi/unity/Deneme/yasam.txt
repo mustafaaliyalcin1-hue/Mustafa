@@ -27,7 +27,7 @@ saat 22; ihtiyac 60 60 20; sec 3 1; bank 1; kontrol uykusay==2; kontrol saat>=8;
 saat 22; para 100; ihtiyac 60 60 20; sec 2 2; bank 2; kontrol para==70; kontrol saat>=0.3; kontrol saat<=0.5
 sec 4; bank 3; kontrol uykusay==3
 saat 14; ihtiyac 60 60 20; sec 2; bank 3; sec 2; ihtiyac 60 60 20; bank 3; sec 2; ihtiyac 60 60 20; bank 3; kontrol boyun==1
-saat 23; ihtiyac 60 60 10; sec 3; uyuev; kontrol uyku==100; kontrol saat==7
+saat 23; ihtiyac 60 60 10; sec 3; uyuev; kontrol uyku>=99.9; kontrol saat>=7; kontrol saat<=7.01
 yaz 5) uyari ve bayilma
 ihtiyac 24 80 80; bekle 0.4; kontrol hizcarp<=0.93; ihtiyac 80 80 5; bekle 0.4; kontrol hizcarp<=0.81
 in; git -30 8; para 100; isbas raf; kontrol is==1; ihtiyac 0 50 50; bekle 13; bekle 1; beklebos 20; kontrol bayilma==1; kontrol tok>=34; kontrol para==75; kontrol is==0; kontrol kilit==0; kontrol mesgul==0; kontrol x>=-9; kontrol x<=-5

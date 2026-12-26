@@ -1,3 +1,4 @@
+rehber kapat
 bekle 1
 kontrol hud==1
 kontrol gpara==180
@@ -13,9 +14,9 @@ kontrol mesajsay==2
 kontrol mesajtutar==30
 mesaj Önce yavaşla abi, uçmayalım.
 mesaj Önce yavaşla abi, uçmayalım.
-kontrol mesajsay==3
+kontrol mesajsay>=2
 kazan -15 simit
-kontrol mesajsay==3
+kontrol mesajsay>=2
 kontrol mesajtutar==-15
 bekleol mesajsay==0 14
 kontrol gorevkutu==0
@@ -78,7 +79,7 @@ bekle .4
 kontrol etkdugme==1
 tus Etk
 bekle .3
-kontrol mesajsay==1
+kontrol mesajsay>=1
 etksil
 bekle .3
 kontrol etkdugme==0

@@ -1,3 +1,4 @@
+rehber kapat
 # Telefon, büyük harita, hedef
 bekle .5; saat 10; git -20 5.2 1.57; kontrol telAcik==0; kontrol duraklat==0; kontrol hedef==0
 # aç, kapa: açıkken dünya durur, kapanınca sürer

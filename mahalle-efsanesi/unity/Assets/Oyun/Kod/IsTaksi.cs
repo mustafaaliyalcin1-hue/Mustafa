@@ -517,13 +517,15 @@ namespace Mahalle
         /// Kendi kendine vardiya: hedefe yolu izleyerek sürer, yolcunun huyuna göre hızını seçer.
         static IEnumerator Oto(int n)
         {
-            if (!aktif) Basla(); int bitis = liste.Count + n; float t = 0, dur = 0, yan = 0, rx = 1e9f; List<Vector2> r = null; int i = 0;
+            if (!aktif) Basla(); int bitis = liste.Count + n; float t = 0, dur = 0, yan = 0, rx = 1e9f, sx = 0, sz = 0, sk = 0, geri = 0, ilU = 1e9f, ilT = 0; List<Vector2> r = null; int i = 0, ilI = -1;
             while (aktif && liste.Count < bitis && t < 420)
             {
                 t += Time.deltaTime; if (Oyuncu.mod == Mod.Yaya && G.OyuncuOzgur) { if (!Oyuncu.MotorYakin) Motor.Getir(Oyuncu.x, Oyuncu.z, Oyuncu.yon); Oyuncu.Bin(); }
-                if ((faz == Faz.Al || faz == Faz.Gotur) && Oyuncu.mod == Mod.Motor)
+                if ((sk += Time.deltaTime) > 2.5f) { if (geri <= 0 && Hip(Motor.x - sx, Motor.z - sz) < 1 && Hip(hedefX - Motor.x, hedefZ - Motor.z) > 5) geri = 1.8f; sx = Motor.x; sz = Motor.z; sk = 0; }
+                if (geri > 0) { if ((geri -= Time.deltaTime) <= 0) r = null; Girdi.oto = () => { Girdi.yon = new Vector2(.8f, 0); Girdi.gaz = 0; Girdi.fren = 1; Girdi.teker = Girdi.drift = false; }; }
+                else if ((faz == Faz.Al || faz == Faz.Gotur) && Oyuncu.mod == Mod.Motor)
                 {
-                    if (r == null || rx != hedefX) { rx = hedefX; r = Rota(Motor.x, Motor.z, hedefX, hedefZ); i = Mathf.Min(1, r.Count - 1); } float u = Hip(r[i].x - Motor.x, r[i].y - Motor.z); if (i < r.Count - 1 && u < 5.5f) i++; bool son = i >= r.Count - 2 && Hip(hedefX - Motor.x, hedefZ - Motor.z) < 14; float hx = son ? hedefX : r[i].x, hz = son ? hedefZ : r[i].y, d = Hip(hx - Motor.x, hz - Motor.z), azami = faz == Faz.Gotur ? yc.t.oto : 12; dur = v < .4f && d > 5 ? dur + Time.deltaTime : 0; yan = dur > 1.5f ? (dur % 4 < 2.7f ? 1.2f : -1.2f) : Mathf.MoveTowards(yan, 0, Time.deltaTime * 2); bool ilk = i == 1 && !son;
+                    if (r == null || rx != hedefX) { rx = hedefX; r = Rota(Motor.x, Motor.z, hedefX, hedefZ); i = Mathf.Min(1, r.Count - 1); } float u = Hip(r[i].x - Motor.x, r[i].y - Motor.z); if (i < r.Count - 1 && u < 5.5f) i++; bool son = i >= r.Count - 2 && Hip(hedefX - Motor.x, hedefZ - Motor.z) < 14; float hx = son ? hedefX : r[i].x, hz = son ? hedefZ : r[i].y, d = Hip(hx - Motor.x, hz - Motor.z), azami = faz == Faz.Gotur ? yc.t.oto : 12; if (i != ilI || d < ilU - 1) { ilI = i; ilU = d; ilT = 0; } else if ((ilT += Time.deltaTime) > 14 && i < r.Count - 1) { Debug.Log($"[test] oto sıkıştı {Motor.x:0},{Motor.z:0}, yola alındı"); Motor.Getir(r[i].x, r[i].y, Mathf.Atan2(r[i + 1].x - r[i].x, r[i + 1].y - r[i].y)); if (Oyuncu.mod != Mod.Motor) Oyuncu.Bin(); ilT = 0; ilU = 1e9f; } dur = v < 1.2f && d > 5 ? dur + Time.deltaTime : Mathf.Max(0, dur - Time.deltaTime * 3); yan = dur > 1.5f ? (dur % 4 < 2.7f ? 1.2f : -1.2f) : Mathf.MoveTowards(yan, 0, Time.deltaTime * 2); bool ilk = i == 1 && !son;
                     float a = Mathf.Atan2(hx - Motor.x, hz - Motor.z) + yan, y = yan; Girdi.oto = () => { float f = AciFark(Motor.yon, a), w = son ? (d < 4 ? 0 : Mathf.Max(2, (d - 3) * .8f)) : Mathf.Max(5, d * .62f); w = Mathf.Min(w, azami); if (Mathf.Abs(f) > .5f) w = Mathf.Min(w, 4); Girdi.yon = new Vector2(Mathf.Clamp(f * 2.2f, -1, 1), 0); Girdi.gaz = Motor.hiz < w ? 1 : 0; Girdi.fren = Motor.hiz > w + 1.2f || w == 0 && Motor.hiz > .3f ? 1 : 0; Girdi.teker = Girdi.drift = false; };
                 }
                 else Girdi.oto = () => { Girdi.yon = default; Girdi.gaz = 0; Girdi.fren = Motor.hiz > .4f ? 1 : 0; }; yield return null;

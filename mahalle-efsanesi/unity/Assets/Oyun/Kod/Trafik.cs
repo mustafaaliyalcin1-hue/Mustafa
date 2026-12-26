@@ -127,7 +127,7 @@ namespace Mahalle
         static float gap, gv; static int gt; static Araba ga; static float gl, gr;
         static void Engel(Araba c, float px, float pz, float r, float pay, float vx, float vz, int tur, Araba q, float H)
         {
-            Yolda(c, px, pz, out float s, out float l); s -= c.on + r; if (s < -1.2f || s > H || s >= gap) return; if (Mathf.Abs(l - (s > 1.6f ? c.yanH : c.yan)) > c.o.w * .5f + r + pay) return; gap = s; gv = vx * c.sn + vz * c.cs; gt = tur; ga = q; gl = l; gr = r; c.gx = px; c.gz = pz;
+            Yolda(c, px, pz, out float s, out float l); s -= c.on + r; if (tur == 2 && q == null && !c.gecer && s > 1 && vx * vx + vz * vz < 1) s = Mathf.Max(1, s - 1.3f); if (s < -1.2f || s > H || s >= gap) return; if (Mathf.Abs(l - (s > 1.6f ? c.yanH : c.yan)) > c.o.w * .5f + r + pay) return; gap = s; gv = vx * c.sn + vz * c.cs; gt = tur; ga = q; gl = l; gr = r; c.gx = px; c.gz = pz;
         }
         static void Sur(Araba c, float dt)
         {
@@ -149,13 +149,13 @@ namespace Mahalle
             if (c.durT >= 0) { float s = c.durT - c.t; if (s < 10 && !c.gecer) c.yanH = .4f; if (s < H && s + 1.7f < gap) { gap = Mathf.Max(.2f, s + 1.7f); gv = 0; gt = 6; } if (s < .9f && c.v < .2f) { if (c.durSay == 0) { Bagir(c, DOLMUS, 3); if (G.Uzak(c.x, c.z) < 40) Ses.Cal("kapi", .5f, c.Yer); } c.durSay += dt; if (c.durSay > 5) { c.durT = -1; c.yanH = 0; } } }
             c.engelTur = gt; if (c.sok > 0) { c.sok -= dt; vd = 0; }
             // duran engel: korna, söylenme, sonra yanından dolaşma
-            if (gt == 2 && c.v < .5f && gap < 4 && gv < 1) { c.engelT += dt; if (c.engelT > c.kornaT) { c.kornaT = c.engelT + G.Ras(3.2f, 6); Dut(c); Bagir(c, SOFOR, 2.6f); } if (c.engelT > 6 && !c.gecer && k > 13) { float ge = c.o.w * .5f + gr + .32f, sol = gl - ge, sag = gl + ge; if (sol >= -2.1f && (sol > -sag || sag > 1.1f)) { c.yanH = sol; c.gecer = true; } else if (sag <= 1.1f) { c.yanH = sag; c.gecer = true; } if (c.gecer) Bagir(c, DOLAS, 2.2f); } }
+            if (gt == 2 && c.v < .5f && gap < 4 && gv < 1) { c.engelT += dt; if (c.engelT > c.kornaT) { c.kornaT = c.engelT + G.Ras(3.2f, 6); Dut(c); Bagir(c, SOFOR, 2.6f); } if (c.engelT > 6 && !c.gecer && k > 13) { float ge = c.o.w * .5f + gr + .46f, sol = gl - ge, sag = gl + ge; if (sol >= -2.1f && (sol > -sag || sag > 1.1f)) { c.yanH = sol; c.gecer = true; } else if (sag <= 1.1f) { c.yanH = sag; c.gecer = true; } if (c.gecer) Bagir(c, DOLAS, 2.2f); } }
             else if (c.v > 1.5f) { c.engelT = 0; c.kornaT = G.Ras(1.3f, 2.2f); } if (gt == 2 && gv < -3 && gap < 16 && c.selek <= 0) Dut(c);
             if (c.gecer) { vd = Mathf.Min(vd, 3); Yolda(c, c.gx, c.gz, out float s, out _); if (s < -2.2f || k < 8) { c.gecer = false; c.yanH = 0; } }
             // akıllı takip (IDM)
             float iv = vd <= .01f ? -7 : c.v > vd ? Mathf.Max(-4, (vd - c.v) * 2.4f) : 2.5f * (1 - Mathf.Pow(c.v / vd, 4)); if (gap < 90) { float g = Mathf.Max(.12f, gap), sy = 1.9f + Mathf.Max(0, c.v * .95f + c.v * (c.v - gv) * .18f); iv = Mathf.Min(iv, 2.5f * (1 - sy * sy / (g * g))); } if (gap < 1.9f && c.v < .25f) iv = -7;
             c.ivme = Mathf.Clamp(iv, -9.5f, 2.5f); float v1 = Mathf.Max(0, c.v + c.ivme * dt), ds = (c.v + v1) * .5f * dt; if (v1 == 0) c.ivme = 0; c.v = v1; c.durus = c.v > .5f || gt == 6 || c.sok > 0 ? 0 : c.durus + dt;
-            float ey = c.yan; c.yan = Mathf.MoveTowards(c.yan, c.yanH, ds * .5f); if (ds > 1e-4f) c.ya += (Mathf.Atan((c.yan - ey) / ds) - c.ya) * Mathf.Min(1, ds * 1.5f);
+            float ey = c.yan; c.yan = Mathf.MoveTowards(c.yan, c.yanH, ds * (c.gecer ? .75f : .5f)); if (ds > 1e-4f) c.ya += (Mathf.Atan((c.yan - ey) / ds) - c.ya) * Mathf.Min(1, ds * 1.5f);
             if (c.durus > 30 && gt == 5 && c.yasak < 0) { c.yasak = c.c; Sonraki(c); }
             c.t += ds; if (!c.kav && c.t >= c.L) { c.t -= c.L; c.kav = true; c.hakD = c.b; c.hakH = c.har; } else if (c.kav && c.t >= KS[c.har, KN]) { float f = c.t - KS[c.har, KN]; int e = c.b; SeritKur(c, c.b, c.c, f); c.hakD = e; } else if (!c.kav && c.hakD == c.a && c.t > 1.4f) c.hakD = -1;
             Konum(c, dt); Ciz(c, dt);
