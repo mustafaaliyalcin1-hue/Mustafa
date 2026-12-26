@@ -251,7 +251,7 @@ namespace Mahalle
         /// Arka koltuktaki yolcuyu motorla birlikte yerleştirir (taksi müşterisi, Defne). Poz.Arka ile, her karede; çağrıldığı sürece oyuncu inemez.
         public static void Arkaya(Nesne yolcu) { arkaKare = G.kare; yolcu.t.SetPositionAndRotation(Nokta(new Vector3(0, .06f, -.56f)), Don); }
         /// Renk/parça değişince ağı yeniden kurar.
-        public static void Yenile() { var q = G.k.motor; var e = n.Ag; n.Ag = Arac.MotorAg(q.renk, new MotorMod { hiz = q.hiz, egzoz = q.egzoz, fren = q.fren, lastik = q.lastik, neon = NEON[Mathf.Clamp(q.neon, 0, 3)] }); if (e != null) Object.Destroy(e); }
+        public static void Yenile() { var q = G.k.motor; var e = n.Ag; n.Ag = Arac.MotorAg(q.renk, new MotorMod { hiz = q.hiz, egzoz = q.egzoz, fren = q.fren, lastik = q.lastik, korna = q.korna, neon = NEON[Mathf.Clamp(q.neon, 0, 3)] }); if (e != null) Object.Destroy(e); }
         public static void Getir(float px, float pz, float a) { x = px; z = pz; yon = a; y = Basamak.Yer(x, z); yatik = false; Dur(); yatis = Oyuncu.mod == Mod.Motor ? 0 : -.15f; burun = don = 0; on.Sifirla(); ar.Sifirla(); iz.Kopar(); izOn.Kopar(); }
         /// Olduğu yerde durdurur; yarım kalan numara yanar.
         public static void Dur() { vx = vz = vy = hiz = sonHiz = sonVx = sonVz = 0; teker = tekerHiz = tekerSn = yan = yanV = 0; if (havada) y = Basamak.Yer(x, z); havada = drift = patinaj = false; kay = toparla = driftPuan = driftAci = havaSn = ivmeS = 0; vites = 1; }

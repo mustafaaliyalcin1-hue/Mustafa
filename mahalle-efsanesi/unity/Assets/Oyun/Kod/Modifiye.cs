@@ -234,7 +234,7 @@ namespace Mahalle
         static void Onizle()
         {
             var m = G.k.motor; on.renk = m.renk; on.hiz = m.hiz; on.fren = m.fren; on.lastik = m.lastik; on.egzoz = m.egzoz; on.neon = m.neon; on.korna = m.korna; int g = Al(m, sP); if (sP > 3 || sV > g) Yaz(on, sP, sV); bool d = Al(on, sP) != g || on.renk != m.renk; if (!d && !degisik) return; degisik = d;
-            var e = Motor.n.Ag; Motor.n.Ag = Arac.MotorAg(on.renk, new MotorMod { hiz = on.hiz, egzoz = on.egzoz, fren = on.fren, lastik = on.lastik, neon = on.neon > 0 ? (Rk?)(Rk)NEON[on.neon].renk : null }); if (e != null) UnityEngine.Object.Destroy(e); Motor.n.parla = .12f;
+            var e = Motor.n.Ag; Motor.n.Ag = Arac.MotorAg(on.renk, new MotorMod { hiz = on.hiz, egzoz = on.egzoz, fren = on.fren, lastik = on.lastik, korna = on.korna, neon = on.neon > 0 ? (Rk?)(Rk)NEON[on.neon].renk : null }); if (e != null) UnityEngine.Object.Destroy(e); Motor.n.parla = .12f;
         }
         static string Yuzde(float a) => "%" + Mathf.RoundToInt(a * 100);
         static void Ciz()

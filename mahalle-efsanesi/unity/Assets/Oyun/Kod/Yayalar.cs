@@ -11,7 +11,7 @@ namespace Mahalle
     {
         public Nesne n; public Iskelet s; public float x, y, z, yon; public Vector3 Yer => new Vector3(x, y, z);
         internal int no, h = -1, d = 1, sonra = -1, yi, yn, jest, jestS, tip, esyaTur; internal bool kadin, yasli, acik, yolda, gir, doner, onceGecit, golge = true; internal Yayalar.Hal hal, hedefHal;
-        internal float t, sure, v, vx, vz, hiz0, faz, mola, kis, kay, yavas = 1, selamT, lafT, omuzT, tk, yoksay, teh, gorT, pozT, bekT, durT, bakT, konusT, jestT, yanitT, ara, tSon, dY, sT, ot, u2, dx, dz, dT;
+        internal float t, sure, v, vx, vz, hiz0, faz, mola, kis, kay, yavas = 1, selamT, lafT, omuzT, tk, yoksay, teh, gorT, pozT, bekT, durT, bakT, konusT, jestT, yanitT, ara, tSon, dY, sT, ot, u2, dx, dz, dT; internal float yanT; internal int yanS = 1;
         internal string yanit; internal string[] dusSoz; internal Yayalar.Nok nok; internal Yayalar.Soh soh; internal Nesne esya; internal MeshRenderer r; internal Func<Vector3> yerF;
         internal readonly Vector2[] yol = new Vector2[5]; internal readonly Vector3[] a = new Vector3[Insan.KEMIK]; internal Vector3 kok = new Vector3(0, .88f, 0);
     }
@@ -258,7 +258,10 @@ namespace Mahalle
         static void Don(Yaya p, float a, float k) => p.yon += AciFark(p.yon, a) * (1 - Mathf.Exp(-k));
         static void Adimla(Yaya p, float hx, float hz, float hiz, float dt)
         {
-            float dx = hx - p.x, dz = hz - p.z; if (dx * dx + dz * dz > .0004f) { float f = AciFark(p.yon, Mathf.Atan2(dx, dz)); p.yon += Mathf.Clamp(f * 7 * dt, -5.5f * dt, 5.5f * dt); hiz *= Mathf.Clamp(1.3f - Mathf.Abs(f) * .6f, .15f, 1); }
+            float dx = hx - p.x, dz = hz - p.z;
+            // Bir eşyaya dayanıp kaldıysa sırayla sağından ve solundan dolanmayı dener.
+            if (p.yanT > 0) p.yanT -= dt; else if (p.tk > .9f && hiz > p.hiz0 * .25f) { p.yanS = -p.yanS; p.yanT = 1.3f; }
+            if (dx * dx + dz * dz > .0004f) { float f = AciFark(p.yon, Mathf.Atan2(dx, dz) + (p.yanT > 0 ? p.yanS * 1.35f : 0)); p.yon += Mathf.Clamp(f * 7 * dt, -5.5f * dt, 5.5f * dt); hiz *= Mathf.Clamp(1.3f - Mathf.Abs(f) * .6f, .15f, 1); }
             p.v = Mathf.MoveTowards(p.v, hiz, dt * 3.4f); float ex = p.x, ez = p.z; p.x += Mathf.Sin(p.yon) * p.v * dt; p.z += Mathf.Cos(p.yon) * p.v * dt; if (p.yoksay <= 0) for (int i = 0; i < hepsi.Count; i++) { var q = hepsi[i]; if (q == p || !q.acik) continue; float ax = p.x - q.x, az = p.z - q.z, m = ax * ax + az * az; if (m > .19f || m < 1e-5f) continue; m = Mathf.Sqrt(m); float it = (.44f - m) * Mathf.Min(1, dt * 7) / m; p.x += ax * it; p.z += az * it; }
             Carp(ref p.x, ref p.z, .26f, p.y + .1f); float g = Hip(p.x - ex, p.z - ez); p.tk = p.v > .1f && g < p.v * dt * .35f || hiz < p.hiz0 * .25f ? p.tk + dt : Mathf.Max(0, p.tk - dt * 2);
         }
@@ -298,7 +301,7 @@ namespace Mahalle
         }
         static void Git(Yaya p, float dt)
         {
-            p.t += dt; var q = p.yol[p.yi]; float m = Hip(q.x - p.x, q.y - p.z); bool u = p.yi == p.yn - 1; if (m < (u ? .13f : .3f)) { if (++p.yi >= p.yn) { p.v *= .4f; Vardi(p); } return; } if (p.t > 16) { Birak(p); Yola(p); return; } Adimla(p, q.x, q.y, Mathf.Min(p.hiz0, u ? .3f + m * 1.7f : 9), dt); if (p.tk > 1.4f && p.yoksay <= 0) p.yoksay = 2.5f;
+            p.t += dt; var q = p.yol[p.yi]; float m = Hip(q.x - p.x, q.y - p.z); bool u = p.yi == p.yn - 1; if (m < (u ? .13f : .3f)) { if (++p.yi >= p.yn) { p.v *= .4f; Vardi(p); } return; } if (p.t > 16 || p.tk > 5) { Birak(p); Yola(p); return; } Adimla(p, q.x, q.y, Mathf.Min(p.hiz0, u ? .3f + m * 1.7f : 9), dt); if (p.tk > 1.4f && p.yoksay <= 0) p.yoksay = 2.5f;
         }
         /// Gittiği yere vardı: durur, oturur ya da yola döner.
         static void Vardi(Yaya p)
