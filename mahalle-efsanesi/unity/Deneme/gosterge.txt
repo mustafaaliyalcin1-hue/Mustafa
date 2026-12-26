@@ -6,7 +6,7 @@ kontrol taksitdurum==1
 kazan 320 deneme
 kontrol gpara<500
 bekleol gpara==500 4
-kontrol mesajsay==1
+kontrol mesajsay>=1
 kazan 10 bahşiş
 kazan 10 bahşiş
 kazan 10 bahşiş

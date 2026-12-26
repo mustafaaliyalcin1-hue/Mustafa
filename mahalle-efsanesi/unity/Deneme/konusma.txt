@@ -12,7 +12,7 @@ kdene kadir dort; bekle .3; tus Etk; bekle .4; kontrol konusma==1; tus Etk; bekl
 yaz Konuşmanın ortasında yeni oyun
 kdene hayri uzun; bekle .5; kontrol mesgul==1; yeni; bekle .3; kontrol mesgul==0; kontrol kilit==0; kontrol konusma==0; kontrol sahne==0; kdene hayri kisa; bekle .3; kontrol konusma==1; tus Etk; bekle .1; tus Etk; bekle .2; kontrol mesgul==0
 yaz Balonlar
-git 80 117 1.57; bekle .2; balondene 9; bekle .2; kontrol balon==6; bekle 5; kontrol balon==0; balondene ayni; bekle .1; kontrol balon==1; balondene vur; bekle .1; kontrol balon==3; bekle 4; kontrol balon==0
+yayayok 1; git 80 117 1.57; bekle 6; balondene 9; bekle .2; kontrol balon==6; bekle 5; kontrol balon==0; balondene ayni; bekle .1; kontrol balon==1; balondene vur; bekle .1; kontrol balon==3; bekle 4; kontrol balon==0
 yaz İn ve konuş
 hizli 1; kkisi 60 118.4 3.14; git 60 115.6 1.57; motor 1.57; bekle .3; kontrol nokta==1; kontrol mod==1; tus Etk; bekle .1; kontrol mod==0; beklebos 10; kontrol zincir==9; kontrol kilit==0; kkisisil; bekle .2; kontrol nokta==0
 kayit; yukle; bekle .3; kontrol mesgul==0; kontrol sahne==0; durum

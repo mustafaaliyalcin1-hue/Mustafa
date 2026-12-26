@@ -28,12 +28,12 @@ kayit; yukle; kontrol defne==2; konus defne; sec 2; beklebos 20; kontrol defnetu
 yaz kötü sürüş: buluşma olmaz, ertesi gün yine denenir
 saat 17.2; ihtiyac 90 90 90; konus defne; sec 2 1; beklebos 20; kontrol defnetur==1; kontrol is==1
 git 26.6 9 1.5708; motor 1.5708; bekleol defnetur==3 8; bas teker; tut gaz 4; birak teker; kontrol keyif<90
-sec 1; defne sars; defne sars; defne sars; defne sars; defne sars; bekleol defnetur==0 30; beklebos 20; kontrol defne==2; kontrol is==0
+sec 1; defne sars; bekleol defnetur==0 30; beklebos 20; kontrol defne==2; kontrol is==0
 konus defne; sec 2; beklebos 20; kontrol defnetur==0
 yaz yarım buluşma yüklemede temizlenir
-gun 8; saat 17.2; konus defne; sec 2 1; beklebos 20; kontrol defnetur==1; kayit; yukle; kontrol defnetur==0; kontrol is==0
+gun 8; saat 17.2; konus defne; sec 2 1 1; beklebos 20; kontrol defnetur==1; kayit; yukle; kontrol defnetur==0; kontrol is==0
 yaz iyi sürüş ve üç söz: sevgili
-saat 17.2; konus defne; sec 2 1; beklebos 20; git 26.6 9 1.5708; motor 1.5708; bekleol defnetur==3 8; sec 1 1 1 1; sur 28 114 9; bekleol defne==3 60; beklebos 30; kontrol is==0; kontrol kilit==0
+saat 17.2; konus defne; sec 2 1 1; beklebos 20; git 26.6 9 1.5708; motor 1.5708; bekleol defnetur==3 8; sec 1 1 1 1; sur 28 114 9; bekleol defne==3 60; beklebos 30; kontrol is==0; kontrol kilit==0
 kayit; yukle; kontrol defne==3; kontrol kedihal==4
 yaz mesaj, destek, yavru kutusu, gezinti
 gun 9; saat 17.9; gec 0.2; kontrol defnemesaj==1; ihtiyac 40 40 40; konus defne; sec 9; beklebos 20; kontrol tok>44

@@ -20,7 +20,7 @@ yaz 3) esnaf
 saat 13; sec 2 2 1 1 9; konus sevim; beklebos 30; kontrol kilit==0; kontrol para==415
 sec 3; konus ramazan; beklebos 20; sec 2 3; konus naim; beklebos 20; sec 3; konus midye; beklebos 20; sec 3; konus hamdi; beklebos 20; kontrol mesgul==0; kontrol kilit==0
 itibar 180; ihtiyac 40 40 40; para 500; sec 1 1 9; konus ramazan; beklebos 20; kontrol para==441; kontrol su>=61
-yaz 4) cesme ve bank
+yayayok 1; yaz 4) cesme ve bank
 yer cesme; ihtiyac 60 10 60; bekle 0.2; kontrol nokta==1; tus Etk; bekle 0.2; beklebos 10; kontrol su>=99
 saat 22; ihtiyac 60 60 20; sec 3 1; bank 0; kontrol uyku>=85; kontrol tok>=70; kontrol uykusay==1; kontrol kilit==0; kontrol mesgul==0
 saat 22; ihtiyac 60 60 20; sec 3 1; bank 1; kontrol uykusay==2; kontrol saat>=8; kontrol saat<=8.1

@@ -252,7 +252,7 @@ namespace Mahalle
         static string BankYazi() => G.isAdi != null || Zabita.Yildiz >= 1 ? null : "Banka uzan";
         static IEnumerator Bank(Vector3 b)
         {
-            foreach (var y in Yayalar.hepsi) if (Hip(y.x - b.x, y.z - b.y) < .95f) { Arayuz.KisaMesaj("Bank dolu. Sıra da yok, terbiye var."); yield break; }
+            foreach (var y in Yayalar.hepsi) if (y.acik && Hip(y.x - b.x, y.z - b.y) < .95f) { Arayuz.KisaMesaj("Bank dolu. Sıra da yok, terbiye var."); yield break; }
             float a = b.z, d = Arayuz.dikey ? 5.6f : 3.2f; bankYer = new Vector3(b.x, Zemin(b.x, b.y), b.y); bankOn = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)); bankSag = new Vector3(bankOn.z, 0, -bankOn.x); G.kilit = true; Oyuncu.hedefYon = a + Mathf.PI; Kamera.Isinla();
             KameraKur(bankYer + bankOn * d - bankSag * (d * .28f) + Vector3.up * 1.15f, bankYer + Vector3.up * 1.05f); yield return Uyku(false, bankYer + Vector3.up * .45f, a + Mathf.PI / 2);
             G.kilit = false; Oyuncu.hedefYon = null; Kamera.SahneBit(); Yolla(); if (uyudu) { Oyuncu.Isinla(b.x + bankOn.x * .9f, b.y + bankOn.z * .9f, a); G.Kaydet(); }

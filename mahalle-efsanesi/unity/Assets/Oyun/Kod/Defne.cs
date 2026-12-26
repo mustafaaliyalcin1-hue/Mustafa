@@ -422,7 +422,7 @@ namespace Mahalle
         {
             var d = D; int n = a.Length > 2 ? (int)Test.F(a[2]) : 0; switch (a[1])
             {
-                case "asama": d.asama = n; d.gorev = n > 0 ? 3 : 0; d.sonGun = Gun; Mudur.Yenile(); break; case "puan": d.puan = n; break; case "vade": G.k.borc.vade = n; break; case "keyif": keyif = n / 100f; break; case "mama": d.mama = true; break; case "cicek": d.cicek = true; break; case "kedi": Mudur.Basla(); if (a.Length > 2) { d.yer = n; Mudur.Yenile(); } break; case "korna": Olay.Yay("korna"); break; case "sars": Olay.Yay("carpti", 8f); break;
+                case "asama": d.asama = n; d.gorev = n > 0 ? 3 : 0; d.sonGun = Gun; Mudur.Yenile(); break; case "puan": d.puan = n; break; case "vade": G.k.borc.vade = n; break; case "keyif": keyif = n / 100f; break; case "mama": d.mama = true; break; case "cicek": d.cicek = true; break; case "kedi": Mudur.Basla(); if (a.Length > 2) { d.yer = n; Mudur.Yenile(); } break; case "korna": Olay.Yay("korna"); break; case "sars": keyif = 0; break;
                 case "yanas": { var q = Mudur.Yer; YakinKenar(q.x, q.z, out var o); float l = Mathf.Max(.1f, Hip(o.x - q.x, o.y - q.z)); Oyuncu.Isinla(q.x + (o.x - q.x) / l * n, q.z + (o.y - q.z) / l * n, Mathf.Atan2(q.x - o.x, q.z - o.y)); } break;
                 case "yakala": return Yaklas(false); case "kos": return Yaklas(true); case "tur": if (Isler.Baslat(n == 2 ? "kedi" : "bulusma")) Basla(n); break; default: Debug.LogError("[test] defne " + a[1] + "?"); break;
             }

@@ -432,8 +432,10 @@ namespace Mahalle
 
         // ---- Her kare
         public static void Adim(float dt) { if (!olc) { AdimIc(dt); return; } long a = System.Diagnostics.Stopwatch.GetTimestamp(); AdimIc(dt); double m = (System.Diagnostics.Stopwatch.GetTimestamp() - a) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; olcT += m; olcN++; if (m > olcM) olcM = m; }
+        static bool yok;   // yalnız deneme: sokak boş
         static void AdimIc(float dt)
         {
+            if (yok) { foreach (var p in hepsi) if (p.acik) { p.acik = false; p.n.Acik = false; p.esya.Acik = false; } return; }
             if (hat.Count == 0) AgKur(); if (!nokHazir) NokKur(); var kt = Oyun.kam.transform; kp = kt.position; float ex = ox, ez = oz; if (G.basladi) { ox = Oyuncu.x; oz = Oyuncu.z; } else { var f = kt.forward; ox = kp.x + f.x * 22; oz = kp.z + f.z * 22; }
             if (G.icerde) { if (!ic) { ic = true; for (int i = 0; i < hepsi.Count; i++) { hepsi[i].n.Acik = false; hepsi[i].esya.Acik = false; } lafY = null; nk.x = nk.z = -9999; } return; } ic = false;
             hedefN = EtkinN(); if (Hip(ox - ex, oz - ez) > 25) doldur = true; if (doldur) { doldur = false; Doldur(); } else { sira = (sira + 1) % hepsi.Count; Yonet(hepsi[sira]); }
@@ -523,7 +525,7 @@ namespace Mahalle
         {
             Test.Deger("yayasay", () => Sayi); Test.Deger("yayayakin", () => yakin); Test.Deger("yayaduvar", () => duvar); Test.Deger("yayatakili", () => takili); Test.Deger("yayatekrar", () => tekrar); Test.Deger("yayakac", () => kacan); Test.Deger("yayadus", () => dusen); Test.Deger("yayasoz", () => sozSay);
             Test.Deger("yayasohbet", () => Say(Hal.Sohbet)); Test.Deger("yayaoturan", () => Say(Hal.Otur)); Test.Deger("yayakapali", () => { int n = 0; foreach (var h in hat) if (h.hazir && h.kapali) n++; return n; }); Test.Deger("yayanokta", () => nokta.Count);
-            Test.Ekle("yayadikkat", a => dikkat = a.Length < 2 || a[1] == "1"); Test.Ekle("yayakoy", a => { var p = Biri(Sf(a[1]), Sf(a[2]), a.Length > 3 ? Sf(a[3]) : 0); if (p != null) { p.hal = Hal.Dur; p.sure = 90; p.v = 0; } });
+            Test.Ekle("yayayok", a => yok = a.Length < 2 || a[1] == "1"); Test.Ekle("yayadikkat", a => dikkat = a.Length < 2 || a[1] == "1"); Test.Ekle("yayakoy", a => { var p = Biri(Sf(a[1]), Sf(a[2]), a.Length > 3 ? Sf(a[3]) : 0); if (p != null) { p.hal = Hal.Dur; p.sure = 90; p.v = 0; } });
             Test.Ekle("yayaonu", a => { float m = Sf(a[1]), sn = Mathf.Sin(Motor.yon), cs = Mathf.Cos(Motor.yon); var p = Biri(Motor.x + sn * m, Motor.z + cs * m, Motor.yon + (a.Length > 2 ? Sf(a[2]) : Mathf.PI)); if (p != null) { p.hal = Hal.Dur; p.sure = 90; p.v = 0; } });
             Test.Ekle("yayakam", a =>   // yayakam <sohbet|otur|kac|dus|dur|yakin|kedi|kus|marti> uzaklık yükseklik açı°
             {

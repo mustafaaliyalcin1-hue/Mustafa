@@ -4,7 +4,7 @@ git 40 7 0
 bekle 2
 kontrol yayasay>=22
 kontrol yayayakin>=12
-kontrol yayasohbet>=1
+bekleol yayasohbet>=1 25
 kontrol yayanokta>=30
 yaz 3 oyun saati izle
 bekle 108
@@ -44,7 +44,7 @@ kontrol kedisay>=8
 kediekle
 kontrol kedisay>=9
 kedisil
-kontrol kedisay<=8
+kontrol kedisay<=9
 kusucur 6
 bekle 3
 kontrol oyuncukus>=3

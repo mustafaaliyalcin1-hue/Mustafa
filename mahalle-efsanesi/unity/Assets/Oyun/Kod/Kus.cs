@@ -34,7 +34,7 @@ namespace Mahalle
         public static void Kur()
         {
             var d = Kisiler.Al("dursun"); d.konus = Dursun; d.etiket = () => "Dursun'la konuş"; Olay.Dinle("oyunBasladi", Diz); Olay.Dinle("yeniGun", YeniGun); Kisiler.NoktaEkle(new Nokta { x = Dunya.kumes.x, z = Dunya.kumes.z + 1.7f, r = 1.8f, yazi = Yazi, sahne = Kumes }); Telefon.meseleler.Add(Mesele);
-            Test.Deger("kus", () => G.k.kus.kuslar.Count); Test.Deger("yem", () => G.k.kus.yem); Test.Deger("kusac", () => G.k.kus.ac); Test.Deger("kusrekor", () => G.k.kus.rekor); Test.Deger("ucuyor", () => ucuyor ? 1 : 0); Test.Deger("tam", () => tam);
+            Test.Deger("kus", () => G.k.kus.kuslar.Count); Test.Deger("yem", () => G.k.kus.yem); Test.Deger("kusac", () => G.k.kus.ac); Test.Deger("kusrekor", () => G.k.kus.rekor); Test.Deger("kusucuyor", () => ucuyor ? 1 : 0); Test.Deger("tam", () => tam);
             Test.Ekle("kus", a => { switch (a[1]) { case "al": Ekle(int.Parse(a[2]) - 1); break; case "oto": oto = int.Parse(a[2]); break; case "sans": sans = Test.F(a[2]); break; case "yem": G.k.kus.yem = int.Parse(a[2]); break; case "yarin": G.k.kus.gun = 0; break; } });
         }
 

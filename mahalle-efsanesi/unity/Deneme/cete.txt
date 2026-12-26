@@ -17,12 +17,12 @@ yaz 4) yarışı kazan, dost ol, günde iki sınırı, kayıt
 yaris oto baykus;bekleol yaris==0 150;beklebos 10;kontrol sira==1;kontrol baykus==4;kontrol para==600;kontrol kazanma==1;kontrol bugun==2
 yaris basla baykus;bekle .5;kontrol yaris==0;kontrol para==600
 kayit;yukle;bekle 1;kontrol baykus==4;kontrol kazanma==1;kontrol yaris==0
-yaz 5) Kasklılar gündüz; Baykuşların ikisi uyur; kaybet, sonra kazan
+yaz 5) Kasklılar gündüz - Baykuşların ikisi uyur - kaybet, sonra kazan
 gun 3;saat 13;bekle 1.5;kontrol uyuyan==2
-konus riza;sec 1 1 1 1;beklebos 40;kontrol kask==1
+konus riza;sec 1 1 1 1 1;beklebos 40;kontrol kask==1
 cete kavga kask 1;kontrol kask==2;konus riza;sec 1 1 2;beklebos 40;kontrol kask==3
 yaris oto kask 9;bekleol yaris==0 200;beklebos 10;kontrol sira==4;kontrol kask==3
 yaris oto kask;bekleol yaris==0 150;beklebos 10;kontrol sira==1;kontrol kask==4
 yaz 6) barış çayı
-para 300;sec 1 1;cete baris;bekleol baris==2 60;beklebos 20;bekle 2;kontrol para==470;kontrol barisfaz==0;kontrol kilit==0
+para 300;sec 1 1 1 1;cete baris;bekleol baris==2 60;beklebos 20;bekle 2;kontrol para==470;kontrol barisfaz==0;kontrol kilit==0
 kayit;yukle;bekle 1;kontrol kask==4;kontrol baris==2

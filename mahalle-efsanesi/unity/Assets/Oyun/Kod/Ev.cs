@@ -137,9 +137,9 @@ namespace Mahalle
             var l = G.k.ev.yeni; if (l.Count == 0) yield break; var s = new List<int>(); foreach (var id in l) { int i = Sira(id); if (i >= 0 && !s.Contains(i)) s.Add(i); } l.Clear(); foreach (int i in s) es[i].gameObject.SetActive(false);
             foreach (int i in s)
             {
-                var t = es[i].transform; var o = YER[i].yer; float h = i >= 6 ? .4f : 1.2f; es[i].gameObject.SetActive(true); for (float q = 0; q < .26f; q += Time.deltaTime) { float a = q / .26f; t.localPosition = o + Vector3.up * (h * (1 - a * a)); yield return null; }
+                if (es[i] == null) yield break; var t = es[i].transform; var o = YER[i].yer; float h = i >= 6 ? .4f : 1.2f; es[i].gameObject.SetActive(true); for (float q = 0; q < .26f; q += Time.deltaTime) { float a = q / .26f; t.localPosition = o + Vector3.up * (h * (1 - a * a)); yield return null; if (t == null) yield break; }
                 t.localPosition = o; Ses.Cal("dustu", .5f); Kamera.sars = .22f; Kopru.Titret(18); var m = i == 6 ? V(-4.2f, .1f, 3.1f) : i == 7 ? V(-1.45f, 1.3f, -3.6f) : o + V(0, .06f, 0); for (int n = 0; n < 9; n++) { float a = n * TAU / 9; Oyun.parca.Ekle(W(m.x + Mathf.Sin(a) * .5f, m.y, m.z + Mathf.Cos(a) * .5f), V(Mathf.Sin(a) * 1.1f, .45f, Mathf.Cos(a) * 1.1f), .7f, .08f, .3f, new Color32(214, 196, 164, 255), .5f); }
-                for (float q = 0; q < .24f; q += Time.deltaTime) { float a = q / .24f, b = Mathf.Sin(a * PI * 2) * (1 - a) * .1f; t.localScale = V(1 + b * .5f, 1 - b, 1 + b * .5f); yield return null; } t.localScale = Vector3.one;
+                for (float q = 0; q < .24f; q += Time.deltaTime) { float a = q / .24f, b = Mathf.Sin(a * PI * 2) * (1 - a) * .1f; t.localScale = V(1 + b * .5f, 1 - b, 1 + b * .5f); yield return null; if (t == null) yield break; } t.localScale = Vector3.one;
             }
             int son = s[s.Count - 1]; var y = son == 6 ? V(-3.8f, 0, 3) : son == 7 ? V(-1.45f, 0, -3.4f) : YER[son].yer; Soz(y.x, y.z, G.Sec(NOT), 1.9f, 4); G.Kaydet();
         }
