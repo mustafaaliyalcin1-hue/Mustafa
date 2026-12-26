@@ -253,7 +253,7 @@ namespace Mahalle
         static void Cevre(Yaya p)
         {
             cK = 0; cY = 1; if (p.yoksay > 0) return; float sn = Mathf.Sin(p.yon), cs = Mathf.Cos(p.yon); for (int i = 0; i < hepsi.Count; i++) { var q = hepsi[i]; if (q != p && q.acik && q.hal != Hal.Otur) Bir(p, sn, cs, q.x, q.z, .56f); }
-            if (!G.basladi || p.u2 > 30) return; bool mo = Oyuncu.mod == Mod.Motor; Bir(p, sn, cs, Oyuncu.x, Oyuncu.z, mo ? 1 : .75f); if (!mo && Motor.Var) Bir(p, sn, cs, Motor.x, Motor.z, .95f);
+            if (!G.basladi || p.u2 > 30) return; bool mo = Oyuncu.mod == Mod.Motor; Bir(p, sn, cs, Oyuncu.x, Oyuncu.z, mo ? 1 : .75f); if (!mo && Motor.Var) { if (Motor.Araba) for (int q = -1; q <= 1; q++) Bir(p, sn, cs, Motor.x + Mathf.Sin(Motor.yon) * q * 1.3f, Motor.z + Mathf.Cos(Motor.yon) * q * 1.3f, 1.35f); else Bir(p, sn, cs, Motor.x, Motor.z, .95f); }
         }
         static void Don(Yaya p, float a, float k) => p.yon += AciFark(p.yon, a) * (1 - Mathf.Exp(-k));
         static void Adimla(Yaya p, float hx, float hz, float hiz, float dt)
@@ -294,7 +294,7 @@ namespace Mahalle
         }
         static bool MolaVer(Yaya p, Hat h, float t)
         {
-            for (int i = 0; i < h.nok.Count; i++) { var n = h.nok[i]; if (n.p != null || Mathf.Abs(n.t - t) > .9f || n.tur == 1 && (Saat < 7 || Saat > 22)) continue; if (Random.value > (n.tur == 2 ? p.yasli ? .8f : .45f : .4f)) { p.mola = 2.5f; return false; } p.nok = n; n.p = p; p.yn = Mathf.Max(1, n.gn - 1); for (int q = 0; q < p.yn; q++) p.yol[q] = n.g[q]; p.yi = 0; p.t = 0; p.hal = Hal.Git; p.hedefHal = n.tur == 2 ? Hal.Otur : Hal.Dur; return true; }
+            for (int i = 0; i < h.nok.Count; i++) { var n = h.nok[i]; if (n.p != null || Mathf.Abs(n.t - t) > .9f || n.tur == 1 && (Saat < 7 || Saat > 22)) continue; if (Random.value > (n.tur == 2 ? p.yasli ? .8f : .45f : .4f)) { p.mola = 2.5f; return false; } if (!Acik(p.x, p.z, n.g[0].x, n.g[0].y)) continue; p.nok = n; n.p = p; p.yn = Mathf.Max(1, n.gn - 1); for (int q = 0; q < p.yn; q++) p.yol[q] = n.g[q]; p.yi = 0; p.t = 0; p.hal = Hal.Git; p.hedefHal = n.tur == 2 ? Hal.Otur : Hal.Dur; return true; }
             if (t < 2.5f || t > h.L - 2.5f) return false; bool fis = Mahalle.Borc.Gecikti && p.u2 < 150;
             for (int i = 0; i < hepsi.Count; i++) { var q = hepsi[i]; if (q == p || !q.acik || q.hal != Hal.Yuru || q.h != p.h || q.durT > 0 || q.soh != null) continue; float tq = Izd(h, q.x, q.z); if (Mathf.Abs(tq - t) < 6.5f && Random.value < (fis ? .8f : .3f) && SohbetKur(p, q, p.h, (t + tq) * .5f, false)) return true; }
             if (p.esyaTur != 3 || Random.value > .05f || Gece) return false; int r = Satir(h, t + p.d * .8f, p.d); float e = h.yol > 0 ? h.lo[r] + .1f : h.hi[r] - .1f; Yer(h, t + p.d * .8f, Kis(e, h.orta - .8f, h.orta + .8f), out float x, out float z); if (Dolu(x, z, .28f)) return false; p.yol[0] = new Vector2(x, z); p.yn = 1; p.yi = 0; p.t = 0; p.hal = Hal.Git; p.hedefHal = Hal.Dur; p.tip = Random.value < .6f ? 4 : 5; return true;
@@ -315,7 +315,7 @@ namespace Mahalle
         {
             var n = p.nok; if (n == null) { Yola(p); return; } var on = n.g[n.gn - 2]; p.v = 0; p.ot = Mathf.MoveTowards(p.ot, p.gir ? 1 : 0, dt * 1.7f); float u = Yum(0, 1, p.ot); p.x = Mathf.Lerp(on.x, n.x, u); p.z = Mathf.Lerp(on.y, n.z, u); Don(p, n.yon, dt * 7);
             if (p.gir) { p.sure -= dt; if (p.sure <= 0 && p.soh == null) { p.gir = false; return; } var e = n.es?.p; if (p.soh == null && p.ot >= 1 && e != null && e.hal == Hal.Otur && e.ot >= 1 && e.soh == null && e.no < p.no) SohAc(p, e); return; }
-            if (p.ot > 0) return; int k = 0; for (int i = n.gn - 3; i >= 0; i--) p.yol[k++] = n.g[i]; var h = hat[n.hat]; Yer(h, n.t, h.sr[Satir(h, n.t, p.d)], out float x, out float z); p.yol[k++] = new Vector2(x, z); p.yn = k; p.yi = 0; p.t = 0; p.nok = null; n.p = null; p.hal = Hal.Git; p.hedefHal = Hal.Yuru;
+            if (p.ot > 0) return; int k = 0; for (int i = n.gn - 3; i >= 0; i--) p.yol[k++] = n.g[i]; var h = hat[n.hat]; Yer(h, n.t, h.sr[Satir(h, n.t, p.d)], out float x, out float z); if (!Acik(n.g[0].x, n.g[0].y, x, z)) Yer(h, n.t, h.sr[Satir(h, n.t, 1)], out x, out z); p.yol[k++] = new Vector2(x, z); p.yn = k; p.yi = 0; p.t = 0; p.nok = null; n.p = null; p.hal = Hal.Git; p.hedefHal = Hal.Yuru;
         }
 
         // ---- Sohbet
@@ -346,8 +346,8 @@ namespace Mahalle
             if (p.hal == Hal.Dus || p.hal == Hal.Otur || !G.basladi) return; p.omuzT -= dt; float dx = p.x - Oyuncu.x, dz = p.z - Oyuncu.z;
             if (Oyuncu.mod == Mod.Motor)
             {
-                float sn = Mathf.Sin(Motor.yon), cs = Mathf.Cos(Motor.yon), ax = p.x - Motor.x, az = p.z - Motor.z, f = ax * sn + az * cs, l = ax * cs - az * sn, q = f - Mathf.Clamp(f, -.85f, .85f), m = Hip(q, l), v = Hip(Motor.vx, Motor.vz);
-                if (m < .64f && Mathf.Abs(Motor.y - p.y) < 1.2f && !(p.hal == Hal.Kac && p.t < .5f)) { if (v > 3.2f) { Carpildi(p); return; } float it = .64f - m, u = m < .01f ? 1 : 1 / m; p.x += (sn * q + cs * l) * u * it; p.z += (cs * q - sn * l) * u * it; Carp(ref p.x, ref p.z, .26f, p.y + .1f); }
+                float sn = Mathf.Sin(Motor.yon), cs = Mathf.Cos(Motor.yon), ax = p.x - Motor.x, az = p.z - Motor.z, f = ax * sn + az * cs, l = ax * cs - az * sn, ky = Motor.Araba ? 1.25f : .85f, kr = Motor.Araba ? 1.08f : .64f, q = f - Mathf.Clamp(f, -ky, ky), m = Hip(q, l), v = Hip(Motor.vx, Motor.vz);
+                if (m < kr && Mathf.Abs(Motor.y - p.y) < 1.2f && !(p.hal == Hal.Kac && p.t < .5f)) { if (v > 3.2f) { Carpildi(p); return; } float it = kr - m, u = m < .01f ? 1 : 1 / m; p.x += (sn * q + cs * l) * u * it; p.z += (cs * q - sn * l) * u * it; Carp(ref p.x, ref p.z, .26f, p.y + .1f); }
                 if (p.hal != Hal.Kac && dikkat) { if (Yaklasan(p, Motor.x, Motor.z, Motor.vx, Motor.vz, out float yan)) { if ((p.teh += dt) > .1f + (p.no % 7) * .03f) { Kac(p, Motor.vx, Motor.vz, yan); return; } } else p.teh = Mathf.Max(0, p.teh - dt); }
             }
             else if (Oyuncu.mod == Mod.Yaya)
@@ -526,7 +526,8 @@ namespace Mahalle
         {
             for (int i = 0; i < hepsi.Count; i++)
             {
-                var p = hepsi[i]; if (!p.acik || p.hal == Hal.Otur || p.hal == Hal.Dus) continue; float a = p.x, b = p.z; Carp(ref a, ref b, .2f, p.y + .1f); if (Hip(a - p.x, b - p.z) > .07f) { duvar++; if (duvar < 6) Debug.Log("[yaya] duvarda " + p.no + " " + p.hal + " " + p.x.ToString("0.0") + " " + p.z.ToString("0.0")); }
+                var p = hepsi[i]; if (!p.acik || p.hal == Hal.Otur || p.hal == Hal.Dus || p.hal == Hal.Git && p.yi == 0 && p.t < .5f) { p.dT = 0; continue; }   // oturan ve banktan yeni kalkan sayılmaz
+                float a = p.x, b = p.z; Carp(ref a, ref b, .2f, p.y + .1f); if (Hip(a - p.x, b - p.z) > .07f) { duvar++; if (duvar < 6) Debug.Log("[yaya] duvarda " + p.no + " " + p.hal + " " + p.x.ToString("0.0") + " " + p.z.ToString("0.0")); }
                 if (p.hal != Hal.Yuru && p.hal != Hal.Git || p.durT > 0 || Kavga.aktif || p.hal == Hal.Yuru && hat[p.h].gecit && !p.yolda) { p.dT = 0; continue; } if (p.dT == 0) { p.dx = p.x; p.dz = p.z; } p.dT += dt; if (p.dT < 10) continue; if (Hip(p.x - p.dx, p.z - p.dz) < .9f) { takili++; Debug.Log("[yaya] takılı " + p.no + " " + p.hal + " " + p.x.ToString("0.0") + " " + p.z.ToString("0.0") + " tk " + p.tk.ToString("0.0") + " v " + p.v.ToString("0.0")); } p.dT = 0;
             }
         }

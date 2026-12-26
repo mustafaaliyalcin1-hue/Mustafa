@@ -173,7 +173,7 @@ namespace Mahalle
         {
             if (Oyuncu.mod == Mod.Dusme) { Firla(); return; } bool mo = Oyuncu.mod == Mod.Motor; float v = Oyuncu.hiz, art = mo ? (v > 9 ? .12f + (v - 9) * .06f : -.12f) + (Motor.teker > .15f ? .7f : 0) + (Motor.drift ? .5f : 0) : v > 3.6f ? .08f : -.15f; tedirgin = Mathf.Clamp(tedirgin + art * dt, 0, mo ? 1 : .7f); if (tedirgin >= 1) { Firla(); return; }
             Gosterge.cubuk = ("Müdür'ün sabrı", 1 - tedirgin, Renk(1 - tedirgin)); Gosterge.gorev = new GorevYazi { b = "Müdür'ü Defne'ye götür", a = mo ? "Yavaş sür. Hızlanırsan atlar." : "Kucağında homurdanıyor." }; k.x = Oyuncu.x; k.y = Oyuncu.y; k.z = Oyuncu.z; k.yon = Oyuncu.yon;
-            if (mo) { Birak(); Vector3 o = Motor.Nokta(new Vector3(0, .83f, .16f)); k.n.t.SetPositionAndRotation(o, Quaternion.LookRotation(Motor.Nokta(new Vector3(0, .83f, 1.16f)) - o, Motor.Nokta(new Vector3(0, 1.83f, .16f)) - o)); }
+            if (mo) { Birak(); Vector3 u = Motor.Araba ? Motor.D.yolcu + new Vector3(0, .62f, .16f) : Motor.D.otur + new Vector3(0, .77f, .36f), o = Motor.Nokta(u); k.n.t.SetPositionAndRotation(o, Quaternion.LookRotation(Motor.Nokta(u + Vector3.forward) - o, Motor.Nokta(u + Vector3.up) - o)); }
             else { Oyuncu.ozel = Poz.Kucak; Oyuncu.ozelAyar = new PozAyar { hiz = v }; var m = Oyuncu.s.m; var e = (Insan.KemikNokta(m, Insan.ONL, Insan.SAG_EL) + Insan.KemikNokta(m, Insan.ONR, Insan.SOL_EL)) * .5f; k.n.t.SetPositionAndRotation(Oyuncu.n.t.TransformPoint(e + new Vector3(0, -.1f, -.03f)), Oyuncu.n.t.rotation * Quaternion.Euler(0, 72, 0)); }
             if (lafT <= 0 && !G.UiAcik && !G.kilit) { lafT = G.Ras(6, 10); Laf(G.Sec(tedirgin > .5f ? KIZGIN : mo ? MOTORDA : YAYA)); Ses.Cal("miyav", .5f, k.Yer); }
         }
@@ -274,7 +274,7 @@ namespace Mahalle
             Konusma.Balon(K, G.Sec(DefneSoz.CIKIS), 2.2f); G.Kaydet();
         }
         static bool Teklif => D.asama == 1 && D.puan >= 60 && D.davetGun != Gun;
-        static int HaberNe() => G.k.borc.cekildi ? 1 : Borc.Gecikti ? 2 : D.kavgaGun > 0 && Gun - D.kavgaGun <= 1 ? 3 : Zabita.Yildiz >= 1 ? 4 : 0;
+        static int HaberNe() => Motor.Cekik ? 1 : Borc.Gecikti ? 2 : D.kavgaGun > 0 && Gun - D.kavgaGun <= 1 ? 3 : Zabita.Yildiz >= 1 ? 4 : 0;
         static IEnumerator Haber(int h)
         {
             if (h == 1) { yield return Sor("Motorunu çekici götürmüş. Çarşı ikiye ayrıldı: üzülenler, bir de öğle uykusu uyuyanlar.", "Geri alacağım.", "Sen hangi taraftasın?"); Puan(C == 1 ? 4 : 2); yield return S(C == 0 ? "Alırsın. Bu arada yürümek de iyi geliyor, rengin düzelmiş." : "Üzülenler. Ama uykumu aldım, onu da söyleyeyim."); }
@@ -311,7 +311,7 @@ namespace Mahalle
         // ---- Birlikte çıkış: buluşma, gezme, yavru kedi kutusu
         static IEnumerator Cikis(int t)
         {
-            if (!Motor.Var) { yield return S(G.k.borc.cekildi ? "Motorun çekicide. Önce onu al, gerisi bekler." : "Motor yok ortada. Yürürsek güneş bizi beklemez."); yield break; } if (t < 2 && !Borc.Bitti && !Borc.Gecikti && Borc.KalanGun == 0) { yield return S("Bugün vade günün. Önce Kadir, sonra deniz.", "Öde, gel. Deniz yarın da ıslak."); yield break; }
+            if (!Motor.Var) { yield return S(Motor.Cekik ? "Motorun çekicide. Önce onu al, gerisi bekler." : "Motor yok ortada. Yürürsek güneş bizi beklemez."); yield break; } if (t < 2 && !Borc.Bitti && !Borc.Gecikti && Borc.KalanGun == 0) { yield return S("Bugün vade günün. Önce Kadir, sonra deniz.", "Öde, gel. Deniz yarın da ıslak."); yield break; }
             yield return t == 0 ? Sor("Dükkân Müdür'e emanet. Kaskım hazır, sen de yavaşa hazır mısın?", "Hazırım, gidelim.", "Bugün olmasın.") : t == 1 ? Sor("Yokuşun başına çıkalım. Dükkânın ışığını açık mı bıraktım, yukarıdan bakacağım.", "Atla.", "Bugün olmasın.") : Sor("Üç yavrunun yeni evi hazır, Çınarlı Sokak'ta. Kutuyla gidecekler, sarsmadan.", "Kuş gibi götürürüm.", "Bugün olmasın.");
             if (C == 1) { yield return S(t == 0 ? "Olmasın. Güneş yarın da batıyor, sordum." : t == 1 ? "Olmasın. Işık da bekler, fatura da." : "Olmasın. Üçü de uyuyor zaten."); yield break; } if (!Isler.Baslat(t == 2 ? "kedi" : "bulusma")) { yield return S("Elinde yarım iş var. Bitir, gel."); yield break; } yield return S(t == 2 ? "Kuş gibi değil, kedi gibi. Yumuşak." : "Motoru yanaştır, ben kaskla kavga ediyorum."); Basla(t);
         }
@@ -342,7 +342,7 @@ namespace Mahalle
             if ((tur == Tur.Yol || tur == Tur.Bekle) && keyif <= 0) { sahne = tur == Tur.Yol ? 0 : 3; tur = Tur.Sahne; Oyun.Baslat(Erken()); }
         }
         static float pyon0;
-        static void Arkada(Nesne n, float dt) { Motor.Arkaya(n); p = new Vector3(Motor.x, Motor.y, Motor.z); pyon = Motor.yon; if (tip < 2) K.s.Uygula(Poz.Arka, dt, new PozAyar { korku = korkuT > 0 }); else KutuKemik(.76f); }
+        static void Arkada(Nesne n, float dt) { Motor.Arkaya(n); p = new Vector3(Motor.x, Motor.y, Motor.z); pyon = Motor.yon; if (tip < 2) K.s.Uygula(Motor.YolcuPoz, dt, Motor.YolcuAyar(new PozAyar { korku = korkuT > 0 })); else KutuKemik(.76f); }
         static void Ayakta(Nesne n, float dt, float dx, float dz)
         {
             float l = Hip(dx, dz), a = sahne == 2 ? 0 : Mathf.Atan2(Oyuncu.x - p.x, Oyuncu.z - p.z); bool yu = tip < 2 && l > .12f && sahne != 2; if (yu) { float s = Mathf.Min(l, 1.9f * dt) / l; p.x += dx * s; p.z += dz * s; a = Mathf.Atan2(dx, dz); } p.y = Zemin(p.x, p.z); pyon += AciFark(pyon, a) * Mathf.Min(1, dt * 6); pyon0 = tip < 2 ? pyon : 0; n.Koy(p.x, p.y, p.z, pyon0); if (tip < 2) K.s.Uygula(yu ? Poz.Yuru : K.konusuyor && sahne != 2 ? Poz.Konus : Poz.Bekle, dt, new PozAyar { hiz = yu ? 1.9f : 0 }); else KutuKemik(0);

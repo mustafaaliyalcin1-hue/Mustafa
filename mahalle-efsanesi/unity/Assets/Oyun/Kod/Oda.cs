@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace Mahalle
 {
-    [Serializable] public class KOda { public int gun, alinan; }   // bugün arkadaşlardan alınan para
 
     // ---- Ağdan geçen paket: o anlık durum (saniyede 10), b ağır değişen bilgi (saniyede 1), u sekmesi arkada. JsonUtility okur, elle yazılır.
     [Serializable] public class OdaOlay { public int n, x; public string t, h, s; }   // n: sıra · t: tür · h: kime (boş: herkese) · x, s: veri
@@ -106,7 +105,7 @@ namespace Mahalle
             if (tasiyan != null) sb.Append(",\"y\":\"").Append(tasiyan.id).Append('"'); OdaYaris.Yaz(sb);
             if (olaylar.Count > 0) { sb.Append(",\"e\":["); for (int i = 0; i < olaylar.Count; i++) { if (i > 0) sb.Append(','); sb.Append(olaylar[i].m); } sb.Append(']'); } sb.Append('}'); return oynadi;
         }
-        static string Yavas() { var g = G.k.gor; var m = G.k.motor; return $"{{\"ad\":\"{Temiz(Ad)}\",\"st\":\"{Temiz(g.sacTip)}\",\"k\":{renkNo},\"r\":{G.Rutbe(G.k.itibar)},\"g\":[{g.sac},{g.biyik},{g.sakal},{g.ust}],\"m\":[{(Motor.Var ? 1 : 0)},{m.renk},{m.hiz},{m.fren},{m.lastik},{m.egzoz},{m.neon},{m.korna}]}}"; }
+        static string Yavas() { var g = G.k.gor; var m = G.k.motor; return $"{{\"ad\":\"{Temiz(Ad)}\",\"st\":\"{Temiz(g.sacTip)}\",\"k\":{renkNo},\"r\":{G.Rutbe(G.k.itibar)},\"g\":[{g.sac},{g.biyik},{g.sakal},{g.ust}],\"m\":[{(Motor.Var ? 1 : 0)},{m.renk},{m.hiz},{m.fren},{m.lastik},{m.egzoz},{m.neon},{m.korna},{m.tip}]}}"; }
         /// Ağdan gelen ya da giden kısa yazı: biçim işaretleri atılır, en çok 12 harf.
         public static string Temiz(string s) { if (string.IsNullOrEmpty(s)) return ""; var b = new StringBuilder(); foreach (char c in s) if (c >= ' ' && "<>\"\\|{}".IndexOf(c) < 0 && b.Length < 12) b.Append(c); return b.ToString().Trim(); }
 
@@ -134,7 +133,7 @@ namespace Mahalle
             }
             var e = q.o.e; if (e == null) return; int son = a.sonOlay; for (int i = 0; i < e.Length; i++) { var o = e[i]; if (o == null || o.n <= a.sonOlay) continue; son = Mathf.Max(son, o.n); if (yeni && o.h != ben) continue; if (string.IsNullOrEmpty(o.h) || o.h == ben) try { geldi?.Invoke(a, o); } catch (Exception x) { Debug.LogException(x); } } a.sonOlay = son;
         }
-        static bool Ayni(OdaYavas a, OdaYavas b) { if (a == null || a.ad != b.ad || a.st != b.st || a.k != b.k || a.r != b.r) return false; for (int i = 0; i < 4; i++) if (a.g[i] != b.g[i]) return false; for (int i = 0; i < 8; i++) if (a.m[i] != b.m[i]) return false; return true; }
+        static bool Ayni(OdaYavas a, OdaYavas b) { if (a == null || a.ad != b.ad || a.st != b.st || a.k != b.k || a.r != b.r) return false; for (int i = 0; i < 4; i++) if (a.g[i] != b.g[i]) return false; if (a.m.Length != b.m.Length) return false; for (int i = 0; i < b.m.Length && i < 9; i++) if (a.m[i] != b.m[i]) return false; return true; }
         /// Renkler ayrı olsun: aynı rengi taşıyan iki kişiden kimliği büyük olan boş bir renge geçer.
         static void RenkSec()
         {

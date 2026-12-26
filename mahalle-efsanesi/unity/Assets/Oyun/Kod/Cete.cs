@@ -39,7 +39,7 @@ namespace Mahalle
         {
             Uye U(string c, string id, string ad, string durt, int gor, float x, float z, float yon, Rk motor, params (Hal, float)[] dongu)
             {
-                var g = B(c) ? Insan.Baykus(gor) : Insan.Kaskli(gor); var k = Kisiler.Ekle(id, ad, g, x, z, yon); var u = new Uye { cete = c, no = uyeler.Count % 3, durt = durt, k = k, g = g, motor = motor, mod = new MotorMod { hiz = 1, egzoz = 1 }, ex = x, ez = z, eyon = yon, dongu = dongu };
+                var g = B(c) ? Insan.Baykus(gor) : Insan.Kaskli(gor); var k = Kisiler.Ekle(id, ad, g, x, z, yon); var u = new Uye { cete = c, no = uyeler.Count % 3, durt = durt, k = k, g = g, motor = motor, mod = new MotorMod { tip = B(c) ? (uyeler.Count % 3 == 1 ? Arac.CHOPPER : 0) : uyeler.Count % 3 == 1 ? Arac.YARIS : uyeler.Count % 3 == 2 ? Arac.CROSS : 0, hiz = 1, egzoz = 1 }, ex = x, ez = z, eyon = yon, dongu = dongu };
                 k.renk = Arayuz.H(B(c) ? 0x4b3577 : 0x8f1a20); k.konus = () => Sohbet(u); k.etiket = () => u.etiket; uyeler.Add(u); return u;
             }
             var a = U("baykus", "orhan", "Kukumav Orhan", "Orhan'ı dürt", 0, 212.6f, 38.6f, -1.8f, 0x5a3f9c, (Hal.Dur, 6), (Hal.Gok, 3), (Hal.Kasi, 2), (Hal.Dur, 4)); a.otur = true;
@@ -106,7 +106,7 @@ namespace Mahalle
             {
                 case 0: return i < TANIS ? $"{l} adını duymamış. İtibarın {TANIS} olsun (şimdi {i})." : (b ? "Tarık'ın üç sorusundan ikisini bil." : "Rıza'nın üç lafından ikisini çöz.") + yer;
                 case 1: return i < KAVGA ? $"Tokat meydanı için itibarın {KAVGA} olsun (şimdi {i})." : "Tokat kavgasını kazan, seni saysınlar." + yer;
-                case 2: return i < YARIS ? $"Yarış daveti için itibarın {YARIS} olsun (şimdi {i})." : !Motor.Var ? "Yarış daveti için motorun olsun." : l + " seni yarışa çağıracak." + yer;
+                case 2: return i < YARIS ? $"Yarış daveti için itibarın {YARIS} olsun (şimdi {i})." : !Motor.Var || Motor.Araba ? "Yarış daveti için motorun altında olsun." : l + " seni yarışa çağıracak." + yer;
                 case 3: return $"{Yaris.TurAl(c).ad} birincisi ol. Giriş {Yaris.GIRIS} TL, bugün {Yaris.Kalan} hak." + (b ? " 19.00'dan sonra." : ""); default: return Baris ? "Barış çayı içildi. Mahallede sözün geçiyor." : b ? "Sözün geçiyor: gece zabıtayı sana haber verirler." : $"Sözün geçiyor: yarış birinciliği sana {Yaris.Odul(c)} TL.";
             }
         }
@@ -153,7 +153,7 @@ namespace Mahalle
         static string Kural(string c) => $"Giriş {Yaris.GIRIS} TL, günde {Yaris.GUNDE} yarış. Birinci {Yaris.Odul(c)} TL alır, ikinci {Yaris.IKINCI}.";
         static IEnumerator Davet(string c, bool b, Kisi l)
         {
-            bool az = G.k.itibar < YARIS, yok = !Motor.Var; yield return Konusma.Konus(l, b ? "Gece Turu var. Tek tur, üç rakip, sıfır uyku." : "Kıyı Turu var. Bizim sahil, bizim kapılar, senin cesaret.", new Secenek("Kuralları anlat", az ? "itibar " + YARIS : yok ? "motor lazım" : null, az || yok, az ? "İtibarın " + YARIS + " olunca çağırırlar." : "Yarışa motorla gelinir."), "Sonra bakarız."); if (Konusma.secim != 0) yield break;
+            bool az = G.k.itibar < YARIS, yok = !Motor.Var || Motor.Araba; yield return Konusma.Konus(l, b ? "Gece Turu var. Tek tur, üç rakip, sıfır uyku." : "Kıyı Turu var. Bizim sahil, bizim kapılar, senin cesaret.", new Secenek("Kuralları anlat", az ? "itibar " + YARIS : yok ? "motor lazım" : null, az || yok, az ? "İtibarın " + YARIS + " olunca çağırırlar." : "Yarışa motorla gelinir."), "Sonra bakarız."); if (Konusma.secim != 0) yield break;
             yield return Konusma.Konus(l, new[] { b ? "Boş arsanın köşesinden çık, mor kapıları sırayla geç, yine buraya dön. Yolu şaşıran düşünsün." : "Kırmızı kapıları sırayla geç. Yokuşu çık, çarşıdan in, sahile dön.", Kural(c) }, "Varım.", "Biraz düşüneyim."); if (Konusma.secim != 0) yield break; AsamaYaz(c, 3);
             yield return Konusma.Konus(l, b ? "Adın listeye yazıldı. Liste karanlıkta, okuyamıyoruz." : "Ydm sn! Yazdım seni yani.", new Secenek("Yarışa gir", Yaris.Engel ?? Yaris.GIRIS + " TL", Yaris.Engel != null, Yaris.Engel), "Motoru ısıtayım."); if (Konusma.secim == 0) Sonra(() => YarisaGir(c));
         }
@@ -187,7 +187,7 @@ namespace Mahalle
             IEnumerator Ac()
             {
                 yield return De(tarik, "Küslüğü maçla çözecektik. Top yok, hakem yok, uyku yok."); yield return De(riza, "\"Tp mrt gtrd!\""); yield return De(vedat, "\"Topu martı götürdü\" diyor. Dün simidini de o götürmüştü.");
-                yield return De(tarik, "Maç olmaz. Bu küslüğü nasıl bitireceksin?", new Secenek("Çaylar benden, konuşun", CAY + " TL", G.k.para < CAY, "Sekiz bardak çay " + CAY + " TL."), new Secenek("Üç saniye tek teker giderim, barışırsınız", "motorla", !Motor.Var, "Motorun lazım."), "Bugün olmadı, dağılın."); sec = Konusma.secim;
+                yield return De(tarik, "Maç olmaz. Bu küslüğü nasıl bitireceksin?", new Secenek("Çaylar benden, konuşun", CAY + " TL", G.k.para < CAY, "Sekiz bardak çay " + CAY + " TL."), new Secenek("Üç saniye tek teker giderim, barışırsınız", "motorla", !Motor.Var || Motor.Araba, "Motorun lazım."), "Bugün olmadı, dağılın."); sec = Konusma.secim;
                 if (sec == 0) { G.Para(-CAY, "Barış çayı"); yield return De(riza, "Pptm yok! Pipetim yok!", "Biri pipet bulsun."); } else if (sec == 1) yield return De(tarik, "Ön teker üç saniye havada kalsın. Yer çekimi barışırsa biz de barışırız.", "Başlıyorum.");
             }
             if (sec == 2) { Isler.Iptal("Küslük bir gün daha sürdü. İki taraf da haklı çıktı."); yield break; } if (sec == 1) { barisFaz = 2; tekAn = -1; if (G.Uzak(Motor.x, Motor.z) > 32) Motor.Getir(SAHA_X + 5, 14.5f, Mathf.PI / 2); yield break; } yield return Final(false);

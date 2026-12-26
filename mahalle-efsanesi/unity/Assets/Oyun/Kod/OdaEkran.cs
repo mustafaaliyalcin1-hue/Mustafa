@@ -56,7 +56,7 @@ namespace Mahalle
         static void Kisi(Arkadas a)
         {
             var p = PencereAc(a.ad, true, 420); p.ParaGoster(); Metin(p.ic, Nerede(a), 16, SOLUK); string e = Birlikte.GitEngel(a); var g = Dugme(p.ic, e ?? "Yanına git", () => { p.Kapat(); pen?.Kapat(); Birlikte.Git(a); }, Dt.Ana, Ikon.hedef); Kapali(g, e != null);
-            Metin(p.ic, "Harçlık yolla. Taksite koyar, belki çekirdeğe.", 16, MUR, kalin); var s = Kutu(p.ic, "Sira"); Yatay(s, 8); Olcu(s, -1, 48); foreach (int n in Birlikte.HARCLIK) { int m = n; var b = Dugme(s, G.Tl(n), () => { if (Birlikte.ParaVer(a, m)) p.Kapat(); }, Dt.Acik, null, null, 17); Olcu(b, -1, 48, 1); Kapali(b, G.k.para < n); } p.Yenile();
+            Metin(p.ic, "Harçlık yolla. Taksite koyar, belki çekirdeğe.", 16, MUR, kalin); var s = Kutu(p.ic, "Sira"); Yatay(s, 8); Olcu(s, -1, 48); foreach (int n in Birlikte.HARCLIK) { int m = n; var b = Dugme(s, G.Tl(n), () => { if (Birlikte.ParaVer(a, m)) p.Kapat(); }, Dt.Acik, null, null, 17); Olcu(b, -1, 48, 1); Kapali(b, G.k.para < n); } Kapali(Dugme(p.ic, "Tutarı kendin yaz", () => Birlikte.TutarSor(a, n => p.Kapat()), Dt.Acik, Ikon.para), G.k.para <= 0); p.Yenile();
         }
         static void YarisSec()
         {

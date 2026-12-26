@@ -73,7 +73,7 @@ namespace Mahalle
         public static Kisi Al(string id) => hepsi.TryGetValue(id, out var k) ? k : null;
         public static Nokta NoktaEkle(Nokta n) { noktalar.Add(n); return n; }
         static readonly (string id, string ad, float x, float z, float yon)[] LISTE = {
-            ("kadir", "Kumbara Kadir", -47, 4.35f, 0), ("fikret", "Usturacı Fikret", -38.6f, 4.35f, 0), ("nuri", "Veresiye Nuri", -23, 4.35f, 0), ("cemal", "Demli Cemal", -7.9f, 4.3f, 0), ("sevim", "Sevim Abla", 12.8f, 4.35f, 0), ("defne", "Defne", 26.6f, 4.4f, 0), ("selami", "Spotçu Selami", 41, 4.35f, 0), ("ramazan", "Dönerci Ramazan", 67, 4.35f, 0), ("naim", "Manav Naim", 95.6f, 4.35f, 0), ("dursun", "Kuşçu Dursun", -51, 15.6f, Mathf.PI), ("hayri", "Hayri Usta", DURAK_X - 1, DURAK_Z - 1.2f, -Mathf.PI / 2), ("ekrem", "Egzozcu Ekrem", 142.6f, 4.6f, 0), ("saban", "Zabıta Şaban", 68, 15.6f, Mathf.PI), ("tarik", "Puhu Tarık", 207.6f, 36.2f, -1.2f), ("riza", "Kırmızı Rıza", -61, 122, Mathf.PI), ("midye", "Midyeci Kaptan", 90.4f, 121.4f, Mathf.PI) };
+            ("kadir", "Kumbara Kadir", -47, 4.35f, 0), ("fikret", "Usturacı Fikret", -38.6f, 4.35f, 0), ("nuri", "Veresiye Nuri", -23, 4.35f, 0), ("cemal", "Demli Cemal", -7.9f, 4.3f, 0), ("sevim", "Sevim Abla", 12.8f, 4.35f, 0), ("defne", "Defne", 26.6f, 4.4f, 0), ("selami", "Spotçu Selami", 41, 4.35f, 0), ("ramazan", "Dönerci Ramazan", 67, 4.35f, 0), ("naim", "Manav Naim", 95.6f, 4.35f, 0), ("dursun", "Kuşçu Dursun", -51, 15.6f, Mathf.PI), ("hayri", "Hayri Usta", DURAK_X - 1, DURAK_Z - 1.2f, -Mathf.PI / 2), ("ekrem", "Egzozcu Ekrem", 142.6f, 4.6f, 0), ("necmi", "Galerici Necmi", Garaj.NX, Garaj.NZ, 0), ("saban", "Zabıta Şaban", 68, 15.6f, Mathf.PI), ("tarik", "Puhu Tarık", 207.6f, 36.2f, -1.2f), ("riza", "Kırmızı Rıza", -61, 122, Mathf.PI), ("midye", "Midyeci Kaptan", 90.4f, 121.4f, Mathf.PI) };
         static int zincir, ziyaret, red; static Nesne agizN; static readonly Vector3 AGIZ = new Vector3(0, 1.528f, .153f);
         public static void Kur()
         {
@@ -196,7 +196,7 @@ namespace Mahalle
         {
             var k = G.k; float s = k.saat; switch (c)
             {
-                case 's': return s >= 6 && s < 10.5f; case 'g': return s >= 21 || s < 5.5f; case 'b': return !Borc.Bitti && !k.borc.cekildi && Borc.KalanGun <= 0; case 'c': return k.borc.cekildi; case 't': return Borc.Bitti; case 'z': return k.para >= 2000; case 'f': return k.para < 40;
+                case 's': return s >= 6 && s < 10.5f; case 'g': return s >= 21 || s < 5.5f; case 'b': return !Borc.Bitti && !k.borc.cekildi && Borc.KalanGun <= 0; case 'c': return Motor.Cekik; case 't': return Borc.Bitti; case 'z': return k.para >= 2000; case 'f': return k.para < 40;
                 case 'a': return k.tok < 30; case 'u': return k.uyku < 30; case 'r': return G.Rutbe(k.itibar) >= 3; case '0': return G.Rutbe(k.itibar) == 0; case 'd': return k.defne.asama >= 2; case 'm': return Oyuncu.mod == Mod.Motor; case 'y': return Zabita.Yildiz >= 1; case 'k': return k.kus.kuslar.Count > 0; default: return true;
             }
         }

@@ -244,20 +244,20 @@ namespace Mahalle
             RectTransform a, b; if (dikey) a = b = (RectTransform)p.ic; else { var k = Kutu(p.ic, "Kolonlar"); Yatay(k, 26, 0, 0, TextAnchor.UpperLeft); a = Kolon(k); b = Kolon(k); }
             if (tel)
             {
-                Baslik(a, "Yürürken"); Tuslar(a, "Sol yarı", "Parmağını koy, sürükle: yürü"); Tuslar(a, "Sağ yarı", "Sürükle: etrafa bak"); Tuslar(a, Ikon.kos, "Koş", true); Tuslar(a, Ikon.zipla, "Zıpla", true); Tuslar(a, Ikon.el, "Konuş, gir, işe başla", true); Tuslar(a, Ikon.motor, "Motora bin, in", true); Tuslar(a, Ikon.yumruk, "Yumruk at, istediğine sataş", true);
-                Baslik(b, "Motorda"); Tuslar(b, "Sol yarı", "Sağa sola çek: yön ver"); Tuslar(b, Ikon.gaz + "|" + Ikon.fren, "Gaz, fren", true); Tuslar(b, Ikon.teker, "Ön tekeri kaldır", true); Tuslar(b, Ikon.drift, "Arkayı kaydır", true);
-                Baslik(b, "Her zaman"); Tuslar(b, Ikon.tel, "Telefon: harita, işler, borç", true); Tuslar(b, Ikon.dur, "Çay molası", true); if (Oda.Acik) Tuslar(b, Ikon.sohbet, "Arkadaşlara laf at", true);
+                Baslik(a, "Yürürken"); Tuslar(a, "Sol yarı", "Parmağını koy, sürükle: yürü"); Tuslar(a, "Sağ yarı", "Sürükle: etrafa bak"); Tuslar(a, Ikon.kos, "Koş", true); Tuslar(a, Ikon.zipla, "Zıpla", true); Tuslar(a, Ikon.el, "Konuş, gir, işe başla", true); Tuslar(a, Ikon.motor, "Motora, arabaya bin, in", true); Tuslar(a, Ikon.yumruk, "Yumruk at, istediğine sataş", true);
+                Baslik(b, "Motorda ve Tofaş'ta"); Tuslar(b, "Sol yarı", "Sağa sola çek: yön ver"); Tuslar(b, Ikon.gaz + "|" + Ikon.fren, "Gaz, fren", true); Tuslar(b, Ikon.teker, "Ön tekeri kaldır", true); Tuslar(b, Ikon.drift, "Arkayı kaydır, el freni", true);
+                Baslik(b, "Her zaman"); Tuslar(b, Ikon.tel, "Telefon: harita, borç, garaj", true); Tuslar(b, Ikon.dur, "Çay molası", true); if (Oda.Acik) Tuslar(b, Ikon.sohbet, "Arkadaşlara laf at", true);
             }
             else if (kum)
             {
-                Baslik(a, "Yürürken"); Tuslar(a, "Sol çubuk", "Yürü"); Tuslar(a, "Sağ çubuk", "Etrafa bak"); Tuslar(a, "RT", "Koş"); Tuslar(a, "LB", "Zıpla"); Tuslar(a, "A", "Konuş, gir, işe başla"); Tuslar(a, "Y", "Motora bin, in"); Tuslar(a, "X|B", "Yumruk at, kaçın");
-                Baslik(b, "Motorda"); Tuslar(b, "RT|LT", "Gaz, fren"); Tuslar(b, "Sol çubuk", "Yön ver"); Tuslar(b, "RB", "Ön tekeri kaldır"); Tuslar(b, "LB", "Arkayı kaydır"); Tuslar(b, "B", "Korna");
+                Baslik(a, "Yürürken"); Tuslar(a, "Sol çubuk", "Yürü"); Tuslar(a, "Sağ çubuk", "Etrafa bak"); Tuslar(a, "RT", "Koş"); Tuslar(a, "LB", "Zıpla"); Tuslar(a, "A", "Konuş, gir, işe başla"); Tuslar(a, "Y", "Motora, arabaya bin, in"); Tuslar(a, "X|B", "Yumruk at, kaçın");
+                Baslik(b, "Motorda ve Tofaş'ta"); Tuslar(b, "RT|LT", "Gaz, fren"); Tuslar(b, "Sol çubuk", "Yön ver"); Tuslar(b, "RB", "Ön tekeri kaldır"); Tuslar(b, "LB", "Arkayı kaydır, el freni"); Tuslar(b, "B", "Korna");
                 Baslik(b, "Her zaman"); Tuslar(b, "Select", "Telefon"); Tuslar(b, "Start", "Çay molası"); if (Oda.Acik) Tuslar(b, "Aşağı", "Arkadaşlara laf at"); Metin(p.ic, "PlayStation'da A çarpı, B yuvarlak, X kare, Y üçgen; LB/RB L1/R1, LT/RT L2/R2.", 15, SOLUK);
             }
             else
             {
-                Baslik(a, "Yürürken"); Tuslar(a, "W|A|S|D", "Yürü"); Tuslar(a, "Fare", "Etrafa bak"); Tuslar(a, "Shift", "Koş"); Tuslar(a, "Boşluk", "Zıpla"); Tuslar(a, "E", "Konuş, gir, işe başla"); Tuslar(a, "F", "Motora bin, in"); Tuslar(a, "J|K", "Yumruk at, kaçın");
-                Baslik(b, "Motorda"); Tuslar(b, "W|S", "Gaz, fren"); Tuslar(b, "A|D", "Yön ver"); Tuslar(b, "Shift", "Ön tekeri kaldır"); Tuslar(b, "Boşluk", "Arkayı kaydır"); Tuslar(b, "H", "Korna");
+                Baslik(a, "Yürürken"); Tuslar(a, "W|A|S|D", "Yürü"); Tuslar(a, "Fare", "Etrafa bak"); Tuslar(a, "Shift", "Koş"); Tuslar(a, "Boşluk", "Zıpla"); Tuslar(a, "E", "Konuş, gir, işe başla"); Tuslar(a, "F", "Motora, arabaya bin, in"); Tuslar(a, "J|K", "Yumruk at, kaçın");
+                Baslik(b, "Motorda ve Tofaş'ta"); Tuslar(b, "W|S", "Gaz, fren"); Tuslar(b, "A|D", "Yön ver"); Tuslar(b, "Shift", "Ön tekeri kaldır"); Tuslar(b, "Boşluk", "Arkayı kaydır, el freni"); Tuslar(b, "H", "Korna");
                 Baslik(b, "Her zaman"); Tuslar(b, "T|M", "Telefon, harita"); Tuslar(b, "V|Esc", "Kamera, çay molası"); if (Oda.Acik) Tuslar(b, "C", "Arkadaşlara laf at");
             }
             p.Yenile();

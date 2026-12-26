@@ -160,7 +160,7 @@ namespace Mahalle
         }
         static void EtkAdim(float dt, bool tam)
         {
-            var n = tam ? Kisiler.etkin : null; if (n != etkN || (n != null && (G.kare & 15) == 0)) { etkN = n; etkS = n?.yazi(); } EtkYaz(etk, etkS, n != null && n.kisi != null ? Ikon.sohbet : n != null ? Ikon.el : etk.i, dt); bool satas = tam && !Girdi.mobil && Oyuncu.sirt == null && !Oyuncu.MotorYakin && Kavga.Yakin; bin.t = satas ? Tus.Tokat : Tus.Bin; EtkYaz(bin, tam && Oyuncu.sirt != null ? "İn" : tam && Oyuncu.MotorYakin ? "Motora bin" : satas ? "Sataş" : null, Ikon.motor, dt); if (!etkYer) return; etkYer = false;
+            var n = tam ? Kisiler.etkin : null; if (n != etkN || (n != null && (G.kare & 15) == 0)) { etkN = n; etkS = n?.yazi(); } EtkYaz(etk, etkS, n != null && n.kisi != null ? Ikon.sohbet : n != null ? Ikon.el : etk.i, dt); bool satas = tam && !Girdi.mobil && Oyuncu.sirt == null && !Oyuncu.MotorYakin && Kavga.Yakin; bin.t = satas ? Tus.Tokat : Tus.Bin; EtkYaz(bin, tam && Oyuncu.sirt != null ? "İn" : tam && Oyuncu.MotorYakin ? Motor.T.bin : satas ? "Sataş" : null, satas ? Ikon.yumruk : Motor.T.ik, dt); if (!etkYer) return; etkYer = false;
             float y = altY + (cubVar ? 44 : 0); if (!Girdi.mobil) y = Mathf.Max(y, 76); else y += 4; bool iki = etk.ac && bin.ac, yan = etk.en + bin.en + 8 <= alan.x - 24; float top = etk.en + bin.en + 8; Yer(etk.r, .5f, 0, iki && yan ? Mathf.Round(-(top - etk.en) / 2) : 0, y, etk.en, etk.r.sizeDelta.y); Yer(bin.r, .5f, 0, iki && yan ? Mathf.Round((top - bin.en) / 2) : 0, iki && !yan ? y + etk.r.sizeDelta.y + 8 : y, bin.en, bin.r.sizeDelta.y);
         }
 

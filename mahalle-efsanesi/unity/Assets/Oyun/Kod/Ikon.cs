@@ -89,6 +89,10 @@ namespace Mahalle
         public const string asagi = "\ue042"; // arrow-down
         public const string disk = "\ue494"; // disc-3
         public const string yumruk = "\ue68b"; // hand-fist
+        public const string araba = "\ue1d5"; // car
+        public const string sepet = "\ue4ea"; // shopping-basket
+        public const string dag = "\ue231"; // mountain
+        public const string garaj = "\ue3e6"; // warehouse
         public const string tekrar = "\ue149"; // rotate-cw
     }
 }

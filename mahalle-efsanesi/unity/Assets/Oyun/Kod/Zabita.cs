@@ -141,7 +141,7 @@ namespace Mahalle
             bool goren = false; float en = 99; for (int i = 0; i < takip.Count; i++) { var m = takip[i]; m.Oku(); Gor(m, dt, 70); if (tutuk) m.gor = false; if (m.gor && m.uz < UZAK) goren = true; en = Mathf.Min(en, m.uz - (m.a != null ? 1.3f : 0)); Surdur(m, i, dt, dur); if (m.a != null) MiniHarita.ekNokta.Add((m.x, m.z, MAVI)); } if (dur) { yakT = 0; return; }
             if (goren) { bx = Oyuncu.x; bz = Oyuncu.z; gorSn += dt; if (gorSn > .3f) kacT = Mathf.Max(0, kacT - dt * 10); } else { gorSn = 0; kacT += dt * (gozcu ? 2 : 1); } gizli = !goren;
             if (kacT >= KACIS) { G.k.zabita.yildiz = n - 1; kacT = n > 1 ? 4 : 0; popT = -1; Ses.Cal("iyi"); if (n > 1) Arayuz.KisaMesaj("Bir ekip vazgeçti. Biraz daha saklan."); else { Arayuz.Mesaj("İzini kaybettirdin", "Zabıta köftecide mola verdi.", Ikon.tamam, 3.6f, null); while (takip.Count > 0) Birak(takip.Count - 1); aff = G.t + 6; yakT = 0; return; } }
-            bool yak = en < YAKA && Oyuncu.hiz < 3; yakT = yak ? yakT + dt / YAKASN : Mathf.Max(0, yakT - dt * 1.2f); if (yakT > 0) Gosterge.cubuk = ("Yakalanıyorsun", Mathf.Min(1, yakT), Arayuz.KIR); if (yakT >= 1 && Oyuncu.mod != Mod.Dusme) Oyun.Baslat(Yakala());
+            bool yak = en < YAKA + (Oyuncu.mod == Mod.Motor && Motor.Araba ? 1.1f : 0) && Oyuncu.hiz < 3; yakT = yak ? yakT + dt / YAKASN : Mathf.Max(0, yakT - dt * 1.2f); if (yakT > 0) Gosterge.cubuk = ("Yakalanıyorsun", Mathf.Min(1, yakT), Arayuz.KIR); if (yakT >= 1 && Oyuncu.mod != Mod.Dusme) Oyun.Baslat(Yakala());
         }
         static void Dogur()
         {

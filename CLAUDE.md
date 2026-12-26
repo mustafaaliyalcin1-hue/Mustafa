@@ -106,4 +106,7 @@
   Online (kullanıcı istedi): arkadaşlar aynı mahallede, en çok 6 kişi, davet `?oda=KOD`; herkese açık MQTT (`unity/Assets/WebGLTemplates/Mahalle/oda.js`, `oda-pencere.js`), oyun tarafı `Oda.cs`, `Dost.cs`, `Birlikte.cs`, `OdaYaris.cs`, `OdaEkran.cs`;
   ayrıntı `unity/SOZLESME.md` §11, deneme `unity/Deneme/online.txt` (sahte arkadaşlar), tarayıcıda `?mqtt=ws://127.0.0.1:<port>`. Para, saat, trafik ve görevler herkesin kendinde kalır.
   Dövüş (kullanıcı istedi: "istediğin herkese sataşabil"): önündeki kişiye yumruk (J / sol fare / telefonda Yumruk düğmesi) gerçek kavga başlatır; yaya, esnaf, çete, odadaki arkadaş karşılık verir (`Kavga.cs`, SOZLESME §12, deneme `satas.txt`). Kan ve silah yine yok.
+  Araçlar (kullanıcı istedi: "motor çeşitleri, araba bir tek Tofaş"): 6 motor + sürülebilir tek araba Tofaş; galeri sanayide (Necmi), deneme turu, telefonda Garaj. Modeller `AracCesit.cs`, mantık `Garaj.cs`, araba fiziği `MotorAraba.cs`, SOZLESME §13, deneme `arac.txt`.
+  Başka araba eklenmez; Tofaş'ta logo olmaz.
+  ATM (kullanıcı istedi): çarşıda ve sanayide; `beleşpara23` kodu 1.000 TL verir, odadaki arkadaşın hesabına para gönderme sınırsızdır (`Atm.cs`, SOZLESME §14, deneme `atm.txt`).
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/

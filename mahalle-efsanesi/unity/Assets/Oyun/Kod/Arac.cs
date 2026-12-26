@@ -4,10 +4,10 @@ using UnityEngine;
 namespace Mahalle
 {
     /// Motorun takılı parçaları (0 = fabrika). hiz 1 açık filtre 2 ön cam 3 yan kaporta · egzoz 1 krom 2 çift 3 yüksek çift megafon · fren 1 büyük disk 2 çift disk+kırmızı kaliper 3 altın disk · lastik 1 geniş 2 renkli şerit 3 dişli · korna 1 çift boru.
-    public struct MotorMod { public int hiz, egzoz, fren, lastik, korna; public Rk? neon; public bool karanlik; }
+    public struct MotorMod { public int tip, hiz, egzoz, fren, lastik, korna; public Rk? neon; public bool karanlik; }
 
     /// Motor, araba, kedi, güvercin ve küçük eşya modelleri. Hepsi kodla çizilir, gerçek marka yok. +z ileri.
-    public static class Arac
+    public static partial class Arac
     {
         public const float TEKR = .29f, ON_Z = .62f, ARKA_Z = -.6f;
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
@@ -82,14 +82,15 @@ namespace Mahalle
         /// Kemikler: 0 gövde, 1 gidon, 2 ön teker, 3 arka teker.
         public static Mesh MotorAg(Rk r, MotorMod mod)
         {
-            var y = new Yapi { kemik = 0 }; Govde(y, r, mod); y.kemik = 1; On(y, r, GIDON, mod); y.kemik = 2; Teker(y, ON_TEKER, mod, r, true); y.kemik = 3; Teker(y, ARKA_TEKER, mod, r, false); return y.Ag("Motor", .8f);
+            if (mod.tip > 0) return CesitAg(r, mod); var y = new Yapi { kemik = 0 }; Govde(y, r, mod); y.kemik = 1; On(y, r, GIDON, mod); y.kemik = 2; Teker(y, ON_TEKER, mod, r, true); y.kemik = 3; Teker(y, ARKA_TEKER, mod, r, false); return y.Ag("Motor", .8f);
         }
-        public static void MotorKemik(Matrix4x4[] m, Quaternion govde, float don, float tekerAci, float yay = 0)
+        public static void MotorKemik(Matrix4x4[] m, Quaternion govde, float don, float tekerAci, float yay = 0, int tip = 0)
         {
+            var dz = Dz(tip); Vector3 ont = OnTek(dz), art = ArTek(dz);
             var g = Matrix4x4.TRS(new Vector3(0, yay, 0), govde, Vector3.one); m[0] = g;
             var e = Matrix4x4.TRS(GIDON, Quaternion.AngleAxis(don * Mathf.Rad2Deg, new Vector3(0, .93f, -.36f)), Vector3.one) * Matrix4x4.Translate(-GIDON); m[1] = g * e; float a = tekerAci * Mathf.Rad2Deg % 360;
-            m[2] = m[1] * Matrix4x4.TRS(ON_TEKER, Quaternion.AngleAxis(a, Vector3.right), Vector3.one) * Matrix4x4.Translate(-ON_TEKER);
-            m[3] = g * Matrix4x4.TRS(ARKA_TEKER, Quaternion.AngleAxis(a, Vector3.right), Vector3.one) * Matrix4x4.Translate(-ARKA_TEKER);
+            m[2] = m[1] * Matrix4x4.TRS(ont, Quaternion.AngleAxis(a, Vector3.right), Vector3.one) * Matrix4x4.Translate(-ont);
+            m[3] = g * Matrix4x4.TRS(art, Quaternion.AngleAxis(a, Vector3.right), Vector3.one) * Matrix4x4.Translate(-art);
         }
         /// Park hâlinde, dünyaya kaynaşık motor.
         public static void MotorSabit(Yapi y, float x, float h, float z, float a, Rk r) => y.At(x, h, z, V(0, a, .12f), () => { Govde(y, r, default); y.At(GIDON.x, GIDON.y, GIDON.z, -.35f, () => On(y, r, Vector3.zero)); foreach (float d in new[] { ON_Z, ARKA_Z }) { y.Simit(0, TEKR, d, TEKR - .055f, .055f, .05f, 14, 5, 0x1a1a1c, V(0, 0, Mathf.PI / 2)); y.Silindir(0, TEKR, d, .185f, .185f, .03f, 12, 0xa9aeb5, new Ay { don = V(0, 0, 1.57f) }); y.Silindir(0, TEKR, d, .045f, .045f, .12f, 7, 0x6a6f76, new Ay { don = V(0, 0, 1.57f) }); } });

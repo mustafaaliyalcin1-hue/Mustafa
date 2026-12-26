@@ -167,7 +167,7 @@ namespace Mahalle
             float h = ac && !dur ? Mathf.Clamp01((mT - .3f) * 4) : 0; mV += (h - mV) * (1 - Mathf.Exp(-dt * 15)); md += (mDevir - md) * (1 - Mathf.Exp(-dt * 18)); mg += (mGaz - mg) * (1 - Mathf.Exp(-dt * 12)); Don(KAY, ac && !dur && mKay > .04f ? .9f * mKay : 0, .9f + .22f * mKay + .02f * Mathf.Sin(saat * 23), dt, 15);
             if (h <= 0 && mV < .002f) { if (mCalis) for (int i = 0; i <= EGZ; i++) ds[i].Stop(); mCalis = false; return; }
             if (!mCalis) { for (int i = 0; i <= EGZ; i++) if (dk[i] == null) return; mCalis = true; for (int i = 0; i <= EGZ; i++) { ds[i].clip = dk[i]; ds[i].volume = 0; ds[i].Play(); } }
-            float e = Mathf.Clamp(G.k.motor.egzoz, 0, 3) / 3f, r = 1 - Harita.Yum(.1f, .36f, md), y = Harita.Yum(.44f, .84f, md), f = (13 + 68 * Mathf.Pow(md, 1.15f)) * (1 + .018f * r * Mathf.Sin(saat * 6.7f)) * (1 - .05f * e), o = Mathf.Sqrt((1 - r) * (1 - y)); r = Mathf.Sqrt(r); y = Mathf.Sqrt(y);
+            float e = Mathf.Clamp(G.k.motor.egzoz, 0, 3) / 3f, r = 1 - Harita.Yum(.1f, .36f, md), y = Harita.Yum(.44f, .84f, md), f = (13 + 68 * Mathf.Pow(md, 1.15f)) * (1 + .018f * r * Mathf.Sin(saat * 6.7f)) * (1 - .05f * e) * Motor.T.ton, o = Mathf.Sqrt((1 - r) * (1 - y)); r = Mathf.Sqrt(r); y = Mathf.Sqrt(y);
             Mot(ROL, r * .75f, f / 13); Mot(ORTA, o * (.85f - .2f * mg), f / 32); Mot(YUK, y * (.9f - .2f * mg), f / 72); Mot(GAZO, (o + r * .5f) * mg * .75f, f / 32); Mot(GAZY, y * mg * .8f, f / 72); Mot(EGZ, e * (.45f + .45f * mg + .15f * md), f / 32);
         }
         static void Mot(int i, float v, float p) { ds[i].pitch = Mathf.Clamp(p, .3f, 3); ds[i].volume = v * mV * DG[i] * sesK * pay; }

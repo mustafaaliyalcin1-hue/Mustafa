@@ -137,8 +137,8 @@ namespace Mahalle
             for (int i = 0; i < arabalar.Count; i++) { var q = arabalar[i]; if (q == c || !q.acik) continue; float ex = q.x - c.x, ez = q.z - c.z; if (ex * ex + ez * ez > h2 || ex * c.sn + ez * c.cs < -2 || (q.engel == c && c.no < q.no && c.durus > 3)) continue; float r = q.o.w * .5f, e = q.o.l * .5f - r, a = q.sn * q.v, b = q.cs * q.v; int tr = q.ozel || q.sok > 4 ? 2 : 1; for (int j = -1; j <= 1; j++) Engel(c, q.x + q.sn * e * j, q.z + q.cs * e * j, r, .14f, a, b, tr, q, H); }
             if (G.basladi && !G.icerde)
             {
-                bool mo = Oyuncu.mod == Mod.Motor; float ex = Oyuncu.x - c.x, ez = Oyuncu.z - c.z, vx = mo ? Motor.vx : Oyuncu.vx, vz = mo ? Motor.vz : Oyuncu.vz; if (ex * ex + ez * ez < h2 && ex * c.sn + ez * c.cs > -1 && Oyuncu.y < c.y + 2.5f) { Engel(c, Oyuncu.x, Oyuncu.z, mo ? .5f : .35f, .35f, vx, vz, 2, null, H); if (vx * vx + vz * vz > .3f) Engel(c, Oyuncu.x + vx * .6f, Oyuncu.z + vz * .6f, mo ? .5f : .35f, .3f, vx, vz, 2, null, H); }
-                if (!mo && Motor.Var) { ex = Motor.x - c.x; ez = Motor.z - c.z; if (ex * ex + ez * ez < h2 && ex * c.sn + ez * c.cs > -1) Engel(c, Motor.x, Motor.z, .6f, .25f, 0, 0, 2, null, H); }
+                bool mo = Oyuncu.mod == Mod.Motor; float ex = Oyuncu.x - c.x, ez = Oyuncu.z - c.z, vx = mo ? Motor.vx : Oyuncu.vx, vz = mo ? Motor.vz : Oyuncu.vz; if (ex * ex + ez * ez < h2 && ex * c.sn + ez * c.cs > -1 && Oyuncu.y < c.y + 2.5f) { Engel(c, Oyuncu.x, Oyuncu.z, mo ? .5f : .35f, .35f, vx, vz, 2, null, H); if (mo && Motor.Araba) foreach (float q in ARB) Engel(c, Motor.x + Mathf.Sin(Motor.yon) * q, Motor.z + Mathf.Cos(Motor.yon) * q, .8f, .2f, vx, vz, 2, null, H); if (vx * vx + vz * vz > .3f) Engel(c, Oyuncu.x + vx * .6f, Oyuncu.z + vz * .6f, mo ? .5f : .35f, .3f, vx, vz, 2, null, H); }
+                if (!mo && Motor.Var) { ex = Motor.x - c.x; ez = Motor.z - c.z; if (ex * ex + ez * ez < h2 && ex * c.sn + ez * c.cs > -1) { if (Motor.Araba) foreach (float q in ARB) Engel(c, Motor.x + Mathf.Sin(Motor.yon) * q, Motor.z + Mathf.Cos(Motor.yon) * q, .8f, .2f, 0, 0, 2, null, H); else Engel(c, Motor.x, Motor.z, .6f, .25f, 0, 0, 2, null, H); } }
             }
             for (int i = 0; i < Bot.hepsi.Count; i++) { var q = Bot.hepsi[i]; float ex = q.x - c.x, ez = q.z - c.z; if (ex * ex + ez * ez < h2 && ex * c.sn + ez * c.cs > -1) { Engel(c, q.x, q.z, .5f, .3f, q.vx, q.vz, 2, null, H); if (q.v > 2) Engel(c, q.x + q.vx * .7f, q.z + q.vz * .7f, .5f, .2f, q.vx, q.vz, 2, null, H); } }
             for (int i = 0; i < Yayalar.hepsi.Count; i++) { var q = Yayalar.hepsi[i]; float ex = q.x - c.x, ez = q.z - c.z; if (ex * ex + ez * ez > h2 || ex * c.sn + ez * c.cs < 0) continue; float e = c.v > .01f ? 1.1f : 1.6f, yx = Mathf.Sin(q.yon), yz = Mathf.Cos(q.yon), yl = yx * c.cs - yz * c.sn, l = ex * c.cs - ez * c.sn; if (l > -4.3f && l < 2.3f && (l < 0 ? yl > .5f : yl < -.5f)) Engel(c, q.x + yx * e, q.z + yz * e, .3f, 1, 0, 0, 3, null, H); Engel(c, q.x, q.z, .3f, .25f, 0, 0, 3, null, H); }
@@ -163,7 +163,7 @@ namespace Mahalle
         static float YolY(float x, float z, bool ozel) { float h = ozel ? Zemin(x, z) : Yuk(x, z) + .05f; foreach (var q in KASIS) { float u = q.X ? Mathf.Abs(x - q.x) : Mathf.Abs(z - q.z), d = q.X ? Mathf.Abs(z - q.z) : Mathf.Abs(x - q.x); if (u < .6f && d < 4) h += .075f * (1 - Yum(.15f, .6f, u)); } return h; }
         /// Arabayı yolun eğimine oturtur; yaylanma, direksiyon, tekerlek ve ışıklar.
         internal static void Ciz(Araba c, float dt)
-        {
+        { if (Sergi.acik || !c.n.Acik) { var k = Oyun.kam.transform.position; c.n.Acik = !(Sergi.acik && (c.x - k.x) * (c.x - k.x) + (c.z - k.z) * (c.z - k.z) < 90); }
             var o = c.o; float sn = c.sn = Mathf.Sin(c.yon), cs = c.cs = Mathf.Cos(c.yon), wb = o.on - o.arka, h0 = YolY(c.x + sn * o.arka, c.z + cs * o.arka, c.ozel), h1 = YolY(c.x + sn * o.on, c.z + cs * o.on, c.ozel), hr = Yuk(c.x + cs * .8f, c.z - sn * .8f), hl = Yuk(c.x - cs * .8f, c.z + sn * .8f); c.y = h0 - (h1 - h0) * o.arka / wb; Vector3 f = new Vector3(sn, (h1 - h0) / wb, cs), r = new Vector3(cs, (hr - hl) / 1.6f, -sn), yer = new Vector3(c.x, c.y, c.z); c.n.t.SetPositionAndRotation(yer, Quaternion.LookRotation(f, Vector3.Cross(f, r)));
             float hy = Mathf.Clamp(-c.ivme * .0085f, -.045f, .065f), hy2 = Mathf.Clamp(c.v * c.w * .011f, -.07f, .07f); if (dt > .07f) { c.yunus = hy; c.yatis = hy2; } else { c.yunusV += ((hy - c.yunus) * 95 - c.yunusV * 6.2f) * dt; c.yunus = Mathf.Clamp(c.yunus + c.yunusV * dt, -.13f, .13f); c.yatisV += ((hy2 - c.yatis) * 95 - c.yatisV * 6.2f) * dt; c.yatis = Mathf.Clamp(c.yatis + c.yatisV * dt, -.13f, .13f); }
             c.aci = (c.aci + c.v * dt / .31f) % TAU; if (Mathf.Abs(c.v) > .3f) c.don += (Mathf.Clamp(Mathf.Atan(wb * c.w / c.v), -.62f, .62f) - c.don) * Mathf.Min(1, dt * 7); c.selek -= dt; float u = Hip(c.x - mx, c.z - mz); if (dt > 0 && u > 60 && !c.n.Gorunuyor) return;
@@ -232,18 +232,19 @@ namespace Mahalle
             if (!It(ref x, ref z, r, y, out c, out n)) return false; for (int q = 0; q < 3; q++) { Harita.Carp(ref x, ref z, r, y + .25f); float a = x, b = z; if (!It(ref a, ref b, r - .01f, y, out _, out _)) return true; x = a; z = b; }
             for (int s = 1; s >= -1; s -= 2) for (int f = -1; f <= 1; f++) { float e = c.o.w * .5f + r + .06f, a = c.x - c.cs * e * s + c.sn * f * 1.6f, b = c.z + c.sn * e * s + c.cs * f * 1.6f, a1 = a, b1 = b; Harita.Carp(ref a1, ref b1, r, y + .25f); if (Hip(a1 - a, b1 - b) < .02f && !It(ref a1, ref b1, r, y, out _, out _)) { x = a; z = b; return true; } } return true;   // sıkıştı: arabanın yanındaki ilk boş yere
         }
+        static readonly float[] ARB = { 0, 1.22f, -1.22f };   // Tofaş: üç daire
         static void OyuncuCarp()
         {
-            if (!G.basladi || G.icerde || Oyuncu.sirt != null) return; bool mo = Oyuncu.mod == Mod.Motor; float ox = Oyuncu.x, oz = Oyuncu.z, x = ox, z = oz, y = Oyuncu.y;
-            if (Cikar(ref x, ref z, mo ? .46f : .34f, y, out var c, out var n))
+            if (!G.basladi || G.icerde || Oyuncu.sirt != null) return; bool mo = Oyuncu.mod == Mod.Motor; bool ar = mo && Motor.Araba; float ox = Oyuncu.x, oz = Oyuncu.z, y = Oyuncu.y; if (ar) foreach (float q in ARB) { float tx = Oyuncu.x + Mathf.Sin(Motor.yon) * q, tz = Oyuncu.z + Mathf.Cos(Motor.yon) * q, ax = tx, az = tz; if (It(ref ax, ref az, Motor.ARABA_R, y, out _, out _)) { ox = tx; oz = tz; break; } } float x = ox, z = oz;
+            if (Cikar(ref x, ref z, ar ? Motor.ARABA_R : mo ? .46f : .34f, y, out var c, out var n))
             {
                 float cx = c.sn * c.v, cz = c.cs * c.v, vx = mo ? Motor.vx : Oyuncu.vx, vz = mo ? Motor.vz : Oyuncu.vz, rv = (vx - cx) * n.x + (vz - cz) * n.y; Kaydir(mo, x - ox, z - oz); c.durdu = true;
                 if (rv < 0 && Oyuncu.mod != Mod.Dusme)
                 {
-                    float g = -rv; c.Sars(n.x * rv * .012f, n.y * rv * .012f); bool dus = mo ? g > 9.5f : g > 4.2f && c.v > 3;
+                    float g = -rv; c.Sars(n.x * rv * .012f, n.y * rv * .012f); bool dus = ar ? false : mo ? g > 9.5f : g > 4.2f && c.v > 3;
                     if (dus) { Oyuncu.Dus(n.x * g * .55f + cx * .4f, n.y * g * .55f + cz * .4f, "araba"); if (mo) { Motor.vx = n.x * 2; Motor.vz = n.y * 2; Motor.hiz *= -.12f; } }
                     else if (mo) { Motor.vx -= n.x * rv * 1.35f; Motor.vz -= n.y * rv * 1.35f; Motor.hiz = Motor.vx * Mathf.Sin(Motor.yon) + Motor.vz * Mathf.Cos(Motor.yon); if (g > 1.5f) Kamera.sars = Mathf.Max(Kamera.sars, Mathf.Min(.4f, g * .04f)); } else { Oyuncu.vx -= n.x * rv; Oyuncu.vz -= n.y * rv; }
-                    if (carpT <= 0 && (dus || g > (mo ? 2.2f : 3))) { carpT = 1; carpSay++; c.n.parla = .22f; c.sok = dus ? 4 : 1.8f; Ses.Cal("carp", Mathf.Clamp01(.35f + g * .05f), c.Yer); balonT = 0; Bagir(c, CARPTI, 3); if (dus) Dut(c, 1); for (int i = 0; i < (dus ? 9 : 4); i++) Oyun.parca.Ekle(new Vector3(x - n.x * .4f, y + .6f, z - n.y * .4f), new Vector3(n.x * 2 + G.Ras(-2, 2), G.Ras(1, 3), n.y * 2 + G.Ras(-2, 2)), .5f, .05f, .02f, new Color32(255, 214, 120, 255), .9f, 9, 2); Olay.Yay("arabaCarp", c); }
+                    if (carpT <= 0 && (dus || g > (mo ? 2.2f : 3))) { carpT = 1; carpSay++; c.n.parla = .22f; c.sok = dus || ar && g > 7 ? 4 : 1.8f; Ses.Cal("carp", Mathf.Clamp01(.35f + g * .05f), c.Yer); balonT = 0; Bagir(c, CARPTI, 3); if (dus) Dut(c, 1); for (int i = 0; i < (dus ? 9 : 4); i++) Oyun.parca.Ekle(new Vector3(x - n.x * .4f, y + .6f, z - n.y * .4f), new Vector3(n.x * 2 + G.Ras(-2, 2), G.Ras(1, 3), n.y * 2 + G.Ras(-2, 2)), .5f, .05f, .02f, new Color32(255, 214, 120, 255), .9f, 9, 2); Olay.Yay("arabaCarp", c); }
                 }
                 if (n.x * cx + n.y * cz > 0) c.v *= .4f;
             }

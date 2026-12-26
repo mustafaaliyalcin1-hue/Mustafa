@@ -88,14 +88,14 @@ namespace Mahalle
         }
         static void Basla(bool yeni)
         {
-            CekiciSil(); KalabalikSil(); PozGeri(); if (atla) G.test = eskiTest; sahne = atla = ozet = bagli = false; soruN = 0; kumEl = kumTers = konfeti = yas = sal = 0; den = .3f; zin.Acik = kop.Acik = false; engel.ust = -999; G.k.motor.var = true; if (yeni) Motor.Getir(MX, MZ, Mathf.PI / 2);
+            CekiciSil(); KalabalikSil(); PozGeri(); if (atla) G.test = eskiTest; sahne = atla = ozet = bagli = false; soruN = 0; kumEl = kumTers = konfeti = yas = sal = 0; den = .3f; zin.Acik = kop.Acik = false; kop.Ag = null; engel.ust = -999; G.k.motor.var = true; if (yeni) Motor.Getir(MX, MZ, Mathf.PI / 2);
             if (G.Isaret("tanitim")) return; if (Test.betik) G.IsaretKoy("tanitim"); else Oyun.Baslat(AcilisSahne());   // deneme betiğinde açılış oynamaz (borc acilis ile oynatılır)
         }
         /// Telefon > Defter > Mahalle meseleleri. Tutarı ve tarihi telefon zaten yazıyor; burada yalnızca yapılacak iş var.
         static Satir Mesele()
         {
             if (Bitti) return null; Satir S(string ik, string ad, string alt) => new Satir { ikon = ik, ad = ad, alt = alt, dugme = "Yol", fn = () => { Telefon.Kapat(); Rehber.Git("kadir"); } };
-            if (B.cekildi) return S(Ikon.kilit, MotorAd + " Kadir'de, zincirli", "Raf ve çay işi yaya da olur. Para denkleşince öde, motorunu al."); if (Gecikti) return S(Ikon.uyari, "Sabah 9'da çekici geliyor", B.ek ? "Ondan önce Kadir'e uğra." : "Ondan önce öde ya da bir gün daha iste."); return Uzatilir ? S(Ikon.takvim, "Kadir'in bir günlük iyiliği", "Sıkışırsan bir kez uzatır, 50 TL yazar.") : null;
+            if (B.cekildi) return S(Ikon.kilit, MotorAd + " Kadir'de, zincirli", G.k.motor.tip != 0 ? "Para denkleşince öde, zincirden al. O zamana kadar öbür aracın var." : "Raf ve çay işi yaya da olur. Para denkleşince öde, motorunu al."); if (Gecikti) return S(Ikon.uyari, "Sabah 9'da çekici geliyor", B.ek ? "Ondan önce Kadir'e uğra." : "Ondan önce öde ya da bir gün daha iste."); return Uzatilir ? S(Ikon.takvim, "Kadir'in bir günlük iyiliği", "Sıkışırsan bir kez uzatır, 50 TL yazar.") : null;
         }
 
         // ---- Zaman: hatırlatma, gecikme, çekme
@@ -110,9 +110,9 @@ namespace Mahalle
         }
         /// Çekici iş, yarış, kavga, buluşma ortasında gelmez; bitmesini bekler.
         static bool Uygun(float q) => G.isAdi == null && !Kavga.aktif && !Yaris.aktif && !IsTaksi.yolcuVar && !Motor.havada && !Kamera.sahnede && Oyuncu.ozel == null && Oyuncu.mod != Mod.Dusme && (G.k.zabita.yildiz < 1 || q < -CEKME_GEC - 1);
-        static void Cek() { YakinKenar(Motor.x, Motor.z, out var p); if (!G.icerde && (Oyuncu.mod == Mod.Motor || G.Uzak(Motor.x, Motor.z) < 26) && Hip(Motor.x - p.x, Motor.z - p.y) < 14) Oyun.Baslat(CekSahne()); else { if (Oyuncu.mod == Mod.Motor) Oyuncu.In(true); CekYaz(); CekBildir(); } }
-        static void CekYaz() { var b = B; b.cekildi = true; b.cekN++; b.cekSaat = G.Simdi; b.otopark = 0; b.mesaj = 15; Ceza(CEKME); Olay.Yay("cekildi"); G.Kaydet(); }
-        static void CekBildir() { G.Bildir(MotorAd + " çekildi", "Geri almak için Kadir'e " + G.Tl(Odenecek) + " öde. O zamana kadar raf ve çay işi yaya da olur.", Ikon.kilit); Ses.Cal("kotu"); }
+        static void Cek() { Garaj.DenemeKes(); if (G.k.motor.tip != 0) { CekYaz(); CekBildir(); return; } YakinKenar(Motor.x, Motor.z, out var p); if (!G.icerde && (Oyuncu.mod == Mod.Motor || G.Uzak(Motor.x, Motor.z) < 26) && Hip(Motor.x - p.x, Motor.z - p.y) < 14) Oyun.Baslat(CekSahne()); else { if (Oyuncu.mod == Mod.Motor) Oyuncu.In(true); CekYaz(); CekBildir(); } }
+        static void CekYaz() { var b = B; b.cekildi = true; kop.Ag = null; b.cekN++; b.cekSaat = G.Simdi; b.otopark = 0; b.mesaj = 15; Ceza(CEKME); Olay.Yay("cekildi"); G.Kaydet(); }
+        static void CekBildir() { G.Bildir(MotorAd + " çekildi", "Geri almak için Kadir'e " + G.Tl(Odenecek) + " öde. " + (G.k.motor.tip != 0 ? "O zamana kadar öbür aracınla idare et." : Garaj.Say > 1 ? "Telefondaki Garaj'dan öbür aracını çağırabilirsin." : "O zamana kadar raf ve çay işi yaya da olur."), Ikon.kilit); Ses.Cal("kotu"); }
 
         // ---- Sahne yardımcıları (Esc ya da "Atla" ile geçilir)
         static void SahneAc() { sahne = true; atla = false; G.kilit = true; G.mesgul++; var d = Arayuz.Dugme(Arayuz.ekranKok, Girdi.mobil ? "Atla" : "Atla (Esc)", Atla, Dt.Normal, null, null, 15); Arayuz.Yer((RectTransform)d.transform, 1, 1, -12, -12, Girdi.mobil ? 84 : 116, 44); atlaDug = d.gameObject; }
@@ -187,7 +187,7 @@ namespace Mahalle
                 if (Konusma.secim == 2) yield break; if (Konusma.secim == 0) t -= ERKEN; else itb += 15;
             }
             if (G.k.para < t) yield break; KamKumbara(); yield return Bekle(.35f); for (int i = 0; i < 9; i++) { Bozuk(Oyuncu.Yer + V(0, 1.12f, 0) + (k.Yer - Oyuncu.Yer).normalized * .35f, V(KX, k.y + 1.1f, KZ), .5f); if (i > 1) Sallan(.35f); yield return Bekle(.1f); }
-            G.Para(-t, n + 1 + ". taksit" + (b.ceza > 0 ? " ve gecikmesi" : "")); b.odeme.Add(new KOdeme { g = G.k.gun, s = G.k.saat, tutar = t, tur = gec ? 2 : erken ? 1 : 0 }); b.odenen++; b.ceza = b.mesaj = b.otopark = 0; b.gecikme = false; b.vade = Mathf.Max(b.vade, G.k.gun) + VADE_ARA; if (cekik) { b.cekildi = false; CekiciSil(); Motor.Getir(Kis(Oyuncu.x + 1.7f, -50, -42), 6.6f, Mathf.PI / 2); }
+            G.Para(-t, n + 1 + ". taksit" + (b.ceza > 0 ? " ve gecikmesi" : "")); b.odeme.Add(new KOdeme { g = G.k.gun, s = G.k.saat, tutar = t, tur = gec ? 2 : erken ? 1 : 0 }); b.odenen++; b.ceza = b.mesaj = b.otopark = 0; b.gecikme = false; b.vade = Mathf.Max(b.vade, G.k.gun) + VADE_ARA; if (cekik) { b.cekildi = false; CekiciSil(); if (G.k.motor.tip == 0) Motor.Getir(Kis(Oyuncu.x + 1.7f, -50, -42), 6.6f, Mathf.PI / 2); }
             if (itb > 0) G.Itibar(itb, erken ? "Erken taksit" : "Taksit"); Ses.Cal("iyi"); Olay.Yay("taksit", b.odenen); if (cekik) Olay.Yay("geriAlindi"); G.Kaydet(); odendi = true; yield return Bekle(.4f);
             { var p = Defter(n); bool ge = false; p.tus = _ => ge = true; var d = p.kok.gameObject.AddComponent<Button>(); d.transition = Selectable.Transition.None; d.onClick.AddListener(() => ge = true); yield return KaseVur(p); float q = 0, u = G.test ? .2f : 1.7f; while (q < u && !ge && p.acik) { q += Time.deltaTime; yield return null; } p.Kapat(); }
             if (Bitti) { yield return Final(k); yield break; } KamKonus(); if (b.mazeret > 0 && !G.Isaret("mazeret")) { G.IsaretKoy("mazeret"); yield return Konusma.Konus(k, MAZ_SON[b.mazeret]); }
@@ -228,7 +228,7 @@ namespace Mahalle
 
         // ---- Çekici sahnesi
         static void CekiciSil() { cek?.Sil(); cek = null; if (halat != null) { halat.Acik = false; kop.Acik = false; } }
-        static void KopKoy(Vector3 p, Quaternion q, float dt) { kop.Acik = true; if (kop.Ag != Motor.n.Ag) kop.Ag = Motor.n.Ag; kop.t.SetPositionAndRotation(p, q); Arac.MotorKemik(kop.m, Quaternion.identity, 0, 0); kop.Yaz(dt); }
+        static void KopKoy(Vector3 p, Quaternion q, float dt) { kop.Acik = true; if (kop.Ag == null) kop.Ag = Garaj.KadirinAgi(); kop.t.SetPositionAndRotation(p, q); Arac.MotorKemik(kop.m, Quaternion.identity, 0, 0); kop.Yaz(dt); }
         static void Kasada(float dt) => KopKoy(cek.n.t.TransformPoint(V(0, .77f, -1)), cek.n.t.rotation, dt);
         static void CekiciKoy(Vector3 p, float yon, float v, float yunus) { float s = Mathf.Sin(yon) * 1.4f, c = Mathf.Cos(yon) * 1.4f, h1 = Yuk(p.x + s, p.z + c), h0 = Yuk(p.x - s, p.z - c); cek.x = p.x; cek.z = p.z; cek.y = (h0 + h1) / 2 + .05f; cek.yon = yon; cek.v = v; cek.n.t.SetPositionAndRotation(V(p.x, cek.y, p.z), Quaternion.Euler(-Mathf.Atan2(h1 - h0, 2.8f) * Mathf.Rad2Deg, yon * Mathf.Rad2Deg, 0)); tekA += v * G.dt / .31f; Arac.ArabaKemik(cek.n.m, "kamyonet", 0, tekA, yunus, 0); cek.n.Yaz(G.dt); }
         static void Toz(Vector3 p, int n) { for (int i = 0; i < n; i++) Oyun.parca.Ekle(p + V(G.Ras(-.5f, .5f), .1f, G.Ras(-.5f, .5f)), V(G.Ras(-1, 1), G.Ras(.2f, .9f), G.Ras(-1, 1)), .8f, .12f, .4f, Arayuz.H(0xcbb893), .45f); }

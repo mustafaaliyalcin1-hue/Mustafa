@@ -32,7 +32,8 @@ namespace Mahalle
         public static Nesne n; public static Iskelet s; public static Poz? ozel; public static PozAyar ozelAyar; public static float? hedefYon; public static System.Func<(Vector3 p, Quaternion q)> sirt;   // ozel: sahnelerde zorla poz · hedefYon: zorla dönüş · sirt: arkadaşının motorunda arka koltuk
         public static Vector3 Yer => new Vector3(x, y, z);
         public static bool SelamVar => selam > 0; public static void SelamVer() => selam = 1.2f;
-        public static bool MotorYakin => Motor.Var && mod == Mod.Yaya && sirt == null && !G.icerde && G.Uzak(Motor.x, Motor.z) < 2.3f;
+        public static bool MotorYakin => Motor.Var && mod == Mod.Yaya && sirt == null && !G.icerde && (Motor.Araba ? ArabaYakin : G.Uzak(Motor.x, Motor.z) < 2.3f);
+        static bool ArabaYakin { get { float dx = x - Motor.x, dz = z - Motor.z, s = Mathf.Sin(Motor.yon), c = Mathf.Cos(Motor.yon); return Mathf.Abs(dx * c - dz * s) < 2.5f && Mathf.Abs(dx * s + dz * c) < 3.1f; } }
         public static Gorunus GorunusAl() { var g = Insan.Kisi["abi"].Kopya(); var q = G.k.gor; g.sacTip = q.sacTip; g.sac = q.sac; g.biyik = q.biyik; g.sakal = q.sakal; g.ust = q.ust; return g; }
         public static void GorunusYenile() { var e = n.Ag; n.Ag = Insan.Ag(GorunusAl()); if (e != null) Object.Destroy(e); }
         static float itSn, silk, korun, zipla, yerSn, inis, sonAdim, selam, zipK, ayakK, tozSn; static Basamak bas;
@@ -76,20 +77,21 @@ namespace Mahalle
         public static bool In(bool zorla = false)
         {
             if (mod != Mod.Motor) return true;
-            if (!zorla) { if (Motor.YolcuVar) { Arayuz.KisaMesaj("Yolcun var, önce onu bırak."); return false; } if (Mathf.Abs(Motor.hiz) > 5 || Motor.havada || Motor.teker > .2f) { Arayuz.KisaMesaj("Önce yavaşla abi, uçmayalım."); return false; } }
+            if (!zorla) { if (Motor.YolcuVar) { Arayuz.KisaMesaj("Yolcun var, önce onu bırak."); return false; } if (Mathf.Abs(Motor.hiz) > 5 || Motor.havada || Motor.teker > .2f) { Arayuz.KisaMesaj(Motor.Araba ? "Önce dur abi, kapı uçmasın." : "Önce yavaşla abi, uçmayalım."); return false; } }
             Gecis(.38f); var p = InisYeri(); mod = Mod.Yaya; x = p.x; z = p.y; y = Basamak.Yer(x, z); yon = Motor.yon; vx = vz = vy = hiz = 0; havada = false; bas.Sifirla(); Motor.Dur(); Olay.Yay("indi"); return true;
         }
         static readonly Vector2[] INIS = { new Vector2(-.85f, -.1f), new Vector2(.85f, -.1f), new Vector2(-.85f, -1), new Vector2(.85f, -1), new Vector2(0, -1.5f), new Vector2(0, 1.6f), new Vector2(-1.6f, 0), new Vector2(1.6f, 0) };
+        static readonly Vector2[] INIS_A = { new Vector2(-1.35f, -.1f), new Vector2(1.35f, -.1f), new Vector2(-1.35f, -1.4f), new Vector2(1.35f, -1.4f), new Vector2(0, -2.7f), new Vector2(0, 2.7f), new Vector2(-2, .8f), new Vector2(2, .8f) };   // Tofaş: kapıdan
         /// Motorun yanında ayak basılabilir yer: duvarın, arabanın, denizin içi olmaz.
         static Vector2 InisYeri()
         {
             float si = Mathf.Sin(Motor.yon), co = Mathf.Cos(Motor.yon), ed = 1e9f; var en = new Vector2(Motor.x, Mathf.Min(Motor.z, Basamak.Iskelede(Motor.x, Motor.z) ? 999 : 123));
-            foreach (var q in INIS)
+            foreach (var q in Motor.Araba ? INIS_A : INIS)
             {
                 float px = Motor.x + co * q.x + si * q.y, pz = Motor.z - si * q.x + co * q.y, sx = px, sz = pz; Carp(ref sx, ref sz, .34f, Motor.y + .3f); float h = Zemin(px, pz);
                 bool ok = Hip(sx - px, sz - pz) < .05f && Mathf.Abs(h - Motor.y) < .7f && h > DENIZ + .5f && Isin(new Vector3(Motor.x, Motor.y + .6f, Motor.z), new Vector3(px, Motor.y + .6f, pz)) > .99f;
                 if (ok) foreach (var a in Trafik.arabalar) { float dx = px - a.x, dz = pz - a.z, s1 = Mathf.Sin(a.yon), c1 = Mathf.Cos(a.yon); if (Mathf.Abs(dx * s1 + dz * c1) < 3.1f && Mathf.Abs(dx * c1 - dz * s1) < 1.35f) { ok = false; break; } }
-                if (ok) return new Vector2(px, pz); float d = Hip(sx - Motor.x, sz - Motor.z); if (d > .3f && d < ed && Zemin(sx, sz) > DENIZ + .5f) { ed = d; en = new Vector2(sx, sz); }
+                if (ok) return new Vector2(px, pz); float d = Hip(sx - Motor.x, sz - Motor.z); if (d > (Motor.Araba ? 1.2f : .3f) && d < ed && Zemin(sx, sz) > DENIZ + .5f) { ed = d; en = new Vector2(sx, sz); }
             }
             return en;
         }
@@ -111,14 +113,15 @@ namespace Mahalle
             foreach (float q in new[] { -1.1f, 1.1f }) { float px = ex + c * q - s * .3f, pz = ez - s * q - c * .3f, sx = px, sz = pz; Carp(ref sx, ref sz, .34f, ey + .3f); if (Hip(sx - px, sz - pz) < .1f && Mathf.Abs(Zemin(px, pz) - ey) < .8f) { x = px; z = pz; oldu = true; break; } }
             if (!oldu) { x = ex - s * 1.3f; z = ez - c * 1.3f; for (int i = 0; i < 4; i++) Carp(ref x, ref z, .34f, ey + .3f); } y = Basamak.Yer(x, z); vx = vz = vy = hiz = 0; havada = false; bas.Sifirla();
         }
+        public static bool sirtAraba;   // arkadaşın aracı Tofaş: arkada değil yan koltukta
         static void SirtAdim(float dt)
         {
             var (p, q) = sirt(); float ex = x, ez = z; x = p.x; z = p.z; y = p.y - .06f; var f = q * Vector3.forward; yon = Mathf.Atan2(f.x, f.z); if (dt > 0) { float k = Mathf.Min(1, dt * 8); float ax = (x - ex) / dt, az = (z - ez) / dt; if (Hip(ax, az) < 45) { vx += (ax - vx) * k; vz += (az - vz) * k; } }
-            hiz = Hip(vx, vz); s.Uygula(Poz.Arka, dt, default); Yerlestir(p, q, dt); Ses.MotorSesi(true, .15f + hiz / 24, hiz > 1 ? .5f : .1f, 0);
+            hiz = Hip(vx, vz); s.Uygula(sirtAraba ? Poz.Direksiyon : Poz.Arka, dt, new PozAyar { q = sirtAraba ? 1 : 0 }); Yerlestir(p, q, dt, sirtAraba ? .06f : .25f); Ses.MotorSesi(true, .15f + hiz / 24, hiz > 1 ? .5f : .1f, 0);
         }
 
         // ---- Yaya
-        static Vector2 Engel(float r) { if (G.icerde) { Ev.Carp(ref x, ref z, r); return default; } return Carp(ref x, ref z, r, y + .3f); }
+        static Vector2 Engel(float r) { if (G.icerde) { Ev.Carp(ref x, ref z, r); return default; } var c = Carp(ref x, ref z, r, y + .3f); if (Motor.Araba && Motor.Var && mod == Mod.Yaya && Mathf.Abs(Motor.y - y) < 1.4f && Motor.GovdedenIt(ref x, ref z, r)) Carp(ref x, ref z, r, y + .3f); return c; }
         static float YerH(float px, float pz) => G.icerde ? Ev.ZEMIN : Basamak.Yer(px, pz);
         static void YayaAdim(float dt)
         {
@@ -155,11 +158,11 @@ namespace Mahalle
         static void SurAdim(float dt)
         {
             x = Motor.x; z = Motor.z; y = Motor.y; yon = Motor.yon; vx = Motor.vx; vz = Motor.vz; hiz = Mathf.Abs(Motor.hiz); if (selam > 0) selam -= dt; bool yer = !Motor.havada && Motor.teker < .1f;
-            if (ozel != null) s.Uygula(ozel.Value, dt, ozelAyar); else s.Uygula(Poz.Sur, dt, new PozAyar { don = Motor.don, gaz = Girdi.gaz, teker = Motor.teker, yatis = Motor.yatis * 1.1f, ayak = hiz < 1 && yer && gecT <= 0, selam = selam > 0 });
+            if (ozel != null) s.Uygula(ozel.Value, dt, ozelAyar); else s.Uygula(Motor.Araba ? Poz.Direksiyon : Poz.Sur, dt, Motor.D.Ekle(new PozAyar { don = Motor.don, gaz = Girdi.gaz, teker = Motor.teker, yatis = Motor.yatis * 1.1f, ayak = hiz < 1 && yer && gecT <= 0, selam = selam > 0 })); bool ar = Motor.Araba;
             ayakK = Motor.Yak(ayakK, Motor.drift ? Mathf.Sign(Motor.driftAci) * Mathf.Min(1, Mathf.Abs(Motor.driftAci) * 1.8f) : 0, 9, dt); float ka = Mathf.Abs(ayakK);   // drift: iç ayak dışarı, gövde ters yana
-            if (ka > .02f && ozel == null) { int b = ayakK > 0 ? 7 : 9; Buk(b, .35f * ka, .75f * ayakK); Buk(b + 1, -.85f * ka); Buk(1, .06f * ka, .22f * ayakK); }
-            zipK = Motor.Yak(zipK, Motor.havada ? 1 : 0, 9, dt); if (zipK > .02f && ozel == null) { Buk(1, .25f * zipK); var t = Matrix4x4.Translate(new Vector3(0, .1f * zipK, -.05f * zipK)); for (int i = 0; i < 7; i++) s.m[i] = t * s.m[i]; }
-            Yerlestir(Motor.Nokta(new Vector3(0, .06f, -.2f)), Motor.Don, dt, .38f);
+            if (ka > .02f && ozel == null && !ar) { int b = ayakK > 0 ? 7 : 9; Buk(b, .35f * ka, .75f * ayakK); Buk(b + 1, -.85f * ka); Buk(1, .06f * ka, .22f * ayakK); }
+            zipK = Motor.Yak(zipK, Motor.havada ? 1 : 0, 9, dt); if (zipK > .02f && ozel == null && !ar) { Buk(1, .25f * zipK); var t = Matrix4x4.Translate(new Vector3(0, .1f * zipK, -.05f * zipK)); for (int i = 0; i < 7; i++) s.m[i] = t * s.m[i]; }
+            Yerlestir(Motor.Nokta(Motor.D.otur), Motor.Don, dt, ar ? .06f : .38f);
             if (Girdi.Bas(Tus.Korna)) { Ses.Cal("korna"); if (hiz < 9) selam = .8f; Olay.Yay("korna"); } if (G.OyuncuOzgur && Girdi.Bas(Tus.Bin)) In();
         }
 
@@ -168,7 +171,7 @@ namespace Mahalle
         /// Komik düşüş: kısa süre savrulur, sersemler, ≈2,6 sn'de kalkar.
         public static void Dus(float hx, float hz, string neden)
         {
-            if (mod == Mod.Dusme || korun > 0 && neden != "deniz") return; bool mo = mod == Mod.Motor; float v = Hip(hx, hz); takla = 0; taklaH = 6.5f + Mathf.Min(4, v * .2f);
+            if (mod == Mod.Dusme || korun > 0 && neden != "deniz") return; bool mo = mod == Mod.Motor; if (mo && Motor.Araba && neden != "deniz" && neden != "bayildi") { Motor.Tosla(Mathf.Max(3, Hip(hx, hz)), Motor.Nokta(new Vector3(0, .5f, 1.8f))); return; } float v = Hip(hx, hz); takla = 0; taklaH = 6.5f + Mathf.Min(4, v * .2f);
             if (mo) { var p = n.t.position; x = p.x; z = p.z; y = p.y + .1f; yon = Motor.yon; if (neden == "teker") { takla = -Motor.teker; taklaH = -taklaH; } Motor.Devril(neden); Gecis(.12f); }
             sirt = null; mod = Mod.Dusme; vx = hx * .75f; vz = hz * .75f; vy = 3.4f + Mathf.Min(24, v) * .16f; dusT = yatT = denizT = 0; sek = 0; deniz = neden == "deniz" ? 1 : 0; denizMotor = mo; if (deniz == 1) KiyiBul(); havada = false; ozel = null; silk = 0;
             Kamera.sars = Mathf.Max(Kamera.sars, .5f); Ses.Cal("dustu"); Kopru.Titret(60); Olay.Yay("dustu", neden);
@@ -235,17 +238,19 @@ namespace Mahalle
     }
 
     /// Oyuncunun motoru: vites, süspansiyon, yatma, tek teker, frensiz drift, uçuş, devrilme ve numara puanları.
-    public static class Motor
+    public static partial class Motor
     {
         public static float x, y, z, yon, vx, vz, hiz, don, teker, kay, tekerSn, driftPuan; public static bool havada, frenli; public static Nesne n;   // teker: ön kalkış açısı (rad) · kay: 0..1 kayma
         public static float vy, yatis, burun, devir, driftAci, havaSn, egim, yan, tekerHiz, sonHam; public static int vites = 1, numaraSay, sonPuan; public static bool drift, yatik, patinaj;   // yatis: sağa yatma · yan: tek tekerde yana kaçış −1..1 · yatik: yerde devrik · devir 0..1 · patinaj: yerinde lastik yakma
-        public static bool Var => G.k.motor.var && !G.k.borc.cekildi;
+        /// Kadir'in motoru çekildiyse ve başka araca geçilmediyse
+        public static bool Cekik => G.k.borc.cekildi && G.k.motor.tip == 0; public static bool Var => G.k.motor.var && !Cekik;
+        public static AracTip T = Garaj.TIP[0]; public static Arac.Duzen D = Arac.DUZEN[0]; public static bool Araba;   // kullanılan aracın künyesi ve ölçüleri
         static int arkaKare = -9; public static bool YolcuVar => IsTaksi.yolcuVar || G.kare - arkaKare < 3;
         /// Modifiye düzeylerinin gerçek etkisi: en yüksek hız (m/s), ivme, fren (m/s²), yanal tutuş. Sürüş de bunu kullanır.
-        public static (float vmax, float ivme, float fren, float tut) Ozellik(int hiz, int fren, int lastik) => (18.5f + hiz * 2.6f, 7.2f + hiz * 1.3f, 13 + fren * 3.5f, 8.5f + lastik * 1.6f);
+        public static (float vmax, float ivme, float fren, float tut) Ozellik(int hiz, int fren, int lastik, int tip = -1) { var t = tip < 0 ? T : Garaj.TIP[tip]; return ((18.5f + hiz * 2.6f) * t.hiz, (7.2f + hiz * 1.3f) * t.ivme, (13 + fren * 3.5f) * t.fren, (8.5f + lastik * 1.6f) * t.tut); }
         public static float Yak(float a, float h, float k, float dt) => a + (h - a) * (1 - Mathf.Exp(-k * dt));
 
-        const float ON = Arac.ON_Z, AR = -Arac.ARKA_Z, YC = 10.5f, DENGE = .95f; static readonly Vector3 ONT = new Vector3(0, Arac.TEKR, Arac.ON_Z), ART = new Vector3(0, Arac.TEKR, Arac.ARKA_Z);
+        const float YC = 10.5f, DENGE = .95f; static float ON => D.on; static float AR => -D.arka; static Vector3 ONT => new Vector3(0, D.rOn, D.on); static Vector3 ART => new Vector3(0, D.rAr, D.arka);
         static float toparla, kayYon, vitesKes, sonVx, sonVz, sonHiz, tek, tekOn, yatisV, yanV, burunV, gidon = -.5f, binSn, ivmeS, carpSn, devBekle, devYon, devDon, cir, dumanB, egzozB, tozB, eg; static int zem; static bool farAcik; static Basamak on, ar; static LastikIzi iz, izOn;
         static readonly Rk?[] NEON = { null, 0xff2fa0, 0x2fd0ff, 0x6cff3a };
 
@@ -265,19 +270,22 @@ namespace Mahalle
         /// Gövdeye bağlı noktanın dünyadaki yeri ve gövdenin dönüşü (yaylanma, şahlanma, yatma dâhil).
         public static Vector3 Nokta(Vector3 yerel) => n.t.TransformPoint(n.m[0].MultiplyPoint3x4(yerel)); public static Quaternion Don => n.t.rotation * n.m[0].rotation;
         /// Arka koltuktaki yolcuyu motorla birlikte yerleştirir (taksi müşterisi, Defne). Poz.Arka ile, her karede; çağrıldığı sürece oyuncu inemez.
-        public static void Arkaya(Nesne yolcu) { arkaKare = G.kare; yolcu.t.SetPositionAndRotation(Nokta(new Vector3(0, .06f, -.56f)), Don); }
+        public static void Arkaya(Nesne yolcu) { arkaKare = G.kare; yolcu.t.SetPositionAndRotation(Nokta(D.yolcu), Don); }
+        /// Yolcunun oturuşu: motorda arkada sarılır, Tofaş'ta yan koltuğa kurulur.
+        public static Poz YolcuPoz => Araba ? Poz.Direksiyon : Poz.Arka; public static PozAyar YolcuAyar(PozAyar a = default) { a.q = Araba ? 1 : 0; return a; }
         /// Renk/parça değişince ağı yeniden kurar.
         public static Rk? NeonRenk(int i) => NEON[Mathf.Clamp(i, 0, 3)];
-        public static void Yenile() { var q = G.k.motor; var e = n.Ag; n.Ag = Arac.MotorAg(q.renk, new MotorMod { hiz = q.hiz, egzoz = q.egzoz, fren = q.fren, lastik = q.lastik, korna = q.korna, neon = NeonRenk(q.neon) }); if (e != null) Object.Destroy(e); }
-        public static void Getir(float px, float pz, float a) { x = px; z = pz; yon = a; y = Basamak.Yer(x, z); yatik = false; Dur(); yatis = Oyuncu.mod == Mod.Motor ? 0 : -.15f; burun = don = 0; on.Sifirla(); ar.Sifirla(); iz.Kopar(); izOn.Kopar(); }
+        public static MotorMod ModAl(KMotor q) => new MotorMod { tip = Mathf.Clamp(q.tip, 0, Arac.CESIT - 1), hiz = q.hiz, egzoz = q.egzoz, fren = q.fren, lastik = q.lastik, korna = q.korna, neon = NeonRenk(q.neon) };
+        public static void Yenile() { var q = G.k.motor; T = Garaj.T; D = Arac.Dz(T.id); Araba = T.Araba; var e = n.Ag; n.Ag = Arac.MotorAg(q.renk, ModAl(q)); if (e != null) Object.Destroy(e); }
+        public static void Getir(float px, float pz, float a) { x = px; z = pz; yon = a; y = Basamak.Yer(x, z); yatik = false; Dur(); yatis = Oyuncu.mod == Mod.Motor || Araba ? 0 : -.15f; burun = don = yanEg = 0; on.Sifirla(); ar.Sifirla(); iz.Kopar(); izOn.Kopar(); }
         /// Olduğu yerde durdurur; yarım kalan numara yanar.
-        public static void Dur() { vx = vz = vy = hiz = sonHiz = sonVx = sonVz = 0; teker = tekerHiz = tekerSn = yan = yanV = 0; if (havada) y = Basamak.Yer(x, z); havada = drift = patinaj = false; kay = toparla = driftPuan = driftAci = havaSn = ivmeS = 0; vites = 1; }
+        public static void Dur() { vx = vz = vy = hiz = sonHiz = sonVx = sonVz = 0; teker = tekerHiz = tekerSn = yan = yanV = 0; if (havada) y = Basamak.Yer(x, z); havada = drift = patinaj = false; kay = toparla = driftPuan = driftAci = havaSn = ivmeS = 0; vites = 1; ArabaSifir(); }
         public static void Sifirla() { System.Array.Clear(gecmis, 0, gecmis.Length); numaraSay = sonPuan = 0; iz.Sil(); izOn.Sil(); }
         public static void Bindi() { Dur(); yatik = false; binSn = 0; }
         /// Motor devrilir ve kendi başına kayıp durur ("teker": önce sürücüsüz biraz gider).
-        public static void Devril(string neden) { if (yatik) return; float t = teker; bool h = havada; float hx = vx, hz = vz, hy = vy; Dur(); vx = hx; vz = hz; vy = hy; havada = h; teker = t; yatik = true; devBekle = neden == "teker" ? .8f : 0; devYon = Mathf.Abs(yatis) > .08f ? Mathf.Sign(yatis) : Random.value < .5f ? -1 : 1; devDon = devYon * Mathf.Min(3.2f, Hip(vx, vz) * .22f); }
+        public static void Devril(string neden) { if (yatik) return; if (Araba) { Dur(); return; } float t = teker; bool h = havada; float hx = vx, hz = vz, hy = vy; Dur(); vx = hx; vz = hz; vy = hy; havada = h; teker = t; yatik = true; devBekle = neden == "teker" ? .8f : 0; devYon = Mathf.Abs(yatis) > .08f ? Mathf.Sign(yatis) : Random.value < .5f ? -1 : 1; devDon = devYon * Mathf.Min(3.2f, Hip(vx, vz) * .22f); }
         /// Denizden çıkan motor sahile devrik bırakılır.
-        public static void Kiyiya(float px) { float kx = Kis(px, -120, 232), kz = 121.3f; for (int i = 0; i < 4; i++) Carp(ref kx, ref kz, .8f, Zemin(kx, kz) + .3f); Getir(kx, kz, G.Ras(0, 6)); yatik = true; devBekle = 0; devYon = 1; yatis = 1.15f; }
+        public static void Kiyiya(float px) { float kx = Kis(px, -120, 232), kz = 121.3f; for (int i = 0; i < 4; i++) Carp(ref kx, ref kz, .8f, Zemin(kx, kz) + .3f); Getir(kx, kz, Araba ? Mathf.PI / 2 : G.Ras(0, 6)); if (Araba) return; yatik = true; devBekle = 0; devYon = 1; yatis = 1.15f; }
 
         static readonly float[] ZHIZ = { 1, .74f, .5f, .92f, 1 }, ZTUT = { 1, .8f, .6f, .9f, .95f }; static readonly Color32[] ZTOZ = { new Color32(205, 200, 190, 255), new Color32(168, 146, 104, 255), new Color32(226, 201, 143, 255), new Color32(163, 147, 122, 255), new Color32(176, 160, 138, 255) };
         /// 0 asfalt/kaldırım, 1 çim, 2 kum, 3 sanayi toprağı, 4 iskele
@@ -289,9 +297,9 @@ namespace Mahalle
             bool bin = Oyuncu.mod == Mod.Motor; if (!Var) { if (bin) Oyuncu.In(true); n.Acik = false; Sus(); return; } n.Acik = true; if (G.icerde) { Sus(); return; }
             if (hiz != sonHiz && vx == sonVx && vz == sonVz) { vx = Mathf.Sin(yon) * hiz; vz = Mathf.Cos(yon) * hiz; }   // başka sistem yalnızca hızı değiştirmişse
             float gz = bin ? Girdi.gaz : 0, fr = bin ? Girdi.fren : 0; binSn += dt; if (carpSn > 0) carpSn -= dt; if (bin && binSn < .3f) gz = 0; if (bin && !G.OyuncuOzgur) { gz = 0; fr = hiz > .4f ? .7f : 0; }
-            int kac = !bin && !havada && Hip(vx, vz) < .05f ? 1 : Mathf.Max(1, Mathf.CeilToInt(dt / .0171f)); for (int i = 0; i < kac; i++) Fizik(dt / kac, gz, fr);
+            int kac = !bin && !havada && Hip(vx, vz) < .05f ? 1 : Mathf.Max(1, Mathf.CeilToInt(dt / .0171f)); for (int i = 0; i < kac; i++) if (Araba) ArabaFizik(dt / kac, gz, fr); else Fizik(dt / kac, gz, fr);
             if (float.IsNaN(x + y + z + yon + vx + vz)) { Debug.LogError("[motor] sayı bozuldu"); Getir(G.k.motor.x, G.k.motor.z, 0); }
-            Goster(dt, gz, fr); Etki(dt, Oyuncu.mod == Mod.Motor, gz, fr); sonHiz = hiz; sonVx = vx; sonVz = vz;
+            if (Araba) ArabaGoster(dt, gz); else Goster(dt, gz, fr); Etki(dt, Oyuncu.mod == Mod.Motor, gz, fr); sonHiz = hiz; sonVx = vx; sonVz = vz;
         }
         static void Sus() { Ses.MotorSesi(false, 0, 0, 0); if (farAcik) { farAcik = false; Gok.FarKapat(); } }
 
@@ -305,7 +313,7 @@ namespace Mahalle
             x += vx * dt; z += vz * dt; if (bin || v > .05f) Carpis(dt); Dikey(dt, ex, ez); hiz = vx * Mathf.Sin(yon) + vz * Mathf.Cos(yon); ivmeS = Yak(ivmeS, Kis((hiz - eh) / dt, -16, 14), 14, dt);
             bin = Oyuncu.mod == Mod.Motor; float hy = yatik ? devBekle > 0 ? 0 : devYon * 1.15f : !bin ? -.15f : drift ? kayYon * (.2f + .32f * Mathf.Abs(driftAci)) + don * .12f : don * Mathf.Min(.76f, Mathf.Abs(hiz) * .052f) + (teker > .2f ? yan * .42f : 0); yatisV += ((hy - yatis) * 125 - yatisV * 18.5f) * dt; yatis += yatisV * dt;
         }
-        static float Vm() => Ozellik(G.k.motor.hiz, 0, 0).vmax * ZHIZ[zem] * (YolcuVar ? .95f : 1) * (teker > .1f ? .88f : 1);
+        static float Vm() => Ozellik(G.k.motor.hiz, 0, 0).vmax * Mathf.Lerp(ZHIZ[zem], 1, T.arazi) * (YolcuVar ? .95f : 1) * (teker > .1f ? .88f : 1);
         static float Cekis(float v, float vm) => Ozellik(G.k.motor.hiz, 0, 0).ivme * 1.3f * Mathf.Max(0, 1 - Mathf.Pow(Mathf.Max(0, v) / vm, 1.7f)) * (vitesKes > 0 ? .2f : 1);
         static void Surus(float dt, bool bin, float gz, float fr)
         {
@@ -315,8 +323,8 @@ namespace Mahalle
             else if (gz <= 0) vf -= Mathf.Sign(vf) * Mathf.Min(Mathf.Abs(vf), (1.6f + Mathf.Abs(vf) * .06f) * dt);
             if (vf > vm) vf -= (vf - vm) * 2.2f * dt; if (!bin) vf *= Mathf.Max(0, 1 - dt * 4); else if (Mathf.Abs(vf) > .15f) vf -= eg * 6.5f * dt;
             if (bin && Girdi.drift && vf > 6 && Mathf.Abs(don) > .15f && teker < .1f) { if (toparla <= 0) { driftPuan = 0; frenli = false; } toparla = 0; drift = true; kayYon = Mathf.Sign(don); ar.hiz -= .5f; vx = fx * vf + fz * vl; vz = fz * vf - fx * vl; return; }
-            yon += don * Kis(vf / 4.2f, -1, 1) * Kar(2.35f, 1.12f + q.lastik * .08f, Kis((Mathf.Abs(vf) - 4) / 16, 0, 1)) * (1 - Mathf.Min(.75f, teker * 1.1f)) * dt;
-            float tut = A.tut * ZTUT[zem], gec = .14f; if (toparla > 0) { toparla -= dt; tut = Kar(tut, 3.2f, Kis(toparla / .42f, 0, 1)); gec = .45f; if (toparla <= 0) DriftBit(); }
+            yon += don * Kis(vf / 4.2f, -1, 1) * Kar(2.35f, 1.12f + q.lastik * .08f, Kis((Mathf.Abs(vf) - 4) / 16, 0, 1)) * T.don * (1 - Mathf.Min(.75f, teker * 1.1f)) * dt;
+            float tut = A.tut * Mathf.Lerp(ZTUT[zem], 1, T.arazi), gec = .14f; if (toparla > 0) { toparla -= dt; tut = Kar(tut, 3.2f, Kis(toparla / .42f, 0, 1)); gec = .45f; if (toparla <= 0) DriftBit(); }
             float e = vl; vl *= Mathf.Exp(-tut * dt); vf += Mathf.Sign(vf) * Mathf.Abs(e - vl) * gec; kay = Yak(kay, toparla > 0 ? Kis(Mathf.Abs(vl) / 7, 0, 1) : 0, 12, dt); vx = fx * vf + fz * vl; vz = fz * vf - fx * vl; if (bin) TekerAdim(dt, vf, gz, fr);
         }
         /// Drift: burnun gidişe göre açısı direksiyonla ayarlanır, gidiş yönü o açıya göre döner. Fren dokunulursa ödül yarıya iner.
@@ -333,7 +341,7 @@ namespace Mahalle
         /// Tek teker: ~0,95 radyanda denge noktası. Önü gaz + tuş kaldırır; gazı kesmek, fren indirir; yana kaçışı denSol/denSag (biraz da direksiyon) toplar.
         static void TekerAdim(float dt, float vf, float gz, float fr)
         {
-            bool cek = Girdi.teker && gz > .05f && vf > 1.6f && toparla <= 0; if (cek) tekerHiz += 9.2f * gz * (teker < .1f ? 1.3f : 1 - teker * .5f) * (YolcuVar ? 1.12f : 1) * dt; if (teker <= 0 && tekerHiz <= 0) { tekerHiz = 0; yan = yanV = 0; return; }
+            bool cek = Girdi.teker && gz > .05f && vf > 1.6f && toparla <= 0; if (cek) tekerHiz += 9.2f * T.teker * gz * (teker < .1f ? 1.3f : 1 - teker * .5f) * (YolcuVar ? 1.12f : 1) * dt; if (teker <= 0 && tekerHiz <= 0) { tekerHiz = 0; yan = yanV = 0; return; }
             tekerHiz += (-6.1f * (1 - teker / DENGE) + (cek ? 0 : gz > .05f ? 1.1f : -2.4f) - fr * 9) * dt; tekerHiz -= tekerHiz * 2.6f * dt; teker += tekerHiz * dt;
             if (teker > .28f)
             {
@@ -346,7 +354,7 @@ namespace Mahalle
         static void Carpis(float dt)
         {
             float fx = Mathf.Sin(yon), fz = Mathf.Cos(yon); Vector2 nn = default;
-            for (int i = 0; i < 2; i++) { float u = i == 0 ? .52f : -.5f, px = x + fx * u, pz = z + fz * u, ox = px, oz = pz; var m = Carp(ref px, ref pz, .33f, y + .25f); if (m == default) continue; float dx = px - ox, dz = pz - oz; x += dx; z += dz; nn += m; yon += (i == 0 ? .7f : -.7f) * Kis(dx * fz - dz * fx, -.12f, .12f); }   // önden itilen burun duvardan döner
+            for (int i = 0; i < 2; i++) { float u = i == 0 ? ON - .1f : .1f - AR, px = x + fx * u, pz = z + fz * u, ox = px, oz = pz; var m = Carp(ref px, ref pz, .33f, y + .25f); if (m == default) continue; float dx = px - ox, dz = pz - oz; x += dx; z += dz; nn += m; yon += (i == 0 ? .7f : -.7f) * Kis(dx * fz - dz * fx, -.12f, .12f); }   // önden itilen burun duvardan döner
             if (nn == default) return; nn.Normalize(); float k = vx * nn.x + vz * nn.y; if (k >= 0) return; float sert = -k, hx = vx, hz = vz; bool sinir = x < SX0 + 1.2f || x > SX1 - 1.2f || z < SZ0 + 1.2f; k *= sert > 2.5f ? 1.25f : 1; vx -= nn.x * k; vz -= nn.y * k; if (yatik) return;
             if (sert > 2.5f && !sinir && Oyuncu.mod == Mod.Motor)
             {
@@ -361,12 +369,12 @@ namespace Mahalle
             if (!havada)
             {
                 vy = yV; if (y - h > .55f) Firla(0);
-                else if (v > 4) foreach (var k in Basamak.KASIS) { float a0 = k.X ? ex - k.x : ez - k.z, a1 = k.X ? x - k.x : z - k.z; if (a0 * a1 > 0 || a0 == a1 || Mathf.Abs(k.X ? z - k.z : x - k.x) > 4.2f) continue; float d = Mathf.Abs(k.X ? vx : vz); if (d > 6.5f) Firla(d * .2f); else ar.hiz -= .4f; Ses.Cal("carp", .3f); break; }
+                else if (v > 4) foreach (var k in Basamak.KASIS) { float a0 = k.X ? ex - k.x : ez - k.z, a1 = k.X ? x - k.x : z - k.z; if (a0 * a1 > 0 || a0 == a1 || Mathf.Abs(k.X ? z - k.z : x - k.x) > 4.2f) continue; float d = Mathf.Abs(k.X ? vx : vz); if (d > 6.5f) Firla(d * (Araba ? .13f : .2f + T.arazi * .06f)); else ar.hiz -= .4f; Ses.Cal("carp", .3f); break; }
             }
             if (havada)
             {
                 havaSn += dt; vy -= YC * dt; y += vy * dt; if (y > h || vy > yV) return; y = h; havada = false; float inis = yV - vy, f = burun - Mathf.Atan(eg), t = havaSn; havaSn = 0; vy = yV; on.Sifirla(); ar.Sifirla(); on.hiz = ar.hiz = -Mathf.Min(1.9f, inis * .3f); cir = .3f; Kamera.sars = Mathf.Max(Kamera.sars, Mathf.Min(.35f, inis * .045f)); Ses.Cal("carp", Mathf.Min(.8f, inis * .12f)); if (inis > 2) for (int i = 0; i < 10; i++) Oyuncu.Toz(x, h, z, .34f, 2.2f);
-                if (Oyuncu.mod != Mod.Motor) return; if (Mathf.Abs(f) > .95f || inis > 14) { Oyuncu.Dus(vx * .7f, vz * .7f, "ucus"); return; } if (f > .3f) { teker = f; tekerHiz = 0; } else on.fark = f * .6f; bool temiz = Mathf.Abs(f) < .24f && Mathf.Abs(don) < .6f;
+                if (Oyuncu.mod != Mod.Motor) return; if (Araba) { burun = Mathf.Atan(eg); if (inis > 5) Tosla(inis * .7f, new Vector3(x, y + .2f, z)); } else if (Mathf.Abs(f) > .95f || inis > 14) { Oyuncu.Dus(vx * .7f, vz * .7f, "ucus"); return; } if (f > .3f && !Araba) { teker = f; tekerHiz = 0; } else on.fark = f * .6f; bool temiz = Mathf.Abs(f) < .24f && Mathf.Abs(don) < .6f;
                 if (t >= .5f) Odul("Uçuş", "ucus", t * 12 * (temiz ? 1.5f : 1), t, G.Ondalik(t) + (temiz ? " sn, pamuk gibi iniş · " : " sn · "));
             }
             else
@@ -392,8 +400,8 @@ namespace Mahalle
         {
             bool bin = Oyuncu.mod == Mod.Motor; float v = Hip(vx, vz); var q = Quaternion.AngleAxis(yon * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(-burun * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(-yatis * Mathf.Rad2Deg, Vector3.forward); var p = new Vector3(x, y + Mathf.Max(0, Mathf.Abs(yatis) - .8f) * .24f, z);
             if (teker > 0) { var w = Quaternion.AngleAxis(-teker * Mathf.Rad2Deg, Vector3.right); p += q * (ART - w * ART); q *= w; } n.t.SetPositionAndRotation(p, q);
-            gidon = Yak(gidon, drift ? Kis(-driftAci * .8f, -.62f, .62f) : bin ? don * Kar(.5f, .15f, Kis(v / 14, 0, 1)) : yatik ? devYon * .55f : -.5f, 14, dt); tek += (hiz + (patinaj ? 16 : drift && gz > 0 ? 7 : 0)) * dt / Arac.TEKR; tekOn += (teker > .05f || havada ? hiz * .5f : hiz) * dt / Arac.TEKR;
-            float ti = bin ? Kar(1, .25f, Kis(v / 8, 0, 1)) * (1 + gz) : 0; Arac.MotorKemik(n.m, Quaternion.Euler(Mathf.Sin(G.t * 71) * .14f * ti, 0, Mathf.Sin(G.t * 83) * .26f * ti), gidon, tek, Mathf.Sin(G.t * 97) * .0016f * ti);
+            gidon = Yak(gidon, drift ? Kis(-driftAci * .8f, -.62f, .62f) : bin ? don * Kar(.5f, .15f, Kis(v / 14, 0, 1)) : yatik ? devYon * .55f : -.5f, 14, dt); tek += (hiz + (patinaj ? 16 : drift && gz > 0 ? 7 : 0)) * dt / D.rAr; tekOn += (teker > .05f || havada ? hiz * .5f : hiz) * dt / D.rOn;
+            float ti = bin ? Kar(1, .25f, Kis(v / 8, 0, 1)) * (1 + gz) : 0; Arac.MotorKemik(n.m, Quaternion.Euler(Mathf.Sin(G.t * 71) * .14f * ti, 0, Mathf.Sin(G.t * 83) * .26f * ti), gidon, tek, Mathf.Sin(G.t * 97) * .0016f * ti, T.id);
             float o = havada || teker > .05f ? .045f : on.fark, r = havada ? .04f : ar.fark; n.m[2] = Matrix4x4.Translate(new Vector3(0, -o, 0)) * n.m[1] * Matrix4x4.TRS(ONT, Quaternion.AngleAxis(tekOn * Mathf.Rad2Deg % 360, Vector3.right), Vector3.one) * Matrix4x4.Translate(-ONT); n.m[3] = Matrix4x4.Translate(new Vector3(0, -r, 0)) * n.m[3]; n.Yaz(dt);   // tekerler yerde kalır, gövde yaylanır
         }
         static void Kivilcim(Vector3 p) => Oyun.parca.Ekle(p, new Vector3(vx * .4f + G.Ras(-2, 2), G.Ras(1, 3.5f), vz * .4f + G.Ras(-2, 2)), .45f, .035f, .012f, new Color32(255, 190, 80, 255), 1, 9, 2);
@@ -402,20 +410,20 @@ namespace Mahalle
         {
             float v = Hip(vx, vz), fx = Mathf.Sin(yon), fz = Mathf.Cos(yon), ob = Mathf.Max(0, hiz) / Ozellik(G.k.motor.hiz, 0, 0).vmax; bool kayan = drift || toparla > .12f || patinaj, sert = fr > .8f && hiz > 9;
             // vites ve devir
-            if (gz > 0 && vites < 4 && ob > VITES[vites - 1] * .97f && !havada) { vites++; vitesKes = .13f; if (G.k.motor.egzoz > 0) for (int i = 0; i < 3; i++) Oyun.parca.Ekle(Nokta(new Vector3(.18f, .37f, -.95f)), new Vector3(-fx * 2, .3f, -fz * 2), .09f, .12f, .05f, new Color32(255, 150, 60, 255), .9f, 0, 2); } else if (vites > 1 && ob < VITES[vites - 2] * .7f) vites--;
+            if (gz > 0 && vites < 4 && ob > VITES[vites - 1] * .97f && !havada) { vites++; vitesKes = .13f; if (G.k.motor.egzoz > 0) for (int i = 0; i < 3; i++) Oyun.parca.Ekle(Nokta(D.egz), new Vector3(-fx * 2, .3f, -fz * 2), .09f, .12f, .05f, new Color32(255, 150, 60, 255), .9f, 0, 2); } else if (vites > 1 && ob < VITES[vites - 2] * .7f) vites--;
             float dh = !bin ? 0 : patinaj ? .93f : havada && gz > 0 ? 1 : Mathf.Max(gz > .3f ? .36f : .13f + Mathf.Sin(G.t * 9) * .012f, .12f + ob / VITES[vites - 1] * .72f + gz * .1f + kay * .14f); devir = Yak(devir, Mathf.Min(1, dh), vitesKes > 0 ? 22 : 10, dt); if (cir > 0) cir -= dt;
             float ks = patinaj ? .85f : drift || toparla > 0 ? kay * Kis(v / 8, 0, 1) : sert ? .35f : cir > 0 ? cir : 0; Ses.MotorSesi(bin, devir, gz, bin ? ks : 0);
             // lastik izi ve duman
-            var ark = new Vector3(x - fx * AR, 0, z - fz * AR); ark.y = Basamak.Yer(ark.x, ark.z) + .025f; var yanV3 = new Vector3(fz, 0, -fx) * .085f; bool asf = zem == 0 || zem == 3;
-            if ((kayan && kay > .15f || patinaj || sert) && !havada && asf) iz.Ekle(ark, yanV3 * (drift ? 1.25f : 1), sert && !kayan ? .45f : .85f); else iz.Kopar();
-            if (drift && Mathf.Abs(driftAci) > .3f && !havada && asf) { var p = new Vector3(x + fx * ON, 0, z + fz * ON); p.y = Basamak.Yer(p.x, p.z) + .025f; izOn.Ekle(p, yanV3 * .7f, .4f); } else izOn.Kopar(); iz.Adim(dt); izOn.Adim(dt);
-            if (kayan && !havada) { dumanB += dt * (patinaj ? 34 : 14 + 34 * kay); while (dumanB > 1) { dumanB--; var c = asf ? new Color32(226, 222, 214, 255) : ZTOZ[zem]; Oyun.parca.Ekle(ark + new Vector3(G.Ras(-.1f, .1f), .1f, G.Ras(-.1f, .1f)), new Vector3(vx * .22f + G.Ras(-.7f, .7f), G.Ras(.35f, 1.1f), vz * .22f + G.Ras(-.7f, .7f)), G.Ras(.7f, 1.3f), .16f, G.Ras(.6f, 1), c, .34f); } }
+            var ark = new Vector3(x - fx * AR, 0, z - fz * AR); ark.y = Basamak.Yer(ark.x, ark.z) + .025f; var yanV3 = new Vector3(fz, 0, -fx) * .085f; bool asf = zem == 0 || zem == 3; Vector3 ay = Araba ? new Vector3(fz, 0, -fx) * D.ara : default, ark2 = ark - ay; ark += ay; if (Araba) { kayan |= elF && v > 3; ark.y = Basamak.Yer(ark.x, ark.z) + .025f; ark2.y = Basamak.Yer(ark2.x, ark2.z) + .025f; }
+            if (Araba) { if ((kayan || patinaj || sert) && !havada && asf) { iz.Ekle(ark, yanV3, .8f); izOn.Ekle(ark2, yanV3, .8f); } else { iz.Kopar(); izOn.Kopar(); } } else if ((kayan && kay > .15f || patinaj || sert) && !havada && asf) iz.Ekle(ark, yanV3 * (drift ? 1.25f : 1), sert && !kayan ? .45f : .85f); else iz.Kopar();
+            if (Araba) { } else if (drift && Mathf.Abs(driftAci) > .3f && !havada && asf) { var p = new Vector3(x + fx * ON, 0, z + fz * ON); p.y = Basamak.Yer(p.x, p.z) + .025f; izOn.Ekle(p, yanV3 * .7f, .4f); } else izOn.Kopar(); iz.Adim(dt); izOn.Adim(dt);
+            if (kayan && !havada) { dumanB += dt * (patinaj ? 34 : 14 + 34 * kay); while (dumanB > 1) { dumanB--; var c = asf ? new Color32(226, 222, 214, 255) : ZTOZ[zem]; Oyun.parca.Ekle((Araba && Random.value < .5f ? ark2 : ark) + new Vector3(G.Ras(-.1f, .1f), .1f, G.Ras(-.1f, .1f)), new Vector3(vx * .22f + G.Ras(-.7f, .7f), G.Ras(.35f, 1.1f), vz * .22f + G.Ras(-.7f, .7f)), G.Ras(.7f, 1.3f), .16f, G.Ras(.6f, 1), c, .34f); } }
             else if ((zem == 1 || zem == 2) && v > 3.5f && !havada) { tozB += dt * v * 1.4f; while (tozB > 1) { tozB--; Oyuncu.Toz(ark.x, ark.y, ark.z, .3f, .8f); } }
             if (yatik && devBekle <= 0 && v > 2.2f && !havada) { Kivilcim(new Vector3(x, y + .1f, z)); if (asf) iz.Ekle(new Vector3(x, Basamak.Yer(x, z) + .025f, z), yanV3 * .5f, .4f); }
             if (!bin) { if (farAcik) { farAcik = false; Gok.FarKapat(); } return; }
-            egzozB += dt * (4 + gz * 13); if (egzozB > 1) { egzozB = 0; Oyun.parca.Ekle(Nokta(new Vector3(.18f, .37f, -.92f)), new Vector3(vx * .5f - fx * 1.1f + G.Ras(-.2f, .2f), .45f, vz * .5f - fz * 1.1f + G.Ras(-.2f, .2f)), .55f + gz * .3f, .035f, .17f + gz * .13f, new Color32(150, 148, 146, 255), .16f + gz * .16f); }
-            if (fr > .05f && binSn > .4f) Oyun.parca.Ekle(Nokta(new Vector3(0, .7f, -.93f)), new Vector3(vx, 0, vz), .07f, .17f, .14f, new Color32(255, 40, 26, 255), .8f, 0, 2);   // fren lambası
-            if (Gok.gece > .35f) { farAcik = true; var p = Nokta(new Vector3(0, .84f, .68f)); Gok.Far(p, (Don * new Vector3(0, -.11f, 1)).normalized, Yum(.35f, .6f, Gok.gece) * 1.25f); Oyun.parca.Ekle(p, new Vector3(vx, 0, vz), .06f, .2f, .2f, new Color32(255, 236, 190, 255), .4f, 0, 2); } else if (farAcik) { farAcik = false; Gok.FarKapat(); }
+            egzozB += dt * (4 + gz * 13); if (egzozB > 1) { egzozB = 0; Oyun.parca.Ekle(Nokta(D.egz), new Vector3(vx * .5f - fx * 1.1f + G.Ras(-.2f, .2f), .45f, vz * .5f - fz * 1.1f + G.Ras(-.2f, .2f)), .55f + gz * .3f, .035f, .17f + gz * .13f, new Color32(150, 148, 146, 255), .16f + gz * .16f); }
+            if (fr > .05f && binSn > .4f) for (int i = Araba ? -1 : 0; i < 2; i += 2) Oyun.parca.Ekle(Nokta(D.stop + new Vector3(i * .6f, 0, 0)), new Vector3(vx, 0, vz), .07f, Araba ? .26f : .17f, .14f, new Color32(255, 40, 26, 255), .8f, 0, 2);   // fren lambası
+            if (Gok.gece > .35f) { farAcik = true; var p = Nokta(D.far + new Vector3(0, Araba ? .45f : 0, 0)); Gok.Far(p, (Don * new Vector3(0, Araba ? -.16f : -.11f, 1)).normalized, Yum(.35f, .6f, Gok.gece) * (Araba ? 2.1f : 1.25f)); for (int i = Araba ? -1 : 0; i < 2; i += 2) Oyun.parca.Ekle(Nokta(D.far + new Vector3(i * D.lamba, 0, 0)), new Vector3(vx, 0, vz), .06f, Araba ? .3f : .2f, .2f, new Color32(255, 236, 190, 255), .4f, 0, 2); } else if (farAcik) { farAcik = false; Gok.FarKapat(); }
         }
 
         // ---- Deneme sürücüleri: tekeroto sn · driftoto sn [fren] · rastsur sn [tohum]

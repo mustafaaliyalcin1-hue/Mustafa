@@ -82,7 +82,7 @@ namespace Mahalle
         static string Selam()
         {
             if (sonuc != 0) { int s = sonuc; sonuc = 0; return s == 2 ? "Altıda altı yapan geldi. Masalar ayağa kalkmıyor ama içlerinden kalkıyorlar." : s == 1 ? "Kaldırım yine çay istedi, vermedim. Seni sordu." : "Bardaklar eksik döndü ama sen tam döndün. O da kâr."; }
-            if (G.k.borc.cekildi) return "Motorunu götürmüşler. Otur, taban dediğin de dinlenmek ister."; if (G.k.saat >= 21 || G.k.saat < 5) return "Bu saatte çay içen ya âşıktır ya borçlu. Sende ikisinin de rengi var.";
+            if (Motor.Cekik) return "Motorunu götürmüşler. Otur, taban dediğin de dinlenmek ister."; if (G.k.saat >= 21 || G.k.saat < 5) return "Bu saatte çay içen ya âşıktır ya borçlu. Sende ikisinin de rengi var.";
             return Soz(new[] { "Dem yeni, laf eski. Buyur.", "Yüzün açık çay gibi. Uyumadın mı sen?", "Tepsi askıda, çay demde. Bacaklar sağlam mı?", "Gel. Ocak yanıyor, dünya da yanıyor, ama bizde çay var." });
         }
         static IEnumerator Cemal()

@@ -8,7 +8,7 @@ namespace Mahalle
     [Serializable] public class KBildirim { public int g; public float s; public string b, m, t; public bool y; }
     [Serializable] public class KHesap { public int g; public float s; public int n; public string neden; }
     [Serializable] public class KSoguk { public string ad; public float saat; }
-    [Serializable] public class KMotor { public bool var; public float x = -43.6f, z = 6.1f, yon = 1.5708f; public int renk = 0xc8362b, hiz, fren, lastik, egzoz, neon, korna; }
+    [Serializable] public class KMotor { public int tip; public bool var; public float x = -43.6f, z = 6.1f, yon = 1.5708f; public int renk = 0xc8362b, hiz, fren, lastik, egzoz, neon, korna; }
     [Serializable] public class KGor { public string sacTip = "dik"; public int sac = 0x20140e, biyik, sakal, ust = 0x8e2f2b; }
     [Serializable] public class KRekor { public float drift, teker, ucus; }
     [Serializable] public class Kayit
@@ -16,7 +16,7 @@ namespace Mahalle
         public int v = 1, gun = 1, para = 180, itibar; public float saat = 8.2f, tok = 78, su = 82, uyku = 92, ox = -44, oz = 5.2f, oyon = .4f;
         public KMotor motor = new KMotor(); public KGor gor = new KGor(); public KRekor rekor = new KRekor();
         public List<KBildirim> bildirim = new List<KBildirim>(); public List<KHesap> hesap = new List<KHesap>(); public List<KSoguk> soguk = new List<KSoguk>(); public List<string> isaret = new List<string>();
-        public KYasam yasam = new KYasam(); public KBorc borc = new KBorc(); public KRehber rehber = new KRehber(); public KIs is_ = new KIs(); public KDefne defne = new KDefne(); public KZabita zabita = new KZabita(); public KCete cete = new KCete(); public KYaris yaris = new KYaris(); public KEv ev = new KEv(); public KKus kus = new KKus(); public KModifiye modifiye = new KModifiye(); public KOda oda = new KOda();
+        public KYasam yasam = new KYasam(); public KBorc borc = new KBorc(); public KRehber rehber = new KRehber(); public KIs is_ = new KIs(); public KDefne defne = new KDefne(); public KZabita zabita = new KZabita(); public KCete cete = new KCete(); public KYaris yaris = new KYaris(); public KEv ev = new KEv(); public KKus kus = new KKus(); public KModifiye modifiye = new KModifiye(); public KGaraj garaj = new KGaraj();
     }
     [Serializable] public class Ayar { public float ses = .8f, muzik = .35f, hassas = 1; public int kalite = -1, kam = 3; public string ad = "", oda = ""; }   // kalite: −1 otomatik, 0 hızlı, 1 orta, 2 güzel · kam: 3 arkadan, 1 kendi gözün
 

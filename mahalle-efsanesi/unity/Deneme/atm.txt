@@ -1,0 +1,10 @@
+# ATM: kod (büyük küçük harf ve ş/s önemsiz), yanlış kod, para ekranı, sınırsız havale
+yeni; zabitayok; yayayok 1; saat 11; git -30.9 5.2 3.1416; bekle .5; kontrol para==180; tus Etk; bekle .6; kontrol atm==1
+atm kod beleşpara23; bekle .3; kontrol para==1180; atm kod BELESPARA23; bekle .3; kontrol para==2180; atm kod beleşpara24; atm kod 1234; bekle .3; kontrol para==2180; atm bakiye; bekle .2; kontrol para==2180
+# odada kimse yokken havale ekranı; pencere kapanınca kod işlemez
+atm havale; bekle .3; kontrol atm==1; kontrol para==2180; atm kapat; bekle .3; kontrol atm==0; kontrol mesgul==0; atm kod beleşpara23; bekle .3; kontrol para==2180
+# arkadaşın hesabına: üst sınır yok, cepteki kadar; odadan çıkana gitmez
+odagir; bekle .5; dost ekle ayse Ayse 0; dost yer ayse 0 2 1 0 0; bekle 2; para 2000000; atm ac; atm havale; bekle .3; atm gonder ayse 1999000; bekle 1; kontrol para==1000; atm gonder ayse 1001; bekle .3; kontrol para==1000; atm gonder ayse 0; atm gonder ayse -500; bekle .3; kontrol para==1000
+bekle 2.5; dost olay ayse para 1500000; bekle 1; kontrol para==1501000; atm kapat; bekle .3
+# sanayideki ikinci makine
+git 158.35 5 3.1416; bekle .5; tus Etk; bekle .6; kontrol atm==1; atm kod belespara23; bekle .3; kontrol para==1502000; atm kapat; odacik; bekle .3; kontrol mesgul==0; cik

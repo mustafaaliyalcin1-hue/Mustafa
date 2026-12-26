@@ -263,6 +263,7 @@ namespace Mahalle
             { "selami", new Gorunus { ek = "cizgi", ten = 0xd69d74, sac = 0x6d5a48, sacTip = "kivircik", biyik = 1, ust = 0xcf6a12, tip = "kazak", serit = 0xf2d9a8, alt = 0x4a3f35, kilo = 1.25f } },
             { "dursun", new Gorunus { ten = 0xd8a27a, sac = 0xb9b3aa, sapka = "bere", sapkaRenk = 0x355d7c, sakal = 2, ek = "uzunsakal guvercin", ust = 0x73624c, tip = "yelek", ic = 0xc9d2cf, alt = 0x46403a } },
             { "ekrem", new Gorunus { ten = 0xc18a62, sac = 0x231a14, sakal = 1, ek = "usta", ust = 0x2f4f86, tip = "tulum", ic = 0xd8a021, alt = 0x2f4f86, kilo = 1.2f, kas = 1.5f } },
+            { "necmi", new Gorunus { ten = 0xd3a27d, sac = 0x3a2a1c, sacTip = "kivircik", biyik = 2, ek = "zincir", ust = 0xe4d3a8, tip = "ceket", ic = 0xb5303a, alt = 0x5b3d28, ayak = 0xf2efe6, gozluk = 0x3a2a1c, kilo = 1.18f, kas = 1.3f, burun = 1.25f } },
             { "saban", new Gorunus { ten = 0xdba67f, sac = 0x2b2019, biyik = 1, sapka = "zabita", ust = 0x25406f, tip = "kazak", fosfor = true, alt = 0x16233f, kilo = 1.15f } },
             { "tarik", new Gorunus { ek = "baykus", ten = 0xd3a27d, sac = 0xe8e3d6, sacTip = "dik", ust = 0x4b3577, tip = "kapsonlu", alt = 0x1e1b2b, gozluk = 0xf0c93a, kasRenk = 0x2b2019 } },
             { "riza", new Gorunus { ten = 0xcf9468, sac = 0x2b1a12, biyik = 3, sapka = "kask", sapkaRenk = 0xc8202a, ust = 0x2a2a2e, tip = "ceket", ic = 0xc8202a, alt = 0x26262b, kilo = 1.12f } },
@@ -292,9 +293,9 @@ namespace Mahalle
         public static readonly Vector3 SAG_EL = new Vector3(.255f, .78f, .03f), SOL_EL = new Vector3(-.255f, .78f, .03f), TEPE = new Vector3(0, 1.95f, 0);
     }
 
-    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk }
+    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk, Direksiyon }
 
-    public struct PozAyar { public float hiz, gaz, teker, yatis, don, q, y; public bool tepsi, ayak, selam, korku, icer, kol, sol; }
+    public struct PozAyar { public float hiz, gaz, teker, yatis, don, q, y, egil, bacak, diz, acik, kol_; public bool tepsi, ayak, selam, korku, icer, kol, sol; }
 
     /// Poz hesaplayıcı: hedef açıları yazar, yumuşatarak uygular. Kodla canlandırma; hazır animasyon yok.
     public sealed class Iskelet
@@ -327,6 +328,7 @@ namespace Mahalle
                 case Poz.Sur:
                     y = .74f; T[KOK].x = .02f; T[GOVDE].x = .22f + o.gaz * .06f - o.teker * .5f; T[KAFA].x = -.18f + o.teker * .3f; T[KAFA].y = o.don * .4f; T[GOVDE].z = -o.yatis * .3f; T[BACL].x = T[BACR].x = -1.22f; T[ALTL].x = T[ALTR].x = 1.3f; T[BACL].z = .28f; T[BACR].z = -.28f;
                     T[KOLL].x = -1.05f + o.don * .22f; T[KOLR].x = -1.05f - o.don * .22f; T[ONL].x = T[ONR].x = -.22f; T[KOLL].z = .22f; T[KOLR].z = -.22f;
+                    T[GOVDE].x += o.egil; T[KAFA].x -= o.egil * .8f; T[BACL].x += o.bacak; T[BACR].x += o.bacak; T[ALTL].x += o.diz; T[ALTR].x += o.diz; T[BACL].z += o.acik; T[BACR].z -= o.acik; T[KOLL].x += o.kol_; T[KOLR].x += o.kol_;   // aracın duruş payları
                     if (o.ayak) { T[BACR].x = -.55f; T[ALTR].x = .5f; T[BACR].z = -.5f; }
                     if (o.selam) { faz += dt * 9; T[KOLR].x = -2.7f; T[KOLR].z = -.4f - S(faz) * .3f; }
                     hiz = 14; break;
@@ -338,6 +340,10 @@ namespace Mahalle
                     faz += dt; y = o.y > 0 ? o.y : .5f; T[BACL].x = T[BACR].x = -1.5f; T[ALTL].x = T[ALTR].x = 1.45f; T[BACL].z = .12f; T[BACR].z = -.12f; T[GOVDE].x = .06f + S(faz) * .02f; T[KOLL].x = T[KOLR].x = -.5f; T[ONL].x = T[ONR].x = -.8f; T[KAFA].y = S(faz * .5f) * .4f;
                     if (o.icer) { float q = Mathf.Max(0, S(faz * .8f)); T[KOLL].x = -.7f - q * .7f; T[ONL].x = -.9f - q * 1.1f; T[KAFA].x = -q * .25f; }
                     break;
+                case Poz.Direksiyon:   // araba: koltukta, eller direksiyonda; q > 0: yolcu
+                    y = .5f; T[BACL].x = T[BACR].x = -1.7f; T[ALTL].x = T[ALTR].x = .38f; T[BACL].z = .1f; T[BACR].z = -.1f; T[GOVDE].x = -.08f; T[GOVDE].z = -o.yatis * .5f; T[KAFA].x = .06f; T[KAFA].y = o.don * .45f;
+                    if (o.q > 0) { faz += dt; T[KOLL].x = T[KOLR].x = -.5f; T[ONL].x = T[ONR].x = -.8f; T[KAFA].y = S(faz * .5f) * .5f; if (o.korku) { faz += dt * 15; T[KOLL].x = -2.5f + S(faz) * .2f; T[KOLR].x = -2.5f - S(faz) * .2f; } break; }
+                    { float d = o.don, k = d * d; T[KOLL] = new Vector3(-1.23f + .6f * d - .1f * k, -.14f - .12f * d, -.12f + .09f * d - .06f * k); T[KOLR] = new Vector3(-1.23f - .6f * d - .1f * k, .14f - .12f * d, .12f + .09f * d + .06f * k); T[ONL].x = -1 - .8f * d + .3f * k; T[ONR].x = -1 + .8f * d + .3f * k; } if (o.selam) { faz += dt * 9; T[KOLR].x = -1.5f; T[KOLR].z = -1.25f; T[ONR].x = -.3f - S(faz) * .5f; } hiz = 14; break;
                 case Poz.Yat: faz += dt * 1.4f; y = .16f; T[KOK].x = -1.57f; T[KOLL].z = .5f; T[KOLR].z = -.5f; T[KOLR].x = -2.6f; T[ONR].x = -1.2f; T[ALTR].x = .6f; T[BACR].x = -.4f; T[GOVDE].x = S(faz) * .03f; break;
                 case Poz.Dus: faz += dt * 14; y = .55f; T[KOLL].x = -2.4f + S(faz) * .8f; T[KOLR].x = -2.4f + C(faz) * .8f; T[KOLL].z = .7f; T[KOLR].z = -.7f; T[BACL].x = -.9f + S(faz * 1.1f) * .7f; T[BACR].x = -.2f + C(faz) * .7f; T[ALTL].x = 1; T[ALTR].x = .6f; hiz = 25; break;
                 case Poz.Tokat:

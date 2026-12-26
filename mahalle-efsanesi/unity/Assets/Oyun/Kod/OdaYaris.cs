@@ -19,7 +19,7 @@ namespace Mahalle
         }
         static string Ad(string t) => Yaris.TurAl(t).ad;
         /// Yarış kurulamıyorsa nedeni, yoksa null.
-        public static string Engel => !Oda.Acik || Hazir() == 0 ? "Önce arkadaşın gelsin" : !Motor.Var ? "Motorun yok" : G.isAdi != null ? "İşin var" : G.k.zabita.yildiz > 0 ? "Zabıta peşinde" : hal != 0 ? "Yarış zaten kuruluyor" : null;
+        public static string Engel => !Oda.Acik || Hazir() == 0 ? "Önce arkadaşın gelsin" : !Motor.Var ? "Motorun yok" : Garaj.Deneme ? "Deneme turundasın" : G.isAdi != null ? "İşin var" : G.k.zabita.yildiz > 0 ? "Zabıta peşinde" : hal != 0 ? "Yarış zaten kuruluyor" : null;
         static int Hazir() { int n = 0; foreach (var a in Oda.kisiler) if (a.tanindi && !a.uzak) n++; return n; }
 
         public static void Cagir(string t)
@@ -35,7 +35,7 @@ namespace Mahalle
         {
             if (o.t == "yaris")
             {
-                if (o.s != "kask" && o.s != "baykus") return; bool musait = G.basladi && G.OyuncuOzgur && Motor.Var && G.isAdi == null && hal == 0 && !Yaris.aktif && G.k.zabita.yildiz == 0 && !G.icerde;
+                if (o.s != "kask" && o.s != "baykus") return; bool musait = G.basladi && G.OyuncuOzgur && Motor.Var && !Garaj.Deneme && G.isAdi == null && hal == 0 && !Yaris.aktif && G.k.zabita.yildiz == 0 && !G.icerde;
                 if (!musait) { Oda.Yolla("yarisret", a.id, o.x); if (G.basladi) Arayuz.KisaMesaj(a.ad + " yarışa çağırdı, " + (!Motor.Var ? "motorun yok." : "müsait değilsin.")); return; }
                 onceki = o.x; tur = o.s; bool cevap = false; Ses.Cal("basla", .6f); var p = cagri = Arayuz.PencereAc("Yarış çağrısı", true, 420, () => { if (!cevap) Oda.Yolla("yarisret", a.id, o.x); cagri = null; }); bekle = BEKLE - 1.5f;
                 Arayuz.Metin(p.ic, a.ad + " seni yarışa çağırıyor: " + Ad(o.s) + ". Para yok, yalnızca itibar var. Kaybeden çayları söyler.", 17, Arayuz.MUR);

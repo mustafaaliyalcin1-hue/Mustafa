@@ -61,7 +61,7 @@ namespace Mahalle
         public static int Odul(string cete) => G.k.cete.kask >= 4 ? 350 : 300;
         public static int Kalan => G.k.yaris.gun == G.k.gun ? Mathf.Max(0, GUNDE - G.k.yaris.bugun) : GUNDE;
         /// Yarışa girilemiyorsa kısa nedeni (düğmede yazar), girilebiliyorsa null.
-        public static string Engel => !Motor.Var ? "motor lazım" : Kalan == 0 ? "bugün bitti" : G.k.para < GIRIS ? "100 TL gerek" : G.k.zabita.yildiz >= 1 ? "zabıta peşinde" : G.isAdi != null ? "işin var" : null;
+        public static string Engel => !Motor.Var || Motor.Araba ? "motor lazım" : Garaj.Deneme ? "deneme turundasın" : Kalan == 0 ? "bugün bitti" : G.k.para < GIRIS ? "100 TL gerek" : G.k.zabita.yildiz >= 1 ? "zabıta peşinde" : G.isAdi != null ? "işin var" : null;
         static readonly Tur BAYKUS = new Tur("baykus", "Gece Turu", 53, 63, 64, 54, 55, 45, 44, 43, 42, 52, 53), KASK = new Tur("kask", "Kıyı Turu", 15, 5, 4, 3, 13, 12, 11, 21, 22, 23, 24, 25, 15);
         public static Tur TurAl(string cete) => cete == "kask" ? KASK : BAYKUS;
         static int faz, oturum; static float os, ters, dur, disari, hiz0; static bool kilitledim, dost; static int dostYer, dostN = 4; static Action<int> bitti; static readonly List<Yarisci> giden = new List<Yarisci>();   // faz: 0 yok, 1 ızgara, 2 yarış, 3 bitti
@@ -96,7 +96,7 @@ namespace Mahalle
             {
                 var p = tur.Nokta(ss[i], out var n) + n * ln[i]; float a = tur.Aci(ss[i]);
                 if (i == ben) { Oyuncu.Isinla(p.x, p.y, a); Motor.Getir(p.x, p.y, a); Oyuncu.Bin(); continue; }
-                var u = kadro[q]; u.k.gizli = true; var b = Bot.Yap(u.motor, u.g, p.x, p.y, a, u.mod); b.harita = u.motor; b.sinirli = true; rakipler.Add(new Yarisci { b = b, u = u, s = ss[i], serit = ln[i], seritH = ln[i], taban = (ilk ? 14 : 15.9f + G.k.motor.hiz * .4f) + (2 - q) * .6f, viraj = (ilk ? .86f : 1) + (2 - q) * .03f, dalT = 7 + q * 5, onde = true }); q++;
+                var u = kadro[q]; u.k.gizli = true; var b = Bot.Yap(u.motor, u.g, p.x, p.y, a, u.mod); b.harita = u.motor; b.sinirli = true; rakipler.Add(new Yarisci { b = b, u = u, s = ss[i], serit = ln[i], seritH = ln[i], taban = (ilk ? 14 : 15.9f + G.k.motor.hiz * .4f) * Mathf.Lerp(1, Motor.T.hiz, .75f) + (2 - q) * .6f, viraj = (ilk ? .86f : 1) + (2 - q) * .03f, dalT = 7 + q * 5, onde = true }); q++;
             }
             Cete.YarisDuzeni(tur.id, true); Kilit(true); var o = tur.Nokta(8, out var nn); var ileri = new Vector2(-nn.y, nn.x); var kp = o + ileri * 9.5f - nn * 4.2f; Kamera.Sahne(new Vector3(kp.x, Zemin(kp.x, kp.y) + 1.5f, kp.y), new Vector3(o.x, Zemin(o.x, o.y) + .9f, o.y)); Kapilar(); HedefYaz();
         }

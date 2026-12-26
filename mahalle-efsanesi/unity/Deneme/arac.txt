@@ -1,0 +1,29 @@
+# Araç çeşitleri: galeri, satın alma, garaj, deneme turu, Tofaş'ın sürüşü, borç ve işlerle ilişkisi
+yeni; zabitayok; yayayok 1; saat 11; bekle .5; kontrol tip==0; kontrol garaj==1; kontrol araba==0
+# parası yetmeyen alamaz, yeten alır; ikinci kez satılmaz, getirilir
+para 300; git 163.4 6.2 3.1; garaj ac 1; bekle .5; kontrol galeri==1; garaj al; kontrol galeri==1; kontrol garaj==1; para 1000; garaj al; bekle .5; kontrol galeri==0; kontrol para==600; kontrol tip==1; kontrol garaj==2
+bekleol mesgul==0 10; garaj ac 1; bekle .3; garaj al; kontrol galeri==1; kontrol para==600; garaj sec 6; kontrol galeri==6; garaj al; kontrol galeri==6; para 4000; garaj al; bekle .5; kontrol tip==6; kontrol araba==1; kontrol para==500; kontrol garaj==3; bekleol mesgul==0 10
+# kayıttan aynısı döner
+kayit; yukle; bekle .5; kontrol tip==6; kontrol garaj==3; kontrol para==500
+# garajdan çağırma: yanıma gelir, içinden geçilmez
+git -20 10 1.57; garaj getir 1; bekle .3; kontrol tip==1; garaj getir 0; bekle .3; kontrol tip==0; garaj getir 6; bekle .3; kontrol tip==6; kontrol garaj==3; tus Bin; bekle 1.2; kontrol mod==1
+# Tofaş: hızlanır, fren tutar, geri gider, el freniyle kayar, kimse düşmez
+saat 3; git -60 112 1.57; motor 1.57; bas gaz; bekle 3; kontrol hiz>14; kontrol z>110; kontrol z<114; birak gaz; tut fren 1.6; kontrol hiz<9; tut fren 1.5; kontrol hiz>3; tut gaz .8
+git -30 112 1.57; motor 1.57; bas gaz; bekle 2; bas sol; bas drift; bekle .4; kontrol kay>.3; bekle .5; birak drift; birak sol; birak gaz; tut fren 1.5; kontrol mod==1; kontrol kay<.3
+# duvara tam gaz: sürücü yerinde kalır
+git 8 62 1.57; motor 0; bas gaz; bekle 4; birak gaz; kontrol mod==1; tut fren 1.2; tut gaz .5; tus Bin; bekle 1.2; kontrol mod==0
+# rastgele sürüş: takılmaz, hata vermez
+git -30 10 1.57; motor 1.57; rastsur 25 3; kontrol mod==1; tut fren 1.5; in; bekle 1
+# motor taksi arabayla olmaz; motorla olur
+kontrol is==0; saat 11; garaj getir 0; bekle .3; kontrol tip==0
+# deneme turu: kendi aracım bekler, süre bitince geri gelir
+git 163.4 6.2 3.1; garaj ac 5; bekle .4; garaj dene; bekle 1.5; kontrol deneme==1; kontrol tip==5; kontrol mod==1; kontrol garaj==3; tut gaz 1.5; tut fren 1.5; garaj getir 6; kontrol tip==5; garaj bitir; bekleol deneme==0 10; bekle 1; kontrol tip==0; kontrol galeri==5; garaj kapat; bekleol mesgul==0 8; kontrol garaj==3
+# denemedeyken kayıt: açınca kendi aracım
+garaj ac 4; bekle .4; garaj dene; bekle 1; kontrol tip==4; kayit; yukle; bekle .5; kontrol deneme==0; kontrol tip==0; kontrol garaj==3
+# borç: yalnız Emektar çekilir, öbürleri bende kalır; ödeyince döner
+git -20 10 1.57; garaj getir 6; bekle .2; gun 3; saat 12; gec 24; bekle 1; beklebos 15; kontrol cekildi==1; kontrol motorvar==1; kontrol tip==6; garaj getir 0; kontrol tip==6; garaj getir 1; bekle .3; kontrol tip==1; kayit; yukle; bekle .5; kontrol tip==1; kontrol cekildi==1; kontrol garaj==3
+git 163.4 6.2 3.1; garaj ac 2; bekle .3; para 5000; garaj al; kontrol galeri==2; kontrol para==5000; garaj kapat; bekleol mesgul==0 10
+para 1900; konus kadir; sec 1; beklebos 30; kontrol cekildi==0; kontrol tip==1; kontrol para==0; git -20 10 1.57; garaj getir 0; bekle .3; kontrol tip==0
+# altımdaki Emektar çekilir; öbür aracımı çağırabilirim
+yeni; zabitayok; garaj ver 3; garaj ver 0; gun 3; saat 20.1; bekle 1; git -30 8 1.57; motor; gun 4; saat 9.02; bekleol cekildi==1 12; beklebos 60; kontrol motorvar==0; kontrol tip==0; garaj getir 3; bekle .3; kontrol motorvar==1; kontrol tip==3; tus Bin; bekle 1; kontrol mod==1; in; bekle .5
+durum; cik

@@ -157,7 +157,7 @@ namespace Mahalle
             new[] { "Yağmurda kayarken frene dokunma derler. Dokunmadım.", "Duvar dokundu. O da usulca, sağ olsun." } };
         static int hikaye = -1;
         /// Vardiya başlatılamıyorsa kısa nedeni; başlatılabiliyorsa null.
-        static string Engel() => !G.k.motor.var ? "Motorun yok" : G.k.borc.cekildi ? "Motorun çekildi" : G.Soguk("taksi") > 0 ? Mathf.CeilToInt(G.Soguk("taksi") * 12) * 5 + " dk sonra" : G.k.uyku < 6 ? "Uykun var" : null;
+        static string Engel() => Garaj.Deneme ? "Deneme turundasın" : !G.k.motor.var ? "Motorun yok" : Motor.Araba ? "Motorla gel" : Motor.Cekik ? "Motorun çekildi" : G.Soguk("taksi") > 0 ? Mathf.CeilToInt(G.Soguk("taksi") * 12) * 5 + " dk sonra" : G.k.uyku < 6 ? "Uykun var" : null;
         static IEnumerator Hayri()
         {
             var H = Kisiler.Al("hayri");
@@ -166,7 +166,7 @@ namespace Mahalle
                 yield return Konusma.Konus(H, "Vardiyanın ortasında ne arıyorsun burada? Yolcu ağaç oldu.", new Secenek("Bu kadar yeter usta", G.Tl(kazanc)), "Gidiyorum hemen"); if (Konusma.secim == 0) Erken(); yield break;
             }
             string soz; if (!G.Isaret("hayri")) { G.IsaretKoy("hayri"); yield return Konusma.Konus(H, "Ben Hayri. Kırk yıldır motordayım, indiğimi pek hatırlamıyorum."); soz = "Yolcu taşırsan paran olur. Taşıyamazsan hikâyen olur, o da bir şey."; } else soz = G.Sec(SELAM);
-            string en = Engel(); if (en != null) soz = !G.k.motor.var ? "Motorun yok ki oğlum. Yolcuyu sırtında mı taşıyacaksın?" : G.k.borc.cekildi ? "Motorunu çekmişler. Önce Kadir'le konuş, sonra bana gel." : G.k.uyku < 6 ? "Gözlerin kapalı konuşuyorsun. Önce git uyu." : "Motor sıcak, sen ondan sıcaksın. Bir çay iç, öyle çık.";
+            string en = Engel(); if (en != null) soz = Garaj.Deneme ? "O Necmi'nin aracı. Önce anahtarı ver, sonra bana gel." : Motor.Araba ? "Burası motor taksi. Arabayla gelirsen adı taksi olur, o zaman ben ne iş yapayım? Motorunu çağır." : !G.k.motor.var ? "Motorun yok ki oğlum. Yolcuyu sırtında mı taşıyacaksın?" : Motor.Cekik ? "Motorunu çekmişler. Önce Kadir'le konuş, sonra bana gel." : G.k.uyku < 6 ? "Gözlerin kapalı konuşuyorsun. Önce git uyu." : "Motor sıcak, sen ondan sıcaksın. Bir çay iç, öyle çık.";
             while (true)
             {
                 en = Engel(); yield return Konusma.Konus(H, soz, new Secenek("Vardiyaya çık", en ?? "5 yolcu", en != null), "Bu iş nasıl?", "Muhabbet edelim", "Eyvallah usta");

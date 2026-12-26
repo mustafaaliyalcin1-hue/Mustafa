@@ -65,7 +65,7 @@ namespace Mahalle
             n = 0; sinir = 99; float H = 3.5f + v * 1.15f;
             for (int i = 0; i < Trafik.arabalar.Count; i++) { var q = Trafik.arabalar[i]; if (q == ben || !q.acik || Hip(q.x - hx, q.z - hz) < 1.6f) continue; float dx = q.x - x, dz = q.z - z; if (dx * dx + dz * dz > (H + 7) * (H + 7)) continue; float c = Mathf.Abs(q.sn * fx + q.cs * fz), s = Mathf.Abs(q.sn * fz - q.cs * fx), a = q.o.l * .5f, b = q.o.w * .5f; Ekle(dx, dz, fx, fz, q.sn * q.v, q.cs * q.v, c * a + s * b, s * a + c * b, v, on, H); }
             for (int i = 0; i < Bot.hepsi.Count; i++) { var q = Bot.hepsi[i]; if (q != ben && Hip(q.x - hx, q.z - hz) > 1.2f) Ekle(q.x - x, q.z - z, fx, fz, q.vx, q.vz, .8f, .42f, v, on, H); }
-            if (G.basladi && !G.icerde) { bool mo = Oyuncu.mod == Mod.Motor; if (Hip(Oyuncu.x - hx, Oyuncu.z - hz) > 1.6f) Ekle(Oyuncu.x - x, Oyuncu.z - z, fx, fz, mo ? Motor.vx : Oyuncu.vx, mo ? Motor.vz : Oyuncu.vz, mo ? .9f : .4f, mo ? .5f : .55f, v, on, H); if (!mo && Motor.Var && Hip(Motor.x - hx, Motor.z - hz) > 1.6f) Ekle(Motor.x - x, Motor.z - z, fx, fz, 0, 0, .8f, .6f, v, on, H); }
+            if (G.basladi && !G.icerde) { bool mo = Oyuncu.mod == Mod.Motor; if (Hip(Oyuncu.x - hx, Oyuncu.z - hz) > 1.6f) Ekle(Oyuncu.x - x, Oyuncu.z - z, fx, fz, mo ? Motor.vx : Oyuncu.vx, mo ? Motor.vz : Oyuncu.vz, mo ? Motor.Araba ? 2.1f : .9f : .4f, mo ? Motor.Araba ? 1 : .5f : .55f, v, on, H); if (!mo && Motor.Var && Hip(Motor.x - hx, Motor.z - hz) > 1.6f) Ekle(Motor.x - x, Motor.z - z, fx, fz, 0, 0, .8f, .6f, v, on, H); }
             if (n == 0) return 0; float eb = 1e9f, sec = 0, eg = 99, ev = 0, sg = 99, sv = 0;
             for (int k = 0; k < ADAY.Length; k++)
             {
@@ -81,7 +81,7 @@ namespace Mahalle
     public class Bot
     {
         public static readonly List<Bot> hepsi = new List<Bot>();
-        public float x, y, z, yon, v, vx, vz; public Nesne motor, surucu; public Iskelet s; public Rk harita = 0x8a2fd0;   // harita: haritadaki nokta rengi
+        public float x, y, z, yon, v, vx, vz; public int tip; Arac.Duzen D; float arabaDon; public Nesne motor, surucu; public Iskelet s; public Rk harita = 0x8a2fd0;   // harita: haritadaki nokta rengi
         public float hizCarp = 1, serit = 1.5f;      // hizCarp: hız çarpanı (yarışta lastik bant) · serit: yol ekseninden sağa uzaklık
         public bool sinirli, devam, selam, siren, noktasiz;    // sinirli: köşe keser, sert gazlar · devam: RotaSur hedefte yavaşlamaz · selam: el sallar · siren: mavi lamba çakar · noktasiz: haritaya kendi noktasını koyduran (arkadaş motoru)
         public Vector3 Yer => new Vector3(x, y, z); public bool Acik { get => motor.Acik; set { motor.Acik = value; surucu.Acik = value; } }
@@ -89,7 +89,7 @@ namespace Mahalle
 
         public static Bot Yap(Rk renk, Gorunus g, float x, float z, float yon, MotorMod mod = default)
         {
-            var b = new Bot { x = x, z = z, y = Zemin(x, z), yon = yon, s = new Iskelet(), no = sira++, cx = x, cz = z, ehx = x, ehz = z }; b.motor = new Nesne("BotMotor", Arac.MotorAg(renk, mod)); b.surucu = new Nesne("BotSurucu", Insan.Ag(g), b.s.m); hepsi.Add(b); b.Ciz(0, 0); return b;
+            var b = new Bot { x = x, z = z, y = Zemin(x, z), yon = yon, s = new Iskelet(), no = sira++, tip = mod.tip, D = Arac.Dz(mod.tip), cx = x, cz = z, ehx = x, ehz = z }; b.motor = new Nesne("BotMotor", Arac.MotorAg(renk, mod)); b.surucu = new Nesne("BotSurucu", Insan.Ag(g), b.s.m); hepsi.Add(b); b.Ciz(0, 0); return b;
         }
         public void Sil() { hepsi.Remove(this); motor.Sil(); surucu.Sil(); }
         /// Başka yere koyar (yarış çizgisi, sahne).
@@ -135,21 +135,30 @@ namespace Mahalle
         void Itis(float sn, float cs, float dt)
         {
             for (int i = 0; i < hepsi.Count; i++) { var q = hepsi[i]; if (q == this) continue; float dx = x - q.x, dz = z - q.z, u = dx * dx + dz * dz; if (u > .92f || u < 1e-5f) continue; u = Mathf.Sqrt(u); float k = (.96f - u) * .5f / u; x += dx * k; z += dz * k; q.x -= dx * k; q.z -= dz * k; if (dx * sn + dz * cs < 0) v = Mathf.Min(v, Mathf.Max(0, q.v) + .5f); if (Mathf.Abs(v - q.v) > 2) Vur(3); }
-            if (!G.basladi || G.icerde) return; bool mo = Oyuncu.mod == Mod.Motor; float ex = x - Oyuncu.x, ez = z - Oyuncu.z, e = Hip(ex, ez), r = mo ? .98f : .78f; if (e > r || e < 1e-3f || Mathf.Abs(Oyuncu.y - y) > 1.2f) return; ex /= e; ez /= e; float a = r - e; x += ex * a * .7f; z += ez * a * .7f; float px = Oyuncu.x - ex * a * .3f, pz = Oyuncu.z - ez * a * .3f; Carp(ref px, ref pz, .4f, y + .3f); Trafik.Kaydir(mo, px - Oyuncu.x, pz - Oyuncu.z);
+            if (!G.basladi || G.icerde) return; bool mo = Oyuncu.mod == Mod.Motor; bool ar = mo && Motor.Araba; float ox = 0, oz = 0; if (ar) { float s1 = Mathf.Sin(Motor.yon), c1 = Mathf.Cos(Motor.yon), f = Kis((x - Motor.x) * s1 + (z - Motor.z) * c1, -1.25f, 1.25f); ox = Motor.x + s1 * f - Oyuncu.x; oz = Motor.z + c1 * f - Oyuncu.z; }
+            float ex = x - Oyuncu.x - ox, ez = z - Oyuncu.z - oz, e = Hip(ex, ez), r = ar ? 1.25f : mo ? .98f : .78f; if (e > r || e < 1e-3f || Mathf.Abs(Oyuncu.y - y) > 1.2f) return; ex /= e; ez /= e; float a = r - e; x += ex * a * .7f; z += ez * a * .7f; float px = Oyuncu.x - ex * a * .3f, pz = Oyuncu.z - ez * a * .3f; Carp(ref px, ref pz, .4f, y + .3f); Trafik.Kaydir(mo, px - Oyuncu.x, pz - Oyuncu.z);
             float yak = (sn * v - (mo ? Motor.vx : 0)) * ex + (cs * v - (mo ? Motor.vz : 0)) * ez; if (yak < 0) { if (mo && yak < -1.5f) { Motor.vx += ex * yak * .25f; Motor.vz += ez * yak * .25f; Motor.hiz = Motor.vx * Mathf.Sin(Motor.yon) + Motor.vz * Mathf.Cos(Motor.yon); Vur(-yak); Kamera.sars = Mathf.Max(Kamera.sars, .12f); } if (sn * ex + cs * ez < 0) v *= 1 - Mathf.Min(1, dt * 8); }
         }
+        /// Arkadaşın Tofaş'ı: gövde viraja göre yalpalar, sürücü koltukta oturur.
+        void ArabaCiz(float don, float dt, float uz)
+        {
+            arabaDon += (don - arabaDon) * Mathf.Min(1, dt * 10); motor.t.SetPositionAndRotation(new Vector3(x, y + (uzak ? havaY : 0), z), Quaternion.Euler(egim * Mathf.Rad2Deg, yon * Mathf.Rad2Deg, 0)); Arac.TofasKemik(motor.m, arabaDon, tek, yunus, Mathf.Clamp(yat, -.09f, .09f), Mathf.Sin(G.t * 5) * Mathf.Min(.6f, Mathf.Abs(v) * .06f)); motor.Yaz(dt);
+            s.Uygula(Poz.Direksiyon, dt, new PozAyar { don = don, selam = selam }); surucu.t.SetPositionAndRotation(motor.t.TransformPoint(motor.m[0].MultiplyPoint3x4(D.otur)), motor.t.rotation * motor.m[0].rotation); surucu.Yaz(dt); if (uz > 110 || dt <= 0 || !motor.Acik) return; var il = new Vector3(vx, 0, vz) * dt; float gc = Gok.gece;
+            foreach (float q in LAMBA) { if (gc > .3f) Trafik.Isik(motor.t.TransformPoint(D.far + new Vector3(q * D.lamba, 0, 0)) + il, new Color32(255, 226, 170, 255), .3f, gc * .8f); if (ivme < -3 || gc > .3f) Trafik.Isik(motor.t.TransformPoint(D.stop + new Vector3(q * .6f, 0, 0)) + il, new Color32(255, 36, 24, 255), ivme < -3 ? .24f : .15f, ivme < -3 ? .95f : .4f); } if (gc > .3f) Trafik.YerIsik(motor.t.TransformPoint(new Vector3(0, .1f, 7)) + il, motor.t.forward * 4.6f, motor.t.right * 1.9f, new Color32(255, 214, 150, 255), gc * .4f);
+        }
+        static readonly float[] LAMBA = { -1, 1 };
         /// Motoru ve sürücüyü çizer. Yalnızca bu çağrılıyorsa bot duruyor demektir (don: gidon −1..1).
         public void Ciz(float don, float dt)
         {
-            float sn = Mathf.Sin(yon), cs = Mathf.Cos(yon), ds = (x - cx) * sn + (z - cz) * cs, uz = G.Uzak(x, z); cx = x; cz = z; if (Mathf.Abs(ds) < 3) tek = (tek + ds / Arac.TEKR) % TAU; if (dt > 0 && surKare != G.kare) { v = w = vx = vz = 0; ivme *= .8f; }
-            if (dt > 0 && !uzak && uz > 140 && ((G.kare + no) & 3) != 0) { motor.t.position = surucu.t.position = new Vector3(x, y, z); surucu.t.position = motor.t.TransformPoint(new Vector3(0, .06f, -.2f)); return; }
+            float sn = Mathf.Sin(yon), cs = Mathf.Cos(yon), ds = (x - cx) * sn + (z - cz) * cs, uz = G.Uzak(x, z); cx = x; cz = z; if (Mathf.Abs(ds) < 3) tek = (tek + ds / D.rAr) % TAU; if (dt > 0 && surKare != G.kare) { v = w = vx = vz = 0; ivme *= .8f; }
+            if (dt > 0 && !uzak && uz > 140 && ((G.kare + no) & 3) != 0) { motor.t.position = surucu.t.position = new Vector3(x, y, z); surucu.t.position = motor.t.TransformPoint(D.otur); return; }
             float h1 = Zemin(x + sn * .6f, z + cs * .6f), h0 = Zemin(x - sn * .6f, z - cs * .6f), hh = (h0 + h1) * .5f, eg = -Mathf.Atan((h1 - h0) / 1.2f), q = Mathf.Min(1, dt * 16), av = Mathf.Abs(v); if (dt <= 0 || Mathf.Abs(hh - y) > 1.2f) { y = hh; egim = eg; } else { y += (hh - y) * q; egim += (eg - egim) * q; }
             float d = Mathf.Min(dt, .05f); yunusV += ((Mathf.Clamp(-ivme * .006f, -.05f, .07f) - yunus) * 130 - yunusV * 8) * d; yunus = Mathf.Clamp(yunus + yunusV * d, -.12f, .12f); if (!uzak) kalk += ((sinirli && ivme > 4.6f && v > 1.2f && v < 8 ? .24f : 0) - kalk) * Mathf.Min(1, dt * 5); if (!uzak) yat += ((av < .6f ? .07f : -Mathf.Clamp(Mathf.Atan(v * w / 9.81f) * 1.08f, -.74f, .74f)) - yat) * Mathf.Min(1, dt * 9); gid += (don * .32f - gid) * Mathf.Min(1, dt * 10);
-            var g = Quaternion.Euler((yunus - kalk) * Mathf.Rad2Deg, 0, 0); float yay = .6f * Mathf.Sin(kalk) + (uzak ? .3f * (1 - Mathf.Cos(kalk)) : 0) - Mathf.Abs(yunus) * .22f; motor.t.SetPositionAndRotation(new Vector3(x, y + (uzak ? havaY : 0), z), Quaternion.Euler(egim * Mathf.Rad2Deg, yon * Mathf.Rad2Deg, yat * Mathf.Rad2Deg)); Arac.MotorKemik(motor.m, g, gid, tek, yay); motor.Yaz(dt);
-            s.Uygula(Poz.Sur, dt, new PozAyar { don = don, gaz = Mathf.Clamp01(ivme * .15f), ayak = av < .8f && !(uzak && havaY > .1f), yatis = -yat, teker = kalk, selam = selam, hiz = av }); surucu.t.SetPositionAndRotation(motor.t.TransformPoint(g * new Vector3(0, .06f, -.2f) + new Vector3(0, yay, 0)), motor.t.rotation * g); surucu.Yaz(dt);
+            if (tip == Arac.TOFAS) { ArabaCiz(don, dt, uz); return; } var g = Quaternion.Euler((yunus - kalk) * Mathf.Rad2Deg, 0, 0); float yay = .6f * Mathf.Sin(kalk) + (uzak ? .3f * (1 - Mathf.Cos(kalk)) : 0) - Mathf.Abs(yunus) * .22f; motor.t.SetPositionAndRotation(new Vector3(x, y + (uzak ? havaY : 0), z), Quaternion.Euler(egim * Mathf.Rad2Deg, yon * Mathf.Rad2Deg, yat * Mathf.Rad2Deg)); Arac.MotorKemik(motor.m, g, gid, tek, yay, tip); motor.Yaz(dt);
+            s.Uygula(Poz.Sur, dt, D.Ekle(new PozAyar { don = don, gaz = Mathf.Clamp01(ivme * .15f), ayak = av < .8f && !(uzak && havaY > .1f), yatis = -yat, teker = kalk, selam = selam, hiz = av })); surucu.t.SetPositionAndRotation(motor.t.TransformPoint(g * D.otur + new Vector3(0, yay, 0)), motor.t.rotation * g); surucu.Yaz(dt);
             if (uz > 110 || dt <= 0 || !motor.Acik) return; var il = new Vector3(vx, 0, vz) * dt; float gc = Gok.gece;   // ışıklar bir kare sonra çizilir: il payı ekle
-            if (gc > .3f) { Trafik.Isik(motor.t.TransformPoint(new Vector3(0, .84f, .66f)) + il, new Color32(255, 226, 170, 255), .24f, gc * .8f); Trafik.YerIsik(motor.t.TransformPoint(new Vector3(0, .1f, 5)) + il, motor.t.forward * 4.2f, new Vector3(cs, 0, -sn) * 1.35f, new Color32(255, 214, 150, 255), gc * .4f); }
-            if (ivme < -3 || gc > .3f) Trafik.Isik(motor.t.TransformPoint(new Vector3(0, .7f, -.92f)) + il, new Color32(255, 36, 24, 255), ivme < -3 ? .17f : .1f, ivme < -3 ? .95f : .4f); if (siren && ((int)(G.t * 7) & 1) == 0) Trafik.Isik(motor.t.TransformPoint(new Vector3(.12f, 1.02f, -.7f)) + il, new Color32(50, 110, 255, 255), .5f, .9f);
+            if (gc > .3f) { Trafik.Isik(motor.t.TransformPoint(D.far) + il, new Color32(255, 226, 170, 255), .24f, gc * .8f); Trafik.YerIsik(motor.t.TransformPoint(new Vector3(0, .1f, 5)) + il, motor.t.forward * 4.2f, new Vector3(cs, 0, -sn) * 1.35f, new Color32(255, 214, 150, 255), gc * .4f); }
+            if (ivme < -3 || gc > .3f) Trafik.Isik(motor.t.TransformPoint(D.stop) + il, new Color32(255, 36, 24, 255), ivme < -3 ? .17f : .1f, ivme < -3 ? .95f : .4f); if (siren && ((int)(G.t * 7) & 1) == 0) Trafik.Isik(motor.t.TransformPoint(new Vector3(.12f, 1.02f, -.7f)) + il, new Color32(50, 110, 255, 255), .5f, .9f);
             if (sinirli && Mathf.Abs(v * w) > 9 && (tozSay -= dt) <= 0) { tozSay = .07f; Oyun.parca.Ekle(new Vector3(x - sn * .6f, y + .12f, z - cs * .6f), new Vector3(G.Ras(-.4f, .4f), .5f, G.Ras(-.4f, .4f)), .5f, .1f, .5f, new Color32(188, 178, 162, 255), .3f); }
         }
     }

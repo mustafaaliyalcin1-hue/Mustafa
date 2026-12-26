@@ -31,12 +31,13 @@ namespace Mahalle
         public float SagPay => Arayuz.dikey ? 0 : (en + 24) / Arayuz.boyut.x * E;
         public float AltPay => Arayuz.dikey ? (boy + 14) / Arayuz.boyut.y * E : 0;
 
+        public static bool acik;   // bir tezgâh ekranı açık: trafik kameranın önünden geçerken gizlenir
         public Sergi(string ad, Sekme[] sek, Action ciz, Action<int> sekmede, Action sonraki, Action onay, Action kapaninca)
         {
             this.ad = ad; this.sek = sek; this.ciz = ciz; this.sekmede = sekmede; G.mesgul++; Girdi.FareBirak(); var kok = Arayuz.Kutu(Arayuz.ekranKok, "Sergi"); Arayuz.Doldur(kok);
             var y = Arayuz.Kutu(kok, "Yuzey"); Arayuz.Doldur(y); var im = y.gameObject.AddComponent<Image>(); im.color = new Color(0, 0, 0, 0); y.gameObject.AddComponent<SergiYuzey>().s = this;
             p = new Pencere { kok = kok, g = kok.gameObject.AddComponent<CanvasGroup>(), kapatilir = true, gecis = 1 };   // gecis 1: açılışı ve boyu Arayuz değil bu sınıf yönetir
-            p.kapaninca = () => { Arayuz.boyutDegisti -= Kur; kapaninca(); }; p.tus = t => { if (t == Tus.Geri) return false; if (gorH >= 1 && gor > .9f) onay(); return true; };
+            acik = true; p.kapaninca = () => { acik = false; Arayuz.boyutDegisti -= Kur; kapaninca(); }; p.tus = t => { if (t == Tus.Geri) return false; if (gorH >= 1 && gor > .9f) onay(); return true; };
             p.rakam = r => { if (gorH < 1 || r > sek.Length) return; Ses.Cal("tik"); if (r - 1 == secili) sonraki(); else Sec(r - 1); }; Arayuz.pencereler.Add(p); Arayuz.boyutDegisti += Kur;
         }
         public void Tut(bool v) { tutuldu = v; if (v) hiz = 0; }
@@ -90,6 +91,12 @@ namespace Mahalle
             var z = Arayuz.Panel(k, Arayuz.KAGIT2, 4, "Ray"); Arayuz.Olcu(z, -1, 8); void D(float o, Color32 c) { if (o <= 0) return; var q = Arayuz.Panel(z.transform, c, 4).rectTransform; q.anchorMin = Vector2.zero; q.anchorMax = new Vector2(Mathf.Clamp01(o), 1); q.offsetMin = q.offsetMax = Vector2.zero; } if (yeni != null) D(b, Arayuz.YES); D(a, Arayuz.PET);
         }
         public void Soz(string m) => Arayuz.Metin(govde, m, 15, Arayuz.SOLUK);
+        /// Dipte yan yana iki düğme: solda sade, sağda ana.
+        public void AltIki(string sol, bool solAcik, Action solFn, string sag, bool sagAcik, Action sagFn)
+        {
+            var a = Arayuz.Dugme(dip, sol, solFn, Dt.Normal, Ikon.oyna, null, 17); var r = (RectTransform)a.transform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(.36f, 1); r.offsetMin = Vector2.zero; r.offsetMax = new Vector2(-4, 0); Arayuz.Kapali(a, !solAcik);
+            var b = Arayuz.Dugme(dip, sag, sagFn, Dt.Ana, null, null, 17); r = (RectTransform)b.transform; r.anchorMin = new Vector2(.36f, 0); r.anchorMax = Vector2.one; r.offsetMin = new Vector2(4, 0); r.offsetMax = Vector2.zero; Arayuz.Kapali(b, !sagAcik);
+        }
         /// Neden alınamıyor: okunaklı kutu.
         public void Neden(string ik, string m) { var z = Arayuz.Panel(govde, Arayuz.KAGIT2, 8, "Neden"); Arayuz.Yatay(z.rectTransform, 9, 10, 7); Arayuz.Olcu(Arayuz.Simge(z.transform, ik, 18, Arayuz.CAY2), 20, 20); Arayuz.Olcu(Arayuz.Metin(z.transform, m, 15, Arayuz.MUR, Arayuz.kalin), -1, -1, 1); }
         public void Alt(string yazi, string sag, bool acik, Action fn) { var b = Arayuz.Dugme(dip, yazi, fn, Dt.Ana, null, sag, 18); Arayuz.Doldur((RectTransform)b.transform); Arayuz.Kapali(b, !acik); }
@@ -132,7 +139,7 @@ namespace Mahalle
     /// Egzozcu Ekrem: hız, fren, lastik, egzoz (3'er kademe), boya, neon, korna. Önizleme G.k'ya hiç yazılmaz; ekran kapanınca Motor.Yenile() eski hâli kurar.
     public static class Modifiye
     {
-        const float TX = 145.2f, TZ = 4.45f, TH = .1f, UZAK = 24; const int TAKIM_ITIBAR = 25;
+        const float TX0 = 145.2f, TZ0 = 4.45f, UZAK = 24; static float TX => Motor.Araba ? 146.2f : TX0; static float TZ => Motor.Araba ? 5.5f : TZ0; static float TH => Motor.Araba ? 0 : .1f; const int TAKIM_ITIBAR = 25;
         static readonly string[] ID = { "hiz", "fren", "lastik", "egzoz", "boya", "neon", "korna" }, AD = { "Hız", "Fren", "Lastik", "Egzoz", "Boya", "Neon", "Korna" }, IK = { Ikon.hiz, Ikon.fren, Ikon.disk, Ikon.alev, Ikon.boya, Ikon.isik, Ikon.korna };
         static readonly int[][] FIYAT = { new[] { 150, 400, 900 }, new[] { 150, 350, 800 }, new[] { 150, 350, 750 }, new[] { 150, 400, 900 } }; static readonly int[] RUTBE = { 0, 0, 2, 3 }, DB = { 62, 78, 90, 104 };
         static readonly (string ad, string soz)[][] KADEME = {
@@ -156,6 +163,9 @@ namespace Mahalle
 
         struct Odak { public Vector3 m; public float en, boy, dik, aci, kx; public Odak(float x, float y, float z, float en, float boy, float dik, float aci, float kx = 0) { m = new Vector3(x, y, z); this.en = en; this.boy = boy; this.dik = dik; this.aci = aci; this.kx = kx; } }
         static readonly Odak[] ODAK = { new Odak(0, .55f, .05f, 1.7f, 1.25f, .2f, -1.25f), new Odak(0, .45f, .4f, 1.35f, 1.05f, .16f, -.72f), new Odak(0, .42f, -.38f, 1.35f, 1.05f, .15f, -2.05f), new Odak(.08f, .45f, -.4f, 1.45f, 1.05f, .2f, -2.05f), new Odak(0, .62f, 0, 2.6f, 1.4f, .22f, -1.05f, .2f), new Odak(0, .5f, 0, 2.6f, 1.35f, .12f, -1.35f, .2f), new Odak(0, .82f, .32f, 1.2f, .95f, .18f, -.6f) };
+        static readonly Odak[] ODAKA = { new Odak(0, .8f, .9f, 3.6f, 1.7f, .3f, -.75f), new Odak(.5f, .5f, 1.1f, 2.6f, 1.4f, .16f, -1.05f), new Odak(.4f, .5f, -.6f, 3, 1.4f, .14f, -1.95f), new Odak(0, .5f, -1.4f, 2.8f, 1.4f, .2f, -2.5f), new Odak(0, .75f, 0, 4.7f, 2, .24f, -.95f), new Odak(0, .6f, 0, 4.7f, 1.9f, .12f, -1.25f), new Odak(0, 1.15f, 0, 3.2f, 1.7f, .26f, -.7f) };
+        static Odak Od(int i) => Motor.Araba ? ODAKA[i] : ODAK[i]; static Vector3 UstaYer => Motor.Araba ? usta.K.Yer : usta.Yer;
+        static readonly Vector3[] TAKMAA = { new Vector3(0, .9f, 1.3f), new Vector3(.75f, .3f, 1.2f), new Vector3(.75f, .3f, -1.2f), new Vector3(-.5f, .28f, -2f), new Vector3(.4f, .8f, 0), new Vector3(.6f, .2f, 0), new Vector3(0, 1.5f, 0) };
         static readonly Vector3[] TAKMA = { new Vector3(0, .45f, .02f), new Vector3(0, .3f, .62f), new Vector3(0, .3f, -.6f), new Vector3(.17f, .36f, -.62f), new Vector3(0, .7f, 0), new Vector3(0, .22f, 0), new Vector3(0, .86f, .5f) };
 
         static Sergi s; static int sP, sV, aldi; static readonly KMotor on = new KMotor(); static bool degisik; static int kutla; public static bool yavas; static float mT = -1, birik, konT, konfeti, neonT; static int mP, mV; static Odak o; static Nesne tabla; static int anK, anR; static Vector4 anD;
@@ -180,20 +190,20 @@ namespace Mahalle
             var k = Kisiler.Al("ekrem"); k.etiket = () => G.isAdi != null ? null : "Ekrem Usta'yla konuş"; k.konus = Konus; TablaKur();
             Olay.Dinle("oyunBasladi", () => { s = null; mT = -1; degisik = false; kutla = 0; konfeti = 0; usta.Sifirla(); LAF.Sifirla(); }); Olay.Dinle("cekildi", Kapat); Olay.Dinle("bayildi", Kapat);
             Olay.Dinle("numara", v => { int e = G.k.motor.egzoz; if (e > 0 && ((Numara)v).puan >= 4) G.Itibar(e, "egzoz payı"); });
-            Telefon.meseleler.Add(() => !G.k.motor.var ? null : G.k.borc.cekildi ? new Satir { ikon = Ikon.motor, ad = "Motorun", alt = "Çekici götürdü. Kadir'in işi, borcunu konuş.", dugme = "Yol tarifi", fn = () => Rehber.Git("kadir") } : new Satir { ikon = Ikon.motor, ad = "Motorun", alt = "Hız " + G.k.motor.hiz + " · Fren " + G.k.motor.fren + " · Lastik " + G.k.motor.lastik + " · Egzoz " + G.k.motor.egzoz + (TakimTamam ? ". Takım tamam." : ". Fazlası Ekrem Usta'da."), dugme = "Yol tarifi", fn = () => Rehber.Git("ekrem") });
+            Telefon.meseleler.Add(() => !G.k.motor.var ? null : Motor.Cekik ? new Satir { ikon = Ikon.motor, ad = "Motorun", alt = "Çekici götürdü. Kadir'in işi, borcunu konuş.", dugme = "Yol tarifi", fn = () => Rehber.Git("kadir") } : new Satir { ikon = Motor.T.ik, ad = Motor.T.ad + ", kullandığın araç", alt = "Hız " + G.k.motor.hiz + " · Fren " + G.k.motor.fren + " · Lastik " + G.k.motor.lastik + " · Egzoz " + G.k.motor.egzoz + (TakimTamam ? ". Takım tamam." : ". Fazlası Ekrem Usta'da."), dugme = "Yol tarifi", fn = () => Rehber.Git("ekrem") });
             TestKur();
         }
         static void Kapat() => s?.p.Kapat();
         static void TablaKur()
         {
-            var y = new Yapi { kemik = 0 }; y.parlak = .3f; y.Silindir(0, TH / 2, 0, 1.06f, 1.04f, TH, 26, 0x5a6068, new Ay { ust = 0x9aa1a8 }); y.Silindir(0, TH + .004f, 0, .8f, .8f, .008f, 26, 0x7f868d, new Ay { ust = 0x868d94 }); for (int i = 0; i < 26; i++) { float a = (i + .5f) * Harita.TAU / 26; y.Kutu(Mathf.Sin(a) * 1.045f, TH / 2, Mathf.Cos(a) * 1.045f, .25f, TH * .9f, .02f, i % 2 == 0 ? 0xe8b92b : 0x232327, new Ay { don = new Vector3(0, a, 0) }); }
+            const float TH = .1f, TX = TX0, TZ = TZ0; var y = new Yapi { kemik = 0 }; y.parlak = .3f; y.Silindir(0, TH / 2, 0, 1.06f, 1.04f, TH, 26, 0x5a6068, new Ay { ust = 0x9aa1a8 }); y.Silindir(0, TH + .004f, 0, .8f, .8f, .008f, 26, 0x7f868d, new Ay { ust = 0x868d94 }); for (int i = 0; i < 26; i++) { float a = (i + .5f) * Harita.TAU / 26; y.Kutu(Mathf.Sin(a) * 1.045f, TH / 2, Mathf.Cos(a) * 1.045f, .25f, TH * .9f, .02f, i % 2 == 0 ? 0xe8b92b : 0x232327, new Ay { don = new Vector3(0, a, 0) }); }
             for (int i = 0; i < 9; i++) { float a = i * 2.4f, q = .3f + (i % 4) * .15f; y.Kutu(Mathf.Sin(a) * q, TH + .012f, Mathf.Cos(a) * q, .035f, .008f, .015f, 0xe9d9a8, new Ay { don = new Vector3(0, a * 1.7f, 0) }); }   // pideciden kalan susamlar
             y.parlak = .1f; y.Kutu(0, TH + .1f, -.02f, .17f, .2f, .22f, 0x2f3338, new Ay { tx = .8f, tz = .8f }); tabla = new Nesne("Tabla", y.Ag("Tabla")); tabla.Koy(TX, Harita.Zemin(TX, TZ), TZ, 0);
         }
 
         // ---- Konuşma
-        static string MotorEngeli() => !G.k.motor.var ? "yok" : G.k.borc.cekildi ? "cekildi" : Harita.Hip(Motor.x - TX, Motor.z - TZ) > UZAK ? "uzak" : null;
-        static string Selam() { if (Borc.Gecikti && !G.k.borc.cekildi) return "Kadir'in taksiti gecikmiş evladım. Önce onu ver, motoru çekerse ben kime egzoz takarım?"; if (MotorEngeli() != null) return G.Sec("Gel evladım. Yüksek sesle gel ama.", "Hoş geldin. Elin boş, kulağım da öyle, denk geldik."); if (TakimTamam) return "Şşş, konuşma. Dinliyorum… Hiçbir derdi yok bunun. İlk defa oluyor."; int e = 0; for (int i = 1; i < 4; i++) if (Al(G.k.motor, i) < Al(G.k.motor, e)) e = i; return TESHIS[e]; }
+        static string MotorEngeli() => Garaj.Deneme ? "deneme" : !G.k.motor.var ? "yok" : Motor.Cekik ? "cekildi" : Harita.Hip(Motor.x - TX, Motor.z - TZ) > UZAK ? "uzak" : null;
+        static string Selam() { if (Borc.Gecikti && !Motor.Cekik) return "Kadir'in taksiti gecikmiş evladım. Önce onu ver, motoru çekerse ben kime egzoz takarım?"; if (MotorEngeli() != null) return G.Sec("Gel evladım. Yüksek sesle gel ama.", "Hoş geldin. Elin boş, kulağım da öyle, denk geldik."); if (TakimTamam) return "Şşş, konuşma. Dinliyorum… Hiçbir derdi yok bunun. İlk defa oluyor."; int e = 0; for (int i = 1; i < 4; i++) if (Al(G.k.motor, i) < Al(G.k.motor, e)) e = i; return TESHIS[e]; }
         static IEnumerator Konus()
         {
             var k = Kisiler.Al("ekrem"); string soz = Selam();
@@ -207,7 +217,7 @@ namespace Mahalle
         }
         static IEnumerator Aciklama(Kisi k)
         {
-            string e = MotorEngeli(); if (e == "yok") yield return Konusma.Konus(k, new[] { "Motorun yok ki evladım. Olmayan motorun sesini ben bile duyamam.", "Kumbara Kadir'den al gel, gerisi bende." });
+            string e = MotorEngeli(); if (e == "deneme") yield return Konusma.Konus(k, "Bu Necmi'nin aracı. Sesinden tanırım, pazarlık yapıyor. Satın al, öyle gel."); else if (e == "yok") yield return Konusma.Konus(k, new[] { "Motorun yok ki evladım. Olmayan motorun sesini ben bile duyamam.", "Kumbara Kadir'den al gel, gerisi bende." });
             else if (e == "cekildi") yield return Konusma.Konus(k, new[] { "Motorunu çekici götürdü. Depodan sesi geldi, seni soruyordu.", "Kadir'e borcunu öde, motoru geri al, sonra gel. Tablayı sıcak tutarım." });
             else yield return Konusma.Konus(k, new[] { "Motor nerede? " + Mathf.RoundToInt(Harita.Hip(Motor.x - TX, Motor.z - TZ) / 10) * 10 + " metre öteden tamir ederim dersem inanma.", "Getir, kapının önüne çek. Tabla hazır." });
         }
@@ -215,26 +225,26 @@ namespace Mahalle
         {
             var k = Kisiler.Al("ekrem"); if (MotorEngeli() != null) { yield return Aciklama(k); yield break; } if (!G.Isaret("ekrem-hiz")) { G.IsaretKoy("ekrem-hiz"); yield return Konusma.Konus(k, "“Hız” mı dedin, “kız” mı? Kızsa annenle gel. Hızsa çek motoru tablaya."); }
             Ac(); while (s != null) yield return null; Kisiler.sahneKam = true; if (kutla > 0) { kutla = 0; G.Bildir("Takım tamam", "Motorda takılacak bir şey kalmadı. Ekrem Usta biraz üzgün.", Ikon.kupa); Gosterge.NumaraYaz(Borc.Bitti ? "Kavaklıdere'nin en hızlı borçsuzu" : "Kavaklıdere'nin en hızlı borçlusu", "+" + TAKIM_ITIBAR + " itibar"); }
-            string m = aldi > 0 ? G.Sec("Yolun açık, sesin çok olsun!", "Kapının önüne indirdim. Üşütme.") : G.Sec("Baktın, sevdin, almadın. Müze gibi kullandın.", "Olsun, motor da biraz hava aldı."); Konusma.Balon(() => usta.Yer, m, 3);
+            string m = aldi > 0 ? G.Sec("Yolun açık, sesin çok olsun!", "Kapının önüne indirdim. Üşütme.") : G.Sec("Baktın, sevdin, almadın. Müze gibi kullandın.", "Olsun, motor da biraz hava aldı."); Konusma.Balon(() => UstaYer, m, 3);
         }
 
         // ---- Atölye ekranı
         static void Ac()
         {
-            aldi = 0; mT = -1; sP = 0; sV = 1; Oyuncu.Isinla(143.5f, 4.5f, Mathf.PI / 2); Oyuncu.hedefYon = Mathf.PI / 2; Motor.Getir(TX, TZ, -1.3f); Kisiler.sahneKam = false; o = ODAK[4]; Ses.Cal("kriko"); var l = new Sergi.Sekme[7]; for (int i = 0; i < 7; i++) { int p = i; l[i] = new Sergi.Sekme { ikon = IK[i], ad = AD[i], cok = i < 4 ? 3 : 1, dolu = () => p == 4 ? 1 : Al(G.k.motor, p), renk = p == 4 ? () => (Color32?)Arayuz.H(G.k.motor.renk) : p == 5 ? () => (Color32?)Arayuz.H(NEON[G.k.motor.neon].renk) : (Func<Color32?>)null }; }
-            s = new Sergi("Ekrem'in tezgâhı", l, Ciz, SekmeSec, () => Sec(sP, sV >= Cok(sP) ? sP < 4 ? 1 : 0 : sV + 1), Satin, Kapandi) { aci = -2.2f }; s.Kur(); int ilk = 0; for (int i = 1; i < 4; i++) if (Al(G.k.motor, i) < Al(G.k.motor, ilk)) ilk = i; s.Sec(ilk);
+            aldi = 0; mT = -1; sP = 0; sV = 1; Oyuncu.Isinla(143.5f, 4.5f, Mathf.PI / 2); Oyuncu.hedefYon = Mathf.PI / 2; Motor.Getir(TX, TZ, -1.3f); Kisiler.sahneKam = false; o = Od(4); Ses.Cal("kriko"); var l = new Sergi.Sekme[7]; for (int i = 0; i < 7; i++) { int p = i; l[i] = new Sergi.Sekme { ikon = IK[i], ad = AD[i], cok = i < 4 ? 3 : 1, dolu = () => p == 4 ? 1 : Al(G.k.motor, p), renk = p == 4 ? () => (Color32?)Arayuz.H(G.k.motor.renk) : p == 5 ? () => (Color32?)Arayuz.H(NEON[G.k.motor.neon].renk) : (Func<Color32?>)null }; }
+            s = new Sergi("EKREM'İN TEZGÂHI", l, Ciz, SekmeSec, () => Sec(sP, sV >= Cok(sP) ? sP < 4 ? 1 : 0 : sV + 1), Satin, Kapandi) { aci = -2.2f }; s.Kur(); int ilk = 0; for (int i = 1; i < 4; i++) if (Al(G.k.motor, i) < Al(G.k.motor, ilk)) ilk = i; s.Sec(ilk);
         }
         static void Kapandi() { s = null; mT = -1; degisik = false; Motor.Getir(145.2f, 5.75f, Mathf.PI / 2); Motor.Yenile(); Ses.Cal("kriko", .7f); }
         static void SekmeSec(int p) { int e = Al(G.k.motor, p); Sec(p, p < 4 ? Mathf.Min(3, e + 1) : p == 4 ? Mathf.Max(0, e) : Mathf.Max(1, e)); }
         /// Seçilen parçayı motorda gösterir (kayda dokunmadan).
         static void Sec(int p, int v)
         {
-            if (s == null || mT >= 0) return; bool yeni = p != sP; sP = p; sV = v = Mathf.Clamp(v, 0, Cok(p)); s.secili = p; Onizle(); if (yeni || p > 3) s.Don(ODAK[p].aci); konT = 1.8f; if (p == 6 && v > 0) { int e = G.k.motor.korna; G.k.motor.korna = v; Ses.Cal("korna"); G.k.motor.korna = e; } s.Yenile();
+            if (s == null || mT >= 0) return; bool yeni = p != sP; sP = p; sV = v = Mathf.Clamp(v, 0, Cok(p)); s.secili = p; Onizle(); if (yeni || p > 3) s.Don(Od(p).aci); konT = 1.8f; if (p == 6 && v > 0) { int e = G.k.motor.korna; G.k.motor.korna = v; Ses.Cal("korna"); G.k.motor.korna = e; } s.Yenile();
         }
         static void Onizle()
         {
-            var m = G.k.motor; on.renk = m.renk; on.hiz = m.hiz; on.fren = m.fren; on.lastik = m.lastik; on.egzoz = m.egzoz; on.neon = m.neon; on.korna = m.korna; int g = Al(m, sP); if (sP > 3 || sV > g) Yaz(on, sP, sV); bool d = Al(on, sP) != g || on.renk != m.renk; if (!d && !degisik) return; degisik = d;
-            var e = Motor.n.Ag; Motor.n.Ag = Arac.MotorAg(on.renk, new MotorMod { hiz = on.hiz, egzoz = on.egzoz, fren = on.fren, lastik = on.lastik, korna = on.korna, neon = on.neon > 0 ? (Rk?)(Rk)NEON[on.neon].renk : null }); if (e != null) UnityEngine.Object.Destroy(e); Motor.n.parla = .12f;
+            var m = G.k.motor; on.tip = m.tip; on.renk = m.renk; on.hiz = m.hiz; on.fren = m.fren; on.lastik = m.lastik; on.egzoz = m.egzoz; on.neon = m.neon; on.korna = m.korna; int g = Al(m, sP); if (sP > 3 || sV > g) Yaz(on, sP, sV); bool d = Al(on, sP) != g || on.renk != m.renk; if (!d && !degisik) return; degisik = d;
+            var e = Motor.n.Ag; Motor.n.Ag = Arac.MotorAg(on.renk, Motor.ModAl(on)); if (e != null) UnityEngine.Object.Destroy(e); Motor.n.parla = .12f;
         }
         static string Yuzde(float a) => "%" + Mathf.RoundToInt(a * 100);
         static void Ciz()
@@ -266,25 +276,25 @@ namespace Mahalle
         static void Kivilcim(Vector3 y) => Oyun.parca.Ekle(y + UnityEngine.Random.insideUnitSphere * .05f, UnityEngine.Random.insideUnitSphere * 2.1f + Vector3.up * 1.3f, G.Ras(.25f, .5f), .034f, .008f, new Color32(255, (byte)UnityEngine.Random.Range(150, 225), 70, 255), 1, 7, 2);
         static void MontajAdim(float dt)
         {
-            float once = mT, son = Modifiye.Hizli ? .1f : 2.1f, orta = Modifiye.Hizli ? .05f : .95f; mT += dt; var y = Motor.n.t.TransformPoint(TAKMA[mP]); bool sprey = mP == 4; usta.poz = mT < son * .72f ? Poz.Ic : Poz.Konus; usta.yaklas = mT < son * .72f ? .5f : 0;
-            if (mT > .12f && mT < orta + .25f && !Modifiye.Hizli) { birik += dt * (sprey ? 46 : 85); while (birik > 1) { birik -= 1; if (sprey) { var el = usta.Yer + new Vector3(-.35f, 1.05f, .1f); var h = Motor.n.t.TransformPoint(new Vector3(G.Ras(-.1f, .1f), G.Ras(.5f, .85f), G.Ras(-.6f, .5f))); Oyun.parca.Ekle(el, (h - el) * 2.6f, .55f, .05f, .34f, Arayuz.H(BOYA[mV].renk), .5f); } else Kivilcim(y); } }
-            if (once < orta && mT >= orta) { degisik = false; Motor.Yenile(); Motor.n.parla = .55f; Kamera.sars = .12f; Kopru.Titret(40); if (mP == 6) Ses.Cal("korna"); else if (!sprey) Ses.Cal("tamir", .8f); if (mP == 3 && !Modifiye.Hizli) { var geri = -Motor.n.t.forward; for (int i = 0; i < 16; i++) Oyun.parca.Ekle(Motor.n.t.TransformPoint(new Vector3(.18f, .4f, -.85f)), geri * G.Ras(.8f, 2.4f) + UnityEngine.Random.insideUnitSphere * .25f, G.Ras(.2f, .9f), .06f, i < 6 ? .16f : .4f, i < 6 ? new Color32(255, 150, 60, 255) : new Color32(120, 118, 116, 255), i < 6 ? .9f : .45f, 0, i < 6 ? 2 : 0); } }
-            if (mT < son) return; mT = -1; s.gorH = 1; usta.poz = Poz.Bekle; Konusma.Balon(() => usta.Yer, BITTI[mP], 3.2f); Ses.Cal("iyi", .8f);
+            float once = mT, son = Modifiye.Hizli ? .1f : 2.1f, orta = Modifiye.Hizli ? .05f : .95f; mT += dt; var y = Motor.n.t.TransformPoint((Motor.Araba ? TAKMAA : TAKMA)[mP]); bool sprey = mP == 4; usta.poz = mT < son * .72f ? Poz.Ic : Poz.Konus; usta.yaklas = mT < son * .72f ? .5f : 0;
+            if (mT > .12f && mT < orta + .25f && !Modifiye.Hizli) { birik += dt * (sprey ? 46 : 85); while (birik > 1) { birik -= 1; if (sprey) { var el = UstaYer + new Vector3(-.35f, 1.05f, .1f); var h = Motor.n.t.TransformPoint(new Vector3(G.Ras(-.1f, .1f), G.Ras(.5f, .85f), G.Ras(-.6f, .5f))); Oyun.parca.Ekle(el, (h - el) * 2.6f, .55f, .05f, .34f, Arayuz.H(BOYA[mV].renk), .5f); } else Kivilcim(y); } }
+            if (once < orta && mT >= orta) { degisik = false; Motor.Yenile(); Motor.n.parla = .55f; Kamera.sars = .12f; Kopru.Titret(40); if (mP == 6) Ses.Cal("korna"); else if (!sprey) Ses.Cal("tamir", .8f); if (mP == 3 && !Modifiye.Hizli) { var geri = -Motor.n.t.forward; for (int i = 0; i < 16; i++) Oyun.parca.Ekle(Motor.n.t.TransformPoint(Motor.D.egz), geri * G.Ras(.8f, 2.4f) + UnityEngine.Random.insideUnitSphere * .25f, G.Ras(.2f, .9f), .06f, i < 6 ? .16f : .4f, i < 6 ? new Color32(255, 150, 60, 255) : new Color32(120, 118, 116, 255), i < 6 ? .9f : .45f, 0, i < 6 ? 2 : 0); } }
+            if (mT < son) return; mT = -1; s.gorH = 1; usta.poz = Poz.Bekle; Konusma.Balon(() => UstaYer, BITTI[mP], 3.2f); Ses.Cal("iyi", .8f);
             if (kutla == 1) { kutla = 2; konfeti = 2.2f; Ses.Cal("unvan"); } Sec(sP, sV);
         }
         /// Yere vuran neon ışığı: sürerken gece, atölyede her zaman.
         static void NeonAdim(float dt)
         {
             int n = s != null ? mT >= 0 ? G.k.motor.neon : on.neon : Motor.Var ? G.k.motor.neon : 0; float g = Mathf.Max(Gok.gece, s != null ? .45f : 0); if (n == 0 || g < .25f || Motor.havada || G.icerde || G.Uzak(Motor.x, Motor.z) > 60) return; if ((neonT -= dt) > 0) return; neonT = .05f;
-            Oyun.parca.Ekle(new Vector3(Motor.x, Motor.y + (s != null ? TH : 0) + .05f, Motor.z), new Vector3(Motor.vx, 0, Motor.vz), .2f, 1.15f, 1.15f, Arayuz.H(NEON[n].renk), .3f * g, 0, 3);
+            Oyun.parca.Ekle(new Vector3(Motor.x, Motor.y + (s != null ? TH : 0) + .05f, Motor.z), new Vector3(Motor.vx, 0, Motor.vz), .2f, Motor.Araba ? 2.1f : 1.15f, Motor.Araba ? 2.1f : 1.15f, Arayuz.H(NEON[n].renk), .3f * g, 0, 3);
         }
         public static void Adim(float dt)
         {
-            tabla.Acik = !G.icerde && G.Uzak(TX, TZ) < 110; NeonAdim(dt); if (konfeti > 0) { konfeti -= dt; for (int i = 0; i < 2; i++) Oyun.parca.Ekle(new Vector3(TX + G.Ras(-1.3f, 1.3f), Harita.Zemin(TX, TZ) + 2.6f, TZ + G.Ras(-.4f, 1.2f)), new Vector3(G.Ras(-.4f, .4f), -.3f, G.Ras(-.3f, .3f)), 1.8f, .035f, .035f, Arayuz.H(BOYA[UnityEngine.Random.Range(0, BOYA.Length)].renk), 1, 1.3f); }
-            if (s != null && mT < 0) { konT -= dt; usta.poz = konT > 0 ? Poz.Konus : Poz.Bekle; usta.ayar.kol = konT <= 0; usta.yaklas = 0; } usta.Adim(dt, s != null); if (s == null) return; s.Adim(dt); if (mT >= 0) MontajAdim(dt); if (s == null) return;
-            float h = Harita.Zemin(TX, TZ), sars = mT >= 0 && mT < 1 ? Mathf.Sin(G.t * 70) * .006f : 0; Motor.x = TX; Motor.z = TZ; Motor.y = h; Motor.yon = s.aci; Motor.n.t.SetPositionAndRotation(new Vector3(TX, h + TH + Mathf.Abs(sars), TZ), Quaternion.Euler(0, s.aci * Mathf.Rad2Deg, sars * 60)); Arac.MotorKemik(Motor.n.m, Quaternion.identity, -.22f, 0); Motor.n.Yaz(dt); tabla.Koy(TX, h, TZ, s.aci);
-            var q = mT >= 0 ? ODAK[4] : ODAK[sP]; float k = 1 - Mathf.Exp(-dt * 4); o.m = Vector3.Lerp(o.m, q.m, k); o.en = Mathf.Lerp(o.en, q.en, k); o.boy = Mathf.Lerp(o.boy, q.boy, k); o.dik = Mathf.Lerp(o.dik, q.dik, k); o.kx = Mathf.Lerp(o.kx, q.kx, k);
-            bool d = Arayuz.dikey; Sergi.Kadraj(Motor.n.t.TransformPoint(o.m) + new Vector3(d ? 0 : o.kx, 0, 0), d ? Mathf.Min(o.en, 1.75f) : o.en, o.boy, Mathf.Sin(G.t * .33f) * .14f, o.dik, 2.6f, d ? 66 : 48, s.SagPay, s.AltPay);
+            tabla.Acik = !G.icerde && G.Uzak(TX, TZ) < 110 && !(s != null && Motor.Araba); NeonAdim(dt); if (konfeti > 0) { konfeti -= dt; for (int i = 0; i < 2; i++) Oyun.parca.Ekle(new Vector3(TX + G.Ras(-1.3f, 1.3f), Harita.Zemin(TX, TZ) + 2.6f, TZ + G.Ras(-.4f, 1.2f)), new Vector3(G.Ras(-.4f, .4f), -.3f, G.Ras(-.3f, .3f)), 1.8f, .035f, .035f, Arayuz.H(BOYA[UnityEngine.Random.Range(0, BOYA.Length)].renk), 1, 1.3f); }
+            if (s != null && mT < 0) { konT -= dt; usta.poz = konT > 0 ? Poz.Konus : Poz.Bekle; usta.ayar.kol = konT <= 0; usta.yaklas = 0; } usta.Adim(dt, s != null && !Motor.Araba); if (s == null) return; s.Adim(dt); if (mT >= 0) MontajAdim(dt); if (s == null) return;
+            float h = Harita.Zemin(TX, TZ), sars = mT >= 0 && mT < 1 ? Mathf.Sin(G.t * 70) * .006f : 0; Motor.x = TX; Motor.z = TZ; Motor.y = h; Motor.yon = s.aci; Motor.n.t.SetPositionAndRotation(new Vector3(TX, h + TH + Mathf.Abs(sars), TZ), Quaternion.Euler(0, s.aci * Mathf.Rad2Deg, sars * 60)); Motor.DurKemik(Motor.n, G.k.motor.tip); Motor.n.Yaz(dt); if (!Motor.Araba) tabla.Koy(TX, h, TZ, s.aci);
+            var q = mT >= 0 ? Od(4) : Od(sP); float k = 1 - Mathf.Exp(-dt * 4); o.m = Vector3.Lerp(o.m, q.m, k); o.en = Mathf.Lerp(o.en, q.en, k); o.boy = Mathf.Lerp(o.boy, q.boy, k); o.dik = Mathf.Lerp(o.dik, q.dik, k); o.kx = Mathf.Lerp(o.kx, q.kx, k);
+            bool d = Arayuz.dikey; Sergi.Kadraj(Motor.n.t.TransformPoint(o.m) + new Vector3(d ? 0 : o.kx, 0, 0), d ? Mathf.Min(o.en, Motor.Araba ? 3.6f : 1.75f) : o.en, o.boy, Mathf.Sin(G.t * .33f) * .14f, o.dik, Motor.Araba ? 8 : 2.6f, d ? 66 : 48, s.SagPay, s.AltPay);
         }
 
         // ---- Deneme: modifiye ac | sec <parça> <değer> | al [<parça> <değer>] | kapat | an (hâli ezberle) | cevir <derece> | yavas (kısaltmasız) · Değerler: matolye monizleme mmontaj mayni mhiz mfren mlastik megzoz mrenk mneon mkorna mharcanan mlaf

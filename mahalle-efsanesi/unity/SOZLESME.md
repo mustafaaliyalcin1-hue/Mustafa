@@ -138,7 +138,7 @@ Yeni olay eklersen raporunda yaz.
 - **Yol:** `Oda.cs` → `Kopru.Oda*` → `Kopru.jslib` → sayfadaki `oda.js` → herkese açık MQTT sunucuları (hepsine aynı anda bağlanır, ilk gelen paket işlenir). Gelenler `window.__odaKuyruk` sırasından her karede okunur; satır biçimi `oda.js` sonunda ve `Oda.Isle` içinde. Ad, kod ve davet pencereleri HTML'dir (`oda-pencere.js`): telefon klavyesi Unity'de güvenilir değil.
 - **Paylaşılan:** yer, hareket, görünüş, motor, sözler, korna, harçlık, yarış. **Paylaşılmayan:** para, borç, saat, trafik, yayalar, görevler; bunlar herkesin kendi mahallesinde kalır.
 - **Paket:** `OdaHizli.p` anlık durum (alanlar `Arkadas` sabitleri), `y` kimin arkasındayım, `w` yarış, `e` olaylar (2,5 sn yinelenir, alan bir kez işler); `OdaYavas` ad, renk, görünüş, motor. Yeni alan eklenince dizinin SONUNA ekle, yoksa eski sürümle açık kalan sayfa yanlış okur. Ağdan gelen her sayı sınırlanır, her yazı `Oda.Temiz`'den geçer.
-- **Dosyalar:** `Oda.cs` bağlantı, `Arkadas` yumuşatma · `Dost.cs` arkadaşın bedeni ve motoru (`Bot.Uzaktan`) · `Birlikte.cs` söz, harçlık (günde en çok 500 TL alınır, alınmayan geri döner), arkaya binme (`Oyuncu.sirt`) · `OdaYaris.cs` çağrı ve ortak sonuç (`Yaris.DostBaslat`) · `OdaEkran.cs` pencere, adlar, söz listesi (C) · `OdaTest.cs` sahte arkadaş.
+- **Dosyalar:** `Oda.cs` bağlantı, `Arkadas` yumuşatma · `Dost.cs` arkadaşın bedeni ve motoru (`Bot.Uzaktan`) · `Birlikte.cs` söz, para gönderme (hazır harçlık ya da `TutarSor` ile elle yazılan tutar; üst sınır yok, kullanıcı istedi; alınmayan geri döner), arkaya binme (`Oyuncu.sirt`) · `OdaYaris.cs` çağrı ve ortak sonuç (`Yaris.DostBaslat`) · `OdaEkran.cs` pencere, adlar, söz listesi (C) · `OdaTest.cs` sahte arkadaş.
 - **Deneme:** `Deneme/online.txt` (`odagir; dost ekle ayse Ayse 0; dost yer ayse 1 6 3 0 5; …`). Tarayıcıda `?mqtt=ws://127.0.0.1:<port>` ile yerel sunucu (`ayceken/arac/mqtt-yerel.cjs`), davet bağlantısı `?oda=KOD`.
 
 ## 12. Sokakta sataşma (Kavga.cs)
@@ -147,3 +147,19 @@ Yeni olay eklersen raporunda yaz.
 - İş üstündeyken (`G.isAdi`) kavga çıkmaz; yaya yalnızca düşer. Çayda ve arkadaşın arkasındayken yumruk yok.
 - Odadaki arkadaş: `yumruk` olayı (x: 1 yumruk, 2 tokat) karşıya gider, `Kavga.DostVurdu` orada sayılır; Haysiyet bitince düşer ve `nakavt` döner. Para ve itibar değişmez.
 - Deneme: `Deneme/satas.txt`; `onune <kişi>` tam karşısına geçirir, değer `onumde`, `sersem`.
+
+## 13. Araç çeşitleri (AracCesit.cs, Garaj.cs, MotorAraba.cs)
+- Çeşitler `Arac.EMEKTAR…TOFAS` (0–6): borçlu motor, mobilet, skuter, kros, çopır, yarış motoru ve **tek araba Tofaş** (kendi çizimimiz, üstünde logo yok; trafikteki arabalar sürülmez). Yeni çeşit: `AracCesit.cs`'e model + `DUZEN` satırı (teker yerleri, koltuk, yolcu, egzoz, lamba, göz), `Garaj.TIP`'e künye (fiyat ve Emektar'a göre çarpanlar).
+- **Kullanılan araç her zaman `G.k.motor`'dur** (`tip` alanıyla); öbür araçlar `G.k.garaj.l`'de bekler. Değiştirme yalnız `Garaj` içinden (`Getirt`, `Al`, deneme turu); `Motor.Yenile()` künyeyi (`Motor.T`), ölçüleri (`Motor.D`) ve `Motor.Araba`'yı tazeler.
+- Kadir yalnız Emektar'ı çeker: "motor çekili mi" sorusu `Motor.Cekik`, borç ekranı için `G.k.borc.cekildi`. Başka aracı olan yaya kalmaz.
+- Deneme turu (90 sn, bedava): kendi aracın `garaj.asil`'de bekler; süre bitince, bayılınca, motor çekilince ya da oyun yeniden açılınca geri gelir. Denemedeyken taksi, yarış ve Ekrem'in tezgâhı kapalıdır.
+- Tofaş `MotorAraba.cs` ile sürülür: iki dingil, yol tutuş sınırı, Drift düğmesi el freni; şahlanmaz, kimseyi fırlatmaz (`Motor.Tosla`). Çarpışması üç daire (`DAIRE`, `ARABA_R`); trafik, yaya ve botlar da üç daire sayar. Motor taksiye ve motor yarışlarına giremez, Defne'yi ve arkadaşı yan koltuğa alır (`Motor.YolcuPoz`).
+- Galeri sanayide, Ekrem'in yanında (`DunyaYer.Galeri`, satıcı `necmi`); vitrindeki Tofaş tektir, satılınca yeri boş kalır. Telefonda **Garaj** uygulaması.
+- Oda: hâlin `m` dizisinin 9. sayısı araç çeşidi (eksikse 0). Deneme: `Deneme/arac.txt`; `garaj ac|sec|al|dene|getir|ver|bitir`, `dost arac <id> <tip>`.
+
+## 14. ATM
+
+- `Atm.cs`: Yastıkbank'ın iki makinesi (`Atm.YER`: çarşıda bakkalla berberin arası, sanayide galeriyle Ekrem'in arası; model `DunyaYer.AtmKoy`). Rehberde ve haritada "ATM".
+- Kod `beleşpara23` her yazıldığında 1.000 TL verir (kullanıcı istedi; büyük küçük harf ve ş/s fark etmez). Kod oyunda yazmaz, yanlış koda makine laf yetiştirir.
+- "Hesaba para gönder": odadaki arkadaşın hesabına `Birlikte.TutarSor` → `ParaVer`. **Üst sınır, günlük sınır yok** (kullanıcı istedi: "sınırsız olsun"); yalnız cepteki kadar gider.
+- Kod ve tutar sayfadaki pencereye yazılır (`oda-pencere.js` `TUR.atm`, `TUR.tutar`), cevap `Oda.yazildi` ile gelir. Deneme `Deneme/atm.txt`; komutlar `atm ac|kod|havale|gonder|bakiye|kapat`.

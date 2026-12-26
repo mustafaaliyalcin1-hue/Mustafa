@@ -8,7 +8,7 @@ namespace Mahalle
     public static class Birlikte
     {
         public static readonly (string yazi, string ik)[] SOZ = { ("Selam millet!", Ikon.el), ("Buraya gel", Ikon.hedef), ("Bekle, geliyorum", Ikon.kos), ("Atla arkaya, gidiyoruz", Ikon.motor), ("Yarış var mı?", Ikon.bayrak), ("Helal olsun!", Ikon.kupa), ("Taksit yaklaştı, harçlık lazım", Ikon.para), ("Çaylar benden", Ikon.cay) };
-        public static readonly int[] HARCLIK = { 50, 100, 250 }; public const int GUNLUK = 500;   // bir günde alınabilecek en çok harçlık: borcu arkadaş değil sen ödersin
+        public static readonly int[] HARCLIK = { 50, 100, 250 };   // hazır düğmeler; elle yazılan tutarın üst sınırı yok
 
         /// Arkasına bindiğim arkadaş; yoksa null.
         public static Arkadas tasiyan; static float kopT, hizS; static Nokta nokta; static Arkadas yakin; static string yakinYazi; static Arkadas yolcum;
@@ -16,7 +16,7 @@ namespace Mahalle
 
         public static void Kur()
         {
-            Oda.geldi += Geldi; Oda.gitti += a => { if (tasiyan == a) In(a.ad + " gidince arkasında kimse kalmadı, sen kaldın."); if (yolcum == a) yolcum = null; for (int i = bekleyen.Count - 1; i >= 0; i--) if (bekleyen[i].a == a) Iade(i); };
+            Oda.geldi += Geldi; Oda.yazildi += Tutar; Oda.gitti += a => { if (tasiyan == a) In(a.ad + " gidince arkasında kimse kalmadı, sen kaldın."); if (yolcum == a) yolcum = null; for (int i = bekleyen.Count - 1; i >= 0; i--) if (bekleyen[i].a == a) Iade(i); };
             Olay.Dinle("korna", () => { if (Oda.Acik) Oda.Yolla("korna"); }); Olay.Dinle("oyunBasladi", () => { tasiyan = null; yolcum = null; bekleyen.Clear(); });
             nokta = Kisiler.NoktaEkle(new Nokta { x = 9999, z = 9999, r = 2.3f, yazi = () => yakin != null && Oyuncu.sirt == null && G.isAdi == null ? yakinYazi : null, fn = () => { if (yakin != null) Bin(yakin); } });
         }
@@ -42,20 +42,24 @@ namespace Mahalle
                 case "korna": if (a.Ortada && !G.icerde) Ses.Cal("korna", 1, a.Ayak + Vector3.up); return;
                 case "para":
                     {
-                        bool olur = System.Array.IndexOf(HARCLIK, o.x) >= 0; var k = G.k.oda; if (k.gun != G.k.gun) { k.gun = G.k.gun; k.alinan = 0; } if (!olur || k.alinan + o.x > GUNLUK) { Oda.Yolla("parayok", a.id, o.n); if (olur) Arayuz.KisaMesaj(a.ad + " harçlık yolladı ama bugünlük yeter, gurur meselesi."); return; }
-                        k.alinan += o.x; G.Para(o.x, a.ad + " harçlık verdi"); G.Bildir(a.ad + " " + G.Tl(o.x) + " yolladı", "\"Taksite koy, çekirdeğe değil.\"", Ikon.hediye); Ses.Cal("iyi"); Oda.Yolla("paraok", a.id, o.n); return;
+                        if (o.x <= 0 || (long)G.k.para + o.x > int.MaxValue) { Oda.Yolla("parayok", a.id, o.n); return; }   // sınır yok; yalnız kasanın alabildiği en büyük sayı
+                        G.Para(o.x, a.ad + " yolladı"); G.Bildir(a.ad + " " + G.Tl(o.x) + " yolladı", o.x >= 1000 ? "\"Hesabına baktın mı? Bak bir.\"" : "\"Taksite koy, çekirdeğe değil.\"", Ikon.hediye); Ses.Cal("iyi"); Oda.Yolla("paraok", a.id, o.n); return;
                     }
                 case "paraok": case "parayok": for (int i = 0; i < bekleyen.Count; i++) if (bekleyen[i].n == o.x && bekleyen[i].a == a) { if (o.t == "parayok") Iade(i); else { Arayuz.KisaMesaj(a.ad + " " + G.Tl(bekleyen[i].miktar) + " aldı.", 1); bekleyen.RemoveAt(i); } return; } return;
             }
         }
 
-        // ---- Harçlık
+        // ---- Para gönderme: hazır harçlık ya da elle yazılan tutar
         public static bool ParaVer(Arkadas a, int miktar)
         {
-            if (!Oda.Acik || !G.basladi) return false; if (G.k.para < miktar) { Arayuz.KisaMesaj("Cebinde o kadar yok. Gönlün zengin ama.", 2); return false; }
-            G.Para(-miktar, a.ad + " için harçlık"); bekleyen.Add(new Para { n = Oda.Yolla("para", a.id, miktar), miktar = miktar, a = a, son = Oda.Simdi + 9 }); Ses.Cal("para"); return true;
+            if (!Oda.Acik || !G.basladi || miktar <= 0) return false; if (!Oda.kisiler.Contains(a)) { Arayuz.KisaMesaj(a.ad + " odadan çıktı, para cebinde kaldı."); return false; } if (G.k.para < miktar) { Arayuz.KisaMesaj("Cebinde o kadar yok. Gönlün zengin ama.", 2); return false; }
+            G.Para(-miktar, a.ad + " hesabına"); bekleyen.Add(new Para { n = Oda.Yolla("para", a.id, miktar), miktar = miktar, a = a, son = Oda.Simdi + 9 }); Ses.Cal("para"); return true;
         }
-        static void Iade(int i) { var p = bekleyen[i]; bekleyen.RemoveAt(i); if (!G.basladi) return; G.Para(p.miktar, "Geri dönen harçlık"); Arayuz.KisaMesaj(G.Tl(p.miktar) + " geri döndü, " + p.a.ad + " alamadı."); }
+        static System.Action<int> tutarIs;
+        /// Tutarı sayfadaki yazı penceresinde sorar, yollanırsa bitti(tutar) çağrılır.
+        public static void TutarSor(Arkadas a, System.Action<int> bitti) { tutarIs = n => { if (ParaVer(a, n)) bitti?.Invoke(n); }; Kopru.YaziAc("tutar", G.k.para.ToString()); }
+        static void Tutar(string tur, string deger) { var f = tutarIs; tutarIs = null; if (f == null || tur != "tutar" || !G.basladi) return; f(int.TryParse(deger, out int n) ? n : int.MaxValue); }
+        static void Iade(int i) { var p = bekleyen[i]; bekleyen.RemoveAt(i); if (!G.basladi) return; G.Para(p.miktar, "Geri dönen para"); Arayuz.KisaMesaj(G.Tl(p.miktar) + " geri döndü, " + p.a.ad + " alamadı."); }
 
         // ---- Yanına gitme
         /// Arkadaşın yanına götürülemiyorsa nedeni, yoksa null.
@@ -74,7 +78,7 @@ namespace Mahalle
         static bool KoltukBos(Arkadas a) { if (a.Var(Arkadas.DOLU)) return false; foreach (var b in Oda.kisiler) if (b.mod == OdaMod.Yolcu && b.binili == a.id) return false; return true; }
         public static void Bin(Arkadas a)
         {
-            if (tasiyan != null || Oyuncu.mod != Mod.Yaya || G.isAdi != null || !KoltukBos(a)) return; tasiyan = a; kopT = 0; hizS = 0; if (Oyuncu.ozel != null && pozT > 0) Oyuncu.ozel = null; pozT = 0; Ses.Cal("sec"); Arayuz.KisaMesaj(a.ad + " sürüyor. Sıkı tutun.");
+            if (tasiyan != null || Oyuncu.mod != Mod.Yaya || G.isAdi != null || !KoltukBos(a)) return; tasiyan = a; kopT = 0; hizS = 0; if (Oyuncu.ozel != null && pozT > 0) Oyuncu.ozel = null; pozT = 0; Ses.Cal("sec"); Oyuncu.sirtAraba = Dost.Al(a)?.Araba ?? false; Arayuz.KisaMesaj(a.ad + (Oyuncu.sirtAraba ? " sürüyor. Radyoya dokunma." : " sürüyor. Sıkı tutun."));
             Oyuncu.SirtaBin(() => Dost.Al(a) is Dost d && d.Koltuk(out var p, out var q) ? (p, q) : (Oyuncu.n.t.position, Oyuncu.n.t.rotation));
         }
         /// Arkadaşın motorundan iner; neden yazılır.
@@ -90,11 +94,11 @@ namespace Mahalle
             {
                 var a = tasiyan; hizS = Mathf.Max(hizS * (1 - dt * 3), a.Hiz); bool baska = false; foreach (var b in Oda.kisiler) if (b.mod == OdaMod.Yolcu && b.binili == a.id && string.CompareOrdinal(b.id, Oda.ben) < 0) baska = true; kopT = a.mod == OdaMod.Motor ? 0 : kopT + dt;
                 if (a.mod == OdaMod.Dusme) { float s = Mathf.Sin(a.yon), c = Mathf.Cos(a.yon); tasiyan = null; Oyuncu.sirt = null; Oyuncu.Dus(s * hizS * .7f + c, c * hizS * .7f - s, "yolcu"); }
-                else if (kopT > .5f) In(a.ad + " indi, sen de indin."); else if (a.Var(Arkadas.YARISTA)) In("Yarışa yolcu almıyorlar."); else if (a.Var(Arkadas.DOLU) || baska) In("Arka koltuk kapıldı."); else if (G.OyuncuOzgur && Girdi.Bas(Tus.Bin)) { if (a.Hiz > 5) Arayuz.KisaMesaj("Önce yavaşlasın, uçmayalım."); else In(null); }
+                else if (kopT > .5f) In(a.ad + " indi, sen de indin."); else if (a.Var(Arkadas.YARISTA)) In("Yarışa yolcu almıyorlar."); else if (a.Var(Arkadas.DOLU) || baska) In("Koltuk kapıldı."); else if (G.OyuncuOzgur && Girdi.Bas(Tus.Bin)) { if (a.Hiz > 5) Arayuz.KisaMesaj("Önce yavaşlasın, uçmayalım."); else In(null); }
             }
-            Arkadas y = null; foreach (var b in Oda.kisiler) if (b.mod == OdaMod.Yolcu && b.binili == Oda.ben && Oyuncu.mod == Mod.Motor) { y = b; break; } if (y != yolcum) { if (y != null) { Arayuz.KisaMesaj(y.ad + " arkana bindi."); Ses.Cal("sec"); } yolcum = y; }
+            Arkadas y = null; foreach (var b in Oda.kisiler) if (b.mod == OdaMod.Yolcu && b.binili == Oda.ben && Oyuncu.mod == Mod.Motor) { y = b; break; } if (y != yolcum) { if (y != null) { Arayuz.KisaMesaj(y.ad + (Motor.Araba ? " yanına bindi." : " arkana bindi.")); Ses.Cal("sec"); } yolcum = y; }
             Arkadas en = null; float eu = 2.6f; if (tasiyan == null && Oyuncu.mod == Mod.Yaya && !G.icerde) foreach (var b in Oda.kisiler) { if (b.mod != OdaMod.Motor || !b.Ortada || b.Hiz > 1.6f || b.Uzak > eu || !KoltukBos(b)) continue; en = b; eu = b.Uzak; }
-            if (en != yakin) { yakin = en; yakinYazi = en == null ? null : "Arkasına bin: " + en.ad; } nokta.x = en != null ? en.x : 9999; nokta.z = en != null ? en.z : 9999;
+            if (en != yakin) { yakin = en; yakinYazi = en == null ? null : (Dost.Al(en)?.Araba == true ? "Yanına bin: " : "Arkasına bin: ") + en.ad; } nokta.x = en != null ? en.x : 9999; nokta.z = en != null ? en.z : 9999;
         }
     }
 }

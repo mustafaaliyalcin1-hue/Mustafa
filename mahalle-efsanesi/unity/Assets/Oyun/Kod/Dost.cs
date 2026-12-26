@@ -23,7 +23,7 @@ namespace Mahalle
         {
             surum = a.surum; var q = a.b; var g = Insan.Kisi["abi"].Kopya(); g.sacTip = q.st; g.sac = q.g[0]; g.biyik = Mathf.Clamp(q.g[1], 0, 3); g.sakal = Mathf.Clamp(q.g[2], 0, 2); var r = a.Renk; g.ust = q.g[3] == 0x8e2f2b ? (r.r << 16 | r.g << 8 | r.b) : q.g[3];
             float ex = a.x, ez = a.z, ey = a.yon; Sil(); n = new Nesne("Dost", Insan.Ag(g), s.m) { Acik = false }; int D(int i, int c) => Mathf.Clamp(q.m[i], 0, c); int neon = D(6, 3);
-            b = Bot.Yap(q.m[1], g, ex, ez, ey, new MotorMod { hiz = D(2, 3), fren = D(3, 3), lastik = D(4, 3), egzoz = D(5, 3), korna = D(7, 3), neon = Motor.NeonRenk(neon) }); b.noktasiz = true; b.Acik = false;
+            b = Bot.Yap(q.m[1], g, ex, ez, ey, new MotorMod { tip = q.m.Length > 8 ? D(8, Arac.CESIT - 1) : 0, hiz = D(2, 3), fren = D(3, 3), lastik = D(4, 3), egzoz = D(5, 3), korna = D(7, 3), neon = Motor.NeonRenk(neon) }); b.noktasiz = true; b.Acik = false;
         }
 
         /// Sürenler, yürüyenler, düşenler. Oyuncu.Adim'dan önce çağrılır: biri arkadaşının arkasındaysa yerini bu kareden alır. dt 0: dünya durmuş.
@@ -50,12 +50,13 @@ namespace Mahalle
         {
             for (int i = 0; i < hepsi.Count; i++)
             {
-                var d = hepsi[i]; var a = d.a; if (a.mod != OdaMod.Yolcu || !d.n.Acik) continue; Vector3 p; Quaternion q; bool var = true;
-                if (a.binili == Oda.ben && Oyuncu.mod == Mod.Motor) { p = Motor.Nokta(new Vector3(0, .06f, -.56f)); q = Motor.Don; } else if (a.binili == null || !(Al(Oda.Al(a.binili)) is Dost t) || !t.Koltuk(out p, out q)) { p = a.Ayak; q = Quaternion.AngleAxis(a.yon * Mathf.Rad2Deg, Vector3.up); var = false; }
-                d.s.Uygula(var ? Poz.Arka : Poz.Yuru, dt, default); d.n.t.SetPositionAndRotation(p, q); d.n.Yaz(dt); if (var) { a.x = p.x; a.y = p.y - .06f; a.z = p.z; }
+                var d = hepsi[i]; var a = d.a; if (a.mod != OdaMod.Yolcu || !d.n.Acik) continue; Vector3 p; Quaternion q; bool var = true, ar = false;
+                if (a.binili == Oda.ben && Oyuncu.mod == Mod.Motor) { p = Motor.Nokta(Motor.D.yolcu); q = Motor.Don; ar = Motor.Araba; } else if (a.binili == null || !(Al(Oda.Al(a.binili)) is Dost t) || !t.Koltuk(out p, out q)) { p = a.Ayak; q = Quaternion.AngleAxis(a.yon * Mathf.Rad2Deg, Vector3.up); var = false; } else ar = t.b.tip == Arac.TOFAS;
+                d.s.Uygula(!var ? Poz.Yuru : ar ? Poz.Direksiyon : Poz.Arka, dt, new PozAyar { q = ar ? 1 : 0 }); d.n.t.SetPositionAndRotation(p, q); d.n.Yaz(dt); if (var) { a.x = p.x; a.y = p.y - .06f; a.z = p.z; }
             }
         }
+        public bool Araba => b != null && b.tip == Arac.TOFAS;
         /// Motorunun arka koltuğu; motorda değilse false.
-        public bool Koltuk(out Vector3 p, out Quaternion q) { p = default; q = Quaternion.identity; if (b == null || a.mod != OdaMod.Motor || !b.motor.Acik) return false; p = b.motor.t.TransformPoint(b.motor.m[0].MultiplyPoint3x4(new Vector3(0, .06f, -.56f))); q = b.motor.t.rotation * b.motor.m[0].rotation; return true; }
+        public bool Koltuk(out Vector3 p, out Quaternion q) { p = default; q = Quaternion.identity; if (b == null || a.mod != OdaMod.Motor || !b.motor.Acik) return false; p = b.motor.t.TransformPoint(b.motor.m[0].MultiplyPoint3x4(Arac.Dz(b.tip).yolcu)); q = b.motor.t.rotation * b.motor.m[0].rotation; return true; }
     }
 }

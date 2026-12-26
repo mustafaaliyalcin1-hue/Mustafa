@@ -40,11 +40,11 @@ namespace Mahalle
             egim = Mathf.Clamp(egim, bir ? -1.1f : -.35f, 1.15f); sonYaw = yaw; sonEgim = egim; float cy = Mathf.Cos(egim); var yn = new Vector3(Mathf.Sin(yaw) * cy, -Mathf.Sin(egim), Mathf.Cos(yaw) * cy); var sag = new Vector3(Mathf.Cos(yaw), 0, -Mathf.Sin(yaw));
             // odak: yatayda oyuncuya bağlı, dikeyde yaylı; binip inince ya da düşünce sıçramaz
             if (ilk) { yS = Oyuncu.y; sonMod = Oyuncu.mod; } yS += (Oyuncu.y - yS) * Yk(Oyuncu.havada || Motor.havada && mo ? 7 : 13, dt); yS = Mathf.Clamp(yS, Oyuncu.y - .8f, Oyuncu.y + .8f); if (dus && Oyuncu.y < DENIZ - 1) yS = DENIZ;
-            var od = new Vector3(Oyuncu.x, yS + (mo ? 1.35f : dus ? .95f : 1.55f), Oyuncu.z); if (sonMod != Oyuncu.mod) { if (bir) Gecis(t, .3f); else kayma = sonOdak - od; if (kayma.sqrMagnitude > 16) kayma = default; sonMod = Oyuncu.mod; } kayma *= Mathf.Exp(-6 * dt); od += kayma; sonOdak = od;
+            var od = new Vector3(Oyuncu.x, yS + (mo ? Motor.Araba ? 1.5f : 1.35f : dus ? .95f : 1.55f), Oyuncu.z); if (sonMod != Oyuncu.mod) { if (bir) Gecis(t, .3f); else kayma = sonOdak - od; if (kayma.sqrMagnitude > 16) kayma = default; sonMod = Oyuncu.mod; } kayma *= Mathf.Exp(-6 * dt); od += kayma; sonOdak = od;
             if (sonBir != bir && !ilk && gecT <= 0) Gecis(t, .25f); sonBir = bir; Vector3 b; Quaternion q;
             if (bir)
             {
-                Dip(false); float rol = 0; if (mo) { b = Motor.Nokta(new Vector3(0, 1.5f, -.16f)); rol = -Motor.yatis * .45f; yn.y += Motor.teker * .45f; } else if (srt) b = Oyuncu.n.t.TransformPoint(new Vector3(0, 1.5f, .04f)); else { float f = Oyuncu.s.faz, g = Mathf.Min(1, v / 5); b = Oyuncu.Yer + new Vector3(Mathf.Sin(yaw) * .1f, 1.63f + Mathf.Abs(Mathf.Cos(f)) * .05f * g, Mathf.Cos(yaw) * .1f) + sag * (Mathf.Sin(f) * .025f * g); }
+                Dip(false); float rol = 0; if (mo) { b = Motor.Nokta(Motor.D.goz); rol = -Motor.yatis * .45f; yn.y += Motor.teker * .45f; } else if (srt) b = Oyuncu.n.t.TransformPoint(new Vector3(0, 1.5f, .04f)); else { float f = Oyuncu.s.faz, g = Mathf.Min(1, v / 5); b = Oyuncu.Yer + new Vector3(Mathf.Sin(yaw) * .1f, 1.63f + Mathf.Abs(Mathf.Cos(f)) * .05f * g, Mathf.Cos(yaw) * .1f) + sag * (Mathf.Sin(f) * .025f * g); }
                 q = Quaternion.LookRotation(yn) * Quaternion.AngleAxis(rol * Mathf.Rad2Deg, Vector3.forward); b += tit * .5f;
             }
             else
@@ -56,7 +56,7 @@ namespace Mahalle
                     float i = Mathf.Min(Isin(od, b), AgacIsin(od, b)), h = i < 1 ? Mathf.Max(.09f, i - .22f / uzS) : 1; kol = ilk || h < kol ? h : Mathf.Min(h, kol + dt * 1.5f); b = Vector3.Lerp(od, b, kol); if (kol < .42f) b.y += (.42f - kol) * 1.5f; b.y = Mathf.Max(b.y, Yuk(b.x, b.z) + .55f); Tente(ref b);
                 }
                 Dip((od - b).sqrMagnitude < 1.5f);
-                q = Quaternion.LookRotation(od + om * .5f + yn * 1.6f + Vector3.up * .08f - b) * Quaternion.AngleAxis(mo ? -Motor.yatis * 3.2f : 0, Vector3.forward); b += tit;
+                q = Quaternion.LookRotation(od + om * .5f + yn * 1.6f + Vector3.up * .08f - b) * Quaternion.AngleAxis(mo && !Motor.Araba ? -Motor.yatis * 3.2f : 0, Vector3.forward); b += tit;
             }
             if (gecT > 0) { gecT -= dt; float u = Mathf.Clamp01(gecT / gecS); u = u * u * (3 - 2 * u); if ((gecP - b).sqrMagnitude < 900) { b = Vector3.Lerp(b, gecP, u); q = Quaternion.Slerp(q, gecQ, u); } }
             t.SetPositionAndRotation(b, q); c.nearClipPlane = bir ? .07f : .12f; gazK = Mathf.Lerp(gazK, mo ? Girdi.gaz * 2 : 0, Yk(3, dt)); float fv = Mathf.Min(98, 62 + (mo ? Mathf.Min(16, v * .8f) + gazK : v > 4 ? 3 : 0) + (bir ? 9 : 0) + (dik ? 14 : 0)); c.fieldOfView = ilk ? fv : Mathf.Lerp(c.fieldOfView, fv, Yk(5, dt)); ilk = false;
@@ -64,7 +64,7 @@ namespace Mahalle
         static float kutuK;   // konuşma kutusu payı (derece)
         static MeshRenderer oyCiz;
         static void Dip(bool d) { if (dip == d && oyCiz != null) return; dip = d; if (oyCiz == null) oyCiz = Oyuncu.n.go.GetComponent<MeshRenderer>(); oyCiz.shadowCastingMode = d ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On; }
-        static float Uzak(bool mo, bool dus, bool dik, float v) => (mo ? 4.6f + Mathf.Min(1.9f, v * .09f) : dus ? 4.5f : G.icerde ? 3.1f : 4) * (dik ? 1.12f : 1);
+        static float Uzak(bool mo, bool dus, bool dik, float v) => (mo ? ((Oyuncu.sirt != null ? Oyuncu.sirtAraba : Motor.Araba) ? 6.3f : 4.6f) + Mathf.Min(1.9f, v * .09f) : dus ? 4.5f : G.icerde ? 3.1f : 4) * (dik ? 1.12f : 1);
         /// Ağaç yaprağının içinden bakma: ağaçlar ince silindir sayılır (sahildeki palmiyeler hariç).
         static float AgacIsin(Vector3 a, Vector3 b)
         {
