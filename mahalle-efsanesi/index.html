@@ -120,7 +120,7 @@ noscript { position: fixed; z-index: 3; left: 24px; right: 24px; bottom: 24px; p
 <script>
 (function () {
 'use strict';
-var SURUM = "1.0.2612261518";
+var SURUM = "1.0.2612261703";
 var YUKLEYICI = 'Build/mahalle.loader.js';
 var DOSYA = {
   cati: { yol: 'Build/mahalle.framework.js.unityweb', toplam: 9e4, gelen: 0 },
@@ -351,6 +351,23 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) sesler.forEach(function (c) { if (c.state === 'running') { try { c.suspend(); } catch (e) {} } });
   else { sesAc(); olcHep(); }
 });
+
+/* ---- çevrim içi oda (oda.js, oda-pencere.js): ilk kullanımda yüklenir; Unity tarafı Kopru.jslib MK_Oda* ---- */
+var odaSoz = null; window.__odaKuyruk = [];
+function odaModul() {
+  if (!odaSoz) {
+    var v = '?v=' + encodeURIComponent(SURUM), s = odaSoz = Promise.all([import('./oda.js' + v), import('./oda-pencere.js' + v)]).then(function (l) { l[1].kur(l[0]); window.__odaDurum = l[0].durum; return l; });
+    s.catch(function () { if (odaSoz === s) odaSoz = null; });
+  }
+  return odaSoz;
+}
+window.__odaKomut = function (ad, veri) {
+  if (ad === 'ayril' && !odaSoz) return;
+  odaModul().then(function (l) {
+    if (ad === 'gir') l[0].gir(veri); else if (ad === 'ayril') l[0].ayril(); else if (ad === 'davet') l[1].davet(veri); else if (ad === 'kapat') l[1].kapat();
+    else if (ad === 'ad' || ad === 'kod') l[1].yazi(ad, veri);
+  }).catch(function (e) { console.warn('[mahalle] oda: ' + e); window.__odaKuyruk.push(ad === 'gir' ? 'x|baglanti' : 'y|yok|'); });
+};
 
 /* ---- sayfa hareketleri: yakınlaştırma, uzun basma, seçim, çekip yenileme yok ---- */
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange', 'dblclick'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }); });
