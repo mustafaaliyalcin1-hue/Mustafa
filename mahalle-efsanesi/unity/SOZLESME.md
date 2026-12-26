@@ -62,7 +62,7 @@ Hırt Simulator'dan (ya da başka oyundan) isim, logo, karakter, görsel, cümle
 | numara | Numara{ad, tur: drift/teker/ucus, puan, deger} | Motor |
 | arabaCarp | Araba | Trafik (oyuncu arabaya çarptı) |
 | yayaCarp | Yaya | Yayalar (oyuncu motorla çarptı) |
-| tokat | Vector3 yer (oyuncu tokat salladı) | Kavga |
+| tokat | Vector3 yer (oyuncu yumruk ya da tokat salladı) | Kavga |
 | isBasladi, isBitti, isIptalOldu | string iş | Isler |
 | ziyaret | string id ("nuri" gibi; kişiyle konuşma açıldı) | Kisiler |
 | taksit | int ödenen sayısı | Borc |
@@ -71,6 +71,7 @@ Hırt Simulator'dan (ya da başka oyundan) isim, logo, karakter, görsel, cümle
 | defneAsama | int | Defne |
 | kavgaBitti | bool kazandı | Kavga |
 | yarisBitti | int sıra | Yaris |
+| odaAcildi, odaBitti | – | Oda |
 | ceza | int tutar | Zabita |
 
 Yeni olay eklersen raporunda yaz.
@@ -132,3 +133,17 @@ Yeni olay eklersen raporunda yaz.
 
 ## 10. Bitti sayılması için
 1. `dene.sh` ve `dene.sh webgl` temiz; dosyalar `gonder.sh` ile gönderilmiş. 2. `Deneme/<ad>.txt` hepsi GEÇTİ (yeni oyun, iptal, kayıt+yükle dâhil). 3. Görünen her şey fotoğrafla ve üç ekran boyunda bakılmış, taşma/üst üste binme yok. 4. Sana gelen istekler cevaplanmış. 5. Rapor (≤15 satır): ne yapıldı, neyi gerçekten sınadın, bilinen eksikler, eklediğin olay/komut/API.
+
+## 11. Çevrim içi oda (en çok 6 kişi, kendi sunucumuz yok)
+- **Yol:** `Oda.cs` → `Kopru.Oda*` → `Kopru.jslib` → sayfadaki `oda.js` → herkese açık MQTT sunucuları (hepsine aynı anda bağlanır, ilk gelen paket işlenir). Gelenler `window.__odaKuyruk` sırasından her karede okunur; satır biçimi `oda.js` sonunda ve `Oda.Isle` içinde. Ad, kod ve davet pencereleri HTML'dir (`oda-pencere.js`): telefon klavyesi Unity'de güvenilir değil.
+- **Paylaşılan:** yer, hareket, görünüş, motor, sözler, korna, harçlık, yarış. **Paylaşılmayan:** para, borç, saat, trafik, yayalar, görevler; bunlar herkesin kendi mahallesinde kalır.
+- **Paket:** `OdaHizli.p` anlık durum (alanlar `Arkadas` sabitleri), `y` kimin arkasındayım, `w` yarış, `e` olaylar (2,5 sn yinelenir, alan bir kez işler); `OdaYavas` ad, renk, görünüş, motor. Yeni alan eklenince dizinin SONUNA ekle, yoksa eski sürümle açık kalan sayfa yanlış okur. Ağdan gelen her sayı sınırlanır, her yazı `Oda.Temiz`'den geçer.
+- **Dosyalar:** `Oda.cs` bağlantı, `Arkadas` yumuşatma · `Dost.cs` arkadaşın bedeni ve motoru (`Bot.Uzaktan`) · `Birlikte.cs` söz, harçlık (günde en çok 500 TL alınır, alınmayan geri döner), arkaya binme (`Oyuncu.sirt`) · `OdaYaris.cs` çağrı ve ortak sonuç (`Yaris.DostBaslat`) · `OdaEkran.cs` pencere, adlar, söz listesi (C) · `OdaTest.cs` sahte arkadaş.
+- **Deneme:** `Deneme/online.txt` (`odagir; dost ekle ayse Ayse 0; dost yer ayse 1 6 3 0 5; …`). Tarayıcıda `?mqtt=ws://127.0.0.1:<port>` ile yerel sunucu (`ayceken/arac/mqtt-yerel.cjs`), davet bağlantısı `?oda=KOD`.
+
+## 12. Sokakta sataşma (Kavga.cs)
+- Kavga dışında `Tus.Tokat` (J, sol fare, kumandada X, telefonda Yumruk düğmesi) önündeki kişiye vurur; kime vurulursa kavga çıkar ve karşılık verir. Üçüncü vuruş ve sıyrılma sonrası vuruş tokattır (`Poz.Tokat`), ötekiler yumruk (`Poz.Yumruk`).
+- Yaya: `Yayalar.Satas` yayayı gizler, aynı görünüşte (`Rakip.ag`) rakip olur; sohbet arkadaşı da karışabilir. Esnaf: `Rakip.sokak` → kavga bitince dükkânının önüne yürür (`Don`). Çeteci: `Cete.CetesiyleGel` yakındaki arkadaşlarını da getirir. Zabıta: `Zabita.Vur` yalnızca tutanak. Defne ile kavga olmaz.
+- İş üstündeyken (`G.isAdi`) kavga çıkmaz; yaya yalnızca düşer. Çayda ve arkadaşın arkasındayken yumruk yok.
+- Odadaki arkadaş: `yumruk` olayı (x: 1 yumruk, 2 tokat) karşıya gider, `Kavga.DostVurdu` orada sayılır; Haysiyet bitince düşer ve `nakavt` döner. Para ve itibar değişmez.
+- Deneme: `Deneme/satas.txt`; `onune <kişi>` tam karşısına geçirir, değer `onumde`, `sersem`.

@@ -1,0 +1,18 @@
+# Herkese sataşma: yaya, esnaf, çete, memur, Defne, iş üstünde, odadaki arkadaş
+yeni; bekle 1; zabitayok; yayayok 1; saat 12; itibar 50
+yaz 1) yaya karşılık verir, yenilince kaçar
+yayayok 0; git 20 9 0; bak 0; bekle .5; yayakoy 20 10 3.14; bekle .3; kontrol onumde==1; tus Tokat; bekle .5; kontrol kavga==1; kontrol rakip>=1; kontrol can==100
+kavga oto 1; bekleol kavga==0 90; kontrol kavgasonuc==1; bekle 1; kontrol is==0; kontrol kilit==0; kontrol itibar>=49
+yaz 2) hiç vurmazsan yaya kazanır, oyun sürer
+bekle 8; para 1000; git 20 9 0; bak 0; bekle .5; yayakoy 20 10 3.14; bekle .3; tus Tokat; bekle .5; kontrol kavga==1; kavga bos; bekleol kavga==0 120; kontrol kavgasonuc==0; kontrol para<1000; kontrol para>=600; bekle 1; kontrol kilit==0; kontrol is==0
+yaz 3) esnaf: kavga eder, sonra yerine döner
+yayayok 1; yildiz 0; onune nuri; bekle .5; kontrol onumde==1; tus Tokat; bekle .5; kontrol kavga==1; kontrol rakip==1; kavga oto 1; bekleol kavga==0 90; kontrol kavgasonuc==1; bekle 11; kontrol rakip==0; onune nuri; bekle .4; kontrol onumde==1
+yaz 4) Defne ile kavga yok
+yildiz 0; onune defne; bekle .5; tus Tokat; bekle .6; kontrol kavga==0
+yaz 5) çete: yanındakiler de girer
+yildiz 0; saat 21; bekle 1.5; onune tarik; bekle .5; kontrol onumde==1; tus Tokat; bekle .5; kontrol kavga==1; kontrol rakip>=2; kavga oto 1; bekleol kavga==0 150; bekle 11; kontrol rakip==0; kontrol is==0
+yaz 6) boşa yumruk kavga başlatmaz
+saat 12; yildiz 0; git 20 9 0; bak 0; bekle .5; kontrol onumde==0; tus Tokat; bekle .6; kontrol kavga==0; kontrol is==0
+yaz 7) odadaki arkadaş: yumruklaşma
+odagir; bekle .5; dost ekle ayse Ayse 0; dost yer ayse 0 0 1 0 0; bekle 2; kontrol dost_u<1.5; dost olay ayse yumruk 1; bekle .1; kontrol can<90; kontrol sersem==1; kontrol mod==0; bekle 1; kontrol sersem==0; tus Tokat; bekle .5; kontrol kavga==0
+dost yer ayse 0 0 1 0 0; bekle .4; dost olay ayse yumruk 2; bekle .3; dost yer ayse 0 0 1 0 0; bekle .4; dost olay ayse yumruk 2; bekle .3; dost yer ayse 0 0 1 0 0; bekle .4; dost olay ayse yumruk 2; bekle .3; dost yer ayse 0 0 1 0 0; bekle .4; dost olay ayse yumruk 2; bekle .3; dost yer ayse 0 0 1 0 0; bekle .4; dost olay ayse yumruk 2; bekle .3; kontrol mod==2; bekle 5; kontrol mod==0; kontrol can==100; odacik; cik

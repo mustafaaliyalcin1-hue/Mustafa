@@ -29,9 +29,10 @@ namespace Mahalle
     public static class Oyuncu
     {
         public static float x, y, z, yon, vx, vz, vy, hiz; public static Mod mod; public static bool havada;
-        public static Nesne n; public static Iskelet s; public static Poz? ozel; public static PozAyar ozelAyar; public static float? hedefYon;   // ozel: sahnelerde zorla poz · hedefYon: zorla dönüş
+        public static Nesne n; public static Iskelet s; public static Poz? ozel; public static PozAyar ozelAyar; public static float? hedefYon; public static System.Func<(Vector3 p, Quaternion q)> sirt;   // ozel: sahnelerde zorla poz · hedefYon: zorla dönüş · sirt: arkadaşının motorunda arka koltuk
         public static Vector3 Yer => new Vector3(x, y, z);
-        public static bool MotorYakin => Motor.Var && mod == Mod.Yaya && !G.icerde && G.Uzak(Motor.x, Motor.z) < 2.3f;
+        public static bool SelamVar => selam > 0; public static void SelamVer() => selam = 1.2f;
+        public static bool MotorYakin => Motor.Var && mod == Mod.Yaya && sirt == null && !G.icerde && G.Uzak(Motor.x, Motor.z) < 2.3f;
         public static Gorunus GorunusAl() { var g = Insan.Kisi["abi"].Kopya(); var q = G.k.gor; g.sacTip = q.sacTip; g.sac = q.sac; g.biyik = q.biyik; g.sakal = q.sakal; g.ust = q.ust; return g; }
         public static void GorunusYenile() { var e = n.Ag; n.Ag = Insan.Ag(GorunusAl()); if (e != null) Object.Destroy(e); }
         static float itSn, silk, korun, zipla, yerSn, inis, sonAdim, selam, zipK, ayakK, tozSn; static Basamak bas;
@@ -53,7 +54,7 @@ namespace Mahalle
         /// Oyuncuyu yaya olarak başka yere koyar (sahne geçişleri).
         public static void Isinla(float px, float pz, float a = 0)
         {
-            if (mod == Mod.Motor) Motor.Dur(); x = px; z = pz; y = G.icerde ? Ev.ZEMIN : Basamak.Yer(x, z); yon = a; vx = vz = vy = hiz = 0; havada = false; mod = Mod.Yaya; gecT = itSn = silk = 0; deniz = 0; bas.Sifirla(); Kamera.yaw = a; Kamera.Isinla();
+            if (mod == Mod.Motor) Motor.Dur(); x = px; z = pz; y = G.icerde ? Ev.ZEMIN : Basamak.Yer(x, z); yon = a; vx = vz = vy = hiz = 0; havada = false; mod = Mod.Yaya; sirt = null; gecT = itSn = silk = 0; deniz = 0; bas.Sifirla(); Kamera.yaw = a; Kamera.Isinla();
         }
         /// Kısa itiş (kaçınma, savrulma): sn boyunca verilen hızla gider, yürüme girdisi işlemez.
         public static void It(float hx, float hz, float sn) { if (mod != Mod.Yaya) return; vx = hx; vz = hz; itSn = sn; }
@@ -69,7 +70,7 @@ namespace Mahalle
         public static void Bin()
         {
             if (mod == Mod.Motor) return; if (G.isAdi == "cay") { Arayuz.KisaMesaj("Tepsiyle motora binilmez. Cemal görse kalbine iner."); return; }
-            Gecis(.42f); mod = Mod.Motor; havada = false; vx = vz = vy = hiz = itSn = silk = 0; deniz = 0; Motor.Bindi(); Ses.Cal("sec"); Olay.Yay("bindi");
+            Gecis(.42f); mod = Mod.Motor; sirt = null; havada = false; vx = vz = vy = hiz = itSn = silk = 0; deniz = 0; Motor.Bindi(); Ses.Cal("sec"); Olay.Yay("bindi");
         }
         /// Motordan iner; hızlıysa ya da yolcu varsa inmez ve false döner. zorla: her durumda indirir.
         public static bool In(bool zorla = false)
@@ -96,9 +97,24 @@ namespace Mahalle
         public static void Adim(float dt)
         {
             Motor.Adim(dt); if (korun > 0) korun -= dt;
-            if (mod == Mod.Yaya) YayaAdim(dt); else if (mod == Mod.Dusme) DusAdim(dt); else SurAdim(dt);
+            if (sirt != null && mod == Mod.Yaya) SirtAdim(dt); else if (mod == Mod.Yaya) YayaAdim(dt); else if (mod == Mod.Dusme) DusAdim(dt); else SurAdim(dt);
             if (Kamera.BirinciSahis) s.m[Insan.KAFA] = Matrix4x4.Translate(new Vector3(0, 0, -.42f)) * s.m[Insan.KAFA];   // kendi gözünden bakarken baş geride kalır (gölgesi bozulmaz)
             n.Yaz(dt);
+        }
+
+        // ---- Arkadaşın arkasında
+        public static void SirtaBin(System.Func<(Vector3 p, Quaternion q)> f) { if (mod != Mod.Yaya) return; Gecis(.42f); sirt = f; havada = false; vx = vz = vy = hiz = itSn = silk = 0; }
+        /// Arka koltuktan yana iner.
+        public static void SirttanIn()
+        {
+            if (sirt == null) return; sirt = null; Gecis(.38f); float c = Mathf.Cos(yon), s = Mathf.Sin(yon), ex = x, ez = z, ey = y; bool oldu = false;
+            foreach (float q in new[] { -1.1f, 1.1f }) { float px = ex + c * q - s * .3f, pz = ez - s * q - c * .3f, sx = px, sz = pz; Carp(ref sx, ref sz, .34f, ey + .3f); if (Hip(sx - px, sz - pz) < .1f && Mathf.Abs(Zemin(px, pz) - ey) < .8f) { x = px; z = pz; oldu = true; break; } }
+            if (!oldu) { x = ex - s * 1.3f; z = ez - c * 1.3f; for (int i = 0; i < 4; i++) Carp(ref x, ref z, .34f, ey + .3f); } y = Basamak.Yer(x, z); vx = vz = vy = hiz = 0; havada = false; bas.Sifirla();
+        }
+        static void SirtAdim(float dt)
+        {
+            var (p, q) = sirt(); float ex = x, ez = z; x = p.x; z = p.z; y = p.y - .06f; var f = q * Vector3.forward; yon = Mathf.Atan2(f.x, f.z); if (dt > 0) { float k = Mathf.Min(1, dt * 8); float ax = (x - ex) / dt, az = (z - ez) / dt; if (Hip(ax, az) < 45) { vx += (ax - vx) * k; vz += (az - vz) * k; } }
+            hiz = Hip(vx, vz); s.Uygula(Poz.Arka, dt, default); Yerlestir(p, q, dt); Ses.MotorSesi(true, .15f + hiz / 24, hiz > 1 ? .5f : .1f, 0);
         }
 
         // ---- Yaya
@@ -154,7 +170,7 @@ namespace Mahalle
         {
             if (mod == Mod.Dusme || korun > 0 && neden != "deniz") return; bool mo = mod == Mod.Motor; float v = Hip(hx, hz); takla = 0; taklaH = 6.5f + Mathf.Min(4, v * .2f);
             if (mo) { var p = n.t.position; x = p.x; z = p.z; y = p.y + .1f; yon = Motor.yon; if (neden == "teker") { takla = -Motor.teker; taklaH = -taklaH; } Motor.Devril(neden); Gecis(.12f); }
-            mod = Mod.Dusme; vx = hx * .75f; vz = hz * .75f; vy = 3.4f + Mathf.Min(24, v) * .16f; dusT = yatT = denizT = 0; sek = 0; deniz = neden == "deniz" ? 1 : 0; denizMotor = mo; if (deniz == 1) KiyiBul(); havada = false; ozel = null; silk = 0;
+            sirt = null; mod = Mod.Dusme; vx = hx * .75f; vz = hz * .75f; vy = 3.4f + Mathf.Min(24, v) * .16f; dusT = yatT = denizT = 0; sek = 0; deniz = neden == "deniz" ? 1 : 0; denizMotor = mo; if (deniz == 1) KiyiBul(); havada = false; ozel = null; silk = 0;
             Kamera.sars = Mathf.Max(Kamera.sars, .5f); Ses.Cal("dustu"); Kopru.Titret(60); Olay.Yay("dustu", neden);
         }
         static void DusAdim(float dt)
@@ -251,7 +267,8 @@ namespace Mahalle
         /// Arka koltuktaki yolcuyu motorla birlikte yerleştirir (taksi müşterisi, Defne). Poz.Arka ile, her karede; çağrıldığı sürece oyuncu inemez.
         public static void Arkaya(Nesne yolcu) { arkaKare = G.kare; yolcu.t.SetPositionAndRotation(Nokta(new Vector3(0, .06f, -.56f)), Don); }
         /// Renk/parça değişince ağı yeniden kurar.
-        public static void Yenile() { var q = G.k.motor; var e = n.Ag; n.Ag = Arac.MotorAg(q.renk, new MotorMod { hiz = q.hiz, egzoz = q.egzoz, fren = q.fren, lastik = q.lastik, korna = q.korna, neon = NEON[Mathf.Clamp(q.neon, 0, 3)] }); if (e != null) Object.Destroy(e); }
+        public static Rk? NeonRenk(int i) => NEON[Mathf.Clamp(i, 0, 3)];
+        public static void Yenile() { var q = G.k.motor; var e = n.Ag; n.Ag = Arac.MotorAg(q.renk, new MotorMod { hiz = q.hiz, egzoz = q.egzoz, fren = q.fren, lastik = q.lastik, korna = q.korna, neon = NeonRenk(q.neon) }); if (e != null) Object.Destroy(e); }
         public static void Getir(float px, float pz, float a) { x = px; z = pz; yon = a; y = Basamak.Yer(x, z); yatik = false; Dur(); yatis = Oyuncu.mod == Mod.Motor ? 0 : -.15f; burun = don = 0; on.Sifirla(); ar.Sifirla(); iz.Kopar(); izOn.Kopar(); }
         /// Olduğu yerde durdurur; yarım kalan numara yanar.
         public static void Dur() { vx = vz = vy = hiz = sonHiz = sonVx = sonVz = 0; teker = tekerHiz = tekerSn = yan = yanV = 0; if (havada) y = Basamak.Yer(x, z); havada = drift = patinaj = false; kay = toparla = driftPuan = driftAci = havaSn = ivmeS = 0; vites = 1; }

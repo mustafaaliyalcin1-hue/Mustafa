@@ -372,6 +372,15 @@ namespace Mahalle
             Yaya en = null; float e = 1.6f; for (int i = 0; i < hepsi.Count; i++) { var p = hepsi[i]; if (!p.acik || p.hal == Hal.Dus || p.hal == Hal.Otur) continue; float m = Hip(p.x - x, p.z - z); if (m < e) { e = m; en = p; } } if (en == null) return;
             float dx = en.x - Oyuncu.x, dz = en.z - Oyuncu.z, u = Mathf.Max(.2f, Hip(dx, dz)); en.dusSoz = TOKAT; Dusur(en, dx / u * 2.4f, dz / u * 2.4f); Olay.Yay("yayaTokat", en); G.Itibar(-4, "Vatandaşa tokat attın");
         }
+        static readonly string[] KARSILIK = L("Sen kime vuruyorsun be!|Ben sakin adamım ama bugün değil!|Tutmayın beni!|Ekmek almaya çıktım, olay buldum!|Şimdi ayıp ettin!|Gel buraya gel!|Annem görmesin, çabuk bitirelim!|Gözlüğüm olsa çıkarırdım!"), KARSILIK_K = L("Sen kime el kaldırıyorsun!|Çantamın ağırlığını bilmiyorsun!|Terliğim ayağımda, şanslısın!|Gel bakayım buraya!|Oğlum yaşındasın, utan!"), KARSILIK_Y = L("Bastonum yok ama yumruğum var!|Ben askerde boksördüm evlat!|Dizim tutmaz ama elim tutar!"), ARKADAS = L("Arkadaşıma mı vurdun!|İki kişiyiz, saydın mı?|Tut şu poşeti, geliyorum!");
+        /// Yumruk yiyen yayayı kavgaya sokar: yaya yerini aynı görünüşte bir rakibe bırakır. Sohbet ettiği kişi de çoğu zaman karışır. Kimse yoksa boş liste.
+        internal static List<Rakip> Satas(float x, float z)
+        {
+            var l = new List<Rakip>(); Yaya en = null; float e = 1.15f; foreach (var p in hepsi) { if (!p.acik || p.hal == Hal.Dus) continue; float m = Hip(p.x - x, p.z - z); if (m < e) { e = m; en = p; } } if (en == null) return l; Yaya es = en.soh == null ? null : en.soh.a == en ? en.soh.b : en.soh.a;
+            void Kat(Yaya p, string[] laf) { l.Add(new Rakip { g = null, ag = p.n.Ag, can = p.yasli ? 40 : 48 + p.no % 4 * 7, x = p.x, z = p.z, yon = p.yon, sokak = true, ilk = p == en, laf = Soz(laf) }); Gizle(p); }
+            Kat(en, en.yasli ? KARSILIK_Y : en.kadin ? KARSILIK_K : KARSILIK); if (es != null && es.acik && Random.value < .7f) Kat(es, ARKADAS); return l;
+        }
+        internal static bool Yakinda(float x, float z, float r) { foreach (var p in hepsi) if (p.acik && p.hal != Hal.Dus && Hip(p.x - x, p.z - z) < r) return true; return false; }
         /// Yayaya tokat/çarpma: komik düşer, biraz sonra söylenerek kalkar.
         public static void Dusur(Yaya y, float vx, float vz)
         {

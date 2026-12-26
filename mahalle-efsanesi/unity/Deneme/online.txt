@@ -1,0 +1,22 @@
+# Çevrim içi oda, sahte arkadaşlarla: görünme, hareket, arkaya binme, harçlık, söz, ayrılma, yarış
+yeni; bekle 1; kontrol oda_hal==0; odagir; bekle .5; kontrol oda_hal==2
+dost ekle ayse Ayse 0; dost yer ayse 1 6 3 0 5; bekle 2; kontrol oda_kisi==1; kontrol oda_renk==1; kontrol dost_mod==1; kontrol dost_v>4; kontrol dost_v<6; kontrol dost_u>8
+# yanımda duruyor: arkasına bin, birlikte git, in
+git -31 0 1.57; dost yer ayse 1 1.2 1.3 0 0; bekle 2; kontrol dost_u<2.4; odabin ayse; bekle .5; kontrol sirt==1
+dost yer ayse 1 0 .5 0 8; bekle 3; kontrol sirt==1; kontrol dost_u<1.2; kontrol x>-15; tus Bin; bekle .3; kontrol sirt==1
+dost yer ayse 1 0 0 0 0; bekle 2; tus Bin; bekle .6; kontrol sirt==0
+# taşıyan inerse yolcu da iner, düşerse yolcu da düşer
+dost yer ayse 1 0 1 0 0; bekle 1; odabin ayse; bekle .5; kontrol sirt==1; dost yer ayse 0 0 1 0 0; bekle 2; kontrol sirt==0
+dost yer ayse 1 0 1 0 0; bekle 1; odabin ayse; bekle .5; kontrol sirt==1; dost yer ayse 2 0 1 0 0; bekle 1; kontrol sirt==0; kontrol mod==2; bekle 4; kontrol mod==0
+# harçlık: gelen, uydurma miktar, günlük sınır, giden, geri dönen
+para 1000; dost yer ayse 0 3 1 0 0; dost olay ayse para 100; bekle 1; kontrol para==1100; kontrol harclik==100; dost olay ayse para 77; bekle 1; kontrol para==1100
+dost olay ayse para 250; bekle 1; dost olay ayse para 250; bekle 1; kontrol para==1350; kontrol harclik==350
+odaver ayse 50; bekle 1; kontrol para==1300; bekle 10; kontrol para==1300; dost yaris ayse -1; odaver ayse 100; bekle 2; kontrol para==1300; odaver ayse 250; bekle 12; kontrol para==1300
+# söz, korna, yanına gitme
+dost olay ayse soz 1; dost olay ayse korna 0; odasoz 0; bekle 1; dost yer ayse 0 60 5 0 0; bekle 2; kontrol dost_u>40; odagit ayse; bekle 3; kontrol dost_u<4
+# arkama binen: taksi yolcusu gibi değil, motordan inebilirim
+motor; bekle 1; dost bin ayse; bekle 1; kontrol dost_mod==3; kontrol dost_u<1; kontrol mod==1; in; bekle 1; kontrol mod==0
+# iki arkadaşla yarış: biri hızlı, biri yavaş
+dost ekle can Can 1; dost yer can 1 5 2 0 0; dost yer ayse 1 5 -2 0 0; dost yaris ayse 21; dost yaris can 9; bekle 1; kontrol oda_kisi==2
+odayaris kask; bekleol yaris_kisi==3 12; bekleol yaris==2 12; yaris oto; bekleol yaris==3 90; bekleol yaris==0 90; bekle 1; kontrol is==0
+dost sil ayse; bekle 1; kontrol oda_kisi==1; odacik; bekle 1; kontrol oda_hal==0; kontrol oda_kisi==0; cik

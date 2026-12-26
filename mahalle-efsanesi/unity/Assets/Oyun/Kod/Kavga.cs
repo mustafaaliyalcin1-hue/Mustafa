@@ -9,9 +9,9 @@ using Rnd = UnityEngine.Random;
 namespace Mahalle
 {
     /// Kavgadaki rakip. kisi: adı olan biri dövüşecekse (durduğu yerden başlar) · yoksa g görünüşüyle yenisi çıkar; x ve z ikisi de 0 ise oyuncunun önüne dizilir.
-    public class Rakip { public string ad; public Gorunus g; public float can = 60, x, z; public Kisi kisi; }
+    public class Rakip { public string ad; public Gorunus g; public float can = 60, x, z, yon; public Kisi kisi; public Mesh ag; public bool sokak, ilk; public string laf; }   // ag: hazır görünüş (yayadan) · sokak: sataşınca çıkan kavga · ilk: ilk yumruğu yedi · laf: açılış sözü
 
-    /// Tokatlı, kansız, çizgi film gibi kavga: eli kalkanı bekle, sıyrıl, boşluğunda tokatla. Rastgele basan bloka çarpar.
+    /// Yumruklu, kansız, çizgi film gibi kavga: eli kalkanı bekle, sıyrıl, boşluğunda vur; üçüncü vuruş Osmanlı tokadıdır. Sokakta herkese sataşılabilir (Bos). Rastgele basan bloka çarpar.
     public static class Kavga
     {
         public static bool aktif; public static float can = 100;   // can: oyuncunun Haysiyet çubuğu
@@ -20,19 +20,19 @@ namespace Mahalle
         enum Hal { Don, Yaklas, Kalk, Vur, Geri, Sersem, Uc, Otur, Kalkis, Git }
         sealed class Er
         {
-            public Rakip r; public Nesne n; public Iskelet s; public Hal hal; public float x, y, z, yon, h, vx, vy, vz, don, can, enCok, t, sure, faz, w, v; public bool sol, sinirli, ani, vurdu, firsat, zincir, kutla; public int saldiri;
+            public bool yum; public Rakip r; public Nesne n; public Iskelet s; public Hal hal; public float x, y, z, yon, h, vx, vy, vz, don, can, enCok, t, sure, faz, w, v; public bool sol, sinirli, ani, vurdu, firsat, zincir, kutla; public int saldiri;
             public RectTransform ui, dolu, halka, disk; public Image halkaR, diskR; public Text el; public string simge;
             public Vector3 Yer => new Vector3(x, y + h, z); public bool Acik => hal >= Hal.Vur && hal <= Hal.Sersem;
         }
         // Süreler (sn) ve güçler. VURT: elin değdiği an · DOKUNMAZ: sıyrılırken tokat yemezsin · TAM: tam zamanında sayılan aralık
         const float VURT = .15f, SON = .36f, DOKUNMAZ = .34f, TAM = .25f, KACSN = .42f, KACMA = 25; static readonly float[] GUC = { 11, 13, 19 }; const float YENEN = 15;
-        static readonly List<Er> erler = new List<Er>(); static Action<bool> bitince; static bool bitiyor; static Er hedef, sonEr; static int seri, tuttu, agirNo, sonuc = -1; static bool tVur, tSol;
+        static readonly List<Er> erler = new List<Er>(); static Action<bool> bitince; static bool bitiyor; static Er hedef, sonEr; static int seri, tuttu, agirNo, sonuc = -1; static bool tVur, tSol, tTokat; static Poz Hamle => tTokat ? Poz.Tokat : Poz.Yumruk;
         static float tT = -1, tBek, tKuy, seriT, ipT, tutT, kGec = 9, kBek, kKuy, kYan, sT, siraT, cephe, mx, mz, gT, otur, sonCan; static bool kamBir; static string baslik, ipucu;
 
         static readonly string[] HAZIR = { "Geliyo!", "Kolla kendini!", "Yanağını hazırla!", "Al bakalım!", "Bu sana gelsin!" }, TUTTU = { "Tuttum!", "Yemezler!", "Elin boş kaldı!" }, ISKA = { "Iska mı?", "Nereye gitti bu?", "Rüzgâr yaptım!" };
         static readonly string[] YEDI = { "Yanağım!", "Ayıp oluyo ama!", "Kulağım çınladı!", "Bu sayılmaz!", "Anneme söylicem!" }, OTURDU = { "Ben biraz oturayım.", "Dünya mı dönüyor, ben mi?", "Tamam abi, sen haklısın.", "Kaç parmak? Altı.", "Bana bir su..." };
         static readonly string[] ATTI = { "Nasıl, tuzu yerinde mi?", "Bir tane daha?", "Eline değil yüzüne sağlık!" }, KACTI = { "Bunu kimseye anlatma!", "Ocakta yemeğim vardı!", "Ben zaten gidiyordum!" }, GULDU = { "Haysiyeti yerden topla!", "Selam söyle!", "Yarın yine gel!" };
-        /// Mahallelinin adama göre cevabı: kimse tokat yemez, eğilir ve lafı yapıştırır.
+        /// Mahallelinin adama göre cevabı: yumruğu yiyince lafı yapıştırıp kavgaya girer (Defne hariç; o yalnızca bakar).
         static readonly Dictionary<string, string> LAF = new Dictionary<string, string> { { "kadir", "O eli taksite yazarım." }, { "nuri", "Veresiye tokat da yok!" }, { "cemal", "Çayı dökeceksin, sakin!" }, { "defne", "Ciddi misin sen?" }, { "sevim", "Oklava getireyim mi yavrum?" }, { "hayri", "Kırk yıldır kimse beceremedi evladım." }, { "ramazan", "Ben günde iki yüz kere döndürüyorum, sen kimsin?" }, { "naim", "Karpuza da böyle vuruyorlar, hep yanlış!" }, { "fikret", "Yüzler bana lazım, dağıtma!" }, { "saban", "Memura el kalktı! Tutanak!" }, { "dursun", "Kuşları ürküttün!" }, { "ekrem", "Torna gibi elim var, deneme." }, { "selami", "İkinci el tokat almıyorum." }, { "midye", "Limonu gözüne sıkarım!" } };
 
         public static void Kur()
@@ -42,13 +42,16 @@ namespace Mahalle
             Test.Deger("elkalkti", () => Tehdit()?.t > .22f ? 1 : 0); Test.Deger("ucan", () => { foreach (var e in erler) if (e.hal == Hal.Uc && e.h > .5f) return 1; return 0; }); Test.Deger("siyrildi", () => aktif && kGec < .25f && kGec > .08f ? 1 : 0);
             // kavga oto 0.8 [kişi] · kavga rastgele [kişi] · kavga bos [kişi] (hiç basmaz) · kavga kac [kişi] · kavga kisi <id> [beceri]
             Test.Ekle("kavga", a => { if (a[1] == "kisi") { otoB = a.Length > 3 ? Test.F(a[3]) : -3; Baslat(new List<Rakip> { new Rakip { kisi = Kisiler.Al(a[2]) } }, null); if (otoB > -3) Girdi.oto = Oto; return; } int i = a[1] == "oto" ? 3 : 2; otoB = a[1] == "oto" ? Test.F(a[2]) : a[1] == "rastgele" ? -1 : a[1] == "kac" ? -2 : -3; if (!aktif) Baslat(Deneme(a.Length > i ? int.Parse(a[i]) : 3), null); if (otoB > -3) Girdi.oto = Oto; });
+            Test.Ekle("onune", a => { var k = Kisiler.Al(a[1]); float u = a.Length > 2 ? Test.F(a[2]) : 1.05f, y = k.yon; Oyuncu.x = k.x + Mathf.Sin(y) * u; Oyuncu.z = k.z + Mathf.Cos(y) * u; Oyuncu.y = Zemin(Oyuncu.x, Oyuncu.z); Oyuncu.yon = Kamera.yaw = Mathf.Atan2(k.x - Oyuncu.x, k.z - Oyuncu.z); });   // onune <kişi id> [uzaklık]: tam karşısına geçer
+            Test.Ekle("cetedurum", a => { foreach (var k in Kisiler.hepsi.Values) if (Cete.CetesiyleGel(k) != null) Debug.Log("[test] " + k.id + " " + k.x.ToString("0.0") + "," + k.z.ToString("0.0") + (k.gizli ? " gizli" : "") + (k.sahipli ? " sahipli" : "") + (k.konusuyor ? " konuşuyor" : "")); Debug.Log("[test] ben " + Oyuncu.x.ToString("0.0") + "," + Oyuncu.z.ToString("0.0") + " kilit " + G.kilit + " meşgul " + G.mesgul); });
+            Test.Deger("onumde", () => Yakin ? 1 : 0); Test.Deger("sersem", () => sT > 0 ? 1 : 0);
             Test.EkleSira("kavgaolc", a => Olc(Test.F(a[1]), int.Parse(a[2]), int.Parse(a[3])));   // kavgaolc 0.8 3 10: denge ölçümü (−1 rastgele basar)
         }
         static void Temizle()
         {
             KamGeri(); foreach (var e in erler) Kaldir(e); erler.Clear(); aktif = bitiyor = false; bitince = null; can = 100; tT = -1; sT = tBek = kBek = tKuy = kKuy = otur = 0; kGec = 9; seri = 0; hedef = sonEr = null; agirNo++; Time.timeScale = 1;
         }
-        static void Kaldir(Er e) { UiSil(e); if (e.r.kisi != null) { e.r.kisi.sahipli = false; return; } var m = e.n.Ag; e.n.Sil(); UnityEngine.Object.Destroy(m); }
+        static void Kaldir(Er e) { UiSil(e); var k = e.r.kisi; if (k != null) { k.sahipli = false; if (e.r.sokak) { k.x = k.ilkX; k.z = k.ilkZ; k.y = Zemin(k.x, k.z); k.yon = k.bakYon = k.ilkYon; } return; } var m = e.n.Ag; e.n.Sil(); if (e.r.ag == null) UnityEngine.Object.Destroy(m); }
         static void UiSil(Er e) { if (e.ui != null) UnityEngine.Object.Destroy(e.ui.gameObject); e.ui = null; }
 
         /// Kavgayı başlatır; bitince(true) oyuncu kazandı. "kavga" işini kendisi açar ve kapatır; kaybın parasını ve itibarını keser, kazancı çağıran verir.
@@ -60,17 +63,17 @@ namespace Mahalle
             {
                 var q = r[i]; var e = new Er { r = q, can = q.can, enCok = q.can, faz = Rnd.value * 6 };
                 if (q.kisi != null) { var k = q.kisi; k.sahipli = true; k.gizli = false; e.n = k.n; e.s = k.s; e.x = k.x; e.z = k.z; e.yon = k.bakYon; }
-                else { e.s = new Iskelet(); e.n = new Nesne(q.ad ?? "Rakip", Insan.Ag(q.g ?? Insan.Baykus(i)), e.s.m); e.x = q.x; e.z = q.z; if (q.x == 0 && q.z == 0) { float a = Kamera.yaw + (i - (r.Count - 1) * .5f) * .55f; e.x = Oyuncu.x + Mathf.Sin(a) * 5; e.z = Oyuncu.z + Mathf.Cos(a) * 5; } Carp(ref e.x, ref e.z, .32f, Zemin(e.x, e.z) + .3f); e.yon = Mathf.Atan2(Oyuncu.x - e.x, Oyuncu.z - e.z); }
-                e.y = Zemin(e.x, e.z); e.n.Acik = true; UiKur(e); erler.Add(e); ox += e.x; oz += e.z;
+                else { e.s = new Iskelet(); e.n = new Nesne(q.ad ?? "Rakip", q.ag != null ? q.ag : Insan.Ag(q.g ?? Insan.Baykus(i)), e.s.m); e.x = q.x; e.z = q.z; if (q.x == 0 && q.z == 0) { float a = Kamera.yaw + (i - (r.Count - 1) * .5f) * .55f; e.x = Oyuncu.x + Mathf.Sin(a) * 5; e.z = Oyuncu.z + Mathf.Cos(a) * 5; } Carp(ref e.x, ref e.z, .32f, Zemin(e.x, e.z) + .3f); e.yon = Mathf.Atan2(Oyuncu.x - e.x, Oyuncu.z - e.z); }
+                e.y = Zemin(e.x, e.z); e.n.Acik = true; UiKur(e); erler.Add(e); ox += e.x; oz += e.z; if (q.laf != null) Soyle(e, q.laf, 2.2f); if (q.ilk) { float dx = e.x - Oyuncu.x, dz = e.z - Oyuncu.z, u = Mathf.Max(.1f, Hip(dx, dz)); e.hal = Hal.Sersem; e.t = 0; e.sure = .9f; e.zincir = true; e.can -= GUC[0]; e.vx = dx / u * 2.4f; e.vz = dz / u * 2.4f; e.n.parla = .45f; seri = 1; seriT = 1; }
             }
-            cephe = Mathf.Atan2(ox / r.Count - Oyuncu.x, oz / r.Count - Oyuncu.z); string lider = r[0].ad ?? r[0].kisi?.ad; baslik = lider == null ? "Tokat kavgası" : r.Count == 1 ? lider : lider + " ve " + (r.Count - 1) + " kişi";
-            ipucu = Girdi.mobil ? "Eli kalkınca Kaçın, sonra Tokat" : "Eli kalkınca " + Girdi.TusAd(Tus.Kacin) + " ile sıyrıl, sonra " + Girdi.TusAd(Tus.Tokat) + " ile tokatla"; Ses.Cal("gong"); Ses.Cal("sec");
+            cephe = Mathf.Atan2(ox / r.Count - Oyuncu.x, oz / r.Count - Oyuncu.z); string lider = r[0].ad ?? r[0].kisi?.ad; baslik = lider == null ? r.Count == 1 ? "Kavga" : r.Count + " kişiyle kavga" : r.Count == 1 ? lider : lider + " ve " + (r.Count - 1) + " kişi";
+            ipucu = Girdi.mobil ? "Eli kalkınca Kaçın, sonra Yumruk" : "Eli kalkınca " + Girdi.TusAd(Tus.Kacin) + " ile sıyrıl, sonra " + Girdi.TusAd(Tus.Tokat) + " ile vur"; Ses.Cal("gong"); Ses.Cal("sec");
         }
 
         // ---- Her kare
         public static void Adim(float dt)
         {
-            if (!aktif) { BosTokat(dt); if (erler.Count > 0) Dagil(dt); return; }
+            if (!aktif) { BosTokat(dt); if (!aktif && erler.Count > 0) Dagil(dt); return; }
             if (erler.Count == 0) { Gosterge.cubuk = ("Haysiyet", can / 100, Arayuz.SARI); return; }   // yalnızca ekran düzeni denemesi
             gT += dt; bool dur = G.mesgul > 0 || Oyuncu.mod == Mod.Dusme || (G.kilit && !bitiyor); float ox = 0, oz = 0, yakin = 99; int n = 0;
             foreach (var e in erler) if (e.hal < Hal.Uc) { ox += e.x; oz += e.z; n++; yakin = Mathf.Min(yakin, Hip(e.x - Oyuncu.x, e.z - Oyuncu.z)); }
@@ -92,7 +95,7 @@ namespace Mahalle
             tBek -= dt; kBek -= dt; sT -= dt; kGec += dt; tKuy -= dt; kKuy -= dt; if ((seriT -= dt) <= 0) seri = 0; if (Girdi.Bas(Tus.Tokat)) tKuy = .2f; if (Girdi.Bas(Tus.Kacin)) kKuy = .12f; if (Oyuncu.mod != Mod.Yaya) { tT = -1; return; }
             if (kKuy > 0 && kBek <= 0 && sT <= 0 && (tT < 0 || tVur)) Siyril(); else if (tKuy > 0 && tT < 0 && tBek <= 0 && sT <= 0 && kGec > KACSN * .55f)
             {
-                tKuy = 0; tT = 0; tVur = false; tSol = !tSol; hedef = Sec(3.3f); Ses.Cal("iska", .55f); if (hedef != null) { float dx = hedef.x - Oyuncu.x, dz = hedef.z - Oyuncu.z, u = Mathf.Max(.01f, Hip(dx, dz)), v = Mathf.Clamp((u - 1.1f) / VURT, 0, 6); Oyuncu.It(dx / u * v, dz / u * v, VURT); }
+                tKuy = 0; tT = 0; tVur = false; tSol = !tSol; hedef = Sec(3.3f); tTokat = seri >= 2 || hedef != null && hedef.firsat; Ses.Cal("iska", .55f); if (hedef != null) { float dx = hedef.x - Oyuncu.x, dz = hedef.z - Oyuncu.z, u = Mathf.Max(.01f, Hip(dx, dz)), v = Mathf.Clamp((u - 1.1f) / VURT, 0, 6); Oyuncu.It(dx / u * v, dz / u * v, VURT); }
             }
             if (tT < 0) return; tT += dt; if (!tVur && tT >= VURT) { tVur = true; Carpisma(); } if (tT > SON) tT = -1;
         }
@@ -114,19 +117,21 @@ namespace Mahalle
                 Ses.Cal("carp", .45f, p); Etki(p, dx, dz, .4f); tBek = .55f; kBek = Mathf.Max(kBek, .55f); seri = 0; if (G.t - tutT > 3.5f) tuttu = 0; tutT = G.t; tuttu++; if (tuttu > 1 || Rnd.value < .6f) Soyle(e, G.Sec(TUTTU), 1.1f); if (Tehdit() != null) return;
                 foreach (var r in erler) if (r.hal == Hal.Yaklas) r.hal = Hal.Don; e.hal = Hal.Yaklas; e.t = 0; e.sinirli = true; if (tuttu > 1) { tuttu = 0; e.ani = true; ipT = 5; } return;
             }
-            tuttu = 0; if (!e.zincir) seri = 0; int q = Mathf.Min(seri, 2); bool sert = q == 2 || e.firsat; float g = GUC[q] * (e.firsat ? 1.6f : 1); e.firsat = false; seri = q == 2 || !e.zincir ? 0 : seri + 1; seriT = 1; if (q == 2) tBek = .42f; e.can -= g; e.n.parla = .45f; Ses.Cal("tokat", sert ? 1 : .85f, p); Etki(p, dx, dz, sert ? 1.25f : .9f); Kamera.sars = Mathf.Max(Kamera.sars, sert ? .4f : .2f); Kopru.Titret(sert ? 45 : 25);
-            if (e.can <= 0) { Devir(e, dx, dz); return; } var y = e.Yer; Konusma.Balon(() => y, sert ? "ŞLAAAP!" : "ŞLAP!", .8f, true); if (Rnd.value < .35f) Soyle(e, G.Sec(YEDI)); Agir(.12f, sert ? .07f : .035f);
+            tuttu = 0; if (!e.zincir) seri = 0; int q = Mathf.Min(seri, 2); bool sert = q == 2 || e.firsat, tk = tTokat; float g = GUC[q] * (e.firsat ? 1.6f : 1); e.firsat = false; seri = q == 2 || !e.zincir ? 0 : seri + 1; seriT = 1; if (q == 2) tBek = .42f; e.can -= g; e.n.parla = .45f; Vurus(tk, sert ? 1 : .85f, p); Etki(p, dx, dz, sert ? 1.25f : .9f); Kamera.sars = Mathf.Max(Kamera.sars, sert ? .4f : .2f); Kopru.Titret(sert ? 45 : 25);
+            if (e.can <= 0) { Devir(e, dx, dz); return; } var y = e.Yer; Konusma.Balon(() => y, tk ? "ŞLAAAP!" : G.Sec(KUT), .8f, true); if (Rnd.value < .35f) Soyle(e, G.Sec(YEDI)); Agir(.12f, sert ? .07f : .035f);
             e.hal = Hal.Sersem; e.t = 0; e.sure = !e.zincir ? .3f : q == 2 ? .5f : .85f; if (q == 2) e.zincir = false; e.vx = dx * (q == 2 ? 6.5f : 1.6f); e.vz = dz * (q == 2 ? 6.5f : 1.6f);
         }
         /// Son tokat: rakip topaç gibi dönerek uçar, düştüğü yere oturur.
         static void Devir(Er e, float dx, float dz)
         {
-            e.can = 0; e.hal = Hal.Uc; e.t = 0; e.h = .02f; e.vx = dx * 5; e.vz = dz * 5; e.vy = 5; e.don = 0; e.w = 0; e.firsat = false; can = Mathf.Min(100, can + 5); var y = e.Yer; Konusma.Balon(() => y, "ŞLAAAP!", 1.1f, true); Ses.Cal("tokat", 1, y); Kamera.sars = Mathf.Max(Kamera.sars, .55f); Kopru.Titret(90); Agir(.25f, .5f); siraT = Mathf.Max(siraT, .9f);
+            e.can = 0; e.hal = Hal.Uc; e.t = 0; e.h = .02f; e.vx = dx * 5; e.vz = dz * 5; e.vy = 5; e.don = 0; e.w = 0; e.firsat = false; can = Mathf.Min(100, can + 5); var y = e.Yer; Konusma.Balon(() => y, tTokat ? "OSMANLI TOKADI!" : "KÜÜÜT!", 1.1f, true); Vurus(tTokat, 1, y); Kamera.sars = Mathf.Max(Kamera.sars, .55f); Kopru.Titret(90); Agir(.25f, .5f); siraT = Mathf.Max(siraT, .9f);
             if (Kalan == 0 && !bitiyor) { bitiyor = true; Oyun.Baslat(Bitis(true, false)); }
         }
+        static readonly string[] KUT = { "PAT!", "KÜT!", "GÜM!", "PATA!" };
+        static void Vurus(bool tokat, float guc, Vector3 p) { if (tokat) Ses.Cal("tokat", guc, p); else { Ses.Cal("carp", guc * .8f, p); Ses.Cal("tokat", guc * .35f, p); } }
         static void Yedim(Er e, float dx, float dz)
         {
-            can -= YENEN; sT = .42f; seri = 0; tT = -1; Oyuncu.It(dx * 4.2f, dz * 4.2f, .16f); Kamera.sars = Mathf.Max(Kamera.sars, .42f); Kopru.Titret(70); var p = Oyuncu.Yer; Ses.Cal("tokat", 1, p); Oyuncu.n.parla = .45f; Etki(p + Vector3.up * 1.55f, dx, dz, 1); Konusma.Balon(() => p, "ŞLAP!", .8f, true); if (Rnd.value < .4f) Soyle(e, G.Sec(ATTI));
+            can -= YENEN; sT = .42f; seri = 0; tT = -1; Oyuncu.It(dx * 4.2f, dz * 4.2f, .16f); Kamera.sars = Mathf.Max(Kamera.sars, .42f); Kopru.Titret(70); var p = Oyuncu.Yer; Vurus(!e.yum, 1, p); Oyuncu.n.parla = .45f; Etki(p + Vector3.up * 1.55f, dx, dz, 1); Konusma.Balon(() => p, e.yum ? G.Sec(KUT) : "ŞLAP!", .8f, true); if (Rnd.value < .4f) Soyle(e, G.Sec(ATTI));
             if (can <= 0) { can = 0; bitiyor = true; otur = .001f; Agir(.25f, .5f); Oyun.Baslat(Bitis(false, false)); }
         }
         /// Sırayla saldırırlar: biri bitmeden öteki başlamaz.
@@ -142,7 +147,7 @@ namespace Mahalle
             switch (e.hal)
             {
                 case Hal.Don: { if (bitiyor) break; float a = cephe + (i - (n - 1) * .5f) * (n > 2 ? 1 : 1.25f) + Mathf.Sin(gT * .8f + i * 2.1f) * .4f, R = 2.95f + (i & 1) * .4f; hx = Oyuncu.x + Mathf.Sin(a) * R; hz = Oyuncu.z + Mathf.Cos(a) * R; hizi = Hip(e.x - mx, e.z - mz) > 13 && u > 9 ? 0 : u > 6 ? 5 : 2.3f; break; }
-                case Hal.Yaklas: hx = Oyuncu.x; hz = Oyuncu.z; hizi = u > 1.25f ? 4.4f : 0; if (u < 1.4f) { e.hal = Hal.Kalk; e.t = 0; e.sure = e.ani ? .28f : e.sinirli ? .5f : G.Ras(.62f, .98f); e.sinirli = e.ani = false; e.sol = Rnd.value < .5f; e.saldiri++; if (Rnd.value < .6f) Soyle(e, G.Sec(HAZIR), 1, .85f); Ses.Cal("tik", .5f, e.Yer); } else if (e.t > 2.8f) e.hal = Hal.Don; break;
+                case Hal.Yaklas: hx = Oyuncu.x; hz = Oyuncu.z; hizi = u > 1.25f ? 4.4f : 0; if (u < 1.4f) { e.hal = Hal.Kalk; e.t = 0; e.sure = e.ani ? .28f : e.sinirli ? .5f : G.Ras(.62f, .98f); e.sinirli = e.ani = false; e.sol = Rnd.value < .5f; e.yum = Rnd.value < .65f; e.saldiri++; if (Rnd.value < .6f) Soyle(e, G.Sec(HAZIR), 1, .85f); Ses.Cal("tik", .5f, e.Yer); } else if (e.t > 2.8f) e.hal = Hal.Don; break;
                 case Hal.Kalk: hx = Oyuncu.x; hz = Oyuncu.z; hizi = u > 1.3f ? 2.1f : 0; if (e.t >= e.sure) { e.hal = Hal.Vur; e.t = 0; e.vurdu = false; Ses.Cal("iska", .7f, e.Yer); } break;
                 case Hal.Vur:
                     if (!e.vurdu && e.t >= VURT)
@@ -168,7 +173,7 @@ namespace Mahalle
         }
         static void Ciz(Er e, float dt, float v)
         {
-            e.v += (v - e.v) * Mathf.Min(1, dt * 10); e.y += (Zemin(e.x, e.z) - e.y) * Mathf.Min(1, dt * 16); var o = new PozAyar { hiz = e.v, sol = e.sol }; Poz p = e.v > 3.6f ? Poz.Yuru : Poz.Gard; if (e.hal == Hal.Kalk) { p = Poz.Tokat; o.q = .35f * Mathf.Min(1, e.t / .2f); } else if (e.hal == Hal.Vur) { p = Poz.Tokat; o.q = .35f + .5f * Mathf.Min(1, e.t / (VURT * 1.3f)); } else if (e.hal == Hal.Sersem || (e.hal == Hal.Geri && e.t < .4f)) p = Poz.Sersem; else if (e.hal >= Hal.Otur) p = e.hal == Hal.Git ? Poz.Yuru : Poz.Bekle; if (e.kutla) p = Poz.Dans;
+            e.v += (v - e.v) * Mathf.Min(1, dt * 10); e.y += (Zemin(e.x, e.z) - e.y) * Mathf.Min(1, dt * 16); var o = new PozAyar { hiz = e.v, sol = e.sol }; Poz p = e.v > 3.6f ? Poz.Yuru : Poz.Gard; if (e.hal == Hal.Kalk) { p = e.yum ? Poz.Yumruk : Poz.Tokat; o.q = .35f * Mathf.Min(1, e.t / .2f); } else if (e.hal == Hal.Vur) { p = e.yum ? Poz.Yumruk : Poz.Tokat; o.q = .35f + .5f * Mathf.Min(1, e.t / (VURT * 1.3f)); } else if (e.hal == Hal.Sersem || (e.hal == Hal.Geri && e.t < .4f)) p = Poz.Sersem; else if (e.hal >= Hal.Otur) p = e.hal == Hal.Git ? Poz.Yuru : Poz.Bekle; if (e.kutla) p = Poz.Dans;
             e.s.Uygula(p, dt, o); if (e.w > 0) Durus(e.s.m, e.hal == Hal.Uc ? 0 : 1, G.t + e.faz, e.w, 1); if (e.hal == Hal.Otur && e.t < .14f) Durus(e.s.m, 0, G.t + e.faz, 1 - e.t / .14f, 1); if (e.hal == Hal.Kalk) { float q = Mathf.Min(1, e.t / .2f) * .16f; for (int i = 1; i < 7; i++) e.s.m[i] = Matrix4x4.Translate(new Vector3(0, .02f, -q)) * e.s.m[i]; }
             e.n.t.SetPositionAndRotation(e.Yer, Quaternion.Euler(0, (e.yon + e.don) * Mathf.Rad2Deg, 0)); e.n.Yaz(dt); var k = e.r.kisi; if (k != null) { k.x = e.x; k.y = e.y; k.z = e.z; k.bakYon = e.yon; }
         }
@@ -177,7 +182,7 @@ namespace Mahalle
             if (otur > 0) { otur += dt; Oyuncu.ozel = Poz.Bekle; Oyuncu.ozelAyar = default; Durus(Oyuncu.s.m, 1, G.t, otur < 50 ? Mathf.Min(1, otur * 6) : Mathf.Max(0, 1 - (otur - 50) * 2.2f), 1); Oyuncu.n.Yaz(0); return; }
             if (Oyuncu.mod != Mod.Yaya) { Oyuncu.ozel = null; Oyuncu.hedefYon = null; return; } var t = tT >= 0 ? hedef : Tehdit() ?? Sec(9); bool kos = !bitiyor && Girdi.kos && Girdi.yon.magnitude > .3f && tT < 0 && sT <= 0 && kGec > KACSN;
             if (kos) { Oyuncu.ozel = null; Oyuncu.hedefYon = null; return; } Oyuncu.hedefYon = t != null && t.hal < Hal.Uc ? Mathf.Atan2(t.x - Oyuncu.x, t.z - Oyuncu.z) : (float?)null;
-            if (bitiyor && Kalan == 0) { Oyuncu.ozel = Poz.Bekle; Oyuncu.ozelAyar = new PozAyar { kol = true }; } else if (sT > 0) { Oyuncu.ozel = Poz.Sersem; Oyuncu.ozelAyar = default; } else if (tT >= 0) { Oyuncu.ozel = Poz.Tokat; Oyuncu.ozelAyar = new PozAyar { q = Mathf.Min(1, .12f + tT / SON * .9f), sol = tSol }; } else { Oyuncu.ozel = Poz.Gard; Oyuncu.ozelAyar = new PozAyar { hiz = Oyuncu.hiz }; }
+            if (bitiyor && Kalan == 0) { Oyuncu.ozel = Poz.Bekle; Oyuncu.ozelAyar = new PozAyar { kol = true }; } else if (sT > 0) { Oyuncu.ozel = Poz.Sersem; Oyuncu.ozelAyar = default; } else if (tT >= 0) { Oyuncu.ozel = Hamle; Oyuncu.ozelAyar = new PozAyar { q = Mathf.Min(1, .12f + tT / SON * .9f), sol = tSol }; } else { Oyuncu.ozel = Poz.Gard; Oyuncu.ozelAyar = new PozAyar { hiz = Oyuncu.hiz }; }
             if (kGec < KACSN) { Durus(Oyuncu.s.m, 2, G.t, Mathf.Min(1, Mathf.Min(kGec * 14, (KACSN - kGec) * 7)), kYan); Oyuncu.n.Yaz(0); }
         }
         /// Insan.cs'te olmayan duruşlar, iskeletin üstüne w ağırlığıyla karışır. 0 havada dönme · 1 yerde oturma (yanağını tutar) · 2 sıyrılma (yan: 1 sağa)
@@ -208,15 +213,15 @@ namespace Mahalle
         // ---- Bitiş
         static IEnumerator Bitis(bool kazandi, bool kacti)
         {
-            sonuc = kazandi ? 1 : 0; sonCan = can; if (kazandi) { yield return new WaitForSeconds(G.test ? .5f : 1.1f); G.kilit = true; Ses.Cal("alkis"); Gosterge.NumaraYaz("Tokat sende kaldı", "Haysiyet " + Mathf.CeilToInt(can) + "/100"); yield return new WaitForSeconds(G.test ? .3f : 1.7f); }
+            sonuc = kazandi ? 1 : 0; sonCan = can; if (kazandi) { yield return new WaitForSeconds(G.test ? .5f : 1.1f); G.kilit = true; Ses.Cal("alkis"); Gosterge.NumaraYaz("Kavga sende kaldı", "Haysiyet " + Mathf.CeilToInt(can) + "/100"); yield return new WaitForSeconds(G.test ? .3f : 1.7f); }
             else if (kacti) { G.Itibar(-6, "Kavgadan kaçtın"); Gosterge.NumaraYaz("Tabana kuvvet", "Haysiyet yarı yolda kaldı"); Ses.Cal("kotu"); foreach (var e in erler) if (e.hal < Hal.Uc) Soyle(e, G.Sec(GULDU), 2); }
             else
             {
                 G.kilit = true; Ses.Cal("dustu"); Toz(Oyuncu.Yer, 9); foreach (var e in erler) if (e.hal < Hal.Uc) { e.hal = Hal.Don; e.kutla = true; Soyle(e, G.Sec(GULDU), 2.4f); } yield return new WaitForSeconds(.45f); Ses.Cal("kotu"); int n = Mathf.Min(G.k.para, Mathf.Min(100, Mathf.CeilToInt(Mathf.Max(0, G.k.para) * .035f) * 10));
-                Gosterge.NumaraYaz("Haysiyet sıfır", n > 0 ? "Kargaşada cebinden " + G.Tl(n) + " düştü" : "Cebinde düşecek para bile yoktu"); if (n > 0) G.Para(-n, "Kavgada düşürdün"); G.Itibar(-6, "Tokat kavgası"); yield return new WaitForSeconds(G.test ? .4f : 2.3f); otur = 50; yield return new WaitForSeconds(.45f);
+                Gosterge.NumaraYaz("Haysiyet sıfır", n > 0 ? "Kargaşada cebinden " + G.Tl(n) + " düştü" : "Cebinde düşecek para bile yoktu"); if (n > 0) G.Para(-n, "Kavgada düşürdün"); G.Itibar(-6, "Kaybedilen kavga"); yield return new WaitForSeconds(G.test ? .4f : 2.3f); otur = 50; yield return new WaitForSeconds(.45f);
             }
             foreach (var e in erler) { UiSil(e); e.kutla = false; if (e.hal >= Hal.Uc) { e.hal = Hal.Kalkis; e.t = 0; } } yield return new WaitForSeconds(.5f);
-            for (int i = erler.Count - 1; i >= 0; i--) { var e = erler[i]; if (e.r.kisi != null) { e.r.kisi.sahipli = false; erler.RemoveAt(i); continue; } e.hal = Hal.Git; e.t = -.25f * i; e.w = 0; e.don = 0; e.sol = kazandi; if (kazandi && i == 0) Soyle(e, G.Sec(KACTI), 2.2f); }
+            for (int i = erler.Count - 1; i >= 0; i--) { var e = erler[i]; if (e.r.kisi != null && !e.r.sokak) { e.r.kisi.sahipli = false; erler.RemoveAt(i); continue; } e.hal = Hal.Git; e.t = -.25f * i; e.w = 0; e.don = 0; e.sol = kazandi; if (kazandi && i == 0) Soyle(e, G.Sec(KACTI), 2.2f); }
             otur = 0; tT = -1; Oyuncu.ozel = null; Oyuncu.hedefYon = null; if (!kacti) G.kilit = false; KamGeri(); aktif = bitiyor = false; if (G.isAdi == "kavga") Isler.Bitir("kavga", 0); var f = bitince; bitince = null; Olay.Yay("kavgaBitti", kazandi); f?.Invoke(kazandi);
         }
         /// Kavga bitti: yenilen koşarak, yenen yürüyerek uzaklaşır; gözden kaybolunca silinir.
@@ -224,19 +229,55 @@ namespace Mahalle
         {
             for (int i = erler.Count - 1; i >= 0; i--)
             {
-                var e = erler[i]; e.t += dt; float dx = e.x - Oyuncu.x, dz = e.z - Oyuncu.z, u = Mathf.Max(.01f, Hip(dx, dz)), v = e.t < 0 ? 0 : e.sol ? 5.4f : 2.1f; if (u > 40 || G.icerde || e.t > 16 || (e.t > 4 && !e.n.Gorunuyor)) { Kaldir(e); erler.RemoveAt(i); continue; }
+                var e = erler[i]; e.t += dt; float dx = e.x - Oyuncu.x, dz = e.z - Oyuncu.z, u = Mathf.Max(.01f, Hip(dx, dz)), v = e.t < 0 ? 0 : e.sol ? 5.4f : 2.1f; if (e.r.kisi != null) { if (!Don(e, dt)) erler.RemoveAt(i); continue; } if (u > 40 || G.icerde || e.t > 16 || (e.t > 4 && !e.n.Gorunuyor)) { Kaldir(e); erler.RemoveAt(i); continue; }
                 float a = Mathf.Atan2(dx, dz) + Mathf.Sin(e.faz) * .6f, ex = e.x, ez = e.z; e.x += Mathf.Sin(e.yon) * v * dt; e.z += Mathf.Cos(e.yon) * v * dt; var c = Carp(ref e.x, ref e.z, .32f, e.y + .3f); if (c != default) a = Mathf.Atan2(c.x + Mathf.Sin(a) * .7f, c.y + Mathf.Cos(a) * .7f); e.yon += AciFark(e.yon, a) * Mathf.Min(1, dt * 7); Ciz(e, dt, dt > 0 ? Hip(e.x - ex, e.z - ez) / dt : 0);
             }
         }
 
-        // ---- Kavga dışında boş tokat: yayalar "tokat" olayıyla tepki verir, zabıta sayar
+        /// Sataşılan mahalleli dükkânının önüne döner; varınca (ya da yol uzayınca) yerini alır ve false döner.
+        static bool Don(Er e, float dt)
+        {
+            var k = e.r.kisi; float dx = k.ilkX - e.x, dz = k.ilkZ - e.z, u = Hip(dx, dz); if (u < .3f || e.t > 9 || G.Uzak(e.x, e.z) > 45 || G.icerde) { Kaldir(e); return false; }
+            float ex = e.x, ez = e.z, v = e.t < 0 ? 0 : Mathf.Min(2.4f, u / Mathf.Max(.01f, dt)); e.x += dx / u * v * dt; e.z += dz / u * v * dt; Carp(ref e.x, ref e.z, .3f, e.y + .3f); e.yon += AciFark(e.yon, Mathf.Atan2(dx, dz)) * Mathf.Min(1, dt * 8); Ciz(e, dt, dt > 0 ? Hip(e.x - ex, e.z - ez) / dt : 0); return true;
+        }
+
+        // ---- Sokakta: kime vurursan karşılık verir. Mahalleli, çete, yaya, zabıta, odadaki arkadaşın.
+        static bool Hazir => Oyuncu.mod == Mod.Yaya && Oyuncu.sirt == null && !G.icerde && G.OyuncuOzgur && G.isAdi != "cay"; static float yakinT, dostT; static bool yakin_; static int dostSeri; static float dostSeriT;
+        /// Önünde sataşılacak biri var (düğme yazısı için, saniyede 5 kez bakılır).
+        public static bool Yakin => yakin_ && !aktif && Hazir;
+        /// Bir arkadaşınla dövüşüyorsun: kaçma düğmesi açık, Haysiyet çubuğu görünür.
+        public static bool Dostla => dostT > 0;
+        static void Onum(out Vector3 p, out float sx, out float sz, float u) { sx = Mathf.Sin(Oyuncu.yon); sz = Mathf.Cos(Oyuncu.yon); p = new Vector3(Oyuncu.x + sx * u, Oyuncu.y, Oyuncu.z + sz * u); }
+        static Kisi KisiBul(Vector3 p, float r) { foreach (var k in Kisiler.hepsi.Values) if (!k.gizli && !k.sahipli && !k.konusuyor && Hip(k.x - p.x, k.z - p.z) < r) return k; return null; }
+        static Arkadas DostBul(Vector3 p, float r) { foreach (var a in Oda.kisiler) if (a.Ortada && a.mod == OdaMod.Yaya && Hip(a.x - p.x, a.z - p.z) < r) return a; return null; }
         static void BosTokat(float dt)
         {
-            if (tT < 0) { if (!Girdi.Bakti(Tus.Tokat) || Oyuncu.mod != Mod.Yaya || Oyuncu.havada || Oyuncu.ozel != null || G.icerde || !G.OyuncuOzgur || G.isAdi == "cay") return; Girdi.Bas(Tus.Tokat); tT = 0; tVur = false; tSol = !tSol; Ses.Cal("iska", .7f); }
-            if (!G.OyuncuOzgur || Oyuncu.mod != Mod.Yaya) { tT = -1; Oyuncu.ozel = null; return; } tT += dt; Oyuncu.ozel = Poz.Tokat; Oyuncu.ozelAyar = new PozAyar { q = Mathf.Min(1, .12f + tT / SON * .9f), sol = tSol }; if (tT > SON) { tT = -1; Oyuncu.ozel = null; return; }
-            if (tVur || tT < VURT) return; tVur = true; float sx = Mathf.Sin(Oyuncu.yon), sz = Mathf.Cos(Oyuncu.yon); var p = new Vector3(Oyuncu.x + sx * .85f, Oyuncu.y, Oyuncu.z + sz * .85f); bool vurdu = false; foreach (var y in Yayalar.hepsi) if (Hip(y.x - p.x, y.z - p.z) < 1.05f) { vurdu = true; break; }
-            if (vurdu) { Ses.Cal("tokat", 1, p); Etki(p + Vector3.up * 1.5f, sx, sz, 1); Konusma.Balon(() => p, "ŞLAP!", .8f, true); Kamera.sars = Mathf.Max(Kamera.sars, .25f); Kopru.Titret(35); Zabita.Suc(.6f, "Yayaya tokat attın"); } Olay.Yay("tokat", p); if (vurdu) return;
-            foreach (var k in Kisiler.hepsi.Values) if (!k.gizli && !k.sahipli && Hip(k.x - p.x, k.z - p.z) < .95f) { Konusma.Balon(k, LAF.TryGetValue(k.id, out var s) ? s : "Hoop, elini indir!", 2.2f); if (k.id == "saban") Zabita.Suc(1, "Memura el kaldırdın"); break; }
+            kGec += dt; kBek -= dt; if (dostSeriT > 0 && (dostSeriT -= dt) <= 0) dostSeri = 0; if (dostT > 0) { dostT -= dt; if (dostT < 5) can = Mathf.Min(100, can + dt * 14); Gosterge.cubuk = ("Haysiyet", can / 100, can > 35 ? Arayuz.SARI : Arayuz.KIR); if (dostT <= 0) can = 100; }
+            if ((yakinT -= dt) <= 0) { yakinT = .2f; yakin_ = false; if (Hazir) { Onum(out var q, out _, out _, .8f); yakin_ = KisiBul(q, 1) != null || Yayalar.Yakinda(q.x, q.z, 1) || DostBul(q, 1) != null; } }
+            if (sT > 0) { sT -= dt; if (Oyuncu.mod != Mod.Yaya || sT <= 0) { sT = 0; if (Oyuncu.ozel == Poz.Sersem) Oyuncu.ozel = null; } return; }
+            if (dostT > 0 && Hazir && kBek <= 0 && Girdi.Bas(Tus.Kacin)) { kGec = 0; kBek = .9f; float a = Hip(Girdi.yon.x, Girdi.yon.y) > .3f ? Kamera.yaw + Mathf.Atan2(Girdi.yon.x, Girdi.yon.y) : Oyuncu.yon + Mathf.PI; Oyuncu.It(Mathf.Sin(a) * 6.2f, Mathf.Cos(a) * 6.2f, .24f); Ses.Cal("sicra", .7f); Toz(Oyuncu.Yer, 4); }
+            if (tT < 0) { if (!Girdi.Bakti(Tus.Tokat) || !Hazir || Oyuncu.havada || Oyuncu.ozel != null) return; Girdi.Bas(Tus.Tokat); tT = 0; tVur = false; tSol = !tSol; tTokat = dostSeri >= 2; Ses.Cal("iska", .7f); }
+            if (!G.OyuncuOzgur || Oyuncu.mod != Mod.Yaya) { tT = -1; Oyuncu.ozel = null; return; } tT += dt; Oyuncu.ozel = Hamle; Oyuncu.ozelAyar = new PozAyar { q = Mathf.Min(1, .12f + tT / SON * .9f), sol = tSol }; if (tT > SON) { tT = -1; Oyuncu.ozel = null; return; }
+            if (tVur || tT < VURT) return; tVur = true; Onum(out var p, out float sx, out float sz, .85f); Vector3 yz = p + Vector3.up * 1.5f;
+            var d = DostBul(p, 1.15f); if (d != null) { bool tk = tTokat; dostSeri = tk ? 0 : dostSeri + 1; dostSeriT = 1.2f; dostT = Mathf.Max(dostT, 6); Vurdum(p, yz, sx, sz, tk); Oda.Yolla("yumruk", d.id, tk ? 2 : 1); return; }
+            if (Zabita.Vur(p)) { Vurdum(p, yz, sx, sz, false); return; } var k = KisiBul(p, 1);
+            if (k != null && k.id == "defne") { Konusma.Balon(k, LAF["defne"], 2.2f); Ses.Cal("kotu", .6f); return; }
+            if (G.isAdi != null) { if (k != null) Konusma.Balon(k, "İşine bak, sonra dövüşürüz.", 2.2f); else if (Yayalar.Yakinda(p.x, p.z, 1.05f)) { Vurdum(p, yz, sx, sz, false); Zabita.Suc(.6f, "Yayaya vurdun"); } Olay.Yay("tokat", p); return; }   // iş üstündeyken kavga çıkmaz, yaya yalnızca düşer
+            List<Rakip> l; if (k != null)
+            {
+                l = new List<Rakip>(); string s = LAF.TryGetValue(k.id, out var h) ? h : null; var ct = Cete.CetesiyleGel(k); if (ct == null) l.Add(new Rakip { kisi = k, can = k.id == "sevim" || k.id == "hayri" ? 85 : 62, sokak = true, ilk = true, laf = s ?? "Hoop, elini indir!" });
+                else foreach (var u in ct) l.Add(new Rakip { kisi = u, can = 58, sokak = true, ilk = u == k, laf = u == k ? "Bana vurdu! Bana!" : null }); Zabita.Suc(k.id == "saban" ? 1 : .6f, k.id == "saban" ? "Memura el kaldırdın" : k.ad + " dayak yedi diye şikâyet var");
+            }
+            else { l = Yayalar.Satas(p.x, p.z); if (l.Count > 0) { Zabita.Suc(.6f, "Yayaya sataştın"); G.Itibar(-3, "Durduk yere sataştın"); } }
+            if (l.Count == 0) { Olay.Yay("tokat", p); return; } Vurdum(p, yz, sx, sz, false); tT = -1; Oyuncu.ozel = null; Olay.Yay("tokat", p); Baslat(l, v => { if (v) G.Itibar(l.Count > 1 ? 5 : 2, "Sokak kavgası"); });
+        }
+        static void Vurdum(Vector3 p, Vector3 yz, float sx, float sz, bool tk) { Vurus(tk, 1, p); Etki(yz, sx, sz, tk ? 1.25f : 1); Konusma.Balon(() => p, tk ? "ŞLAAAP!" : G.Sec(KUT), .8f, true); Kamera.sars = Mathf.Max(Kamera.sars, tk ? .4f : .25f); Kopru.Titret(35); }
+        /// Odadaki arkadaşın yumruğu bana geldi. guc 1 yumruk, 2 tokat.
+        public static void DostVurdu(Arkadas a, int guc)
+        {
+            if (aktif || !Hazir || G.isAdi != null || a.mod != OdaMod.Yaya || a.Uzak > 4) return; dostT = 9; if (kGec < DOKUNMAZ + .1f) { Konusma.Balon(() => Oyuncu.Yer, "Yemedim!", 1); return; }
+            float dx = Oyuncu.x - a.x, dz = Oyuncu.z - a.z, u = Mathf.Max(.1f, Hip(dx, dz)); dx /= u; dz /= u; bool tk = guc == 2; can -= tk ? 22 : 13; var p = Oyuncu.Yer; Vurus(tk, 1, p); Etki(p + Vector3.up * 1.5f, dx, dz, 1); Konusma.Balon(() => p, tk ? "ŞLAAAP!" : G.Sec(KUT), .8f, true); Oyuncu.n.parla = .45f; Kamera.sars = Mathf.Max(Kamera.sars, .4f); Kopru.Titret(70); tT = -1;
+            if (can > 0) { Oyuncu.It(dx * 4.2f, dz * 4.2f, .16f); sT = .3f; Oyuncu.ozel = Poz.Sersem; Oyuncu.ozelAyar = default; return; } can = 100; dostT = 0; sT = 0; Oyuncu.ozel = null; Oda.Yolla("nakavt", a.id); Arayuz.KisaMesaj(a.ad + " seni yere serdi.", 2); Oyuncu.Dus(dx * 6, dz * 6, "yumruk");
         }
 
         // ---- Baş üstü çubuklar: el simgesinin çevresindeki halka kapanınca tokat gelir

@@ -234,7 +234,7 @@ namespace Mahalle
         }
         static void OyuncuCarp()
         {
-            if (!G.basladi || G.icerde) return; bool mo = Oyuncu.mod == Mod.Motor; float ox = Oyuncu.x, oz = Oyuncu.z, x = ox, z = oz, y = Oyuncu.y;
+            if (!G.basladi || G.icerde || Oyuncu.sirt != null) return; bool mo = Oyuncu.mod == Mod.Motor; float ox = Oyuncu.x, oz = Oyuncu.z, x = ox, z = oz, y = Oyuncu.y;
             if (Cikar(ref x, ref z, mo ? .46f : .34f, y, out var c, out var n))
             {
                 float cx = c.sn * c.v, cz = c.cs * c.v, vx = mo ? Motor.vx : Oyuncu.vx, vz = mo ? Motor.vz : Oyuncu.vz, rv = (vx - cx) * n.x + (vz - cz) * n.y; Kaydir(mo, x - ox, z - oz); c.durdu = true;

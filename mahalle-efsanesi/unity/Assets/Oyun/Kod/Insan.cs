@@ -292,7 +292,7 @@ namespace Mahalle
         public static readonly Vector3 SAG_EL = new Vector3(.255f, .78f, .03f), SOL_EL = new Vector3(-.255f, .78f, .03f), TEPE = new Vector3(0, 1.95f, 0);
     }
 
-    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak }
+    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk }
 
     public struct PozAyar { public float hiz, gaz, teker, yatis, don, q, y; public bool tepsi, ayak, selam, korku, icer, kol, sol; }
 
@@ -344,6 +344,11 @@ namespace Mahalle
                     {
                         float q = o.q, s = o.sol ? -1 : 1, p = q < .35f ? q / .35f : 1, b = q < .35f ? 0 : Mathf.Min(1, (q - .35f) / .25f); int K1 = s > 0 ? KOLL : KOLR, O1 = s > 0 ? ONL : ONR, K2 = s > 0 ? KOLR : KOLL, O2 = s > 0 ? ONR : ONL;
                         T[K1].x = -1.35f; T[K1].z = s * (1.5f * p - 2.3f * b); T[O1].x = -.15f; T[GOVDE].y = s * (.6f * p - 1.3f * b); T[KAFA].y = -s * (.3f * p - .7f * b); T[BACL].x = -.3f; T[BACR].x = .25f; T[ALTR].x = .3f; hiz = 30; T[K2].x = -.6f; T[O2].x = -1.6f; break;
+                    }
+                case Poz.Yumruk:   // q: 0–.35 geri çekme, sonra omuzdan düz çıkış
+                    {
+                        float q = o.q, s = o.sol ? -1 : 1, p = q < .35f ? q / .35f : 1, b = q < .35f ? 0 : Mathf.Min(1, (q - .35f) / .2f), g = q < .35f ? p : 1 - b; int K1 = s > 0 ? KOLL : KOLR, O1 = s > 0 ? ONL : ONR, K2 = s > 0 ? KOLR : KOLL, O2 = s > 0 ? ONR : ONL;
+                        y = .84f; T[K1].x = .55f * g - 1.62f * b; T[K1].z = s * (.35f * g - .2f * b); T[O1].x = -2.05f * g - .04f * b; T[GOVDE].y = s * (.55f * g - .75f * b); T[GOVDE].x = .05f + .2f * b; T[KAFA].y = -s * (.45f * g - .65f * b); T[K2].x = -1.05f; T[K2].z = -s * .2f; T[O2].x = -1.75f; T[BACL].x = -.45f; T[ALTL].x = .45f; T[BACR].x = .4f; T[ALTR].x = .25f; hiz = 32; break;
                     }
                 case Poz.Gard:
                     faz += dt * 5; y = .85f + S(faz) * .015f; T[GOVDE].x = .12f; T[KOLL].x = T[KOLR].x = -1; T[ONL].x = T[ONR].x = -1.4f; T[KOLL].z = .15f; T[KOLR].z = -.15f; T[BACL].x = -.35f; T[ALTL].x = .4f; T[BACR].x = .25f; T[ALTR].x = .3f;

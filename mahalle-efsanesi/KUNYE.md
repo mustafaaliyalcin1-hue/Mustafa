@@ -6,6 +6,7 @@ Tarayıcıda çalışan 3B açık dünya komedi oyunu. Unity 6 ile yapıldı; `i
 - Mahalle, kişiler, dükkânlar ve olaylar hayal ürünüdür. Başka bir oyundan model, logo, isim, ses ya da görsel kullanılmadı.
 - Bütün 3B modeller, dokular, sesler ve müzik kodla üretilir (`unity/Assets/Oyun/Kod/`); dışarıdan model, fotoğraf ya da ses dosyası yoktur.
 - Kan ve silah yoktur; kavga tokat ve haysiyet üzerinedir.
+- Arkadaşlarla oyun: kendi sunucumuz yoktur, paketler herkese açık MQTT sunucularından geçer (EMQX, HiveMQ, Mosquitto, Eclipse). Yalnızca takma ad, görünüş, oyundaki yer ve hazır sözler gider; oda kodunu bilen odaya girebilir.
 
 ## Üçüncü taraf
 | Parça | Lisans |

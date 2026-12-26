@@ -74,6 +74,13 @@ namespace Mahalle
 
         // Kavgadan sonra herkes kendi yerine yürür
         static readonly List<Uye> yuruyen = new List<Uye>();
+        /// Sataşılan çeteciyse (lider ya da üye) yakındaki arkadaşları da kavgaya girer (en çok 3 kişi); çeteden değilse null.
+        public static List<Kisi> CetesiyleGel(Kisi k)
+        {
+            string c = k.id == "tarik" ? "baykus" : k.id == "riza" ? "kask" : null; if (c == null) foreach (var u in uyeler) if (u.k == k) c = u.cete; if (c == null) return null; var l = new List<Kisi> { k };
+            void Kat(Kisi q) { if (q != null && q != k && l.Count < 3 && !q.gizli && !q.sahipli && !q.konusuyor && Hip(q.x - k.x, q.z - k.z) < 14) l.Add(q); }
+            foreach (var u in Kadro(c)) Kat(u.k); Kat(Lider(c)); return l;
+        }
         static void EveYolla(string c) { foreach (var u in Kadro(c)) if (Hip(u.k.x - u.ex, u.k.z - u.ez) > .3f && !yuruyen.Contains(u)) { u.k.sahipli = true; u.sure = 0; yuruyen.Add(u); } else Yerles(u); }
         static void YuruAdim(float dt)
         {

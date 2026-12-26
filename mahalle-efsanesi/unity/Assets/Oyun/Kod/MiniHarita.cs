@@ -167,7 +167,7 @@ namespace Mahalle
         {
             v.Clear(); float R = MiniHarita.cap / 2 - 8; Color32 kr = Arayuz.KREM, bz = Arayuz.BEYAZ, pet = Arayuz.PET; Rota(v, E, 4, Arayuz.CAY, bz, R);
             void N(float x, float z, float r, Color32 k, Color32 ke) { var p = MiniHarita.Ekran(new Vector2(x, z)); if (p.sqrMagnitude < (R - r) * (R - r)) Nokta(v, p.x, p.y, r, k, ke); }
-            foreach (var k in Kisiler.hepsi.Values) if (!k.gizli && MiniHarita.Ikonu(k.id) == null) N(k.x, k.z, 2.4f, Arayuz.PET2, kr); foreach (var q in MiniHarita.simge) if (q.acik) Nokta(v, q.p.x, q.p.y, q.r, q.renk, kr); foreach (var q in MiniHarita.nokta) N(q.x, q.z, 3.4f, q.renk, bz); foreach (var b in Bot.hepsi) N(b.x, b.z, 4, b.harita.C32(255), bz);
+            foreach (var k in Kisiler.hepsi.Values) if (!k.gizli && MiniHarita.Ikonu(k.id) == null) N(k.x, k.z, 2.4f, Arayuz.PET2, kr); foreach (var q in MiniHarita.simge) if (q.acik) Nokta(v, q.p.x, q.p.y, q.r, q.renk, kr); foreach (var q in MiniHarita.nokta) N(q.x, q.z, 3.4f, q.renk, bz); foreach (var b in Bot.hepsi) if (!b.noktasiz) N(b.x, b.z, 4, b.harita.C32(255), bz);
             if (Hedef.var) { var p = MiniHarita.Ekran(new Vector2(Hedef.x, Hedef.z)); float m = p.magnitude; if (m < R - 5) Igne(v, p.x, p.y, 13); else { p *= (R - 7) / m; float a = Mathf.Atan2(p.x, p.y); Damga(v, Plan.UCGEN, p.x, p.y, 11, bz, a); Damga(v, Plan.UCGEN, p.x, p.y, 7.6f, Arayuz.CAY, a); } }
             Oyuncu(v, 0, 0, 13, (G.icerde ? 0 : Mahalle.Oyuncu.yon) - MiniHarita.aci);
         }

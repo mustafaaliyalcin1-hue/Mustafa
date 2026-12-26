@@ -103,4 +103,7 @@
   modüller `unity/Assets/Oyun/Kod/*.cs`, sözleşme ve API'ler `unity/SOZLESME.md`. `index.html` elle düzenlenmez, kaynağı `unity/Assets/WebGLTemplates/Mahalle/index.html`.
   Derleme: Unity `-batchmode -nographics -buildTarget WebGL -executeMethod Mahalle.EditorTools.Kur.WebDerle -cikti <klasör>`; çıktıyı `unity/yayinla.sh <klasör>` köke koyar. Unity lisansı makineye bağlıdır, giriş bilgisi depoya yazılmaz.
   Kayıt localStorage `mahalle-efsanesi:kayit` / `:ayar`. Denemeler `unity/Deneme/*.txt` (Test.cs komutları; `bastan.txt` + `borcyol.txt` baştan sona oynar), tarayıcıda `__oyun.SendMessage('Oyun','Komut','<komutlar>')`.
+  Online (kullanıcı istedi): arkadaşlar aynı mahallede, en çok 6 kişi, davet `?oda=KOD`; herkese açık MQTT (`unity/Assets/WebGLTemplates/Mahalle/oda.js`, `oda-pencere.js`), oyun tarafı `Oda.cs`, `Dost.cs`, `Birlikte.cs`, `OdaYaris.cs`, `OdaEkran.cs`;
+  ayrıntı `unity/SOZLESME.md` §11, deneme `unity/Deneme/online.txt` (sahte arkadaşlar), tarayıcıda `?mqtt=ws://127.0.0.1:<port>`. Para, saat, trafik ve görevler herkesin kendinde kalır.
+  Dövüş (kullanıcı istedi: "istediğin herkese sataşabil"): önündeki kişiye yumruk (J / sol fare / telefonda Yumruk düğmesi) gerçek kavga başlatır; yaya, esnaf, çete, odadaki arkadaş karşılık verir (`Kavga.cs`, SOZLESME §12, deneme `satas.txt`). Kan ve silah yine yok.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/

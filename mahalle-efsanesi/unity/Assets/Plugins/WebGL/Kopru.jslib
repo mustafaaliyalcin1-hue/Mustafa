@@ -53,6 +53,12 @@ var KopruLib = {
       } else if (document.pointerLockElement) document.exitPointerLock();
     } catch (e) {}
   },
+  /* Çevrim içi oda: index.html oda.js'i yükler, gelenler window.__odaKuyruk sırasında bekler */
+  MK_OdaKomut: function (ad, veri) { if (window.__odaKomut) window.__odaKomut(UTF8ToString(ad), UTF8ToString(veri)); },
+  MK_OdaDurum: function (h, y) { if (window.__odaDurum) window.__odaDurum(UTF8ToString(h), UTF8ToString(y)); },
+  MK_OdaSay: function () { return window.__odaKuyruk ? window.__odaKuyruk.length : 0; },
+  MK_OdaAl__deps: ['$lengthBytesUTF8', '$stringToUTF8', 'malloc'],
+  MK_OdaAl: function () { var s = window.__odaKuyruk.shift() || '', n = lengthBytesUTF8(s) + 1, p = _malloc(n); stringToUTF8(s, p, n); return p; },
   MK_Gizlenince__deps: ['$MK'],
   MK_Gizlenince: function (cb) {
     if (MK.dinle) return; MK.dinle = 1;

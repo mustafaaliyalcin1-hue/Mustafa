@@ -88,6 +88,7 @@ namespace Mahalle
         public const string cekic = "\ue0ec"; // hammer
         public const string asagi = "\ue042"; // arrow-down
         public const string disk = "\ue494"; // disc-3
+        public const string yumruk = "\ue68b"; // hand-fist
         public const string tekrar = "\ue149"; // rotate-cw
     }
 }

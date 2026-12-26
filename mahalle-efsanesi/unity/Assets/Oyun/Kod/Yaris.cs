@@ -64,7 +64,7 @@ namespace Mahalle
         public static string Engel => !Motor.Var ? "motor lazım" : Kalan == 0 ? "bugün bitti" : G.k.para < GIRIS ? "100 TL gerek" : G.k.zabita.yildiz >= 1 ? "zabıta peşinde" : G.isAdi != null ? "işin var" : null;
         static readonly Tur BAYKUS = new Tur("baykus", "Gece Turu", 53, 63, 64, 54, 55, 45, 44, 43, 42, 52, 53), KASK = new Tur("kask", "Kıyı Turu", 15, 5, 4, 3, 13, 12, 11, 21, 22, 23, 24, 25, 15);
         public static Tur TurAl(string cete) => cete == "kask" ? KASK : BAYKUS;
-        static int faz, oturum; static float os, ters, dur, disari, hiz0; static bool kilitledim; static Action<int> bitti; static readonly List<Yarisci> giden = new List<Yarisci>();   // faz: 0 yok, 1 ızgara, 2 yarış, 3 bitti
+        static int faz, oturum; static float os, ters, dur, disari, hiz0; static bool kilitledim, dost; static int dostYer, dostN = 4; static Action<int> bitti; static readonly List<Yarisci> giden = new List<Yarisci>();   // faz: 0 yok, 1 ızgara, 2 yarış, 3 bitti
 
         /// cete: "baykus" ya da "kask"; bitince(sıra) 1 = kazandı, 0 = yarıda kaldı.
         public static void Baslat(string cete, Action<int> bitince)
@@ -72,9 +72,18 @@ namespace Mahalle
             if (Engel != null || !Isler.Baslat("yaris")) { bitince?.Invoke(0); return; }
             Supur(); var k = G.k.yaris; if (k.gun != G.k.gun) { k.gun = G.k.gun; k.bugun = 0; } k.bugun++; G.Para(-GIRIS, "Yarış girişi"); tur = TurAl(cete); bitti = bitince; aktif = true; faz = 1; sira = 1; kapi = 1; sure = 0; Oyun.Baslat(Akis(++oturum));
         }
+        /// Arkadaşlarla yarış: botsuz, girişsiz; yer: ızgaradaki sıram, n: kaç kişi. Sonuçları OdaYaris toplar.
+        public static bool DostBaslat(string cete, int yer, int n)
+        {
+            if (aktif || !Motor.Var || !Isler.Baslat("yaris")) return false; Supur(); tur = TurAl(cete); bitti = null; aktif = dost = true; dostYer = yer; dostN = n; faz = 1; sira = 1; kapi = 1; sure = 0; Oyun.Baslat(Akis(++oturum)); return true;
+        }
+        static void DostDiz()
+        {
+            float s = dostYer < 2 ? 10 : dostYer < 4 ? 5.4f : .8f; var p = tur.Nokta(s, out var n) + n * (dostYer % 2 == 0 ? -1.7f : 1.7f); float a = tur.Aci(s); kapi = 1; os = s; ters = dur = disari = 0; Oyuncu.Isinla(p.x, p.y, a); Motor.Getir(p.x, p.y, a); Oyuncu.Bin(); Kilit(true); Kapilar(); HedefYaz();
+        }
         static IEnumerator Akis(int ot)
         {
-            yield return Arayuz.Perde(tur.ad, "Üç rakip, tek tur. Birinciye " + G.Tl(Odul(tur.id)) + ".", 1.1f, () => { if (ot == oturum) Diz(); }); if (ot != oturum) yield break;
+            yield return Arayuz.Perde(tur.ad, dost ? dostN + " kişi, tek tur. Kaybeden çayları söyler." : "Üç rakip, tek tur. Birinciye " + G.Tl(Odul(tur.id)) + ".", 1.1f, () => { if (ot == oturum) { if (dost) DostDiz(); else Diz(); } }); if (ot != oturum) yield break;
             for (int i = 3; i > 0; i--) { Buyuk(i.ToString(), 1); Ses.Cal("geri"); Kopru.Titret(20); if (i == 2) Kamera.SahneBit(); yield return new WaitForSeconds(G.test ? .25f : .95f); if (ot != oturum) yield break; }
             Buyuk("BAŞLA!", 1.1f); Ses.Cal("basla"); Kopru.Titret(60); Kilit(false); faz = 2; sure = 0;
         }
@@ -166,13 +175,19 @@ namespace Mahalle
             return Mathf.Clamp(ana, -3.2f, 3.2f);
         }
         static void Laf(Yarisci y, string s) { y.laf = 6; Konusma.Balon(() => y.b.Yer, s, 2.2f); }
-        static void Sirala() { if (faz != 2) return; int r = 1; foreach (var y in rakipler) if (y.Sira > os) r++; if (r != sira) { if (r < sira) { Ses.Cal(r == 1 ? "iyi" : "tik"); if (r == 1 && sure > 4) Buyuk("Öndesin!", .9f, 54); } sira = r; } }
+        static void Sirala() { if (dost && faz >= 2) OdaYaris.Yol(os); if (faz != 2) return; int r = 1; if (dost) r = OdaYaris.Sira(os); else foreach (var y in rakipler) if (y.Sira > os) r++; if (r != sira) { if (r < sira) { Ses.Cal(r == 1 ? "iyi" : "tik"); if (r == 1 && sure > 4) Buyuk("Öndesin!", .9f, 54); } sira = r; } }
 
         // ---- Bitiş
         static void Bitis()
         {
+            if (dost) { DostBitis(); return; }
             faz = 3; if (Test.betik) Debug.Log($"[yarış] oyuncu {sure:0.0} sn, rakip yerleri {rakipler[0].s - os:0} {rakipler[1].s - os:0} {rakipler[2].s - os:0} m"); int s = 1; foreach (var y in rakipler) if (y.sure >= 0) s++; sira = s; os = tur.ks[tur.d.Length - 1]; Hedef.Sil(); Ses.Cal(s == 1 ? "alkis" : s == 2 ? "iyi" : "kotu"); Buyuk(s + ". oldun", 1.6f, 72); if (s == 1) Konfeti(Oyuncu.Yer);
             var k = G.k.yaris; ref float en = ref k.enIyiBaykus; if (tur.id == "kask") en = ref k.enIyiKask; bool rekor = en <= 0 || sure < en; float eski = en; if (rekor) en = sure; int od = s == 1 ? Odul(tur.id) : s == 2 ? IKINCI : 0; if (od > 0) G.Para(od, s == 1 ? "Yarış birinciliği" : "Yarış ikinciliği"); if (s == 1) { G.Itibar(k.kazanma == 0 ? 30 : 20, "Yarış birinciliği"); k.kazanma++; } else if (s == 2) G.Itibar(8, "Yarış ikinciliği"); Oyun.Baslat(Sonuc(oturum, s, sure, od, rekor && eski > 0));
+        }
+        static void DostBitis()
+        {
+            faz = 3; os = tur.ks[tur.d.Length - 1]; OdaYaris.Yol(os); sira = OdaYaris.Bitirdi(sure); Hedef.Sil(); Ses.Cal(sira == 1 ? "iyi" : "sec"); Buyuk(sira + ". geçtin", 1.6f, 72); ref float en = ref G.k.yaris.enIyiBaykus; if (tur.id == "kask") en = ref G.k.yaris.enIyiKask; bool rekor = en > 0 && sure < en; if (en <= 0 || rekor) en = sure; int ot = oturum;
+            Oyun.Baslat(OdaYaris.Sonuc(tur.ad, rekor, () => { if (ot != oturum) return; Kapat(); Isler.Bitir("yaris", 0); }));
         }
         public static void Konfeti(Vector3 p) { for (int i = 0; i < 40; i++) Oyun.parca.Ekle(p + new Vector3(G.Ras(-3, 3), G.Ras(1.5f, 3.5f), G.Ras(-3, 3)), new Vector3(G.Ras(-2, 2), G.Ras(2, 5), G.Ras(-2, 2)), 2.2f, .09f, .07f, G.Sec<Color32>(Arayuz.SARI, Arayuz.CAY, Arayuz.KREM, Arayuz.PET2), 1, 5); }
         static IEnumerator Sonuc(int ot, int s, float t, int od, bool rekor)
@@ -189,7 +204,7 @@ namespace Mahalle
         /// Yarışı kapatır: kapılar gizlenir, rakipler evlerine döner.
         static void Kapat()
         {
-            oturum++; faz = 0; aktif = false; bitti = null; Kilit(false); if (kp1 != null) kp1.Acik = kp2.Acik = kpSon.Acik = cizgi.Acik = false; if (oto) { Girdi.oto = null; oto = false; } UyariYaz(null); if (tBuyuk != null) tBuyuk.gameObject.SetActive(false); giden.AddRange(rakipler); rakipler.Clear(); foreach (var y in giden) y.dalT = 14;
+            if (dost) OdaYaris.Kapandi(); oturum++; faz = 0; aktif = dost = false; dostN = 4; bitti = null; Kilit(false); if (kp1 != null) kp1.Acik = kp2.Acik = kpSon.Acik = cizgi.Acik = false; if (oto) { Girdi.oto = null; oto = false; } UyariYaz(null); if (tBuyuk != null) tBuyuk.gameObject.SetActive(false); giden.AddRange(rakipler); rakipler.Clear(); foreach (var y in giden) y.dalT = 14;
         }
         /// Evine dönen rakipleri hemen siler, üyeleri yerlerine koyar.
         public static void Supur() { foreach (var y in giden) y.b.Sil(); giden.Clear(); foreach (var y in rakipler) y.b.Sil(); rakipler.Clear(); Cete.YarisDuzeni(null, false); }
@@ -197,14 +212,14 @@ namespace Mahalle
         {
             for (int i = giden.Count - 1; i >= 0; i--) { var y = giden[i]; y.dalT -= dt; y.b.RotaSur(y.u.ex, y.u.ez, 12, dt); if (Hip(y.b.x - y.u.ex, y.b.z - y.u.ez) < 7 || y.dalT < 0 || G.Uzak(y.b.x, y.b.z) > 90) { y.b.Sil(); giden.RemoveAt(i); y.u.k.gizli = false; if (giden.Count == 0) Cete.YarisDuzeni(null, false); } }
         }
-        static void Iptal() { if (!aktif) return; var f = bitti; Kapat(); Olay.Yay("yarisBitti", 0); f?.Invoke(0); }
-        public static void Birak() { if (aktif && faz == 2) Isler.Iptal("Yarışı yarıda bıraktın. Giriş parası rüzgârda kaldı."); }
+        static void Iptal() { if (!aktif) return; var f = bitti; bool d = dost; Kapat(); if (d) return; Olay.Yay("yarisBitti", 0); f?.Invoke(0); }
+        public static void Birak() { if (aktif && faz == 2) Isler.Iptal(dost ? "Yarışı yarıda bıraktın. Çaylar sende." : "Yarışı yarıda bıraktın. Giriş parası rüzgârda kaldı."); }
 
         // ---- Göstergeler
-        static readonly string[] SIRA = { "", "1/4", "2/4", "3/4", "4/4" }; static string altYazi = ""; static int altAn = -1;
+        static readonly string[] SIRA = new string[49]; static string SiraYaz(int s, int n) { int i = Mathf.Clamp(s, 1, 6) * 7 + Mathf.Clamp(n, 0, 6); return SIRA[i] ?? (SIRA[i] = s + "/" + n); } static string altYazi = ""; static int altAn = -1;
         static void Yazilar()
         {
-            int an = (int)sure * 100 + kapi; if (an != altAn) { altAn = an; int d = (int)sure; altYazi = $"Kapı {kapi}/{tur.d.Length - 1} · {d / 60}:{d % 60:00}"; } Gosterge.gorev = new GorevYazi { sayac = SIRA[Mathf.Clamp(sira, 1, 4)], b = tur.ad, a = altYazi };
+            int an = (int)sure * 100 + kapi; if (an != altAn) { altAn = an; int d = (int)sure; altYazi = $"Kapı {kapi}/{tur.d.Length - 1} · {d / 60}:{d % 60:00}"; } Gosterge.gorev = new GorevYazi { sayac = SiraYaz(sira, dostN), b = tur.ad, a = altYazi };
             UyariYaz(faz == 2 && ters > 1 ? "Ters yön, geri dön" : null);
         }
         static Text tBuyuk; static float bT, bS; static RectTransform uyari; static Text uyariT;

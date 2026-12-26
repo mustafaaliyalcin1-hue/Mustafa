@@ -145,7 +145,7 @@ namespace Mahalle
         /// Yakındaki noktayı seçer; E'ye basılınca çalıştırır. F: motora bin.
         public static void Etkilesim()
         {
-            if (!G.OyuncuOzgur || Oyuncu.mod == Mod.Dusme) { etkin = null; etkinYazi = null; return; } if (Oyuncu.MotorYakin && Girdi.Bas(Tus.Bin)) { etkin = null; etkinYazi = null; Oyuncu.Bin(); return; }
+            if (!G.OyuncuOzgur || Oyuncu.mod == Mod.Dusme || Oyuncu.sirt != null) { etkin = null; etkinYazi = null; return; } if (Oyuncu.MotorYakin && Girdi.Bas(Tus.Bin)) { etkin = null; etkinYazi = null; Oyuncu.Bin(); return; }
             bool mo = Oyuncu.mod == Mod.Motor, inilir = mo && Mathf.Abs(Motor.hiz) < 3 && !IsTaksi.yolcuVar && G.isAdi != "yaris"; if ((G.kare & 3) == 0 || etkin == null || Girdi.Bakti(Tus.Etk) || !Uygun(etkin, mo, inilir, out _)) SecYap(mo, inilir);
             if (etkin == null || !Girdi.Bas(Tus.Etk)) return; var n = etkin; etkin = null; etkinYazi = null; if (mo && !n.motorda && !Oyuncu.In()) return;
             try { if (n.sahne != null) Oyun.Baslat(n.sahne()); else n.fn?.Invoke(); } catch (Exception e) { Debug.LogException(e); }

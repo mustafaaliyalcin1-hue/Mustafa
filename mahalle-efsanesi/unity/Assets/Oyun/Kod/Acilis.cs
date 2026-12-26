@@ -70,7 +70,9 @@ namespace Mahalle
             if (!gizledim) return; gizledim = false; if (Oyuncu.n != null) Oyuncu.n.Acik = true; if (Oyun.kam != null && fov0 > 0) Oyun.kam.fieldOfView = fov0;
         }
         static void Gir(bool yeni) => Gecis(() => { Topla(); Oyun.Basla(yeni); });
-        static void AnaEylem() => Gir(!G.KayitVar());
+        static void AnaEylem() { if (OdaEkran.davet != null) OdaEkran.DavetGir(); else Gir(!G.KayitVar()); }
+        /// Menüden mahalleye: kayıt varsa oradan, yoksa baştan.
+        public static void OyunaGir() { if (acik) Gir(!G.KayitVar()); }
 
         // ---------------------------------------------------------------- her kare
         public static void Adim(float dt)
@@ -124,7 +126,7 @@ namespace Mahalle
             karart = Panel(ekranKok, PET3, 0, "SahneGecisi"); karart.transform.SetAsFirstSibling(); Doldur(karart.rectTransform, -300, -300, -300, -300);
             bool kayit = ozet != null, izgara = dikey || kisa || boyut.y < 600; Vector2 b = boyut;
             float sol = dikey ? 24 : kisa ? 22 : Mathf.Clamp(b.x * .075f, 40, 130), ten = dikey ? Mathf.Min(b.x - 48, 460) : kisa ? 300 : Mathf.Clamp(b.x * .35f, 360, 460), tboy = ten * .54f;
-            float en = dikey ? Mathf.Min(b.x - 48, 460) : 340, ana = kisa ? 50 : 58, fis = kayit ? 26 : 0, ky = kisa ? 44 : 48; int adet = kayit ? 4 : 3;
+            float en = dikey ? Mathf.Min(b.x - 48, 460) : 340, ana = kisa ? 50 : 58, fis = kayit ? 26 : 0, ky = kisa ? 44 : 48; int adet = kayit ? 5 : 4;
             float dboy = ana + fis + (izgara ? (adet + 1) / 2 : adet) * (ky + 8), bosluk = kisa ? 14 : 28, ust = dikey ? Mathf.Max(40, b.y * .075f) : kisa ? 14 : Mathf.Max(26, (b.y - tboy - bosluk - dboy) * .5f);
             // direk: tabelayı da düğmeleri de taşır
             var di = Panel(kok, H(0x2c5f7c), 0, "Direk"); Yer(di.rectTransform, 0, 1, sol + ten * .075f, kisa ? 60 : 40 - ust, 12, b.y + 300); var dk = Panel(di.transform, H(0x1d4a63), 0, "Kenar"); dk.rectTransform.anchorMin = new Vector2(1, 0); dk.rectTransform.anchorMax = Vector2.one; dk.rectTransform.pivot = new Vector2(1, .5f); dk.rectTransform.sizeDelta = new Vector2(4, 0); dk.rectTransform.anchoredPosition = Vector2.zero;
@@ -132,8 +134,8 @@ namespace Mahalle
             var d = Kutu(kok, "Dugmeler"); if (dikey) Yer(d, 0, 0, sol, 26, en, dboy); else Yer(d, 0, 1, sol, -(ust + tboy + bosluk), en, dboy); Dikey(d, 8);
             var ak = Kutu(d, "Ana"); Olcu(ak, en, ana + fis);
             if (kayit) { var f = Panel(ak, KAGIT, 5, "Fis"); Yer(f.rectTransform, 0, 0, 12, 0, en - 24, 46); var t = Metin(f.transform, ozet, 15, MUR, kalin, TextAnchor.LowerLeft); Doldur(t.rectTransform, 12, 0, 6, 5); }
-            var ab = Dugme(ak, kayit ? "Devam et" : "Oyuna başla", AnaEylem, Dt.Ana, Ikon.oyna, null, 21); Yer((RectTransform)ab.transform, 0, 1, 0, 0, en, ana);
-            var l = new List<(string ad, string ik, Action fn)>(); if (kayit) l.Add(("Yeni oyun", Ikon.tekrar, YeniSor)); l.Add(("Ayarlar", Ikon.ayar, Ayarlar)); l.Add(("Nasıl oynanır", Ikon.bilgi, Nasil)); l.Add(("Künye", Ikon.defter, Kunye));
+            var ab = Dugme(ak, OdaEkran.davet != null ? "Arkadaşına katıl" : kayit ? "Devam et" : "Oyuna başla", AnaEylem, Dt.Ana, Ikon.oyna, null, 21); Yer((RectTransform)ab.transform, 0, 1, 0, 0, en, ana);
+            var l = new List<(string ad, string ik, Action fn)>(); l.Add((izgara ? "Arkadaşlar" : "Arkadaşlarla oyna", Ikon.kisi, OdaEkran.Ac)); if (kayit) l.Add(("Yeni oyun", Ikon.tekrar, YeniSor)); l.Add(("Ayarlar", Ikon.ayar, Ayarlar)); l.Add(("Nasıl oynanır", Ikon.bilgi, Nasil)); l.Add(("Künye", Ikon.defter, Kunye));
             RectTransform s = null;
             for (int i = 0; i < l.Count; i++)
             {
@@ -185,6 +187,7 @@ namespace Mahalle
             var ab = Dugme(p.ic, "Oyuna dön", () => p.Kapat(), Dt.Ana, Ikon.oyna, null, 19); Olcu(ab, -1, 52);
             var l = new List<(string ad, string ik, Action fn)> { ("Ayarlar", Ikon.ayar, Ayarlar), ("Nasıl oynanır", Ikon.bilgi, Nasil) };
             if (G.isAdi != null) { bool y = G.isAdi == "yaris"; l.Add((y ? "Yarışı bırak" : "İşi bırak", Ikon.kapat, IsiBirak)); }
+            l.Insert(0, (Oda.Acik ? "Arkadaşlar" : "Arkadaşlarla oyna", Ikon.kisi, () => { mola?.Kapat(); OdaEkran.Ac(); }));
             l.Add(("Kaydet ve ana menü", Ikon.ev, AnaMenuye));
             RectTransform s = null; for (int i = 0; i < l.Count; i++) { if (kisa) { if (i % 2 == 0) s = Sira(p.ic, 48); Yarim(s, l[i].ad, l[i].fn, Dt.Acik, l[i].ik); } else Olcu(Dugme(p.ic, l[i].ad, l[i].fn, Dt.Acik, l[i].ik), -1, 48); }
             p.Yenile();
@@ -193,7 +196,7 @@ namespace Mahalle
         static void AnaMenuye()
         {
             while (pencereler.Count > 0) pencereler[pencereler.Count - 1].Kapat(); if (G.isAdi != null) Isler.Iptal(null);
-            G.Kaydet(); Gecis(Ac);
+            G.Kaydet(); Oda.Ayril(); Gecis(Ac);
         }
         static void Gizlendi(bool g)
         {
@@ -241,21 +244,21 @@ namespace Mahalle
             RectTransform a, b; if (dikey) a = b = (RectTransform)p.ic; else { var k = Kutu(p.ic, "Kolonlar"); Yatay(k, 26, 0, 0, TextAnchor.UpperLeft); a = Kolon(k); b = Kolon(k); }
             if (tel)
             {
-                Baslik(a, "Yürürken"); Tuslar(a, "Sol yarı", "Parmağını koy, sürükle: yürü"); Tuslar(a, "Sağ yarı", "Sürükle: etrafa bak"); Tuslar(a, Ikon.kos, "Koş", true); Tuslar(a, Ikon.zipla, "Zıpla", true); Tuslar(a, Ikon.el, "Konuş, gir, işe başla", true); Tuslar(a, Ikon.motor, "Motora bin, in", true);
+                Baslik(a, "Yürürken"); Tuslar(a, "Sol yarı", "Parmağını koy, sürükle: yürü"); Tuslar(a, "Sağ yarı", "Sürükle: etrafa bak"); Tuslar(a, Ikon.kos, "Koş", true); Tuslar(a, Ikon.zipla, "Zıpla", true); Tuslar(a, Ikon.el, "Konuş, gir, işe başla", true); Tuslar(a, Ikon.motor, "Motora bin, in", true); Tuslar(a, Ikon.yumruk, "Yumruk at, istediğine sataş", true);
                 Baslik(b, "Motorda"); Tuslar(b, "Sol yarı", "Sağa sola çek: yön ver"); Tuslar(b, Ikon.gaz + "|" + Ikon.fren, "Gaz, fren", true); Tuslar(b, Ikon.teker, "Ön tekeri kaldır", true); Tuslar(b, Ikon.drift, "Arkayı kaydır", true);
-                Baslik(b, "Her zaman"); Tuslar(b, Ikon.tel, "Telefon: harita, işler, borç", true); Tuslar(b, Ikon.dur, "Çay molası", true);
+                Baslik(b, "Her zaman"); Tuslar(b, Ikon.tel, "Telefon: harita, işler, borç", true); Tuslar(b, Ikon.dur, "Çay molası", true); if (Oda.Acik) Tuslar(b, Ikon.sohbet, "Arkadaşlara laf at", true);
             }
             else if (kum)
             {
-                Baslik(a, "Yürürken"); Tuslar(a, "Sol çubuk", "Yürü"); Tuslar(a, "Sağ çubuk", "Etrafa bak"); Tuslar(a, "RT", "Koş"); Tuslar(a, "LB", "Zıpla"); Tuslar(a, "A", "Konuş, gir, işe başla"); Tuslar(a, "Y", "Motora bin, in"); Tuslar(a, "X|B", "Kavgada tokat, kaçın");
+                Baslik(a, "Yürürken"); Tuslar(a, "Sol çubuk", "Yürü"); Tuslar(a, "Sağ çubuk", "Etrafa bak"); Tuslar(a, "RT", "Koş"); Tuslar(a, "LB", "Zıpla"); Tuslar(a, "A", "Konuş, gir, işe başla"); Tuslar(a, "Y", "Motora bin, in"); Tuslar(a, "X|B", "Yumruk at, kaçın");
                 Baslik(b, "Motorda"); Tuslar(b, "RT|LT", "Gaz, fren"); Tuslar(b, "Sol çubuk", "Yön ver"); Tuslar(b, "RB", "Ön tekeri kaldır"); Tuslar(b, "LB", "Arkayı kaydır"); Tuslar(b, "B", "Korna");
-                Baslik(b, "Her zaman"); Tuslar(b, "Select", "Telefon"); Tuslar(b, "Start", "Çay molası"); Metin(p.ic, "PlayStation'da A çarpı, B yuvarlak, X kare, Y üçgen; LB/RB L1/R1, LT/RT L2/R2.", 15, SOLUK);
+                Baslik(b, "Her zaman"); Tuslar(b, "Select", "Telefon"); Tuslar(b, "Start", "Çay molası"); if (Oda.Acik) Tuslar(b, "Aşağı", "Arkadaşlara laf at"); Metin(p.ic, "PlayStation'da A çarpı, B yuvarlak, X kare, Y üçgen; LB/RB L1/R1, LT/RT L2/R2.", 15, SOLUK);
             }
             else
             {
-                Baslik(a, "Yürürken"); Tuslar(a, "W|A|S|D", "Yürü"); Tuslar(a, "Fare", "Etrafa bak"); Tuslar(a, "Shift", "Koş"); Tuslar(a, "Boşluk", "Zıpla"); Tuslar(a, "E", "Konuş, gir, işe başla"); Tuslar(a, "F", "Motora bin, in"); Tuslar(a, "J|K", "Kavgada tokat, kaçın");
+                Baslik(a, "Yürürken"); Tuslar(a, "W|A|S|D", "Yürü"); Tuslar(a, "Fare", "Etrafa bak"); Tuslar(a, "Shift", "Koş"); Tuslar(a, "Boşluk", "Zıpla"); Tuslar(a, "E", "Konuş, gir, işe başla"); Tuslar(a, "F", "Motora bin, in"); Tuslar(a, "J|K", "Yumruk at, kaçın");
                 Baslik(b, "Motorda"); Tuslar(b, "W|S", "Gaz, fren"); Tuslar(b, "A|D", "Yön ver"); Tuslar(b, "Shift", "Ön tekeri kaldır"); Tuslar(b, "Boşluk", "Arkayı kaydır"); Tuslar(b, "H", "Korna");
-                Baslik(b, "Her zaman"); Tuslar(b, "T|M", "Telefon, harita"); Tuslar(b, "V|Esc", "Kamera, çay molası");
+                Baslik(b, "Her zaman"); Tuslar(b, "T|M", "Telefon, harita"); Tuslar(b, "V|Esc", "Kamera, çay molası"); if (Oda.Acik) Tuslar(b, "C", "Arkadaşlara laf at");
             }
             p.Yenile();
         }
@@ -275,7 +278,7 @@ namespace Mahalle
             Metin(p.ic, "Bütün modeller, dokular ve sesler kodla üretildi. Mahalle, kişiler ve olaylar hayal ürünü; tanıdık geliyorsa her mahallede bir tane vardır.", 16, MUR);
             Metin(p.ic, "Yazı tipleri", 16, PET, kalin); Metin(p.ic, "Bungee, © 2023 The Bungee Project Authors\nBarlow, © 2017 The Barlow Project Authors\nSIL Open Font License 1.1", 15, SOLUK);
             Metin(p.ic, "Simgeler", 16, PET, kalin); Metin(p.ic, "Lucide, © Lucide Contributors, ISC lisansı\nBir bölümü Feather'dan, © Cole Bemis, MIT lisansı", 15, SOLUK);
-            Metin(p.ic, "Motor", 16, PET, kalin); Metin(p.ic, "Unity 6 ile yapıldı.", 15, SOLUK); p.Yenile();
+            Metin(p.ic, "Motor", 16, PET, kalin); Metin(p.ic, "Unity 6 ile yapıldı.", 15, SOLUK); Metin(p.ic, "Çevrim içi oda", 16, PET, kalin); Metin(p.ic, "Paketler herkese açık MQTT sunucularından geçer: EMQX, HiveMQ, Mosquitto, Eclipse. Yalnızca takma adın, görünüşün ve oyundaki yerin gider.", 15, SOLUK); p.Yenile();
         }
     }
 }

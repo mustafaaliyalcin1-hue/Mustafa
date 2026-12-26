@@ -64,6 +64,8 @@ namespace Mahalle
             kacT = 0; if (Sayi == e) return; Duduk(YakinMemur()?.Yer); popT = 1; Kopru.Titret(60); dogT = .4f; bx = Oyuncu.x; bz = Oyuncu.z; Arayuz.Mesaj(Sayi == 1 ? "Zabıta peşinde" : Sayi == 2 ? "İkinci ekip yolda" : "Ekip arabası da geliyor", sebep + (e == 0 ? ". Uzaklaş ve saklan." : "."), Ikon.siren, 3.6f, null);
         }
         public static void Sifirla() { G.k.zabita.yildiz = 0; uyari = uyT = kacT = yakT = 0; while (takip.Count > 0) Birak(takip.Count - 1); }
+        /// Bu noktada bir memur varsa yumruğu ona gelmiştir: tutanak tutulur.
+        public static bool Vur(Vector3 p) { Memur s = null; foreach (var m in takip) if (Hip(m.x - p.x, m.z - p.z) < 1.1f) s = m; if (yaya != null && yaya.n.Acik && Hip(yaya.x - p.x, yaya.z - p.z) < 1.1f) s = yaya; if (s == null) return false; s.elT = 1.7f; var q = s; Konusma.Balon(() => q.Yer, G.Sec("Memura yumruk ha? Yaz kızım!", "Kasketim! Kasketime dokundu!", "Bu, tutanağın kapak resmi olacak."), 2.2f); Suc(1, "Memura el kaldırdın"); return true; }
         static void Duduk(Vector3? p) => Ses.Cal("duduk", 1, p != null && Hip(p.Value.x - Oyuncu.x, p.Value.z - Oyuncu.z) < 60 ? p : null);
         static Memur YakinMemur() { Memur s = null; float en = 40; foreach (var m in takip) if (m.uz < en) { en = m.uz; s = m; } if (yaya != null && yaya.uz < en) { en = yaya.uz; s = yaya; } if (devriye != null && devriye.uz < en) s = devriye; return s; }
 
