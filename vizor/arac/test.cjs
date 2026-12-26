@@ -45,7 +45,7 @@ const uyu = ms => new Promise(r => setTimeout(r, ms)); let kotu = 0; const de = 
   await D.p.setViewportSize({ width: 844, height: 390 }); await uyu(600); await D.f('17-yatay'); await son(D); }
   // 20 kişilik oda: aynı sayfada 21 bağımsız oyuncu; 10'a 10, herkes karşısındakini indirir
   const D = await oyuncu('Yirmi', 41, 0); const r = await D.v(async () => {
-    const { Mac } = await import('./js/mac.js'), { kodUret } = await import('./js/oda.js'), kod = kodUret(), bekle = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await new Promise(q => setTimeout(q, 50)); } return false; };
+    const { Mac } = await import('./js/mac.js?2'), { kodUret } = await import('./js/oda.js?2'), kod = kodUret(), bekle = async (f, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await new Promise(q => setTimeout(q, 50)); } return false; };
     const olaylar = [], l = Array.from({ length: 21 }, (_, i) => new Mac(t => { if (t === 'dolu' || t === 'bitti') olaylar.push(i + t); })); await l[0].kur(kod); for (let i = 1; i < 20; i++) await l[i].katil(kod);
     const tam = await bekle(() => l.slice(0, 20).every(m => m.kisiler.size === 19 && m.oda.rev)); l.slice(1, 20).forEach((m, i) => { m.t = (i + 1) % 2; m.iste(); }); await bekle(() => l[0].sayim(0) === 10 && l[0].sayim(1) === 10); const onbir = l[1].takimSec(0);
     await l[20].katil(kod); await bekle(() => olaylar.includes('20dolu')); l[20].cik(); const basla = l[0].baslat(); await bekle(() => l.slice(0, 20).every(m => m.oynaniyor)); for (const m of l) { m.bas -= 5000; m.koruma = 0; }

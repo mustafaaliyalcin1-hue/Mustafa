@@ -1,8 +1,8 @@
 // VİZÖR · maç mantığı (ekransız). Herkes yalnızca kendi canını ve kendi ölümlerini bilir ve saniyede bir yayınlar; skor bu yayınların toplamıdır.
 // Böylece paket kaybolsa da, biri geç katılsa da herkes aynı skora varır. Oda ayarları ve maçın başı/sonu kurandadır; kuran çıkarsa sıradaki devralır.
-import { baglan, ENCOK_KISI } from './oda.js';
-import { SILAHLAR, TAKIMLAR, kayit, sahip } from './veri.js';
-import { S, yerim, ara } from './sensor.js';
+import { baglan, ENCOK_KISI } from './oda.js?2';
+import { SILAHLAR, TAKIMLAR, kayit, sahip } from './veri.js?2';
+import { S, yerim, ara } from './sensor.js?2';
 const sayi = (v, a, b, o = a) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : o, yazi = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').slice(0, n) : '';
 const rast = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 10);
 export const GERI_SAYIM = 5000, DIRILME = 10000, KORUMA = 3000;

@@ -23,7 +23,7 @@ self.addEventListener("activate", (e) => {
 // Önce ağ (güncel sürüm), ağ yoksa önbellek.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  if (new URL(e.request.url).pathname.includes("/gol-gecesi/")) return; // Unity kendi önbelleğini kullanır
+  if (/\/(gol-gecesi|vizor)\//.test(new URL(e.request.url).pathname)) return; // Unity kendi önbelleğini kullanır
   e.respondWith(
     fetch(e.request)
       .then((res) => {

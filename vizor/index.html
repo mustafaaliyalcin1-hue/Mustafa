@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vizör">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="ikon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="ikon-192.png">
 <link rel="preload" href="fonts/saira-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/vizor.css">
+<link rel="stylesheet" href="css/vizor.css?2">
 </head>
 <body>
 <main id="menu" class="ekran">
@@ -61,9 +61,16 @@
 <dialog id="duraklat"><h2>Maç sürüyor</h2><div id="hizalaK"><p id="hizalaN"></p><div id="hizala"></div></div><button id="devam" class="ana" type="button">Oyuna dön</button><button id="macCik" class="ikinci" type="button">Maçtan çık</button></dialog>
 <dialog id="dokun"><h2>Maç başlıyor</h2><p>Kamerayı, konumu ve pusulayı açman gerekiyor.</p><button id="dokunB" class="ana" type="button">Aç ve gir</button></dialog>
 <dialog id="okuyucu"><h2>QR kodu çerçeveye al</h2><video id="okuV" playsinline muted></video><form method="dialog"><button class="ikinci">Vazgeç</button></form></dialog>
+<dialog id="kameraYok"><h2>Kamera açılamadı</h2><p id="kNeden"></p><button id="kKopya" class="ana" type="button">Bağlantıyı kopyala</button><button id="kYenile" class="ikinci" type="button">Sayfayı yenile</button><button id="kKapat" class="ikinci" type="button">Kapat</button></dialog>
 <div id="balon" role="status" hidden></div>
 <noscript>Bu oyun için JavaScript gerekli.</noscript>
+<div id="ariza" role="alert" hidden><b>Oyun yüklenemedi</b><span></span><button type="button" onclick="location.reload()">Yeniden dene</button></div>
+<script>
+// Oyun kodu yüklenmezse sessiz kalma: nedeni ekranda yaz (eski tarayıcıda da çalışsın diye sade)
+(function(){var n='';function g(){if(window.__V)return;var a=document.getElementById('ariza');a.hidden=false;a.querySelector('span').textContent=n?'Neden: '+n:'Bağlantı yavaş olabilir ya da tarayıcı eski. Safari veya Chrome ile aç.'}
+window.addEventListener('error',function(e){if(window.__V)return;n=e.message||(e.target&&(e.target.src||e.target.href)?'dosya inmedi: '+(e.target.src||e.target.href).split('/').pop():'');setTimeout(g,300)},true);setTimeout(g,12000);setInterval(function(){if(window.__V)document.getElementById('ariza').hidden=true},1000)})();
+</script>
 <script src="vendor/qrcode.js"></script>
-<script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js?2"></script>
 </body>
 </html>

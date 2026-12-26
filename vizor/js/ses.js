@@ -1,5 +1,5 @@
 // VİZÖR · bütün sesler kodla üretilir (dosya yok).
-import { kayit } from './veri.js';
+import { kayit } from './veri.js?2';
 let c = null, ana, gurultu;
 export function sesAc() {
   if (c) { if (c.state !== 'running') c.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; c = new A(); ana = c.createDynamicsCompressor(); const g = c.createGain(); g.gain.value = .9; ana.connect(g).connect(c.destination);
