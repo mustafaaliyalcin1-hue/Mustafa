@@ -34,7 +34,7 @@ namespace Mahalle
             p3 = Panel(digerK, ZEMIN, 9, "Ihtiyac").rectTransform; string[] ik = { Ikon.ye, Ikon.su, Ikon.uyku }; for (int i = 0; i < 3; i++) { iht[i] = CubYap(p3, Sf(KREM, .22f), KREM, 2.5f); ihtIk[i] = Simge(p3, ik[i], 17, KREM); }
             gCanli = Katman("Canli", false); CanliKur(gCanli.transform); gGorev = Katman("GorevKutusu", false); GorevKur(gGorev.transform); gEtk = Katman("Etkilesim", true); etk = EtkYap(Tus.Etk, KREM, MUR, PET, KREM); bin = EtkYap(Tus.Bin, PET2, KREM, KREM, PET); TabelaKur();
             Arayuz.boyutDegisti += Yerles; Yerles(); Alfa(gPara, 0); Alfa(gDiger, 0); Alfa(gCanli, 0); Alfa(gGorev, 0); Alfa(gEtk, 0);
-            Olay.Dinle("oyunBasladi", () => { paraF = paraS = G.k.para; tPara.text = G.Tl(paraS); parla = 0; saatS = itibarS = taksitAn = -1; bittiT = 0; sira.Clear(); numT = -1; unvan.Clear(); tabSn = -1; tabK.gameObject.SetActive(false); Yerles(); });
+            Olay.Dinle("oyunBasladi", () => { paraF = paraS = G.k.para; ParaYaz(); parla = 0; saatS = itibarS = taksitAn = -1; bittiT = 0; sira.Clear(); numT = -1; unvan.Clear(); tabSn = -1; tabK.gameObject.SetActive(false); Yerles(); });
             Olay.Dinle("numara", o => { var n = (Numara)o; NumaraYaz(n.ad, "+" + n.puan + " itibar"); }); Olay.Dinle("rutbe", o => unvan.Enqueue((int)o)); Olay.Dinle("taksit", () => { if (Borc.Bitti) bittiT = 45; p2Vur = 1; }); TestKur();
         }
         public static void Goster(bool v) => goster = v;
@@ -43,8 +43,8 @@ namespace Mahalle
         static bool genis; static float enS, solBoy; static bool taksitVar = true;
         static void Yerles()
         {
-            if (sol == null) return; genis = !dikey; enS = genis ? 250 : Mathf.Clamp(alan.x - 194, 150, 196); float ic = genis ? 12 : 11, y; Yer(sol, 0, 1, 12, -10, enS, 10); Orta(tPara, ic, genis ? -21 : -19, 150, 30); tPara.fontSize = genis ? 24 : 22;
-            if (genis) { Yer(tSaat.rectTransform, 1, 1, -ic, -6, 100, 30); tSaat.alignment = TextAnchor.MiddleRight; } else { Yer(tSaat.rectTransform, 0, 1, ic, -33, 120, 18); tSaat.alignment = TextAnchor.MiddleLeft; } rutbeY = genis ? -36 : -53; Yer(tRutbe.rectTransform, 0, 1, ic, rutbeY, 120, 18); y = genis ? 62 : 79; Yer(p1, 0, 1, 0, 0, enS, y); RutbeYer();
+            if (sol == null) return; genis = !dikey; enS = genis ? 250 : Mathf.Clamp(alan.x - 194, 150, 196); float ic = genis ? 12 : 11, y; Yer(sol, 0, 1, 12, -10, enS, 10); Orta(tPara, ic, genis ? -21 : -19, 150, 30);
+            if (genis) { Yer(tSaat.rectTransform, 1, 1, -ic, -6, 100, 30); tSaat.alignment = TextAnchor.MiddleRight; } else { Yer(tSaat.rectTransform, 0, 1, ic, -33, 120, 18); tSaat.alignment = TextAnchor.MiddleLeft; } rutbeY = genis ? -36 : -53; Yer(tRutbe.rectTransform, 0, 1, ic, rutbeY, 120, 18); y = genis ? 62 : 79; Yer(p1, 0, 1, 0, 0, enS, y); RutbeYer(); ParaYaz();
             Yer(digerK, 0, 1, 0, -y - 4, enS, 10); float u = 0; p2.gameObject.SetActive(taksitVar); if (taksitVar) { Orta(p2, 0, -25, enS, 50); Yer(iTaksit.rectTransform, 0, .5f, ic, 2, 22, 22); Yer(tT1.rectTransform, 0, 1, ic + 30, -5, 100, 19); Yer(tT2.rectTransform, 0, 1, ic + 30, -23, 100, 18); Yer(tT3.rectTransform, 1, 1, -ic, -5, 40, 19); Yer(cTaksit.r, 0, 1, ic, -43, enS - ic * 2, 3); u = 54; }
             Yer(p3, 0, 1, 0, -u, enS, 29); float ara = genis ? 14 : 9, k = (enS - ic * 2 - ara * 2) / 3; for (int i = 0; i < 3; i++) { float x = ic + i * (k + ara); Yer(ihtIk[i].rectTransform, 0, .5f, x - 1, 0, 18, 18); Yer(iht[i].r, 0, .5f, x + 22, 0, k - 22, 5); } solBoy = 10 + y + 4 + u + 29;
             CanliYer(); taksitAn = -1; gorevAn = null; etk.y = bin.y = null; MesajYer(); TabelaOlc();
@@ -65,10 +65,12 @@ namespace Mahalle
         }
 
         // ---- Para, saat, rütbe
-        static Text tPara, tSaat, tRutbe; static Cub cRutbe; static float paraF, parla, rutbeY, rParla; static int paraS, yonP, saatS = -1, itibarS = -1, rutbeS = -1;
+        /// Milyonluk tutar saatin üstüne binmesin: sığmayınca punto küçülür.
+        static void ParaYaz() { tPara.text = G.Tl(paraS); Daralt(tPara, (genis ? enS - 24 - 96 : enS - 22) / 1.07f, genis ? 24 : 22, 13); }
+        static Text tPara, tSaat, tRutbe; static Cub cRutbe; static double paraF; static float parla, rutbeY, rParla; static int paraS, yonP, saatS = -1, itibarS = -1, rutbeS = -1;
         static void ParaAdim(float dt)
         {
-            int h = G.k.para; if (paraS != h) { yonP = h > paraF ? 1 : -1; paraF += (h - paraF) * (1 - Mathf.Exp(-dt * 8)); if (Mathf.Abs(h - paraF) < 1) paraF = h; int y = Mathf.RoundToInt(paraF); if (y != paraS) { paraS = y; tPara.text = G.Tl(y); } parla = 1; } else if (parla > 0) parla = Mathf.Max(0, parla - dt / .55f);
+            int h = G.k.para; if (paraS != h) { yonP = h > paraF ? 1 : -1; paraF += (h - paraF) * (1 - Mathf.Exp(-dt * 8)); if (System.Math.Abs(h - paraF) < 1) paraF = h; int y = (int)System.Math.Round(paraF); if (y != paraS) { paraS = y; ParaYaz(); } parla = 1; } else if (parla > 0) parla = Mathf.Max(0, parla - dt / .55f);
             if (parla > 0 || parlaS != parla) { parlaS = parla; tPara.color = Color.Lerp(SARI, yonP > 0 ? YESIL : KIZIL, Mathf.Min(1, parla * 1.6f)); float s = 1 + .07f * parla; tPara.rectTransform.localScale = new Vector3(s, s, 1); }
             int sd = G.k.gun * 300 + (int)(G.k.saat * 12); if (sd != saatS) { saatS = sd; tSaat.text = G.k.gun + ". gün  " + G.SaatYaz(G.k.saat); }
             if (G.k.itibar != itibarS) { if (itibarS >= 0) rParla = 1; itibarS = G.k.itibar; int r = G.Rutbe(itibarS); if (r != rutbeS) { rutbeS = r; tRutbe.text = G.RUTBE[r].ad; RutbeYer(); } int a = G.RUTBE[r].puan; cRutbe.Koy(r + 1 < G.RUTBE.Length ? (itibarS - a) / (float)(G.RUTBE[r + 1].puan - a) : 1); }
