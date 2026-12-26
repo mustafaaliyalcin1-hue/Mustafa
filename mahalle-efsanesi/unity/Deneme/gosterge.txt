@@ -1,0 +1,105 @@
+bekle 1
+kontrol hud==1
+kontrol gpara==180
+kontrol taksitdurum==1
+kazan 320 deneme
+kontrol gpara<500
+bekleol gpara==500 4
+kontrol mesajsay==1
+kazan 10 bahşiş
+kazan 10 bahşiş
+kazan 10 bahşiş
+kontrol mesajsay==2
+kontrol mesajtutar==30
+mesaj Önce yavaşla abi, uçmayalım.
+mesaj Önce yavaşla abi, uçmayalım.
+kontrol mesajsay==3
+kazan -15 simit
+kontrol mesajsay==3
+kontrol mesajtutar==-15
+bekleol mesajsay==0 14
+kontrol gorevkutu==0
+gorevyaz 1.5 01:12|Çayı yetiştir|Tombik Kafe
+bekle .5
+kontrol gorevkutu==1
+bekleol gorevkutu==0 4
+pencereac liste
+kontrol mesgul==1
+kontrol pencere==1
+bekle .4
+kontrol hud==0
+kontrol hudpara==0
+gez 0 -1
+kontrol secili==1
+gez 0 -1
+kontrol secili==2
+tus Onay
+bekle .3
+kontrol para==505
+kontrol secili==2
+gez 1 0
+tus Geri
+bekle .1
+kontrol mesgul==0
+kontrol pencere==0
+bekleol hud==1 3
+pencereac uzun
+pencereac liste
+kontrol mesgul==2
+bekle .2
+pencerekapat
+pencerekapat
+kontrol mesgul==0
+bekle .4
+numarayaz Tek teker|+6 itibar
+numarayaz Drift|+4 itibar
+numarayaz Uçuş|+9 itibar
+kontrol numarasira==3
+bekleol numarasira==0 8
+unvan 2
+bekle .5
+kontrol tabela==1
+bekleol tabela==0 9
+borcdurum 1 0
+saat 12
+bekle .5
+kontrol taksitdurum==2
+saat 21
+bekle .5
+kontrol taksitdurum==3
+borcdurum 1 150 1 1
+bekle .5
+kontrol taksitdurum==4
+borcdurum 9 0 5
+bekle .5
+kontrol taksitdurum==5
+etknokta Nuri ile konuş
+bekle .4
+kontrol etkdugme==1
+tus Etk
+bekle .3
+kontrol mesajsay==1
+etksil
+bekle .3
+kontrol etkdugme==0
+cubukyaz 1 Haysiyet .6
+perde deneme
+bekle .2
+kontrol mesgul==1
+bekleol mesgul==0 6
+boyut 780 1688
+bekle .5
+pencereac uzun
+bekle .3
+boyut 1280 720
+bekle .5
+pencerekapat
+kontrol mesgul==0
+kayit
+yukle
+bekle .5
+kontrol mesgul==0
+kontrol hud==1
+yeni
+bekle .5
+kontrol gpara==180

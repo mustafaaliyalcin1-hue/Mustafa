@@ -1,0 +1,41 @@
+yaz 1) zaman ve azalma
+olaysay; saat 8; ihtiyac 100 100 100; yasa 24
+kontrol tok>=34.6; kontrol tok<=35.8; kontrol su>=13; kontrol su<=14.2; kontrol uyku>=29.8; kontrol uyku<=31
+kontrol saatbasi==24; kontrol yenigun==1; kontrol sirahata==0
+ihtiyac 100 100 100; yasa 4 kos; kontrol tok>=75.6; kontrol tok<=76.8
+olaysay; saat 22.5; gec 8.6; kontrol saatbasi==9; kontrol yenigun==1; kontrol sirahata==0; kontrol saat>=7.09; kontrol saat<=7.11
+yaz 2) alisveris
+saat 13; para 500; ihtiyac 40 40 40; sec 2 9; alis kafe; kontrol para==450; kontrol tok>=81; kontrol tok<=83
+ihtiyac 40 40 40; sec 1 4 9; alis bakkal; kontrol para==395; kontrol tok>=81; kontrol su>=71
+ihtiyac 40 40 40; sec 1 9; alis cay; kontrol para==385; kontrol su>=53; kontrol uyku>=47
+ihtiyac 10 40 40; sec 2 9; alis doner; kontrol para==295; kontrol tok>=83
+ihtiyac 40 40 40; sec 3 6 9; alis manav; kontrol para==195; kontrol su>=69; kontrol cicek==1
+ihtiyac 40 40 40; sec 1 9; alis midye; kontrol para==150; kontrol tok>=71
+ihtiyac 40 40 40; sec 1 9; alis firin; kontrol para==140; kontrol tok>=56
+sec 6 6 9; alis bakkal; kontrol para==80; kontrol mama==1
+para 10; sec 1 9; alis doner; kontrol para==10
+para 500; ihtiyac 100 100 100; sec 2 9; alis kafe; kontrol para==500
+saat 23.5; sec 1; alis manav; kontrol hedef==1; kontrol para==500; sec 1 9; ihtiyac 40 40 40; alis firin; kontrol para==490
+yaz 3) esnaf
+saat 13; sec 2 2 1 1 9; konus sevim; beklebos 30; kontrol kilit==0; kontrol para==415
+sec 3; konus ramazan; beklebos 20; sec 2 3; konus naim; beklebos 20; sec 3; konus midye; beklebos 20; sec 3; konus hamdi; beklebos 20; kontrol mesgul==0; kontrol kilit==0
+itibar 180; ihtiyac 40 40 40; para 500; sec 1 1 9; konus ramazan; beklebos 20; kontrol para==441; kontrol su>=61
+yaz 4) cesme ve bank
+yer cesme; ihtiyac 60 10 60; bekle 0.2; kontrol nokta==1; tus Etk; bekle 0.2; beklebos 10; kontrol su>=99
+saat 22; ihtiyac 60 60 20; sec 3 1; bank 0; kontrol uyku>=85; kontrol tok>=70; kontrol uykusay==1; kontrol kilit==0; kontrol mesgul==0
+saat 22; ihtiyac 60 60 20; sec 3 1; bank 1; kontrol uykusay==2; kontrol saat>=8; kontrol saat<=8.1
+saat 22; para 100; ihtiyac 60 60 20; sec 2 2; bank 2; kontrol para==70; kontrol saat>=0.3; kontrol saat<=0.5
+sec 4; bank 3; kontrol uykusay==3
+saat 14; ihtiyac 60 60 20; sec 2; bank 3; sec 2; ihtiyac 60 60 20; bank 3; sec 2; ihtiyac 60 60 20; bank 3; kontrol boyun==1
+saat 23; ihtiyac 60 60 10; sec 3; uyuev; kontrol uyku==100; kontrol saat==7
+yaz 5) uyari ve bayilma
+ihtiyac 24 80 80; bekle 0.4; kontrol hizcarp<=0.93; ihtiyac 80 80 5; bekle 0.4; kontrol hizcarp<=0.81
+in; git -30 8; para 100; isbas raf; kontrol is==1; ihtiyac 0 50 50; bekle 13; bekle 1; beklebos 20; kontrol bayilma==1; kontrol tok>=34; kontrol para==75; kontrol is==0; kontrol kilit==0; kontrol mesgul==0; kontrol x>=-9; kontrol x<=-5
+motor; ihtiyac 50 50 0; bekle 13; bekle 1; beklebos 20; kontrol bayilma==2; kontrol uyku>=34; kontrol mod==0
+yaz 6) rehber
+yeni; bekle 0.5; beklebos 40; bekle 3; kontrol rehber==0; kontrol rehberyazi==1; motor; bekle 0.3; kontrol rehber==1; kontrol rehberhedef==1
+isbas raf; kontrol rehberyazi==0; olayyay isIptalOldu raf; bekle 0.1; yeni; bekle 0.5; beklebos 40; bekle 3; motor; bekle 0.2; isyap raf 40; kontrol rehber==2; isyap cay 40; kontrol rehber==2
+saat 13; para 300; ihtiyac 40 40 40; sec 2 9; alis kafe; kontrol rehber==3
+kayit; yukle; bekle 0.5; beklebos 20; bekle 3; kontrol rehber==3; kontrol rehberhedef==1; kontrol tok>=80
+yer cesme; bekle 0.2; tus Etk; bekle 0.2; beklebos 10; kontrol rehber==4; para 100; isyap taksi 0; bekle 0.2; kontrol rehber==6; olayyay ziyaret kadir; bekle 0.2; kontrol rehber==7; kontrol para==175; kontrol rehberyazi==0
+bekle 5; kontrol oneri>=1

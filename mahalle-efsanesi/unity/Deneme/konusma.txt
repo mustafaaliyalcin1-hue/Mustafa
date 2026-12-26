@@ -1,0 +1,18 @@
+yaz Konuşma: seçim, kapalı seçenek, zincir, hata, iki sahne, balon sınırı, in ve konuş
+sec 2; kdene nuri dort; beklebos 10; kontrol secim==1; kontrol kilit==0; kontrol mesgul==0; kontrol sahne==0
+sec 3; kdene kadir dort; beklebos 10; kontrol secim==3; kontrol mesgul==0
+sec 2; kdene sevim uzundort; beklebos 10; kontrol secim==3; kontrol mesgul==0
+kdene cemal zincir; beklebos 10; kontrol zincir==3; kontrol mesgul==0
+kdene kadir hata; beklebos 10; kontrol kilit==0; kontrol mesgul==0; kontrol sahne==0; kontrol konusma==0
+kdene hayri zincir; kdene nuri zincir; beklebos 10; kontrol sahnered==1; kontrol zincir==6; kontrol kilit==0
+kontrol ziyaret==6
+yaz Gerçek oyuncu gibi: ilk basış yazıyı tamamlar, ikincisi ilerletir
+hizli 0; kdene nuri kisa; bekle .3; kontrol akis==1; kontrol mesgul==1; tus Etk; bekle .1; kontrol akis==0; kontrol mesgul==1; bekle 1; kontrol yuz==1; tus Etk; bekle .2; kontrol mesgul==0; kontrol kilit==0
+kdene kadir dort; bekle .3; tus Etk; bekle .4; kontrol konusma==1; tus Etk; bekle .1; kontrol vurgu==0; kontrol mesgul==1; bekle 1; kontrol yuz==1; tus Etk; bekle .2; kontrol secim==0; kontrol mesgul==0
+yaz Konuşmanın ortasında yeni oyun
+kdene hayri uzun; bekle .5; kontrol mesgul==1; yeni; bekle .3; kontrol mesgul==0; kontrol kilit==0; kontrol konusma==0; kontrol sahne==0; kdene hayri kisa; bekle .3; kontrol konusma==1; tus Etk; bekle .1; tus Etk; bekle .2; kontrol mesgul==0
+yaz Balonlar
+git 80 117 1.57; bekle .2; balondene 9; bekle .2; kontrol balon==6; bekle 5; kontrol balon==0; balondene ayni; bekle .1; kontrol balon==1; balondene vur; bekle .1; kontrol balon==3; bekle 4; kontrol balon==0
+yaz İn ve konuş
+hizli 1; kkisi 60 118.4 3.14; git 60 115.6 1.57; motor 1.57; bekle .3; kontrol nokta==1; kontrol mod==1; tus Etk; bekle .1; kontrol mod==0; beklebos 10; kontrol zincir==9; kontrol kilit==0; kkisisil; bekle .2; kontrol nokta==0
+kayit; yukle; bekle .3; kontrol mesgul==0; kontrol sahne==0; durum

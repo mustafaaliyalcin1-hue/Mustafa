@@ -1,0 +1,43 @@
+saat 9
+git -20 5 1.57
+bekle 5
+trafikizle
+trafikolc 150
+kontrol trafikort>=9
+kontrol trafikbekle<40
+kontrol trafiksapma<=0.8
+kontrol trafikms<=1
+git 14 8.05 1.57
+arabakoy -32
+bekle 5
+kontrol onhiz<0.3
+kontrol onara>=0.5
+kontrol onara<=6
+kontrol mod==0
+bekle 14
+kontrol ongecti==1
+git -48 8.05 1.57
+arabakoy 40 dur
+motor 1.57
+bas gaz
+bekleol mod==2 8
+birak gaz
+kontrol trafikcarp>=1
+bekleol mod!=2 8
+botkos
+kontrol botvaran==3
+botkos sinirli
+kontrol botvaran==3
+ozelkos kamyonet -40 8.3 60 -96 9
+kontrol ozelvardi==1
+kontrol ozelsay==0
+kontrol trafikic==0
+git 0 5
+saat 1
+bekle 25
+kontrol trafikacik<=7
+kontrol trafikacik>=4
+yeni
+bekle 3
+kontrol trafikacik>=10
+trafikyaz

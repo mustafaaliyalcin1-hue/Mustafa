@@ -1,0 +1,74 @@
+yaz --- Hayri sahnesi ve tam vardiya
+yer durak
+motor 0
+in
+bekle .3
+kontrol taksi==0
+sec 2 3 3 1
+konus hayri
+beklebos 40
+kontrol taksi==1
+kontrol is==1
+kontrol hedef==1
+taksi oto
+beklebos 20
+kontrol taksi==0
+kontrol is==0
+kontrol taksitamam==5
+kontrol taksikazanc>=700
+kontrol taksikazanc<=1100
+kontrol para>=880
+kontrol itibar>=6
+kontrol hedef==0
+kontrol taksisoguk>0
+yaz --- bekleme bitmeden kapalı, sonra erken bitirme
+sec 1
+konus hayri
+beklebos 30
+kontrol taksi==0
+gec 2
+kontrol taksisoguk==0
+taksi basla
+taksi oto 1
+bekleol taksifaz==0 8
+taksi bitir
+beklebos 20
+kontrol taksi==0
+kontrol taksitamam==1
+kontrol is==0
+yaz --- düşünce yolcu kaybı, motor çekilince iptal
+gec 2
+taksi basla
+taksi isinla
+bekleol taksiyolcu==1 12
+taksi dus
+bekle .3
+kontrol taksiyolcu==0
+kontrol taksitamam==0
+bekleol taksifaz==0 12
+kontrol taksino==1
+taksi isinla
+bekleol taksiyolcu==1 12
+taksi cek 1
+bekle .5
+kontrol taksi==0
+kontrol is==0
+kontrol taksiyolcu==0
+gec 2
+sec 1
+konus hayri
+beklebos 30
+kontrol taksi==0
+taksi cek 0
+yaz --- kayıt ve yükleme: yarım vardiya iz bırakmaz
+taksi basla
+taksi isinla
+bekleol taksiyolcu==1 12
+kayit
+yukle
+bekle .5
+kontrol taksi==0
+kontrol is==0
+kontrol taksiyolcu==0
+kontrol taksinesne==0
+kontrol mesgul==0

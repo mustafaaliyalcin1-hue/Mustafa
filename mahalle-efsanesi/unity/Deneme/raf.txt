@@ -1,0 +1,87 @@
+yeni
+saat 10
+para 180
+yaz 1) tanışma ve işi kabul
+sec 1
+konus nuri
+bekleol rafHal==1 20
+kontrol is==1
+kontrol mesgul==1
+kontrol kilit==0
+raf oto 0.95 1.1
+bekleol is==0 90
+kontrol mesgul==0
+kontrol rafOdeme>=100
+kontrol para>=280
+kontrol rafKez==1
+kontrol rafRekor>=15
+kontrol rafSoguk>2.9
+kontrol itibar>=8
+yaz 2) soğumada seçenek kapalı, muhabbet ve çıkış
+sec 1
+konus nuri
+beklebos 20
+kontrol rafHal==0
+kontrol is==0
+sec 3 3 4
+konus nuri
+beklebos 30
+kontrol mesgul==0
+yaz 3) kayıt + yükle
+kayit
+yukle
+kontrol rafSoguk>2.5
+kontrol rafKez==1
+kontrol mesgul==0
+yaz 4) kötü oynayış: alt sınır 20 TL
+gec 3.2
+kontrol rafSoguk==0
+para 100
+raf oto 0 0.6
+bekleol is==0 90
+kontrol para==120
+kontrol rafOdeme==20
+yaz 5) kural: kedi, cam, kapalı raf, seri
+gec 3.2
+raf ac
+raf dogru 6
+kontrol rafSeri==6
+raf yanlis 1
+kontrol rafSeri==0
+kontrol rafYanlis==1
+raf kedi
+kontrol rafKedi==1
+raf cam
+raf dogru 2
+kontrol rafDogru==8
+raf cik
+kontrol rafOnay==1
+raf koy 1
+kontrol rafDogru==8
+raf devam
+kontrol rafOnay==0
+yaz 6) ortada bırakma: yarım ücret
+para 100
+raf cik
+raf birak
+kontrol para==124
+kontrol is==0
+kontrol mesgul==0
+kontrol rafSoguk>1
+kontrol rafKez==2
+yaz 7) dokunmadan çıkma iz bırakmaz
+gec 2
+raf ac
+bekle 1
+tus Geri
+bekleol rafHal==0 3
+kontrol rafSoguk==0
+kontrol is==0
+kontrol mesgul==0
+yaz 8) oyun sürerken yükleme kilitlemez
+raf ac
+raf dogru 3
+yukle
+kontrol rafHal==0
+kontrol is==0
+kontrol mesgul==0

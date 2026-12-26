@@ -18,6 +18,7 @@ Hırt Simulator'dan (ya da başka oyundan) isim, logo, karakter, görsel, cümle
   | `oyna.sh <ad> <test> "<betik>" [en boy] [-dokunmatik 1 -dpr 2 …]` | ekranlı, foto alır (`foto @x.png` → `S/ajan/<ad>/foto/x.png`, Read ile bak) | 15–25 sn + sıra |
   | `gonder.sh <ad>` | dosyaların derleniyorsa ortak ağaca koyar | 5 sn |
   | `istek.sh <kimden> <kime> "…"` | başka ajandan istek; sana gelenler `grep "→ <ad>:" S/ajan/istekler.md` | |
+  | `montaj.sh <ad> hep.png a.png b.png …` | fotoğrafları tek resimde birleştirir (tek Read ile bak) | 1 sn |
   | `hepsi.sh <ad> [süzgeç]` | bütün `Deneme/*.txt` betiklerini koşar | |
 - Makine 4 çekirdek ve 20 ajan ortak kullanıyor: mantığı `mantik.sh` ile sına, `oyna.sh`'yi az ve dolu kullan (tek çalıştırmada 4–8 foto). Sıra bekleyebilir; Bash çağrılarında `timeout: 600000` ver ya da arka planda çalıştır. Başka süreçleri öldürme.
 - Unity'yi ELLE ÇALIŞTIRMA. (Yalnızca `dunya` ve `acilis`: gölgelendirici/malzeme/şablon değişince `temel.sh`; WebGL derlemesi yalnızca `acilis`: `web.sh`.) git'e DOKUNMA (commit/push yok). Paket kurma, internete bir şey gönderme.

@@ -1,0 +1,20 @@
+# Telefon, büyük harita, hedef
+bekle .5; saat 10; git -20 5.2 1.57; kontrol telAcik==0; kontrol duraklat==0; kontrol hedef==0
+# aç, kapa: açıkken dünya durur, kapanınca sürer
+telefon ac; kontrol telAcik==1; kontrol duraklat==1; kontrol telUyg==0; bekle .4; telefon kapat; kontrol telAcik==0; kontrol duraklat==0; telefon ac; telefon kapat; telefon ac; telefon kapat; kontrol duraklat==0; bekle .3
+# her uygulama açılır, geri ana ekrana döner
+itibar 60; bekle .2; kontrol okunmamis>=1; telefon ac; bekle .4
+telefon bas Harita; bekle .3; kontrol telUyg==1; telefon geri; kontrol telUyg==0; bekle .2
+telefon bas Defter; bekle .2; kontrol telUyg==2; kontrol telSatir>=3; telefon geri; bekle .2
+telefon bas Para; bekle .2; kontrol telUyg==3; telefon geri; bekle .2
+telefon bas Bildirimler; bekle .2; kontrol telUyg==4; kontrol telSatir>=1; kontrol okunmamis==0; telefon geri; bekle .2
+telefon bas Rehber; bekle .2; kontrol telUyg==5; kontrol telSatir>=1; telefon geri; bekle .2
+telefon bas Ayarlar; bekle .2; kontrol telUyg==6; telefon geri; kontrol telUyg==0; telefon geri; kontrol telAcik==0; kontrol duraklat==0; bekle .3
+# rehberden yol tarifi: telefon kapanır, varınca hedef silinir
+telefon ac rehber; bekle .4; telefon bas Yol tarifi; kontrol telAcik==0; kontrol hedef==1; kontrol hedefElle==1; kontrol hedefUzak>=20; yuru -46 6.2; bekleol hedef==0 4
+# haritada yer seçme, boş yere iğne, silme
+telefon ac harita; bekle .5; telefon sec durak; bekle .3; telefon bas Yol tarifi al; bekle .2; kontrol hedef==1; telefon yakin 4; telefon kay 120 40; telefon dokun 28 30; bekle .3; telefon bas Yol tarifi al; bekle .3; kontrol hedefUzak>=60; telefon bas Hedefi sil; kontrol hedef==0; telefon kapat; kontrol duraklat==0; bekle .3
+# iş sürerken yol tarifi alınamaz
+telefon is taksi; bekle .2; kontrol is==1; telefon ac harita; bekle .5; telefon sec kafe; bekle .2; telefon bas Yol tarifi al; kontrol hedefElle==0; telefon kapat; telefon is yok; bekle .3; kontrol is==0; hedef sil
+# kaydet; baştan başla iki adımda sorar
+para 777; telefon ac ayar; bekle .4; telefon in 1; bekle .1; telefon bas Oyunu kaydet; telefon bas Kaydedildi; telefon bas Baştan başla; kontrol para==777; bekle .1; telefon in 1; bekle .1; telefon bas Vazgeç; bekle .1; telefon bas Baştan başla; bekle .1; telefon in 1; bekle .1; telefon bas Evet, sil; bekle 1; kontrol telAcik==0; kontrol duraklat==0; kontrol para<=500; kontrol hedef==0

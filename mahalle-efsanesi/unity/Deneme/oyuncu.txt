@@ -1,0 +1,28 @@
+yeni; bekle .3
+yaz yürüme, koşma, zıplama
+git -20 10 1.57; bas ileri; bekle 1; kontrol hiz>=2.7; kontrol hiz<=3; bas kos; bekle 1; kontrol hiz>=5.8; kontrol hiz<=6.2; tus Zipla; bekle .25; kontrol ucuyor==1; bekle .8; kontrol ucuyor==0; birak kos; birak ileri; bekle .7; kontrol hiz<=.1
+yaz tek teker: iki saniyeden uzun ve düzgün iniş
+git -116 26 1.57; motor 1.57; tekeroto 2.3; kontrol numara==1; kontrol rteker>=2; kontrol mod==1
+yaz tek teker: aşırıda sırtüstü
+git -116 30 1.57; motor 1.57; bas gaz; bas teker; bekleol mod==2 6; birak gaz; birak teker; kontrol yatik==1; bekleol mod==0 4; kontrol y>=-1
+yaz frensiz drift iki kat
+git -115 25 1.57; motor 1.57; driftoto 1; git -115 25 1.57; motor 1.57; driftoto 1 fren; kontrol driftorani>=1.8; kontrol driftorani<=2.2; kontrol rdrift>=100
+yaz çarpma
+git -116 36 1.57; motor 1.57; bas gaz; bekleol mod==2 6; birak gaz; bekleol mod==0 5; kontrol mx<=-73
+yaz kasisten uçuş
+git -128 -72 0; motor 0; bas gaz; bekleol ucuyor==1 8; bekleol rucus>=.5 3; birak gaz; kontrol mod==1
+yaz hızlıyken inilmez, yavaşlayınca inilir
+tus Bin; bekle .1; kontrol mod==1; tut fren 2.2; tus Bin; bekle .3; kontrol mod==0
+yaz iskelede inince denize düşülmez
+git 26.2 150 0; motor 0; in; bekle .5; kontrol x>=25.5; kontrol x<=30.5; kontrol y>=0
+yaz deniz geri yollar
+git 60 112 0; motor 0; bas gaz; bekleol mod==2 9; birak gaz; bekleol mod==0 9; kontrol z<=124; kontrol mz<=125; kontrol y>=-1
+yaz motor çekilince güvenle iner
+git -70 10 1.57; motor 1.57; bas gaz; bekle .8; motorvar 0; bekle .1; birak gaz; kontrol mod==0; motorvar 1
+yaz kayıt ve yükleme
+git -70 14 1.2; motor .7; in; git -80 7 2; kayit; git 20 10 0; motor 0; yukle; bekle .2; kontrol x>=-80.05; kontrol x<=-79.95; kontrol z>=6.95; kontrol z<=7.05; kontrol mx>=-70.1; kontrol mx<=-69.9; kontrol mz>=13.9; kontrol mz<=14.1; kontrol myon>=.69; kontrol myon<=.71
+git -60 10 1.57; motor 1.57; bas gaz; bekle .8; birak gaz; bekle .4; kayit; yukle; bekle .2; kontrol mod==0; kontrol y>=-.1
+yaz çarşı, sahil, tepe
+git -20 10 1.57; motor 1.57; sur 60 10; sur 28 116; kontrol z>=112; sur 0 -146; kontrol z<=-142; kontrol y>=20; kontrol mod==1
+yaz rastgele sürüş
+git -62 -60 0; motor 0; rastsur 60

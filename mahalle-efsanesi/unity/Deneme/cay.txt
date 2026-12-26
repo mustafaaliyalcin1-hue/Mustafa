@@ -1,0 +1,64 @@
+yeni
+para 100
+yer cay
+sec 3 1 3 1
+konus cemal
+beklebos
+bekleol cayis==1 6
+kontrol caybardak==6
+kontrol hedef==1
+cay oto yuru
+kontrol cayteslim==6
+kontrol caykirik==0
+kontrol para>=302
+kontrol is==0
+kontrol caysoguk>2
+sec 1
+konus cemal
+beklebos
+bekle .3
+kontrol cayis==0
+gec 3
+kontrol caysoguk==0
+cay baslat
+cay oto dikkatli
+kontrol cayteslim>=4
+cay baslat
+cay oto kos
+kontrol caykirik>=1
+cay baslat
+cay sure 1
+bekle 1.5
+kontrol caysure==0
+cay kapi
+bekleol cayteslim==2 6
+kontrol caykazanc==26
+cay birak
+bekle .2
+kontrol is==0
+cay baslat
+sec 1
+konus cemal
+beklebos
+kontrol cayis==0
+cay baslat
+motor
+bekle .5
+kontrol cayis==0
+kontrol mod==1
+in
+cay baslat
+bekle .5
+cay dus
+bekleol cayis==0 8
+kontrol is==0
+cay baslat
+bekle 1
+kayit
+yukle
+bekle .3
+kontrol cayis==0
+kontrol is==0
+kontrol kilit==0
+kontrol mesgul==0
+kontrol hedef==0

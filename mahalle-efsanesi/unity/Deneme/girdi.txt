@@ -1,0 +1,133 @@
+yeni
+bekle 0.3
+git -44 8.4 1.57
+motor 1.57
+in
+bekle 0.3
+parmak 1 bas 12% 72%
+bekle 0.2
+kontrol mobil==1
+kontrol g_hepsi==0
+parmak 1 git +0 -70 0.15
+bekle 0.8
+kontrol g_yon>0.9
+kontrol hiz>2
+dokun kos 0.1
+bekle 0.7
+kontrol hiz>5
+dokun kos 0.1
+bekle 0.7
+kontrol hiz<4
+parmak 1 kalk
+bekle 0.7
+kontrol g_hepsi==0
+kontrol hiz<0.4
+yaz bin, gaz, kaydırma
+git -44 9.4 1.57
+bekle 0.3
+dokun bin 0.1
+bekle 0.4
+kontrol mod==1
+parmak 1 bas gaz
+bekle 1.5
+kontrol g_gaz==1
+kontrol hiz>3
+parmak 2 bas 12% 72%
+parmak 2 git +60 +0 0.1
+bekle 0.1
+kontrol g_yonx>0.8
+kontrol g_gaz==1
+parmak 2 kalk
+kontrol g_yon==0
+parmak 1 git teker 0.15
+bekle 0.1
+kontrol g_teker==1
+kontrol g_gaz==1
+parmak 1 git fren 0.2
+bekle 0.1
+kontrol g_teker==0
+kontrol g_fren==1
+kontrol g_gaz==0
+yaz pencere açıkken girdi sıfır
+denpencere 1
+bekle 0.5
+kontrol g_hepsi==0
+denpencere 0
+bekle 0.3
+kontrol g_hepsi==0
+parmak 1 kalk
+parmak 1 bas gaz
+bekle 0.1
+kontrol g_gaz==1
+yaz odak kaybı, ekran dönmesi, iptal, altı parmak
+odak 0
+bekle 0.2
+kontrol g_hepsi==0
+parmak 1 kalk
+parmak 1 bas gaz
+kontrol g_gaz==1
+ekrandondu
+bekle 0.2
+kontrol g_hepsi==0
+parmak 1 kalk
+parmak 1 bas gaz
+parmak 1 iptal
+kontrol g_hepsi==0
+parmak 1 bas gaz
+parmak 2 bas 12% 72%
+parmak 3 bas teker
+parmak 4 bas drift
+parmak 5 bas 60% 30%
+parmak 6 bas 50% 40%
+kontrol parmak==6
+kontrol g_drift==1
+parmak 1 iptal
+parmak 2 iptal
+parmak 3 iptal
+parmak 4 iptal
+parmak 5 iptal
+parmak 6 iptal
+kontrol g_hepsi==0
+kontrol parmak==0
+parmak 1 bas fren
+bekleol hiz<1 8
+parmak 1 kalk
+bekle 0.3
+dokun in 0.1
+bekle 0.6
+kontrol mod==0
+kontrol g_hepsi==0
+yaz bakış
+bak 0 0.2
+surukle 70% 40% 85% 40% 0.4
+kontrol yaw>0.3
+yaz kumanda
+kumanda soly 1
+bekle 0.6
+kontrol mobil==0
+kontrol aygit==2
+kontrol g_yony>0.9
+kumanda birak
+bekle 0.3
+kontrol g_hepsi==0
+denpencere 1
+bekle 0.3
+kumanda asa 1 0.1
+kumanda a 1 0.1
+kontrol den_secim==2
+kumanda b 1 0.1
+bekle 0.2
+kontrol mesgul==0
+motor 1.57
+in
+bekle 0.3
+kumanda y 1 0.1
+bekle 0.4
+kontrol mod==1
+kumanda rt 0.6
+bekle 0.3
+kontrol g_gaz>0.5
+kontrol g_gaz<0.7
+kumanda birak
+bekle 0.2
+kontrol g_hepsi==0

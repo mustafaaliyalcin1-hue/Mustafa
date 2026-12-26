@@ -1,0 +1,29 @@
+yaz 1) hatırlatmalar, gününde ödeme, kayıt
+kontrol tanitim==1;kontrol odenen==0;kontrol vade==3;kontrol odenecek==1500;kontrol motorvar==1
+gun 2;saat 10.5;bekle 1;kontrol bildirim==1;gun 3;saat 8.2;bekle 1;kontrol bildirim==2;saat 17.1;bekle 1;kontrol bildirim==3
+kayit;yukle;bekle 1;kontrol bildirim==3
+para 2000;konus kadir;sec 1;beklebos 30;kontrol odenen==1;kontrol para==500;kontrol vade==5;kontrol itibar==25
+kayit;yukle;bekle 1;kontrol odenen==1;kontrol vade==5;kontrol para==500;kontrol ceza==0
+yaz 2) erken ödeme: 50 TL indirim, sonra +15 itibar
+para 1460;konus kadir;sec 1 1;beklebos 30;kontrol odenen==2;kontrol para==10;kontrol vade==7
+para 1500;konus kadir;sec 1 2;beklebos 30;kontrol odenen==3;kontrol para==0;kontrol itibar==90
+yaz 3) gecikme bir kez yazılır, bir gün daha yalnızca bir kez
+yeni;gun 3;saat 20.05;bekle 1;kontrol ceza==150;kontrol gecikti==1;kontrol uzat==1;kayit;yukle;bekle 1;kontrol ceza==150
+konus kadir;sec 2 1;beklebos 30;kontrol ek==1;kontrol vade==4;kontrol ceza==200;kontrol gecikti==0;kontrol uzat==0
+kayit;yukle;bekle 1;kontrol ek==1;gun 4;saat 20.2;bekle 1;kontrol ceza==350;kontrol uzat==0
+yaz 4) çekici, oyuncu motorun üstündeyken
+yeni;gun 3;saat 20.1;bekle 1;git -30 8 1.57;motor;gun 4;saat 9.02;bekleol cekildi==1 12;beklebos 60;kontrol mod==0;kontrol ceza==400;kontrol motorvar==0;kontrol kilit==0
+kayit;yukle;bekle 1;kontrol cekildi==1;kontrol ceza==400;kontrol motorvar==0
+para 1899;konus kadir;sec 1;beklebos 30;kontrol odenen==0
+para 1900;konus kadir;sec 1;beklebos 30;kontrol odenen==1;kontrol para==0;kontrol cekildi==0;kontrol motorvar==1;kontrol motoryakin==1;kontrol vade==6;kontrol ceza==0
+yaz 5) uykuyla vade atlama, iş bitmesini bekleme, uzakta çekilme, ceza sınırı
+yeni;gun 3;saat 19;git 100 6;gec 8;bekle 1;kontrol ceza==150;borc is raf;gec 8;bekle 2;kontrol cekildi==0;borc is;bekle 1;kontrol cekildi==1;kontrol ceza==400;kontrol kilit==0
+gec 24;bekle 1;kontrol ceza==425;gec 240;bekle 1;kontrol ceza==500;kayit;yukle;bekle 1;kontrol ceza==500;kontrol odenecek==2000
+yeni;gun 3;saat 12;git 100 6;gec 24;bekle 1;kontrol cekildi==1;kontrol ceza==400
+yaz 6) açılış sahnesi, seçimler ve atlama
+yeni;borc acilis;sec 2 3;beklebos 40;kontrol tanitim==1;kontrol cevap==2;kontrol motorad==2;kontrol kilit==0
+yeni;borc acilis;bekle .3;borc atla;beklebos 20;kontrol tanitim==1;kontrol kilit==0;kontrol borcsahne==0
+yaz 7) beş taksit ve final
+yeni;para 8000;konus kadir;sec 1 1;beklebos 30;konus kadir;sec 1 1;beklebos 30;konus kadir;sec 1 1;beklebos 30;konus kadir;sec 1 1;beklebos 30;kontrol odenen==4;kontrol itibar==100
+konus kadir;sec 1 1;bekleol ozet==1 40;tus Geri;beklebos 20;kontrol odenen==5;kontrol bitti==1;kontrol para==950;kontrol itibar==250;kontrol mesgul==0
+kayit;yukle;bekle 1;kontrol bitti==1;gec 60;bekle 1;kontrol cekildi==0;kontrol ceza==0;konus kadir;sec 2 2;beklebos 30;kontrol mesgul==0
