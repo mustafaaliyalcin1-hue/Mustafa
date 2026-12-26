@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Mahalle Efsanesi: Sıfırdan Abi</title>
+<meta name="description" content="Mahalle Efsanesi: Sıfırdan Abi. Borç harç motorunu al, çay taşı, raf diz, yolcu götür, Kavaklıdere'nin abisi ol. Tarayıcıda 3D açık dünya komedi oyunu.">
+<meta name="theme-color" content="#0d2839">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mahalle Efsanesi">
+<meta name="format-detection" content="telephone=no">
+<meta name="google" content="notranslate">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mahalle Efsanesi: Sıfırdan Abi">
+<meta property="og:description" content="Borç harç motorunu al, çay taşı, raf diz, yolcu götür, Kavaklıdere'nin abisi ol. Tarayıcıda, indirmeden.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23143a52'/%3E%3Cpath d='M10 7h12l-2 7c4 3 3 11-4 11s-8-8-4-11z' fill='%23d8501a'/%3E%3Cpath d='M9 6h14M8 27h16' stroke='%23fff3d6' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- Gömülü yazı tipleri (alt küme): Bungee, © 2023 The Bungee Project Authors; Barlow, © 2017 The Barlow Project Authors. SIL Open Font License 1.1, https://openfontlicense.org -->
+<style>
+@font-face { font-family: Tabela; src: url(data:font/woff2;base64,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) format('woff2'); font-display: block }
+@font-face { font-family: Yazi; src: url(data:font/woff2;base64,d09GMgABAAAAABygAA4AAAAAQmQAABxIAAFocgAAAAAAAAAAAAAAAAAAAAAAAAAAGmQbmjocKgZgAIJ6EQgK2FjFHgE2AiQDgygLgVYABCAFhFQHIBvdNqOipNXGHtl/Om6MiQZwdcWOEppxDKqPNuxKukgQlEu7DsM2t//rEV7ZcFAxEyCYQ47vMrEVF21ORkgyS1CNlT37RCDJE4TLA8sIQwoVK/UyGkihSkW4qMjc/DxtqzfxiQEDEFRWBQGVASUlWhCGNGtFEVzMvuza7cv0It2r9Hp54jli/Zm6hW4NKDw5iuLaXUxgX8SLsCa9mVzTXmW7KTOhiBQpOTWlyBNggSiF5AHz+efDubyzV5vkgWEA2E6bB7dZQAeESeuHOll5UNYvwMfWRgl0Ouskkqy/OGolUaGaerc7pIpHiNDz86lAGQqt2fmABkvmNsD5/9zPH7nkAinhAVWQX73vDGS6M+CRROfJ2vgqjqmuWwx8/a8nG61DSGLr/J/NtJ2v9Z6l8NrceUNseD21KRrXSZeiGc0szY5GcBBrJRPpfH7HBtw5yaAzIFSJy6AUvqvkEEAHXAFX4SolUNOl7/KwaQGy2p1iRY0LZ2++1v/7qX/QrC6TrpdJKlFiWCLCZTjar/e/iACaAShy4XAYEhuGKx9GqACmUAlMmTIYOSVMhUoYNTWMhgmmlhXGwQfj54epF4TBgEYqtfCHnUQ75P65vDAFuUhAOgKI39fnpoADFCDgWDHBcZBynWh/3ICRI4EmSQZWdRhJzTolZUzA4UIagUs6UDAMFhwzIjIMw8yEY7YlMR8MMwzHYOnaCQwzDoYZDbeTwCABXAkSmGeCI0C2ACQHQ2rSLGkIJgmHwWBCEAyA0rjrtGoVwH9jXFQChgjGcWYCX2PoPR+gl5QT1TDMgUoLC3ceNkzNdJo8ePz6+YKiejm1CIiIaLShXa8NxzveqWmNEZgcOAILXx4xiUJFisnRAjA7hmFkgzC8mefpAQ58iFRnpR1WxiDLyJfQNB9ppqnAodRqTMXWECPI1SHSWSPYwNG5q6MyuQsSEoigAMRMIpmiQcWoK/ZPqVfsQSVUgbp3eiWandLq5kXUMguCldkys2vgyDiX4iLdvRIPeMGn163MzwLA6mX64KCm7WlGvWWfWot3LaJ3D0gdcjoCg2L6HPkUc0yhPrOGSqgCta4ZomWWzKzA7JBxTucCvWWcVtarBfGDX9QkqD4muwmUAnVjy3Vdq3M5o+I7KJ2vNzmDiox0WHvdveogRUCaxCSplsNPR+ZsTbYLZsMalwuDjKNSUiBfy3RaOhAOlqJlY+MTPFWywTgMZwSGZ0HOO/LFwQxm10EeVyyHV18Fyyq7s+RJ8/6aNC0apZocMke+wzCpZKZchAm4TwsB8+Z3Kyam00M+Z6tU5t/meJWcL2YfvZkYPSn+i2ZltzlGBCXzVWZs7Kw/XYGMMzN4IF9iSdyIv7BNcmOX4oB2uYpbuGVLLZQP+NsiIyDX8/dbMb5o0qtBSwEV6zTSarWiABkMylP/tJTP1cS8alUXWpIapwudiutVgab/oQa781Tt4S1IOB7QKh9FSCaHmtoOGEIlDAsLJg+eiXzoaiTEq34yNnscXK9ReMBfaY5FuhU2dmj5itO44gxwBfSwA1gVHGctCMW1GoiIYYLUFTRoeTj5EFysF4B7WgkOCVHnPAXAu3CFeIoAdIIYgA8rK1mC6PPtUSh4E0hQvsoXckhA9hIDVVPDQMs9XI2gZtwuZqweOCt3wK9CNdCOzVING06qHJJOYMviw3O8Bm/UJaC3wpjQrbrvNNB7AwHjiilQa+ZTJSNnRiBaKUX9HcV65hwgVqWMg5V1t//cCrWDCprQSiOY6PwGBl0jla1xZzFB8vbTKeqWdIAt106xyy6ShJOmUPloLaiBGLlR6vhJ1KtXpFevYjghJRVibqvTaNyMFq46aYQajc+oUUxt8ZjVIlhYkWxGI9g1nKN3xMmFxc3ZohSOwrl0JIxUBJE+SBDF+EHHURAKfsZaaijgcgaqB1pTZwSg9mAUFl6mtHevx4HOAduGFewZqPs46s1nhyECJhEj51Q+39iRPe3mR3F2tdrpDX122DE7hTL2M3tWHWQrKXXX6asNbfH6SXFKZE+pFB5kE6Bpx8HyETEp0oE9d57cZcDg/PlgXXhIGIkqHXuXwuG4SJ6XUvU8uXI9kYJMkhvPmxF7uaSpd5ZSZdjk18yhoJSjghoOEoXgGBgUSsEVSsEUSuE1Jnj4kJDwkABp+eo1pFfgf5oGq6RWViQBpkgpvBsC5Vu6gMPrjHemmAB1dvL2Yebia6AHniW/qCQObxBUv/kLCEDMfQ6MI4AC9id0I2AamczLcY0cSUKBpufg4tOh16I1jzjgHZs+s+UHf/g3ZGGMwfECebG8VF55xMG4CloGTj5+nYYsNen/7d7/ibIwxM5xkVpyZ6FHIQlIH8hgG42DnGyqiabgRzUD4M8L46+BsXIKALAF3AHgmd05HjrRyZ43oV3SiLQh3XoMa9arSRccgcTCxsHFw5crTz4BIdGfqVeD1A4KKhWqqNE0qtUwMDIxq2VhY+fg5OZRIIWilUOnmAsGmxOiyp1b/w24B1r/gY5bAF+BRwAbWbAWWDP721wdh8+hK8CyV5iNBY5TRhZJbt4f1sK6pTMn3khuNpIpbTEmNhwhqkpkki8mR0SfosR3plrN9at6shZo5vMDFlRiak6ZnuLJYKWczFeUnDHa5/Ss1qv5i7Kuy766vix6vf1wKHF87BRD1Wohq6rRzqq/rumJoqk/k7Ls5zoVWQ2F9IiUkC8wMTnUVXnsoRqpXjkUsDW/oAnyEUavgyquekoHiEviOQSluCliaaLAdT2/aXq1yNPZRjtoq94m1QRFOxOM0PDCHjY1Sx5X4r6EZ9kkBUd6Q+bPIZA3U2hi2ZsCq/8QTf8Qv+QZ/OP8meqYpkCydBW3c6cpwCRKcBS8Ny2ElhEEUtLrRoFVN/AJYOFnUzfqtQmYewLaOWA/6e3Qw4fkUiiloAwTnt6l3Aq9YdcE+gPySYXBaD3FVL/waUTxrHS8//w1ZN1EKuRt+GSWiC6ToZJOJzFoV6qDLXjdCq1CvT12ToUZVxZzob9SbfOkcaptM58aA8aAj+1HxjjUS4Ck0oP9XdDaTzZSmzTaGEUg41ScRNdG60IpwDSQcxAjMhbNRNTEWcrYaYwsWjSx7EykBnUHv6Gj4qH5mU7fRU1w1GOUw0WTzq7IO7pti2YlZT0vX6ePi0L/Nn4Hey86ZLYbdJOrAOXzq/n/yOj/YttBmI5EMqKo3e9ZQTBWqPx2+EbcQN6vzRQgkoBFculIblL3wI4zRZjCnUoBdsaWLiQgARUmtwcRmwqxZfIqT0HWSIXNzORhZep+mAHQ6YhlRV9Bdbaemgc7jkls2mO7W1BEtpTng6Cihqp7oe1AHpyn4nAHIIVl7GTbtgp1lQ4Q2ap6qnQZZCp1zlzQNKLIfWC80wUP52GESOEQXhH8JL67/cAT+dDky+fD9FY5icjcrC5pdbk5cTlq870hbmaRtew9RrthHjeawS3dewhDbUa1r3p17gVTfGrr4VB3bbqScBS9ZbkHigFfQ/3/3e23u013yHUR/aRdEsvTExN9cfVCCT/3jNgOTqR1vTAHqcktCQNjsoUW70POhmPr72PqFnIEtr9y/RQ39Lvpb6iFPuLsEnGlyQU4p3HHlQ3wyLhEN/dfQPDNFVYj2cakNJKgSqsE3ebwQvBF/+S1n499d/uVd0v97GQE1XJs74A671gYhYh7RioQbtr78sUQTgNGwgBZKi/3zmsW8wtSZfn3xC/iYQT4vUTWVhhOUjwj8MVwltOq6Gbemgts0Sd6bnAyFrmqnxQ56FWFy7dcAAzFN4aLi7sOymTO03BqKzf+mZ0ysPrB5f7E6Cpd4pkdH3nmhUTQgXNyJX0pcxDdkYq6S0R0JLmzFB15D9o6OvD5ONPk7dzvVizF/ZWInmfG/M+tZ9b5LrTLqN9W9f4gSPXKn0GCm6M7Oe6fRYB+RWNOETWnNWkP77RHqWhjQjfz6vWq+A/S9aRTHgxKWwG317dVCiG8TWLcTRQSOm2MZlqSDhgB9X9UUoNUxecbRVpDK5KYL9w8I85OGu3hkYtoKkK+M+TZDlx/ixrAgrZZQvZJvfEo6nM4q71GzeoMQCS9BPmDjoZbGlFleW0OdAglA5IRi1G1fq7W4xPFZF0xchAh2lmAdD7u5oPMFSRCjqhbHjwd4NilJkle5ImR32CeT98gzmlH4GC2iXKkPQxsRM2j8uHKEgQaBVZ8dGmdr+x+pMuqfqfUHLpFkam7NVm4HVnpL4kxdwOjK59zv1GHrLGcfHhe758v/fesIJ0JR0VHzHRMp68BEqh1xYzPncxfHDUnC2EGCeEpWSwXXA2uEBjpkidFxaz9T/Dad7ZKjZps9NOnjsvXWCBjMtk/hKoZiCrDk7g3P3v5cIbAmhwiWDBwOy4Mt+G8psM4/5nKDC8MpK8i9o5zLapErv7UkYjX2oZq4R55zA1Q2FV6wTRqhwWff193xlm3b6F7AqWRucxE77yXf46ZPk+bf7c6e1XKNrp7UMHBms/v7QhvVnhJ+vL+dWReeGpncezqlmPZcTMzSErLAyezLVJ9TfBKUqwX9CRC96PvB+2RHzJIqihmP/hscUmzvHyuhM/jX48yiOPpamBCrVFPzXD0uDWRuN/YRV72pETyRIGrAvAzLR8TERxC5N/sNDXC6pS8ewNNHUXR792AEVzeSPkb6AWWONNIkES6EQ5lW9P6xcGjhzP/ogy6EWXQb5OLA4PZPrXwG/QYQqdYdtfo9lpO2f3LO4PxbctZCO1H6BzYYs86PVlmm/FkZx3x2KzNk65HGdRH8nmuSNjjiYZdR5xTUDjCuHj8PgKlyaAns+SCx6D6g5GfiOTaaoYtJwQHdTn0sdXlhe+cQDH8N6/nCFpFosPnC+RYi2hguZNrFTTLPU143Ojs9yq8Ba7ubPi30RQ60+INsP9z+ALWMxD6BhQ7M6gDoScQ+nIpSzCWyeg5hDowthvUG70ElK8caDsri6K/jvIcNUOdceaXsGeswtBgxuFJ+TjLMI9C1kjo1FbE/be7IeJ1B702L0LroyyGsDXXsfMnHzMH+x58IN3vpAyhI3wI4kUEXqSpVD47PMOetLpSgfqS66i3BgNOezhg/UCBS/og4E5NWcN3PRRawiggTJ3cXRSbUH1RpBT+frQYY1NZbnif2aKKdoiIN6mk+uPCCDWZ4IAnIf8Jrlwf70PCj288E+bquOGjnsb9xKZqeDjx+j8EJFYsDx/rWLeHssneERq0FV9Dm0BZCfAafMOdd3uno19EfFNz7niCsUyMfBH1TbtpEt5UvKHua/817vPCcf6v626NF659ctBcu9PrsQwMm/zXIpTDEG6616Lyug+Mpg/NFyH0BkIXweSeaZdnMvJT9/Bae74BtdcrsZ30t+WnVnt+ingmp1zR47/1hGMuJyc8v1HI6XqrcNB+gkxEriBUIvFDKvIMmMz97hCT/AwXYWcqRDiHlyzoQgcQuthwq15/m+Fi2GTPG709nmL9SP07p2txhz1v0CWSH7eY4q4aZ6Or+5j0eHzO7Ov3CCZZLz+yPH2iLmh7SVP2+/+BQkbarnU3unpPzM6DYjybHqBazE9U87UzJeWy5ROojvD4kBWWc4z4MHdurFVIEoqfOEIDelQwmtYwCN2HCNexBb+yZx3eMeYlcp1XXNGox8NVrleuRr7EeMZmH6g4/Ea/dgNB8VI8+iIuTuIXcmneEKtL/OYNNDUCb9AP3UhwecMTodkDEycO0FQyh+YPTj99kOYN5FbfeWOJ+yUsbOIGYnqTprqhgrHuTwiFTMBaYIRnO2+7ouL8bVvjskuPxvGelO38P+CPq4FtyCA+ib10tl0KpSj7GRKl8kxJhLvcC1e8PML5jo6qz9XBDjd/KhARVjLI9nN28LEGteaEsUXL30JywiBAA/FkPN440ZkaR6io6n1d5Tdd2uuSvLoRYmOuoavo/pBZrUeo3XKgQv5ZBfwXCIQrxP6haJjZKzQSMj//N3iPMAquD8eSUYk/vTfa+MFtFuMVpzY2ZK6pLXl0P+xjTzeKA//GI/8V+GcSDY3zDZomGU5d18PHuTTCC8VntFVUMsdd47Add769qjIzgxGAa6/ryanLIL1EPx9rhJWbrr9z/dHLvJcMvlDD0x5bUl62fAIV4r95PlfQKlKoW29ri1XxWSmspbF2CKPwgXB4KCr2F4bCuL4v31joPoGBeA/+jjeeeofRfOiDRmbjGYf5GfhJJsvl8x0IyfsKw/0QXLawSMXrJ3d/m9H7GidCZ6eTzgdEoanmxn1FL+FZ8txmaQHrBYSK3CeE1ZA4kolO41IInSoWy1DkRQTknV7oL2caShlQRmDqSLVYDYXWDoWl7cWr6LWjzh5bkL1+LR9v4eXuLowzToZDGARnxP3j/oL6l2Nt/7iHIoGmp4RGogh3KKoq5U0z7EpV4bVPuL2XXhOpqNo+Bk5gJQfbIqIvlUFn12rDOqNl0Ydz4ie1QTK4LJN9xGuDKA5X0X0cfC6wJRBaAfppr5P6VciP8Z899m8jEBRvgYiqW3Yq2zEI8UHZBsLr7s9wxlJ8g6MvUYguCrg/Gqo78R9WhzX1nQKXSfR03xzuYnX2t8VHj7nMOkTTlpray6nEdCXPEpLN2H+JlxNGYV+dVG2MVlmU5q6GCkNXqFsd5E/RAfZMk4RB7rqfJaHZhubEVIMkKAv4cAkz3dygSkUfOtdsveqm7qqK7ofONxrPvylbBRCOgQkle4SvFxgXD7nd5zK1PxFdvddRe02moenUK4yW22Bt29+qDYL7QrGaY/AwIwnLUPiBn6Qy8DfFdz1jdty7wSQ+PGQ23gFxcmNemt/D2/tFQU7yvKXqHdq0WUPKhXRdHJ5EO1XmOjW3z7r5LuDFIxp1fnHhyZt9ulD53zpmsrXX01dpDFYnGALGb1tRXcWXFh2e6mgKy6X68HTzABxsb0kw3BbzZg1fOxn6BOHKenG2kmXEG9n9CRvzJCRuOaFM5udKTFXmCsR59xmaGiwQKw3gAMZxNLAIXWgRMmMZGN92goottCf9N4fwxNZEpqulxc5Xq2dX13TpDfA0fe3WpHOaDI9ONuAkXpRG89IYq1NyzZc0lYU76bO3CIo3OBNohU6nLQe6obvxAMZi0DlfjQihLkOw2VDqIJRELNd9LxRe952I4FDD3PDoZQISo1FhbpatJr/D8RkbdcZIQTUY9luRG06LHfvRe49hxI0/cAEuNcyjU4M4ibu7QvMGWYzknpwiRh9qLU2wQZlBHdzg7/IQp43Q4k4YsDmn42+5hf379R1ZgPuotaW0dGRtIZvdWBiRpjeWsuaRzVpVLSfML5YX/6IZbnmCnXSzW2vHTfmpsnyCDCHcT82PW+D5UYIoHVrY3XQYEW5HvDm1+FXfmI2+QKc7QSsdYQPwatGKHU3DWk99ymjptLZ2jv0zudwDH5d47dRUNhiPTcSmnxbw+QN8vmzuHFIZOONFnfmTS+oEe4wECn2sIpD5xusEIuJvPnAO6mrj7HPMs/38yh7IlWVQsx2nQegWNZ1bGjB8/DqW+slr7NQwm6m87xRMhN8fYR9UDXzDN+gPNU3H4rHJyMBiHOfxBykNcl37q0IpOe8UWel6UqhSTK04qKEDO5PhpEhiQpuEB0h6VD4LMBmmBr6uiHo8qxlvJJ4NTv5lN1otLclqn2entrapVsLtwWWrA7RmRDNJGAWXxlzdxqu7b6Zr8p5xec/73kAfWgr4LoKVhs16MesdhGo8ROB0uOmPrWaW+gOG5qXgK9zhPvfqlCVYP1p7/tVu67Q9GDAf57vM7PPf3KdxuLo1Nyu8tlu1x5lNHbGqrQIFtWK3PvZlleSW/Y+XlTz+yJNnm3R/neVz3UEZdCV3uOyXwqZY1uNMtBamAre9Gs++L+bxrIz6wvGx4GTqNF3li0uBuos+qayRPeP0ngeGXr7qY4rfnFPt/ITm2WE9uFku48vlfJn8e0Xwqgwqep/iteRWG9/XUFY49tsMoh4RQg91GezrUZks80BLN29ZBg++lUG04e9XN45WVu2s1s1WiX9l3bRRlOewdacM/qH5TEf1j6eo1QU7FI9I895evo9lDtdVBrJOyW830FQfa3+HYH3Qao0F3j7u+MC7triV6maHK2qaHG+urzleEzKqjOmBZ7dvD37scfXvw3qgcWwvVP7d81UutMeDDofVdbSOvoY4BCn6HADn004J8xxN+XOr9btpXvcVRRKueiL0F/K67muYAp5iKH7nEzZx4241L8hikM1N2w+Vm0uIu4d/jfP45cHQEqq7Hcez8DHajXaGqN1jQ7B7WLqa8xE6Fy2xVKELZMZQhS4koAvbOx/OfQCR5kxGQArSadO2h5nE28JdnkHDOix4VY9duyxEosO8AKOZFUTKDnj0AkatDmloxoI9OQdpDQoVqLrAVrFyU5hysgWWi7gC7/2oVPyoUB55bI7S+OyeZHnoyAr1yB2ANYpkU6PczucUpr66qf6lzvZgbGC7LdDkXn2VOn2sU2N39mhMDWZPuG9fwPyWP6I0r3b0Xlxf+fDKNWdhpNkh3nWHeTV2k0ywOqU03b67TPagSnokWDWbgleEXn4t+9OY0P/i9pRCXSAtjM9cYLRwGXjv7Zb4LoabbWDKgkqSTTEN4dWAgMS8E65fFibuWrwGnOJZGqU7fdIdfYyUqm3m1Z31uQEmcYE6Wad7jgIfqDPqVU9REAF1MvkAU3con4PitFV25UEAmkyt7NeRLHREpZxbss6ZPCQ8ZOVp1SMeFJh5/WegSo7/L/uBnfj/c4GmSVOaUkzZuan6UzeN8Z7K8hO0epA3C1GdcvI7cAKwVzhgY+qqqya4gQ8Hy+xTZqm6SL3GHILkh3Fv9pVuw/dtj1cF0S7To/dveXetp93HaOzbz/PO9oIzZXH8EZ+g0P5+OLXe8WjSlbsSA+U/DIiPu8PTgaLBPPc/Dps4DPh1Yr5B+HRrn/sJ5MAvVjNAHRwgwH8cse8ZtETe5N3Nu5P9wHtQ/irtlGiT7J/6mGibwayn2TtywlGiYdV3N0TSCZ25AF6AqzpPsk/fpr5x+qYh3USDzlhP0Q31xYeVHUwp7i7ydpkzalSUAvkZ9XwVMbStZ2wpU1aUtoKuKlO6nNcR16Yv2H2xqn8yMg94/WiCB55Q5Xo1fcs1s/pixqzw5nua/Gz6XVLaUvbKT5M/FfevB5eEwnxNnANKamfLkOpW0VekqlGVFTJXwJzDpBXDA5kHFRHwhgvGpGTj1Hjg402TgfxG7jPaPKM47rThXFpyIXneCPbKnokiPHAqv04hYlcQ51vyPER14BftvTSgcgpyEVTeRrNCGHDHAuRabBveumokUCOAgB1yATwH55MwZc4/CZfr3pNyIvf0g5OrNh+pN23GqjlZo3ZZIGdiYGQj1z6A9M0PGDJnwrRlcs3mTBuTlqL1/BbF22VamzRPTs3CWzDTmdlJT29UtrL+omE6KWSTijZmhum9j3FrtJib3yZtUlbAtAkjWqWNWjRBQVTjWXE6Y9oUocY1ZPhyZdc0OZsQluqyKV8/bYTcYoYRmBMLWmbaRCUk3WSGTmKan2gM1byzIZtHPk2XNtJ9UqNlF2kp4g1ZIp7VIT1sgiiWDUQqiMi0X8sZD8FpmdNYpeel7EWMx+aJz7PhOvNf+UfpNWEk6CsIu/PLOyYAAAA=) format('woff2'); font-display: block }
+:root { --w: clamp(300px, 35vw, 560px); --sol: max(24px, 7.5vw); --ust: 10vh; --krem: #fff3d6; --gece: #0d2839 }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--gece); overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+body { position: fixed; inset: 0; font: 600 17px/1.4 Yazi, system-ui, sans-serif; color: var(--krem); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none }
+canvas { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; outline: 0; touch-action: none; background: var(--gece) }
+.guvenli { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+.ekran { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: var(--gece); transition: opacity .6s }
+.ekran.git { opacity: 0; pointer-events: none }
+.siluet { position: absolute; left: 0; bottom: 0; width: 100%; display: block }
+.c { fill: #0f2c3d; transition: fill .35s }
+.c.y { fill: #f2b91f }
+.c.y.k { fill: #ffe5a8 }
+.ay { position: absolute; right: 13vw; top: 15vh; width: clamp(48px, 6vw, 84px); aspect-ratio: 1; border-radius: 50%; background: #f7ecd2 }
+.direk { position: absolute; left: calc(env(safe-area-inset-left) + var(--sol)); top: calc(env(safe-area-inset-top) + var(--ust)); width: var(--w) }
+.boru { position: absolute; left: 7.5%; top: -38px; width: max(9px, 2%); height: 220vh; box-sizing: border-box; background: #2c5f7c; border-right: 4px solid #1d4a63; border-radius: 5px 5px 0 0 }
+.tel { position: absolute; left: 8.2%; top: -32px; width: 100vw; height: 66px; overflow: visible }
+.tel path { fill: none; stroke: #2c5f7c; stroke-width: 2; vector-effect: non-scaling-stroke }
+.kus { position: absolute; width: 19px; height: 15px; fill: #3b7896 }
+.tabela { position: relative; display: block; width: 100%; overflow: visible }
+.tabela text { font-family: Yazi, sans-serif; fill: var(--krem) }
+.tabela .b { font-family: Tabela, Impact, sans-serif }
+.kuyruk { transform-origin: 14px -4px; animation: sallan 3.2s ease-in-out infinite alternate }
+@keyframes sallan { from { transform: rotate(5deg) } to { transform: rotate(-11deg) } }
+.bilgi { position: relative; margin-top: 22px }
+.durum { display: flex; gap: 16px; align-items: stretch }
+.no { flex: none; width: 70px; height: 64px; box-sizing: border-box; border-radius: 6px; background: var(--krem); color: #143a52; box-shadow: inset 0 0 0 3px var(--krem), inset 0 0 0 5px #143a52, 1px 5px 0 #06161f; text-align: center }
+.no span { display: block; font-size: 13px; line-height: 1; padding-top: 10px }
+.no b { display: block; font: 400 25px/1.2 Tabela, Impact, sans-serif }
+.yan { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 9px }
+.yan p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums }
+.cubuk { height: 18px; box-sizing: border-box; padding: 3px; border: 2px solid var(--krem); border-radius: 6px }
+.cubuk i { display: block; height: 100%; background: #d8501a; border-radius: 2px; transform-origin: 0 50%; transform: scaleX(0) }
+.ipucu { margin: 18px 0 0 86px; min-height: 2.8em; max-width: 25em; font-size: 16px; color: #b5ccd7; transition: opacity .3s }
+.ipucu.sus { opacity: 0 }
+.hata { display: none; position: relative; margin-top: 24px; max-width: 470px; box-sizing: border-box; padding: 20px 22px 24px; background: #f7ecd2; color: #2b2118; border-radius: 9px; box-shadow: 2px 7px 0 #06161f }
+.hata h2 { margin: 0 0 6px; font: 600 21px/1.25 Yazi, sans-serif }
+.hata p { margin: 0 0 18px; font-size: 16px }
+.hata button { font: 600 18px/1 Yazi, sans-serif; color: var(--krem); background: #d8501a; border: 0; border-radius: 9px; min-height: 48px; padding: 0 22px; box-shadow: 0 4px 0 #b83f10; cursor: pointer }
+.hata button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b83f10 }
+.hata button:focus-visible { outline: 3px solid #143a52; outline-offset: 3px }
+.bozuk .bilgi { display: none }
+.bozuk .hata { display: block }
+noscript { position: fixed; z-index: 3; left: 24px; right: 24px; bottom: 24px; padding: 16px 18px; background: #f7ecd2; color: #2b2118; border-radius: 9px }
+@media (orientation: portrait) { :root { --w: min(calc(100vw - 48px), 560px); --sol: 24px; --ust: 10.5vh } .ay { display: none } .kus { margin: -13px 0 0 -35vw } }
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --w: min(41vw, 380px); --sol: 20px; --ust: 50px }
+  .ay { display: none }
+  .bilgi, .hata { position: absolute; left: calc(100% + 30px); top: 28px; margin: 0; width: min(43vw, 430px) }
+  .hata { top: -30px }
+}
+@media (prefers-reduced-motion: reduce) { .kuyruk { animation: none } .ekran, .c, .ipucu { transition: none } }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1" aria-label="Mahalle Efsanesi oyun ekranı"></canvas>
+<div class="guvenli" id="guvenli"></div>
+<div class="ekran" id="ekran">
+  <div class="ay"></div>
+  <svg class="siluet" id="siluet" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="direk">
+    <svg class="tel" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 1Q50 36 100 6M0 1Q50 22 100-3"/></svg>
+    <svg class="kus" style="left: calc(8.2% + 63vw); top: -7px" viewBox="0 0 19 15" aria-hidden="true"><path d="M1 9c0-5 4-8 9-8 3 0 5 1 6 3l3 1-3 1c0 5-3 8-7 8L1 15l3-4C2 11 1 10 1 9z"/></svg>
+    <svg class="kus" style="left: calc(8.2% + 66vw); top: -8px" viewBox="0 0 19 15" aria-hidden="true"><path d="M1 9c0-5 4-8 9-8 3 0 5 1 6 3l3 1-3 1c0 5-3 8-7 8L1 15l3-4C2 11 1 10 1 9z"/></svg>
+    <i class="boru"></i>
+    <svg class="tabela" viewBox="0 0 600 324" role="img" aria-label="Mahalle Efsanesi: Sıfırdan Abi">
+      <rect x="2" y="7" width="280" height="44" rx="8" fill="#06161f"/><rect width="280" height="44" rx="8" fill="#1d4f6d"/>
+      <rect x="5.8" y="5.8" width="268.4" height="32.4" rx="4.5" fill="none" stroke="#fff3d6" stroke-width="2.6"/>
+      <text x="140" y="30.6" font-size="25" text-anchor="middle">Kavaklıdere Mah.</text>
+      <rect x="2" y="59" width="600" height="216" rx="13" fill="#06161f"/><rect y="52" width="600" height="216" rx="13" fill="#1d4f6d"/>
+      <rect x="10.8" y="62.8" width="578.4" height="194.4" rx="8" fill="none" stroke="#fff3d6" stroke-width="3.6"/>
+      <g fill="#ebdcb8"><circle cx="23" cy="75" r="5"/><circle cx="577" cy="75" r="5"/><circle cx="23" cy="245" r="5"/></g>
+      <text class="b" x="44" y="142.4" font-size="100.2" style="fill: #b83f10" transform="translate(0 5)" aria-hidden="true">MAHALLE</text>
+      <text class="b" x="44" y="247.8" font-size="96.3" style="fill: #b83f10" transform="translate(0 5)" aria-hidden="true">EFSANESİ</text>
+      <text class="b" x="44" y="142.4" font-size="100.2">MAHALLE</text><text class="b" x="44" y="247.8" font-size="96.3">EFSANESİ</text>
+      <g transform="rotate(-2.2 420 290)"><rect x="264" y="271" width="316" height="50" rx="6" fill="#06161f"/><rect x="262" y="265" width="316" height="50" rx="6" fill="#f2b91f"/>
+        <text class="b" x="420" y="302.2" font-size="34.0" text-anchor="middle" style="fill: #0d2839">SIFIRDAN ABİ</text></g>
+      <g transform="translate(470 53)" fill="#ebdcb8" aria-hidden="true">
+        <path d="M-22 0c-5-21 4-40 22-42 18 2 27 21 22 42z"/><path d="M-15-49l-1-22 12 9h8l12-9-1 22a15 14 0 0 1-30 0z"/>
+        <path d="M-8-33H8M-11-23h22M-12-13h24" fill="none" stroke="#c9b27c" stroke-width="3.6" stroke-linecap="round"/>
+        <path class="kuyruk" d="M14-4c17 1 22 17 15 33" fill="none" stroke="#ebdcb8" stroke-width="8" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="bilgi">
+      <div class="durum" id="durum" role="progressbar" aria-label="Yükleniyor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="no" aria-hidden="true"><span>No</span><b id="yuzde">0</b></div>
+        <div class="yan"><p id="yazi">Mahalle açılıyor</p><div class="cubuk"><i id="dolu"></i></div></div>
+      </div>
+      <p class="ipucu" id="ipucu"></p>
+    </div>
+    <div class="hata" role="alert"><h2 id="hb"></h2><p id="hm"></p><button type="button" id="hd"></button></div>
+  </div>
+</div>
+<noscript>Oyun JavaScript ister. Tarayıcının ayarından aç, mahalle seni bekliyor.</noscript>
+<script>
+(function () {
+'use strict';
+var SURUM = "1.0.2612261457";
+var YUKLEYICI = 'Build/mahalle.loader.js';
+var DOSYA = {
+  cati: { yol: 'Build/mahalle.framework.js.unityweb', toplam: 9e4, gelen: 0 },
+  veri: { yol: 'Build/mahalle.data.unityweb', toplam: 3.2e6, gelen: 0 },
+  kod: { yol: 'Build/mahalle.wasm.unityweb', toplam: 5.9e6, gelen: 0 }
+};
+var IPUCU = [
+  'Motoru borca aldın. Borç da seni aldı.',
+  'Çay tepsisiyle koşulmaz. Koşarsan döktüklerini de sayarlar.',
+  'Selam veren kazanır. Vermeyen, “bu kimin oğlu” olur.',
+  'Karnın açken iş uzar. Dönerci bunu bilir, sana hiç söylemez.',
+  'Yokuş aşağı fren, yokuş yukarı sabır.',
+  'Kedi yolun ortasındaysa beklersin. Yol onun, sen geçiyorsun.',
+  'İtibar parayla alınmaz. Ama borcunu ödeyince artar.',
+  'Ön tekeri kaldırmak kolay. Mesele indirmek.',
+  'Karpuza herkes tokat atar, alan azdır.',
+  'Denize bakmak bedava. Yanındaki çay değil.',
+  'Uykusuz abi olunmaz. Yatak evde, ev yokuşun başında.',
+  'Teyzeler her şeyi görür. Balkon, mahallenin kamerasıdır.'
+];
+
+function bul(k) { return document.getElementById(k); }
+var tuval = bul('unity-canvas'), ekran = bul('ekran'), dolu = bul('dolu'), yuzde = bul('yuzde'), yazi = bul('yazi'), durum = bul('durum'), ipucu = bul('ipucu'), resim = bul('siluet');
+var birim = null, hazir = false, bitti = false, oldu = false, basladi = performance.now();
+
+/* ---- ekran ölçüsü: tuval boyu, çentik payı, piksel yoğunluğu ---- */
+var sonW = 0, sonH = 0, sonG = '', sonD = 0;
+function olc() {
+  var vv = window.visualViewport, w = window.innerWidth, h = window.innerHeight;
+  if (vv && Math.abs(vv.scale - 1) < .02) { w = vv.width; h = vv.height; }
+  w = Math.round(w); h = Math.round(h); if (w < 50 || h < 50) return;
+  var s = getComputedStyle(bul('guvenli'));
+  var g = [s.paddingLeft, s.paddingTop, s.paddingRight, s.paddingBottom].map(function (x) { return parseFloat(x) || 0; });
+  var d = Math.max(1, Math.min(window.devicePixelRatio || 1, 2)), boy = w !== sonW || h !== sonH, ek = g.join() !== sonG || d !== sonD;
+  window.__guvenli = g; window.__dpr = d; sonG = g.join(); sonD = d; sonW = w; sonH = h;
+  if (birim) birim.Module.devicePixelRatio = d;
+  tuval.style.width = w + 'px'; tuval.style.height = h + 'px';
+  if (ek && !boy && birim) {            // boy aynı, çentik payı ya da yoğunluk değişti: bir an oynat ki oyun yeniden ölçsün
+    tuval.style.height = (h - 1) + 'px'; setTimeout(function () { tuval.style.height = sonH + 'px'; }, 90);
+  }
+  if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+  if (boy && !hazir) siluet();
+}
+function olcHep() { olc(); [100, 300, 700].forEach(function (t) { setTimeout(olc, t); }); }
+
+/* ---- mahalle silueti: yükleme ilerledikçe pencereler yanar ---- */
+var camlar = [], yanan = 0;
+function siluet() {
+  var W = window.innerWidth, H0 = window.innerHeight, yatay = W > H0, H = Math.round(Math.min(H0 * .37, 340)), t = 48271, s = '';
+  function r() { t = t * 16807 % 2147483647; return t / 2147483647; }
+  function n(x) { return Math.round(x * 10) / 10; }
+  function kat(renk, enAz, enCok, az, cok, ara) {
+    for (var x = -10 - r() * 30; x < W + 10;) {
+      var w = enAz + r() * (enCok - enAz), yuk = yatay ? .5 + .5 * Math.min(1, Math.max(0, (x / W - .44) / .3)) : .88;
+      var h = Math.max(50, H * (az + r() * (cok - az)) * yuk), y = H - h, k = r();
+      s += '<path fill="' + renk + '" d="M' + n(x) + ' ' + H + 'V' + n(y) + 'h' + n(w) + 'V' + H + 'zM' + n(x - 3) + ' ' + n(y) + 'v-5h' + n(w + 6) + 'v5z"/>';
+      s += '<g transform="translate(' + n(x + w * (.28 + .44 * r())) + ' ' + n(y - 5) + ')" fill="' + renk + '" stroke="' + renk + '">';
+      if (k < .36) s += '<path stroke="none" d="M-15 0l9-16h18l-9 16z"/><rect stroke="none" x="-7" y="-25" width="24" height="10" rx="5"/><path stroke-width="2" d="M14-15v15"/>';
+      else if (k < .6) s += '<path stroke-width="2.4" d="M0 0v-10"/><path stroke="none" transform="rotate(-38 0 -11)" d="M-10-11a10 10 0 0 0 20 0z"/>';
+      else if (k < .84) s += '<path stroke-width="1.8" fill="none" d="M0 0v-28M-9-24H9M-7-18H7M-5-12H5"/>';
+      s += '</g>';
+      var ks = Math.floor((w - 12) / 27), sr = Math.floor((h - 14) / 35), bx = x + (w - ks * 27 + 14) / 2;
+      for (var j = 0; j < sr; j++) for (var i = 0; i < ks; i++) if (r() < .8) s += '<rect class="c' + (r() < .3 ? ' k' : '') + '" x="' + n(bx + i * 27) + '" y="' + n(y + 14 + j * 35) + '" width="13" height="18" rx="1"/>';
+      x += w + ara * r();
+    }
+  }
+  kat('#143a52', 66, 118, .55, 1, 10); kat('#071b28', 84, 150, .28, .6, 16);
+  resim.setAttribute('viewBox', '0 0 ' + W + ' ' + H); resim.style.height = H + 'px'; resim.innerHTML = s;
+  camlar = [].slice.call(resim.querySelectorAll('.c'));
+  for (var q = camlar.length - 1; q > 0; q--) { var z = Math.floor(r() * (q + 1)), g = camlar[q]; camlar[q] = camlar[z]; camlar[z] = g; }
+  yanan = 0; ciz();
+}
+
+/* ---- ilerleme: indirme + motorun açılması + mahallenin kurulması ---- */
+var motor = 0, dunya = 0, hedef = 0, gor = 0, sonY = -1, depodan = false, indiriyor = false;
+function mb(n) { return (n / 1048576).toFixed(1).replace('.', ','); }
+function hesap() {
+  var g = 0, t = 0, a; for (a in DOSYA) { t += DOSYA[a].toplam; g += Math.min(DOSYA[a].gelen, DOSYA[a].toplam); }
+  var p = depodan ? [.14, .16, .70] : [.58, .10, .32];
+  hedef = Math.max(hedef, Math.min(1, p[0] * g / t + p[1] * motor + p[2] * dunya));
+  if (indiriyor && !depodan && g < t) yazi.textContent = 'Mahalle indiriliyor, ' + mb(g) + ' / ' + mb(t) + ' MB';
+}
+function ciz() {
+  var y = Math.floor(gor * 100 + .01), n = Math.round(gor * camlar.length * .6);
+  if (y !== sonY) { sonY = y; yuzde.textContent = y; durum.setAttribute('aria-valuenow', y); }
+  dolu.style.transform = 'scaleX(' + gor.toFixed(4) + ')';
+  while (yanan < n) camlar[yanan++].classList.add('y');
+}
+function dongu() { if (bitti) return; gor += (hedef - gor) * .13; if (hedef - gor < .002) gor = hedef; ciz(); requestAnimationFrame(dongu); }
+window.__ilerleme = function (o, s) { dunya = Math.max(dunya, o); motor = 1; if (s) yazi.textContent = s; hesap(); gor = Math.max(gor, hedef - .04); ciz(); };
+window.__hazir = function () {
+  if (hazir || oldu) return; hazir = true; motor = dunya = hedef = gor = 1; ciz();
+  console.info('[mahalle] sayfa açıldıktan ' + ((performance.now() - basladi) / 1000).toFixed(1) + ' sn sonra hazır' + (depodan ? ' (önbellekten)' : ''));
+  setTimeout(function () { if (!oldu) ekran.classList.add('git'); }, 160);
+  setTimeout(function () { if (oldu) return; ekran.style.display = 'none'; bitti = true; clearInterval(ipSayac); resim.innerHTML = ''; }, 900);
+  try { tuval.focus({ preventScroll: true }); } catch (e) {}
+};
+var ipSira = Math.floor(Math.random() * IPUCU.length);
+function ipGoster() { ipucu.textContent = IPUCU[ipSira++ % IPUCU.length]; ipucu.classList.remove('sus'); }
+ipGoster();
+var ipSayac = setInterval(function () { ipucu.classList.add('sus'); setTimeout(ipGoster, 320); }, 5200);
+
+/* ---- hata ekranı ---- */
+function hata(baslik, metin, dugme, fn) {
+  bul('hb').textContent = baslik; bul('hm').textContent = metin; var d = bul('hd'); d.textContent = dugme; d.onclick = fn;
+  ekran.style.display = ''; ekran.classList.remove('git'); ekran.classList.add('bozuk'); try { d.focus({ preventScroll: true }); } catch (e) {}
+}
+function yenile() { location.reload(); }
+function olum(m) {                     // oyun geri dönülmez biçimde durdu
+  m = String(m && m.message || m); if (oldu) return; oldu = true; window.__coktu = true; console.error('[mahalle] ' + m);
+  if (window.caches && !hazir) caches.delete(DEPO).catch(function () {});
+  if (/CompileError|wasm validation|invalid opcode|unsupported/i.test(m)) hata('Tarayıcın biraz eski kalmış', 'Oyun iPhone ve iPad’de iOS 16.4, öteki cihazlarda güncel Chrome, Edge, Firefox ya da Safari ister. Güncelle, mahalle bekler.', 'Yeniden dene', yenile);
+  else if (/memory|allocat/i.test(m)) hata('Cihazın hafızası yetmedi', 'Öteki sekmeleri ve uygulamaları kapatıp yeniden aç. Kaydın duruyor.', 'Yeniden aç', yenile);
+  else if (/webgl/i.test(m)) hata('Ekran bağlantısı koptu', 'Cihaz oyunun görüntüsünü bıraktı; genelde uzun süre arka planda kalınca olur. Kaydın duruyor, kaldığın yerden sürer.', 'Yeniden aç', yenile);
+  else hata('Mahallede sigorta attı', 'Oyun beklenmedik bir yerde durdu. Kaydın duruyor; yeniden açınca kaldığın yerden sürer.', 'Yeniden aç', yenile);
+}
+function olumcul(m) { return /abort\(|RuntimeError|out of memory|out of bounds|unreachable|null function|table index|indirect call|allocation failed|call stack/i.test(m); }
+tuval.addEventListener('webglcontextlost', function (e) { e.preventDefault(); olum('webgl bağlamı koptu'); });
+
+/* ---- indirme: bayt sayarak, sürüm adlı önbellekle, gzip'i tarayıcıya açtırarak; kod inerken derlenir ---- */
+var DEPO = 'mahalle-efsanesi-' + SURUM, kesici = null, sonBayt = 0, modul = null;
+var MODERN = typeof DecompressionStream === 'function' && typeof ReadableStream === 'function' && !!ReadableStream.prototype.pipeThrough && typeof WebAssembly === 'object';
+var depo = window.caches ? caches.open(DEPO).catch(function () { return null; }) : Promise.resolve(null);
+if (window.caches) caches.keys().then(function (l) { l.forEach(function (a) { if (a.indexOf('mahalle-efsanesi-') === 0 && a !== DEPO) caches.delete(a); }); }).catch(function () {});
+function adres(d) { return d.yol + '?v=' + encodeURIComponent(SURUM); }
+function depodaki(d) { return depo.then(function (o) { return o ? o.match(adres(d)) : null; }).catch(function () { return null; }); }
+function getir(d) {
+  return depodaki(d).then(function (r) {
+    if (r) { d.eski = true; return r; }
+    d.eski = false;
+    return fetch(adres(d), kesici ? { signal: kesici.signal } : {}).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + d.yol);
+      var kopya = r.clone(); depo.then(function (o) { if (o) return o.put(adres(d), kopya); }).catch(function () {});
+      return r;
+    });
+  });
+}
+function akit(d, yanit) {
+  var n = +yanit.headers.get('content-length'), okuyucu = yanit.body.getReader();
+  if (n > 0 && !yanit.headers.get('content-encoding')) d.toplam = n;
+  function oku() {
+    return okuyucu.read().then(function (p) {
+      sonBayt = Date.now(); if (p.done) d.gelen = d.toplam; else { d.gelen += p.value.length; if (d.gelen > d.toplam) d.toplam = d.gelen; }
+      hesap(); return p;
+    });
+  }
+  return oku().then(function (ilk) {
+    var v = ilk.value, gz = v && v.length > 2 && v[0] === 31 && v[1] === 139;
+    var akis = new ReadableStream({
+      start: function (k) { if (v) k.enqueue(v); if (ilk.done) k.close(); },
+      pull: function (k) { return oku().then(function (p) { if (p.done) k.close(); else k.enqueue(p.value); }); },
+      cancel: function (s) { return okuyucu.cancel(s); }
+    });
+    return gz ? akis.pipeThrough(new DecompressionStream('gzip')) : akis;
+  });
+}
+function adresle(parca, tur) { return URL.createObjectURL(new Blob([parca], { type: tur })); }
+function al(ad) {
+  var d = DOSYA[ad]; if (d.soz) return d.soz; d.gelen = 0;
+  d.soz = getir(d).then(function (r) {
+    if (!MODERN || !r.body) return r.arrayBuffer().then(function (b) { d.gelen = d.toplam = b.byteLength; sonBayt = Date.now(); hesap(); return adresle(b, 'application/octet-stream'); });   // eski yol: açmayı Unity yapar
+    return akit(d, r).then(function (akis) {
+      if (ad !== 'kod') return new Response(akis).blob().then(function (b) { return adresle(b, ad === 'cati' ? 'text/javascript' : 'application/octet-stream'); });
+      var y = new Response(akis, { headers: { 'Content-Type': 'application/wasm' } });
+      return (WebAssembly.compileStreaming ? WebAssembly.compileStreaming(y) : y.arrayBuffer().then(function (b) { return WebAssembly.compile(b); })).then(function (m) { modul = m; return null; });
+    });
+  }).catch(function (e) {
+    d.soz = null; d.gelen = 0;
+    if (d.eski && !d.ikinci) { d.ikinci = true; return depo.then(function (o) { return o && o.delete(adres(d)); }).then(function () { return al(ad); }); }   // önbellekteki bozuksa bir kez ağdan
+    throw e;
+  });
+  return d.soz;
+}
+function yukleyici() {
+  if (window.createUnityInstance) return Promise.resolve();
+  return new Promise(function (tamam, red) {
+    var s = document.createElement('script'); s.src = YUKLEYICI + '?v=' + encodeURIComponent(SURUM);
+    s.onload = function () { if (window.createUnityInstance) tamam(); else red(new Error('yükleyici bozuk')); };
+    s.onerror = function () { s.remove(); red(new Error('yükleyici inmedi')); }; document.body.appendChild(s);
+  });
+}
+function basla() {
+  ekran.classList.remove('bozuk'); kesici = window.AbortController ? new AbortController() : null; sonBayt = Date.now(); indiriyor = true;
+  var bekci = setInterval(function () { if (Date.now() - sonBayt > 30000 && kesici) kesici.abort(); }, 2000);
+  Promise.all(Object.keys(DOSYA).map(function (a) { return depodaki(DOSYA[a]); })).then(function (l) {
+    if (l.every(Boolean)) depodan = true; return Promise.all([yukleyici(), al('cati'), al('veri'), al('kod')]);
+  }).then(function (s) { indiriyor = false; clearInterval(bekci); calistir(s); }, function (e) {
+    indiriyor = false; clearInterval(bekci); if (e && e.name === 'CompileError') { olum('CompileError: ' + e.message); return; }
+    console.warn('[mahalle] indirme: ' + e); if (kesici) kesici.abort();
+    hata('İndirme yarıda kaldı', navigator.onLine === false ? 'İnternet bağlantın yok görünüyor. Bağlanınca yeniden dene; inen parçalar baştan inmez.' : 'Bağlantı koptu ya da çok yavaşladı. Yeniden dene; inen parçalar baştan inmez.', 'Yeniden dene', basla);
+  });
+}
+function calistir(s) {
+  yazi.textContent = 'Dükkânlar kepenk kaldırıyor'; hesap();
+  var sayac = setInterval(function () { if (dunya > 0 || oldu) { clearInterval(sayac); return; } motor = Math.min(.92, motor + (1 - motor) * .07); hesap(); }, 200);
+  var ayar = {
+    dataUrl: s[2], frameworkUrl: s[1], codeUrl: modul ? adresle(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), 'application/wasm') : s[3],
+    streamingAssetsUrl: 'StreamingAssets', companyName: "Kavaklidere", productName: "Mahalle Efsanesi", productVersion: SURUM,
+    devicePixelRatio: window.__dpr, cacheControl: function () { return 'no-store'; },
+    showBanner: function (m, tur) { if (tur === 'error') olum(m); else console.warn(m); },
+    errorHandler: function (m) { if (olumcul(String(m))) olum(m); return true; }
+  };
+  if (modul) ayar.instantiateWasm = function (ithal, tamam) {
+    WebAssembly.instantiate(modul, ithal).then(function (o) { var m = modul; modul = null; tamam(o, m); }, olum); return {};
+  };
+  window.createUnityInstance(tuval, ayar, function () {}).then(function (u) {
+    birim = window.__oyun = u; olc(); [s[1], s[2]].forEach(function (a) { URL.revokeObjectURL(a); });
+  }).catch(olum);
+}
+
+/* ---- ses kilidi: tarayıcı sesi ancak dokununca açar; sekme gizlenince susar ---- */
+var sesler = [];
+['AudioContext', 'webkitAudioContext'].forEach(function (ad) {
+  var A = window[ad]; if (!A || A.mk) return;
+  var B = function (o) { var c = o ? new A(o) : new A(); sesler.push(c); return c; };
+  B.prototype = A.prototype; B.mk = 1; window[ad] = B;
+});
+function sesAc() { sesler.forEach(function (c) { if (c.state !== 'running' && c.state !== 'closed') { try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } }); }
+var tamIstendi = false;
+function dokunus(e) {
+  if (!document.hidden) sesAc();
+  if (!hazir || tamIstendi || e.type !== 'pointerup' || e.pointerType !== 'touch' || !/Android/i.test(navigator.userAgent)) return;   // Android'de ilk dokunuşta tam ekran; bir kez, çıkarsa zorlamaz
+  tamIstendi = true; var b = document.documentElement;
+  if (document.fullscreenEnabled && !document.fullscreenElement && b.requestFullscreen) { var p = b.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); }
+}
+['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) { window.addEventListener(t, dokunus, true); });
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) sesler.forEach(function (c) { if (c.state === 'running') { try { c.suspend(); } catch (e) {} } });
+  else { sesAc(); olcHep(); }
+});
+
+/* ---- sayfa hareketleri: yakınlaştırma, uzun basma, seçim, çekip yenileme yok ---- */
+['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange', 'dblclick'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }); });
+document.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
+window.addEventListener('resize', olc); window.addEventListener('orientationchange', olcHep); window.addEventListener('pageshow', olcHep);
+if (window.visualViewport) { visualViewport.addEventListener('resize', olc); visualViewport.addEventListener('scroll', olc); }
+
+olc(); requestAnimationFrame(dongu);
+var sinama = null; try { sinama = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+if (!sinama || !window.fetch || !window.Promise || !window.WebAssembly) hata('Bu tarayıcı mahalleyi çizemiyor', 'Oyun WebGL 2 ister. Tarayıcını güncelle, donanım hızlandırmasını aç ya da Chrome, Edge, Firefox, Safari’nin yeni bir sürümüyle dene.', 'Yeniden dene', yenile);
+else { var kapat = sinama.getExtension('WEBGL_lose_context'); if (kapat) kapat.loseContext(); basla(); }
+})();
+</script>
+</body>
+</html>

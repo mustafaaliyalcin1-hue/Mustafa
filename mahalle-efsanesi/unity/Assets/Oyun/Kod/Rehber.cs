@@ -17,7 +17,7 @@ namespace Mahalle
         /// b: tek cümlelik iş · a/am: alt satır (klavye/dokunmatik) · yer: hedef (null: motor) · olay+veri: neyle biter · bit: bitince söylenen.
         sealed class Adm { public string b, a, am, yer, olay, veri, bit; }
         static readonly Adm[] L = {
-            new Adm { b = "Motoruna bin", a = "Yanına git, F'ye bas", am = "Yanına git, Bin düğmesine dokun", olay = "bindi", bit = "Motor senin, taksiti de senin." },
+            new Adm { b = "Motoruna bin", a = "Yanına git, F'ye bas", am = "Yanına git, Bin'e dokun", olay = "bindi", bit = "Motor senin, taksiti de senin." },
             new Adm { b = "Nuri'nin raflarını diz", a = "İlk paran bakkalda bekliyor", yer = "bakkal", olay = "isBitti", veri = "raf", bit = "İlk maaş! Nuri'nin eli cebine gitti, tarihî an." },
             new Adm { b = "Karnını doyur", a = "Tombik Kafe'de bir şeyler ye", yer = "kafe", olay = "yedi", bit = "Tok karnına dünya daha az eğri." },
             new Adm { b = "Çeşmeden su iç", a = "Parkın ortasında, bedava", yer = "cesme", olay = "icti", bit = "Mahallenin tek veresiyesiz suyu." },

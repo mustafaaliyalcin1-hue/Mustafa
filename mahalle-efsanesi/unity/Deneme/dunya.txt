@@ -1,0 +1,19 @@
+kontrol ucgen<=450000
+kontrol insanucgen<=2100
+git -54 5.8
+yuru -8 5.8
+git 6.5 5.8
+yuru 49 5.8
+git 28 17
+yuru 28 31
+yuru 23.6 33
+yuru 23.6 39
+yuru 28 42
+yuru 28 55
+git 29.5 121
+yuru 29.5 160
+git 0 -50
+yuru 0 -140
+git -50 8
+motor 1.57
+sur 40 8 12

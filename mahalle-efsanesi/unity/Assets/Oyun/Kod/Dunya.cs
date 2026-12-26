@@ -162,7 +162,7 @@ namespace Mahalle
             float KY(int f) => (f > 0 ? HH - (kat - f) * K : 0) + 1.65f;
             y.At(ox, h0, zc, a, () =>
             {
-                y.Kutu(0, -1.6f, 0, w + .1f, 4.1f, d + .1f, dv * .5f, new Ay { ust = dv * .7f }); y.Kutu(0, .45f + (HH - .45f) / 2, 0, w, HH - .45f, d, dv, new Ay { alt = dv * .76f, tabansiz = true });
+                y.desen = 11; y.Kutu(0, -1.6f, 0, w + .1f, 4.1f, d + .1f, dv * .5f, new Ay { ust = dv * .7f }); y.desen = dk == null && Mathf.Abs((int)(ox * 3.7f + oz)) % 5 == 0 ? 7 : 9; y.Kutu(0, .45f + (HH - .45f) / 2, 0, w, HH - .45f, d, dv, new Ay { alt = dv * .76f, tabansiz = true }); y.desen = 0;
                 for (int f = 1; f < kat; f++) y.Kutu(0, HH - (kat - f) * K, 0, w + .12f, .14f, d + .12f, dv * 1.12f);
                 int n = Mathf.Max(2, Mathf.FloorToInt(w / 2.9f)), bs = r.N(n); float ad = w / n; bool bal = kat > 1 && r.F() < .85f; Rk br = r.Sec<Rk>(0xc8d0d6, 0x7f8f6a, 0xa85d3f, 0x4f6f86, 0xe6ddca);
                 y.At(0, 0, d / 2, () =>
@@ -171,12 +171,13 @@ namespace Mahalle
                         {
                             float X = -w / 2 + ad * (i + .5f), Yy = KY(f);
                             if (f == 0 && i == bs) { y.Kutu(X, 1.2f, .03f, 1.25f, 2.4f, .08f, 0xf1ece0); Rk kp = r.Sec<Rk>(0x6b3f2a, 0x2f5563, 0x5a5f66, 0x7a2f2f); y.Kutu(X, 1.15f, .06f, 1.02f, 2.2f, .08f, kp, new Ay { alt = kp * .75f }); y.Kutu(X + .36f, 1.1f, .115f, .06f, .14f, .04f, 0xd9b23c); y.Kutu(X, .1f, .5f, 1.6f, .3f, .9f, 0xb9b2a4); y.Kutu(X, 2.6f, .45f, 1.8f, .1f, .9f, dv * .7f); y.Isik(.8f, .012f); y.Kutu(X, 2.5f, .3f, .2f, .08f, .2f, 0xffdf9a); y.Isik(0, 0); continue; }
-                            Pencere(y, X, Yy, r);
+                            Pencere(y, X, Yy, r); var asil = y; if (dk != null && f == 1) y = new Yapi();   // tabela kuşağında balkon/çamaşır yok (zar sırası bozulmasın diye boşa çizilir)
                             if (bal && f > 0 && (i == bs || (i == bs + 1 && w > 11)))
                             {
                                 float yb = Yy - 1.62f; y.Kutu(X, yb, .55f, ad * .96f, .12f, 1.1f, 0xd8d0c0, new Ay { alt = 0x9b9385 }); y.Kutu(X, yb + .5f, 1.06f, ad * .96f, .8f, .05f, br, new Ay { alt = br * .8f }); foreach (int q in new[] { 1, -1 }) y.Kutu(X + q * ad * .47f, yb + .5f, .55f, .05f, .8f, 1.05f, br, new Ay { alt = br * .8f });
                                 if (r.F() < .5f) { y.salin = .05f; for (int c = 0; c < 4; c++) if (r.F() < .8f) y.Kutu(X - ad * .33f + c * ad * .22f, yb + .62f, 1.14f, ad * .17f, .5f + r.F() * .2f, .03f, r.Sec(CAMASIR)); y.salin = 0; } else if (r.F() < .4f) Saksi(y, X + ad * .3f, yb + .06f, .8f, .9f, r.Sec<Rk>(0xc8303f, 0xe89ab0, 0xf0cf4a));
                             }
+                            y = asil;
                         }
                     if (dk != null) Vitrin(y, w, dk, r);
                 });
@@ -184,7 +185,7 @@ namespace Mahalle
                 Yan(Mathf.PI, w, d, 4); Yan(-Mathf.PI / 2, d, w, 5); Yan(Mathf.PI / 2, d, w, 5);
                 if (kirma)
                 {
-                    Rk k = r.Sec(KIREMIT); y.Cati(0, HH, 0, w + .9f, 1.5f + d * .1f, d + .9f, k, new Ay { kirma = true, ust = k * 1.2f }); y.Kutu(0, HH - .06f, 0, w + .92f, .13f, d + .92f, 0xe6ddca); y.Kutu(w * .22f, HH + 1.5f, -d * .2f, .6f, 1.6f, .5f, 0xb9a58c); y.Kutu(w * .22f, HH + 2.35f, -d * .2f, .75f, .12f, .65f, 0x8d7a64);
+                    Rk k = r.Sec(KIREMIT); bool tek = dk != null && kat == 1; float cz = tek ? -.4f : 0, cd = tek ? d + .1f : d + .9f; y.desen = 1; y.Cati(0, HH, cz, w + .9f, 1.5f + d * .1f, cd, k, new Ay { kirma = true, ust = k * 1.2f }); y.desen = 0; y.Kutu(0, HH - .06f, cz, w + .92f, .13f, cd + .02f, 0xe6ddca); if (tek) { y.Kutu(0, 3.95f, d / 2 - .16f, w + .12f, 1.35f, .32f, dv * 1.03f, new Ay { alt = dv * .92f }); y.Kutu(0, 4.66f, d / 2 - .16f, w + .3f, .12f, .46f, 0xe6ddca); } y.Kutu(w * .22f, HH + 1.5f, -d * .2f, .6f, 1.6f, .5f, 0xb9a58c); y.Kutu(w * .22f, HH + 2.35f, -d * .2f, .75f, .12f, .65f, 0x8d7a64);
                     if (r.F() < .6f) y.At(-w * .18f, HH + .95f + d * .02f, d * .24f, V(.46f, 0, 0), () => { y.parlak = .7f; y.Kutu(0, .12f, .2f, 1.9f, .07f, 1.3f, 0x22364a); y.parlak = .3f; y.Silindir(0, .45f, -.55f, .27f, .27f, 2, 9, 0xe4e6e8, new Ay { don = V(0, 0, 1.57f) }); y.parlak = 0; });
                 }
                 else
@@ -195,19 +196,61 @@ namespace Mahalle
                     if (r.F() < .35f) { foreach (int q in new[] { 1, -1 }) y.Boru(q * w * .32f, HH, 0, q * w * .32f, HH + 1.9f, 0, .035f, 0x777777); y.Boru(-w * .32f, HH + 1.85f, 0, w * .32f, HH + 1.85f, 0, .01f, 0xdddddd, 3); y.salin = .1f; for (int c = 0; c < 6; c++) y.Kutu(-w * .27f + c * w * .11f, HH + 1.45f, 0, w * .085f, .75f, .03f, CAMASIR[(c * 5 + 1) % 6]); y.salin = 0; }
                 }
             });
-            if (dk != null) { float tw = Mathf.Min(w - .6f, 8.8f), hh = tw * .19f; Tabela(dk.tabela, dk.tab, dk.yazi, dk.alt, ox, h0 + 3 + hh * .2f, oz - s * .2f, tw, hh, a); }
+            if (dk != null) { float tw = Mathf.Min(w - .6f, 9); Tabela(dk.tabela, dk.tab, dk.yazi, dk.alt, ox, h0 + 3.24f, oz - s * .2f, tw, 1.14f, a); }
             return new BinaBilgi { h0 = h0, HH = HH, zc = zc };
         }
-        /// Dükkân cephesi: camekân, raflarda mallar, kapı, çizgili tente.
+        /// Dükkân cephesi: camekân, raflarda mallar, kapı; tabelanın ÜSTÜNDE dar çizgili tente (alt kenarı 3,84 m: kamerayı ve yazıyı kapatmaz).
         static void Vitrin(Yapi y, float w, Dukkan t, Zar r)
         {
-            float x0 = -w / 2 + .5f, x1 = w / 2 - 2.1f; y.Kutu(0, 1.45f, .02f, w - .5f, 2.6f, .05f, 0x3b3632);
-            y.Isik(.5f, .034f); y.Dort(V(x0, .55f, .05f), V(x1, .55f, .05f), V(x1, 2.45f, .05f), V(x0, 2.45f, .05f), 0x4a3524, 0x6e5338);
-            for (int s = 0; s < 3; s++) { float yy = .78f + s * .56f; y.Isik(.35f, .034f); y.Dort(V(x0, yy - .05f, .058f), V(x1, yy - .05f, .058f), V(x1, yy, .058f), V(x0, yy, .058f), 0x8a6a48); for (float X = x0 + .12f; X < x1 - .3f;) { float g = .16f + r.F() * .2f, h = .16f + r.F() * .24f; Rk c = r.Sec<Rk>(0xc8402f, 0xe8b92b, 0x2f7fc0, 0x5d8a43, 0xf3ead6, 0xb0434d, 0x355d7c, 0xe8902b); y.Isik(.55f, .034f); y.Dort(V(X, yy, .066f), V(X + g, yy, .066f), V(X + g, yy + h, .066f), V(X, yy + h, .066f), c * .8f, c); X += g + .04f + r.F() * .08f; } }
+            float x0 = -w / 2 + .5f, x1 = w / 2 - 2.1f; Rk ark = t.id == "eczane" ? 0xd4e6de : t.id == "berber" ? 0xc9d6e0 : t.id == "vet" ? 0x9fd0c0 : t.id == "kafe" ? 0xf0cfae : t.id == "emlak" || t.id == "zabita" ? 0xb9c4cf : 0x6e5338; y.Kutu(0, 1.45f, .02f, w - .5f, 2.6f, .05f, 0x3b3632);
+            y.Isik(ark.g > .25f ? .15f : .45f, .034f); y.Dort(V(x0, .55f, .05f), V(x1, .55f, .05f), V(x1, 2.45f, .05f), V(x0, 2.45f, .05f), ark * .6f, ark); var asil = y; if (Mal(y, t, x0, x1)) y = new Yapi();   // kendi malını çizen dükkânda genel raf boşa gider (zar sırası aynı kalsın)
+            for (int s = 0; s < 3; s++) { float yy = .78f + s * .56f; y.Isik(.35f, .034f); y.Dort(V(x0, yy - .05f, .058f), V(x1, yy - .05f, .058f), V(x1, yy, .058f), V(x0, yy, .058f), 0x8a6a48); for (float X = x0 + .12f; X < x1 - .3f;) { float g = .16f + r.F() * .2f, h = .16f + r.F() * .24f; Rk c = r.Sec<Rk>(0xc8402f, 0xe8b92b, 0x2f7fc0, 0x5d8a43, 0xf3ead6, 0xb0434d, 0x355d7c, 0xe8902b); y.Isik(.55f, .034f); y.Dort(V(X, yy, .066f), V(X + g, yy, .066f), V(X + g, yy + h, .066f), V(X, yy + h, .066f), c * .8f, c); X += g + .04f + r.F() * .08f; } } y = asil;
             y.Isik(.55f, .034f); y.parlak = .5f; y.Dort(V(w / 2 - 1.75f, .15f, .06f), V(w / 2 - .65f, .15f, .06f), V(w / 2 - .65f, 2.3f, .06f), V(w / 2 - 1.75f, 2.3f, .06f), 0x5a4430, 0x7a5f42); y.Isik(0, 0); y.parlak = 0;
             for (int i = 0; i <= 3; i++) y.Kutu(x0 + (x1 - x0) * i / 3, 1.5f, .08f, .08f, 2, .06f, 0xe6ddca); y.Kutu((x0 + x1) / 2, .4f, .12f, x1 - x0 + .1f, .5f, .16f, t.tab, new Ay { alt = t.tab * .75f }); y.Kutu(w / 2 - 1.2f, .02f, .4f, 1.6f, .16f, .8f, 0xb9b2a4); y.Kutu(w / 2 - .85f, 1.15f, .1f, .05f, .3f, .05f, 0xd9b23c); foreach (float X in new[] { w / 2 - 1.8f, w / 2 - .6f }) y.Kutu(X, 1.25f, .08f, .09f, 2.3f, .06f, 0xe6ddca);
-            int m = Mathf.RoundToInt(w / .8f); float q = w / m; y.salin = .012f; for (int i = 0; i < m; i++) { float X = -w / 2 + q * i; Rk k = i % 2 == 1 ? t.tab : (Rk)0xf3ead6; y.Dort(V(X, 2.35f, 1.3f), V(X + q, 2.35f, 1.3f), V(X + q, 2.78f, .06f), V(X, 2.78f, .06f), k); y.Dort(V(X, 2.15f, 1.3f), V(X + q, 2.15f, 1.3f), V(X + q, 2.35f, 1.3f), V(X, 2.35f, 1.3f), k * .85f); y.Dort(V(X, 2.78f, .05f), V(X + q, 2.78f, .05f), V(X + q, 2.35f, 1.29f), V(X, 2.35f, 1.29f), k * .45f); y.Dort(V(X + q, 2.15f, 1.29f), V(X, 2.15f, 1.29f), V(X, 2.35f, 1.29f), V(X + q, 2.35f, 1.29f), k * .5f); } y.salin = 0;
-            y.Kutu(0, 3.2f, .06f, Mathf.Min(w - .4f, 9.1f), 1.95f, .12f, 0x2b2724);
+            int m = Mathf.RoundToInt(w / .8f); float q = w / m; y.salin = .012f; for (int i = 0; i < m; i++) { float X = -w / 2 + q * i; Rk k = i % 2 == 1 ? t.tab : (Rk)0xf3ead6; y.Dort(V(X, 4, .82f), V(X + q, 4, .82f), V(X + q, 4.14f, .06f), V(X, 4.14f, .06f), k); y.Dort(V(X, 3.84f, .82f), V(X + q, 3.84f, .82f), V(X + q, 4, .82f), V(X, 4, .82f), k * .9f); y.Dort(V(X, 4.13f, .05f), V(X + q, 4.13f, .05f), V(X + q, 3.99f, .81f), V(X, 3.99f, .81f), k * .8f); y.Dort(V(X + q, 3.84f, .81f), V(X, 3.84f, .81f), V(X, 4, .81f), V(X + q, 4, .81f), k * .7f); } y.salin = 0;
+            y.Kutu(0, 3.24f, .06f, Mathf.Min(w - .4f, 9.3f), 1.34f, .12f, 0x2b2724);
+        }
+        /// Camekânda dükkânın kendi malı. Dönüş false: genel raf çizilsin.
+        static bool Mal(Yapi y, Dukkan t, float x0, float x1)
+        {
+            float L = x1 - x0; Rk[] rk = { 0xd8432f, 0xf0bd2f, 0x3f8fd0, 0x6fa84c, 0xf0902b, 0xc0508a }; float X(int i, int n) => x0 + L * (i + .5f) / n;
+            void Raf(float yy, Rk k) { y.Isik(.2f, .034f); y.Kutu((x0 + x1) / 2, yy - .03f, .09f, L, .05f, .08f, k, new Ay { tabansiz = true }); y.Isik(.26f, .034f); }
+            void Top(float a, float b, float rx, float ry, Rk k, int s = 6) => y.Kure(a, b, .1f, rx, ry, .07f, k, new Ay { s = s, t = 4, yum = true, alt = k * .6f, f0 = -.25f, f1 = .25f });
+            void Pano(float a, float b, float gw, float gh, Rk k, float z = .066f) => y.Dort(V(a - gw / 2, b - gh / 2, z), V(a + gw / 2, b - gh / 2, z), V(a + gw / 2, b + gh / 2, z), V(a - gw / 2, b + gh / 2, z), k * .88f, k);
+            y.Isik(.26f, .034f); bool cizdi = true;
+            switch (t.id)
+            {
+                case "kadir": // kumbaralar ve bozuk para
+                    for (int s = 0; s < 2; s++) { float b = .78f + s * .84f; Raf(b, 0x8a6a48); for (int i = 0; i < 6; i++) { float a = X(i, 6) + s * .2f; if ((i + s) % 3 == 2) { for (int e = 0; e < 5; e++) Pano(a + (e % 2) * .02f, b + .035f + e * .055f, .22f, .045f, 0xf0c23a, .08f + e * .001f); Pano(a + .28f, b + .06f, .2f, .1f, 0xe0ab2a, .08f); } else { Rk k = (i + s) % 3 == 0 ? 0xf08fa0 : rk[(i * 2 + s) % 6]; Top(a, b + .22f, .22f, .17f, k, 8); y.Pul(a + .02f, b + .2f, .17f, .06f, .045f, .02f, k * 1.25f, 8); foreach (int q in new[] { 1, -1 }) { y.Uc(V(a + q * .1f - .04f, b + .35f, .14f), V(a + q * .1f + .04f, b + .35f, .14f), V(a + q * .13f, b + .44f, .12f), k * .8f); Pano(a + q * .1f, b + .04f, .06f, .09f, k * .7f, .12f); y.Pul(a + q * .075f + .02f, b + .26f, .165f, .014f, .016f, .004f, 0x1c1410, 5); } } } } break;
+                case "berber": // aynalar, koltuklar, şişeler
+                    for (int i = 0; i < 4; i++) { float a = X(i, 4); Pano(a, 1.75f, 1.0f, 1.05f, 0x6b4a30); Pano(a, 1.75f, .88f, .93f, 0xeaf6fb, .07f); y.Uc(V(a - .3f, 1.4f, .072f), V(a - .1f, 1.4f, .072f), V(a + .2f, 2.1f, .072f), 0xffffff); y.Kutu(a, .93f, .12f, .56f, .12f, .12f, 0xb3261e); y.Kutu(a, 1.22f, .1f, .5f, .5f, .08f, 0xc8302a, new Ay { tx = .85f }); Pano(a, .72f, .08f, .3f, 0xc6cace, .09f); for (int e = 0; e < 3; e++) Pano(a + .62f + e * .1f, 1.36f, .07f, .2f + (e % 2) * .06f, rk[(i + e * 2) % 6], .08f); } break;
+                case "cay": // ince belli bardaklar, çaydanlıklar
+                    for (int s = 0; s < 3; s++) { float b = .74f + s * .56f; Raf(b, 0x9a7650); for (int i = 0; i < 13; i++) { float a = X(i, 13); if (s == 2 && i % 3 == 1) { Top(a, b + .15f, .14f, .13f, i % 2 == 0 ? 0xd9dde2 : 0xc8302a, 7); Pano(a, b + .3f, .05f, .05f, 0x1f1a18, .1f); continue; } Pano(a, b + .02f, .22f, .025f, 0xf7f3ea, .1f); y.Dort(V(a - .05f, b + .04f, .1f), V(a + .05f, b + .04f, .1f), V(a + .035f, b + .13f, .1f), V(a - .035f, b + .13f, .1f), 0xb83a10); y.Dort(V(a - .035f, b + .13f, .1f), V(a + .035f, b + .13f, .1f), V(a + .06f, b + .23f, .1f), V(a - .06f, b + .23f, .1f), 0xd8561c, 0xf0904a); } } break;
+                case "kafe": // pastalar, sarkıt lambalar
+                    for (int s = 0; s < 2; s++) { float b = .74f + s * .6f; Raf(b, 0xc08a5a); for (int i = 0; i < 8; i++) { float a = X(i, 8); Rk k = new Rk[] { 0xf4b8c4, 0x7a4326, 0xfff0d0, 0xb8dcc0 }[(i + s) % 4]; Pano(a, b + .03f, .44f, .03f, 0xffffff, .1f); Pano(a, b + .13f, .36f, .17f, k, .1f); Pano(a, b + .2f, .37f, .05f, 0xfffaf0, .102f); y.Pul(a, b + .26f, .1f, .035f, .035f, .02f, 0xd8202a, 6); if ((i + s) % 3 == 0) { Pano(a, b + .3f, .25f, .13f, k * .9f, .1f); y.Pul(a, b + .4f, .1f, .035f, .035f, .02f, 0xd8202a, 6); } } } for (int i = 0; i < 4; i++) { float a = X(i, 4); Pano(a, 2.33f, .015f, .24f, 0x2b2724, .09f); y.Isik(1, .012f); y.Kure(a, 2.16f, .1f, .1f, .1f, .06f, 0xffd890, new Ay { s = 6, t = 4, yum = true, f0 = -.25f, f1 = .25f }); y.Isik(.26f, .034f); } break;
+                case "vet": // patiler, kedi siluetleri
+                    for (int i = 0; i < 5; i++) { float a = X(i, 5); if (i % 2 == 0) { y.Pul(a, 1.36f, .07f, .24f, .2f, .02f, 0xffffff, 12); for (int e = 0; e < 4; e++) y.Pul(a + (e - 1.5f) * .19f, 1.68f + (e % 3 == 0 ? 0 : .11f), .07f, .085f, .11f, .02f, 0xffffff, 8); } else { Rk k = i == 1 ? 0xe08a3a : 0x4a4f57; Top(a, .95f, .26f, .4f, k, 8); Top(a, 1.5f, .2f, .18f, k, 8); foreach (int q in new[] { 1, -1 }) { y.Uc(V(a + q * .12f - .07f, 1.6f, .13f), V(a + q * .12f + .07f, 1.6f, .13f), V(a + q * .15f, 1.8f, .1f), k); y.Pul(a + q * .075f, 1.52f, .165f, .034f, .04f, .01f, 0xd8f07a, 7); y.Pul(a + q * .075f, 1.52f, .176f, .014f, .03f, .004f, 0x17140f, 5); } } } break;
+                case "spot": // ikinci el eşya
+                    for (int i = 0; i < 6; i++) { float a = X(i, 6); if (i % 3 == 0) { y.Kutu(a, 1.45f, .1f, .8f, 1.75f, .12f, 0xf1efe8, new Ay { alt = 0xc9c6bc }); Pano(a, 1.75f, .78f, .02f, 0x8d8a80, .165f); Pano(a + .3f, 1.55f, .05f, .3f, 0x8d9299, .17f); Pano(a + .3f, 2, .05f, .25f, 0x8d9299, .17f); } else if (i % 3 == 1) { y.Kutu(a, 1, .1f, .85f, .85f, .12f, 0xe4e6e8, new Ay { alt = 0xb9bec4 }); y.Pul(a, .98f, .165f, .28f, .28f, .02f, 0x8d9299, 12); y.Pul(a, .98f, .18f, .21f, .21f, .02f, 0x3f6a80, 12); Pano(a, 1.35f, .8f, .06f, 0x5a6068, .165f); y.Kutu(a, 1.75f, .1f, .5f, .4f, .1f, 0x7a4a30); y.Pul(a - .08f, 1.75f, .155f, .13f, .13f, .01f, 0xe8d9b0, 9); } else { y.Kutu(a, 1.1f, .1f, 1, .6f, .12f, 0x2b2724); y.Isik(.8f, .034f); Pano(a - .08f, 1.12f, .7f, .46f, 0x7fc4e0, .166f); y.Isik(.26f, .034f); y.Kutu(a, .67f, .1f, 1.1f, .2f, .1f, 0x8a5c38); y.Boru(a, 1.4f, .1f, a - .25f, 1.75f, .1f, .01f, 0xc6cace, 3); y.Boru(a, 1.4f, .1f, a + .25f, 1.75f, .1f, .01f, 0xc6cace, 3); Top(a + .3f, 2.1f, .18f, .16f, 0xe8b93a); } } break;
+                case "doner": // dönerler, ekmek arası
+                    for (int i = 0; i < 3; i++) { float a = X(i, 3); y.Isik(.9f, .012f); Pano(a, 1.55f, .95f, 1.5f, 0xff8a3a); y.Isik(.26f, .034f); y.At(a, 0, .12f, () => y.Kabuk(8, 2, true, true, new Hk(.95f, .13f, .07f, 0x7a3f1f), new Hk(1.2f, .24f, .09f, 0x9c5a2e), new Hk(1.7f, .33f, .1f, 0xb06a34), new Hk(2.05f, .36f, .1f, 0xc8843a), new Hk(2.15f, .28f, .09f, 0xd8a050))); Pano(a, .72f, 1.3f, .1f, 0xc6cace, .1f); for (int e = 0; e < 3; e++) Top(a + (e - 1) * .4f, .84f, .17f, .08f, 0xe0a860); } break;
+                case "firin": // ekmekler, simitler
+                    for (int s = 0; s < 3; s++) { float b = .74f + s * .56f; Raf(b, 0xb98a5a); for (int i = 0; i < 9; i++) { float a = X(i, 9); if (s == 1) y.Pul(a, b + .2f, .1f, .19f, .19f, .03f, i % 2 == 0 ? 0xc8843a : 0xb8702a, 12, .5f); else Top(a, b + .12f, .27f, .12f, (i + s) % 2 == 0 ? 0xe0a050 : 0xd08a3c, 7); } } break;
+                case "manav": // meyve rafları
+                    for (int s = 0; s < 3; s++) { float b = .74f + s * .56f; Raf(b, 0xa8713f); for (int i = 0; i < 14; i++) { float a = X(i, 14); Rk k = new Rk[] { 0xd8302a, 0xf0902b, 0x7ab84a, 0xf4cf3a, 0x7a3a80, 0xe8604a }[(i / 3 + s * 2) % 6]; Top(a, b + .11f, .13f, .12f, k, 5); if (i % 3 != 2) Top(a + L / 28, b + .28f, .12f, .11f, k * 1.1f, 5); } } break;
+                case "emlak": // ilanlar
+                    for (int s = 0; s < 3; s++) for (int i = 0; i < 9; i++) { float a = X(i, 9), b = .87f + s * .6f; Pano(a, b, .62f, .5f, 0xffffff); Pano(a, b + .07f, .54f, .28f, rk[(i * 5 + s) % 6], .07f); y.Uc(V(a - .16f, b + .05f, .074f), V(a + .16f, b + .05f, .074f), V(a, b + .19f, .074f), 0xf7f3ea); Pano(a, b, .24f, .1f, 0xf7f3ea, .074f); Pano(a - .05f, b - .15f, .4f, .035f, 0x3b3f45, .07f); } break;
+                case "zabita": // pano ve evrak
+                    for (int i = 0; i < 8; i++) { float a = X(i, 8); Pano(a, 1.75f, .7f, .85f, i % 3 == 0 ? 0xf7e9a0 : 0xffffff); for (int e = 0; e < 5; e++) Pano(a - .04f * (e % 2), 2.02f - e * .13f, .5f - (e % 3) * .1f, .03f, 0x4a5260, .07f); y.Kutu(a, .95f, .1f, .8f, .4f, .1f, i % 2 == 0 ? 0x25406f : 0x4a6a9c); Pano(a, .98f, .2f, .06f, 0xe8c14a, .155f); } break;
+                case "kus": // kafesler
+                    for (int i = 0; i < 6; i++) { float a = X(i, 6), b = 1.0f + (i % 2) * .35f; y.Pul(a, b + .45f, .06f, .46f, .55f, .01f, 0xf3e6c4, 12); Pano(a, b - .02f, 1.0f, .08f, 0xb8862a, .1f); Pano(a, b + .16f, .8f, .02f, 0x7a5230, .08f); Top(a - .12f, b + .3f, .15f, .13f, new Rk[] { 0xf4d03a, 0x7fc4e0, 0xffffff, 0x8ec46a }[i % 4], 7); Top(a + .02f, b + .42f, .075f, .075f, new Rk[] { 0xf4d03a, 0x7fc4e0, 0xffffff, 0x8ec46a }[i % 4], 6); y.Uc(V(a + .09f, b + .39f, .14f), V(a + .17f, b + .41f, .14f), V(a + .09f, b + .45f, .14f), 0xe07a20); y.Pul(a + .04f, b + .44f, .17f, .012f, .014f, .003f, 0x17140f, 5); for (int e = -4; e <= 4; e++) { float u = e / 4.5f; Pano(a + u * .46f, b + .02f + .5f * Mathf.Sqrt(1 - u * u), .014f, Mathf.Sqrt(1 - u * u), 0xd9a53c, .19f); } } break;
+                case "terzi": // askıda gömlekler, kumaş topları
+                    y.Boru(x0 + .1f, 2.3f, .1f, x1 - .1f, 2.3f, .1f, .02f, 0xc6cace, 4); for (int i = 0; i < 8; i++) { float a = X(i, 8); Rk k = rk[(i * 5 + 1) % 6]; y.Dort(V(a - .27f, 1.28f, .09f), V(a + .27f, 1.28f, .09f), V(a + .25f, 2.12f, .09f), V(a - .25f, 2.12f, .09f), k * .8f, k); foreach (int q in new[] { 1, -1 }) { var p = V(a + q * .25f, 2.12f, .085f); var u = V(a + q * .46f, 1.72f, .085f); var o = V(a + q * .33f, 1.64f, .085f); var n = V(a + q * .25f, 1.88f, .085f); if (q > 0) y.Dort(n, o, u, p, k * .75f, k * .9f); else y.Dort(p, u, o, n, k * .9f, k * .75f); y.Uc(V(a + (q > 0 ? 0 : -.09f), 2.12f, .095f), V(a + (q > 0 ? .09f : 0), 2.12f, .095f), V(a, 1.96f, .095f), 0xf7f3ea); } for (int e = 0; e < 4; e++) Pano(a, 1.7f - e * .1f, .025f, .025f, 0xf7f3ea, .096f); Pano(a, .75f, .5f, .14f, k * 1.1f, .09f); Pano(a + .04f, .9f, .46f, .13f, rk[(i + 3) % 6], .09f); } break;
+                case "eczane": // ilaç rafları, haç
+                    for (int s = 0; s < 3; s++) { float b = .74f + s * .56f; Raf(b, 0xffffff); for (int i = 0; i < 16; i++) { float a = X(i, 16), g = .2f + (i * 7 % 3) * .06f, q = .2f + (i * 5 % 4) * .05f; Rk k = new Rk[] { 0xffffff, 0x3aa86a, 0xf7f3ea, 0x3f8fd0, 0xffffff, 0xe8604a }[(i * 5 + s) % 6]; Pano(a, b + q / 2, g, q, k); Pano(a, b + q * .55f, g, q * .22f, (i + s) % 2 == 0 ? 0x3aa86a : 0xd8432f, .07f); } } y.Isik(1, .012f); Pano((x0 + x1) / 2, 1.55f, .9f, .3f, 0x1fae5a, .1f); Pano((x0 + x1) / 2, 1.55f, .3f, .9f, 0x1fae5a, .101f); break;
+                default: cizdi = false; break;
+            }
+            y.Isik(0, 0); return cizdi;
         }
         static void Sira(float x0, float x1, float z, bool tepe, int j, Zar r)
         {
@@ -273,7 +316,7 @@ namespace Mahalle
 
         public static IEnumerator Kur(System.Action<float, string> ilerle)
         {
-            var r = new Zar(1987); LambaHazirla(); ilerle(.05f, "Yokuşlar yığılıyor"); yield return null; Arazi(); ilerle(.2f, "Asfalt dökülüyor"); yield return null; Yollar(r); ilerle(.35f, "Lambalar takılıyor"); yield return null; LambaDiz();
+            var r = new Zar(1987); ucgen = 0; Test.Deger("ucgen", () => ucgen); Test.Deger("insanucgen", () => Insan.EnCokUcgen()); LambaHazirla(); ilerle(.05f, "Yokuşlar yığılıyor"); yield return null; Arazi(); ilerle(.2f, "Asfalt dökülüyor"); yield return null; Yollar(r); ilerle(.35f, "Lambalar takılıyor"); yield return null; LambaDiz();
             for (int i = 0; i < 6; i++) for (int j = 0; j < 5; j++)
                 {
                     if (i >= 4 && j < 2) continue; var b = BlokKutu(i, j); if (Blok(i, j) != null) continue; float zk = b.z0 + .3f, zg = b.z1 - .3f; if (!(j == 3 && i == 1)) Sira(b.x0, b.x1, zk, true, j, r);
@@ -286,7 +329,7 @@ namespace Mahalle
         /// Lamba başlarının gece halesi: kameraya dönük, gölgelendiricide yanıp söner.
         static void Haleler()
         {
-            int n = lambalar.Count; var v = new Vector3[n * 4]; var u = new Vector4[n * 4]; var c = new Color32[n * 4]; var ix = new int[n * 6]; for (int i = 0; i < n; i++) { for (int q = 0; q < 4; q++) { v[i * 4 + q] = lambalar[i].yer; c[i * 4 + q] = new Color32(255, 200, 130, 70); u[i * 4 + q] = new Vector4(q == 0 || q == 1 ? -1 : 1, q == 1 || q == 2 ? 1 : -1, 2, 1.5f); } int k = i * 6, w = i * 4; ix[k] = w; ix[k + 1] = w + 1; ix[k + 2] = w + 2; ix[k + 3] = w; ix[k + 4] = w + 2; ix[k + 5] = w + 3; }
+            int n = lambalar.Count; var v = new Vector3[n * 4]; var u = new Vector4[n * 4]; var c = new Color32[n * 4]; var ix = new int[n * 6]; for (int i = 0; i < n; i++) { for (int q = 0; q < 4; q++) { v[i * 4 + q] = lambalar[i].yer; c[i * 4 + q] = new Color32(255, 190, 110, 60); u[i * 4 + q] = new Vector4(q == 0 || q == 1 ? -1 : 1, q == 1 || q == 2 ? 1 : -1, 2, 1.5f); } int k = i * 6, w = i * 4; ix[k] = w; ix[k + 1] = w + 1; ix[k + 2] = w + 2; ix[k + 3] = w; ix[k + 4] = w + 2; ix[k + 5] = w + 3; }
             var g = new Mesh { name = "Hale" }; g.vertices = v; g.SetUVs(0, u); g.colors32 = c; g.triangles = ix; g.bounds = new Bounds(Vector3.zero, Vector3.one * 2000); Cizim.Koy("Hale", g, Cizim.parca, false, false);
         }
     }

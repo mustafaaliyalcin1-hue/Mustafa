@@ -94,14 +94,16 @@ namespace Mahalle
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
 
         /// Yumuşak gölgeli ızgara yüzey: p[i,j]; i çevre, j alttan üste. Dış yüz = du × dv. Sıfır alanlı üçgenler atlanır.
-        public Yapi Izgara(Vector3[,] p, Rk[] rk, bool kapali, bool ters = false)
+        public float[] satir;                 // Izgara satırlarının salınımı (göz kapağı)
+        public Yapi Izgara(Vector3[,] p, Rk[] rk, bool kapali, bool ters = false, Rk[,] r2 = null)
         {
             int s = p.GetLength(0) - 1, t = p.GetLength(1) - 1, ilk = k.Count; byte pr = B(parlak); Vector3 mer = default; foreach (var q in p) mer += q; mer /= p.Length;
             for (int j = 0; j <= t; j++)
             {
-                var c = rk[Mathf.Min(j, rk.Length - 1)].C32(pr);
+                var c = r2 == null ? rk[Mathf.Min(j, rk.Length - 1)].C32(pr) : default; if (satir != null) salin = satir[j];
                 for (int i = 0; i <= s; i++)
                 {
+                    if (r2 != null) c = r2[i, j].C32(pr);
                     int i0 = i > 0 ? i - 1 : kapali ? s - 1 : 0, i1 = i < s ? i + 1 : kapali ? 1 : s, j0 = j, j1 = j; var o = p[i, j];
                     while (j0 > 0 && (p[i, j0] - o).sqrMagnitude < 1e-7f) j0--; while (j1 < t && (p[i, j1] - o).sqrMagnitude < 1e-7f) j1++;
                     Vector3 du = p[i1, j] - p[i0, j], dv = p[i, j1] - p[i, j0]; if (du.sqrMagnitude < 1e-8f) { int q = j < t - j ? j1 : j0; du = p[i1, q] - p[i0, q]; }
@@ -110,6 +112,7 @@ namespace Mahalle
             }
             for (int j = 0; j < t; j++) for (int i = 0; i < s; i++)
                 { int a = ilk + j * (s + 1) + i, b = a + 1, c = b + s + 1, d = a + s + 1; if (ters) { UcD(a, c, b); UcD(a, d, c); } else { UcD(a, b, c); UcD(a, c, d); } }
+            if (satir != null) { satir = null; salin = 0; }
             return this;
         }
         void UcD(int a, int b, int c) { Vector3 p = k[a].p, q = k[b].p, r = k[c].p; if (Vector3.Cross(q - p, r - p).sqrMagnitude < 1e-13f) return; dz.Add(a); dz.Add(b); dz.Add(c); }
