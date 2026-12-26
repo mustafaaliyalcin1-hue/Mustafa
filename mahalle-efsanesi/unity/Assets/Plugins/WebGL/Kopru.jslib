@@ -11,7 +11,7 @@ var KopruLib = {
     k = UTF8ToString(k); v = UTF8ToString(v); MK.bellek[k] = v;
     try { localStorage.setItem(k, v); } catch (e) {}
   },
-  MK_Oku__deps: ['$MK'],
+  MK_Oku__deps: ['$MK', '$lengthBytesUTF8', '$stringToUTF8', 'malloc'],
   MK_Oku: function (k) {
     k = UTF8ToString(k); var s = null;
     if (Object.prototype.hasOwnProperty.call(MK.bellek, k)) s = MK.bellek[k];
@@ -32,6 +32,7 @@ var KopruLib = {
   MK_Titret: function (ms) {
     try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) {}
   },
+  MK_Adres__deps: ['$lengthBytesUTF8', '$stringToUTF8', 'malloc'],
   MK_Adres: function () { var s = location.search || '', n = lengthBytesUTF8(s) + 1, p = _malloc(n); stringToUTF8(s, p, n); return p; },
   MK_TamEkranVar: function () { return (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? 1 : 0; },
   MK_TamEkran: function () {

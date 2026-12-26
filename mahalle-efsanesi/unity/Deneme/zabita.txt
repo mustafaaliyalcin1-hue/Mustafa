@@ -1,0 +1,83 @@
+yaz 1 uyarı, sonra yıldız, kaçış
+para 1000
+git 28 62 1.57
+suc 0.5 Aşırı hız
+kontrol yildiz==0
+kontrol uyari>0
+bekle 1.2
+suc 0.5 Aşırı hız
+kontrol yildiz==1
+bekleol takipci==1 6
+zabita uzak
+bekleol yildiz==0 16
+kontrol takipci==0
+zabita serbest
+yaz 2 yakalanma: paralı ceza
+yildiz 2
+bekleol takipci==2 8
+zabita yakin
+sec 1
+bekleol sahne==1 8
+bekleol sahne==0 30
+kontrol yildiz==0
+kontrol para==760
+kontrol cezatop==240
+kontrol kilit==0
+yaz 3 parasız ceza, motor üstünde
+para 40
+motor
+yildiz 1
+bekleol takipci==1 8
+zabita yakin
+sec 2
+bekleol sahne==1 8
+bekleol sahne==0 30
+kontrol para==40
+kontrol yildiz==0
+kontrol kilit==0
+kontrol mesgul==0
+yaz 4 karakolda gönüllü iş
+yildiz 2
+sec 2
+konus saban
+beklebos 20
+bekleol cop==1 4
+kontrol yildiz==2
+zabita copoto
+bekleol yildiz==0 8
+kontrol cop==0
+kontrol is==0
+yaz 5 kavga: kazan, kaybet, kaç
+kavga oto 1 2
+bekleol kavga==0 60
+kontrol kavgasonuc==1
+para 900
+kavga bos 3
+bekleol kavga==0 60
+kontrol kavgasonuc==0
+kontrol para>=800
+kontrol para<900
+kontrol kilit==0
+git 40 113 1.57
+kavga kac 2
+bekleol kavga==0 30
+kontrol kavgasonuc==0
+kontrol is==0
+git 68 12 0
+kavga kisi saban 1
+bekleol kavga==0 40
+kontrol kavgasonuc==1
+kontrol is==0
+yaz 6 kayıt ve yükleme
+yildiz 2
+bekleol takipci==2 8
+kayit
+kavga bos 2
+bekle 1
+yukle
+kontrol yildiz==2
+kontrol kavga==0
+kontrol rakip==0
+kontrol kilit==0
+bekleol takipci==2 10
+yildiz 0

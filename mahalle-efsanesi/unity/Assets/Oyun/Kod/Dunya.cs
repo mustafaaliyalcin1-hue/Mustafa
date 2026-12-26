@@ -8,7 +8,7 @@ namespace Mahalle
     /// Kavaklıdere'nin durağan dünyası: arazi, yollar, binalar, lambalar. Bölge bölge birleştirilir.
     public static partial class Dunya
     {
-        static readonly Rk[] KIREMIT = { 0xb4553a, 0xa84c33, 0xc0633f, 0x9c4a36 }, DUVAR = { 0xe7d8bd, 0xdcc3a1, 0xe9cdb8, 0xc9d3c4, 0xd8dbe0, 0xefe2c4, 0xd9b79c, 0xc6d2d8, 0xe3c4a4, 0xcbbfb0, 0xe8dfd0, 0xd3a88c };
+        static readonly Rk[] KIREMIT = { 0xb4553a, 0xa84c33, 0xc0633f, 0x9c4a36 }, DUVAR = { 0xf3e2bd, 0xefbd9b, 0xe9a08a, 0xa9d0bd, 0xb4d3e6, 0xf6d68c, 0xe0a07a, 0xa7c4e0, 0xf0c7c0, 0xd6c6e2, 0xf4ecd8, 0xc4d69c };
         static readonly Rk[] CAMASIR = { 0xf4f1ea, 0xc8303f, 0x3f7fae, 0xe8b93a, 0x7fae6a, 0xe89ab0 };
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
         static readonly Dictionary<int, Yapi> parca = new Dictionary<int, Yapi>();
@@ -39,11 +39,12 @@ namespace Mahalle
 
         // ---- Şeritler: yol, kaldırım, çizgi
         static Vector3 Yz(float x, float z, float dy) => V(x, Yuk(x, z) + dy, z);
+        static int sd;   // Serit'in deseni
         static void Serit(float x0, float x1, float z0, float z1, float dy, System.Func<float, float, Rk> k, float adx = 2.6f, float adz = 2.7f)
         {
             int n = Mathf.Max(1, Mathf.CeilToInt((x1 - x0) / adx - .01f)), m = Mathf.Max(1, Mathf.CeilToInt((z1 - z0) / adz - .01f));
             for (int i = 0; i < n; i++) for (int q = 0; q < m; q++)
-                { float a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n, c = z0 + (z1 - z0) * q / m, d = z0 + (z1 - z0) * (q + 1) / m; Y(a, c).Dort(Yz(a, d, dy), Yz(b, d, dy), Yz(b, c, dy), Yz(a, c, dy), k((a + b) / 2, (c + d) / 2)); }
+                { float a = x0 + (x1 - x0) * i / n, b = x0 + (x1 - x0) * (i + 1) / n, c = z0 + (z1 - z0) * q / m, d = z0 + (z1 - z0) * (q + 1) / m; var y = Y(a, c); y.desen = sd; y.Dort(Yz(a, d, dy), Yz(b, d, dy), Yz(b, c, dy), Yz(a, c, dy), k((a + b) / 2, (c + d) / 2)); y.desen = 0; }
         }
         static void Serit(float x0, float x1, float z0, float z1, float dy, Rk k, float adx = 3, float adz = 4) => Serit(x0, x1, z0, z1, dy, (x, z) => k, adx, adz);
         static readonly Rk ASF = 0x54555b, KL1 = 0xbdb5a6, KL2 = 0xb1a999;
@@ -231,26 +232,27 @@ namespace Mahalle
             for (int i = 0; i < xs.Count - 1; i++) for (int j = 0; j < zs.Count - 1; j++)
                 {
                     float a = xs[i], b = xs[i + 1], c = zs[j], d = zs[j + 1]; int k = a < -160 || a >= 270 || c < -180 ? -1 : Mathf.FloorToInt((a + 330) / 110) + 100 * Mathf.FloorToInt((c + 330) / 110); if (!m.TryGetValue(k, out var y)) m[k] = y = new Yapi { lamba = Lamba };
-                    Vector3 AD = V(a, hs[i, j + 1], d), BD = V(b, hs[i + 1, j + 1], d), BC = V(b, hs[i + 1, j], c), AC = V(a, hs[i, j], c); y.Uc(AD, BD, BC, ks[i, j + 1], ks[i + 1, j + 1], ks[i + 1, j]); y.Uc(AD, BC, AC, ks[i, j + 1], ks[i + 1, j], ks[i, j]);
+                    y.desen = c >= 123 ? 10 : a >= 115 && c > -46 && a < 262 ? 10 : 6; Vector3 AD = V(a, hs[i, j + 1], d), BD = V(b, hs[i + 1, j + 1], d), BC = V(b, hs[i + 1, j], c), AC = V(a, hs[i, j], c); y.Uc(AD, BD, BC, ks[i, j + 1], ks[i + 1, j + 1], ks[i + 1, j]); y.Uc(AD, BC, AC, ks[i, j + 1], ks[i + 1, j], ks[i, j]);
                 }
             foreach (var y in m.Values) Cizim.Koy("Arazi", y.Ag("Arazi"), Cizim.yuzey, false);
         }
         static void Yollar(Zar r)
         {
-            Rk CZ = 0xd9d6c8, YM = 0x3f4045;
+            Rk CZ = 0xe6e2d4, YM = 0x3f4045; System.Func<float, float, Rk> tas = (x, z) => Rk.Karis(0x8b8178, 0x9a8c7c, .5f + .5f * Mathf.Sin(x * .4f + z * .23f));
             foreach (var k in Kenarlar)
             {
-                bool X = k.yatay; float L = X ? k.x1 - k.x0 : k.z1 - k.z0; if (X) Serit(k.x0 + YOL, k.x1 - YOL, k.z0 - YOL, k.z0 + YOL, .05f, Asfalt); else Serit(k.x0 - YOL, k.x0 + YOL, k.z0 + YOL, k.z1 - YOL, .05f, Asfalt);
-                for (float t = 9; t < L - 9; t += 4.5f) if (X) Serit(k.x0 + t, k.x0 + t + 2, k.z0 - .07f, k.z0 + .07f, .065f, CZ); else Serit(k.x0 - .07f, k.x0 + .07f, k.z0 + t, k.z0 + t + 2, .065f, CZ);
-                if (r.F() < .75f) { float t = 12 + r.F() * (L - 26), o = (r.F() - .5f) * 4; if (X) Serit(k.x0 + t, k.x0 + t + 2.6f, k.z0 + o, k.z0 + o + 1.5f, .06f, YM); else Serit(k.x0 + o, k.x0 + o + 1.5f, k.z0 + t, k.z0 + t + 2.6f, .06f, YM); }
+                bool X = k.yatay; float L = X ? k.x1 - k.x0 : k.z1 - k.z0; bool arnavut = X ? k.j < 2 : k.j < 2 && k.i > 0; sd = arnavut ? 4 : 5; if (X) Serit(k.x0 + YOL, k.x1 - YOL, k.z0 - YOL, k.z0 + YOL, .05f, arnavut ? tas : Asfalt); else Serit(k.x0 - YOL, k.x0 + YOL, k.z0 + YOL, k.z1 - YOL, .05f, arnavut ? tas : Asfalt); sd = 0;
+                if (!arnavut) for (float t = 9; t < L - 9; t += 4.5f) if (X) Serit(k.x0 + t, k.x0 + t + 2, k.z0 - .07f, k.z0 + .07f, .065f, CZ); else Serit(k.x0 - .07f, k.x0 + .07f, k.z0 + t, k.z0 + t + 2, .065f, CZ);
+                if (r.F() < .75f && !arnavut) { float t = 12 + r.F() * (L - 26), o = (r.F() - .5f) * 4; if (X) Serit(k.x0 + t, k.x0 + t + 2.6f, k.z0 + o, k.z0 + o + 1.5f, .06f, YM); else Serit(k.x0 + o, k.x0 + o + 1.5f, k.z0 + t, k.z0 + t + 2.6f, .06f, YM); }
                 if (r.F() < .6f) { float t = 14 + r.F() * (L - 28), px = X ? k.x0 + t : k.x0 + 1.6f, pz = X ? k.z0 - 1.6f : k.z0 + t, h = Yuk(px, pz) + .058f; Y(px, pz).Silindir(px, h, pz, .42f, .42f, .012f, 12, 0x6a6c72, new Ay { ust = 0x7a7c82 }); }
             }
             for (int i = 0; i < VX.Length; i++) for (int j = 0; j < HZ.Length; j++)
                 {
-                    if (!DugumVar(i, j)) continue; float x = VX[i], z = HZ[j]; Serit(x - YOL, x + YOL, z - YOL, z + YOL, .05f, Asfalt); if (j < 2) continue; Rk yg = 0xe6e2d4;
+                    if (!DugumVar(i, j)) continue; float x = VX[i], z = HZ[j]; sd = j < 2 ? 4 : 5; Serit(x - YOL, x + YOL, z - YOL, z + YOL, .05f, j < 2 ? tas : Asfalt); sd = 0; if (j < 2) continue; Rk yg = 0xe6e2d4;
                     for (int q = -3; q <= 3; q++) { if (DugumVar(i + 1, j)) Serit(x + 5.2f, x + 7.4f, z + q * 1.05f - .28f, z + q * 1.05f + .28f, .066f, yg); if (DugumVar(i - 1, j)) Serit(x - 7.4f, x - 5.2f, z + q * 1.05f - .28f, z + q * 1.05f + .28f, .066f, yg); }
                 }
             // kaldırımlar: her bloğun yola bakan kenarları
+            sd = 2;
             for (int i = -1; i < VX.Length; i++) for (int j = -1; j < HZ.Length; j++)
                 {
                     bool L = i >= 0, R = i < VX.Length - 1, U = j >= 0, D = j < HZ.Length - 1, sol = L && U && D && DugumVar(i, j) && DugumVar(i, j + 1), sag = R && U && D && DugumVar(i + 1, j) && DugumVar(i + 1, j + 1), ust = U && L && R && DugumVar(i, j) && DugumVar(i + 1, j), alt = D && L && R && DugumVar(i, j + 1) && DugumVar(i + 1, j + 1);
@@ -262,6 +264,7 @@ namespace Mahalle
                     if (sag) { Serit(x1 - IC, x1 - YOL, za, zb, .18f, Kaldirim); Bordur(x1 - YOL, z0 + YOL, x1 - YOL, z1 - YOL); Bordur(x1 - IC, zb, x1 - IC, za, -.25f, .18f, false); }
                     if (!ust && !sol && !sag && !alt) for (int q = 0; q < 4; q++) { int a = i + (q & 1), b = j + (q >> 1), sx = (q & 1) == 0 ? 1 : -1, sz = (q >> 1) == 0 ? 1 : -1; if (!DugumVar(a, b)) continue; float X = VX[a], Z = HZ[b]; Serit(Mathf.Min(X + sx * YOL, X + sx * IC), Mathf.Max(X + sx * YOL, X + sx * IC), Mathf.Min(Z + sz * YOL, Z + sz * IC), Mathf.Max(Z + sz * YOL, Z + sz * IC), .18f, Kaldirim); }
                 }
+            sd = 0;
             // kasisler
             foreach (var (x, z, X) in new[] { (-31f, 10f, true), (28f, 10f, true), (0f, -20f, false), (88f, -98f, true) }) for (int q = -4; q < 4; q++) { Rk k = (q & 1) != 0 ? 0xe8b92b : 0x26262a; if (X) Y(x, z).Kutu(x, Yuk(x, z + q + .5f) + .07f, z + q + .5f, .7f, .1f, 1, k, new Ay { tx = .4f }); else Y(x, z).Kutu(x + q + .5f, Yuk(x, z) + .07f, z, 1, .1f, .7f, k, new Ay { tz = .4f }); }
             // sokak levhaları

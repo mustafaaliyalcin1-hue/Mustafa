@@ -46,7 +46,7 @@ namespace Mahalle.EditorTools
         static void Urp()
         {
             string y1 = AY + "Cizici.asset", y2 = AY + "Urp.asset"; var d = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(y1); if (d == null) { d = ScriptableObject.CreateInstance<UniversalRendererData>(); AssetDatabase.CreateAsset(d, y1); ResourceReloader.ReloadAllNullIn(d, "Packages/com.unity.render-pipelines.universal"); }
-            d.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset"); d.renderingMode = RenderingMode.Forward; d.intermediateTextureMode = IntermediateTextureMode.Auto; EditorUtility.SetDirty(d);
+            d.postProcessData = PostVeri(); d.renderingMode = RenderingMode.Forward; d.intermediateTextureMode = IntermediateTextureMode.Auto; EditorUtility.SetDirty(d);
             var u = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(y2); if (u == null) { u = UniversalRenderPipelineAsset.Create(d); AssetDatabase.CreateAsset(u, y2); }
             u.supportsHDR = true; u.msaaSampleCount = 4; u.renderScale = 1; u.shadowDistance = 85; u.shadowCascadeCount = 2; u.supportsCameraDepthTexture = false; u.supportsCameraOpaqueTexture = false; u.useSRPBatcher = true; u.supportsDynamicBatching = false; u.colorGradingMode = ColorGradingMode.LowDynamicRange; u.colorGradingLutSize = 32; u.hdrColorBufferPrecision = HDRColorBufferPrecision._32Bits;
             var o = new SerializedObject(u); Yaz(o, "m_MainLightRenderingMode", 1); Yaz(o, "m_MainLightShadowsSupported", true); Yaz(o, "m_MainLightShadowmapResolution", 2048); Yaz(o, "m_AdditionalLightsRenderingMode", 0); Yaz(o, "m_AdditionalLightShadowsSupported", false); Yaz(o, "m_SoftShadowsSupported", true); Yaz(o, "m_SoftShadowQuality", 2); Yaz(o, "m_Cascade2Split", .28f); Yaz(o, "m_ShadowDepthBias", .6f); Yaz(o, "m_ShadowNormalBias", .6f); Yaz(o, "m_ReflectionProbeBlending", false); Yaz(o, "m_ReflectionProbeBoxProjection", false); Yaz(o, "m_SupportsLightCookies", false); Yaz(o, "m_SupportsLightLayers", false); Yaz(o, "m_SupportsTerrainHoles", false); Yaz(o, "m_EnableLODCrossFade", false); o.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(u);
@@ -54,9 +54,9 @@ namespace Mahalle.EditorTools
         }
         static void Oyuncu()
         {
-            PlayerSettings.companyName = "Kavaklidere"; PlayerSettings.productName = "Mahalle Efsanesi"; PlayerSettings.bundleVersion = "1.0"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.stripEngineCode = true; PlayerSettings.gcIncremental = true; PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720; PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.companyName = "Kavaklidere"; PlayerSettings.productName = "Mahalle Efsanesi"; Surum(); PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.runInBackground = true; PlayerSettings.stripEngineCode = true; PlayerSettings.gcIncremental = true; PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720; PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false;
             var w = NamedBuildTarget.WebGL; PlayerSettings.SetManagedStrippingLevel(w, ManagedStrippingLevel.High); PlayerSettings.SetIl2CppCodeGeneration(w, Il2CppCodeGeneration.OptimizeSize); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.OpenGLES3 }); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { GraphicsDeviceType.OpenGLCore }); PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-            PlayerSettings.WebGL.template = "PROJECT:Mahalle"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true; PlayerSettings.WebGL.dataCaching = true; PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.initialMemorySize = 128; PlayerSettings.WebGL.maximumMemorySize = 2048; PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.WebGL.showDiagnostics = false; PlayerSettings.WebGL.threadsSupport = false;
+            PlayerSettings.WebGL.template = "PROJECT:Mahalle"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true; PlayerSettings.WebGL.dataCaching = true; PlayerSettings.WebGL.wasm2023 = true; PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithoutStacktrace; /* null ve dizi hataları oyunu çökertmesin; wasm2023 ile ucuz, iOS 16.4+ ister */ PlayerSettings.WebGL.initialMemorySize = 128; PlayerSettings.WebGL.maximumMemorySize = 1024; PlayerSettings.WebGL.memoryGrowthMode = WebGLMemoryGrowthMode.Geometric; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.WebGL.showDiagnostics = false; PlayerSettings.WebGL.threadsSupport = false;
             var ps = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); Yaz(ps, "activeInputHandler", 0); ps.ApplyModifiedPropertiesWithoutUndo();
         }
         static void Sahne()
@@ -70,7 +70,32 @@ namespace Mahalle.EditorTools
             if (s.result != BuildResult.Succeeded) { foreach (var m in r.steps.SelectMany(x => x.messages).Where(x => x.type == LogType.Error || x.type == LogType.Exception).Take(20)) Debug.LogError("[kur] " + m.content); if (Application.isBatchMode) EditorApplication.Exit(1); }
         }
         public static void LinuxDerle() => Derle(BuildTarget.StandaloneLinux64, Cikti("/tmp/mahalle-linux") + "/mahalle", BuildOptions.None);
-        public static void WebDerle() { UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO; Derle(BuildTarget.WebGL, Cikti("/tmp/mahalle-web"), BuildOptions.None); }
-        public static void WebHizli() { UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.BuildTimes; Derle(BuildTarget.WebGL, Cikti("/tmp/mahalle-web"), BuildOptions.None); }
+        /// Sayfa yapı dosyalarını ?v=<sürüm> ile ister ve tarayıcı önbelleğine sürüm adıyla koyar: her derlemede değişmeli.
+        static void Surum() => PlayerSettings.bundleVersion = "1.0." + System.DateTime.UtcNow.ToString("yyMMddHHmm", System.Globalization.CultureInfo.InvariantCulture);
+        /// URP'nin son işlem verisinin kopyası: hiç kullanmadığımız film greni ve SMAA dokuları (yaklaşık 2,8 MB) yerine 4×4 boş doku. Boş bırakılamaz, URP geri doldurur.
+        static PostProcessData PostVeri()
+        {
+            var asil = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            string yol = AY + "PostVeri.asset", dy = AY + "BosDoku.asset"; var bos = AssetDatabase.LoadAssetAtPath<Texture2D>(dy);
+            if (bos == null) { bos = new Texture2D(4, 4, TextureFormat.RGBA32, false, true); bos.SetPixels32(new Color32[16]); bos.Apply(false, false); AssetDatabase.CreateAsset(bos, dy); }
+            var v = AssetDatabase.LoadAssetAtPath<PostProcessData>(yol); if (v == null) { v = Object.Instantiate(asil); AssetDatabase.CreateAsset(v, yol); }
+            if (v.textures.filmGrainTex != null) for (int i = 0; i < v.textures.filmGrainTex.Length; i++) v.textures.filmGrainTex[i] = bos;
+            v.textures.smaaAreaTex = bos; v.textures.smaaSearchTex = bos; EditorUtility.SetDirty(v); return v;
+        }
+        public static void WebDerle() { UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO; Surum(); Derle(BuildTarget.WebGL, Cikti("/tmp/mahalle-web"), BuildOptions.None); }
+        public static void WebHizli() { UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.BuildTimes; Surum(); Derle(BuildTarget.WebGL, Cikti("/tmp/mahalle-web"), BuildOptions.None); }
+    }
+
+    /// Hiç kullanılmayan son işlem varyantları (film greni, bozulma, renk sapması, mercek kiri, hata ayıklama) derlemeye girmesin.
+    class VaryantBuda : UnityEditor.Build.IPreprocessShaders
+    {
+        public int callbackOrder => 900;
+        static readonly string[] AT = { "_FILM_GRAIN", "_DISTORTION", "_CHROMATIC_ABERRATION", "_BLOOM_HQ_DIRT", "_BLOOM_LQ_DIRT", "DEBUG_DISPLAY", "SCREEN_COORD_OVERRIDE", "_ENABLE_ALPHA_OUTPUT", "_DITHERING" };
+        public void OnProcessShader(Shader s, UnityEditor.Rendering.ShaderSnippetData p, System.Collections.Generic.IList<UnityEditor.Rendering.ShaderCompilerData> l)
+        {
+            if (!s.name.StartsWith("Hidden/Universal")) return; var k = new System.Collections.Generic.List<UnityEngine.Rendering.LocalKeyword>();
+            foreach (var a in AT) { var w = s.keywordSpace.FindKeyword(a); if (w.isValid) k.Add(w); }
+            for (int i = l.Count - 1; i >= 0; i--) foreach (var w in k) if (l[i].shaderKeywordSet.IsEnabled(w)) { l.RemoveAt(i); break; }
+        }
     }
 }

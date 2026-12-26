@@ -1,0 +1,56 @@
+saat 10
+ihtiyac 100 100 100
+git 40 7 0
+bekle 2
+kontrol yayasay>=22
+kontrol yayayakin>=12
+kontrol yayasohbet>=1
+kontrol yayanokta>=30
+yaz 3 oyun saati izle
+bekle 108
+kontrol yayaduvar<=0
+kontrol yayatakili<=0
+kontrol yayatekrar<=0
+kontrol yayasay>=22
+yaz motorla ustune surunce kacar
+git 66 8 1.57
+motor 1.57
+yayaonu 20
+tut gaz 3
+kontrol yayakac>=1
+yaz dikkatsiz yayaya carpar
+git 66 8 1.57
+motor 1.57
+yayadikkat 0
+yayaonu 20
+tut gaz 3
+yayadikkat 1
+kontrol yayadus>=1
+yaz tokat
+in
+git -40 13 1.57
+yayatokat
+bekle 5
+kontrol yayadus>=2
+yaz guvercin
+git 28 28 0
+bekle 1
+yuru 28 32.6 6
+bekle 1.2
+kontrol gucan>=10
+yaz kedi ve kus
+git -28 -100 0
+kontrol kedisay>=8
+kediekle
+kontrol kedisay>=9
+kedisil
+kontrol kedisay<=8
+kusucur 6
+bekle 3
+kontrol oyuncukus>=3
+bekle 14
+kontrol oyuncukus<=0
+yaz yeni oyun
+yeni
+bekle 3
+kontrol yayasay>=5

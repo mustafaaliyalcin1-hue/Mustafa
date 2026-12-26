@@ -10,8 +10,10 @@ namespace Mahalle
     {
         public float r, g, b;
         public Rk(float r, float g, float b) { this.r = r; this.g = g; this.b = b; }
-        static float D(int v) { float c = v / 255f; return c <= 0.04045f ? c / 12.92f : Mathf.Pow((c + 0.055f) / 1.055f, 2.4f); }
-        static byte S(float c) { c = c <= 0.0031308f ? c * 12.92f : 1.055f * Mathf.Pow(c, 1 / 2.4f) - 0.055f; return (byte)Mathf.Clamp(c * 255f + 0.5f, 0, 255); }
+        static readonly float[] DT = Tablo(256, i => { float c = i / 255f; return c <= 0.04045f ? c / 12.92f : Mathf.Pow((c + 0.055f) / 1.055f, 2.4f); }), ST = Tablo(4097, i => { float c = i / 4096f; return c <= 0.0031308f ? c * 12.92f : 1.055f * Mathf.Pow(c, 1 / 2.4f) - 0.055f; });
+        static float[] Tablo(int n, System.Func<int, float> f) { var t = new float[n]; for (int i = 0; i < n; i++) t[i] = f(i); return t; }
+        static float D(int v) => DT[v];
+        static byte S(float c) { if (c >= 1) return 255; if (c <= 0) return 0; float q = c * 4096; int i = (int)q; return (byte)((ST[i] + (ST[i + 1] - ST[i]) * (q - i)) * 255f + .5f); }
         public static implicit operator Rk(int h) => new Rk(D((h >> 16) & 255), D((h >> 8) & 255), D(h & 255));
         public static Rk operator *(Rk a, float k) => new Rk(a.r * k, a.g * k, a.b * k);
         public static Rk Karis(Rk a, Rk b, float t) => new Rk(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
@@ -22,12 +24,20 @@ namespace Mahalle
     /// Şekil seçenekleri. tx/tz: üst yüz oranı, ox/oz: üst yüz kayması, ust/alt: üst ve alt köşe rengi, don: dönüş (radyan, YXZ).
     public struct Ay
     {
-        public float? tx, tz; public float ox, oz; public Rk? ust, alt, yan; public Vector3? don; public bool acik, tabansiz, kirma;
+        public float? tx, tz; public float ox, oz; public Rk? ust, alt, yan; public Vector3? don; public bool acik, tabansiz, kirma, yum;
         public int s, t; public float u0, f0; public float? u1, f1;
     }
 
     [StructLayout(LayoutKind.Sequential)]
     public struct Kose { public Vector3 p; public sbyte nx, ny, nz, nw; public Color32 c, e; }
+
+    /// Kabuk halkası: y yükseklik, rx/rz yarıçap, oz öne kayma, k renk; F(a,b): yalnızca o tur aralığı (0 = ön, .25 = +x).
+    public struct Hk
+    {
+        public float y, rx, rz, oz, f0, f1; public Rk k;
+        public Hk(float y, float rx, float rz, Rk k, float oz = 0) { this.y = y; this.rx = rx; this.rz = rz; this.k = k; this.oz = oz; f0 = 0; f1 = 1; }
+        public Hk F(float a, float b) { f0 = a; f1 = b; return this; }
+    }
 
     /// Köşe renkli, düz gölgeli geometri kurucusu. Bütün modeller bununla çizilir; hazır model yok.
     public sealed class Yapi
@@ -35,6 +45,7 @@ namespace Mahalle
         readonly List<Kose> k = new List<Kose>(1024);
         readonly List<int> dz = new List<int>(1536);
         public int kemik = -1;               // ≥0 ise köşeler bu kemiğe bağlanır
+        public int desen;                    // gölgelendirici deseni (yalnız durağan): 1 kiremit 2 karo 3 ahşap 4 Arnavut kaldırımı 5 asfalt 6 çim 7 tuğla 8 oluklu sac 9 sıva 10 kum 11 taş
         public float parlak, isima, esik, salin;
         Matrix4x4 m = Matrix4x4.identity; bool mv;
         /// Sokak lambası gibi yerel ışıklar: dünya kurulurken köşe başına hesaplanır.
@@ -59,7 +70,7 @@ namespace Mahalle
         int Kos(Vector3 p, Vector3 n, Color32 c)
         {
             byte x = kemik >= 0 ? (byte)kemik : lamba != null ? (byte)Mathf.Clamp(lamba(p, n) * 127.5f, 0, 255) : (byte)0;
-            k.Add(new Kose { p = p, nx = (sbyte)(n.x * 127), ny = (sbyte)(n.y * 127), nz = (sbyte)(n.z * 127), c = c, e = new Color32(x, B(isima), B(esik), B(salin)) });
+            k.Add(new Kose { p = p, nx = (sbyte)(n.x * 127), ny = (sbyte)(n.y * 127), nz = (sbyte)(n.z * 127), nw = (sbyte)desen, c = c, e = new Color32(x, B(isima), B(esik), B(salin)) });
             return k.Count - 1;
         }
         public void Uc(Vector3 a, Vector3 b, Vector3 c, Rk r1, Rk r2, Rk r3)
@@ -81,6 +92,57 @@ namespace Mahalle
         public void Dort(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Rk r) => Dort(a, b, c, d, r, r);
 
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z);
+
+        /// Yumuşak gölgeli ızgara yüzey: p[i,j]; i çevre, j alttan üste. Dış yüz = du × dv. Sıfır alanlı üçgenler atlanır.
+        public Yapi Izgara(Vector3[,] p, Rk[] rk, bool kapali, bool ters = false)
+        {
+            int s = p.GetLength(0) - 1, t = p.GetLength(1) - 1, ilk = k.Count; byte pr = B(parlak); Vector3 mer = default; foreach (var q in p) mer += q; mer /= p.Length;
+            for (int j = 0; j <= t; j++)
+            {
+                var c = rk[Mathf.Min(j, rk.Length - 1)].C32(pr);
+                for (int i = 0; i <= s; i++)
+                {
+                    int i0 = i > 0 ? i - 1 : kapali ? s - 1 : 0, i1 = i < s ? i + 1 : kapali ? 1 : s, j0 = j, j1 = j; var o = p[i, j];
+                    while (j0 > 0 && (p[i, j0] - o).sqrMagnitude < 1e-7f) j0--; while (j1 < t && (p[i, j1] - o).sqrMagnitude < 1e-7f) j1++;
+                    Vector3 du = p[i1, j] - p[i0, j], dv = p[i, j1] - p[i, j0]; if (du.sqrMagnitude < 1e-8f) { int q = j < t - j ? j1 : j0; du = p[i1, q] - p[i0, q]; }
+                    var n = Vector3.Cross(du, dv); float l = n.magnitude; n = l > 1e-9f ? n / l : (o - mer).normalized; if (ters) n = -n; if (mv) { o = m.MultiplyPoint3x4(o); n = m.MultiplyVector(n); } Kos(o, n, c);
+                }
+            }
+            for (int j = 0; j < t; j++) for (int i = 0; i < s; i++)
+                { int a = ilk + j * (s + 1) + i, b = a + 1, c = b + s + 1, d = a + s + 1; if (ters) { UcD(a, c, b); UcD(a, d, c); } else { UcD(a, b, c); UcD(a, c, d); } }
+            return this;
+        }
+        void UcD(int a, int b, int c) { Vector3 p = k[a].p, q = k[b].p, r = k[c].p; if (Vector3.Cross(q - p, r - p).sqrMagnitude < 1e-13f) return; dz.Add(a); dz.Add(b); dz.Add(c); }
+        static float Us(float v, float e) => e == 1 ? v : (v < 0 ? -1 : 1) * Mathf.Pow(Mathf.Abs(v), e);
+        /// Halkalardan yumuşak kabuk (gövde, kol, şapka, bardak…). us: 2 elips, 3–5 yuvarlak köşeli kutu. alt/ust: ucu kapat.
+        public Yapi Kabuk(int s, float us, bool alt, bool ust, params Hk[] h)
+        {
+            int b = alt ? 1 : 0, n = h.Length + b + (ust ? 1 : 0); var p = new Vector3[s + 1, n]; var c = new Rk[n]; float e = 2 / us;
+            for (int j = 0; j < h.Length; j++) { var q = h[j]; c[j + b] = q.k; for (int i = 0; i <= s; i++) { float f = (q.f0 + (q.f1 - q.f0) * i / s) * Harita.TAU; p[i, j + b] = V(Us(Mathf.Sin(f), e) * q.rx, q.y, q.oz + Us(Mathf.Cos(f), e) * q.rz); } }
+            for (int i = 0; i <= s; i++) { if (alt) p[i, 0] = V(0, h[0].y, h[0].oz); if (ust) p[i, n - 1] = V(0, h[h.Length - 1].y, h[h.Length - 1].oz); }
+            if (alt) c[0] = h[0].k; if (ust) c[n - 1] = h[h.Length - 1].k; return Izgara(p, c, h[0].f1 - h[0].f0 > .999f);
+        }
+        /// Noktalardan geçen, kalınlığı değişen yumuşak boru (xyz yer, w yarıçap).
+        public Yapi Hortum(int s, Rk r, bool kapak, params Vector4[] n)
+        {
+            int t = n.Length, b = kapak ? 1 : 0; var p = new Vector3[s + 1, t + 2 * b]; Vector3 on = default;
+            for (int j = 0; j < t; j++)
+            {
+                Vector3 o = n[j], T = ((Vector3)n[Mathf.Min(j + 1, t - 1)] - (Vector3)n[Mathf.Max(j - 1, 0)]).normalized, u = j == 0 ? Vector3.Cross(Mathf.Abs(T.y) > .8f ? Vector3.forward : Vector3.up, T).normalized : (on - T * Vector3.Dot(on, T)).normalized, v = Vector3.Cross(T, u); on = u;
+                for (int i = 0; i <= s; i++) { float f = i * Harita.TAU / s; p[i, j + b] = o + (v * Mathf.Cos(f) - u * Mathf.Sin(f)) * n[j].w; }
+            }
+            if (kapak) for (int i = 0; i <= s; i++) { p[i, 0] = n[0]; p[i, t + 1] = n[t - 1]; } return Izgara(p, new[] { r }, true);
+        }
+        /// Yatay simit: R büyük, r küçük yarıçap (düşeyde ry).
+        public Yapi Simit(float x, float yy, float z, float R, float r, float ry, int s, int q, Rk c, Vector3 don = default)
+        { var p = new Vector3[s + 1, q + 1]; for (int i = 0; i <= s; i++) for (int j = 0; j <= q; j++) { float f = i * Harita.TAU / s, a = -Mathf.PI + j * Harita.TAU / q, u = R + Mathf.Cos(a) * r; p[i, j] = V(Mathf.Sin(f) * u, Mathf.Sin(a) * ry, Mathf.Cos(f) * u); } return At(x, yy, z, don, () => Izgara(p, new[] { c }, true)); }
+        /// +z'ye bakan bombeli pul (göz, düğme, amblem). ic > 0 ise ortası delik çember.
+        public Yapi Pul(float x, float yy, float z, float rx, float ry, float h, Rk c, int s = 8, float ic = 0)
+        {
+            byte pr = B(parlak); var c1 = c.C32(pr); int ilk = k.Count; void Ekle(Vector3 p, Vector3 n) { if (mv) { p = m.MultiplyPoint3x4(p); n = m.MultiplyVector(n); } Kos(p, n.normalized, c1); }
+            if (ic <= 0) Ekle(V(x, yy, z + h), Vector3.forward); for (int i = 0; i <= s; i++) { float f = i * Harita.TAU / s, a = Mathf.Sin(f), b = Mathf.Cos(f); Ekle(V(x + a * rx, yy + b * ry, z), V(a * h * 14, b * h * 14, 1)); if (ic > 0) Ekle(V(x + a * rx * ic, yy + b * ry * ic, z + h), Vector3.forward); }
+            for (int i = 0; i < s; i++) { if (ic <= 0) { dz.Add(ilk); dz.Add(ilk + i + 2); dz.Add(ilk + i + 1); } else { int a = ilk + i * 2; dz.Add(a); dz.Add(a + 1); dz.Add(a + 2); dz.Add(a + 1); dz.Add(a + 3); dz.Add(a + 2); } } return this;
+        }
 
         public Yapi Kutu(float x, float y, float z, float w, float h, float d, Rk r, Ay o = default)
         {
@@ -112,6 +174,11 @@ namespace Mahalle
         {
             if (o.don.HasValue) { var q = o.don.Value; o.don = null; return At(x, y, z, q, () => Kure(0, 0, 0, rx, ry, rz, r, o)); }
             int s = o.s > 0 ? o.s : 8, t = o.t > 0 ? o.t : 5; float u0 = o.u0, u1 = o.u1 ?? 1, f0 = o.f0, f1 = o.f1 ?? 1; Rk al = o.alt ?? r;
+            if (o.yum)
+            {
+                var g = new Vector3[s + 1, t + 1]; var c = new Rk[t + 1]; for (int j = 0; j <= t; j++) { float th = (u1 + (u0 - u1) * j / t) * Mathf.PI, q = Mathf.Sin(th); c[j] = Rk.Karis(al, r, j / (float)t); for (int i = 0; i <= s; i++) { float ph = (f0 + (f1 - f0) * i / s) * Harita.TAU; g[i, j] = V(x + Mathf.Sin(ph) * q * rx, y + Mathf.Cos(th) * ry, z + Mathf.Cos(ph) * q * rz); } }
+                return Izgara(g, c, f1 - f0 > .999f);
+            }
             Vector3 P(int i, int j) { float th = (u0 + (u1 - u0) * j / t) * Mathf.PI, ph = (f0 + (f1 - f0) * i / s) * Harita.TAU, q = Mathf.Sin(th); return V(x + Mathf.Sin(ph) * q * rx, y + Mathf.Cos(th) * ry, z + Mathf.Cos(ph) * q * rz); }
             for (int j = 0; j < t; j++)
             {

@@ -1,0 +1,28 @@
+yaz 1) gir, duvar, çık
+yeni; saat 10; para 2000; yer ev; bekle 0.4; kontrol nokta==1; ev kapi; bekle 0.4; kontrol nokta==1; tus Etk; bekle 0.2; bekleol icerde==1 6; beklebos 8; kontrol y==200; kontrol kilit==0
+bak 1.5708; tut ileri 3; kontrol x<=-26.5; kontrol x>=-26.7; bak 0; tut ileri 2; kontrol z<=-105.1; bak 3.1416; tut ileri 3; kontrol z>=-107.1; kontrol z<=-106.8
+ev yer -2 -1.6 0; bak -2.2; tut ileri 3; kontrol y==200; kontrol z>=-111; ev yer 0 1.9 0; bak 3.1416; bas kos; tut ileri 4; birak kos; kontrol z>=-111.2; kontrol icerde==1
+yaz 2) yatak, dolap, koltuk, tv, laflar
+ev git yatak; saat 23; ihtiyac 60 60 20; bekle 0.3; kontrol nokta==1; sec 3; tus Etk; bekle 1; beklebos 20; kontrol uyku>=99; kontrol saat>=7; kontrol saat<=7.3; kontrol icerde==1; kontrol kilit==0
+ev git yatak; bekle 0.3; sec 4; tus Etk; bekle 0.5; beklebos 10; kontrol kilit==0
+ihtiyac 40 40 40; ev git dolap; bekle 0.3; tus Etk; bekle 0.3; kontrol tok>=44; kontrol tok<=46; tus Etk; bekle 0.3; kontrol tok<=46
+ev git koltuk; bekle 0.3; tus Etk; bekle 0.2; bekleol kilit==0 8; kontrol uyku>=42; kontrol tvacik==1; ev git tv; bekle 0.3; tus Etk; bekle 0.3; kontrol tvacik==0
+ev git ayna; bekle 0.2; tus Etk; ev git gardirop; bekle 0.2; tus Etk; ev git pencere; bekle 0.2; tus Etk; ev git takvim; bekle 0.2; tus Etk; ev git soba; bekle 0.2; tus Etk; bekle 0.2; kontrol mesgul==0
+ev git kapi; bekle 0.3; tus Etk; bekle 0.2; bekleol icerde==0 6; beklebos 8; kontrol z>=-104; kontrol y<60
+yaz 3) Selami
+para 500; sec 1 1 9 4; konus selami; beklebos 30; kontrol yatak==1; kontrol para==340; kontrol evyeni==1
+para 10; sec 1 2 9 3 4; konus selami; beklebos 30; kontrol para==10; kontrol koltuk==0; sec 2 3 3 4; konus selami; beklebos 30; kontrol mesgul==0
+gec 24; saat 10; ev kapi; bekle 0.3; tus Etk; bekle 0.2; bekleol evyeni==0 8; bekleol kilit==0 8; kontrol icerde==1
+ev git yatak; saat 12; ihtiyac 60 60 40; sec 1; bekle 0.3; tus Etk; bekle 1; beklebos 20; kontrol uyku>=60; kontrol uyku<=64
+yaz 4) içerde kayıt + yükle
+kayit; yukle; bekle 0.4; kontrol icerde==0; kontrol yatak==1; kontrol nokta==1; kontrol y<60; tus Etk; bekle 0.2; bekleol icerde==1 6; beklebos 8; kontrol evyeni==0
+para 9000; ev hepsi 1; bekle 1; bekleol evyeni==0 9; kontrol evdolu==8; kontrol saray==1; ev hepsi 3; bekle 6; kontrol yatak==3; kontrol tv==2; kontrol duvar==3; ihtiyac 30 30 30; ev git dolap; bekle 0.3; tus Etk; bekle 0.3; kontrol tok>=83
+ev git kapi; bekle 0.3; tus Etk; bekle 0.2; bekleol icerde==0 6; beklebos 8
+yaz 5) Dursun ve kümes
+para 1000; saat 10; ev kumes; bekle 0.3; kontrol nokta==1; tus Etk; bekle 0.3; sec 1 1 9 4; konus dursun; beklebos 30; kontrol kus==1; kontrol yem==2; kontrol para==880; sec 2 3 3 4; konus dursun; beklebos 30; kontrol yem==5; kontrol para==860
+para 50; sec 1 2 9 4; konus dursun; beklebos 30; kontrol kus==1; kontrol para==50
+ev kumes; bekle 0.3; kus oto 1; kus sans 1; tus Etk; bekle 0.3; bekleol ucuyor==1 3; bekleol ucuyor==0 40; kontrol tam==8; kontrol kus==2; kontrol kilit==0; kontrol mesgul==0; kontrol para==90; kontrol kusrekor==1500
+ev kumes; bekle 0.3; tus Etk; bekle 0.5; kontrol ucuyor==0; gec 24; kontrol yem==4; ev kumes; bekle 0.3; kus oto 2; tus Etk; bekle 0.3; bekleol ucuyor==0 40; kontrol tam==0; kontrol kus==2; kontrol kusrekor==1500
+kus yem 0; gec 24; kontrol kusac==1; ev kumes; bekle 0.3; tus Etk; bekle 0.5; kontrol ucuyor==0; gec 48; kontrol kus==1; kontrol kusac==1; kus yem 2; ev kumes; bekle 0.3; tus Etk; bekle 0.5; kontrol kusac==0; kontrol yem==1
+kus al 3; kus al 2; kus al 1; kus al 2; kus al 3; kontrol kus==6; para 5; kus yarin; kus oto 1; saat 10; ev kumes; bekle 0.3; tus Etk; bekle 0.3; bekleol ucuyor==0 40; kontrol kus==6; kontrol para==105
+kayit; yukle; bekle 0.5; kontrol kus==6; kontrol yem==1; kontrol evdolu==8; yeni; bekle 0.3; kontrol kus==0; kontrol yatak==0; kontrol evdolu==0

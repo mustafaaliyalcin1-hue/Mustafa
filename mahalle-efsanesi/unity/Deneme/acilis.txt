@@ -1,0 +1,110 @@
+bekleol mesgul==0 30
+menu 0
+bekle 1
+kontrol acilis==1
+kontrol mesgul==1
+menusec ayar
+bekle .4
+kontrol pencere==1
+tus Geri
+bekle .4
+kontrol pencere==0
+kontrol acilis==1
+menusec nasil
+bekle .3
+tus Geri
+bekle .3
+menusec kunye
+bekle .3
+tus Geri
+bekle .3
+kontrol pencere==0
+menusec yenionay
+bekleol acilis==0 5
+bekleol mesgul==0 30
+kontrol duraklat==0
+mola
+bekle .4
+kontrol mola==1
+kontrol duraklat==1
+mola
+bekle .3
+kontrol duraklat==1
+kontrol pencere==1
+tus Geri
+bekle .4
+kontrol mola==0
+kontrol duraklat==0
+kontrol mesgul==0
+tus Geri
+bekle .4
+kontrol mola==1
+tus Geri
+bekle .4
+kontrol mola==0
+gizle 1
+bekle .4
+kontrol mola==1
+kontrol kayitvar==1
+gizle 0
+tus Geri
+bekle .4
+kontrol duraklat==0
+para 4321
+mola
+bekle .4
+menusec anamenu
+bekleol acilis==1 5
+bekle 1
+kontrol duraklat==0
+kontrol mesgul==1
+kontrol pencere==0
+menusec devam
+bekleol acilis==0 5
+bekle 1
+kontrol para==4321
+kontrol duraklat==0
+kalite 0
+bekle .6
+kontrol kalitedz==0
+kalite 1
+bekle .6
+kontrol kalitedz==1
+kalite 2
+bekle .6
+kontrol kalitedz==2
+kalite -1
+bekle .3
+kontrol kalitedz==2
+kalitesina gpu 10
+kontrol kademe==0
+kalitesina gpu 40
+kontrol kademe==5
+kalitesina gpu 90
+kontrol kademe==6
+kalitesina kilit 33.3
+kontrol kademe==3
+kalite -1
+bekle .3
+kontrol kademe==0
+tus Bin
+bekle 3
+durum
+menusec anamenu
+bekleol acilis==1 5
+bekle 1
+menusec devam
+bekleol acilis==0 5
+bekle 1
+kontrol mesgul==0
+kontrol duraklat==0
+durum
+isdene yaris
+mola
+bekle .3
+kontrol mola==1
+menusec birak
+bekle .3
+kontrol mola==0
+kontrol duraklat==0
+durum

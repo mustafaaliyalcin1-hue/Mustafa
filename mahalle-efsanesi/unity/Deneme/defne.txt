@@ -1,0 +1,42 @@
+yaz hayır demek cezasız, sonra kabul
+saat 10; ihtiyac 90 90 90
+konus defne; sec 3; beklebos 20; kontrol kedigorev==0; kontrol defnepuan==0
+konus defne; sec 2 1; beklebos 20; kontrol kedigorev==1; kontrol kedihal==1; kontrol hedef==1
+yaz koşunca ve kornada kaçar, yürüyünce yakalanır
+defne yanas 13; defne kos; bekleol kedikac==1 5; bekleol kedihal==1 20
+defne yanas 14; defne korna; kontrol kedikac==2; bekleol kedihal==1 20
+defne yanas 8; defne yakala; bekleol kedigorev==2 6; kontrol kedikac==2; kontrol is==1
+kayit; yukle; bekle 0.5; kontrol kedigorev==2; kontrol kedihal==3; kontrol is==1
+yaz motorda hızlanınca kucaktan atlar, yakında bulunur
+git 40 112 1.5708; motor 1.5708; tut gaz 5; bekleol kedikac==3 5; bekleol kedihal==1 15; kontrol is==0; in
+defne yanas 7; defne yakala; bekleol kedigorev==2 8
+konus defne; sec 1; beklebos 20; kontrol defne==1; kontrol kedigorev==3; kontrol is==0; kontrol itibar>=20; kontrol defnepuan==10
+kayit; yukle; kontrol defne==1; kontrol kedihal==4
+yaz günde bir sohbet, bir hediye
+konus defne; sec 1 1 9; beklebos 20; kontrol defnekonu==1; kontrol defnepuan==14
+konus defne; sec 1 9; beklebos 20; kontrol defnekonu==1
+defne mama; konus defne; sec 2 9; beklebos 20; kontrol mama==0; kontrol defnepuan==24
+defne cicek; konus defne; sec 2; beklebos 20; kontrol cicek==1; kontrol defnepuan==24
+gun 2; saat 10; konus defne; sec 1 2 2 9; beklebos 20; kontrol defnekonu==2; kontrol defnepuan==40
+yaz aynı hediye üst üste sıkar
+gun 3; saat 10; defne cicek; defne vade 90; konus defne; sec 1 1 2 9; beklebos 20; kontrol defnepuan==53
+yaz üç gün uğramayınca soğur
+gun 5; saat 23.9; ihtiyac 90 90 90; gec 0.2; kontrol gun==6; kontrol defnepuan==43
+saat 10; konus defne; sec 1 1 1 9; beklebos 20; kontrol defnepuan==58
+gun 7; saat 10; konus defne; sec 1 2 1 9; beklebos 20; kontrol defne==2
+kayit; yukle; kontrol defne==2; konus defne; sec 2; beklebos 20; kontrol defnetur==0
+yaz kötü sürüş: buluşma olmaz, ertesi gün yine denenir
+saat 17.2; ihtiyac 90 90 90; konus defne; sec 2 1; beklebos 20; kontrol defnetur==1; kontrol is==1
+git 26.6 9 1.5708; motor 1.5708; bekleol defnetur==3 8; bas teker; tut gaz 4; birak teker; kontrol keyif<90
+sec 1; defne sars; defne sars; defne sars; defne sars; defne sars; bekleol defnetur==0 30; beklebos 20; kontrol defne==2; kontrol is==0
+konus defne; sec 2; beklebos 20; kontrol defnetur==0
+yaz yarım buluşma yüklemede temizlenir
+gun 8; saat 17.2; konus defne; sec 2 1; beklebos 20; kontrol defnetur==1; kayit; yukle; kontrol defnetur==0; kontrol is==0
+yaz iyi sürüş ve üç söz: sevgili
+saat 17.2; konus defne; sec 2 1; beklebos 20; git 26.6 9 1.5708; motor 1.5708; bekleol defnetur==3 8; sec 1 1 1 1; sur 28 114 9; bekleol defne==3 60; beklebos 30; kontrol is==0; kontrol kilit==0
+kayit; yukle; kontrol defne==3; kontrol kedihal==4
+yaz mesaj, destek, yavru kutusu, gezinti
+gun 9; saat 17.9; gec 0.2; kontrol defnemesaj==1; ihtiyac 40 40 40; konus defne; sec 9; beklebos 20; kontrol tok>44
+ihtiyac 90 90 90; saat 11; defne tur 2; git 25.2 9 1.5708; motor 1.5708; bekleol defnetur==3 8; sur 88 -98 9; bekleol defnetur==0 30; beklebos 20; kontrol is==0
+saat 18; defne tur 1; git 26.6 9 1.5708; motor 1.5708; bekleol defnetur==3 8; sec 1; sur 0 -147 9; bekleol defnetur==0 40; beklebos 20; kontrol is==0; kontrol kilit==0; kontrol mesgul==0
+yeni; bekle 0.5; kontrol defne==0; kontrol kedihal==0; kontrol is==0

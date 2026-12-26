@@ -1,0 +1,56 @@
+bekleol seshazir==1 200
+kontrol sesad>=60
+kontrol sesklip>=85
+kontrol sesmb<=12
+kontrol seshata==0
+seshepsi
+kontrol seshata==0
+kontrol sesmb<=12
+kontrol sesistenen==0
+bekleol sesmuzik==0 5
+sesis raf
+bekle 1
+kontrol sesistenen==1
+sesis kavga
+bekle 1
+kontrol sesistenen==2
+sesis
+yer kadir
+saat 12
+bekle 4
+kontrol sesortam>0.4
+git 28 118 0
+bekle 4
+kontrol sesdeniz>0.6
+saat 23
+bekle 3
+kontrol sescirik>0.1
+kontrol sesistenen==3
+bekleol sesmuzik==3 15
+kontrol sesmb<=12
+saat 12
+bekleol sesmuzik==0 15
+kontrol sesmb<=12
+yer kadir
+motor 1.57
+bekle 1.5
+kontrol sesmotor==1
+sesdur 1
+bekle 1.5
+kontrol sesmotor==0
+kontrol sesortam<0.01
+sesdur -1
+bekle 1.5
+kontrol sesmotor==1
+in
+bekle 1.5
+kontrol sesmotor==0
+sesmir 7 1.2
+kontrol sesmirilti==1
+bekle 1.5
+kontrol sesmirilti==0
+sesmir 7 3
+sesmir 7 0
+kontrol sesmirilti==0
+kontrol seshata==0
+kontrol sesmb<=12
