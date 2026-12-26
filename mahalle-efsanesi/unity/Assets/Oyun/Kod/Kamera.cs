@@ -6,7 +6,7 @@ namespace Mahalle
     /// 3. ve 1. şahıs kamera, sahne (konuşma) kamerası, sarsıntı. Açı ve uzaklık yumuşatılır, yer hep onlardan hesaplanır: duvara ve yere girmez.
     public static class Kamera
     {
-        public static float yaw, egim = .22f, sars; public static bool sahnede; public static bool dip;   // dip: arkada duvar var, kamera oyuncunun dibinde (oyuncu çizilmez)
+        public static float yaw, egim = .22f, sars; public static bool sahnede, mac; public static Vector3 macOdak; public static (Vector3 yer, Vector3 hedef, float fov)? sabit; public static bool dip;   // dip: arkada duvar var, kamera oyuncunun dibinde (oyuncu çizilmez)
         static Vector3 sp, sh, kayma, sonOdak, gecP; static Quaternion gecQ; static float sf = 48, el, kol = 1, uzS = 4, yS, sonYaw, sonEgim, gecT, gecS = 1, gazK; static Mod sonMod; static bool ilk = true, sonBir;
         public static bool BirinciSahis => G.ayar.kam == 1 && Oyuncu.mod != Mod.Dusme && !sahnede;
         /// Kamerayı sahneye kilitler: bakan noktadan hedefe, fov derece. SahneBit ile oyuncuya döner. Her karede çağrılabilir.
@@ -21,6 +21,15 @@ namespace Mahalle
         public static void Adim(float dt)
         {
             var c = Oyun.kam; var t = c.transform; if (Girdi.Bas(Tus.Kam) && !G.UiAcik && !sahnede) { G.ayar.kam = G.ayar.kam == 1 ? 3 : 1; G.AyarYaz(); Olay.Yay("kamera"); } sars = Mathf.Max(0, sars - dt * 1.1f); var tit = new Vector3(Mathf.Sin(G.t * 61), Mathf.Cos(G.t * 53), Mathf.Sin(G.t * 47)) * (sars * .2f);
+            if (Lunapark.Bindi) { Dip(true); Lunapark.Kam(yaw, egim, out var lp, out var lq); t.SetPositionAndRotation(lp, lq); c.fieldOfView = Mathf.Lerp(c.fieldOfView, Screen.height > Screen.width ? 74 : 62, Yk(6, dt)); c.nearClipPlane = .06f; sonBir = false; return; }
+            if (sabit != null)
+            {
+                Dip(false); var (sy, se, sv) = sabit.Value; t.position = (sy - t.position).sqrMagnitude > 900 ? sy : Vector3.Lerp(t.position, sy, Yk(5, dt)); t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(se - t.position), Yk(8, dt)); c.fieldOfView = Mathf.Lerp(c.fieldOfView, sv, Yk(5, dt)); c.nearClipPlane = .2f; sonBir = false; return;
+            }
+            if (mac)
+            {   // halı saha: tribünden, top ile oyuncunun arasına bakar; yön tuşları ekrana göredir
+                Dip(false); bool d = Screen.height > Screen.width; float kk = d ? 1.22f : 1; var my = macOdak + new Vector3(0, 11.5f * kk, -14 * kk); t.position = (my - t.position).sqrMagnitude > 400 ? my : Vector3.Lerp(t.position, my, Yk(7, dt)); t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(macOdak + Vector3.up * .6f - my), Yk(9, dt)); t.position += tit; c.fieldOfView = Mathf.Lerp(c.fieldOfView, d ? 56 : 45, Yk(6, dt)); c.nearClipPlane = .3f; yaw = 0; egim = .25f; sonBir = false; return;
+            }
             if (sahnede)
             {
                 Dip(false);
@@ -28,9 +37,9 @@ namespace Mahalle
                 // yatay telefonda konuşma kutusu sağda: bakış, konuşanlar solda kalan boşluğa gelecek kadar döner (kişi sahneleri bunu kendi yapar)
                 float kx = Arayuz.kisa && Konusma.acik && !(Kisiler.sahneKisi != null && Kisiler.sahneKam) ? Mathf.Atan((1 - Konusma.BosAlan().center.x * 2) * Mathf.Tan(sf * .5f * Mathf.Deg2Rad) * c.aspect) * Mathf.Rad2Deg : 0; kutuK = Mathf.Lerp(kutuK, kx, Yk(6, dt)); if (kutuK > .05f) bak = Quaternion.AngleAxis(kutuK, Vector3.up) * bak; if (bak.sqrMagnitude > .01f) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(bak), Yk(7, dt)); c.fieldOfView = Mathf.Lerp(c.fieldOfView, sf, Yk(4, dt)); c.nearClipPlane = .12f; Gecis(t, .45f); sonBir = false; return;
             }
-            bool srt = Oyuncu.sirt != null, mo = Oyuncu.mod == Mod.Motor, dus = Oyuncu.mod == Mod.Dusme, bir = BirinciSahis, dik = Screen.height > Screen.width; float v = Oyuncu.hiz;
+            bool sil = Silah.Acik, drb = Silah.Durbun; bool srt = Oyuncu.sirt != null, mo = Oyuncu.mod == Mod.Motor, dus = Oyuncu.mod == Mod.Dusme, bir = BirinciSahis || drb, dik = Screen.height > Screen.width; float v = Oyuncu.hiz;
             // bakış: elle bakınca bir süre karışmaz, sonra arkaya hizalanır
-            if (!ilk && (yaw != sonYaw || egim != sonEgim)) el = 1.3f; if (Girdi.bak != default) { yaw += Girdi.bak.x; egim += Girdi.bak.y; el = 1.3f; } el -= dt;
+            if (!ilk && (yaw != sonYaw || egim != sonEgim)) el = 1.3f; if (Girdi.bak != default) { float sb = Silah.Durbun ? .22f : Silah.nisan ? .62f : 1; yaw += Girdi.bak.x * sb; egim += Girdi.bak.y * sb; el = 1.3f; } el -= dt;
             if (mo && el < 0)
             {
                 float h = Motor.yon + (Motor.drift ? -Motor.driftAci * .55f : Motor.hiz < -1 ? 0 : Motor.don * .1f); yaw += AciFark(yaw, h) * Yk(bir ? 9 : Kar(1.4f, 4.4f, Kis(v / 5, 0, 1)), dt); egim += ((bir ? .2f : dik ? .25f : .2f) - Motor.egim * (bir ? .8f : .4f) - egim) * Yk(2.4f, dt);
@@ -44,22 +53,22 @@ namespace Mahalle
             if (sonBir != bir && !ilk && gecT <= 0) Gecis(t, .25f); sonBir = bir; Vector3 b; Quaternion q;
             if (bir)
             {
-                Dip(false); float rol = 0; if (mo) { b = Motor.Nokta(Motor.D.goz); rol = -Motor.yatis * .45f; yn.y += Motor.teker * .45f; } else if (srt) b = Oyuncu.n.t.TransformPoint(new Vector3(0, 1.5f, .04f)); else { float f = Oyuncu.s.faz, g = Mathf.Min(1, v / 5); b = Oyuncu.Yer + new Vector3(Mathf.Sin(yaw) * .1f, 1.63f + Mathf.Abs(Mathf.Cos(f)) * .05f * g, Mathf.Cos(yaw) * .1f) + sag * (Mathf.Sin(f) * .025f * g); }
+                Dip(drb); float rol = 0; if (mo) { b = Motor.Nokta(Motor.D.goz); rol = -Motor.yatis * .45f; yn.y += Motor.teker * .45f; } else if (srt) b = Oyuncu.n.t.TransformPoint(new Vector3(0, 1.5f, .04f)); else { float f = Oyuncu.s.faz, g = Mathf.Min(1, v / 5); b = Oyuncu.Yer + new Vector3(Mathf.Sin(yaw) * .1f, 1.63f + Mathf.Abs(Mathf.Cos(f)) * .05f * g, Mathf.Cos(yaw) * .1f) + sag * (Mathf.Sin(f) * .025f * g); }
                 q = Quaternion.LookRotation(yn) * Quaternion.AngleAxis(rol * Mathf.Rad2Deg, Vector3.forward); b += tit * .5f;
             }
             else
             {
-                uzS = ilk ? Uzak(mo || srt, dus, dik, v) : Mathf.Lerp(uzS, Uzak(mo || srt, dus, dik, v), Yk(3.5f, dt)); var om = mo || srt || dus || dik || G.icerde ? default : sag * .25f; b = od + om - yn * uzS + Vector3.up * .25f;
+                float uzh = sil ? (Silah.nisan ? 1.9f : 3) * (dik ? 1.2f : 1) : Uzak(mo || srt, dus, dik, v); uzS = ilk ? uzh : Mathf.Lerp(uzS, uzh, Yk(sil ? 8 : 3.5f, dt)); var om = mo || srt || dus || G.icerde ? default : sag * Mathf.Lerp(dik ? 0 : .25f, dik ? .42f : .62f, Silah.cekK); b = od + om - yn * uzS + Vector3.up * .25f;
                 if (G.icerde) { Ev.KameraSinir(ref b); kol = 1; }
                 else
                 {
                     float i = Mathf.Min(Isin(od, b), AgacIsin(od, b)), h = i < 1 ? Mathf.Max(.09f, i - .22f / uzS) : 1; kol = ilk || h < kol ? h : Mathf.Min(h, kol + dt * 1.5f); b = Vector3.Lerp(od, b, kol); if (kol < .42f) b.y += (.42f - kol) * 1.5f; b.y = Mathf.Max(b.y, Yuk(b.x, b.z) + .55f); Tente(ref b);
                 }
                 Dip((od - b).sqrMagnitude < 1.5f);
-                q = Quaternion.LookRotation(od + om * .5f + yn * 1.6f + Vector3.up * .08f - b) * Quaternion.AngleAxis(mo && !Motor.Araba ? -Motor.yatis * 3.2f : 0, Vector3.forward); b += tit;
+                q = Quaternion.LookRotation(Vector3.Lerp((od + om * .5f + yn * 1.6f + Vector3.up * .08f - b).normalized, yn, Silah.cekK)) * Quaternion.AngleAxis(mo && !Motor.Araba ? -Motor.yatis * 3.2f : 0, Vector3.forward); b += tit;
             }
             if (gecT > 0) { gecT -= dt; float u = Mathf.Clamp01(gecT / gecS); u = u * u * (3 - 2 * u); if ((gecP - b).sqrMagnitude < 900) { b = Vector3.Lerp(b, gecP, u); q = Quaternion.Slerp(q, gecQ, u); } }
-            t.SetPositionAndRotation(b, q); c.nearClipPlane = bir ? .07f : .12f; gazK = Mathf.Lerp(gazK, mo ? Girdi.gaz * 2 : 0, Yk(3, dt)); float fv = Mathf.Min(98, 62 + (mo ? Mathf.Min(16, v * .8f) + gazK : v > 4 ? 3 : 0) + (bir ? 9 : 0) + (dik ? 14 : 0)); c.fieldOfView = ilk ? fv : Mathf.Lerp(c.fieldOfView, fv, Yk(5, dt)); ilk = false;
+            t.SetPositionAndRotation(b, q); c.nearClipPlane = bir ? .07f : .12f; gazK = Mathf.Lerp(gazK, mo ? Girdi.gaz * 2 : 0, Yk(3, dt)); float fv = sil && Silah.nisan ? Silah.T.fov + (dik && !drb ? 14 : 0) : Mathf.Min(98, 62 + (mo ? Mathf.Min(16, v * .8f) + gazK : v > 4 ? 3 : 0) + (bir ? 9 : 0) + (dik ? 14 : 0)); c.fieldOfView = ilk ? fv : Mathf.Lerp(c.fieldOfView, fv, Yk(sil ? 11 : 5, dt)); ilk = false;
         }
         static float kutuK;   // konuşma kutusu payı (derece)
         static MeshRenderer oyCiz;

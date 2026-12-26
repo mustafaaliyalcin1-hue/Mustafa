@@ -1,0 +1,3 @@
+# Düğün konvoyu: gelir, yürür, önü kesilince zarf verir, geçer gider
+yeni; zabitayok; yayayok 1; saat 14; git -10 10 0; dugun; bekle 1; kontrol dugun==1; bekle 5; kontrol dugunv>=1; dugun kes; bekleol dugunzarf>=1 8; kontrol para>=240; git -60 8 0; bekle 12; kontrol dugunv>=1; git 330 60 0; bekle 30; kontrol dugun==0
+cik

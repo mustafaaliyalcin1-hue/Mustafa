@@ -1,0 +1,12 @@
+# Silahçı: satın alma, para yetmezse satmaz, çekme/kaldırma, ateş, şarjör, sokakta zabıta
+yeni; zabitayok; yayayok 1; saat 11; git 267.6 13.4 0; bekle .5; konus sakir; bekle 1; konusbitir; bekle .5; silah kapat; bekle .5; kontrol mesgul==0; para 300; silah al 1; bekle .2; kontrol para==300; silah sec 1; kontrol silah==0
+para 10000; silah al 1; bekle .2; kontrol para==9600; silah al 1; bekle .2; kontrol para<9600; silah al 2; silah al 3; silah al 4; silah al 5; bekle .3; kontrol para<700
+git 262 5 1.57; bekle .3; tus Silah; bekle .6; kontrol silah>=1; silah sec 1; bekle .6; kontrol sarjor==12; tus Tokat; bekle .5; kontrol sarjor==11; kontrol atilan>=1
+silah sec 3; bekle .6; bas ates 1; bekle 1; birak ates; bekle .3; kontrol sarjor<=24; bas nisan 1; bekle .5; kontrol nisan>=.8; birak nisan; bekle .5; kontrol nisan<=.2
+silah sec 2; bekle .6; tus Tokat; bekle 1.2; kontrol sarjor==5; silah sec 4; bekle .6; bas nisan 1; bekle .6; tus Tokat; bekle .3; birak nisan; bekle 2; silah sec 5; bekle .6; tus Tokat; bekle 3; kontrol sarjor>=0
+# şarjör bitince kendi doldurur
+silah sec 1; bekle .5; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3; tus Tokat; bekle .3;  bekle 3; kontrol sarjor>=1
+silah kaldir; bekle .3; kontrol silah==0; kontrol mesgul==0; git 262 7 1.57; motor 1.57; bekle .8; tus Silah; bekle .5; kontrol silah==0
+# odadaki arkadaş: onun atışı görünür, bizi vurursa devriliriz ama kilit kalmaz
+in; git 60 10 0; odagir; bekle .5; dost ekle ayse Ayse 0; dost yer ayse 60 16 0 0 0; bekle 2; dost olay ayse ates 3 314,0; bekle 2.5; dost olay ayse ates 5 157,10; bekle 2.5; dost olay ayse ates 9 bozuk; bekle 2.5; dost olay ayse mermi 5; bekle 6; kontrol kilit==0; kontrol mesgul==0; odacik; bekle .3
+cik

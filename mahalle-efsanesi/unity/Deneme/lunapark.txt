@@ -1,0 +1,4 @@
+# Lunapark: bilet, üç alet, erken inme, süre bitince inme
+yeni; zabitayok; yayayok 1; saat 14; para 100; git 345 85.8 0; bekle .5; tus Etk; bekle .5; kontrol lunapark==0; kontrol para==80; bekle 5; tus Etk; bekle .5; kontrol lunapark==-1; git 321 88.2 0; bekle .5; tus Etk; bekle .5; kontrol lunapark==1; bekle 22; kontrol lunapark==-1
+git 320 74.4 0; bekle .5; tus Etk; bekle .5; kontrol lunapark==2; bekle 20; kontrol lunapark==-1; kontrol para==40; kontrol mesgul==0; para 5; git 345 85.8 0; bekle .5; tus Etk; bekle .5; kontrol lunapark==-1; kontrol para==5
+cik

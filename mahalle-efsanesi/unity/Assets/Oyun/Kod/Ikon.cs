@@ -8,6 +8,13 @@ namespace Mahalle
         public const string cuzdan = "\ue204"; // wallet
         public const string zil = "\ue059"; // bell
         public const string kisi = "\ue1a4"; // users
+        public const string nisan = "\ue0ac"; // crosshair
+        public const string hedefNokta = "\ue180"; // target
+        public const string roket = "\ue286"; // rocket
+        public const string kale = "\ue4a5"; // goal
+        public const string top = "\ue62f"; // volleyball
+        public const string davul = "\ue55d"; // drum
+        public const string donmeDolap = "\ue47f"; // ferris-wheel
         public const string ayar = "\ue154"; // settings
         public const string tel = "\ue163"; // smartphone
         public const string kamera = "\ue1a5"; // video

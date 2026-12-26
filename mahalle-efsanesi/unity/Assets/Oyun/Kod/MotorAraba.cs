@@ -16,7 +16,7 @@ namespace Mahalle
             don = Yak(don, bin ? Girdi.yon.x : 0, Kar(9, 5, Kis(v / 20, 0, 1)), dt); if (vitesKes > 0) vitesKes -= dt; patinaj = false; zem = ZeminTur(x, z); elF = bin && Girdi.drift && !havada;
             if (!havada)
             {
-                var q = G.k.motor; var A = Ozellik(q.hiz, q.fren, q.lastik); float vm = Vm(), b = v > 3 && vf > 0 ? Mathf.Atan2(-vl, vf) : 0; eg = (Yuk(x + fx, z + fz) - Yuk(x - fx, z - fz)) * .5f; egim = Yak(egim, eg, 8, dt);
+                var q = G.k.motor; var A = Ozellik(q.hiz, q.fren, q.lastik); float vm = Vm(), b = v > 3 && vf > 0 ? Mathf.Atan2(-vl, vf) : 0; eg = (Rampa.Yer(x + fx * .3f, z + fz * .3f) - Rampa.Yer(x - fx, z - fz)) / 1.3f; egim = Yak(egim, eg, 8, dt);
                 if (gz > 0) vf += Cekis(vf, vm) * gz * (vf < 0 ? 2.2f : 1) * (elF ? .35f : 1) * dt;
                 if (fr > 0) { if (vf > .3f && !(gz > .5f && vf < 1.2f)) vf = Mathf.Max(0, vf - A.fren * fr * dt); else if (gz > .5f) { patinaj = true; vf *= Mathf.Exp(-30 * dt); } else vf = Mathf.Max(-6.5f, vf - 4.6f * fr * dt); }
                 else if (gz <= 0) vf -= Mathf.Sign(vf) * Mathf.Min(Mathf.Abs(vf), (1.4f + Mathf.Abs(vf) * .05f) * dt);
@@ -36,7 +36,7 @@ namespace Mahalle
         /// Üç daireyle duvar: burun, orta, kuyruk. Sert vuruş ses, kıvılcım ve sarsıntıdır; kimse düşmez.
         static void ArabaCarpis(float dt)
         {
-            float fx = Mathf.Sin(yon), fz = Mathf.Cos(yon); Vector2 nn = default; foreach (float u in DAIRE) { float px = x + fx * u, pz = z + fz * u, ox = px, oz = pz; var m = Carp(ref px, ref pz, ARABA_R, y + .3f); if (m == default) continue; float dx = px - ox, dz = pz - oz; x += dx; z += dz; nn += m; yon += Mathf.Sign(u) * (u == 0 ? 0 : .3f) * Kis(dx * fz - dz * fx, -.12f, .12f); }
+            float fx = Mathf.Sin(yon), fz = Mathf.Cos(yon); Vector2 nn = default; foreach (float u in DAIRE) { float px = x + fx * u, pz = z + fz * u, ox = px, oz = pz; var m = Carp(ref px, ref pz, ARABA_R, Mathf.Max(y, Rampa.Ek(px, pz) > 0 ? Rampa.Yer(px, pz) : y) + .3f); if (m == default) continue; float dx = px - ox, dz = pz - oz; x += dx; z += dz; nn += m; yon += Mathf.Sign(u) * (u == 0 ? 0 : .3f) * Kis(dx * fz - dz * fx, -.12f, .12f); }
             if (nn == default) return; nn.Normalize(); float k = vx * nn.x + vz * nn.y; if (k >= 0) return; float sert = -k; bool sinir = x < SX0 + 2.4f || x > SX1 - 2.4f || z < SZ0 + 2.4f; k *= sert > 2.5f ? 1.22f : 1; vx -= nn.x * k; vz -= nn.y * k;
             if (sert > 2.5f && !sinir && Oyuncu.mod == Mod.Motor) { Tosla(sert, new Vector3(x - nn.x * 1.2f, y + .5f, z - nn.y * 1.2f)); if (sert > 4) { driftPuan = 0; drift = false; bitSn = 0; } }
             float tx = -nn.y, tz = nn.x; if (tx * fx + tz * fz < 0) { tx = -tx; tz = -tz; } float f = AciFark(yon, Mathf.Atan2(tx, tz)); if (Mathf.Abs(f) < 1.1f) yon += f * Mathf.Min(1, dt * 3.2f);

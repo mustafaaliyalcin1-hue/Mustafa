@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace Mahalle
 {
-    public enum Tus { Etk, Bin, Kam, Tel, Harita, Korna, Tokat, Kacin, Zipla, Geri, Onay, Soz }
+    public enum Tus { Etk, Bin, Kam, Tel, Harita, Korna, Tokat, Kacin, Zipla, Geri, Onay, Soz, Silah }
     /// Son kullanılan giriş aygıtı.
     public enum Aygit { Klavye, Dokunma, Kumanda }
 
@@ -18,15 +18,16 @@ namespace Mahalle
         public static Vector2 yon, bak;             // yon: x sağ, y ileri (−1..1) · bak: bu karedeki bakış farkı (radyan; x sağa +, y aşağı +)
         public static float gaz, fren;              // 0..1
         public static bool kos, teker, drift, denSol, denSag, mobil;   // denSol/denSag: tepside sola/sağa, tek tekerde geriye/öne ağırlık verme
+        public static bool ates, nisan, sAtes, sNisan;   // silah: tetik basılı, nişan basılı
         public static int rakam;                    // bu karede basılan 1–9, yoksa 0
         public static Aygit aygit;                  // değişince (mobil ile birlikte) "girdiDegisti" olayı yayılır
         // Deneme betiği bunları doldurur; klavye, dokunma ve kumandayla birleşir.
         public static Vector2 sYon; public static float sGaz, sFren; public static bool sKos, sTeker, sDrift, sDenSol, sDenSag;
         public static Action oto;                   // deneme sürücüsü: her karede çağrılır, alanları doğrudan yazabilir
         public static float saat;                   // Girdi'nin saati: duraklatınca da akar
-        const float FARE = .05f; const int OYUN = 1 << (int)Tus.Bin | 1 << (int)Tus.Zipla | 1 << (int)Tus.Tokat | 1 << (int)Tus.Korna | 1 << (int)Tus.Kacin | 1 << (int)Tus.Soz;
+        const float FARE = .05f; const int OYUN = 1 << (int)Tus.Bin | 1 << (int)Tus.Zipla | 1 << (int)Tus.Tokat | 1 << (int)Tus.Korna | 1 << (int)Tus.Kacin | 1 << (int)Tus.Soz | 1 << (int)Tus.Silah;
         static int bas, olu; static bool cift; static float geriSus;   // cift: kumandada A hem Etk hem Onay sayılır, biri kullanılınca ikisi de biter
-        static readonly (KeyCode k, Tus t)[] TEK = { (KeyCode.E, Tus.Etk), (KeyCode.F, Tus.Bin), (KeyCode.V, Tus.Kam), (KeyCode.T, Tus.Tel), (KeyCode.Tab, Tus.Tel), (KeyCode.M, Tus.Harita), (KeyCode.H, Tus.Korna), (KeyCode.J, Tus.Tokat), (KeyCode.K, Tus.Kacin), (KeyCode.C, Tus.Soz), (KeyCode.Escape, Tus.Geri), (KeyCode.Return, Tus.Onay), (KeyCode.KeypadEnter, Tus.Onay) };
+        static readonly (KeyCode k, Tus t)[] TEK = { (KeyCode.E, Tus.Etk), (KeyCode.F, Tus.Bin), (KeyCode.V, Tus.Kam), (KeyCode.T, Tus.Tel), (KeyCode.Tab, Tus.Tel), (KeyCode.M, Tus.Harita), (KeyCode.H, Tus.Korna), (KeyCode.J, Tus.Tokat), (KeyCode.K, Tus.Kacin), (KeyCode.C, Tus.Soz), (KeyCode.G, Tus.Silah), (KeyCode.Escape, Tus.Geri), (KeyCode.Return, Tus.Onay), (KeyCode.KeypadEnter, Tus.Onay) };
         static readonly KeyCode[] TUT = { KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow, KeyCode.A, KeyCode.LeftArrow, KeyCode.D, KeyCode.RightArrow, KeyCode.LeftShift, KeyCode.RightShift, KeyCode.Space, KeyCode.Q, KeyCode.R };
         const int W = 3, S = 12, A = 48, D = 192, SH = 768, BO = 1024, Q = 2048, R = 4096;
 
@@ -42,7 +43,7 @@ namespace Mahalle
         /// Kumandadaki A: etkileşim ve onay birlikte.
         public static void VerA() { Ver(Tus.Etk); Ver(Tus.Onay); cift = true; }
 
-        static readonly string[] KL = { "E", "F", "V", "T", "M", "H", "J", "K", "Boşluk", "Esc", "Enter", "C" }, XB = { "A", "Y", "R3", "Select", "Yukarı", "L3", "X", "B", "LB", "B", "A", "Aşağı" }, PS = { "Çarpı", "Üçgen", "R3", "Share", "Yukarı", "L3", "Kare", "Yuvarlak", "L1", "Yuvarlak", "Çarpı", "Aşağı" };
+        static readonly string[] KL = { "E", "F", "V", "T", "M", "H", "J", "K", "Boşluk", "Esc", "Enter", "C", "G" }, XB = { "A", "Y", "R3", "Select", "Yukarı", "L3", "X", "B", "LB", "B", "A", "Aşağı", "Sağ" }, PS = { "Çarpı", "Üçgen", "R3", "Share", "Yukarı", "L3", "Kare", "Yuvarlak", "L1", "Yuvarlak", "Çarpı", "Aşağı", "Sağ" };
         static readonly string[] EY = { "yuru", "bak", "gaz", "fren", "kos", "teker", "drift", "denge" }, EKL = { "WASD", "Fare", "W", "S", "Shift", "Shift", "Boşluk", "Q/R" }, EXB = { "Sol çubuk", "Sağ çubuk", "RT", "LT", "RB", "RB", "LB", "LB/RB" }, EPS = { "Sol çubuk", "Sağ çubuk", "R2", "L2", "R1", "R1", "L1", "L1/R1" };
         /// Düğme yazılarında gösterilecek tuş adı ("E", kumandada "A", PlayStation'da "Çarpı"). Dokunmatikte boş.
         public static string TusAd(Tus t) => mobil ? "" : (aygit == Aygit.Kumanda ? KumandaGiris.ps ? PS : XB : KL)[(int)t];
@@ -52,10 +53,10 @@ namespace Mahalle
         /// Basılı her şeyi bırakır (odak kaybı, yeni oyun). O an basılı duran tuş, bırakılıp yeniden basılana kadar sayılmaz.
         public static void Sifirla(bool ekran = true)
         {
-            olu = ~0; bas = rakam = 0; cift = suruk = false; if (ekran) { sYon = default; sGaz = sFren = 0; sKos = sTeker = sDrift = sDenSol = sDenSag = false; }
+            olu = ~0; bas = rakam = 0; cift = suruk = false; if (ekran) { sYon = default; sGaz = sFren = 0; sKos = sTeker = sDrift = sDenSol = sDenSag = sAtes = sNisan = false; }
             Bosalt(); bak = default; Input.ResetInputAxes(); Dokunmatik.Sifirla(); KumandaGiris.Sifirla();
         }
-        static void Bosalt() { yon = default; gaz = fren = 0; kos = teker = drift = denSol = denSag = false; }
+        static void Bosalt() { yon = default; gaz = fren = 0; kos = teker = drift = denSol = denSag = ates = nisan = false; }
 
         public static void Adim(float dt)
         {
@@ -71,7 +72,7 @@ namespace Mahalle
             float K(int a) => (m & a) != 0 ? 1 : 0;
             yon = Vector2.ClampMagnitude(new Vector2(K(D) - K(A), K(W) - K(S)) + sYon + Dokunmatik.yon + KumandaGiris.yon, 1); gaz = Mathf.Max(Mathf.Max(K(W), sGaz), Mathf.Max(Dokunmatik.gaz, KumandaGiris.gaz)); fren = Mathf.Max(Mathf.Max(K(S), sFren), Mathf.Max(Dokunmatik.fren, KumandaGiris.fren));
             bool sh = (m & SH) != 0; kos = sh || sKos || Dokunmatik.kos || KumandaGiris.kos; teker = sh || sTeker || Dokunmatik.teker || KumandaGiris.teker; drift = (m & BO) != 0 || sDrift || Dokunmatik.drift || KumandaGiris.drift; denSol = (m & Q) != 0 || sDenSol || Dokunmatik.denSol || KumandaGiris.denSol; denSag = (m & R) != 0 || sDenSag || Dokunmatik.denSag || KumandaGiris.denSag;
-            Fare(dt); bak += Dokunmatik.bak + KumandaGiris.bak; Secici.Adim(dt, ui, liste); if (ui && Bakti(Tus.Onay) && Secici.Tikla()) bas &= ~(1 << (int)Tus.Etk | 1 << (int)Tus.Onay);
+            Fare(dt); ates = sAtes || Dokunmatik.ates || KumandaGiris.ates || Input.GetKey(KeyCode.J) || kilitli && Input.GetMouseButton(0); nisan = sNisan || KumandaGiris.nisan || Input.GetKey(KeyCode.K) || kilitli && Input.GetMouseButton(1); if (kilitli && Silah.Acik && Input.mouseScrollDelta.y != 0) Silah.Sira(Input.mouseScrollDelta.y > 0 ? -1 : 1); bak += Dokunmatik.bak + KumandaGiris.bak; Secici.Adim(dt, ui, liste); if (ui && Bakti(Tus.Onay) && Secici.Tikla()) bas &= ~(1 << (int)Tus.Etk | 1 << (int)Tus.Onay);
             oto?.Invoke(); if (saat < geriSus) bas &= ~(1 << (int)Tus.Geri);
             if (!G.OyuncuOzgur) { Bosalt(); bas &= ~OYUN; if (G.UiAcik) bak = default; }
         }
@@ -121,7 +122,7 @@ namespace Mahalle
     {
         const int A = 1, B = 2, X = 4, Y = 8, LB = 16, RB = 32, LT = 64, RT = 128, SEC = 256, START = 512, L3 = 1024, R3 = 2048, YUK = 4096, ASA = 8192, SOL = 16384, SAG = 32768;
         static readonly string[] AD = { "a", "b", "x", "y", "lb", "rb", "lt", "rt", "sec", "start", "l3", "r3", "yuk", "asa", "sol", "sag" }, EK = { "solx", "soly", "sagx", "sagy" };
-        public static bool bagli, ps, basti; public static Vector2 yon, bak, liste; public static float gaz, fren, kaydir; public static bool kos, teker, drift, denSol, denSag;
+        public static bool bagli, ps, basti; public static Vector2 yon, bak, liste; public static float gaz, fren, kaydir; public static bool kos, teker, drift, denSol, denSag, ates, nisan;
         static Vector2 sol, sag, sonSol, sonSag, ySol, ySag, sonListe; static float lt, rt, ara; static int d, od; static bool kosKilit, sahte; static int sahteD; static readonly float[] sahteE = new float[6];
 
         public static void Kur() { Baslat(); Test.EkleSira("kumanda", Dene); }
@@ -130,7 +131,7 @@ namespace Mahalle
         static bool PsMi(string s) { s = s.ToLowerInvariant(); return s.Contains("054c") || s.Contains("sony") || s.Contains("dualsense") || s.Contains("dualshock") || s.Contains("playstation") || s.Contains("wireless controller") && !s.Contains("xbox"); }
         public static void Oku(float dt, bool ui)
         {
-            od = d; d = 0; sol = sag = yon = bak = liste = default; lt = rt = gaz = fren = kaydir = 0; kos = teker = drift = denSol = denSag = basti = false;
+            od = d; d = 0; sol = sag = yon = bak = liste = default; lt = rt = gaz = fren = kaydir = 0; kos = teker = drift = denSol = denSag = basti = ates = nisan = false;
             bool v = Application.isFocused && Ham(dt); if (sahte) { v = true; d |= sahteD; sol += new Vector2(sahteE[0], sahteE[1]); sag += new Vector2(sahteE[2], sahteE[3]); lt = Mathf.Max(lt, sahteE[4]); rt = Mathf.Max(rt, sahteE[5]); }
             if (!v) { if (bagli && Application.isFocused) { bagli = false; if (Girdi.aygit == Aygit.Kumanda && G.OyuncuOzgur) Acilis.Duraklat(); } return; }   // kumanda koparsa oyun durur
             bagli = true; if (lt < .06f) lt = 0; if (rt < .06f) rt = 0; if (lt > .5f) d |= LT; if (rt > .5f) d |= RT; sol = Ic(sol); sag = Ic(sag); int y = d & ~od; basti = y != 0;
@@ -144,7 +145,9 @@ namespace Mahalle
             bool mo = Oyuncu.mod == Mod.Motor, cay = G.isAdi == "cay"; ySol = Vector2.Lerp(ySol, sol, 1 - Mathf.Exp(-dt * 24)); yon = ySol.sqrMagnitude < .0004f ? default : ySol; ySag = Vector2.Lerp(ySag, new Vector2(sag.x * Mathf.Abs(sag.x), sag.y * Mathf.Abs(sag.y)), 1 - Mathf.Exp(-dt * 18)); bak = new Vector2(ySag.x * 2.9f, -ySag.y * 1.9f) * (dt * G.ayar.hassas);
             if (N(R3)) Girdi.Ver(Tus.Kam); if (N(YUK)) Girdi.Ver(Tus.Harita); if (N(ASA)) Girdi.Ver(Tus.Soz); if (N(Y)) Girdi.Ver(Tus.Bin);
             if (mo) { kosKilit = false; gaz = rt; fren = lt; teker = H(RB); drift = H(LB); if (N(L3 | B | ASA)) Girdi.Ver(Tus.Korna); if (Motor.teker > .15f) { denSol = yon.y < -.45f; denSag = yon.y > .45f; } }
-            else { if (N(L3)) kosKilit = !kosKilit; kos = rt > .4f || kosKilit || !cay && H(RB); if (cay) { denSol = H(LB); denSag = H(RB); } else if (N(LB) || N(A) && Kisiler.etkin == null) Girdi.Ver(Tus.Zipla); if (N(X)) Girdi.Ver(Tus.Tokat); if (N(B)) Girdi.Ver(Tus.Kacin); }
+            else if (Mac.Aktif) { kos = rt > .4f || H(RB); ates = H(X | A); if (N(X | A)) Girdi.Ver(Tus.Tokat); if (N(B | Y)) Girdi.Ver(Tus.Kacin); }
+            else if (Silah.Acik) { if (N(L3)) kosKilit = !kosKilit; kos = kosKilit || H(RB); ates = rt > .4f || H(X); nisan = lt > .4f; if (N(RT | X)) Girdi.Ver(Tus.Tokat); if (N(SAG)) Girdi.Ver(Tus.Silah); if (N(LB) || N(A) && Kisiler.etkin == null) Girdi.Ver(Tus.Zipla); }
+            else { if (N(SAG)) Girdi.Ver(Tus.Silah); if (N(L3)) kosKilit = !kosKilit; kos = rt > .4f || kosKilit || !cay && H(RB); if (cay) { denSol = H(LB); denSag = H(RB); } else if (N(LB) || N(A) && Kisiler.etkin == null) Girdi.Ver(Tus.Zipla); if (N(X)) Girdi.Ver(Tus.Tokat); if (N(B)) Girdi.Ver(Tus.Kacin); }
         }
 #if UNITY_WEBGL && !UNITY_EDITOR
         [DllImport("__Internal")] static extern int emscripten_sample_gamepad_data(); [DllImport("__Internal")] static extern int emscripten_get_num_gamepads(); [DllImport("__Internal")] static extern int emscripten_get_gamepad_status(int i, byte[] d);

@@ -1,0 +1,4 @@
+# Halı saha maçı: başla, gol, yenen gol, bitiş ödülü; ikinci maç otomatik oyuncuyla sonuna kadar
+yeni; zabitayok; saat 14; git -95 20.4 0; bekle .5; tus Etk; bekle 1; kontrol mac==1; kontrol is==1; bekle 2; kontrol mac==2; mac gol 0; bekle .6; kontrol macbiz==1; bekle 6; kontrol mac==2; mac gol 1; bekle .6; kontrol maconlar>=1; bekle 6; mac gol 0; bekle 5; mac bitir; bekle 5; kontrol mac==0; kontrol is==0; kontrol mesgul==0; kontrol para>=230
+git -95 20.4 0; mac; mac oto 1; bekle 160; kontrol mac==0; kontrol kilit==0
+cik

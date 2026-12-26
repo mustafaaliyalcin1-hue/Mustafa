@@ -4,7 +4,7 @@ Türkçe, tarayıcıda çalışan 3B açık dünya komedisi. Unity 6000.3.28f1, 
 tefeci Kumbara Kadir'den 7.500 TL borçla motor almış, 5 taksiti ödeyip mahalle efsanesi olmaya çalışıyor.
 Telefonda (dokunmatik) ve bilgisayarda oynanır.
 
-**Değişmez kurallar.** Kan, silah, küfür, cinsellik, kumar, alkol yok; dayak yalnızca tokat ve komik yuvarlanma. Ton: sıcak, zeki, kuru mizah; mahalle ağzı ama temiz.
+**Değişmez kurallar.** Kan, küfür, cinsellik, kumar, alkol yok; vurulan da dayak yiyen de komik yuvarlanır, kalkar, laf sokar. Silah var (kullanıcı istedi: "oyuncak değil, normal silah", bkz. §16); gerçek marka adı yok. Ton: sıcak, zeki, kuru mizah; mahalle ağzı ama temiz.
 Hırt Simulator'dan (ya da başka oyundan) isim, logo, karakter, görsel, cümle, görev metni alınmaz; gerçek marka ve gerçek kişi adı geçmez. Her şey kodla üretilir (model, ses, doku).
 
 ## 1. Nasıl çalışırsın
@@ -163,3 +163,28 @@ Yeni olay eklersen raporunda yaz.
 - Kod `beleşpara23` her yazıldığında 1.000 TL verir (kullanıcı istedi; büyük küçük harf ve ş/s fark etmez). Kod oyunda yazmaz, yanlış koda makine laf yetiştirir.
 - "Hesaba para gönder": odadaki arkadaşın hesabına `Birlikte.TutarSor` → `ParaVer`. **Üst sınır, günlük sınır yok** (kullanıcı istedi: "sınırsız olsun"); yalnız cepteki kadar gider.
 - Kod ve tutar sayfadaki pencereye yazılır (`oda-pencere.js` `TUR.atm`, `TUR.tutar`), cevap `Oda.yazildi` ile gelir. Deneme `Deneme/atm.txt`; komutlar `atm ac|kod|havale|gonder|bakiye|kapat`.
+
+## 15. Büyük harita (doğu)
+
+- Izgara `Harita.VX` 494'e kadar uzar: Yeni Mahalle, Şakir'in dükkânı ve poligonu, liman, lunapark, rampa parkı, çiftlik. Yapılar `DunyaDogu.cs` (`partial class Dunya`), dükkânlar `Harita.Dukkanlar`, adresler `Harita.Adresler`. Yaklaşık 564 bin üçgen.
+- Denizden çıkarma, tekerlekten düşme gibi kıyı sınırları x −118…450 arasıdır; yeni kıyı eklenirse `Oyuncu.KiyiBul` ve `Motor.Kiyiya` da genişler.
+- Rampalar `Rampa.cs`: `Rampa.Ek/Yer` yükseklik, uçuş ölçümü ve ödüller. Araç çarpışması burun ucundaki rampa yüksekliğini sayar, yoksa Tofaş rampaya çarpar. Deneme `rampa.txt`.
+
+## 16. Silahlar (Silah.cs, Poligon.cs, Baskin.cs)
+
+- Beş silah `Silah.TIP[1..5]`: tabanca, pompalı, taramalı, dürbünlü tüfek, roketatar. Silahçı Şakir satar (`Silah.Tezgah`). Kayıt `G.k.silah`.
+- G/1–5 çeker, sağ tık nişan, sol tık ateş; kumandada sağ yön, LT, RT; telefonda Silah, Nişan, Ateş (düzen `s`). `Silah.Adim` her karede `Oyuncu.Adim`'dan önce çalışır, silah çekiliyken `Tokat` ona aittir.
+- Vurulabilen şey `IVurulan` ile `Silah.hedefler`'e girer. Kan yok: tüy ve toz uçar, yaya düşer, söylenir, kaçar (`Yayalar.Vuruldu`, `Panik`). Sokakta ateş zabıtayı getirir; poligon ve baskın serbesttir (`Silah.Serbest`).
+- Oda olayları `ates` (x silah no, s yön) ve `mermi` (vurulana). İşteyken vurulmazsın.
+- Poligon: 40 sn talim, tabanca ödünç. Liman baskını: iki dalga, ilk sefer 600 TL. Denemeler `silah.txt`, `poligon.txt`, `baskin.txt`.
+
+## 17. Halı saha maçı (Mac.cs)
+
+- 5'e 5, 120 sn, kafesten seker, taç yok. Oyuncu `Oyuncu` olarak kalır, forması `Mac.Forma`; takım arkadaşları, rakipler ve kaleciler `Mac.AdamAdim`. Kamera `Kamera.mac` (yön tuşları ekrana göre). Şut `Tokat` + `Girdi.ates` (basılı tut), pas `Kacin`, top rakipteyken şut tuşu kapar. Telefonda düzen `f`.
+- Zorluk ölçüsü: `mac oto 1` (kusursuz robot) 2–4 farkla kazanır, kıpırdamayan berabere kalır ya da 0-1 yenilir. Kaleci `Vur` içindeki `kurtar`, kapma `Kap`. Günde üç maç tam ödül. Deneme `mac.txt`.
+
+## 18. Lunapark, halay, düğün konvoyu
+
+- `Lunapark.cs`: dönme dolap, atlıkarınca, gemi; bilet 20 TL, içeriden bakılır (`Lunapark.Kam`), E ile inilir. Oyuncu kapıda durur, çizilmez.
+- `Halay.cs` `Halay`: parkta Davulcu Duran. 24 ölçü, her ölçünün 4. vuruşunda HEY (Tokat ya da Zıpla; telefonda düzen `h`). Ezgi `Ses` `halay0..3`, 128 vuruş. Kamera `Kamera.sabit` (göstergeler açık kalır).
+- `Halay.cs` `Dugun`: 5–9 dakikada bir dört arabalık konvoy (`Trafik.Ozel` + `RotaSur`). Önü kesilince zarf, üç kornada bahşiş. Denemede kendiliğinden gelmez: `dugun`, `dugun kes`, `dugun sil`.

@@ -30,6 +30,7 @@ namespace Mahalle
             CIZ = Kalite.duzey == 0 || Girdi.mobil ? 50 : 75; foreach (var (x, z, yon, renk) in KEDI) { var k = KediEkle(renk, x, z); k.sahipli = false; k.benim = true; k.ex = x; k.ez = z; k.yon = k.eyon = yon; k.otur = true; k.t = Random.Range(2f, 9f); k.hal = kediler.Count % 3 == 0 ? UYU : OTUR; }
             nk = Kisiler.NoktaEkle(new Nokta { x = -9999, z = -9999, r = 1.75f, yazi = () => sevK != null ? "Kediyi sev" : null, sahne = () => Sev(sevK) }); KusKur();
             Olay.Dinle("oyunBasladi", () => { foreach (var k in kediler) if (k.benim) { k.sahipli = false; k.x = k.ex; k.z = k.ez; k.y = Zemin(k.x, k.z); k.yon = k.eyon; k.hal = OTUR; k.otur = true; k.hiz = 0; k.t = Random.Range(3f, 9f); } ucT = 0; kusHavada = false; });
+            Olay.Dinle("silahSesi", () => { foreach (var s in suruler) if (s.tur < 2 && G.Uzak(s.m.x, s.m.z) < 60) Kalk(s); });
             Olay.Dinle("korna", () => { foreach (var s in suruler) if (s.tur < 2 && G.Uzak(s.m.x, s.m.z) < 17) Kalk(s); }); TestKur();
         }
         public static KediN KediEkle(Rk renk, float x, float z) { var k = new KediN { n = new Nesne("Kedi", Arac.Kedi(renk)), x = x, z = z, y = Zemin(x, z), sahipli = true, faz = x }; k.sonX = x; k.yerF = () => new Vector3(k.x, k.y - 1.25f, k.z); kediler.Add(k); return k; }

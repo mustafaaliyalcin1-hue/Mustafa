@@ -65,7 +65,8 @@ namespace Mahalle
         }
         public static void Sifirla() { G.k.zabita.yildiz = 0; uyari = uyT = kacT = yakT = 0; while (takip.Count > 0) Birak(takip.Count - 1); }
         /// Bu noktada bir memur varsa yumruğu ona gelmiştir: tutanak tutulur.
-        public static bool Vur(Vector3 p) { Memur s = null; foreach (var m in takip) if (Hip(m.x - p.x, m.z - p.z) < 1.1f) s = m; if (yaya != null && yaya.n.Acik && Hip(yaya.x - p.x, yaya.z - p.z) < 1.1f) s = yaya; if (s == null) return false; s.elT = 1.7f; var q = s; Konusma.Balon(() => q.Yer, G.Sec("Memura yumruk ha? Yaz kızım!", "Kasketim! Kasketime dokundu!", "Bu, tutanağın kapak resmi olacak."), 2.2f); Suc(1, "Memura el kaldırdın"); return true; }
+        internal static bool HedefTara(Vector3 o, Vector3 d, ref float t) { bool v = false; foreach (var m in takip) v |= Silah.Kap(o, d, m.x, m.y, m.z, .5f, 1.9f, ref t); if (yaya != null && yaya.n.Acik) v |= Silah.Kap(o, d, yaya.x, yaya.y, yaya.z, .4f, 1.9f, ref t); return v; }
+        public static bool Vur(Vector3 p, bool silah = false) { Memur s = null; foreach (var m in takip) if (Hip(m.x - p.x, m.z - p.z) < 1.1f) s = m; if (yaya != null && yaya.n.Acik && Hip(yaya.x - p.x, yaya.z - p.z) < 1.1f) s = yaya; if (s == null) return false; s.elT = 1.7f; var q = s; Konusma.Balon(() => q.Yer, silah ? G.Sec("Şapkamı deldin! Zimmetliydi!", "Bana mı sıktın? Yaz kızım, büyük harfle!", "Rapora delik diye mi yazayım, havalandırma diye mi?") : G.Sec("Memura yumruk ha? Yaz kızım!", "Kasketim! Kasketime dokundu!", "Bu, tutanağın kapak resmi olacak."), 2.2f); Suc(1, "Memura el kaldırdın"); return true; }
         static void Duduk(Vector3? p) => Ses.Cal("duduk", 1, p != null && Hip(p.Value.x - Oyuncu.x, p.Value.z - Oyuncu.z) < 60 ? p : null);
         static Memur YakinMemur() { Memur s = null; float en = 40; foreach (var m in takip) if (m.uz < en) { en = m.uz; s = m; } if (yaya != null && yaya.uz < en) { en = yaya.uz; s = yaya; } if (devriye != null && devriye.uz < en) s = devriye; return s; }
 
@@ -128,7 +129,7 @@ namespace Mahalle
         }
         static Memur BotYap(float x, float z, float a) { var b = Bot.Yap(0xeef1f4, Insan.Zabita(Rnd.Range(1, 6)), x, z, a); b.harita = 0x2f6bff; b.devam = true; var m = new Memur { b = b }; m.Oku(); return m; }
         /// Yol üstünde, oyuncunun görmediği bir nokta.
-        static bool YerBul(float az, float cok, out float x, out float z, out float a)
+        internal static bool YerBul(float az, float cok, out float x, out float z, out float a)
         {
             x = z = a = 0; float en = 1e9f; for (int d = 0; d < 16; d++) { float q = Rnd.value * TAU, r = G.Ras(az, cok); var k = YakinKenar(Oyuncu.x + Mathf.Sin(q) * r, Oyuncu.z + Mathf.Cos(q) * r, out var p); float u = Hip(p.x - Oyuncu.x, p.y - Oyuncu.z), puan = Mathf.Abs(u - (az + cok) * .5f) + (u < az * .7f ? 300 : 0) + (Gorunur(p.x, p.y) ? 200 : 0); if (puan >= en) continue; en = puan; x = p.x; z = p.y; a = k.yatay ? (Oyuncu.x > x ? Mathf.PI / 2 : -Mathf.PI / 2) : Oyuncu.z > z ? 0 : Mathf.PI; }
             return en < 200;

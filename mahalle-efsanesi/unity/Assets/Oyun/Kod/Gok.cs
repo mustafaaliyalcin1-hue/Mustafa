@@ -23,7 +23,7 @@ namespace Mahalle
         }
         static void Deniz()
         {
-            var xs = new System.Collections.Generic.List<float>(); var zs = new System.Collections.Generic.List<float>(); for (float x = -760; x <= 860;) { xs.Add(x); x += x < -200 || x > 300 ? 40 : 6; } for (float z = 122; z <= 900;) { zs.Add(z); z += z < 230 ? 5 : z < 400 ? 20 : 60; }
+            var xs = new System.Collections.Generic.List<float>(); var zs = new System.Collections.Generic.List<float>(); for (float x = -760; x <= 1120;) { xs.Add(x); x += x < -200 || x > 560 ? 40 : 6; } for (float z = 122; z <= 900;) { zs.Add(z); z += z < 230 ? 5 : z < 400 ? 20 : 60; }
             var v = new Vector3[xs.Count * zs.Count]; var ix = new int[(xs.Count - 1) * (zs.Count - 1) * 6]; int q = 0; for (int i = 0; i < xs.Count; i++) for (int j = 0; j < zs.Count; j++) { int k = i * zs.Count + j; v[k] = new Vector3(xs[i], Harita.DENIZ, zs[j]); if (i == xs.Count - 1 || j == zs.Count - 1) continue; int b = k + zs.Count; ix[q++] = k; ix[q++] = k + 1; ix[q++] = b + 1; ix[q++] = k; ix[q++] = b + 1; ix[q++] = b; }
             var g = new Mesh { name = "Deniz" }; g.vertices = v; g.triangles = ix; g.RecalculateBounds(); Cizim.Koy("Deniz", g, Cizim.deniz, false, false);
         }

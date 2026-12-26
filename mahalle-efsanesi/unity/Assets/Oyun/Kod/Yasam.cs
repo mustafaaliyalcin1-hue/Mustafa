@@ -306,7 +306,7 @@ namespace Mahalle
         }
         static Quaternion Q(float x, float y, float z) => Quaternion.AngleAxis(x * Mathf.Rad2Deg, Vector3.right) * Quaternion.AngleAxis(y * Mathf.Rad2Deg, Vector3.up) * Quaternion.AngleAxis(z * Mathf.Rad2Deg, Vector3.forward);
         static void Kemik(Matrix4x4[] m, int ust, int k, Vector3 p, Quaternion h, float w) { var q = Quaternion.Slerp((m[ust].inverse * m[k]).rotation, h, w); m[k] = m[ust] * Matrix4x4.TRS(p, q, Vector3.one) * Matrix4x4.Translate(-p); }
-        static void Kol(Matrix4x4[] m, bool sag, Vector3 ust, Vector3 on, float w)
+        internal static void Kol(Matrix4x4[] m, bool sag, Vector3 ust, Vector3 on, float w)
         {
             float s = sag ? 1 : -1; int u = sag ? Insan.KOLL : Insan.KOLR, a = sag ? Insan.ONL : Insan.ONR; var on0 = (m[u].inverse * m[a]).rotation; Kemik(m, Insan.GOVDE, u, sag ? oSag : oSol, Q(ust.x, ust.y * s, ust.z * s), w); Vector3 p = sag ? dSag : dSol; m[a] = m[u] * Matrix4x4.TRS(p, Quaternion.Slerp(on0, Q(on.x, on.y * s, on.z * s), w), Vector3.one) * Matrix4x4.Translate(-p);
         }

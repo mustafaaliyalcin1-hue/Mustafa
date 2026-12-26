@@ -10,7 +10,7 @@ namespace Mahalle
     {
         public Nesne n; public string tip; public float x, y, z, yon, v, ivme; public bool ozel, siren; public Vector3 Yer => new Vector3(x, y, z);   // ozel: hikâye aracı, trafiğe karışmaz · siren: mavi tepe lambası çakar
         internal Arac.Olcu o; internal bool acik = true, kav, dolmus, gecer, cikisDolu, durdu; internal int no, a, b, c, har, hakD = -1, hakH, yasak = -1, surKare = -9, engelTur;
-        internal float t, L, x0, z0, dx, dz, sy, tdur, cizgi = 99, istekT = -1, vm = 8, on, sn, cs = 1, yan, yanH, ya, durus, engelT, kornaT = 1.6f, sok, durT = -1, durSay, birik, aci, don, yunus, yunusV, yatis, yatisV, w, acele, selek, gx, gz, engelL, engelR; internal Araba engel;
+        internal float t, L, x0, z0, dx, dz, sy, tdur, cizgi = 99, istekT = -1, vm = 8, on, sn, cs = 1, yan, yanH, ya, durus, engelT, kornaT = 1.6f, sok, durT = -1, durSay, birik, aci, don, yunus, yunusV, yatis, yatisV, w, acele, selek, gx, gz, engelL, engelR, zip, zipY; internal Araba engel;
         internal void Sars(float ix, float iz) { yunusV -= (ix * sn + iz * cs) * 9; yatisV -= (ix * cs - iz * sn) * 9; }
 
         // ---- Özel araç: yolu kendi direksiyonuyla izler (arka dingil yolu, bisiklet modeli)
@@ -164,7 +164,7 @@ namespace Mahalle
         /// Arabayı yolun eğimine oturtur; yaylanma, direksiyon, tekerlek ve ışıklar.
         internal static void Ciz(Araba c, float dt)
         { if (Sergi.acik || !c.n.Acik) { var k = Oyun.kam.transform.position; c.n.Acik = !(Sergi.acik && (c.x - k.x) * (c.x - k.x) + (c.z - k.z) * (c.z - k.z) < 90); }
-            var o = c.o; float sn = c.sn = Mathf.Sin(c.yon), cs = c.cs = Mathf.Cos(c.yon), wb = o.on - o.arka, h0 = YolY(c.x + sn * o.arka, c.z + cs * o.arka, c.ozel), h1 = YolY(c.x + sn * o.on, c.z + cs * o.on, c.ozel), hr = Yuk(c.x + cs * .8f, c.z - sn * .8f), hl = Yuk(c.x - cs * .8f, c.z + sn * .8f); c.y = h0 - (h1 - h0) * o.arka / wb; Vector3 f = new Vector3(sn, (h1 - h0) / wb, cs), r = new Vector3(cs, (hr - hl) / 1.6f, -sn), yer = new Vector3(c.x, c.y, c.z); c.n.t.SetPositionAndRotation(yer, Quaternion.LookRotation(f, Vector3.Cross(f, r)));
+            var o = c.o; float sn = c.sn = Mathf.Sin(c.yon), cs = c.cs = Mathf.Cos(c.yon), wb = o.on - o.arka, h0 = YolY(c.x + sn * o.arka, c.z + cs * o.arka, c.ozel), h1 = YolY(c.x + sn * o.on, c.z + cs * o.on, c.ozel), hr = Yuk(c.x + cs * .8f, c.z - sn * .8f), hl = Yuk(c.x - cs * .8f, c.z + sn * .8f); c.y = h0 - (h1 - h0) * o.arka / wb; Vector3 f = new Vector3(sn, (h1 - h0) / wb, cs), r = new Vector3(cs, (hr - hl) / 1.6f, -sn), yer = new Vector3(c.x, c.y, c.z); if (c.zip != 0 || c.zipY > 0) { c.zip -= 13 * dt; c.zipY += c.zip * dt; if (c.zipY <= 0) { c.zipY = c.zip = 0; c.yunusV = 1.6f; Ses.Cal("carp", .6f, yer); } yer.y += c.zipY; } c.n.t.SetPositionAndRotation(yer, Quaternion.LookRotation(f, Vector3.Cross(f, r)));
             float hy = Mathf.Clamp(-c.ivme * .0085f, -.045f, .065f), hy2 = Mathf.Clamp(c.v * c.w * .011f, -.07f, .07f); if (dt > .07f) { c.yunus = hy; c.yatis = hy2; } else { c.yunusV += ((hy - c.yunus) * 95 - c.yunusV * 6.2f) * dt; c.yunus = Mathf.Clamp(c.yunus + c.yunusV * dt, -.13f, .13f); c.yatisV += ((hy2 - c.yatis) * 95 - c.yatisV * 6.2f) * dt; c.yatis = Mathf.Clamp(c.yatis + c.yatisV * dt, -.13f, .13f); }
             c.aci = (c.aci + c.v * dt / .31f) % TAU; if (Mathf.Abs(c.v) > .3f) c.don += (Mathf.Clamp(Mathf.Atan(wb * c.w / c.v), -.62f, .62f) - c.don) * Mathf.Min(1, dt * 7); c.selek -= dt; float u = Hip(c.x - mx, c.z - mz); if (dt > 0 && u > 60 && !c.n.Gorunuyor) return;
             Arac.ArabaKemik(c.n.m, c.tip, c.don, c.aci, c.yunus, c.yatis); c.n.Yaz(dt); if (u > 130 || dt <= 0) return; var kam = Oyun.kam.transform.position - yer; Isiklar(c, yer, f, r, kam.x * sn + kam.z * cs, kam.x * cs - kam.z * sn);
@@ -207,12 +207,12 @@ namespace Mahalle
             return false;
         }
         static void Sifirla(Araba c, int a, int b, float t) { c.hakD = -1; c.engel = null; c.gecer = false; c.yan = c.yanH = c.ya = c.durus = c.engelT = c.sok = c.birik = c.yunus = c.yunusV = c.yatis = c.yatisV = c.don = 0; SeritKur(c, a, b, t); c.acik = true; c.n.Acik = true; Konum(c, 0); Ciz(c, 0); }
-        static void Dagit() { int n = HedefSayi(); for (int i = 0; i < arabalar.Count; i++) if (!arabalar[i].ozel) Kapat(arabalar[i]); for (int i = 0; i < arabalar.Count; i++) { var c = arabalar[i]; if (c.ozel) continue; if (n-- > 0) Yerlestir(c, i < 6 ? 16 : 24, i < 6 ? 70 : 115, false, 80); } }
+        static void Dagit() { int n = HedefSayi(); for (int i = 0; i < arabalar.Count; i++) if (!arabalar[i].ozel) Kapat(arabalar[i]); for (int i = 0; i < arabalar.Count; i++) { var c = arabalar[i]; if (c.ozel) continue; if (n-- > 0) Yerlestir(c, i < 6 ? 16 : 24, i < 6 ? 70 : 115, false, 140); } }
         static void Yogunluk(float dt)
         {
             bool y = YarisVar; if (y && !yarisE) for (int i = 0; i < arabalar.Count; i++) if (!arabalar[i].ozel && G.Uzak(arabalar[i].x, arabalar[i].z) < 48) Kapat(arabalar[i]); yarisE = y;
             if ((yogT -= dt) > 0 || arabalar.Count == 0) return; yogT = .12f; yogI = (yogI + 1) % arabalar.Count; var c = arabalar[yogI]; if (c.ozel) return; int n = 0; for (int i = 0; i < arabalar.Count; i++) if (arabalar[i].acik && !arabalar[i].ozel) n++; int hed = HedefSayi(); if (!c.acik && n >= hed) return; if (c.acik && n <= hed && Hip(c.x - mx, c.z - mz) < 90 && c.durus < 36) return;
-            GeometryUtility.CalculateFrustumPlanes(Oyun.kam, duz); if (!c.acik) { Yerlestir(c, y ? 60 : 44, y ? 130 : 96, true, 10); return; } if (Hip(c.x - mx, c.z - mz) < 30 || Gorunur(c.x, c.z)) return; if (n > hed) Kapat(c); else Yerlestir(c, 44, 92, true, 8);
+            GeometryUtility.CalculateFrustumPlanes(Oyun.kam, duz); if (!c.acik) { Yerlestir(c, y ? 60 : 44, y ? 130 : 96, true, 18); return; } if (Hip(c.x - mx, c.z - mz) < 30 || Gorunur(c.x, c.z)) return; if (n > hed) Kapat(c); else Yerlestir(c, 44, 92, true, 14);
         }
 
         public static void Adim(float dt)

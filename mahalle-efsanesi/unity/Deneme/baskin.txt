@@ -1,0 +1,4 @@
+# Liman baskını: iki dalga, para, tekrar bekleme; yarıda kalırsa kilit kalmaz
+yeni; zabitayok; yayayok 1; saat 14; silah ver hepsi; baskin basla; bekle .3; kontrol is==1; baskin git; bekle 3; kontrol baskinkalan>=1; silah sec 3; baskin vur; bekle 1; baskin vur; bekle 4; kontrol baskindalga>=2; baskin vur; bekle 2; baskin vur; bekle 4; kontrol is==0; kontrol para>=600; kontrol mesgul==0
+yeni; zabitayok; yayayok 1; silah ver 1; baskin basla; baskin git; bekle 45; kontrol mesgul==0; baskin iptal; bekle 4; kontrol is==0; kontrol kilit==0
+cik

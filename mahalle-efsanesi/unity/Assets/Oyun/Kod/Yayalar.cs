@@ -11,7 +11,7 @@ namespace Mahalle
     {
         public Nesne n; public Iskelet s; public float x, y, z, yon; public Vector3 Yer => new Vector3(x, y, z);
         internal int no, h = -1, d = 1, sonra = -1, yi, yn, jest, jestS, tip, esyaTur; internal bool kadin, yasli, acik, yolda, gir, doner, onceGecit, golge = true; internal Yayalar.Hal hal, hedefHal;
-        internal float t, sure, v, vx, vz, hiz0, faz, mola, kis, kay, yavas = 1, selamT, lafT, omuzT, tk, yoksay, teh, gorT, pozT, bekT, durT, bakT, konusT, jestT, yanitT, ara, tSon, dY, sT, ot, u2, dx, dz, dT; internal float yanT; internal int yanS = 1;
+        internal float t, sure, v, vx, vz, hiz0, faz, mola, kis, kay, yavas = 1, selamT, lafT, omuzT, tk, yoksay, teh, gorT, pozT, bekT, durT, bakT, konusT, jestT, yanitT, ara, tSon, dY, sT, ot, u2, dx, dz, dT; internal float yanT, panT; internal int yanS = 1;
         internal string yanit; internal string[] dusSoz; internal Yayalar.Nok nok; internal Yayalar.Soh soh; internal Nesne esya; internal MeshRenderer r; internal Func<Vector3> yerF;
         internal readonly Vector2[] yol = new Vector2[5]; internal readonly Vector3[] a = new Vector3[Insan.KEMIK]; internal Vector3 kok = new Vector3(0, .88f, 0);
     }
@@ -274,7 +274,7 @@ namespace Mahalle
         static void Yuru(Yaya p, float dt)
         {
             if (Kavga.aktif && p.u2 < 200 && !p.yolda) { KavgaIzle(p, dt); return; } if (p.durT > 0) { p.durT -= dt; p.v = Mathf.MoveTowards(p.v, 0, dt * 5); if (p.doner) Don(p, Mathf.Atan2(Oyuncu.x - p.x, Oyuncu.z - p.z), dt * 5); return; }
-            var h = hat[p.h]; Hazirla(h); int d = p.d; float t = Izd(h, p.x, p.z), hiz = p.hiz0 * p.yavas; if (d * (p.tSon - t) < .3f) { Gec(p); return; }
+            var h = hat[p.h]; Hazirla(h); int d = p.d; float t = Izd(h, p.x, p.z), hiz = p.hiz0 * p.yavas * (p.panT > 0 ? 3 : 1); p.panT -= dt; if (d * (p.tSon - t) < .3f) { Gec(p); return; }
             if (h.gecit)
             {
                 float u = d > 0 ? t : h.L - t; if (u > 9.1f) p.yolda = false; else if (p.yolda) hiz = p.hiz0 * 1.22f * Mathf.Max(.4f, p.yavas);
@@ -386,6 +386,18 @@ namespace Mahalle
         {
             if (y == null || !y.acik || y.hal == Hal.Dus) return; Birak(y); float m = Hip(vx, vz); if (m > 6.5f) { vx *= 6.5f / m; vz *= 6.5f / m; } y.hal = Hal.Dus; y.t = 0; y.vx = vx; y.vz = vz; y.v = 0; y.jest = y.jestS = 0; y.jestT = 0; y.durT = 0; y.yanitT = 0; if (m > .3f) y.yon = Mathf.Atan2(-vx, -vz); dusen++; if (y.dusSoz == null) y.dusSoz = CARP;
             if (y.esyaTur == 1 && y.u2 < 1600) for (int i = 0; i < 7; i++) Oyun.parca.Ekle(new Vector3(y.x, y.y + .8f, y.z), new Vector3(vx * .4f + Random.Range(-1.6f, 1.6f), Random.Range(2f, 4f), vz * .4f + Random.Range(-1.6f, 1.6f)), 1.3f, .09f, .09f, i % 3 == 0 ? new Color32(240, 205, 60, 255) : i % 3 == 1 ? new Color32(120, 170, 70, 255) : new Color32(235, 145, 40, 255), 1, 9);
+        }
+        /// Kurşun ya da patlama: düşer, kalkınca söylenir ve koşarak uzaklaşır.
+        internal static void Vuruldu(Yaya y, float vx, float vz, string[] soz) { if (y == null || !y.acik || y.hal == Hal.Dus) return; y.dusSoz = soz; Dusur(y, vx, vz); y.panT = 14; }
+        static readonly string[] PANIK = L("Yere yatın! Ben kalkıyorum!|Ekmek kaldı, ekmek!|Düğün mü var, savaş mı?|Kaçın! Önce ben!|Ben bir şey görmedim!|Terliğim kaldı orada!|Anneee!|Balkondakiler, içeri!");
+        /// Silah sesi: r metre içindekiler ters yöne koşar.
+        internal static void Panik(float x, float z, float r)
+        {
+            int laf = 0; for (int i = 0; i < hepsi.Count; i++)
+            {
+                var p = hepsi[i]; if (!p.acik || p.hal == Hal.Dus || p.hal == Hal.Kac || Hip(p.x - x, p.z - z) > r) continue; bool yeni = p.panT <= 0; p.panT = Random.Range(5f, 9f); if (p.hal != Hal.Yuru) { Birak(p); p.ot = 0; Yola(p); } p.durT = p.jestT = 0; p.jest = 0; p.mola = 20;
+                if (!yeni) continue; if (!p.yolda && Mathf.Sin(p.yon) * (p.x - x) + Mathf.Cos(p.yon) * (p.z - z) < 0) { p.d = -p.d; SonraSec(p); } if (laf < 2 && Konusma.BalonSayisi < 3 && p.u2 < 900 && Random.value < .5f) { laf++; Soyle(p, Soz(PANIK)); }
+            }
         }
         static void DusAdim(Yaya p, float dt)
         {

@@ -1,0 +1,4 @@
+# Halay: tam vuruşlarla baştan sona, bahşiş; basmayan da kilitlenmez
+yeni; zabitayok; saat 14; git 34.4 28.9 0; bekle .5; halay; halay oto; bekle 1; kontrol halay==1; bekle 50; kontrol halay==0; kontrol halaytam>=20; kontrol para>=280; kontrol mesgul==0; kontrol is==0
+halay; bekle 52; kontrol halay==0; kontrol kilit==0
+cik

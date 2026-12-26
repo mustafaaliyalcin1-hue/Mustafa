@@ -22,7 +22,7 @@ namespace Mahalle
         {
             float t0 = Time.realtimeSinceStartup; yield return Dunya.Kur((o, s) => Kopru.Ilerleme(o * .9f, s)); parca = new Parcaciklar(); Kopru.Ilerleme(.92f, "Mahalleli uyanıyor");
             G.Yukle(!G.KayitVar()); Girdi.Kur(); Arayuz.Kur(); Ses.Kur(); Oyuncu.Kur(); Kamera.Kur(); yield return null; Kisiler.Kur(); Trafik.Kur(); Yayalar.Kur(); Hayvanlar.Kur(); yield return null;
-            Konusma.Kur(); Gosterge.Kur(); MiniHarita.Kur(); Telefon.Kur(); Dokunmatik.Kur(); Yasam.Kur(); Borc.Kur(); Rehber.Kur(); IsRaf.Kur(); IsCay.Kur(); IsTaksi.Kur(); Defne.Kur(); Zabita.Kur(); Kavga.Kur(); Cete.Kur(); Yaris.Kur(); Ev.Kur(); Kus.Kur(); Modifiye.Kur(); Garaj.Kur(); Atm.Kur(); Berber.Kur(); Kalite.Kur(); Dost.Kur(); Birlikte.Kur(); OdaYaris.Kur(); OdaEkran.Kur(); Acilis.Kur();
+            Konusma.Kur(); Gosterge.Kur(); MiniHarita.Kur(); Telefon.Kur(); Dokunmatik.Kur(); Yasam.Kur(); Borc.Kur(); Rehber.Kur(); IsRaf.Kur(); IsCay.Kur(); IsTaksi.Kur(); Defne.Kur(); Zabita.Kur(); Kavga.Kur(); Cete.Kur(); Yaris.Kur(); Ev.Kur(); Kus.Kur(); Modifiye.Kur(); Garaj.Kur(); Atm.Kur(); Rampa.Kur(); Silah.Kur(); Poligon.Kur(); Baskin.Kur(); Mac.Kur(); Lunapark.Kur(); Halay.Kur(); Dugun.Kur(); Berber.Kur(); Kalite.Kur(); Dost.Kur(); Birlikte.Kur(); OdaYaris.Kur(); OdaEkran.Kur(); Acilis.Kur();
             Debug.Log($"[mahalle] açılış {Time.realtimeSinceStartup - t0:0.00} sn, {Dunya.ucgen} üçgen"); hazir = true; Kopru.Ilerleme(1, "Hazır"); Kopru.Hazir(); if (Test.betik) Basla(true); else Acilis.Ac(); Test.Basla(this);
         }
         /// Menüden oyuna geçiş. yeni: baştan başla. Süren her sahneyi durdurur, kaydı uygular; sistemler "oyunBasladi" olayında kendi iç durumunu G.k'dan yeniden kurar.
@@ -39,8 +39,8 @@ namespace Mahalle
             if (!hazir) { if (Test.betik && Time.realtimeSinceStartup > 45) { Debug.LogError("[test] oyun açılamadı"); Application.Quit(); } return; } float dt = Mathf.Min(.05f, Time.deltaTime); G.kare++; if (Test.tembel) kam.enabled = Test.cekiyor; Gosterge.gorev = null; Gosterge.cubuk = null; Girdi.Adim(dt); Oda.Adim(Test.betik ? dt : Mathf.Min(.5f, Time.unscaledDeltaTime)); if (G.duraklat > 0) { Dost.Adim(0); Dost.Yolcular(0); }
             if (G.duraklat == 0)
             {
-                G.dt = dt; G.t += dt; if (G.basladi) { Yasam.Adim(dt); Borc.Adim(dt); Kisiler.Etkilesim(); } Dost.Adim(dt); if (G.basladi) Birlikte.Adim(dt); Oyuncu.Adim(dt); Dost.Yolcular(dt); Trafik.Adim(dt); Yayalar.Adim(dt); Hayvanlar.Adim(dt); Kisiler.Adim(dt);
-                if (G.basladi) { IsRaf.Adim(dt); IsCay.Adim(dt); IsTaksi.Adim(dt); Defne.Adim(dt); Zabita.Adim(dt); Kavga.Adim(dt); Cete.Adim(dt); Yaris.Adim(dt); OdaYaris.Adim(dt); Ev.Adim(dt); Kus.Adim(dt); Modifiye.Adim(dt); Garaj.Adim(dt); Berber.Adim(dt); Rehber.Adim(dt); }
+                G.dt = dt; G.t += dt; if (G.basladi) { Yasam.Adim(dt); Borc.Adim(dt); Kisiler.Etkilesim(); } Dost.Adim(dt); if (G.basladi) Birlikte.Adim(dt); if (G.basladi) Silah.Adim(dt); Oyuncu.Adim(dt); Dost.Yolcular(dt); Trafik.Adim(dt); Yayalar.Adim(dt); Hayvanlar.Adim(dt); Kisiler.Adim(dt);
+                if (G.basladi) { IsRaf.Adim(dt); IsCay.Adim(dt); IsTaksi.Adim(dt); Defne.Adim(dt); Zabita.Adim(dt); Kavga.Adim(dt); Cete.Adim(dt); Yaris.Adim(dt); OdaYaris.Adim(dt); Ev.Adim(dt); Kus.Adim(dt); Modifiye.Adim(dt); Garaj.Adim(dt); Poligon.Adim(dt); Baskin.Adim(dt); Mac.Adim(dt); Lunapark.Adim(dt); Halay.Adim(dt); Dugun.Adim(dt); Berber.Adim(dt); Rehber.Adim(dt); }
             }
             else G.dt = 0;
             Acilis.Adim(dt); if (!Test.kamera && !Acilis.acik) Kamera.Adim(dt); parca.Guncelle(G.dt, kam.transform); Gok.Guncelle(G.k.saat, kam.transform.position); Konusma.Adim(dt); Gosterge.Adim(dt); OdaEkran.Adim(dt); Telefon.Adim(dt); Dokunmatik.Adim(dt); Arayuz.Adim(dt); MiniHarita.Adim(dt); Ses.Adim(dt); Kalite.Adim(dt); Girdi.KareSonu();

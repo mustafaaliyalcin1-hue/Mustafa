@@ -1,0 +1,4 @@
+# Rampalar: Tofaş ve motorla uçulur, mesafe ölçülür; denize uçan yakındaki kıyıya çıkar
+yeni; zabitayok; yayayok 1; saat 14; para 20000; garaj ver 6; git 362 24 1.5708; motor 1.5708; bekle .5; bas gaz 1; bekleol rampam>=2 9; birak gaz; tut fren 2; bekle 1; kontrol mesgul==0; git 385 36 1.5708; motor 1.5708; bekle .5; bas gaz 1; bekleol rampano==1 9; birak gaz; tut fren 2; bekle 1; kontrol rampam>=8
+yeni; zabitayok; yayayok 1; saat 14; para 20000; garaj ver 3; git 385 36 1.5708; motor 1.5708; bekle .5; bas gaz 1; bekleol rampano==1 9; birak gaz; bekle 3; kontrol rampam>=8; git 366 98 0; motor 0; bekle .4; bas gaz 1; bekle 5; birak gaz; bekle 7; durum; kontrol x>=330; kontrol kilit==0; kontrol mesgul==0
+cik

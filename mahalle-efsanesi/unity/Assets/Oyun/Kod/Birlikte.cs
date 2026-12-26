@@ -38,6 +38,8 @@ namespace Mahalle
             {
                 case "soz": { int i = o.x - 1; if (i < 0 || i >= SOZ.Length || !a.tanindi) return; if (a.Ortada && !G.icerde && a.Uzak < 26) { Konusma.Balon(() => a.Ayak, SOZ[i].yazi, 3.4f); Ses.Mirilti(Tohum(a.id), .7f); } else { Arayuz.KisaMesaj(a.ad + ": " + SOZ[i].yazi); Ses.Cal("sec"); } return; }
                 case "yumruk": Kavga.DostVurdu(a, o.x == 2 ? 2 : 1); return;
+                case "ates": Silah.DostAtes(a, o.x, o.s); return;
+                case "mermi": Silah.DostVurdu(a, o.x); return;
                 case "nakavt": Arayuz.KisaMesaj(a.ad + " yere serildi.", 1); Ses.Cal("alkis", .7f); return;
                 case "korna": if (a.Ortada && !G.icerde) Ses.Cal("korna", 1, a.Ayak + Vector3.up); return;
                 case "para":

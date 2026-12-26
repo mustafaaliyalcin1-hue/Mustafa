@@ -16,7 +16,7 @@ namespace Mahalle
         public int v = 1, gun = 1, para = 180, itibar; public float saat = 8.2f, tok = 78, su = 82, uyku = 92, ox = -44, oz = 5.2f, oyon = .4f;
         public KMotor motor = new KMotor(); public KGor gor = new KGor(); public KRekor rekor = new KRekor();
         public List<KBildirim> bildirim = new List<KBildirim>(); public List<KHesap> hesap = new List<KHesap>(); public List<KSoguk> soguk = new List<KSoguk>(); public List<string> isaret = new List<string>();
-        public KYasam yasam = new KYasam(); public KBorc borc = new KBorc(); public KRehber rehber = new KRehber(); public KIs is_ = new KIs(); public KDefne defne = new KDefne(); public KZabita zabita = new KZabita(); public KCete cete = new KCete(); public KYaris yaris = new KYaris(); public KEv ev = new KEv(); public KKus kus = new KKus(); public KModifiye modifiye = new KModifiye(); public KGaraj garaj = new KGaraj();
+        public KYasam yasam = new KYasam(); public KBorc borc = new KBorc(); public KRehber rehber = new KRehber(); public KIs is_ = new KIs(); public KDefne defne = new KDefne(); public KZabita zabita = new KZabita(); public KCete cete = new KCete(); public KYaris yaris = new KYaris(); public KEv ev = new KEv(); public KKus kus = new KKus(); public KModifiye modifiye = new KModifiye(); public KGaraj garaj = new KGaraj(); public KRampa rampa = new KRampa(); public KSilah silah = new KSilah(); public KMac mac = new KMac(); public KHalay halay = new KHalay();
     }
     [Serializable] public class Ayar { public float ses = .8f, muzik = .35f, hassas = 1; public int kalite = -1, kam = 3; public string ad = "", oda = ""; }   // kalite: −1 otomatik, 0 hızlı, 1 orta, 2 güzel · kam: 3 arkadan, 1 kendi gözün
 

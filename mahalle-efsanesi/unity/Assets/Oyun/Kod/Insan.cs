@@ -262,6 +262,8 @@ namespace Mahalle
             { "defne", new Gorunus { ten = 0xedb992, sac = 0x5a2a18, sacTip = "at", ruj = 0xb93f52, goz = 0x2f5c3c, ust = 0x5fa58c, tip = "ceket", ic = 0xfff8ea, alt = 0x33445c, ayak = 0xd9d2c4, burun = .8f } },
             { "selami", new Gorunus { ek = "cizgi", ten = 0xd69d74, sac = 0x6d5a48, sacTip = "kivircik", biyik = 1, ust = 0xcf6a12, tip = "kazak", serit = 0xf2d9a8, alt = 0x4a3f35, kilo = 1.25f } },
             { "dursun", new Gorunus { ten = 0xd8a27a, sac = 0xb9b3aa, sapka = "bere", sapkaRenk = 0x355d7c, sakal = 2, ek = "uzunsakal guvercin", ust = 0x73624c, tip = "yelek", ic = 0xc9d2cf, alt = 0x46403a } },
+            { "duran", new Gorunus { ten = 0xb98058, sac = 0x1d1410, biyik = 3, sapka = "kasket", sapkaRenk = 0x3a2a3f, ust = 0xb5303a, tip = "yelek", ic = 0xf6f1e4, alt = 0x26262b, ayak = 0x1a1a1a, kilo = 1.1f, serit = 0xf2b91f } },
+            { "sakir", new Gorunus { ten = 0xc99470, sac = 0x5a5550, biyik = 3, ek = "usta", ust = 0x7a6a45, tip = "yelek", ic = 0x3f5a3a, alt = 0x4a4436, ayak = 0x3a2a1c, kilo = 1.22f, kas = 1.35f, burun = 1.2f } },
             { "ekrem", new Gorunus { ten = 0xc18a62, sac = 0x231a14, sakal = 1, ek = "usta", ust = 0x2f4f86, tip = "tulum", ic = 0xd8a021, alt = 0x2f4f86, kilo = 1.2f, kas = 1.5f } },
             { "necmi", new Gorunus { ten = 0xd3a27d, sac = 0x3a2a1c, sacTip = "kivircik", biyik = 2, ek = "zincir", ust = 0xe4d3a8, tip = "ceket", ic = 0xb5303a, alt = 0x5b3d28, ayak = 0xf2efe6, gozluk = 0x3a2a1c, kilo = 1.18f, kas = 1.3f, burun = 1.25f } },
             { "saban", new Gorunus { ten = 0xdba67f, sac = 0x2b2019, biyik = 1, sapka = "zabita", ust = 0x25406f, tip = "kazak", fosfor = true, alt = 0x16233f, kilo = 1.15f } },

@@ -242,9 +242,9 @@ namespace Mahalle
         }
 
         // ---- Sokakta: kime vurursan karşılık verir. Mahalleli, çete, yaya, zabıta, odadaki arkadaşın.
-        static bool Hazir => Oyuncu.mod == Mod.Yaya && Oyuncu.sirt == null && !G.icerde && G.OyuncuOzgur && G.isAdi != "cay"; static float yakinT, dostT; static bool yakin_; static int dostSeri; static float dostSeriT;
+        static bool Hazir => Oyuncu.mod == Mod.Yaya && Oyuncu.sirt == null && !G.icerde && G.OyuncuOzgur && G.isAdi != "cay" && G.isAdi != "mac" && G.isAdi != "halay" && !Lunapark.Bindi; static float yakinT, dostT; static bool yakin_; static int dostSeri; static float dostSeriT;
         /// Önünde sataşılacak biri var (düğme yazısı için, saniyede 5 kez bakılır).
-        public static bool Yakin => yakin_ && !aktif && Hazir;
+        public static bool Yakin => yakin_ && !aktif && Hazir && !Silah.Acik;
         /// Bir arkadaşınla dövüşüyorsun: kaçma düğmesi açık, Haysiyet çubuğu görünür.
         public static bool Dostla => dostT > 0;
         static void Onum(out Vector3 p, out float sx, out float sz, float u) { sx = Mathf.Sin(Oyuncu.yon); sz = Mathf.Cos(Oyuncu.yon); p = new Vector3(Oyuncu.x + sx * u, Oyuncu.y, Oyuncu.z + sz * u); }

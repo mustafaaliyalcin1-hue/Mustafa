@@ -22,10 +22,10 @@ namespace Mahalle
     /// x doğu, z kuzey (deniz +z'de). Yön açısı radyan: ileri = (sin a, cos a).
     public static class Harita
     {
-        public static readonly float[] VX = { -128, -62, 0, 56, 118, 178, 240 };
+        public static readonly float[] VX = { -128, -62, 0, 56, 118, 178, 240, 304, 366, 430, 494 };
         public static readonly float[] HZ = { -150, -98, -44, 10, 62, 112 };
         public const float YOL = 4f, IC = 6.2f, DENIZ = -1.7f;
-        public const float SX0 = -146, SX1 = 258, SZ0 = -168, SZ1 = 136;
+        public const float SX0 = -146, SX1 = 512, SZ0 = -168, SZ1 = 136;
         public const float TAU = Mathf.PI * 2f;
 
         public static float Kis(float v, float a, float b) => v < a ? a : v > b ? b : v;
@@ -39,12 +39,16 @@ namespace Mahalle
             float t = Yum(6, -152, z);
             float h = 23 * t * (0.82f + 0.18f * Mathf.Sin(x * 0.021f + 1.1f)) * (1 - 0.75f * Yum(122, 186, x));
             h -= Yum(121, 150, z) * 4.2f;
-            float dis = Mathf.Max(Yum(-150, -300, x), Mathf.Max(Yum(262, 420, x), Yum(-172, -320, z)));
+            float dis = Mathf.Max(Yum(-150, -300, x), Mathf.Max(Yum(516, 680, x), Yum(-172, -320, z)));
             if (dis > 0) h += dis * (34 + 14 * Mathf.Sin(x * 0.024f) + 12 * Mathf.Cos(z * 0.031f + 2) + 6 * Mathf.Sin((x + z) * 0.07f)) * (1 - Yum(105, 150, z));
             return h;
         }
 
-        public static bool DugumVar(int i, int j) => i >= 0 && j >= 0 && i < VX.Length && j < HZ.Length && (i <= 4 || j >= 2);
+        public static bool DugumVar(int i, int j) => i >= 0 && j >= 0 && i < VX.Length && j < HZ.Length && (i <= 4 || i >= ESKI || j >= 2);
+        /// Bu sütundan doğusu Yeni Mahalle (DunyaDogu.cs).
+        public const int ESKI = 6;
+        /// Blokta yapı var mı? (tepedeki 4. ve 5. sütun boş yamaçtır)
+        public static bool BlokVar(int i, int j) => i >= 0 && j >= 0 && i < VX.Length - 1 && j < HZ.Length - 1 && (i < 4 || i >= ESKI || j >= 2);
         public static readonly List<Kenar> Kenarlar = new List<Kenar>();
 
         /// En yakın yol eksenine uzaklık (kare köşeli; kavşak ve kaldırım köşeleri için).
@@ -66,14 +70,15 @@ namespace Mahalle
         {
             float h = Yuk(x, z), d = YolUzak(x, z);
             if (d <= YOL) return h + 0.05f;
-            if (d <= IC || (z > 112 && z < 122 && x > -128 && x < 240)) return h + 0.05f + 0.13f * Kis((d - YOL) / 0.25f, 0, 1);
+            if (d <= IC || (z > 112 && z < 122 && x > -128 && x < 494)) return h + 0.05f + 0.13f * Kis((d - YOL) / 0.25f, 0, 1);
             if (Mathf.Abs(x - ISKELE_X) < ISKELE_W / 2 && z > 124 && z < ISKELE_Z1) return Mathf.Max(h, 0.1f);
             return h + 0.02f;
         }
 
         // ---- Bloklar
         static readonly Dictionary<int, string> bloklar = new Dictionary<int, string> {
-            { 203, "park" }, { 3, "halisaha" }, { 402, "sanayi" }, { 502, "sanayi" }, { 403, "sanayi" }, { 503, "arsa" }, { 404, "depo" }, { 504, "depo" }, { 303, "resmi" } };
+            { 203, "park" }, { 3, "halisaha" }, { 402, "sanayi" }, { 502, "sanayi" }, { 403, "sanayi" }, { 503, "arsa" }, { 404, "depo" }, { 504, "depo" }, { 303, "resmi" },
+            { 603, "poligon" }, { 604, "liman" }, { 702, "site" }, { 703, "site" }, { 704, "lunapark" }, { 803, "pist" }, { 903, "pist" }, { 804, "otel" }, { 700, "tarla" }, { 801, "tarla" }, { 900, "tarla" }, { 901, "ciftlik" }, { 800, "koru" } };
         public static string Blok(int i, int j) => bloklar.TryGetValue(i * 100 + j, out var s) ? s : null;
 
         // ---- Dükkânlar: 0 = denize (+z) bakar, π = tepeye bakar
@@ -97,6 +102,17 @@ namespace Mahalle
             D("kirtasiye", "KIRTASİYE SİLGİ", -12.4f, 16.6f, false, 11.6f, 2, 0xefdca0, 0x1e6fa8, 0xffffff, "Fotokopi · Kaplık · Umut"),
             D("zabita", "ZABITA KARAKOLU", 72, 16.6f, false, 17, 2, 0xc5ced8, 0x24406e, 0xffffff, "Kavaklıdere Belediyesi"),
         };
+        /// Yeni Mahalle'nin dükkânları: ilki silahçıdır (id), kalanı sokağa renk katar. Eski listeye eklenmez: eski mahallenin zar sırası değişmesin.
+        public static readonly Dukkan[] YeniDukkanlar = {
+            D("silahci", "SİLAHÇI ŞAKİR", 263, 16.6f, false, 14, 2, 0xb9a58a, 0x26332b, 0xffd34d, "Av · Poligon · Söz dinlemeyene satılmaz"),
+            D("nalbur", "NALBUR VİDA", 254, 3.4f, true, 13, 2, 0xe0cfae, 0xc8501c, 0xffffff, "Bir vida eksiğiniz bizde"),
+            D("kebap", "KEBAPÇI ŞİŞKO", 268.4f, 3.4f, true, 13, 3, 0xe9c9a4, 0x8f1d1d, 0xffe27a, "Közde patlıcan bedava"),
+            D("oyuncak", "OYUNCAKÇI TOPAÇ", 282.6f, 3.4f, true, 13, 2, 0xc9dcea, 0x2b6fb3, 0xffffff, "Dokunan alır"),
+            D("mobilya", "MOBİLYACI ÇEKYAT", 380.6f, 3.4f, true, 15, 2, 0xd9c7b2, 0x5a3f2a, 0xffe9c0, "Taksitle uyuyun"),
+            D("lastik", "KASKÇI BAŞIBÜTÜN", 397.4f, 3.4f, true, 13, 2, 0xd4d9de, 0x1c1f26, 0xf2b91f, "Kafana göre"),
+            D("tatli", "TATLICI ŞERBET", 414, 3.4f, true, 13, 3, 0xf3dcc0, 0xa3341f, 0xfff0d0, "Kaymaksız çıkmayın"),
+            D("balik", "BALIKÇI PULLU", 446, 3.4f, true, 14, 2, 0xcfe0e4, 0x174a6e, 0xffffff, "Taze değilse sormayın"),
+            D("cigkofte", "ÇİĞKÖFTECİ ACIMAZ", 462, 3.4f, true, 13, 2, 0xe8cdb2, 0xb3261e, 0xffffff, "Acı bizim işimiz") };
         public static Dukkan Dk(string id) { foreach (var d in Dukkanlar) if (d.id == id) return d; return null; }
 
         public const float EV_X = -31, EV_Z = -104.6f, EV_W = 10, EV_D = 8;         // oyuncunun gecekondusu (denize bakar)
@@ -111,15 +127,17 @@ namespace Mahalle
             new Adres("Döner Durmaz", 68, 6), new Adres("Halı saha", -95, 14), new Adres("Yokuşbaşı Sokak", -90, -94), new Adres("Seyir Sokak", 30, -146),
             new Adres("Çınarlı Sokak", 88, -94), new Adres("Kestane Sokak", 30, -48), new Adres("Dut Sokak", -95, -48), new Adres("Zirve Apartmanı", 88, -146),
             new Adres("Sahil iskelesi", 28, 116.5f), new Adres("Midyeci", 88, 116.5f), new Adres("Balıkçı barınağı", -96, 116.5f), new Adres("Egzozcu Ekrem", 148, 6),
-            new Adres("Sanayi girişi", 122, -20), new Adres("Boş arsa", 210, 14), new Adres("Depolar", 208, 58), new Adres("Park", 28, 58), new Adres("Teras Sokak", -28, -146) };
+            new Adres("Sanayi girişi", 122, -20), new Adres("Boş arsa", 210, 14), new Adres("Depolar", 208, 58), new Adres("Park", 28, 58), new Adres("Teras Sokak", -28, -146),
+            new Adres("Silahçı Şakir", 264, 14), new Adres("Lunapark", 326, 66), new Adres("Rampa Parkı", 398, 14), new Adres("Bulut Sitesi", 335, 14), new Adres("Deniz Otel", 398, 66), new Adres("Liman", 272, 66),
+            new Adres("Değirmen Sokak", 398, -40), new Adres("Köy meydanı", 272, -94), new Adres("Hasan Emmi'nin çiftliği", 462, -48), new Adres("Çamlı Koru", 398, -146), new Adres("Yeni Mahalle sahili", 460, 116.5f) };
 
-        static readonly string[] SokakX = { "Kavak Yokuşu", "Demirci Yokuşu", "Çeşme Yokuşu", "Asma Yokuşu", "Tepe Yokuşu", "Torna Sokak", "Kaynak Sokak" };
-        static readonly string[] SokakZ = { "Seyir Sokak", "Yokuşbaşı Sokak", "Kestane Sokak", "Kavaklıdere Çarşısı", "Park Sokak", "Sahil Yolu" };
-        public static string SokakAdi(Kenar k) => k.yatay ? SokakZ[k.j] : SokakX[k.i];
+        static readonly string[] SokakX = { "Kavak Yokuşu", "Demirci Yokuşu", "Çeşme Yokuşu", "Asma Yokuşu", "Tepe Yokuşu", "Torna Sokak", "Kaynak Sokak", "Balon Sokak", "Rampa Sokak", "Harman Sokak", "Gündoğdu Sokak" };
+        static readonly string[] SokakZ = { "Seyir Sokak", "Yokuşbaşı Sokak", "Kestane Sokak", "Kavaklıdere Çarşısı", "Park Sokak", "Sahil Yolu" }, SokakD = { "Harman Yolu", "Köy Yolu", "Değirmen Sokak", "Yeni Mahalle Caddesi", "Lunapark Caddesi", "Sahil Yolu" };
+        public static string SokakAdi(Kenar k) => k.yatay ? (k.i >= ESKI ? SokakD : SokakZ)[k.j] : SokakX[k.i];
 
         public static string YerAdi(float x, float z)
         {
-            if (z > 121) return x > 120 ? "Sanayi Sahili" : "Kavaklıdere Sahili";
+            if (z > 121) return x > 246 ? "Yeni Mahalle Sahili" : x > 120 ? "Sanayi Sahili" : "Kavaklıdere Sahili";
             float en = 9; string ad = null;
             foreach (var k in Kenarlar)
             {
@@ -128,8 +146,8 @@ namespace Mahalle
             }
             if (ad != null && x > 122 && z < 100 && ad.StartsWith("Kav")) return "Sanayi Çarşısı";
             if (ad != null) return ad;
-            for (int i = 0; i < 6; i++) for (int j = 0; j < 5; j++) if (x > VX[i] && x < VX[i + 1] && z > HZ[j] && z < HZ[j + 1])
-                    switch (Blok(i, j)) { case "park": return "Kavaklı Park"; case "halisaha": return "Halı Saha"; case "sanayi": case "depo": return "Sanayi"; case "arsa": return "Boş Arsa"; default: return "Arka Bahçeler"; }
+            for (int i = 0; i < VX.Length - 1; i++) for (int j = 0; j < HZ.Length - 1; j++) if (x > VX[i] && x < VX[i + 1] && z > HZ[j] && z < HZ[j + 1])
+                    switch (Blok(i, j)) { case "park": return "Kavaklı Park"; case "halisaha": return "Halı Saha"; case "sanayi": case "depo": return "Sanayi"; case "arsa": return "Boş Arsa"; case "poligon": return "Şakir'in Poligonu"; case "liman": return "Liman"; case "site": return "Bulut Sitesi"; case "lunapark": return "Lunapark"; case "pist": return "Rampa Parkı"; case "otel": return "Deniz Otel"; case "tarla": return "Tarlalar"; case "ciftlik": return "Hasan Emmi'nin Çiftliği"; case "koru": return "Çamlı Koru"; default: return "Arka Bahçeler"; }
             return "Mahalle Dışı";
         }
 
@@ -207,7 +225,7 @@ namespace Mahalle
                     }
                 }
             if (px < SX0) { px = SX0; n = new Vector2(1, 0); } if (px > SX1) { px = SX1; n = new Vector2(-1, 0); } if (pz < SZ0) { pz = SZ0; n = new Vector2(0, 1); }
-            float zs = Mathf.Abs(px - ISKELE_X) < ISKELE_W / 2 - r ? ISKELE_Z1 - 1 : SZ1;
+            float zs = Mathf.Abs(px - ISKELE_X) < ISKELE_W / 2 - r ? ISKELE_Z1 - 1 : Mathf.Abs(px - 366) < 22 ? 196 : SZ1;   // 366: Deniz Uçuşu rampasının önü açık
             if (pz > SZ1 && Mathf.Abs(px - ISKELE_X) < ISKELE_W / 2 + 0.6f) { px = Kis(px, ISKELE_X - ISKELE_W / 2 + r, ISKELE_X + ISKELE_W / 2 - r); zs = ISKELE_Z1 - 1; }
             if (pz > zs) { pz = zs; n = new Vector2(0, -1); }
             return n;
@@ -245,7 +263,7 @@ namespace Mahalle
                     if (DugumVar(i + 1, j)) Kenarlar.Add(new Kenar { i = i, j = j, yatay = true, x0 = VX[i], z0 = HZ[j], x1 = VX[i + 1], z1 = HZ[j] });
                     if (DugumVar(i, j + 1)) Kenarlar.Add(new Kenar { i = i, j = j, yatay = false, x0 = VX[i], z0 = HZ[j], x1 = VX[i], z1 = HZ[j + 1] });
                 }
-            for (float x = -110; x < 232; x += 27) if (Mathf.Abs(x - ISKELE_X) > 6) SahilBanklar.Add(new Vector3(x, 120.4f, 0));
+            for (float x = -110; x < 488; x += 27) if (Mathf.Abs(x - ISKELE_X) > 6) SahilBanklar.Add(new Vector3(x, 120.4f, 0));
         }
     }
 

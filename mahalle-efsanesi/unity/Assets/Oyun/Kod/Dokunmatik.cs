@@ -11,27 +11,27 @@ namespace Mahalle
     /// listede artık görünmeyen parmağın tuttuğu her şey kendiliğinden bırakılır, bu yüzden hiçbir düğme takılı kalmaz.
     public static class Dokunmatik
     {
-        public static Vector2 yon, bak; public static float gaz, fren; public static bool kos, teker, drift, denSol, denSag;   // Girdi okur
+        public static Vector2 yon, bak; public static float gaz, fren; public static bool kos, teker, drift, denSol, denSag, ates;   // Girdi okur
         public static float son = -9;               // son dokunuş anı (Girdi.saat)
         /// Eylem düğmelerinin alttan kapladığı yükseklik ve sağdan kapladığı en (birim, güvenli alan içinde; düğmeler gizliyken 0).
         public static float altPay => Acik ? altY : 0; public static float sagPay => Acik ? sagY : 0; static float altY, sagY; static Vector2 boy;
 
-        const int GAZ = 0, FREN = 1, TEKER = 2, DRIFT = 3, KORNA = 4, IN = 5, GERI = 6, ILERI = 7, KOS = 8, ZIPLA = 9, BIN = 10, TOKAT = 11, KACIN = 12, DSOL = 13, DSAG = 14;
+        const int GAZ = 0, FREN = 1, TEKER = 2, DRIFT = 3, KORNA = 4, IN = 5, GERI = 6, ILERI = 7, KOS = 8, ZIPLA = 9, BIN = 10, TOKAT = 11, KACIN = 12, DSOL = 13, DSAG = 14, SILAH = 15, NISAN = 16, ATES = 17, SUT = 18, PAS = 19, HEY = 20;
         static readonly (string ad, string ikon, string yazi, bool kayar, bool ana)[] TANIM = {   // kayar: parmak kaydırılarak da basılır · ana: durumun ana eylemi (turuncu)
             ("gaz", Ikon.gaz, "Gaz", true, true), ("fren", Ikon.fren, "Fren", true, false), ("teker", Ikon.teker, "Teker", true, false), ("drift", Ikon.drift, "Drift", true, false), ("korna", Ikon.korna, "Korna", false, false), ("in", Ikon.inn, "İn", false, false), ("geri", Ikon.asagi, "Geri", true, false), ("ileri", Ikon.zipla, "İleri", true, false),
-            ("kos", Ikon.kos, "Koş", false, false), ("zipla", Ikon.zipla, "Zıpla", false, false), ("bin", Ikon.motor, "Bin", false, true), ("tokat", Ikon.yumruk, "Yumruk", true, true), ("kacin", Ikon.kacin, "Kaçın", true, false), ("dsol", Ikon.sol, "Dengele", true, false), ("dsag", Ikon.sag, "Dengele", true, false) };
+            ("kos", Ikon.kos, "Koş", false, false), ("zipla", Ikon.zipla, "Zıpla", false, false), ("bin", Ikon.motor, "Bin", false, true), ("tokat", Ikon.yumruk, "Yumruk", true, true), ("kacin", Ikon.kacin, "Kaçın", true, false), ("dsol", Ikon.sol, "Dengele", true, false), ("dsag", Ikon.sag, "Dengele", true, false), ("silah", Ikon.nisan, "Silah", false, false), ("nisan", Ikon.hedefNokta, "Nişan", false, false), ("ates", Ikon.alev, "Ateş", true, true), ("sut", Ikon.top, "Şut", true, true), ("pas", Ikon.kacin, "Pas", true, false), ("hey", Ikon.davul, "HEY!", true, true) };
         // düzen: y yaya, k kavga, c çay tepsisi, m motor, a araba, t tek teker · x sağdan, y alttan (düğme ortası) · c çap
         static readonly (char z, int d, float x, float y, float c)[] YATAY = {
-            ('y', KOS, 60, 60, 84), ('y', ZIPLA, 150, 48, 70), ('y', BIN, 66, 160, 84), ('y', TOKAT, 160, 134, 72), ('k', TOKAT, 64, 64, 100), ('k', KACIN, 173, 58, 88), ('k', KOS, 58, 168, 68), ('c', DSAG, 62, 64, 92), ('c', DSOL, 168, 64, 92), ('c', KOS, 58, 164, 66),
+            ('h', HEY, 78, 78, 124), ('f', SUT, 64, 64, 100), ('f', PAS, 173, 58, 88), ('f', KOS, 58, 168, 72), ('s', ATES, 64, 64, 100), ('s', NISAN, 171, 56, 78), ('s', KOS, 57, 168, 66), ('s', SILAH, 146, 144, 64), ('s', ZIPLA, 248, 46, 60), ('y', SILAH, 236, 46, 60), ('y', KOS, 60, 60, 84), ('y', ZIPLA, 150, 48, 70), ('y', BIN, 66, 160, 84), ('y', TOKAT, 160, 134, 72), ('k', TOKAT, 64, 64, 100), ('k', KACIN, 173, 58, 88), ('k', KOS, 58, 168, 68), ('c', DSAG, 62, 64, 92), ('c', DSOL, 168, 64, 92), ('c', KOS, 58, 164, 66),
             ('m', GAZ, 64, 64, 100), ('m', FREN, 167, 54, 80), ('m', TEKER, 57, 168, 72), ('m', DRIFT, 144, 147, 72), ('m', KORNA, 243, 44, 58), ('m', IN, 226, 120, 58), ('a', GAZ, 64, 64, 100), ('a', FREN, 167, 54, 80), ('a', DRIFT, 66, 174, 84), ('a', KORNA, 243, 44, 58), ('a', IN, 152, 142, 62), ('t', GAZ, 64, 64, 100), ('t', FREN, 167, 54, 80), ('t', TEKER, 57, 168, 72), ('t', ILERI, 144, 147, 72), ('t', GERI, 231, 116, 72) };
         static readonly (char z, int d, float x, float y, float c)[] DIK = {
-            ('y', KOS, 56, 60, 82), ('y', ZIPLA, 142, 48, 68), ('y', BIN, 62, 156, 82), ('y', TOKAT, 151, 131, 70), ('k', TOKAT, 60, 62, 96), ('k', KACIN, 162, 54, 82), ('k', KOS, 54, 160, 66), ('c', DSAG, 58, 62, 86), ('c', DSOL, 156, 62, 86), ('c', KOS, 54, 156, 64),
+            ('h', HEY, 76, 78, 118), ('f', SUT, 60, 62, 96), ('f', PAS, 162, 54, 82), ('f', KOS, 54, 160, 70), ('s', ATES, 60, 62, 96), ('s', NISAN, 160, 54, 76), ('s', KOS, 53, 160, 64), ('s', SILAH, 135, 138, 62), ('s', ZIPLA, 210, 124, 58), ('y', SILAH, 214, 116, 58), ('y', KOS, 56, 60, 82), ('y', ZIPLA, 142, 48, 68), ('y', BIN, 62, 156, 82), ('y', TOKAT, 151, 131, 70), ('k', TOKAT, 60, 62, 96), ('k', KACIN, 162, 54, 82), ('k', KOS, 54, 160, 66), ('c', DSAG, 58, 62, 86), ('c', DSOL, 156, 62, 86), ('c', KOS, 54, 156, 64),
             ('m', GAZ, 58, 62, 94), ('m', FREN, 154, 51, 76), ('m', TEKER, 50, 159, 68), ('m', DRIFT, 131, 136, 68), ('m', KORNA, 201, 121, 56), ('m', IN, 126, 212, 56), ('a', GAZ, 58, 62, 94), ('a', FREN, 154, 51, 76), ('a', DRIFT, 60, 164, 80), ('a', KORNA, 201, 121, 56), ('a', IN, 138, 134, 58), ('t', GAZ, 58, 62, 94), ('t', FREN, 154, 51, 76), ('t', TEKER, 50, 159, 68), ('t', ILERI, 131, 136, 68), ('t', GERI, 208, 118, 66) };
 
         enum Is : byte { Olu, Arayuz, Cubuk, Bakis, Dugme }
         sealed class Pr { public bool dolu, var_, gazdan; public int id; public Vector2 yer, px; public Is i; public Dg d; public float t; public GameObject ui; }   // parmak
         sealed class Dg { public int no, basan; public bool acik, kayar, ana, koyu; public Vector2 yer; public float cap, g, b; public RectTransform r; public Image z, h; public Text s, m; }   // düğme
-        static readonly Pr[] pr = new Pr[16]; static readonly Dg[] dg = new Dg[TANIM.Length]; static RectTransform kok, cub, top; static Image cubZ, cubH, topZ; static Vector2 merkez, alan; static char duzen; static bool binVar, kosKilit, kosEski; static float gizli, tekT, olc = 1, cubA = -.01f; static float R => 54 * olc;
+        static readonly Pr[] pr = new Pr[16]; static readonly Dg[] dg = new Dg[TANIM.Length]; static RectTransform kok, cub, top; static Image cubZ, cubH, topZ; static Vector2 merkez, alan; static char duzen; static bool silVar, binVar, kosKilit, kosEski; static float gizli, tekT, olc = 1, cubA = -.01f; static float R => 54 * olc;
 
         public static void Kur()
         {
@@ -52,17 +52,17 @@ namespace Mahalle
         public static void EkranDegisti() { if ((boy - Arayuz.boyut).sqrMagnitude > 9) Sifirla(); boy = Arayuz.boyut; olc = Mathf.Clamp(Mathf.Min(Arayuz.boyut.x, Arayuz.boyut.y) / 390, .84f, 1.25f); duzen = '\0'; DuzenSec(0); }
         /// Bütün parmakları bırakır; ekrandaki parmaklar kaldırılıp yeniden değene kadar sayılmaz.
         public static void Sifirla() { foreach (var p in pr) if (p != null && p.dolu && p.i != Is.Arayuz) Oldur(p); kosKilit = false; Bosalt(); }
-        static void Bosalt() { yon = bak = default; gaz = fren = 0; kos = teker = drift = denSol = denSag = false; }
+        static void Bosalt() { yon = bak = default; gaz = fren = 0; kos = teker = drift = denSol = denSag = ates = false; }
         static void Oldur(Pr p) { p.i = Is.Olu; p.d = null; p.gazdan = false; }
 
         static void DuzenSec(float dt)
         {
-            bool mo = Oyuncu.mod == Mod.Motor; tekT = mo && Motor.teker > .22f ? .4f : tekT - dt; char z = mo ? Motor.Araba ? 'a' : tekT > 0 ? 't' : 'm' : G.isAdi == "cay" ? 'c' : Kavga.aktif || Kavga.Dostla ? 'k' : 'y'; bool b = z == 'y' && (Oyuncu.MotorYakin || Oyuncu.sirt != null); if (b) { string bs = Oyuncu.sirt != null ? "İn" : "Bin"; if (dg[BIN].m.text != bs) dg[BIN].m.text = bs; } if (z == duzen && b == binVar) return; duzen = z; binVar = b; dg[DRIFT].m.text = z == 'a' ? "El freni" : "Drift"; if (mo) kosKilit = false;
+            bool mo = Oyuncu.mod == Mod.Motor; tekT = mo && Motor.teker > .22f ? .4f : tekT - dt; char z = mo ? Motor.Araba ? 'a' : tekT > 0 ? 't' : 'm' : G.isAdi == "cay" ? 'c' : Mac.Aktif ? 'f' : Halay.Aktif ? 'h' : Lunapark.Bindi ? 'l' : Kavga.aktif || Kavga.Dostla ? 'k' : Silah.Acik ? 's' : 'y'; bool sv = Silah.Var; bool b = z == 'y' && (Oyuncu.MotorYakin || Oyuncu.sirt != null); if (b) { string bs = Oyuncu.sirt != null ? "İn" : "Bin"; if (dg[BIN].m.text != bs) dg[BIN].m.text = bs; } if (z == duzen && b == binVar && sv == silVar) return; silVar = sv; duzen = z; binVar = b; dg[DRIFT].m.text = z == 'a' ? "El freni" : "Drift"; if (mo) kosKilit = false;
             foreach (var d in dg) d.acik = false; altY = sagY = 0; if (dg[TOKAT].ana != (z == 'k')) { dg[TOKAT].ana = z == 'k'; Boya(dg[TOKAT], dg[TOKAT].koyu); }   // yürürken sade, kavgada ana düğme
             foreach (var q in Arayuz.dikey ? DIK : YATAY)
             {
-                if (q.z != z || q.d == BIN && !b) continue; var d = dg[q.d]; d.acik = true; d.yer = new Vector2(-q.x, q.y) * olc; d.cap = q.c * olc; altY = Mathf.Max(altY, d.yer.y + d.cap / 2); sagY = Mathf.Max(sagY, d.cap / 2 - d.yer.x); d.r.sizeDelta = new Vector2(d.cap, d.cap); d.r.anchoredPosition = d.yer;
-                int bk = Mathf.RoundToInt(d.cap * (q.c < 60 ? .36f : .37f)); d.s.fontSize = bk; ((RectTransform)d.s.transform).sizeDelta = new Vector2(bk, bk); ((RectTransform)d.s.transform).anchoredPosition = new Vector2(0, d.cap * .13f); d.m.fontSize = q.d >= DSOL ? 15 : q.c >= 90 ? 17 : q.c >= 66 ? 15 : 14; ((RectTransform)d.m.transform).anchoredPosition = new Vector2(0, -d.cap * .22f);
+                if (q.z != z || q.d == BIN && !b || q.d == SILAH && !sv) continue; var d = dg[q.d]; d.acik = true; d.yer = new Vector2(-q.x, q.y) * olc; d.cap = q.c * olc; altY = Mathf.Max(altY, d.yer.y + d.cap / 2); sagY = Mathf.Max(sagY, d.cap / 2 - d.yer.x); d.r.sizeDelta = new Vector2(d.cap, d.cap); d.r.anchoredPosition = d.yer;
+                int bk = Mathf.RoundToInt(d.cap * (q.c < 60 ? .36f : .37f)); d.s.fontSize = bk; ((RectTransform)d.s.transform).sizeDelta = new Vector2(bk, bk); ((RectTransform)d.s.transform).anchoredPosition = new Vector2(0, d.cap * .13f); d.m.fontSize = q.d == DSOL || q.d == DSAG ? 15 : q.c >= 90 ? 17 : q.c >= 66 ? 15 : 14; ((RectTransform)d.m.transform).anchoredPosition = new Vector2(0, -d.cap * .22f);
             }
             foreach (var p in pr) if (p != null && p.dolu && p.i == Is.Dugme && !p.d.acik) Oldur(p);   // yeni düzende yeri değişen düğmenin üstünde kalan parmak bir şeye basmaz
         }
@@ -106,12 +106,12 @@ namespace Mahalle
         static void Bas(Pr p, Dg d)
         {
             p.d = d; Kopru.Titret(8);
-            switch (d.no) { case GAZ: p.gazdan = true; break; case FREN: p.gazdan = false; break; case KOS: kosEski = kosKilit; kosKilit = false; break; case ZIPLA: Girdi.Ver(Tus.Zipla); break; case TOKAT: Girdi.Ver(Tus.Tokat); break; case KACIN: Girdi.Ver(Tus.Kacin); break; case KORNA: Girdi.Ver(Tus.Korna); break; case IN: case BIN: Girdi.Ver(Tus.Bin); break; }
+            switch (d.no) { case GAZ: p.gazdan = true; break; case FREN: p.gazdan = false; break; case KOS: kosEski = kosKilit; kosKilit = false; break; case ZIPLA: Girdi.Ver(Tus.Zipla); break; case TOKAT: case ATES: case SUT: case HEY: Girdi.Ver(Tus.Tokat); break; case SILAH: Girdi.Ver(Tus.Silah); break; case NISAN: case PAS: case KACIN: Girdi.Ver(Tus.Kacin); break; case KORNA: Girdi.Ver(Tus.Korna); break; case IN: case BIN: Girdi.Ver(Tus.Bin); break; }
         }
         static void Surdur(Pr p, Vector2 px, bool ac)
         {
             var once = p.yer; p.px = px; p.yer = Birim(px); if (!ac) return;
-            if (p.i == Is.Bakis) { var f = p.yer - once; bak += new Vector2(f.x * .0062f, -f.y * .005f) * G.ayar.hassas; }
+            if (p.i == Is.Bakis || p.i == Is.Dugme && p.d.no == ATES) { var f = p.yer - once; bak += new Vector2(f.x * .0062f, -f.y * .005f) * G.ayar.hassas; }
             else if (p.i == Is.Dugme && p.d.kayar) { var d = Bul(p.yer, 1, true); if (d != null && d != p.d) Bas(p, d); }   // gazdan tek tekere, tokattan kaçmaya kaydırma; boşa kayan parmak düğmesini tutmayı sürdürür
         }
         static void Birak(Pr p, bool iptal)
@@ -126,7 +126,7 @@ namespace Mahalle
             {
                 if (!p.dolu) continue;
                 if (p.i == Is.Cubuk) { var f = p.yer - merkez; float u = f.magnitude; if (u > R * 1.35f) { merkez = p.yer - f / u * (R * 1.35f); } float m = Mathf.Clamp01((u / R - .14f) / .78f); if (m > 0) yon = f / u * m; if (mo) { yon.x = Mathf.Sign(yon.x) * Mathf.Pow(Mathf.Abs(yon.x), 1.25f); if (Motor.teker > .15f) { denSol |= yon.y < -.5f; denSag |= yon.y > .5f; } } }
-                else if (p.i == Is.Dugme) switch (p.d.no) { case GAZ: elGaz = true; gaz = 1; break; case FREN: fren = 1; break; case TEKER: teker = true; gaz = 1; break; case DRIFT: drift = true; if (p.gazdan) gaz = 1; break; case GERI: denSol = true; gaz = 1; break; case ILERI: denSag = true; gaz = 1; break; case DSOL: denSol = true; break; case DSAG: denSag = true; break; case KOS: kos = true; break; }
+                else if (p.i == Is.Dugme) switch (p.d.no) { case GAZ: elGaz = true; gaz = 1; break; case FREN: fren = 1; break; case TEKER: teker = true; gaz = 1; break; case DRIFT: drift = true; if (p.gazdan) gaz = 1; break; case GERI: denSol = true; gaz = 1; break; case ILERI: denSag = true; gaz = 1; break; case DSOL: denSol = true; break; case DSAG: denSag = true; break; case KOS: kos = true; break; case ATES: case SUT: ates = true; break; }
             }
             if (fren > 0 && !elGaz) gaz = 0;
         }
@@ -137,7 +137,7 @@ namespace Mahalle
             bool ac = Acik; foreach (var d in dg) d.basan = 0; Pr cp = null; foreach (var p in pr) if (p.dolu) { if (p.i == Is.Dugme) p.d.basan++; else if (p.i == Is.Cubuk) cp = p; } if (!ac) cp = null;
             foreach (var d in dg)
             {
-                float hg = ac && d.acik ? 1 : 0; bool bs = d.basan > 0 || d.no == KOS && kosKilit || d.no == GAZ && gaz > 0; float hb = bs ? 1 : 0; if (hg == 0 && d.g == 0) continue; if (bs != d.koyu) Boya(d, bs); if (d.g == hg && d.b == hb) continue;
+                float hg = ac && d.acik ? 1 : 0; bool bs = d.basan > 0 || d.no == KOS && kosKilit || d.no == GAZ && gaz > 0 || d.no == NISAN && Silah.nisan; float hb = bs ? 1 : 0; if (hg == 0 && d.g == 0) continue; if (bs != d.koyu) Boya(d, bs); if (d.g == hg && d.b == hb) continue;
                 float eg = d.g; d.g = Mathf.MoveTowards(d.g, hg, dt * 9); d.b = Mathf.MoveTowards(d.b, hb, dt * (bs ? 18 : 9)); if (eg == 0 && d.g > 0) d.r.gameObject.SetActive(true); if (eg != d.g || eg == 0) { d.z.canvasRenderer.SetAlpha(d.g); d.h.canvasRenderer.SetAlpha(d.g); d.s.canvasRenderer.SetAlpha(d.g); d.m.canvasRenderer.SetAlpha(d.g); } float o = (.84f + .16f * d.g) * (1 - .07f * d.b); d.r.localScale = new Vector3(o, o, 1); if (d.g == 0) d.r.gameObject.SetActive(false);
             }
             float ha = !ac ? 0 : cp != null ? 1 : .5f; if (cubA != ha) { cubA = Mathf.MoveTowards(cubA, ha, dt * 8); cubZ.canvasRenderer.SetAlpha(cubA); cubH.canvasRenderer.SetAlpha(cubA); topZ.canvasRenderer.SetAlpha(cubA); if (cub.gameObject.activeSelf != cubA > 0) { cub.gameObject.SetActive(cubA > 0); top.gameObject.SetActive(cubA > 0); } }
