@@ -243,7 +243,7 @@ namespace Mahalle
                     float g = -rv; c.Sars(n.x * rv * .012f, n.y * rv * .012f); bool dus = mo ? g > 9.5f : g > 4.2f && c.v > 3;
                     if (dus) { Oyuncu.Dus(n.x * g * .55f + cx * .4f, n.y * g * .55f + cz * .4f, "araba"); if (mo) { Motor.vx = n.x * 2; Motor.vz = n.y * 2; Motor.hiz *= -.12f; } }
                     else if (mo) { Motor.vx -= n.x * rv * 1.35f; Motor.vz -= n.y * rv * 1.35f; Motor.hiz = Motor.vx * Mathf.Sin(Motor.yon) + Motor.vz * Mathf.Cos(Motor.yon); if (g > 1.5f) Kamera.sars = Mathf.Max(Kamera.sars, Mathf.Min(.4f, g * .04f)); } else { Oyuncu.vx -= n.x * rv; Oyuncu.vz -= n.y * rv; }
-                    if (carpT <= 0 && (dus || g > (mo ? 2.2f : 3))) { carpT = 1; carpSay++; c.n.parla = .5f; c.sok = dus ? 4 : 1.8f; Ses.Cal("carp", Mathf.Clamp01(.35f + g * .05f), c.Yer); balonT = 0; Bagir(c, CARPTI, 3); if (dus) Dut(c, 1); for (int i = 0; i < (dus ? 9 : 4); i++) Oyun.parca.Ekle(new Vector3(x - n.x * .4f, y + .6f, z - n.y * .4f), new Vector3(n.x * 2 + G.Ras(-2, 2), G.Ras(1, 3), n.y * 2 + G.Ras(-2, 2)), .5f, .05f, .02f, new Color32(255, 214, 120, 255), .9f, 9, 2); Olay.Yay("arabaCarp", c); }
+                    if (carpT <= 0 && (dus || g > (mo ? 2.2f : 3))) { carpT = 1; carpSay++; c.n.parla = .22f; c.sok = dus ? 4 : 1.8f; Ses.Cal("carp", Mathf.Clamp01(.35f + g * .05f), c.Yer); balonT = 0; Bagir(c, CARPTI, 3); if (dus) Dut(c, 1); for (int i = 0; i < (dus ? 9 : 4); i++) Oyun.parca.Ekle(new Vector3(x - n.x * .4f, y + .6f, z - n.y * .4f), new Vector3(n.x * 2 + G.Ras(-2, 2), G.Ras(1, 3), n.y * 2 + G.Ras(-2, 2)), .5f, .05f, .02f, new Color32(255, 214, 120, 255), .9f, 9, 2); Olay.Yay("arabaCarp", c); }
                 }
                 if (n.x * cx + n.y * cz > 0) c.v *= .4f;
             }

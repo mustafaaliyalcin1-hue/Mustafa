@@ -7,7 +7,7 @@
 half4 _OrtamUst, _OrtamOrta, _OrtamAlt;   // gökten, ufuktan, yerden gelen dolgu ışığı
 half4 _GokUst, _GokUfuk, _GokGunes;       // gök renkleri; _GokGunes: güneşin çevresi
 half4 _SisRenk, _SisGunes;
-float4 _SisVeri;                          // x: yoğunluk, y: yükseklik düşümü
+float4 _SisVeri;                          // x: yoğunluk, y: yükseklik düşümü, z: en çok sis
 float4 _GunYon;                           // güneş (gece ay) yönü, w: 1 gündüz
 half4 _LambaRenk;                         // sokak lambalarının rengi × açıklığı
 float4 _Pencere;                          // x: yanan pencere oranı, y: gece 0..1
@@ -36,7 +36,7 @@ half3 Sisle(half3 c, float3 w)
     float m = length(v);
     float f = m * _SisVeri.x;
     half s = 1 - exp(-f * f);
-    s *= saturate(1.05 - w.y * _SisVeri.y);
+    s *= saturate(1.05 - w.y * _SisVeri.y) * (_SisVeri.z > 0 ? _SisVeri.z : 1);
     half g = saturate(dot(v / max(m, 0.001), _GunYon.xyz));
     return lerp(c, _SisRenk.rgb + _SisGunes.rgb * pow(g, 5), s);
 }

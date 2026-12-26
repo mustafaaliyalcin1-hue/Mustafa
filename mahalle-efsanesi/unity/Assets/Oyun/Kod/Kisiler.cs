@@ -9,6 +9,7 @@ namespace Mahalle
     /// Adı olan mahalleli.
     public class Kisi
     {
+        internal bool kamGizli; internal MeshRenderer cizer;   // kameranın dibine girince çizilmez
         public string id, ad; public float x, y, z, yon, bakYon; public Nesne n; public Iskelet s; public Poz poz = Poz.Bekle; public PozAyar ayar; public bool gizli, sahipli, konusuyor;   // sahipli: başka sistem yönetiyor (kavga, yürüyüş)
         public Func<string> etiket;         // düğme yazısı; null dönerse etkileşim yok
         public Func<IEnumerator> konus;     // E'ye basınca çalışan sahne
@@ -171,7 +172,7 @@ namespace Mahalle
         {
             lafAra -= dt; bool agizV = false; foreach (var k in hepsi.Values)
             {
-                float u = G.Uzak(k.x, k.z); bool ac = !k.gizli && !G.icerde && u < 120; k.n.Acik = ac; if (k.engel != null) k.engel.ust = ac && Mathf.Abs(k.x - k.ilkX) + Mathf.Abs(k.z - k.ilkZ) < .6f ? k.y + 1.8f : k.gizli || ac ? -999 : k.engel.ust; if (!ac || k.sahipli) { if (k.esya != null) k.esya.Acik = false; k.hazir = true; continue; }
+                float u = G.Uzak(k.x, k.z); bool ac = !k.gizli && !G.icerde && u < 120; k.n.Acik = ac; bool kg = ac && u < 6 && !Kamera.sahnede && !k.konusuyor && (Oyun.kam.transform.position - new Vector3(k.x, k.y + 1.45f, k.z)).sqrMagnitude < 1.6f; if (kg != k.kamGizli) { k.kamGizli = kg; if (k.cizer == null) k.cizer = k.n.go.GetComponent<MeshRenderer>(); k.cizer.enabled = !kg; } if (k.engel != null) k.engel.ust = ac && Mathf.Abs(k.x - k.ilkX) + Mathf.Abs(k.z - k.ilkZ) < .6f ? k.y + 1.8f : k.gizli || ac ? -999 : k.engel.ust; if (!ac || k.sahipli) { if (k.esya != null) k.esya.Acik = false; k.hazir = true; continue; }
                 k.birik += dt; k.lafT -= dt; int kad = k == sahneKisi || u < 6 ? 1 : u > 45 || !k.n.Gorunuyor ? 9 : u > 18 ? 3 : 1; if ((G.kare + k.sira) % kad != 0) continue; float d = k.birik; k.birik = 0;   // uzaklığa göre üç kademe
                 float ha = Mathf.Atan2(Oyuncu.x - k.x, Oyuncu.z - k.z); bool e = k.ilgi; k.ilgi = u < (e ? 5.2f : 4.5f) && Oyuncu.mod != Mod.Dusme; if (k.ilgi && !e) { if (k.cana) k.selamT = 1.5f; k.adimT = Mathf.Min(k.adimT, 2.5f); }
                 float h = k.ilgi || k.konusuyor ? ha : k.yon; if (k.oturur) h = k.yon + Mathf.Clamp(AciFark(k.yon, h), -.5f, .5f); k.bakYon += AciFark(k.bakYon, h) * (1 - Mathf.Exp(-d * 5)); if (u < 6.5f) LafAt(k, u);

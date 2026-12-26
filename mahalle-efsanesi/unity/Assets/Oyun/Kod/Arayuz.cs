@@ -274,7 +274,7 @@ namespace Mahalle
             for (int i = mesajlar.Count - 1; i >= 0; i--)
             {
                 var q = mesajlar[i]; q.t -= dt; if (q.t <= 0 || q.r == null) { MesajSil(i); silindi = true; continue; } q.gir = Mathf.Min(1, q.gir + dt / .2f); q.vur = Mathf.Max(0, q.vur - dt / .24f); float k = 1 - q.gir, e = 1 - k * k * k, cik = Mathf.Clamp01(q.t / .2f); q.y = q.yeni ? q.hy : Mathf.Lerp(q.y, q.hy, 1 - Mathf.Exp(-dt * 16)); if (Mathf.Abs(q.y - q.hy) < .3f) q.y = q.hy; q.yeni = false;
-                float x = bolge == 1 ? -(alan.x - q.en) / 2 : -bX, s = 1 + .05f * Mathf.Sin(q.vur * Mathf.PI), al = Mathf.Min(e * 1.4f, cik); var yer = new Vector2(Mathf.Round(x + (1 - e) * (bolge == 0 ? q.en + 20 : 40) + (1 - cik) * 24), -Mathf.Round(q.y)); if (q.r.anchoredPosition != yer) q.r.anchoredPosition = yer; if (q.g.alpha != al) q.g.alpha = Mathf.Min(1, al); if (q.r.localScale.x != s) q.r.localScale = new Vector3(s, s, 1);
+                float x = bolge == 1 ? -(alan.x - q.en) / 2 : -bX, s = 1 + .05f * Mathf.Sin(q.vur * Mathf.PI), al = Telefon.acik ? 0 : Mathf.Min(e * 1.4f, cik); var yer = new Vector2(Mathf.Round(x + (1 - e) * (bolge == 0 ? q.en + 20 : 40) + (1 - cik) * 24), -Mathf.Round(q.y)); if (q.r.anchoredPosition != yer) q.r.anchoredPosition = yer; if (q.g.alpha != al) q.g.alpha = Mathf.Min(1, al); if (q.r.localScale.x != s) q.r.localScale = new Vector3(s, s, 1);
             }
             if (silindi) Diz();
         }

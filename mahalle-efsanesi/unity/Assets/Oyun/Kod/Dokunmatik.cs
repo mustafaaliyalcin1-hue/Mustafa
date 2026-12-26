@@ -31,7 +31,7 @@ namespace Mahalle
         enum Is : byte { Olu, Arayuz, Cubuk, Bakis, Dugme }
         sealed class Pr { public bool dolu, var_, gazdan; public int id; public Vector2 yer, px; public Is i; public Dg d; public float t; public GameObject ui; }   // parmak
         sealed class Dg { public int no, basan; public bool acik, kayar, ana, koyu; public Vector2 yer; public float cap, g, b; public RectTransform r; public Image z, h; public Text s, m; }   // düğme
-        static readonly Pr[] pr = new Pr[16]; static readonly Dg[] dg = new Dg[TANIM.Length]; static RectTransform kok, cub, top; static Image cubZ, cubH, topZ; static Vector2 merkez, alan; static char duzen; static bool binVar, kosKilit, kosEski; static float gizli, tekT, olc = 1, cubA; static float R => 54 * olc;
+        static readonly Pr[] pr = new Pr[16]; static readonly Dg[] dg = new Dg[TANIM.Length]; static RectTransform kok, cub, top; static Image cubZ, cubH, topZ; static Vector2 merkez, alan; static char duzen; static bool binVar, kosKilit, kosEski; static float gizli, tekT, olc = 1, cubA = -.01f; static float R => 54 * olc;
 
         public static void Kur()
         {

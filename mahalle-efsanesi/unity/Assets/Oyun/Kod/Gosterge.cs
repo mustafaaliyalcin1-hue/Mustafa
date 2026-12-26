@@ -124,7 +124,7 @@ namespace Mahalle
         }
         static void CanliYer()
         {
-            bool m = Girdi.mobil; int b = m ? 27 : 40; tHiz.fontSize = b; tKm.fontSize = m ? 14 : 15; if (m) Yer(hK, .5f, 0, 0, dikey ? 226 : 8, 122, 42); else Yer(hK, 1, 0, -14, 14, 160, 60); float h = m ? 42 : 60; Yer(tHiz.rectTransform, 0, 1, 8, 0, m ? 62 : 92, h); Yer(tKm.rectTransform, 0, 1, m ? 75 : 106, -Mathf.Round(h / 2 + b * .36f - tKm.fontSize), 48, tKm.fontSize * 1.2f);
+            bool m = Girdi.mobil; int b = m ? 27 : 40; tHiz.fontSize = b; tKm.fontSize = m ? 14 : 15; if (m) Yer(hK, .5f, 0, dikey ? -36 : 0, dikey ? 226 : 8, 122, 42); else Yer(hK, 1, 0, -14, 14, 160, 60); float h = m ? 42 : 60; Yer(tHiz.rectTransform, 0, 1, 8, 0, m ? 62 : 92, h); Yer(tKm.rectTransform, 0, 1, m ? 75 : 106, -Mathf.Round(h / 2 + b * .36f - tKm.fontSize), 48, tKm.fontSize * 1.2f);
             float u = dikey ? solBoy + 96 : kisa ? 88 : 128; Yer(cK, .5f, 1, 0, -u, 260, 96); Yer(tC1.rectTransform, .5f, 1, 0, 0, 260, 26); Yer(tC2.rectTransform, .5f, 1, 0, -25, 260, 40); Yer(dengeZ.rectTransform, .5f, 1, 0, -70, 200, 14); Yer(nK, .5f, 1, 0, -u - 30, 300, 70); nK.pivot = new Vector2(.5f, .5f); tN1.fontSize = m ? 28 : 34; Yer(tN1.rectTransform, .5f, .5f, 0, 14, 300, 44); Yer(tN2.rectTransform, .5f, .5f, 0, -20, 300, 28); cubAd = null; canliT = -1;
         }
         static void CanliAdim(float dt)

@@ -36,7 +36,7 @@ Shader "Mahalle/Parca"
             half4 Piksel(Ara i) : SV_Target
             {
                 half a = saturate(1 - dot(i.uv.xy, i.uv.xy));
-                a = a * a * i.c.a;
+                a = i.uv.z > 1.5 ? a * a * a * (0.3h + 0.7h * a * a * a) * i.c.a * 1.6h : a * a * i.c.a;
                 half3 c = i.uv.z < 0.5 ? Sisle(i.c.rgb, i.w) : i.c.rgb * 2.0h;
                 return half4(c * a, i.uv.z < 0.5 ? a : 0);
             }
