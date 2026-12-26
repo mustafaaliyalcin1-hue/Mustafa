@@ -41,15 +41,22 @@ function cer(baslik, metin, bitti) {
 function kutu(f, etiket, deger, ornek, boy, sinif) {
   const l = yap('label', '', etiket), i = yap('input', sinif); i.id = 'mpKutu'; l.htmlFor = i.id; i.type = 'text'; i.value = deger || ''; i.placeholder = ornek || ''; i.maxLength = boy; i.spellcheck = false; i.setAttribute('autocorrect', 'off'); i.setAttribute('autocomplete', 'off'); i.enterKeyHint = 'done'; f.append(l, i); return i;
 }
-/// tur: ad (en çok 12 harf) ya da kod (8 harf; bütün bağlantı da yapıştırılabilir)
+/// tur: ad (en çok 12 harf), kod (8 harf; bütün bağlantı da yapıştırılabilir) atm (oyundaki ATM'nin kodu; doğrusunu oyun bilir) ya da tutar (gönderilecek para; değer: cepteki para)
+const TUR = {
+  ad: { baslik: 'Adın ne?', metin: 'Arkadaşların başının üstünde bunu görecek.', etiket: 'Ad', ornek: 'Mert', boy: 12, sinif: '', dugme: 'Tamam', hata: 'Bir ad yazman gerek.' },
+  kod: { baslik: 'Kodla katıl', metin: 'Arkadaşının gönderdiği kodu ya da bağlantıyı yaz.', etiket: 'Oda kodu', ornek: 'ABCD2345', boy: 200, sinif: 'kod', dugme: 'Katıl', hata: 'Kod 8 harf ve rakam olmalı.' },
+  atm: { baslik: 'Yastıkbank ATM', metin: 'Kodunu yaz, gerisini makine düşünsün.', etiket: 'ATM kodu', ornek: '', boy: 24, sinif: '', dugme: 'Para çek', hata: 'Boş koda para vermem.' },
+  tutar: { baslik: 'Hesaba para gönder', metin: '', etiket: 'Tutar (TL)', ornek: '1000', boy: 13, sinif: '', dugme: 'Gönder', hata: 'Bir tutar yaz.' }
+};
 export function yazi(tur, deger) {
-  const kod = tur === 'kod'; let i, u;
-  const { f, vazgec } = cer(kod ? 'Kodla katıl' : 'Adın ne?', kod ? 'Arkadaşının gönderdiği kodu ya da bağlantıyı yaz.' : 'Arkadaşların başının üstünde bunu görecek.', () => {
-    const v = kod ? kodDuzelt(i.value) : i.value.replace(/[<>"\\|{}\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
-    if (kod ? !kodTam(v) : !v) { u.textContent = kod ? 'Kod 8 harf ve rakam olmalı.' : 'Bir ad yazman gerek.'; i.focus(); return; } kapat(); koy('y|' + tur + '|' + v);
+  const t = TUR[tur] || TUR.ad, para = tur === 'tutar', cep = Number(deger) || 0; let i, u;
+  const { f, vazgec } = cer(t.baslik, para ? 'Cebinde ' + cep.toLocaleString('tr-TR') + ' TL var. Üst sınır yok, gönlün kadar.' : t.metin, () => {
+    if (para) { const n = Number(i.value.replace(/\D/g, '')); if (!n || n > cep) { u.textContent = n ? 'Cebinde o kadar yok.' : t.hata; i.focus(); return; } kapat(); koy('y|tutar|' + n); return; }
+    const v = tur === 'kod' ? kodDuzelt(i.value) : i.value.replace(/[<>"\\|{}\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, t.boy);
+    if (tur === 'kod' ? !kodTam(v) : !v) { u.textContent = t.hata; i.focus(); return; } kapat(); koy('y|' + tur + '|' + v);
   });
-  i = kutu(f, kod ? 'Oda kodu' : 'Ad', deger, kod ? 'ABCD2345' : 'Mert', kod ? 200 : 12, kod ? 'kod' : ''); u = yap('div', 'uyari'); u.setAttribute('role', 'alert'); f.append(u); i.addEventListener('input', () => { u.textContent = ''; });
-  const b = yap('div', 'bas'); b.append(dugme(kod ? 'Katıl' : 'Tamam', true), dugme('Vazgeç', false, vazgec)); f.append(b); i.focus(); i.select();
+  i = kutu(f, t.etiket, para ? '' : deger, t.ornek, t.boy, t.sinif); if (para) i.inputMode = 'numeric'; if (tur !== 'ad') i.setAttribute('autocapitalize', tur === 'kod' ? 'characters' : 'none'); u = yap('div', 'uyari'); u.setAttribute('role', 'alert'); f.append(u); i.addEventListener('input', () => { u.textContent = ''; });
+  const b = yap('div', 'bas'); b.append(dugme(t.dugme, true), dugme('Vazgeç', false, vazgec)); f.append(b); i.focus(); i.select();
 }
 /// Davet: bağlantı, paylaş, kopyala
 export function davet(kod) {
