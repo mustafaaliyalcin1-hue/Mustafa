@@ -1,0 +1,10 @@
+yaz baştan sona: tanışma, yedi rehber adımı, kazanılan parayla beş taksit
+zabitayok; yeni; bekle .3; kontrol para==180; kontrol rehber==0
+sec 1 1 1; borc acilis; bekle 1; beklebos 60; kontrol mesgul==0; kontrol kilit==0
+git -43.6 5.2 0; bekle .3; tus Bin; bekle 1.2; kontrol mod==1; kontrol rehber==1; tus Bin; bekle 1; kontrol mod==0
+saat 9; sec 1; konus nuri; bekleol rafHal==1 20; raf oto 0.9 1; bekleol is==0 90; beklebos 10; kontrol rehber==2
+saat 12; sec 2 9; alis kafe; kontrol rehber==3
+yer cesme; bekle .4; tus Etk; bekle 3; beklebos 10; kontrol rehber==4
+yer durak; motor 0; in; bekle .3; sec 2 3 3 1; konus hayri; beklebos 40; kontrol taksi==1; taksi oto; bekleol is==0 60; beklebos 20; kontrol is==0; kontrol rehber==5
+sec 3 1 3 1; konus cemal; beklebos; bekleol cayis==1 6; cay oto dikkatli; beklebos 10; kontrol is==0; kontrol rehber==6
+sec 4; konus kadir; beklebos 20; kontrol rehber==7; kontrol para>=1000; durum

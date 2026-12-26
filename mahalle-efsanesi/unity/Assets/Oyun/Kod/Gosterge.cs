@@ -170,8 +170,8 @@ namespace Mahalle
         static void TabelaOlc() { if (tabK == null) return; float w = Mathf.Min(360, alan.x - 44), y = 60; Daralt(tU2, w - 44, 30, 20); Yer(tU1.rectTransform, .5f, 1, 0, -17, w, 18); Yer(tU2.rectTransform, .5f, 1, 0, -36, w, 38); y = 78; float h = tU3.text.Length > 0 ? YaziBoy(tU3, w - 48) : 0; Yer(tU3.rectTransform, .5f, 1, 0, -y, w - 48, h); y += h + 18; tabBoy = y; Yer(tabP, .5f, 0, 0, 0, w, y); Yer(tabK, .5f, 1, 0, 0, w, IP + y); for (int i = 0; i < 2; i++) Yer(ip[i], .5f, 1, (i * 2 - 1) * (w / 2 - 34), 0, 3, IP + 8); }
         static void TabelaAdim(float dt)
         {
-            if (tabSn < 0) { int r = unvan.Dequeue(); tU2.text = G.RUTBE[r].ad; tU3.text = G.RUTBE[r].soz; TabelaOlc(); tabSn = 0; tabY = tabBoy + 90; tabV = -500; tabA = 6; tabAV = 0; tabK.gameObject.SetActive(true); Ses.Cal("unvan"); Kopru.Titret(60); }
-            tabSn += dt; if (tabSn < 4.6f) { tabV += (-tabY * 130 - tabV * 10) * dt; tabY += tabV * dt; } else { tabV += 2400 * dt; tabY += tabV * dt; if (tabY > tabBoy + 120) { tabSn = -1; tabK.gameObject.SetActive(false); return; } } tabAV += (-tabA * 46 - tabAV * 2.4f) * dt; tabA += tabAV * dt;
+            if (tabSn < 0) { if (Konusma.acik || Kamera.sahnede || Telefon.acik || G.UiAcik) return; int r = unvan.Dequeue(); tU2.text = G.RUTBE[r].ad; tU3.text = G.RUTBE[r].soz; TabelaOlc(); tabSn = 0; tabY = tabBoy + 90; tabV = -500; tabA = 6; tabAV = 0; tabK.gameObject.SetActive(true); Ses.Cal("unvan"); Kopru.Titret(60); }
+            tabSn += dt; if (tabSn < 4.6f && Konusma.acik) tabSn = 4.6f; if (tabSn < 4.6f) { tabV += (-tabY * 130 - tabV * 10) * dt; tabY += tabV * dt; } else { tabV += 2400 * dt; tabY += tabV * dt; if (tabY > tabBoy + 120) { tabSn = -1; tabK.gameObject.SetActive(false); return; } } tabAV += (-tabA * 46 - tabAV * 2.4f) * dt; tabA += tabAV * dt;
             tabK.anchoredPosition = new Vector2(0, IP - (dikey ? solBoy + 10 : kisa ? 20 : 72) + tabY); tabK.localRotation = Quaternion.Euler(0, 0, tabA);
         }
 

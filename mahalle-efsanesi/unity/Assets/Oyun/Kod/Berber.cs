@@ -78,7 +78,7 @@ namespace Mahalle
             var kok = Arayuz.Kutu(Arayuz.ekranKok, "Ayna"); Arayuz.Doldur(kok); kok.SetAsFirstSibling(); r = Arayuz.Kutu(kok, "Kay"); Arayuz.Doldur(r); float H = Arayuz.boyut.y, cap = Mathf.Min(H * (1 - ALT) * .96f, Arayuz.boyut.x * .9f); yer = H; Color32 agac = Arayuz.H(0x8a5a33);
             var sap = Arayuz.Panel(r, agac, 14, "Sap").rectTransform; sap.anchorMin = sap.anchorMax = new Vector2(.5f, (1 + ALT) / 2); sap.pivot = new Vector2(.5f, 1); sap.anchoredPosition = new Vector2(0, -cap / 2 + 8); sap.sizeDelta = new Vector2(30, 220); var c2 = Arayuz.Kutu(r, "Cerceve"); c2.anchorMin = c2.anchorMax = new Vector2(.5f, (1 + ALT) / 2); c2.sizeDelta = new Vector2(cap, cap); var im = c2.gameObject.AddComponent<Image>(); im.sprite = halka; im.color = agac; im.raycastTarget = false; return kok.gameObject;
         }
-        const float ALT = .34f;
+        const float ALT = .34f, YAN = .62f;   // YAN: sokak direği kadraja girmesin diye kamera yandan bakar
 
         // ---- Koltuk ekranı
         static void Ac()
@@ -116,7 +116,7 @@ namespace Mahalle
             float h = Harita.Zemin(KX, KZ); var don = Quaternion.Euler(0, aci * Mathf.Rad2Deg, 0); Oyuncu.ozel = Poz.Otur; Oyuncu.ozelAyar = new PozAyar { y = OTUR }; Oyuncu.n.t.SetPositionAndRotation(new Vector3(KX, h, KZ), don); Oturt(); Oyuncu.n.Yaz(dt); koltuk.Koy(KX, h, KZ, aci);
             if (kes == 1 && !Modifiye.Hizli) { birik += dt * 42; while (birik > 1) { birik -= 1; Oyun.parca.Ekle(Kafa + new Vector3(G.Ras(-.18f, .18f), G.Ras(.02f, .2f), G.Ras(-.1f, .2f)), new Vector3(G.Ras(-.5f, .5f), G.Ras(0, .7f), G.Ras(-.1f, .6f)), G.Ras(.7f, 1.1f), .03f, .022f, eskiSac.C32(255), 1, 4.2f); } }
             bool ck = s != null && sK == CEKET, yz = s != null && (sK == BIYIK || sK == SAKAL); float w = 1 - Mathf.Exp(-dt * 4); odak = Vector3.Lerp(odak, new Vector3(0, ck ? -.22f : yz ? -.03f : kes == 3 ? .02f : .05f, 0), w); kad = Vector2.Lerp(kad, ck ? new Vector2(1.15f, 1.1f) : yz ? new Vector2(.8f, .62f) : kes == 3 ? new Vector2(.6f, .62f) : new Vector2(.95f, .78f), w);
-            Sergi.Kadraj(Kafa + odak, kad.x, kad.y, Mathf.Sin(G.t * .4f) * .09f, .05f, 2.1f, 48, sagP, altP);
+            Sergi.Kadraj(Kafa + odak, kad.x, kad.y, YAN + Mathf.Sin(G.t * .4f) * .09f, .05f, 2.1f, 48, sagP, altP);
         }
         /// Koltukta oturuş: eller kolçakta, baş kameraya dönük, hafif kıpırtı.
         static void Oturt()

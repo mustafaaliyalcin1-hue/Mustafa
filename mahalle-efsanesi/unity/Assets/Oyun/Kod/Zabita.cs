@@ -55,8 +55,10 @@ namespace Mahalle
 
         // ---- Suç
         /// Suç bildirir: puan yıldız ekler (1 = bir yıldız), neden ekranda yazar. İlk yarım puanlık suçta yalnızca düdük ve uyarı vardır.
+        static bool yok;   // yalnız deneme: zabıta karışmaz
         public static void Suc(float puan, string sebep)
         {
+            if (yok) return;
             if (!G.basladi || puan <= 0 || sahne || cop || G.icerde || Kavga.aktif || Yaris.aktif || G.isAdi == "yaris" || G.isAdi == "bulusma" || aff > G.t) return; if (G.t - sucT < 1 && puan <= sucP) return; sucT = G.t; sucP = puan; neden = sebep; var k = G.k.zabita; int e = Sayi;
             if (e == 0) { uyari += puan; uyT = 14; if (uyari < .99f) { Duduk(YakinMemur()?.Yer); Arayuz.Mesaj("Zabıta uyardı", sebep + ". Bir daha olursa yıldız yersin.", Ikon.siren, 3.6f, null); return; } uyari = 0; k.yildiz = Mathf.Clamp(puan, 1, 3); } else k.yildiz = Mathf.Min(3, k.yildiz + puan);
             kacT = 0; if (Sayi == e) return; Duduk(YakinMemur()?.Yer); popT = 1; Kopru.Titret(60); dogT = .4f; bx = Oyuncu.x; bz = Oyuncu.z; Arayuz.Mesaj(Sayi == 1 ? "Zabıta peşinde" : Sayi == 2 ? "İkinci ekip yolda" : "Ekip arabası da geliyor", sebep + (e == 0 ? ". Uzaklaş ve saklan." : "."), Ikon.siren, 3.6f, null);
@@ -67,10 +69,10 @@ namespace Mahalle
 
         public static void Kur()
         {
-            UiKur(); Olay.Dinle("oyunBasladi", Temizle); Olay.Dinle("yayaCarp", () => Suc(.6f, "Yayaya çarptın")); Olay.Dinle("arabaCarp", () => Suc(.4f, "Arabaya çarptın")); Olay.Dinle("isIptalOldu", o => { if ((string)o == "gonullu") CopSil(); });
+            UiKur(); Olay.Dinle("oyunBasladi", Temizle); Olay.Dinle("yayaCarp", () => Suc(.6f, "Yayaya çarptın")); Olay.Dinle("arabaCarp", () => Suc(G.isAdi == "taksi" ? .2f : .3f, "Arabaya çarptın")); Olay.Dinle("isIptalOldu", o => { if ((string)o == "gonullu") CopSil(); });
             var s = Kisiler.Al("saban"); ex = s.x; ez = s.z; eyon = s.yon; s.konus = Karakol; s.etiket = () => sahne || cop ? null : Sayi > 0 ? "Şaban'a teslim ol" : "Zabıta Şaban ile konuş";
             Test.Deger("yildiz", () => G.k.zabita.yildiz); Test.Deger("uyari", () => uyari); Test.Deger("takipci", () => takip.Count); Test.Deger("sahne", () => sahne ? 1 : 0); Test.Deger("cop", () => cop ? 1 : 0); Test.Deger("cezatop", () => G.k.zabita.ceza); Test.Deger("memuruz", () => { float e = 999; foreach (var m in takip) e = Mathf.Min(e, m.uz); return e; });
-            Test.Ekle("suc", a => Suc(Test.F(a[1]), a.Length > 2 ? string.Join(" ", a, 2, a.Length - 2) : "Aşırı hız")); Test.Ekle("yildiz", a => { aff = 0; Sifirla(); uyari = 1; if (a[1] != "0") Suc(Test.F(a[1]), a.Length > 2 ? string.Join(" ", a, 2, a.Length - 2) : "Aşırı hız"); });
+            Test.Ekle("zabitayok", a => yok = true); Test.Ekle("suc", a => Suc(Test.F(a[1]), a.Length > 2 ? string.Join(" ", a, 2, a.Length - 2) : "Aşırı hız")); Test.Ekle("yildiz", a => { aff = 0; Sifirla(); uyari = 1; if (a[1] != "0") Suc(Test.F(a[1]), a.Length > 2 ? string.Join(" ", a, 2, a.Length - 2) : "Aşırı hız"); });
             // zabita yakin (takipçiler dibinde) · uzak (100 m öteye, kıpırdamaz) · serbest · devriye (yaya memur 12 m önünde) · copoto (çöpleri toplar) · gonullu
             Test.Ekle("zabita", a =>
             {

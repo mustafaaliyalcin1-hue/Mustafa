@@ -183,7 +183,7 @@ namespace Mahalle
                     bool soz = k.konusuyor ? Konusma.akiyor && Konusma.konusan == k : k.konusT > 0; var hal = k.konusuyor ? (k.dongu[0].h == KisiCan.Hal.Kol ? KisiCan.Hal.Kol : KisiCan.Hal.Dur) : k.selamT > 0 ? KisiCan.Hal.Selam : k.ilgi && k.dongu[k.adimNo].h == KisiCan.Hal.Uyukla ? KisiCan.Hal.Kasi : k.dongu[k.adimNo].h;
                     if (hz) k.s.Uygula(k.konusuyor && k.poz == Poz.Bekle ? Poz.Konus : k.poz, d, k.ayar); else k.can.Uygula(hal, d, k.oturur, soz ? k.el : 0, AciFark(k.bakYon, ha), k.konusuyor ? 1 : u < 7 ? .8f : 0, k.konusuyor, k.s.m);
                     if (k.gecis > 0) { k.gecis -= d; float w = Mathf.Clamp01(k.gecis / .22f); for (int i = 0; i < Insan.KEMIK; i++) { Matrix4x4 a = k.s.m[i], b = k.can.eski[i]; for (int q = 0; q < 16; q++) a[q] += (b[q] - a[q]) * w; k.s.m[i] = a; } }
-                    if (k.esya != null) { bool v = u < 26 && !hz && (!k.esyaOku || hal == KisiCan.Hal.Oku || hal == KisiCan.Hal.Uyukla); k.esya.Acik = v; if (v) { k.esya.Koy(k.x, k.y, k.z, k.bakYon); k.esya.Yaz(d); } }
+                    if (k.esya != null) { bool v = u < 26 && !hz && (!k.esyaOku || hal == KisiCan.Hal.Oku || hal == KisiCan.Hal.Uyukla); v &= !k.kamGizli; k.esya.Acik = v; if (v) { k.esya.Koy(k.x, k.y, k.z, k.bakYon); k.esya.Yaz(d); } }
                     if (soz && k.konusuyor && Konusma.agiz > .05f) { agizV = true; agizN.Acik = true; agizN.m[Insan.KAFA] = k.s.m[Insan.KAFA] * Matrix4x4.TRS(AGIZ, Quaternion.identity, new Vector3(1 - Konusma.agiz * .22f, Konusma.agiz, 1)) * Matrix4x4.Translate(-AGIZ); agizN.Koy(k.x, k.y, k.z, k.bakYon); agizN.Yaz(d); }
                     k.n.Yaz(d);
                 }

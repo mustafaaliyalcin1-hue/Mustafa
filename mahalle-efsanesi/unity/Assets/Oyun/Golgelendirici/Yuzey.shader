@@ -33,6 +33,9 @@ Shader "Mahalle/Yuzey"
             float3 k = v.konum.xyz;
             float3 nn = v.normal.xyz;
             #if defined(_KEMIK)
+            // göz kapağı: ışımasız ama eşiği olan köşeler ara sıra aşağı iner (w: iniş payı, z: kişinin kırpma zamanı)
+            float kp = v.ek.z * 7.3 + 2.4, kt = frac((_Time.y + v.ek.z * 53.0) / kp) * kp;
+            k.y -= (v.ek.y < 0.002 && v.ek.z > 0.4) ? v.ek.w * 0.1 * saturate(1 - abs(kt - 0.1) * 10) : 0;
             float4x4 m = _Kemikler[(int)(v.ek.x * 255.0 + 0.5)];
             k = mul(m, float4(k, 1)).xyz;
             nn = mul((float3x3)m, nn);
@@ -98,7 +101,7 @@ Shader "Mahalle/Yuzey"
                 if (v.ek.y > 0.004 && _Pencere.x >= v.ek.z)
                 {
                     half t = frac(v.ek.z * 37.0h);
-                    half3 pr = t < 0.68h ? half3(1.0h, 0.62h, 0.26h) : t < 0.88h ? half3(1.0h, 0.8h, 0.55h) : half3(0.35h, 0.55h, 1.0h);
+                    half3 pr = t < 0.72h ? half3(1.0h, 0.6h, 0.24h) : t < 0.96h ? half3(1.0h, 0.78h, 0.5h) : half3(0.45h, 0.62h, 1.0h);
                     pr = v.ek.z > 0.045h ? pr * (0.55h + 0.45h * frac(v.ek.z * 91.0h)) : v.ek.z > 0.022h ? half3(1.0h, 0.7h, 0.36h) * (0.35h + alb) : alb;
                     e = pr * v.ek.y * 3.4h;
                 }
@@ -181,7 +184,8 @@ Shader "Mahalle/Yuzey"
                 }
                 #if defined(_KEMIK) // hafif kenar ışığı: kişiler ve araçlar arka plandan ayrışsın
                 half ke = 1 - saturate(dot(n, normalize((half3)(_WorldSpaceCameraPos - i.w))));
-                c += (_OrtamUst.rgb * 0.75h + gun * 0.16h) * (ke * ke * ke) * 0.6h;
+                half kl = saturate(dot(alb, half3(0.3h, 0.59h, 0.11h)) * 2.4h); // koyu saç ve lastikte neredeyse yok
+                c += (_OrtamUst.rgb * 0.7h + gun * 0.14h) * (ke * ke * ke) * 0.5h * kl;
                 #endif
                 c += i.isima;
                 return half4(Sisle(c, i.w), 1);

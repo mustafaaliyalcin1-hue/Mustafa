@@ -1,0 +1,8 @@
+yaz borç: her taksit için çalış, gününde öde
+zabitayok; yeni; bekle .3; rehber kapat; para 900
+gun 3; saat 9; ihtiyac 90 90 90; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; saat 15; sec 1; konus kadir; beklebos 30; kontrol odenen==1; kontrol gecikti==0
+gun 5; saat 9; ihtiyac 90 90 90; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; saat 13; gec .1; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; sec 1; konus kadir; beklebos 30; kontrol odenen==2
+gun 7; saat 9; ihtiyac 90 90 90; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; saat 13; gec .1; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; sec 1; konus kadir; beklebos 30; kontrol odenen==3
+kayit; yukle; bekle .5; kontrol odenen==3; kontrol mesgul==0; durum
+gun 9; saat 9; ihtiyac 90 90 90; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; saat 13; gec .1; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; sec 1; konus kadir; beklebos 30; kontrol odenen==4
+gun 11; saat 9; ihtiyac 90 90 90; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; saat 13; gec .1; taksi basla; taksi oto; bekleol is==0 60; beklebos 20; sec 1; konus kadir; bekleol ozet==1 60; tus Geri; beklebos 30; kontrol odenen==5; kontrol bitti==1; kontrol ceza==0; kontrol kilit==0; kontrol mesgul==0; durum

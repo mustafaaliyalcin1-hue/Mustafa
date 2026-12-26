@@ -24,7 +24,9 @@ namespace Mahalle
             if (sahnede)
             {
                 Dip(false);
-                t.position = Vector3.Lerp(t.position, sp, Yk(5, dt)); var bak = sh - t.position; if (bak.sqrMagnitude > .01f) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(bak), Yk(7, dt)); c.fieldOfView = Mathf.Lerp(c.fieldOfView, sf, Yk(4, dt)); c.nearClipPlane = .12f; Gecis(t, .45f); sonBir = false; return;
+                t.position = Vector3.Lerp(t.position, sp, Yk(5, dt)); var bak = sh - t.position;
+                // yatay telefonda konuşma kutusu sağda: bakış, konuşanlar solda kalan boşluğa gelecek kadar döner (kişi sahneleri bunu kendi yapar)
+                float kx = Arayuz.kisa && Konusma.acik && !(Kisiler.sahneKisi != null && Kisiler.sahneKam) ? Mathf.Atan((1 - Konusma.BosAlan().center.x * 2) * Mathf.Tan(sf * .5f * Mathf.Deg2Rad) * c.aspect) * Mathf.Rad2Deg : 0; kutuK = Mathf.Lerp(kutuK, kx, Yk(6, dt)); if (kutuK > .05f) bak = Quaternion.AngleAxis(kutuK, Vector3.up) * bak; if (bak.sqrMagnitude > .01f) t.rotation = Quaternion.Slerp(t.rotation, Quaternion.LookRotation(bak), Yk(7, dt)); c.fieldOfView = Mathf.Lerp(c.fieldOfView, sf, Yk(4, dt)); c.nearClipPlane = .12f; Gecis(t, .45f); sonBir = false; return;
             }
             bool mo = Oyuncu.mod == Mod.Motor, dus = Oyuncu.mod == Mod.Dusme, bir = BirinciSahis, dik = Screen.height > Screen.width; float v = Oyuncu.hiz;
             // bakış: elle bakınca bir süre karışmaz, sonra arkaya hizalanır
@@ -58,6 +60,7 @@ namespace Mahalle
             if (gecT > 0) { gecT -= dt; float u = Mathf.Clamp01(gecT / gecS); u = u * u * (3 - 2 * u); if ((gecP - b).sqrMagnitude < 900) { b = Vector3.Lerp(b, gecP, u); q = Quaternion.Slerp(q, gecQ, u); } }
             t.SetPositionAndRotation(b, q); c.nearClipPlane = bir ? .07f : .12f; gazK = Mathf.Lerp(gazK, mo ? Girdi.gaz * 2 : 0, Yk(3, dt)); float fv = Mathf.Min(98, 62 + (mo ? Mathf.Min(16, v * .8f) + gazK : v > 4 ? 3 : 0) + (bir ? 9 : 0) + (dik ? 14 : 0)); c.fieldOfView = ilk ? fv : Mathf.Lerp(c.fieldOfView, fv, Yk(5, dt)); ilk = false;
         }
+        static float kutuK;   // konuşma kutusu payı (derece)
         static MeshRenderer oyCiz;
         static void Dip(bool d) { if (dip == d && oyCiz != null) return; dip = d; if (oyCiz == null) oyCiz = Oyuncu.n.go.GetComponent<MeshRenderer>(); oyCiz.shadowCastingMode = d ? UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly : UnityEngine.Rendering.ShadowCastingMode.On; }
         static float Uzak(bool mo, bool dus, bool dik, float v) => (mo ? 4.6f + Mathf.Min(1.9f, v * .09f) : dus ? 4.5f : G.icerde ? 3.1f : 4) * (dik ? 1.12f : 1);
