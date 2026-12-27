@@ -27,14 +27,22 @@ namespace Mahalle
                 o += sag * (i.advance * k);
             }
         }
+        /// Sonradan değişen yazı (duvar yazısı): ortası (0,0,0), yüzü +z olan tek ağ. Bas'tan sonra çağrılır.
+        public static Mesh TekAg(string s, float enCok, float punto, Rk renk)
+        {
+            if (tip[0] == null || p[0].Count > 0) return null; Ekle(s, 0, Vector3.zero, 0, punto, enCok, renk, .25f); if (p[0].Count == 0) return null; var g = AgKur(0, "TekYazi"); p[0].Clear(); n[0].Clear(); c[0].Clear(); uv[0].Clear(); return g;
+        }
+        static Mesh AgKur(int t, string ad)
+        {
+            var g = new Mesh { name = ad }; g.SetVertices(p[t]); g.SetNormals(n[t]); g.SetColors(c[t]); g.SetUVs(0, uv[t]); int k = p[t].Count / 4; var ix = new int[k * 6];
+            for (int i = 0; i < k; i++) { int q = i * 6, v = i * 4; ix[q] = v; ix[q + 1] = v + 1; ix[q + 2] = v + 2; ix[q + 3] = v; ix[q + 4] = v + 2; ix[q + 5] = v + 3; } g.SetTriangles(ix, 0); return g;
+        }
         /// Toplanan yazıları tek ağa çevirir; yazı dokusunu küçültme katmanlı (mip) kopyayla değiştirir.
         public static void Bas()
         { if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
             for (int t = 0; t < 2; t++)
             {
-                if (p[t].Count == 0) continue; var g = new Mesh { name = "Yazi" + t }; g.SetVertices(p[t]); g.SetNormals(n[t]); g.SetColors(c[t]); g.SetUVs(0, uv[t]); int k = p[t].Count / 4; var ix = new int[k * 6];
-                for (int i = 0; i < k; i++) { int q = i * 6, v = i * 4; ix[q] = v; ix[q + 1] = v + 1; ix[q + 2] = v + 2; ix[q + 3] = v; ix[q + 4] = v + 2; ix[q + 5] = v + 3; }
-                g.SetTriangles(ix, 0); var m = t == 0 ? Cizim.yazi1 : Cizim.yazi2; var kay = tip[t].material.mainTexture; var rt = new RenderTexture(kay.width, kay.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear, anisoLevel = 4, name = "TabelaYazi" + t };
+                if (p[t].Count == 0) continue; var g = AgKur(t, "Yazi" + t); var m = t == 0 ? Cizim.yazi1 : Cizim.yazi2; var kay = tip[t].material.mainTexture; var rt = new RenderTexture(kay.width, kay.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = true, filterMode = FilterMode.Trilinear, anisoLevel = 4, name = "TabelaYazi" + t };
                 Graphics.Blit(kay, rt); m.mainTexture = rt; Cizim.Koy("Yazi" + t, g, m, false, false); p[t].Clear(); n[t].Clear(); c[t].Clear(); uv[t].Clear();
             }
         }

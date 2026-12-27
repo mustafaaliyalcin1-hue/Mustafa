@@ -112,15 +112,15 @@ namespace Mahalle
         static IEnumerator Uretim()
         {
             IEnumerator e; foreach (var q in sira) if (q.grup == 0) for (int v = 0; v < q.On; v++) { ne = q.ad; e = Adimla(q, v); while (e.MoveNext()) yield return null; }
-            var u = new Tuval(4000); for (int i = 0; i < ARABA; i++) { ne = "d-" + DAD[i]; e = Dongu(u, i); while (e.MoveNext()) yield return null; dk[i] = u.Bitir(ne); Say(dk[i]); yield return null; } dk[ARABA] = dk[EGZ];
+            var u = new Tuval(4000); for (int i = 0; i <= YAGMUR; i++) { if (i == ARABA) continue; ne = "d-" + DAD[i]; e = Dongu(u, i); while (e.MoveNext()) yield return null; dk[i] = u.Bitir(ne); Say(dk[i]); yield return null; } dk[ARABA] = dk[EGZ];
             foreach (int m in new[] { Gok.gece > .6f ? 3 : 0, 2, 1 }) { ne = "müzik " + m; e = SesMuzik.Uret(u, m); while (e.MoveNext()) yield return null; }
             foreach (var q in sira) if (q.grup > 0 && bellek + q.sn * q.hiz * 4 < sinir - 3e5f) { ne = q.ad; e = Adimla(q, 0); while (e.MoveNext()) yield return null; }
         }
 
         // ---- Sürekli dönen sesler: motor ve ortam
-        const int ROL = 0, ORTA = 1, YUK = 2, GAZO = 3, GAZY = 4, EGZ = 5, KAY = 6, DENIZ = 7, RUZGAR = 8, CARSI = 9, CIRIK = 10, ARABA = 11;
-        static readonly string[] DAD = { "rolanti", "orta", "yuksek", "gaz-orta", "gaz-yuksek", "egzoz", "kay", "deniz", "ruzgar", "carsi", "cirik", "araba" }; static readonly AudioClip[] dk = new AudioClip[12]; static readonly AudioSource[] ds = new AudioSource[12]; static readonly float[] dv = new float[12];
-        static readonly float[] DG = { .511f, .435f, .306f, .397f, .279f, .483f, .174f, .31f, .258f, .314f, .181f, .483f };   // ölçülerek yazıldı: pay 1 iken her döngü kulağa eşit güçte (−28 dB, A eğrisi)
+        const int ROL = 0, ORTA = 1, YUK = 2, GAZO = 3, GAZY = 4, EGZ = 5, KAY = 6, DENIZ = 7, RUZGAR = 8, CARSI = 9, CIRIK = 10, ARABA = 11, YAGMUR = 12;
+        static readonly string[] DAD = { "rolanti", "orta", "yuksek", "gaz-orta", "gaz-yuksek", "egzoz", "kay", "deniz", "ruzgar", "carsi", "cirik", "araba", "yagmur" }; static readonly AudioClip[] dk = new AudioClip[13]; static readonly AudioSource[] ds = new AudioSource[13]; static readonly float[] dv = new float[13];
+        static readonly float[] DG = { .511f, .435f, .306f, .397f, .279f, .483f, .174f, .31f, .258f, .314f, .181f, .483f, .3f };   // ölçülerek yazıldı: pay 1 iken her döngü kulağa eşit güçte (−28 dB, A eğrisi)
         static IEnumerator Darbeler(Tuval t, float f, int N, float k, float uz, float his, float duz)
         {
             t.AcN(Mathf.RoundToInt(N * Tuval.SR / f), (uint)(N * 31 + (int)(k * 100))); float T0 = (float)t.n / N / Tuval.SR; for (int i = 0; i < N; i++) { t.Darbe((i + t.R(-duz, duz)) * T0, k * t.R(1 - duz * .5f, 1 + duz * .5f), 1 - i % 2 * duz * 2.5f - t.R(0, duz * 2), uz, his); t.M((i + .47f) * T0, 2650, .006f, .05f); if (i % 4 == 3) yield return null; }
@@ -148,6 +148,7 @@ namespace Mahalle
                 case CARSI:
                     t.AcN((int)(R * 5.6f), 91); for (int k = 0; k < 7; k++) { bool ince = k % 3 == 2; float f = ince ? t.R(185, 235) : t.R(98, 140), z = t.R(0, 1); while (z < 5.4f) { int hece = 2 + (int)(t.Z() * 4); for (int q = 0; q < hece; q++) { float s = t.R(.12f, .2f), p = f * t.R(.88f, 1.16f); t.Agiz(z, s + .04f, p, p * 1.05f, p * .93f, (int)(t.Z() * 6.99f), (int)(t.Z() * 6.99f), t.R(.3f, 1), ince ? .85f : 1, .06f, .025f, .5f); z += s; yield return null; } z += t.R(.25f, .9f); } }
                     for (int q = 0; q < 5; q++) { float z = t.R(0, 5.2f); t.M(z, t.R(2300, 2900), .2f, .16f); t.M(z, t.R(5200, 6100), .1f, .07f); } e = t.Cila(150, 2600, 0, 0, .3f, .8f); while (e.MoveNext()) yield return null; break;
+                case YAGMUR: t.AcN(R * 3, 111); for (int q = 0; q < 6; q++) { t.H(q * .5f, 1.3f, 1500, 1350, .4f, .4f, .4f, .5f); yield return null; t.H(q * .5f, 1.3f, 4300, 4100, .4f, .3f, .4f, .5f); yield return null; } for (int q = 0; q < 90; q++) { t.M(t.R(0, 2.95f), t.R(900, 3200), t.R(.01f, .03f), t.R(.05f, .16f)); if (q % 20 == 0) yield return null; } t.Cil(160, 7000); break;
                 case CIRIK: t.AcN(R * 3 / 2, 101); for (int c = 0; c < 2; c++) for (int q = 0; q < 3 - c; q++) { float z = q * (c == 0 ? .5f : .75f) + c * .21f; for (int p = 0; p < 4; p++) t.T(z + p * .036f, .026f, c == 0 ? 4380 : 3920, c == 0 ? 4330 : 3880, (c == 0 ? .8f : .45f) * (.7f + .1f * p), .006f, 0, .35f); yield return null; } t.Cil(900, 0, 0, 0, .1f, .4f); break;
             }
         }
@@ -177,7 +178,7 @@ namespace Mahalle
         {
             var o = Odak(); float gece = Gok.gece, ic = dur ? 0 : G.icerde ? .2f : 1, sn = dur ? 9 : 1.6f, hz = Oyuncu.mod == Mod.Motor && G.basladi ? Mathf.Clamp01(Oyuncu.hiz / 22) : 0, dn = Harita.Yum(64, 126, o.z), tepe = Harita.Yum(-50, -140, o.z), ca = Harita.Yum(40, 10, Mathf.Abs(o.z - 10)) * Harita.Yum(175, 115, o.x) * Harita.Yum(-110, -62, o.x) * (1 - .88f * gece);
             Don(DENIZ, (.06f + 1.05f * dn) * ic, 1, dt, sn); Don(RUZGAR, (.05f + .75f * tepe + .9f * hz * hz) * ic, .9f + .4f * hz, dt, dur ? 9 : 3); Don(CARSI, .8f * ca * ic, 1, dt, sn); Don(CIRIK, .6f * Harita.Yum(.45f, .9f, gece) * (1 - .6f * dn) * ic, 1, dt, sn);
-            carT -= dt; if (carT <= 0) { carT = .3f; yakin = null; float en = 30 * 30; var l = Trafik.arabalar; for (int i = 0; i < l.Count; i++) { float x = l[i].x - o.x, z = l[i].z - o.z, d = x * x + z * z; if (d < en) { en = d; yakin = l[i]; } } }
+            Don(YAGMUR, Hava.yagis * (1 - Hava.karPay) * (G.icerde ? .35f : dur ? 0 : 1), 1, dt, sn); carT -= dt; if (carT <= 0) { carT = .3f; yakin = null; float en = 30 * 30; var l = Trafik.arabalar; for (int i = 0; i < l.Count; i++) { float x = l[i].x - o.x, z = l[i].z - o.z, d = x * x + z * z; if (d < en) { en = d; yakin = l[i]; } } }
             float av = 0, ah = 0; if (yakin != null) { float d = Harita.Hip(yakin.x - o.x, yakin.z - o.z); ah = Mathf.Min(1, Mathf.Abs(yakin.v) / 9); av = .95f * Mathf.Clamp01((30 - d) / 12) / (1 + d * d / 90) * (.35f + .65f * ah); ds[ARABA].transform.position = yakin.Yer; } Don(ARABA, av * ic, .62f + .42f * ah, dt, dur ? 9 : 4);
             if (ic < .5f || (kusT -= dt) > 0) return; float a = UnityEngine.Random.Range(0, 6.28f), uz = UnityEngine.Random.Range(8f, 20); var yer = o + new Vector3(Mathf.Sin(a) * uz, 5, Mathf.Cos(a) * uz); kusT = UnityEngine.Random.Range(1.4f, 6);
             if (G.basladi && G.k.saat > 5.5f && G.k.saat < 7.2f && horozGun != G.k.gun) { horozGun = G.k.gun; Cal("horoz", 1, yer); } else if (gece > .5f) { kusT += 5; if (UnityEngine.Random.value < .4f) Cal("hav", .7f, o + new Vector3(Mathf.Sin(a) * 24, 0, Mathf.Cos(a) * 24)); } else if (dn > .3f && UnityEngine.Random.value < dn * .7f) { kusT += 3; Cal("marti", 1, yer); } else Cal("serce", UnityEngine.Random.Range(.6f, 1), yer);
@@ -216,6 +217,23 @@ namespace Mahalle
         }
         static void Tarifler()
         {
+            // yirmi yenilik
+            E("misket", 3, .22f, .5f, (t, v) => { float k = 1 + v * .09f; t.M(0, 2350 * k, .09f, .7f); t.M(0, 4980 * k, .05f, .35f); t.M(.0006f, 7300 * k, .03f, .15f); t.H(0, .008f, 6000, 4800, .9f, .3f, .0003f); }, .06f, .03f, 4, 1.4f);
+            E("tasSu", 3, .4f, .55f, (t, v) => { float k = .9f + v * .12f; t.T(0, .12f, 420 * k, 1150 * k, .6f, .004f, .4f); t.H(0, .2f, 2100 * k, 900, .8f, .5f, .002f, .3f); t.T(.09f, .1f, 700 * k, 1500 * k, .25f, .01f, .3f); }, .06f, .05f, 4, 2);
+            E("damla", 3, .3f, .5f, (t, v) => { float k = .9f + v * .14f; t.T(0, .09f, 620 * k, 1500 * k, .6f, .006f, .3f); t.T(.08f, .07f, 900 * k, 1900 * k, .3f, .006f, .3f); t.H(0, .06f, 2600, 1500, .9f, .2f, .001f); }, .06f, .05f, 3);
+            E("fiskiye", 3, .5f, .42f, (t, v) => { t.H(0, .48f, 3300 + v * 200, 3000, .5f, .55f, .08f, .5f); t.H(0, .48f, 900, 800, .6f, .3f, .08f, .5f); for (int i = 0; i < 12; i++) t.M(t.R(.02f, .4f), t.R(900, 2400), .02f, .12f); }, .04f, .2f, 3);
+            E("firca", 3, .2f, .45f, (t, v) => { float k = 1 + v * .1f; t.H(0, .09f, 1800 * k, 3400 * k, .8f, .7f, .02f); t.H(.07f, .1f, 3200 * k, 1700 * k, .8f, .45f, .02f); }, .06f, .05f, 3);
+            E("teneke", 3, .5f, .6f, (t, v) => { t.oy = v * .03f; for (int i = 0; i < 4; i++) { float z = i * t.R(.03f, .06f), k = t.R(.85f, 1.2f), g = 1 - i * .2f; t.M(z, 1180 * k, .1f, .5f * g); t.M(z, 2740 * k, .07f, .4f * g); t.M(z, 4350 * k, .04f, .25f * g); t.H(z, .012f, 5200, 3800, .8f, .4f * g, .0004f); } }, .06f, .05f, 4, 1.6f);
+            E("gong", 1, 1.9f, .6f, (t, v) => { t.M(0, 523, 1.5f, .7f); t.M(0, 1046, 1.1f, .45f); t.M(0, 1420, .8f, .35f); t.M(0, 2210, .5f, .25f); t.M(0, 3180, .3f, .15f); t.H(0, .02f, 4200, 2600, .8f, .5f, .0004f); }, .01f, .15f, 2, 2.2f);
+            E("karpuzTok", 2, .3f, .75f, (t, v) => { float k = 1 + v * .05f; t.T(0, .15f, 168 * k, 108 * k, 1, .0015f, .4f); t.M(0, 236 * k, .12f, .5f); t.H(0, .02f, 700, 380, .8f, .4f, .0006f); t.Doyur(1.4f); }, .02f, .06f, 2);
+            E("karpuzTin", 2, .3f, .55f, (t, v) => { float k = 1 + v * .05f; t.M(0, 620 * k, .15f, .9f); t.M(0, 1240 * k, .08f, .4f); t.H(0, .012f, 1900, 1200, .8f, .3f, .0005f); }, .02f, .06f, 2);
+            E("karpuzPuf", 2, .3f, .6f, (t, v) => { t.H(0, .12f, 300 - v * 30, 170, .6f, 1, .004f, .3f); t.T(0, .1f, 96, 70, .5f, .004f, .4f); }, .02f, .06f, 2);
+            E("sprey", 2, 1.6f, .4f, (t, v) => { t.M(0, 1900, .03f, .3f); t.M(.07f, 2050, .03f, .35f); t.M(.14f, 1850, .03f, .3f); t.H(.24f, .5f, 5200, 4700, .5f, .6f, .02f, .8f); t.H(.8f, .7f, 5000, 5400, .5f, .6f, .02f, .8f); }, .04f, .3f, 1);
+            E("deklansor", 1, .28f, .5f, (t, v) => { t.Tek(0, .8f, 1.5f); t.H(.01f, .05f, 3600, 2400, .9f, .3f, .001f); t.Tek(.09f, .6f, 1.1f); t.H(.1f, .06f, 2200, 3400, .9f, .2f, .002f); }, .01f, .1f, 1);
+            E("hata", 1, .35f, .35f, (t, v) => { t.Klar(0, .12f, 233, .8f, 0, 0); t.Klar(.15f, .17f, 196, .8f, 0, 0); t.Cil(90, 3000); }, 0, .2f, 1);
+            E("mirla", 1, 1.4f, .3f, (t, v) => { for (int i = 0; i < 36; i++) { float z = i * .037f, g = .5f + .5f * Mathf.Sin(i * Mathf.PI / 36); t.H(z, .036f, 260, 190, 1.2f, .7f * g, .006f); t.T(z, .034f, 68, 58, .5f * g, .005f, .8f); } t.Cil(40, 1800); }, .03f, 1, 1);
+            E("zafer", 1, 1.6f, .5f, (t, v) => { float[] n = { 440, 554, 659, 880, 659, 880 }, z = { 0, .14f, .28f, .42f, .66f, .8f }; for (int i = 0; i < 6; i++) t.Klar(z[i], i == 5 ? .7f : .16f, n[i], .85f, 0, i == 5 ? 1 : 0); Dum(t, 0, .8f); Dum(t, .42f, .8f); Dum(t, .8f, 1); t.Doyur(1.5f); t.Cil(70, 5200, 0, 0, .12f, .4f); }, 0, .5f, 1, 1.5f);
+            E("yumruk", 3, .26f, .7f, (t, v) => { float k = .9f + v * .1f; t.T(0, .12f, 140 * k, 62, 1, .001f, .4f); t.H(0, .06f, 1300 * k, 500, .8f, .8f, .0006f); t.El(.002f, .5f); t.Doyur(1.6f); }, .05f, .05f, 3, 1.3f);
             // arayüz ve ödül
             E("tik", 3, .1f, .27f, (t, v) => { float k = 1 + v * .07f; t.M(0, 1120 * k, .055f, .55f); t.M(0, 2710 * k, .03f, .3f); t.M(.0005f, 640 * k, .05f, .35f); t.H(0, .01f, 3600, 2400, .8f, .25f, .0004f); }, .03f, .03f, 3);
             E("sec", 2, .5f, .261f, (t, v) => { float k = v == 0 ? 1 : 1.122f; t.Tahta(0, 587 * k, .7f); t.Tahta(.07f, 880 * k, 1); t.Cil(60, 0, 0, 0, .1f, .4f); }, .005f);
@@ -287,6 +305,7 @@ namespace Mahalle
             E("cizirti", 2, .55f, .2f, (t, v) => { t.H(0, .5f, 1800, 3600, .5f, .6f, .02f, .6f); for (int i = 0; i < 6; i++) t.T(t.R(0, .4f), .05f, t.R(700, 2200), t.R(700, 2200), .2f, .005f, .1f); t.Cil(500, 6000); }, .05f, .3f, 1);
             E("ihh", 3, .42f, .32f, (t, v) => { float k = .85f + v * .12f; t.Agiz(0, .34f, 120 * k, 165 * k, 128 * k, 2, 2, 1, 1.05f, .22f, .02f, .55f, .05f); t.Cil(90, 5000, 0, 0, .07f, .3f); }, .05f, .5f, 2, 1, Tuval.SR, false, 1);
             E("davulYalniz", 2, 2, .6f, (t, v) => { float b = .46875f; Dum(t, 0, 1); Tek_(t, b * .5f, .5f); Dum(t, b, .8f); Tek_(t, b * 1.5f, .45f); Tek_(t, b * 2, .6f); Dum(t, b * 2.5f, .7f); Tek_(t, b * 3, .7f); if (v > .5f) Tek_(t, b * 3.5f, .5f); }, .02f, .5f, 1, 1.4f);
+            E("kahkaha", 2, 1.3f, .4f, (t, v) => { float k = .92f + v * .2f; for (int i = 0; i < 6; i++) t.Agiz(i * .19f, .15f, (185 - i * 11) * k, (150 - i * 9) * k, (120 - i * 6) * k, 1, 2, 1, .95f - i * .1f, .3f, .012f, .5f, .05f); t.Cil(100, 5200, 0, 0, .08f, .3f); }, .04f, .5f, 1, 1, Tuval.SR, false, 1);
             E("hey", 3, .5f, .7f, (t, v) => { for (int i = 0; i < 5; i++) { float f = t.R(190, 330); t.T(t.R(0, .025f), .26f, f, f * .82f, .32f, .012f, 1.4f); } t.H(0, .2f, 1100, 760, 1.2f, .5f, .02f); t.H(0, .07f, 2600, 2000, 1, .16f, .01f); t.Doyur(1.4f); t.Cil(150, 0, 0, 0, .16f, .3f); }, .05f, .1f, 2);
             E("konvoy", 3, 1.3f, .55f, (t, v) => { float f = new[] { 392f, 440, 349 }[Mathf.Clamp((int)v, 0, 2)]; float[] z = { 0, .2f, .4f, .52f, .64f }, u = { .13f, .13f, .08f, .08f, .3f }; for (int i = 0; i < 5; i++) { t.T(z[i], u[i], f, f, .5f, .008f, 1.8f); t.T(z[i], u[i], f * 1.26f, f * 1.26f, .4f, .008f, 1.6f); } t.Doyur(1.6f); t.Cil(180, 4200); }, .02f, .2f, 3, 3);
             E("gemiRuzgar", 2, 1, .5f, (t, v) => { t.H(0, .9f, 320, 900, .8f, .7f, .35f); t.H(.2f, .6f, 900, 400, 1, .3f, .2f); }, .05f, .4f, 2);

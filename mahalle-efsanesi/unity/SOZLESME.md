@@ -216,3 +216,19 @@ Yeni olay eklersen raporunda yaz.
 
 - Oda ekranında "Ebelemece". Olaylar: `ebecagri`, `ebevar`/`eberet`, `ebebas` (s: oyuncular, ilki ebe), `ebe` (s: `sıra.id`), `ebeson` (x: ebelik süresi ×100, s: oyun no). 120 sn, kurandan 48 m öteye çıkan da ebe sayılır.
 - Dokunmaya yalnız o anki ebenin oyunu karar verir; sıra numarası küçük gelen `ebe` atılır. Ebe odadan düşerse listedeki ilk kişi devralır. Herkes kendi süresini bildirir. Deneme `ebe.txt` (sahte arkadaş `dost yaris <id> 5` ile çağrıyı kabul eder).
+
+## 24. Yirmi yenilik: ortak parça (Oyuncak.cs, Panayir.cs)
+
+- `Oyuncak`: küçük oyunların tabanı. Yeni oyun: kurucuda alanlar (`id, ad, alt, ikon, basla, ucret, x, z, yon, dugme, duzen`), `Basladi/Oyna/Kapandi/Dunya`, sonunda `Bitir(para, itibar, başlık, metin, iyi)`; `Eglence.L`'ye eklenir. `gezer` serbest yürür, `motorlu` araçta da sürer; `duzen` telefondaki düğmeler (h, v, y).
+- Her oyunun deneme komutu `<id> [oto|birak]`, değerleri `<id>`, `<id>top` (bitirilen), `<id>rekor`, `<id>sayi`. Kayıt `G.k.eglence` (`KEglence`).
+- Yerinde duran tezgâh ve tabelalar `Panayir.Dunya` / `Duvar.Dunya` içinde kurulur (mahalle kurulurken); `Kur()` içinde `Yazi.Ekle` çağrılmaz, yazılar o sırada basılmıştır. Sonradan değişen yazı `Yazi.TekAg`.
+- Sokak: `Misket`, `Ucurtma`, `Sektirme.cs` (top, taş), `Zil`. Seyyar: `Simit`, `SeyyarIs.cs` (boyacı, oto yıkama), `Hurda` (Settar, motorla da toplanır). Lunapark ve çarşı: `PanayirOyun.cs` (teneke, güç kulesi), `CarsiOyun.cs` (karpuz, dondurmacı), `Fal` (günde bir, o günün kısmeti).
+- Telefonda **Eğlence** uygulaması: günün işleri, bütün oyunların yeri, hava, albüm, kapaklar, rozetler (`Telefon.Eglencem`, `Eglence.Mahalle`). Telefon kapanınca açılacak pencere `Eglence.S(..., kapat: true)` ile verilir.
+- Denemeler `sokak.txt`, `seyyar.txt`, `panayir.txt`, `mahalle20.txt`; `ulasim` komutu her oyun, duvar ve kapağa yürünebildiğini tarar.
+
+## 25. Duvar, hareketler, fotoğraf, hava, kapaklar, rozetler
+
+- `Duvar`: beş serbest duvar, dokuz hazır söz, beş renk (serbest metin yok). `Hareketler.cs` (`Hareket_`): N tuşu, kumandada sol yön; oda hâlinin poz sayısıyla arkadaşlar da görür (yeni poz `enum Poz` **sonuna** eklenir, `Oda.cs`'teki üst sınır da değişir).
+- `Foto`: serbest kamera (`Kamera.sabit`), göstergeler kapalı. JPEG `Kopru.Foto` → `MK_Foto` → sayfada `foto.js` (İndir, Paylaş, Kapat). Sekiz yerlik albüm.
+- `Hava`: açık, bulutlu, yağmur, kar, sis; 5–8 oyun saatinde bir değişir. `_Hava` (x kar örtüsü, y ıslaklık, z yağış, w kar payı): ışık `Gok.Guncelle`, yüzey `Yuzey.shader`, taneler `Yagis.shader` (tek ağ, köşe gölgelendirici). Yol tutuşunu değiştirmez. Denemede kendiliğinden değişmez; `hava n 1` anında geçirir.
+- `Kapak`: yirmi gazoz kapağı. `Rozet`: 24 rozet, her gün üç iş (40 TL, üçü bitince +100). Yeni oyun `Olay.Yay("eglence", id)` ile sayılır.

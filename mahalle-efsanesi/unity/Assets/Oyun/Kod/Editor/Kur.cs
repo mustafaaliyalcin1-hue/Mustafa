@@ -22,7 +22,7 @@ namespace Mahalle.EditorTools
         {
             foreach (var d in new[] { R + "Malzeme", R + "Yazi", R + "Ayar", AY }) Directory.CreateDirectory(d); AssetDatabase.Refresh();
             Tabela(R + "Yazi/TabelaBungee.ttf", 72); Tabela(R + "Yazi/TabelaBarlow.ttf", 48); foreach (var f in new[] { "Baslik", "Govde", "Kalin", "Ikon" }) { var i = AssetImporter.GetAtPath(R + "Yazi/" + f + ".ttf") as TrueTypeFontImporter; if (i == null) continue; i.fontTextureCase = FontTextureCase.Dynamic; i.fontRenderingMode = FontRenderingMode.Smooth; i.includeFontData = true; i.SaveAndReimport(); }
-            Malzeme("Yuzey", "Mahalle/Yuzey"); Malzeme("Kemikli", "Mahalle/Yuzey", "_KEMIK"); Malzeme("Parca", "Mahalle/Parca"); Malzeme("Deniz", "Mahalle/Deniz"); Malzeme("Gok", "Mahalle/Gok"); Malzeme("Yazi1", "Mahalle/Yazi"); Malzeme("Yazi2", "Mahalle/Yazi");
+            Malzeme("Yuzey", "Mahalle/Yuzey"); Malzeme("Kemikli", "Mahalle/Yuzey", "_KEMIK"); Malzeme("Parca", "Mahalle/Parca"); Malzeme("Deniz", "Mahalle/Deniz"); Malzeme("Gok", "Mahalle/Gok"); Malzeme("Yagis", "Mahalle/Yagis"); Malzeme("Yazi1", "Mahalle/Yazi"); Malzeme("Yazi2", "Mahalle/Yazi");
             Goruntu(); Urp(); Oyuncu(); Sahne(); AssetDatabase.SaveAssets(); Debug.Log("[kur] tamam");
         }
         static void Tabela(string yol, int boy)

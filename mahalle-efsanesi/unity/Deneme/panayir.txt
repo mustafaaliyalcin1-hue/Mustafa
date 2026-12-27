@@ -1,0 +1,9 @@
+# Lunapark ve çarşı: teneke devirme, güç kulesi, karpuz seçme, dondurmacı şakası, kahve falı
+yeni; zabitayok; yayayok 1; saat 13; para 500
+teneke oto; bekle .3; kontrol teneke==1; kontrol para==485; bekleol teneke==0 60; kontrol teneketop==1; kontrol tenekerekor>=6; kontrol is==0
+kule oto; bekle .3; kontrol kule==1; bekleol kule==0 40; kontrol kuletop==1; kontrol kulesayi==1; kontrol kulerekor>=94; kontrol is==0
+karpuz oto; bekle .3; kontrol karpuz==1; bekleol karpuz==0 30; kontrol karpuztop==1; kontrol karpuzsayi==1; kontrol is==0
+dondurma oto; bekle .3; kontrol dondurma==1; bekleol dondurma==0 80; kontrol dondurmatop==1; kontrol dondurmasayi==3; kontrol is==0
+para 200; git 17.4 7.6 3.14; bekle .5; fal 0; sec 1; tus Etk; bekleol fal==1 6; bekle .3; tus Onay; bekle .4; tus Onay; bekle .4; tus Onay; bekle .4; tus Onay; bekleol mesgul==0 12; kontrol fal==1; kontrol mesgul==0; kontrol kilit==0
+para 0; teneke; bekle .3; kontrol teneke==0; kontrol is==0
+cik

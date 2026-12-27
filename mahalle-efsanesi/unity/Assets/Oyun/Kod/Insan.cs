@@ -301,7 +301,7 @@ namespace Mahalle
         public static readonly Vector3 SAG_EL = new Vector3(.255f, .78f, .03f), SOL_EL = new Vector3(-.255f, .78f, .03f), TEPE = new Vector3(0, 1.95f, 0);
     }
 
-    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk, Direksiyon, Bilek }
+    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk, Direksiyon, Bilek, Comel, Sektir, Firlat, Tabla, Boya, Balyoz, Alkis, Sinav, Zeybek, Kahkaha, Omuz, Kas }
 
     public struct PozAyar { public float hiz, gaz, teker, yatis, don, q, y, egil, bacak, diz, acik, kol_; public bool tepsi, ayak, selam, korku, icer, kol, sol; }
 
@@ -329,10 +329,11 @@ namespace Mahalle
                         T[KOLL].x = s * (.45f + kos * .5f) * g; T[KOLR].x = -s * (.45f + kos * .5f) * g; T[ONL].x = T[ONR].x = -.2f - kos * 1.25f; T[KOLL].z = .1f; T[KOLR].z = -.1f;
                         T[GOVDE].x = .03f + kos * .2f; T[GOVDE].y = s * .12f * g; T[KOK].y = -s * .08f * g; T[KAFA].x = -kos * .14f; T[KAFA].y = -s * .05f; T[KOK].z = c * .035f * g; T[GOVDE].z = -c * .055f * g; y += Mathf.Abs(c) * (.03f + kos * .045f) * g - kos * .03f; hiz = 18;
                         if (v < .1f) { faz += dt * 1.6f; float t = faz; T[GOVDE].x = S(t) * .015f; T[KOLL].z = .1f + S(t) * .02f; T[KOLR].z = -.1f - S(t) * .02f; T[KAFA].y = S(t * .37f) * .3f; T[ONL].x = T[ONR].x = -.12f; }
+                        if (ad == Poz.Tabla) { T[KOLL].x = T[KOLR].x = -2.62f; T[ONL].x = T[ONR].x = -.62f; T[KOLL].z = .34f; T[KOLR].z = -.34f; T[GOVDE].x = .02f; T[GOVDE].z *= .4f; T[KAFA] = default; }
                         if (o.tepsi) { T[KOLL].x = -1.35f; T[ONL].x = -.35f; T[KOLL].z = .25f; T[KOLR].x *= .5f; }
                         break;
                     }
-                case Poz.Tasi: goto case Poz.Yuru;
+                case Poz.Tasi: case Poz.Tabla: goto case Poz.Yuru;
                 case Poz.Sur:
                     y = .74f; T[KOK].x = .02f; T[GOVDE].x = .22f + o.gaz * .06f - o.teker * .5f; T[KAFA].x = -.18f + o.teker * .3f; T[KAFA].y = o.don * .4f; T[GOVDE].z = -o.yatis * .3f; T[BACL].x = T[BACR].x = -1.22f; T[ALTL].x = T[ALTR].x = 1.3f; T[BACL].z = .28f; T[BACR].z = -.28f;
                     T[KOLL].x = -1.05f + o.don * .22f; T[KOLR].x = -1.05f - o.don * .22f; T[ONL].x = T[ONR].x = -.22f; T[KOLL].z = .22f; T[KOLR].z = -.22f;
@@ -377,6 +378,26 @@ namespace Mahalle
                     if (o.kol) { T[KOLL].x = T[KOLR].x = -.75f; T[ONL].x = T[ONR].x = -1.35f; T[ONL].y = -.9f; T[ONR].y = .9f; }
                     break;
                 case Poz.Dans: faz += dt * 7; T[KOLL].z = 1.5f; T[KOLR].z = -1.5f; T[ONL].z = .5f + S(faz) * .3f; T[ONR].z = -.5f + S(faz) * .3f; T[GOVDE].z = S(faz) * .12f; T[BACL].x = -Mathf.Max(0, S(faz)) * .7f; T[ALTL].x = Mathf.Max(0, S(faz)) * .9f; T[BACR].x = -Mathf.Max(0, -S(faz)) * .7f; T[ALTR].x = Mathf.Max(0, -S(faz)) * .9f; y += Mathf.Abs(C(faz)) * .04f; break;
+                case Poz.Comel:   // tek diz yerde; q: sağ el ileri
+                    faz += dt * 1.5f; y = .46f; T[BACL].x = -1.57f; T[ALTL].x = 1.57f; T[BACL].z = .15f; T[BACR].x = -.05f; T[ALTR].x = 1.62f; T[GOVDE].x = .35f + S(faz) * .015f; T[KAFA].x = -.05f; T[KOLL].x = -.85f - o.q * .45f; T[ONL].x = -.55f + o.q * .3f; T[KOLR].x = -.75f; T[ONR].x = -.85f; T[ONR].y = .5f; hiz = 16; break;
+                case Poz.Sektir:   // top sektirme; q: 1 vuruş anı, sol: hangi ayak
+                    {
+                        int b1 = o.sol ? BACR : BACL, a1 = o.sol ? ALTR : ALTL, b2 = o.sol ? BACL : BACR, a2 = o.sol ? ALTL : ALTR; faz += dt * 3; T[b1].x = -.18f - o.q * .85f; T[a1].x = .3f + o.q * .15f; T[b2].x = .04f; T[a2].x = .14f; T[KOLL].z = .75f + o.q * .3f; T[KOLR].z = -.75f - o.q * .3f; T[KOLL].x = T[KOLR].x = -.25f; T[ONL].x = T[ONR].x = -.45f; T[GOVDE].x = .1f; T[KAFA].x = .32f; y = .86f; hiz = 24; break;
+                    }
+                case Poz.Firlat:   // q: 0–.45 geri çekme, sonrası bırakma
+                    {
+                        float p = Mathf.Clamp01(o.q / .45f), b = o.q > .45f ? 1 : 0; T[KOLL].x = b > 0 ? -1.75f : -.6f + p * 1.35f; T[KOLL].z = b > 0 ? 0 : .35f * p; T[ONL].x = b > 0 ? -.08f : -.5f - p * .7f; T[GOVDE].y = b > 0 ? -.4f : .5f * p; T[GOVDE].x = b > 0 ? .24f : -.05f * p; T[KAFA].y = -T[GOVDE].y * .8f; T[KOLR].x = b > 0 ? .3f : -.7f * p; T[ONR].x = -.4f; T[BACL].x = b > 0 ? .3f : .15f; T[ALTL].x = .25f; T[BACR].x = -.4f; T[ALTR].x = .3f; y = .85f; hiz = b > 0 ? 30 : 14; break;
+                    }
+                case Poz.Boya:   // taburede ayakkabı fırçalama; q: −1..1 fırçanın yeri
+                    y = .36f; T[BACL].x = T[BACR].x = -1.42f; T[ALTL].x = T[ALTR].x = 1.3f; T[BACL].z = .42f; T[BACR].z = -.42f; T[GOVDE].x = .42f; T[GOVDE].z = -o.q * .05f; T[KAFA].x = .12f; T[KOLL].x = T[KOLR].x = -.78f; T[ONL].x = T[ONR].x = -.55f; T[KOLL].z = -.12f + o.q * .22f; T[KOLR].z = .12f + o.q * .22f; hiz = 26; break;
+                case Poz.Balyoz:   // q: 0 tokmak omuzda, 1 indirdi
+                    faz += dt * 2; T[KOLL].x = T[KOLR].x = Mathf.Lerp(-2.5f, -.85f, o.q); T[ONL].x = T[ONR].x = Mathf.Lerp(-1.1f, -.1f, o.q); T[KOLL].z = -.22f; T[KOLR].z = .22f; T[GOVDE].x = Mathf.Lerp(-.16f + S(faz) * .02f, .72f, o.q); T[KAFA].x = Mathf.Lerp(-.25f, -.2f, o.q); T[BACL].x = -.42f; T[ALTL].x = .35f + o.q * .3f; T[BACR].x = .3f; T[ALTR].x = .25f; T[BACL].z = .15f; T[BACR].z = -.15f; y = .85f - o.q * .1f; hiz = 28; break;
+                case Poz.Alkis: faz += dt * 13; T[KOLL].x = T[KOLR].x = -.95f; T[ONL].x = T[ONR].x = -.75f; T[ONL].y = -.62f - S(faz) * .3f; T[ONR].y = .62f + S(faz) * .3f; T[KOLL].z = .12f; T[KOLR].z = -.12f; T[GOVDE].x = .05f; T[KAFA].y = S(faz * .11f) * .3f; hiz = 26; break;
+                case Poz.Sinav: { faz += dt * 4; float p = .5f - .5f * C(faz), e = 1.18f + .2f * p; y = .37f - .16f * p; T[KOK].x = e; T[KOLL].x = T[KOLR].x = -e + .95f * p; T[ONL].x = T[ONR].x = -1.3f * p; T[KOLL].z = .18f; T[KOLR].z = -.18f; T[KAFA].x = -.55f; hiz = 16; break; }
+                case Poz.Zeybek: { faz += dt * 2.6f; float s = S(faz), k = Mathf.Max(0, S(faz * .5f + 2)); T[KOLL].z = 1.72f + s * .12f; T[KOLR].z = -1.72f + s * .12f; T[ONL].z = .35f; T[ONR].z = -.35f; T[KOLL].x = T[KOLR].x = -.15f; T[GOVDE].z = s * .1f; T[GOVDE].y = S(faz * .5f) * .45f; T[KAFA].y = -S(faz * .5f) * .3f; float a1 = Mathf.Max(0, s), a2 = Mathf.Max(0, -s); T[BACL].x = -a1 * 1.15f - k * .5f; T[ALTL].x = a1 * 1.25f + k * .95f; T[BACR].x = -a2 * 1.15f - k * .5f; T[ALTR].x = a2 * 1.25f + k * .95f; y = .88f - k * .1f; hiz = 10; break; }
+                case Poz.Kahkaha: faz += dt * 15; T[GOVDE].x = .32f + S(faz) * .07f; T[KAFA].x = -.5f + S(faz + 1) * .1f; T[KOLL].x = T[KOLR].x = -.55f; T[ONL].x = T[ONR].x = -1.25f; T[ONL].y = -.75f; T[ONR].y = .75f; T[BACL].x = T[BACR].x = -.25f; T[ALTL].x = T[ALTR].x = .45f; y = .84f + S(faz) * .012f; hiz = 20; break;
+                case Poz.Omuz: { faz += dt * 3; float k = .6f + .4f * S(faz); T[KOLL].z = .42f * k; T[KOLR].z = -.42f * k; T[KOLL].x = T[KOLR].x = -.35f; T[ONL].x = T[ONR].x = -1.35f; T[ONL].y = .85f * k; T[ONR].y = -.85f * k; T[KAFA].z = .26f * k; T[KAFA].x = -.08f; break; }
+                case Poz.Kas: { faz += dt * 2.4f; float k = .5f + .5f * S(faz); T[KOLL].z = 1.5f; T[KOLR].z = -1.5f; T[ONL].z = 1.45f + .4f * k; T[ONR].z = -1.45f - .4f * k; T[GOVDE].y = S(faz * .5f) * .3f; T[KAFA].y = S(faz * .5f) * .5f; T[BACL].z = .14f; T[BACR].z = -.14f; T[GOVDE].x = -.06f; break; }
                 case Poz.El: faz += dt * 9; T[KOLL].x = -2.8f; T[KOLL].z = .3f + S(faz) * .35f; T[ONL].z = S(faz) * .3f; T[KOLR].z = -.1f; break;
                 case Poz.Ic: faz += dt * 3; y = .8f; T[GOVDE].x = .95f; T[KAFA].x = .1f; T[KOLL].x = T[KOLR].x = -1.5f; T[ONL].x = T[ONR].x = -.5f; T[BACL].x = -.35f; T[BACR].x = -.1f; T[ALTL].x = .4f; T[ALTR].x = .25f; break;
                 case Poz.Kucak: // kucağında kedi: iki kol önde

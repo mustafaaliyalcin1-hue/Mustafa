@@ -59,6 +59,8 @@ var KopruLib = {
   MK_OdaSay: function () { return window.__odaKuyruk ? window.__odaKuyruk.length : 0; },
   MK_OdaAl__deps: ['$lengthBytesUTF8', '$stringToUTF8', 'malloc'],
   MK_OdaAl: function () { var s = window.__odaKuyruk.shift() || '', n = lengthBytesUTF8(s) + 1, p = _malloc(n); stringToUTF8(s, p, n); return p; },
+  /* Fotoğraf modu: JPEG sayfada açılır (foto.js) */
+  MK_Foto: function (p, n) { if (window.__foto) window.__foto(new Blob([HEAPU8.slice(p, p + n)], { type: 'image/jpeg' })); },
   MK_Gizlenince__deps: ['$MK'],
   MK_Gizlenince: function (cb) {
     if (MK.dinle) return; MK.dinle = 1;

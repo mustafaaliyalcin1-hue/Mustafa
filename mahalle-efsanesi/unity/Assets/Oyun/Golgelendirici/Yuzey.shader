@@ -171,8 +171,19 @@ Shader "Mahalle/Yuzey"
                 float3 gw = fwidth(i.w);
                 if (i.isik.a > 0.5h) alb = Desenle(alb, i.isik.a, i.w, n, gw);
                 #endif
-                half3 c = alb * (i.isik.rgb + gun * dik + Far(i.w, n));
                 half p = i.renk.a;
+                #if !defined(_KEMIK) // kar yukarı bakan yüzeyde birikir, yağmur rengi koyultup parlatır
+                if (_Hava.x + _Hava.y > 0.01)
+                {
+                    half ust = saturate(n.y * 2.6h - 1.1h), isl = _Hava.y * saturate(n.y * 1.3h);
+                    alb *= 1 - 0.36h * isl;
+                    p = max(p, isl * 0.42h);
+                    half ka = saturate(_Hava.x * 1.7h - 0.7h * Gr(i.w.xz * 0.9)) * ust;
+                    alb = lerp(alb, half3(0.8h, 0.85h, 0.94h), ka);
+                    p *= 1 - ka;
+                }
+                #endif
+                half3 c = alb * (i.isik.rgb + gun * dik + Far(i.w, n));
                 if (p > 0.01h)
                 {
                     float3 v = normalize(_WorldSpaceCameraPos - i.w);

@@ -13,6 +13,7 @@ half4 _LambaRenk;                         // sokak lambalarının rengi × açı
 float4 _Pencere;                          // x: yanan pencere oranı, y: gece 0..1
 float4 _FarKonum, _FarYon;                // oyuncunun farı; _FarYon.w koni kenarı
 half4 _FarRenk;
+float4 _Hava;                             // x: yerdeki kar, y: ıslaklık, z: yağış gücü, w: kar payı (Hava.cs)
 
 half3 Dogrusal(half3 c) { return c * (c * (c * 0.305306011h + 0.682171111h) + 0.012522878h); }
 

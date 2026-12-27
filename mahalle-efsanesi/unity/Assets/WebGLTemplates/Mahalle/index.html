@@ -369,6 +369,9 @@ window.__odaKomut = function (ad, veri) {
   }).catch(function (e) { console.warn('[mahalle] oda: ' + e); window.__odaKuyruk.push(ad === 'gir' ? 'x|baglanti' : 'y|yok|'); });
 };
 
+/* ---- fotoğraf modu: çekilen resim (Kopru.jslib MK_Foto) küçük bir pencerede açılır ---- */
+window.__foto = function (blob) { import('./foto.js?v=' + encodeURIComponent(SURUM)).then(function (m) { m.goster(blob); }).catch(function (e) { console.warn('[mahalle] foto: ' + e); }); };
+
 /* ---- sayfa hareketleri: yakınlaştırma, uzun basma, seçim, çekip yenileme yok ---- */
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange', 'dblclick'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }); });
 document.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });

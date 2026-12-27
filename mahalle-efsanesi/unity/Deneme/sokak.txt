@@ -1,0 +1,10 @@
+# Sokak oyunları: misket, uçurtma, top sektirme, taş sektirme, zile basıp kaçma. Otomatik oynar, biter, ödül verir; yarıda bırakma ve motora binme düzgün kapatır.
+yeni; zabitayok; yayayok 1; saat 11; para 500
+misket oto; bekle .3; kontrol misket==1; kontrol is==1; bekleol misket==0 90; kontrol miskettop==1; kontrol misketsayi>=1; kontrol is==0; kontrol kilit==0; kontrol mesgul==0
+ucurtma oto; bekle .3; kontrol ucurtma==1; bekleol ucurtma==0 120; kontrol ucurtmatop==1; kontrol is==0
+sektir oto; bekle .3; kontrol sektir==1; bekleol sektir==0 120; kontrol sektirtop==1; kontrol sektirrekor>=12; kontrol is==0
+tas oto; bekle .3; kontrol tas==1; bekleol tas==0 90; kontrol tastop==1; kontrol tasrekor>=3; kontrol is==0
+zil oto; bekle .3; kontrol zil==1; bekleol zil==0 150; kontrol ziltop==1; kontrol zilsayi>=1; kontrol is==0
+misket; bekle .5; misket birak; bekle .3; kontrol misket==0; kontrol is==0; kontrol miskettop==1
+ucurtma; bekle .5; motor; bekle .6; kontrol ucurtma==0; kontrol is==0
+cik

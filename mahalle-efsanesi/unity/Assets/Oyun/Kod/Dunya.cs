@@ -40,7 +40,7 @@ namespace Mahalle
         // ---- Şeritler: yol, kaldırım, çizgi
         static Vector3 Yz(float x, float z, float dy) => V(x, Yuk(x, z) + dy, z);
         static int sd;   // Serit'in deseni
-        static void Serit(float x0, float x1, float z0, float z1, float dy, System.Func<float, float, Rk> k, float adx = 2.6f, float adz = 2.7f)
+        public static void Serit(float x0, float x1, float z0, float z1, float dy, System.Func<float, float, Rk> k, float adx = 2.6f, float adz = 2.7f)
         {
             int n = Mathf.Max(1, Mathf.CeilToInt((x1 - x0) / adx - .01f)), m = Mathf.Max(1, Mathf.CeilToInt((z1 - z0) / adz - .01f));
             for (int i = 0; i < n; i++) for (int q = 0; q < m; q++)

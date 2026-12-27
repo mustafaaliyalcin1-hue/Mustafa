@@ -1,0 +1,11 @@
+# Duvar yazısı, hareketler, fotoğraf modu, hava, gazoz kapakları, rozetler, günün işleri ve bütün yerlere yürüyerek ulaşım
+yeni; zabitayok; yayayok 1; saat 12; para 500
+ulasim; kontrol ulasilmaz==0
+duvar 0 1 2; bekle 2; kontrol duvar==1; duvar 0 3 1; bekle 2; kontrol duvar==1; duvar 1 0 0; duvar 2 4 3; bekle 2; duvar 3 5 4; bekle 2; duvar 4 8 0; bekle 2; kontrol duvar==5; kontrol kilit==0
+git -90 6 0; bekle .4; hareket 1; bekle .5; kontrol hareket==1; hareket 7; bekle 1; kontrol hareket==7; bekleol hareket==-1 14; kontrol hareket==-1; tus Hareket; bekle .3; kontrol mesgul==1; tus Geri; bekle .3; kontrol mesgul==0
+fotomod; bekle .4; kontrol fotomod==1; fotomod poz 5; bekle .3; tus Geri; bekle .3; kontrol fotomod==0; kontrol duraklat==0; git 28 44 3.14; bekle .3; fotomod; bekle .2; fotomod bak 0; bekle .4; fotomod cek; bekle .5; kontrol album==1; fotomod kapat; bekle .3; kontrol fotomod==0
+hava 2; bekle 6; kontrol hava==2; kontrol islak>=.1; hava 3; bekle 8; kontrol ortu>=.05; hava 0; bekle 1; kontrol hava==0
+kapakgit 0; bekle .8; kontrol kapak==1; kapakgit 5; bekle .8; kontrol kapak==2; kapakgit 9; bekle .8; kontrol kapak==3; kapakgit 12; bekle .8; kontrol kapak==4; kapakgit 19; bekle .8; kontrol kapak==5
+bekle 6; kontrol rozet>=1; gunisi 0 14; bekle .1; kapakgit 3; bekle 4; kontrol gunisi==1
+telefon ac eglence; bekle .4; kontrol telAcik==1; kontrol telSatir>=45; telefon bas Aç; bekle .6; kontrol telAcik==0; kontrol mesgul==1; tus Geri; bekle .3; kontrol mesgul==0
+cik

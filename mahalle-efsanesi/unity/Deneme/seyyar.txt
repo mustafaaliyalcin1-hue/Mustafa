@@ -1,0 +1,8 @@
+# Seyyar işler: simit tablası, ayakkabı boyacılığı, araba yıkama, hurda toplama
+yeni; zabitayok; yayayok 0; saat 11; para 100
+boyaci oto; bekle .3; kontrol boyaci==1; bekleol boyaci==0 90; kontrol boyacitop==1; kontrol boyacisayi==3; kontrol para>=180; kontrol is==0
+yikama oto; bekle .3; kontrol yikama==1; bekleol yikama==0 70; kontrol yikamatop==1; kontrol yikamasayi==1; kontrol yikamarekor>=1; kontrol is==0
+git 77.4 7.3 1; bekle 2; simit oto; bekle .3; kontrol simit==1; bekleol simitkalan<=9 100; kontrol simitkalan<=9; simit birak; bekle .3; kontrol simitsayi>=3; kontrol para>=250; kontrol simit==0; kontrol is==0
+hurda; bekle .3; kontrol hurda==1; hurdagit; bekle .4; hurdagit; bekle .4; hurdagit; bekle .4; hurdagit; bekle .4; hurdagit; bekle .4; hurdagit; bekle .4; kontrol hurdakac==6; hurdagit; bekle .4; tus Etk; bekleol hurda==0 8; kontrol hurdatop==1; kontrol hurdasayi==6; kontrol is==0; kontrol kilit==0; kontrol mesgul==0
+hurdagit; bekle .3; sec 1; tus Etk; bekleol hurda==1 8; kontrol hurda==1; motor; bekle .6; kontrol hurda==1; hurda birak; bekle .3; kontrol hurda==0
+cik

@@ -12,7 +12,7 @@ namespace Mahalle
     {
         public static readonly List<Func<Satir>> isler = new List<Func<Satir>>(), meseleler = new List<Func<Satir>>(), rehber = new List<Func<Satir>>();   // null dönen satır gizlenir
         public static bool acik; public static string uyg;   // uyg: açık uygulama, null ana ekran
-        static readonly (string id, string ad, string ik, int renk)[] UYG = { ("harita", "Harita", Ikon.harita, 0x2b6b44), ("defter", "Defter", Ikon.defter, 0x8a4b1e), ("para", "Para", Ikon.cuzdan, 0x957000), ("bildirim", "Bildirimler", Ikon.zil, 0xa3281e), ("rehber", "Rehber", Ikon.kisi, 0x1f6f86), ("ayar", "Ayarlar", Ikon.ayar, 0x4d5560), ("garaj", "Garaj", Ikon.garaj, 0x5a3f86) };
+        static readonly (string id, string ad, string ik, int renk)[] UYG = { ("harita", "Harita", Ikon.harita, 0x2b6b44), ("defter", "Defter", Ikon.defter, 0x8a4b1e), ("para", "Para", Ikon.cuzdan, 0x957000), ("bildirim", "Bildirimler", Ikon.zil, 0xa3281e), ("rehber", "Rehber", Ikon.kisi, 0x1f6f86), ("ayar", "Ayarlar", Ikon.ayar, 0x4d5560), ("garaj", "Garaj", Ikon.garaj, 0x5a3f86), ("eglence", "Eğlence", Ikon.eglence, 0xb0466f) };
         static RectTransform kok, cihaz, ekran, sayfa, icerik, cerceve; static CanvasGroup kokG, sayfaG; static Image durumZemin, altZemin, perde; static ScrollRect kaydirak; static Sprite cerceveS; static Vector2 hedefBoy; static float acT, gecT; static int gecYon, satirSay; static bool dolu, genis, dogrudan, kapaniyor;
         const float DURUM = 30, BASLIK = 50;
 
@@ -49,7 +49,7 @@ namespace Mahalle
         /// Yol tarifi verir ve telefonu kapatır. İş sürüyorsa nedenini söyler, false döner.
         public static bool YolTarifi(float x, float z, string ad) { if (IsEngeli() is string n) { KisaMesaj(n, 2); Ses.Cal("kotu", .6f); return false; } Hedef.Koy(x, z, ad, true); return true; }
         /// Süren iş yüzünden hedef değiştirilemiyorsa nedeni, yoksa null.
-        public static string IsEngeli() { if (G.isAdi == null) return null; string a = G.isAdi; return (a == "raf" ? "Raf dizme" : a == "cay" ? "Çay servisi" : a == "taksi" ? "Taksi vardiyası" : a == "yaris" ? "Yarış" : a == "kavga" ? "Kavga" : a == "bulusma" ? "Buluşma" : "İş") + " sürüyor. Önce onu bitir."; }
+        public static string IsEngeli() { if (G.isAdi == null) return null; string a = G.isAdi; return (a == "raf" ? "Raf dizme" : a == "cay" ? "Çay servisi" : a == "taksi" ? "Taksi vardiyası" : a == "yaris" ? "Yarış" : a == "kavga" ? "Kavga" : a == "bulusma" ? "Buluşma" : Oyuncak.suren != null ? Oyuncak.suren.ad : "İş") + " sürüyor. Önce onu bitir."; }
 
         public static void Adim(float dt)
         {
@@ -96,7 +96,7 @@ namespace Mahalle
             uyg = u; satirSay = 0; kaydirak = null; if (sayfa != null) { sayfa.gameObject.SetActive(false); UnityEngine.Object.Destroy(sayfa.gameObject); } sayfa = Kutu(ekran, "Sayfa"); Doldur(sayfa); sayfa.SetAsFirstSibling(); sayfaG = sayfa.gameObject.AddComponent<CanvasGroup>(); gecYon = yon; gecT = yon == 0 ? 1 : 0; sayfaG.alpha = yon == 0 ? 1 : 0; hedefBoy = CihazBoy(u); if (yon == 0 || dolu || genis) cihaz.sizeDelta = hedefBoy;
             durumZemin.color = u == null ? new Color32(0, 0, 0, 0) : PET; if (dolu) perde.color = u == null ? DuvarKagidi.Ust() : PET; if (altZemin != null) altZemin.color = u == null ? DuvarKagidi.Alt() : KAGIT; if (u == null) { AnaEkran(); return; } int i = Array.FindIndex(UYG, q => q.id == u); if (i < 0) { Debug.LogWarning("[telefon] uygulama yok: " + u); Ekran(null, 0); return; }
             var b = Panel(sayfa, PET, 0, "Baslik").rectTransform; b.anchorMin = new Vector2(0, 1); b.anchorMax = Vector2.one; b.pivot = new Vector2(.5f, 1); b.offsetMin = new Vector2(0, -DURUM - BASLIK); b.offsetMax = Vector2.zero; Yer(IkonDugme(b, Ikon.geri, () => { dogrudan = false; Geri(); }, KREM, 24), 0, 0, 4, 2, 46, 46); Yer(IkonDugme(b, Ikon.kapat, Kapat, KREM), 1, 0, -6, 2, 46, 46); var ad = Metin(b, UYG[i].ad, 20, KREM, baslik, TextAnchor.MiddleLeft); Doldur(ad.rectTransform, 54, DURUM - 2, 56);
-            icerik = Kutu(sayfa, "Icerik"); Doldur(icerik, 0, DURUM + BASLIK); switch (u) { case "harita": BuyukHarita.Kur(icerik, genis || !dolu); break; case "defter": Defter(); break; case "para": Para(); break; case "bildirim": Bildirimler(); break; case "rehber": Kisilerim(); break; case "ayar": Ayarlar(); break; case "garaj": Garajim(); break; }
+            icerik = Kutu(sayfa, "Icerik"); Doldur(icerik, 0, DURUM + BASLIK); switch (u) { case "harita": BuyukHarita.Kur(icerik, genis || !dolu); break; case "defter": Defter(); break; case "para": Para(); break; case "bildirim": Bildirimler(); break; case "rehber": Kisilerim(); break; case "ayar": Ayarlar(); break; case "garaj": Garajim(); break; case "eglence": Eglencem(); break; }
         }
         /// Aynı uygulamayı yerinde yeniden çizer (kaydırma yeri korunur).
         static void Yenile() { if (!acik) return; float y = kaydirak != null ? kaydirak.content.anchoredPosition.y : 0; Ekran(uyg, 0); if (kaydirak != null) { LayoutRebuilder.ForceRebuildLayoutImmediate(kaydirak.content); kaydirak.content.anchoredPosition = new Vector2(0, y); } }
@@ -110,7 +110,7 @@ namespace Mahalle
             if (Hedef.var) { Olcu(Kutu(ustB, "Ara"), -1, 8); var hs = Kutu(ustB, "HedefSira"); Yatay(hs, 0, 0, 0, TextAnchor.MiddleCenter); var hp = Panel(hs, H(0x07151f, .62f), 12, "Hedef"); Yatay(hp.rectTransform, 8, 14, 4); Olcu(Simge(hp.transform, Ikon.hedef, 18, H(0xff8a5c)), 18, 18); var ht = Metin(hp.transform, Hedef.ad + " · " + MiniHarita.Metre(Hedef.uzaklik), 15, KREM, kalin, TextAnchor.MiddleLeft); ht.horizontalOverflow = HorizontalWrapMode.Overflow; Olcu(ht, -1, 34); if (G.isAdi == null) { hp.GetComponent<HorizontalLayoutGroup>().padding.right = 0; Olcu(IkonDugme(hp.transform, Ikon.kapat, () => { Hedef.Sil(); Yenile(); }, KREM, 16), 44, 44); } }
             int yeni = MiniHarita.Okunmamis(); for (int i = 0; i < UYG.Length; i++)
             {
-                var u = UYG[i]; var h = Kutu(alt, u.ad); float sx = i < 4 ? i / 4f : (i - 4) / 4f + .125f; h.anchorMin = new Vector2(sx, i < 4 ? .5f : 0); h.anchorMax = new Vector2(sx + .25f, i < 4 ? 1 : .5f); h.offsetMin = h.offsetMax = Vector2.zero; var hit = h.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0); var k = Panel(h, H(u.renk), 17, "Simge"); Yer(k.rectTransform, .5f, .5f, 0, 13, 64, 64); Simge(k.transform, u.ik, 30, BEYAZ); var t = Metin(h, u.ad, 15, KREM, kalin, TextAnchor.MiddleCenter); Yer(t.rectTransform, .5f, .5f, 0, -32, 116, 20); Golge(t, 1);
+                var u = UYG[i]; var h = Kutu(alt, u.ad); float sx = i < 4 ? i / 4f : (i - 4) / 4f; h.anchorMin = new Vector2(sx, i < 4 ? .5f : 0); h.anchorMax = new Vector2(sx + .25f, i < 4 ? 1 : .5f); h.offsetMin = h.offsetMax = Vector2.zero; var hit = h.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0); var k = Panel(h, H(u.renk), 17, "Simge"); Yer(k.rectTransform, .5f, .5f, 0, 13, 64, 64); Simge(k.transform, u.ik, 30, BEYAZ); var t = Metin(h, u.ad, 15, KREM, kalin, TextAnchor.MiddleCenter); Yer(t.rectTransform, .5f, .5f, 0, -32, 116, 20); Golge(t, 1);
                 var b = h.gameObject.AddComponent<Button>(); b.targetGraphic = k; var c = b.colors; c.pressedColor = new Color(.72f, .72f, .72f); c.highlightedColor = new Color(1.12f, 1.12f, 1.12f); c.selectedColor = Color.white; c.fadeDuration = .05f; b.colors = c; b.onClick.AddListener(() => { Ses.Cal("tik"); dogrudan = false; Ekran(u.id, 1); }); string rz = u.id == "bildirim" && yeni > 0 ? (yeni > 9 ? "9+" : yeni.ToString()) : u.id == "defter" && !Borc.Bitti && (Borc.Gecikti || Borc.KalanGun <= 0) ? "!" : null; if (rz != null) { var rk = Panel(k.transform, KIR, 11, "Rozet"); Yer(rk.rectTransform, 1, 1, 8, 8, rz.Length > 1 ? 30 : 23, 23); var rt = Metin(rk.transform, rz, 15, BEYAZ, kalin, TextAnchor.MiddleCenter); Doldur(rt.rectTransform); }
             }
             Yer(IkonDugme(sayfa, Ikon.kapat, Kapat, KREM), 1, 1, -6, -DURUM - 2, 46, 46);
@@ -181,6 +181,12 @@ namespace Mahalle
         }
 
         // ---- Garaj: sahip olunan araçlar, istediğini yanına çağırma
+        /// Yirmi yenilik: günün işleri, küçük oyunlar, mahalledeki öbür eğlenceler ve rozetler.
+        static void Eglencem()
+        {
+            var (a, b) = Sutunlar(); Metin(a, "Günün işleri", 18, PET, Arayuz.baslik); Satirlar(a, Rozet.Isler_(), ""); Ara(a, "Mahallede"); Satirlar(a, Eglence.Mahalle(), "");
+            Ara(b, "Oyunlar ve seyyar işler"); var l = new List<Satir>(); foreach (var o in Eglence.L) l.Add(Eglence.Satir(o)); Satirlar(b, l, ""); Ara(b, "Rozetler " + Rozet.Ozet); Satirlar(b, Rozet.Rozetler(), "");
+        }
         static void Garajim()
         {
             var ic = Sutun(icerik, 0, 1, genis ? 24 : 16); var l = new List<Satir>(); for (int i = 0; i < Garaj.TIP.Length; i++)

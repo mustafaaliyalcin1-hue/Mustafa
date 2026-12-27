@@ -26,6 +26,9 @@ namespace Mahalle
         /// Sayfada yazı penceresi açar: ad, kod, davet. Açıkken klavye oyuna değil sayfaya gider.
         public static void YaziAc(string tur, string deger) { WebGLInput.captureAllKeyboardInput = false; MK_OdaKomut(tur, deger ?? ""); }
         public static void YaziKapandi() { WebGLInput.captureAllKeyboardInput = true; }
+        [DllImport("__Internal")] static extern void MK_Foto(byte[] b, int n);
+        /// Çekilen fotoğrafı (JPEG) sayfada açar: indir, paylaş.
+        public static void Foto(byte[] b) => MK_Foto(b, b.Length);
         [DllImport("__Internal")] static extern void MK_Yaz(string k, string v);
         [DllImport("__Internal")] static extern string MK_Oku(string k);
         [DllImport("__Internal")] static extern void MK_Sil(string k);
@@ -69,6 +72,7 @@ namespace Mahalle
         public static string OdaAl() => odaKuyruk.Dequeue();
         public static void YaziAc(string tur, string deger) { odaKuyruk.Enqueue(tur == "davet" ? "y|yok|" : "y|" + tur + "|" + yaziCevap); }
         public static void YaziKapandi() { }
+        public static int fotoBoy; public static void Foto(byte[] b) { fotoBoy = b.Length; var y = Arg("-foto"); if (y != "") System.IO.File.WriteAllBytes(y, b); }
         static string Arg(string ad) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i + 1 < a.Length; i++) if (a[i] == ad) return a[i + 1]; return ""; }
         public static void Yaz(string k, string v) { PlayerPrefs.SetString(k, v); PlayerPrefs.Save(); }
         public static string Oku(string k) => PlayerPrefs.GetString(k, "");

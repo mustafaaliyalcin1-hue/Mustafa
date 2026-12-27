@@ -17,7 +17,7 @@ namespace Mahalle
             var r = new Zar(4242); foreach (var d in YeniDukkanlar) Bina(d.x, d.z, d.yon > 1, d.w, d.d, d.kat, d.renk, d.kat <= 2, r, d);
             for (int i = ESKI; i < VX.Length - 1; i++) for (int j = 0; j < HZ.Length - 1; j++) if (Blok(i, j) == null)
                     { var b = BlokKutu(i, j); float zk = b.z0 + .3f, zg = b.z1 - .3f; Sira(b.x0, b.x1, zk, true, j, r); if (j != 2) Sira(b.x0, b.x1, zg, false, j, r); else if (i == 6) Sira(289.6f, b.x1, zg, false, j, r); else if (i == 9) Sira(469.5f, b.x1, zg, false, j, r); Bahce(b, r); }
-            PoligonYeri(r); Liman(r); Site(BlokKutu(7, 3), r, 3); Site(BlokKutu(7, 2), r, 11); LunaparkYeri(r); Pist(r); Otel(r); Tarla(BlokKutu(7, 0), 0x7d9a3a, 0xc9a83a, r); Tarla(BlokKutu(8, 1), 0x9aa23a, 0xe0c24a, r); Tarla(BlokKutu(9, 0), 0x5f8f3f, 0x6fa84c, r); Ciftlik(r); Koru(r);
+            PoligonYeri(r); Liman(r); Site(BlokKutu(7, 3), r, 3); Site(BlokKutu(7, 2), r, 11); LunaparkYeri(r); Eglence.Dunya(); Pist(r); Otel(r); Tarla(BlokKutu(7, 0), 0x7d9a3a, 0xc9a83a, r); Tarla(BlokKutu(8, 1), 0x9aa23a, 0xe0c24a, r); Tarla(BlokKutu(9, 0), 0x5f8f3f, 0x6fa84c, r); Ciftlik(r); Koru(r);
         }
 
         /// Yüksek apartman. Pencereler tek dörtgen: çok katlı olsa da ucuz.

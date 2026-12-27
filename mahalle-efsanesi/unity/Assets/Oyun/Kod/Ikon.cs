@@ -106,5 +106,26 @@ namespace Mahalle
         public const string balik = "\ue3a6"; // fish
         public const string bilek = "\ue5eb"; // biceps-flexed
         public const string radyo = "\ue142"; // radio
+        public const string ucurtma = "\ue1b0"; // wind
+        public const string dalga = "\ue283"; // waves
+        public const string simit = "\ue4bc"; // donut
+        public const string foto = "\ue064"; // camera
+        public const string yagmur = "\ue08e"; // cloud-rain
+        public const string kar = "\ue165"; // snowflake
+        public const string bulut = "\ue088"; // cloud
+        public const string sprey = "\ue495"; // spray-can
+        public const string parilti = "\ue412"; // sparkles
+        public const string hurda = "\ue2e9"; // recycle
+        public const string damla = "\ue0b5"; // droplets
+        public const string dondurma = "\ue353"; // ice-cream-cone
+        public const string gulen = "\ue164"; // smile
+        public const string madalya = "\ue36f"; // medal
+        public const string gazoz = "\ue2d1"; // cup-soda
+        public const string liste = "\ue1d0"; // list-checks
+        public const string firca = "\ue1d3"; // brush
+        public const string karpuz = "\ue375"; // citrus
+        public const string misket = "\ue345"; // circle-dot
+        public const string canta = "\ue062"; // briefcase
+        public const string eglence = "\ue343"; // party-popper
     }
 }

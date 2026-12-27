@@ -112,4 +112,7 @@
   Silahlar (kullanıcı istedi: "oyuncak değil, normal silah"): Silahçı Şakir'de tabanca, pompalı, taramalı, dürbünlü tüfek, roketatar; poligon ve liman baskını (`Silah.cs`, `Poligon.cs`, `Baskin.cs`, SOZLESME §16). Kan ve gerçek marka adı yine yok.
   Harita doğuya büyütüldü (kullanıcı istedi; `DunyaDogu.cs`, `Rampa.cs`, §15). Halı sahada 5'e 5 maç (kullanıcı istedi; `Mac.cs`, §17). Lunapark, halay, düğün konvoyu (`Lunapark.cs`, `Halay.cs`, §18).
   Sokak köpeği, tavuk toplama, iskelede balık, bilek güreşi, terziden kıyafet, araç radyosu, odada ebelemece (kullanıcı istedi: "birşeyler daha"; `Kopek.cs`, `Tavuk.cs`, `Balik.cs`, `Bilek.cs`, `Terzi.cs`, `Radyo.cs`, `OdaEbe.cs`, §19–23).
+  Yirmi yenilik (kullanıcı istedi: "20 şey daha ekle"): misket, uçurtma, top ve taş sektirme, zile basıp kaçma, simit tablası, boyacı, oto yıkama, hurda, teneke, güç kulesi, karpuz, dondurmacı, kahve falı,
+  duvar yazısı, hareketler (N), fotoğraf modu (`foto.js` penceresi), hava (yağmur/kar/sis), gazoz kapakları, rozetler + günün işleri. Hepsi telefonda "Eğlence" uygulamasında; ortak taban `Oyuncak.cs`, tezgâhlar `Panayir.cs`,
+  SOZLESME §24–25, denemeler `sokak.txt`, `seyyar.txt`, `panayir.txt`, `mahalle20.txt`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/

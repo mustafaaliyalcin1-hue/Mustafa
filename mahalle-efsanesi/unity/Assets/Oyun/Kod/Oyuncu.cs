@@ -127,7 +127,7 @@ namespace Mahalle
         static float YerH(float px, float pz) => G.icerde ? Ev.ZEMIN : Basamak.Yer(px, pz);
         static void YayaAdim(float dt)
         {
-            bool tepsi = G.isAdi == "cay", yor = G.k.uyku < 8 || G.k.tok < 4 || G.k.su < 4, ozgur = G.OyuncuOzgur && itSn <= 0 && !Lunapark.Bindi && !Halay.Aktif && !Balik.Aktif, kos = Girdi.kos && !yor && ozgur && !Silah.nisan;
+            bool tepsi = G.isAdi == "cay", yor = G.k.uyku < 8 || G.k.tok < 4 || G.k.su < 4, ozgur = G.OyuncuOzgur && itSn <= 0 && !Lunapark.Bindi && !Halay.Aktif && !Balik.Aktif && !Oyuncak.Sabit && !Foto.Aktif, kos = Girdi.kos && !yor && ozgur && !Silah.nisan;
             float l = ozgur ? Mathf.Min(1, Girdi.yon.magnitude) * (Silah.nisan ? .75f : 1) : 0, hv = l * (tepsi ? kos ? 4.2f : 2.7f : kos ? 6.1f : 2.9f) * Mac.Yavas * OdaEbe.Hiz * (yor ? .75f : 1), a = Kamera.yaw + Mathf.Atan2(Girdi.yon.x, Girdi.yon.y), ex = x, ez = z;
             if (itSn > 0) itSn -= dt; else { float q = 1 - Mathf.Exp(-dt * (havada ? 2.2f : l > 0 ? 9 : 13)); vx += (Mathf.Sin(a) * hv - vx) * q; vz += (Mathf.Cos(a) * hv - vz) * q; }
             x += vx * dt; z += vz * dt; var nn = Engel(.32f); if (nn != default) { float k = vx * nn.x + vz * nn.y; if (k < 0) { vx -= nn.x * k; vz -= nn.y * k; } }

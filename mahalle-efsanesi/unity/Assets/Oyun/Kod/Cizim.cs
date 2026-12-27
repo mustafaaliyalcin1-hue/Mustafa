@@ -7,12 +7,12 @@ namespace Mahalle
     /// Malzemeler (Resources'tan) ve hareketli nesnelerin ortak çizim sınıfı.
     public static class Cizim
     {
-        public static Material yuzey, kemikli, parca, yazi1, yazi2, deniz, gok, cizgi;
+        public static Material yuzey, kemikli, parca, yazi1, yazi2, deniz, gok, cizgi, yagis;
         public static Transform kok;
         public static void Yukle()
         {
             Material M(string a) => Resources.Load<Material>("Malzeme/" + a);
-            yuzey = M("Yuzey"); kemikli = M("Kemikli"); parca = M("Parca"); yazi1 = M("Yazi1"); yazi2 = M("Yazi2"); deniz = M("Deniz"); gok = M("Gok"); cizgi = yuzey;
+            yuzey = M("Yuzey"); kemikli = M("Kemikli"); parca = M("Parca"); yazi1 = M("Yazi1"); yazi2 = M("Yazi2"); deniz = M("Deniz"); gok = M("Gok"); yagis = M("Yagis"); cizgi = yuzey;
             kok = new GameObject("Dunya").transform;
         }
         public static MeshRenderer Koy(string ad, Mesh ag, Material m, bool golge = true, bool alir = true, Transform ust = null)
