@@ -53,7 +53,7 @@ namespace Mahalle { public static partial class Film {
     }
     static IEnumerator T_halay()
     {
-        yield return THazir(34.4f, 28.9f, 15); YayaYok(false); Km("halay"); Km("halay oto"); yield return B(5); float hz = Zemin(34.2f, 30.5f); K(new Vector3(33.3f, hz + 1.4f, 27.3f), new Vector3(34.2f, hz + 1.12f, 30.5f), 38, new Vector3(33.7f, hz + 1.4f, 27.4f), null, 3); Ac("t_halay"); Isaret("davul"); yield return B(1.8f); OyK(new Vector3(-.7f, 1.6f, 3.2f), new Vector3(1.0f, 1.0f, .1f), 48); Isaret("halay"); yield return B(3); Dur(); OyunKam(); yield return B(.3f); Devam(); Isaret("halay2"); yield return B(3); Kapat();
+        yield return THazir(34.4f, 28.9f, 15); YayaYok(false); Km("halay"); Km("halay oto"); yield return B(5); float hz = Zemin(34.2f, 30.5f); K(new Vector3(33.3f, hz + 1.4f, 27.3f), new Vector3(34.2f, hz + 1.12f, 30.5f), 38, new Vector3(33.7f, hz + 1.4f, 27.4f), null, 3); Ac("t_halay"); Isaret("davul"); yield return B(1.8f); OyK(new Vector3(-.7f, 1.6f, 3.2f), new Vector3(1.0f, 1.0f, .1f), 48); Isaret("halay"); yield return B(3); Dur(); if (dik) OyK(new Vector3(-.6f, 2.7f, -4.6f), new Vector3(.4f, .7f, 2.6f), 48); else OyunKam(); yield return B(.3f); Devam(); Isaret("halay2"); yield return B(3); Kapat();
     }
 
     // ---- Ada: vapur, balon, paraşüt, tekne, eşek
