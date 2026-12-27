@@ -260,7 +260,7 @@ namespace Mahalle
 
         public static void Kur()
         {
-            n = new Nesne("Motor", null); iz = new LastikIzi(); izOn = new LastikIzi(); Yenile(); Getir(G.k.motor.x, G.k.motor.z, G.k.motor.yon); KasisCiz();
+            SurucuKur(); n = new Nesne("Motor", null); iz = new LastikIzi(); izOn = new LastikIzi(); Yenile(); Getir(G.k.motor.x, G.k.motor.z, G.k.motor.yon); KasisCiz();
             Test.Deger("mx", () => x); Test.Deger("mz", () => z); Test.Deger("myon", () => yon); Test.Deger("mhiz", () => hiz); Test.Deger("kay", () => kay); Test.Deger("numara", () => numaraSay); Test.Deger("ham", () => sonHam); Test.Deger("numpuan", () => sonPuan); Test.Deger("yatik", () => yatik ? 1 : 0); Test.Deger("ucuyor", () => havada || Oyuncu.havada ? 1 : 0);
             Test.Deger("rdrift", () => G.k.rekor.drift); Test.Deger("rteker", () => G.k.rekor.teker); Test.Deger("rucus", () => G.k.rekor.ucus); Test.Deger("driftorani", () => hamFrensiz / Mathf.Max(.01f, hamFrenli)); Test.Ekle("motorvar", a => G.k.motor.var = a[1] == "1");
             Test.EkleSira("tekeroto", a => TekerOto(Test.F(a[1]))); Test.EkleSira("driftoto", a => DriftOto(Test.F(a[1]), a.Length > 2)); Test.EkleSira("rastsur", a => RastSur(Test.F(a[1]), a.Length > 2 ? int.Parse(a[2]) : 7));
@@ -303,7 +303,7 @@ namespace Mahalle
             float gz = bin ? Girdi.gaz : 0, fr = bin ? Girdi.fren : 0; binSn += dt; if (carpSn > 0) carpSn -= dt; if (bin && binSn < .3f) gz = 0; if (bin && !G.OyuncuOzgur) { gz = 0; fr = hiz > .4f ? .7f : 0; }
             int kac = !bin && !havada && Hip(vx, vz) < .05f ? 1 : Mathf.Max(1, Mathf.CeilToInt(dt / .0171f)); for (int i = 0; i < kac; i++) if (Araba) ArabaFizik(dt / kac, gz, fr); else Fizik(dt / kac, gz, fr);
             if (float.IsNaN(x + y + z + yon + vx + vz)) { Debug.LogError("[motor] sayı bozuldu"); Getir(G.k.motor.x, G.k.motor.z, 0); }
-            if (Araba) ArabaGoster(dt, gz); else Goster(dt, gz, fr); Etki(dt, Oyuncu.mod == Mod.Motor, gz, fr); sonHiz = hiz; sonVx = vx; sonVz = vz;
+            DonOlc(dt); if (Araba) ArabaGoster(dt, gz); else Goster(dt, gz, fr); Etki(dt, Oyuncu.mod == Mod.Motor, gz, fr); sonHiz = hiz; sonVx = vx; sonVz = vz;
         }
         static void Sus() { Ses.MotorSesi(false, 0, 0, 0); if (farAcik) { farAcik = false; Gok.FarKapat(); } }
 

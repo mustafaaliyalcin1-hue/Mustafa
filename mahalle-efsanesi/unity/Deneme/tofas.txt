@@ -1,0 +1,19 @@
+# Tofaş'ın kolay sürülmesi: sekiz çizen deneme sürücüsü, yola hizalanma, köşede yavaşlama, sıkışınca kurtulma, el freni
+yeni; zabitayok; yayayok 1; trafikyok; saat 11; bekle .5; garaj ver 6; garaj getir 6; bekle .3; kontrol tip==6
+# frene basan ve hiç basmayan sürücü yoldan çıkmaz (eski hâlinde her köşede çıkıyordu)
+surucu 45; kontrol srkose>=6; kontrol srkayip==0; kontrol srcarpma<=1; kontrol srsapma<.8
+surucu 45 acemi; kontrol srkose>=6; kontrol srkayip==0; kontrol srcarpma<=2; kontrol srsapma<.8
+# direksiyon bırakılınca burnunu yola çevirir; geniş açıda karışmaz
+git -60 110 1.3; motor 1.3; bas gaz; bekle 2; kontrol myon>1.5; kontrol myon<1.65; kontrol z>105; birak gaz; tut fren 2
+git -60 109 .9; motor .9; bas gaz; bekle .8; kontrol myon<1.1; birak gaz; tut fren 2
+# gaz kesilince yavaşlar; tam kırınca hız düşer, araba yolda kalır
+git -100 112 1.57; motor 1.57; bas gaz; bekle 4; kontrol hiz>16; birak gaz; bekle 1.5; kontrol hiz<13.5; tut fren 2
+git -100 112 1.57; motor 1.57; bas gaz; bekle 4; bas sag; bekle .8; kontrol hiz<13; kontrol kay<.3; birak sag; birak gaz; tut fren 2; kontrol mod==1
+# el freni yine kaydırır, dönüp durmaz
+git -30 112 1.57; motor 1.57; bas gaz; bekle 2; bas sol; bas drift; bekle .5; kontrol kay>.3; bekle .5; birak drift; birak sol; bekle 1.2; kontrol kay<.3; birak gaz; tut fren 2
+# iki engelin arasına sıkışan araba kendi kendine kurtulur
+git -40 9 1.57; motor 3.14; bas gaz; bekle 3; bas sag; bekle 1.5; birak sag; bekleol hiz>4 6; birak gaz; tut fren 1.5
+git -40 9 1.57; motor 3.14; bas gaz; bekle 3; bas sol; bekle 1.5; birak sol; bekleol hiz>4 6; birak gaz; tut fren 1.5
+git 20 9 1.57; motor 3.1; bas gaz; bekle 3; bekleol hiz>4 8; birak gaz; tut fren 1.5
+git 8 62 1.57; motor 0; bas gaz; bekle 3; bekleol hiz>4 8; birak gaz; tut fren .8; bekle 1.5; kontrol mod==1; tus Bin; bekle 1.2; kontrol mod==0
+trafikyok 0; bekle 2; kontrol trafikacik>=1; durum; cik

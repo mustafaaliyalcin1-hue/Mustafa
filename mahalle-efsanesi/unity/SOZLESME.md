@@ -154,6 +154,7 @@ Yeni olay eklersen raporunda yaz.
 - Kadir yalnız Emektar'ı çeker: "motor çekili mi" sorusu `Motor.Cekik`, borç ekranı için `G.k.borc.cekildi`. Başka aracı olan yaya kalmaz.
 - Deneme turu (90 sn, bedava): kendi aracın `garaj.asil`'de bekler; süre bitince, bayılınca, motor çekilince ya da oyun yeniden açılınca geri gelir. Denemedeyken taksi, yarış ve Ekrem'in tezgâhı kapalıdır.
 - Tofaş `MotorAraba.cs` ile sürülür: iki dingil, yol tutuş sınırı, Drift düğmesi el freni; şahlanmaz, kimseyi fırlatmaz (`Motor.Tosla`). Çarpışması üç daire (`DAIRE`, `ARABA_R`); trafik, yaya ve botlar da üç daire sayar. Motor taksiye ve motor yarışlarına giremez, Defne'yi ve arkadaşı yan koltuğa alır (`Motor.YolcuPoz`).
+- **Tofaş kolay sürülür** (kullanıcı istedi: "kontrolü zor"): hızlıyken tam kırınca kendiliğinden yavaşlar (`kir`), direksiyon bırakılınca sokağa paralel olur (`Hizala`, 25 dereceye kadar), gaz kesilince motor freni tutar, iki engelin arasında yarım saniye kalırsa kendiliğinden geri çıkar (`sikT`, `kurT`). Telefonda joystick'in yalnız yatayı sayılır. Ayarı değiştiren `Deneme/tofas.txt`'yi çalıştırır: `surucu <sn> [acemi]` mahallede sekiz çizer, yoldan çıkmayı ve çarpmayı sayar (`trafikyok` ile).
 - Galeri sanayide, Ekrem'in yanında (`DunyaYer.Galeri`, satıcı `necmi`); vitrindeki Tofaş tektir, satılınca yeri boş kalır. Telefonda **Garaj** uygulaması.
 - Oda: hâlin `m` dizisinin 9. sayısı araç çeşidi (eksikse 0). Deneme: `Deneme/arac.txt`; `garaj ac|sec|al|dene|getir|ver|bitir`, `dost arac <id> <tip>`.
 

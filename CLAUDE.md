@@ -107,7 +107,7 @@
   ayrıntı `unity/SOZLESME.md` §11, deneme `unity/Deneme/online.txt` (sahte arkadaşlar), tarayıcıda `?mqtt=ws://127.0.0.1:<port>`. Para, saat, trafik ve görevler herkesin kendinde kalır.
   Dövüş (kullanıcı istedi: "istediğin herkese sataşabil"): önündeki kişiye yumruk (J / sol fare / telefonda Yumruk düğmesi) gerçek kavga başlatır; yaya, esnaf, çete, odadaki arkadaş karşılık verir (`Kavga.cs`, SOZLESME §12, deneme `satas.txt`).
   Araçlar (kullanıcı istedi: "motor çeşitleri, araba bir tek Tofaş"): 6 motor + sürülebilir tek araba Tofaş; galeri sanayide (Necmi), deneme turu, telefonda Garaj. Modeller `AracCesit.cs`, mantık `Garaj.cs`, araba fiziği `MotorAraba.cs`, SOZLESME §13, deneme `arac.txt`.
-  Başka araba eklenmez; Tofaş'ta logo olmaz.
+  Başka araba eklenmez; Tofaş'ta logo olmaz. Tofaş kolay sürülmeli (kullanıcı istedi): sürüş ayarı değişince `Deneme/tofas.txt` (deneme sürücüsü `surucu`) çalıştırılır.
   ATM (kullanıcı istedi): çarşıda ve sanayide; `beleşpara23` kodu 1.000 TL verir, odadaki arkadaşın hesabına para gönderme sınırsızdır (`Atm.cs`, SOZLESME §14, deneme `atm.txt`).
   Silahlar (kullanıcı istedi: "oyuncak değil, normal silah"): Silahçı Şakir'de tabanca, pompalı, taramalı, dürbünlü tüfek, roketatar; poligon ve liman baskını (`Silah.cs`, `Poligon.cs`, `Baskin.cs`, SOZLESME §16). Kan ve gerçek marka adı yine yok.
   Harita doğuya büyütüldü (kullanıcı istedi; `DunyaDogu.cs`, `Rampa.cs`, §15). Halı sahada 5'e 5 maç (kullanıcı istedi; `Mac.cs`, §17). Lunapark, halay, düğün konvoyu (`Lunapark.cs`, `Halay.cs`, §18).

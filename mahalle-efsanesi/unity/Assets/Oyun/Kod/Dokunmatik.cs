@@ -125,7 +125,7 @@ namespace Mahalle
             foreach (var p in pr)
             {
                 if (!p.dolu) continue;
-                if (p.i == Is.Cubuk) { var f = p.yer - merkez; float u = f.magnitude; if (u > R * 1.35f) { merkez = p.yer - f / u * (R * 1.35f); } float m = Mathf.Clamp01((u / R - .14f) / .78f); if (m > 0) yon = f / u * m; if (mo) { yon.x = Mathf.Sign(yon.x) * Mathf.Pow(Mathf.Abs(yon.x), 1.25f); if (Motor.teker > .15f) { denSol |= yon.y < -.5f; denSag |= yon.y > .5f; } } }
+                if (p.i == Is.Cubuk) { var f = p.yer - merkez; float u = f.magnitude; if (u > R * 1.35f) { merkez = p.yer - f / u * (R * 1.35f); } float m = Mathf.Clamp01((u / R - .14f) / .78f); if (m > 0) yon = f / u * m; if (mo) { if (Motor.Araba) yon.x = Mathf.Sign(f.x) * Mathf.Clamp01((Mathf.Abs(f.x) / R - .12f) / .7f); yon.x = Mathf.Sign(yon.x) * Mathf.Pow(Mathf.Abs(yon.x), 1.25f); if (Motor.teker > .15f) { denSol |= yon.y < -.5f; denSag |= yon.y > .5f; } } }
                 else if (p.i == Is.Dugme) switch (p.d.no) { case GAZ: elGaz = true; gaz = 1; break; case FREN: fren = 1; break; case TEKER: teker = true; gaz = 1; break; case DRIFT: drift = true; if (p.gazdan) gaz = 1; break; case GERI: denSol = true; gaz = 1; break; case ILERI: denSag = true; gaz = 1; break; case DSOL: denSol = true; break; case DSAG: denSag = true; break; case KOS: kos = true; break; case ATES: case SUT: case HEY: ates = true; break; }
             }
             if (fren > 0 && !elGaz) gaz = 0;

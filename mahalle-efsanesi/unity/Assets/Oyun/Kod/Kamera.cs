@@ -42,7 +42,7 @@ namespace Mahalle
             if (!ilk && (yaw != sonYaw || egim != sonEgim)) el = 1.3f; if (Girdi.bak != default) { float sb = Silah.Durbun ? .22f : Silah.nisan ? .62f : 1; yaw += Girdi.bak.x * sb; egim += Girdi.bak.y * sb; el = 1.3f; } el -= dt;
             if (mo && el < 0)
             {
-                float h = Motor.yon + (Motor.drift ? -Motor.driftAci * .55f : Motor.hiz < -1 ? 0 : Motor.don * .1f); yaw += AciFark(yaw, h) * Yk(bir ? 9 : Kar(1.4f, 4.4f, Kis(v / 5, 0, 1)), dt); egim += ((bir ? .2f : dik ? .25f : .2f) - Motor.egim * (bir ? .8f : .4f) - egim) * Yk(2.4f, dt);
+                float h = Motor.yon + (Motor.drift ? -Motor.driftAci * .55f : Motor.hiz < -1 ? 0 : Motor.don * (Motor.Araba ? .24f : .1f)); yaw += AciFark(yaw, h) * Yk(bir ? 9 : Kar(1.4f, 4.4f, Kis(v / 5, 0, 1)), dt); egim += ((bir ? .2f : dik ? .25f : .2f) - Motor.egim * (bir ? .8f : .4f) - egim) * Yk(2.4f, dt);
             }
             else if (srt && el < 0) { yaw += AciFark(yaw, Oyuncu.yon) * Yk(bir ? 9 : Kar(1.4f, 4.4f, Kis(v / 5, 0, 1)), dt); egim += (.2f - egim) * Yk(2.4f, dt); }
             else if (!mo && !dus && !bir && el < 0 && v > 1 && G.OyuncuOzgur) { float f = AciFark(yaw, Oyuncu.yon); if (Mathf.Abs(f) < 2.2f) yaw += f * Yk(Girdi.mobil ? 1.3f : .55f, dt); }
