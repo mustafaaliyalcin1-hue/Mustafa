@@ -93,7 +93,7 @@ namespace Mahalle
         sealed class Suru { public int tur; public Vector3 m; public Nesne[] n; public Kb[] k; public float aci, t, don = .95f; public bool uc; }   // tur: 0 park, 1 cami, 2 martı, 3 oyuncunun kuşları
         static readonly List<Suru> suruler = new List<Suru>(); static Suru oyn; static float ucT, taklaT, sayT; static readonly Matrix4x4[] km = new Matrix4x4[4];
         static readonly Rk[] GUV = { 0x8c93a0, 0x747b8a, 0x9aa0aa, 0x6a6f7c }, OYN = { 0xf0ece2, 0xb5673a, 0x3a3d48, 0x9aa0aa, 0xd9b48a, 0x6a5a78 };
-        static Mesh KusAg(Rk[] renk, int bas, bool marti)
+        internal static Mesh KusAg(Rk[] renk, int bas, bool marti)
         {
             var y = new Yapi(); for (int i = 0; i < 4; i++)
             {

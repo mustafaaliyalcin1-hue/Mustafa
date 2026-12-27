@@ -1,4 +1,4 @@
-kontrol ucgen<=450000
+kontrol ucgen<=700000
 kontrol insanucgen<=2100
 git -54 5.8
 yuru -8 5.8

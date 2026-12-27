@@ -81,7 +81,7 @@ namespace Mahalle
     public class Bot
     {
         public static readonly List<Bot> hepsi = new List<Bot>();
-        public float x, y, z, yon, v, vx, vz; public int tip; Arac.Duzen D; float arabaDon; public Nesne motor, surucu; public Iskelet s; public Rk harita = 0x8a2fd0;   // harita: haritadaki nokta rengi
+        public float x, y, z, yon, v, vx, vz; public int tip; internal Arac.Duzen D; float arabaDon; public Nesne motor, surucu; public Iskelet s; public Rk harita = 0x8a2fd0;   // harita: haritadaki nokta rengi
         public float hizCarp = 1, serit = 1.5f;      // hizCarp: hız çarpanı (yarışta lastik bant) · serit: yol ekseninden sağa uzaklık
         public bool sinirli, devam, selam, siren, noktasiz;    // sinirli: köşe keser, sert gazlar · devam: RotaSur hedefte yavaşlamaz · selam: el sallar · siren: mavi lamba çakar · noktasiz: haritaya kendi noktasını koyduran (arkadaş motoru)
         public Vector3 Yer => new Vector3(x, y, z); public bool Acik { get => motor.Acik; set { motor.Acik = value; surucu.Acik = value; } }

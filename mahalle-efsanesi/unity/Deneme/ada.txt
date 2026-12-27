@@ -1,0 +1,15 @@
+# Martı Adası: köprü yürünür, sürülür; ada kıyısından düşen adaya çıkar; yol bulma adaya gider
+yeni; zabitayok; yayayok 1; saat 11; bekle .3
+git 183 118 0; yuru 183 182 14; kontrol y>=6; yuru 183 250 14; kontrol y<=.6; kontrol z>=248
+yuru 148 262 20; yuru 211 356 30; yuru 211 392 12; kontrol y>=20; yuru 320 318 40; kontrol y>=3
+# iskelenin ucu, tahtanın üstü
+yuru 64 276 60; kontrol y>=0; kontrol y<=.5
+# denize düşen adaya çıkar
+git 100 340 -1.57; tut ileri 5; bekleol mod==0 9; kontrol z>=300; kontrol x>=83; kontrol y>=-1
+# motorla köprü
+git 178 100 0; motor 0; sur 178 248 14; kontrol y<=1; sur 148 250 10; sur 304 302 13; sur 178 354 12; kontrol y>=5; kontrol mod==1
+# motorla adadan denize
+git 110 330 -1.57; motor -1.57; bas gaz; bekleol mod==2 6; birak gaz; bekleol mod==0 9; kontrol mz>=290; kontrol mx>=84
+# Tofaş köprüden geçer
+git 174 120 0; garaj ver 6; garaj getir 6; bekle .3; sur 178 240 12; kontrol y<=1.5; durum
+ulasim; kontrol ulasilmaz==0

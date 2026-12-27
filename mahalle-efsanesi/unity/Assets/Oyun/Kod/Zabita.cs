@@ -111,7 +111,7 @@ namespace Mahalle
         static Vector2 Kose(int i, int j, int k) => new Vector2(k == 0 || k == 1 ? VX[i] + 5.1f : VX[i + 1] - 5.1f, k == 0 || k == 3 ? HZ[j] + 5.1f : HZ[j + 1] - 5.1f);
         static void BlokSec(Memur m)
         {
-            float en = 1e9f; for (int d = 0; d < 9; d++) { int i = Rnd.Range(0, VX.Length - 1), j = Rnd.Range(0, HZ.Length - 1); if (!DugumVar(i, j) || !DugumVar(i + 1, j) || !DugumVar(i, j + 1) || !DugumVar(i + 1, j + 1)) continue; int k = Rnd.Range(0, 4); var p = Kose(i, j, k); float u = Hip(p.x - Oyuncu.x, p.y - Oyuncu.z), puan = Mathf.Abs(u - 65) + (Gorunur(p.x, p.y) || u < 28 ? 500 : 0); if (puan < en) { en = puan; m.i = i; m.j = j; m.k = k; m.x = p.x; m.z = p.y; } }
+            float en = 1e9f; for (int d = 0; d < 9; d++) { int i = Rnd.Range(0, VX.Length - 1), j = Rnd.Range(0, HZ.Length - 1); if (j == KIYI_J || !DugumVar(i, j) || !DugumVar(i + 1, j) || !DugumVar(i, j + 1) || !DugumVar(i + 1, j + 1)) continue; int k = Rnd.Range(0, 4); var p = Kose(i, j, k); float u = Hip(p.x - Oyuncu.x, p.y - Oyuncu.z), puan = Mathf.Abs(u - 65) + (Gorunur(p.x, p.y) || u < 28 ? 500 : 0); if (puan < en) { en = puan; m.i = i; m.j = j; m.k = k; m.x = p.x; m.z = p.y; } }
             m.y = Zemin(m.x, m.z); m.takT = 0;
         }
         static void Devriye(float dt, bool dur)

@@ -1,0 +1,11 @@
+# Martı Adası ve mahallenin 20 yeni eğlencesi, hepsi kendi kendine oynanır (oto)
+yeni; zabitayok; yayayok 1; hava 0 1; saat 13; para 900
+vapur oto; bekle .3; kontrol vapur==1; bekleol vapur==0 160; kontrol vapurtop==1; kontrol is==0
+martisimit oto; bekle .3; kontrol martisimit==1; bekleol martisimit==0 90; kontrol martisimittop==1; kontrol martisimitrekor>=5; kontrol is==0
+tekne oto; bekle .3; kontrol tekne==1; bekleol tekne==0 170; kontrol teknetop==1; kontrol teknerekor<=110; kontrol is==0
+git 100.5 306 0; hazine oto; bekle .3; kontrol hazine==1; bekleol hazine==0 110; kontrol hazinetop==1; kontrol hazinerekor>=3; kontrol is==0
+zeytin oto; bekle .3; kontrol zeytin==1; bekleol zeytin==0 60; kontrol zeytintane>=40; kontrol zeytintop==1; kontrol is==0
+esek oto; bekle .3; kontrol esek==1; bekleol esek==0 110; kontrol esektop==1; kontrol esekrekor>=60; kontrol is==0
+ucanbalon oto; bekle .3; kontrol ucanbalon==1; bekleol ucanbalon==0 170; kontrol ucanbalontop==1; kontrol ucanbalonrekor>=4; kontrol is==0
+parasut oto; bekle .3; kontrol parasut==1; bekleol parasut==0 90; kontrol parasuttop==1; kontrol parasutrekor>=40; kontrol is==0
+git 144 366.8 0; bostan oto; bekle .3; kontrol bostan==1; bekleol bostan==0 110; kontrol bostanrekor>=7; kontrol is==0

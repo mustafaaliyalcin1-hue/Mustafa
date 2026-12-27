@@ -131,7 +131,7 @@ namespace Mahalle
         }
         static void Sur(Araba c, float dt)
         {
-            float H = 9 + c.v * 2.4f, k = c.kav ? 0 : c.L - c.t, vd = c.vm, hv = KH[c.har], h2 = (H + 6) * (H + 6); gap = 99; gv = 0; gt = 0; ga = null; if (c.acele > 0) { c.acele -= dt; vd *= 1.35f; } vd = Mathf.Min(vd, c.kav ? hv : Mathf.Sqrt(hv * hv + 4 * Mathf.Max(0, k - .5f)));
+            float H = 9 + c.v * 2.4f, k = c.kav ? 0 : c.L - c.t, vd = c.vm * Hava.Yavas, hv = KH[c.har], h2 = (H + 6) * (H + 6); gap = 99; gv = 0; gt = 0; ga = null; if (c.acele > 0) { c.acele -= dt; vd *= 1.35f; } vd = Mathf.Min(vd, c.kav ? hv : Mathf.Sqrt(hv * hv + 4 * Mathf.Max(0, k - .5f)));
             foreach (var q in KASIS) if (Mathf.Abs(q.x - c.x) + Mathf.Abs(q.z - c.z) < 24) { Yolda(c, q.x, q.z, out float s, out float l); if (Mathf.Abs(l) < 3 && s > -.7f) vd = Mathf.Min(vd, Mathf.Sqrt(11 + 4 * Mathf.Max(0, s - c.on - .8f))); }
             // önündekiler: araba, oyuncu, motor, bot, yaya
             for (int i = 0; i < arabalar.Count; i++) { var q = arabalar[i]; if (q == c || !q.acik) continue; float ex = q.x - c.x, ez = q.z - c.z; if (ex * ex + ez * ez > h2 || ex * c.sn + ez * c.cs < -2 || (q.engel == c && c.no < q.no && c.durus > 3)) continue; float r = q.o.w * .5f, e = q.o.l * .5f - r, a = q.sn * q.v, b = q.cs * q.v; int tr = q.ozel || q.sok > 4 ? 2 : 1; for (int j = -1; j <= 1; j++) Engel(c, q.x + q.sn * e * j, q.z + q.cs * e * j, r, .14f, a, b, tr, q, H); }

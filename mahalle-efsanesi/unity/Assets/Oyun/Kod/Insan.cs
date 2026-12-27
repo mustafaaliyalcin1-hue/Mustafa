@@ -301,7 +301,7 @@ namespace Mahalle
         public static readonly Vector3 SAG_EL = new Vector3(.255f, .78f, .03f), SOL_EL = new Vector3(-.255f, .78f, .03f), TEPE = new Vector3(0, 1.95f, 0);
     }
 
-    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk, Direksiyon, Bilek, Comel, Sektir, Firlat, Tabla, Boya, Balyoz, Alkis, Sinav, Zeybek, Kahkaha, Omuz, Kas }
+    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk, Direksiyon, Bilek, Comel, Sektir, Firlat, Tabla, Boya, Balyoz, Alkis, Sinav, Zeybek, Kahkaha, Omuz, Kas, Asili }
 
     public struct PozAyar { public float hiz, gaz, teker, yatis, don, q, y, egil, bacak, diz, acik, kol_; public bool tepsi, ayak, selam, korku, icer, kol, sol; }
 
@@ -398,6 +398,7 @@ namespace Mahalle
                 case Poz.Kahkaha: faz += dt * 15; T[GOVDE].x = .32f + S(faz) * .07f; T[KAFA].x = -.5f + S(faz + 1) * .1f; T[KOLL].x = T[KOLR].x = -.55f; T[ONL].x = T[ONR].x = -1.25f; T[ONL].y = -.75f; T[ONR].y = .75f; T[BACL].x = T[BACR].x = -.25f; T[ALTL].x = T[ALTR].x = .45f; y = .84f + S(faz) * .012f; hiz = 20; break;
                 case Poz.Omuz: { faz += dt * 3; float k = .6f + .4f * S(faz); T[KOLL].z = .42f * k; T[KOLR].z = -.42f * k; T[KOLL].x = T[KOLR].x = -.35f; T[ONL].x = T[ONR].x = -1.35f; T[ONL].y = .85f * k; T[ONR].y = -.85f * k; T[KAFA].z = .26f * k; T[KAFA].x = -.08f; break; }
                 case Poz.Kas: { faz += dt * 2.4f; float k = .5f + .5f * S(faz); T[KOLL].z = 1.5f; T[KOLR].z = -1.5f; T[ONL].z = 1.45f + .4f * k; T[ONR].z = -1.45f - .4f * k; T[GOVDE].y = S(faz * .5f) * .3f; T[KAFA].y = S(faz * .5f) * .5f; T[BACL].z = .14f; T[BACR].z = -.14f; T[GOVDE].x = -.06f; break; }
+                case Poz.Asili: faz += dt * 2; T[KOLL].x = T[KOLR].x = -2.55f; T[KOLL].z = .3f + S(faz) * .04f; T[KOLR].z = -.3f - S(faz) * .04f; T[ONL].x = T[ONR].x = -.35f; T[BACL].x = -.95f; T[BACR].x = -.85f; T[ALTL].x = 1.1f; T[ALTR].x = 1; T[KAFA].x = .12f; break;   // yelken kanat iplerinde
                 case Poz.El: faz += dt * 9; T[KOLL].x = -2.8f; T[KOLL].z = .3f + S(faz) * .35f; T[ONL].z = S(faz) * .3f; T[KOLR].z = -.1f; break;
                 case Poz.Ic: faz += dt * 3; y = .8f; T[GOVDE].x = .95f; T[KAFA].x = .1f; T[KOLL].x = T[KOLR].x = -1.5f; T[ONL].x = T[ONR].x = -.5f; T[BACL].x = -.35f; T[BACR].x = -.1f; T[ALTL].x = .4f; T[ALTR].x = .25f; break;
                 case Poz.Kucak: // kucağında kedi: iki kol önde

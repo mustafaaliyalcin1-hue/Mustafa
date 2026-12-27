@@ -124,7 +124,7 @@ namespace Mahalle
                     int i = k.i + (k.yatay ? u : 0), j = k.j + (k.yatay ? 0 : u), q = u == 0 ? 1 : -1; float c = q * 6.3f;
                     if (k.yatay) HatEkle(Kose(i, j, q, -1), Kose(i, j, q, 1), VX[i] + c, HZ[j] - KAL, VX[i] + c, HZ[j] + KAL, -.9f, .9f, 0, 0, true); else HatEkle(Kose(i, j, -1, q), Kose(i, j, 1, q), VX[i] - KAL, HZ[j] + c, VX[i] + KAL, HZ[j] + c, -.9f, .9f, 0, 0, true);
                 }
-            for (int i = 1; i < VX.Length - 1; i++) { int a = Kose(i, 5, -1, 1), b = Kose(i, 5, 1, 1); if (komsu[a].Count > 0 && komsu[b].Count > 0) HatEkle(a, b, VX[i] - KAL, 119.1f, VX[i] + KAL, 119.1f, -.8f, .8f); }
+            for (int i = 1; i < VX.Length - 1; i++) { int a = Kose(i, 5, -1, 1), b = Kose(i, 5, 1, 1); if (komsu[a].Count > 0 && komsu[b].Count > 0) HatEkle(a, b, VX[i] - KAL, 119.1f, VX[i] + KAL, 119.1f, -.8f, .8f, 0, 0, i == 5); }
             HatEkle(gS, pS, -1.2f, 1.2f); HatEkle(gN, pN, -1.2f, 1.2f); HatEkle(gW, pW, -1.2f, 1.2f); HatEkle(gE, pE, -1.2f, 1.2f); HatEkle(pS, pE, -.5f, 1); HatEkle(pE, pN, -.5f, 1); HatEkle(pN, pW, -.5f, 1); HatEkle(pW, pS, -.5f, 1); HatEkle(isk, isu, -1.8f, 1.8f);
         }
         static readonly Vector2[] MASA = { new Vector2(-15.5f, 5), new Vector2(-9.6f, 5), new Vector2(9.5f, 5), new Vector2(16.3f, 5) };

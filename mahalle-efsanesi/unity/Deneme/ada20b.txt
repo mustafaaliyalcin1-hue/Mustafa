@@ -1,0 +1,14 @@
+# 20 yeniliğin spor, mahalle ve gece yarısı (oto)
+yeni; zabitayok; yayayok 1; hava 0 1; saat 13; para 900
+trambolin oto; bekle .3; kontrol trambolin==1; bekleol trambolin==0 70; kontrol trambolintop==1; kontrol trambolinrekor>=3; kontrol is==0
+basket oto; bekle .3; kontrol basket==1; bekleol basket==0 80; kontrol baskettop==1; kontrol basketrekor>=7; kontrol is==0
+bowling oto; bekle .3; kontrol bowling==1; bekleol bowling==0 110; kontrol bowlingtop==1; kontrol bowlingrekor>=20; kontrol is==0
+masatenisi oto; bekle .3; kontrol masatenisi==1; bekleol masatenisi==0 200; kontrol masatenisitop==1; kontrol masatenisirekor>=3; kontrol is==0
+golf oto; bekle .3; kontrol golf==1; bekleol golf==0 140; kontrol golftop==1; kontrol golfrekor>=85; kontrol is==0
+ip oto; bekle .3; kontrol ip==1; bekle 25; kontrol ipsay>=15; ip birak; bekle .5; kontrol ip==0; kontrol is==0
+saklambac oto; bekle .3; kontrol saklambac==1; bekleol saklambac==0 130; kontrol saklambactop==1; kontrol saklambacrekor>=5; kontrol is==0
+anten oto; bekle .3; kontrol anten==1; bekleol anten==0 80; kontrol antentop==1; kontrol antenno>=2; kontrol is==0
+motor 0; gazete oto; bekle 1; kontrol gazete==1; gazetegit; bekle 1.2; kontrol gazeteno==1; gazetegit; bekle 1.2; gazetegit; bekle 1.2; gazetegit; bekle 1.2; gazetegit; bekle 1.2; gazetegit; bekle 1.2; gazetegit; bekle 1.2; gazetegit; bekleol gazete==0 12; kontrol gazetetop==1; kontrol is==0; in; bekle .5
+saat 21.5; fener oto; bekle .3; kontrol fener==1; bekleol fener==0 120; kontrol fenertop==1; kontrol is==0
+fisek oto; bekle .3; kontrol fisek==1; bekleol fisek==0 90; kontrol fisektop==1; kontrol is==0
+durum

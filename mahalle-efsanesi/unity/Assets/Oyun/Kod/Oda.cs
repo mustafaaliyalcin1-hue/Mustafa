@@ -44,7 +44,7 @@ namespace Mahalle
             x = Ara(p[X] * k, q[X] * k, p[VX] * k * H, q[VX] * k * H, u); z = Ara(p[Z] * k, q[Z] * k, p[VZ] * k * H, q[VZ] * k * H, u); if (on > 0) { x += p[VX] * k * on; z += p[VZ] * k * on; }
             y = Mathf.Lerp(p[Y], q[Y], u) * k; vx = Mathf.Lerp(p[VX], q[VX], u) * k; vz = Mathf.Lerp(p[VZ], q[VZ], u) * k; yon = p[YON] * .001f + Harita.AciFark(p[YON] * .001f, q[YON] * .001f) * u;
             don = Mathf.Clamp(Mathf.Lerp(p[DON], q[DON], u) * k, -1.2f, 1.2f); teker = Mathf.Clamp(Mathf.Lerp(p[TEKER], q[TEKER], u) * .001f, 0, 1.5f); yatis = Mathf.Clamp(Mathf.Lerp(p[YATIS], q[YATIS], u) * .001f, -1.3f, 1.3f);
-            var s = u < .5f ? p : q; mod = (OdaMod)Mathf.Clamp(s[MOD], 0, 4); bit = s[BIT]; poz = Mathf.Clamp(s[POZ], 0, (int)Poz.Kas + 1); pq = s[PQ] * k; py = s[PY] * k; mx = s[MX] * k; mz = s[MZ] * k; myon = s[MYON] * .001f; yerVar = true;
+            var s = u < .5f ? p : q; mod = (OdaMod)Mathf.Clamp(s[MOD], 0, 4); bit = s[BIT]; poz = Mathf.Clamp(s[POZ], 0, (int)Poz.Asili + 1); pq = s[PQ] * k; py = s[PY] * k; mx = s[MX] * k; mz = s[MZ] * k; myon = s[MYON] * .001f; yerVar = true;
         }
     }
 

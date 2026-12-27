@@ -22,6 +22,8 @@ namespace Mahalle
         public float x, z, r = 2.1f, yon; public int ucret; public bool gezer, motorlu; public char duzen = 'h';   // gezer: serbest yürür · motorlu: araçta da sürer · duzen: telefondaki düğmeler (h büyük düğme, v düğme + koş, y normal)
         public static Oyuncak suren; public static bool oto; public static bool Sabit => suren != null && !suren.gezer;
         public bool Aktif => suren == this; public KOyn Q => G.k.eglence.Al(id);
+        /// Oyuncu bir şeyin üstünde (tekne, balon, eşek): yerini oyun verir. birak: inince konacağı yer (x, z, yön); yoksa en yakın kara.
+        public static (Vector3 p, Quaternion q)? tasi; protected Vector3? birak; Vector3 kamP; bool kamVar;
         protected float t, guc, gucF; bool basili; int yatay; GorevYazi yazi; string basYazi;
 
         public virtual void Kur() { }
@@ -43,19 +45,26 @@ namespace Mahalle
         public void Basla()
         {
             if (suren != null || G.isAdi != null) return; if (G.k.para < ucret) { Arayuz.KisaMesaj(ucret + " TL lazım. Cebin aynı fikirde değil.", 2); Ses.Cal("kotu", .5f); return; }
-            if (!Isler.Baslat(id)) return; if (ucret > 0) G.Para(-ucret, ad); if (Oyuncu.mod == Mod.Motor && !motorlu) Oyuncu.In(true); Silah.Kaldir(); Hareket_.Birak(); suren = this; t = guc = gucF = 0; basili = false; yatay = 0; if (!gezer) Oyuncu.Isinla(x, z, yon); Basladi();
+            if (!Isler.Baslat(id)) return; if (ucret > 0) G.Para(-ucret, ad); if (Oyuncu.mod == Mod.Motor && !motorlu) Oyuncu.In(true); Silah.Kaldir(); Hareket_.Birak(); suren = this; tasi = null; birak = null; kamVar = false; t = guc = gucF = 0; basili = false; yatay = 0; if (!gezer) Oyuncu.Isinla(x, z, yon); Basladi();
         }
         internal void Yurut(float dt)
         {
             if (Oyuncu.mod == Mod.Dusme && !motorlu || Oyuncu.mod == Mod.Motor && !motorlu || G.icerde) { Isler.Iptal(yarim); return; }
-            t += dt; if (!gezer) { Oyuncu.x = x; Oyuncu.z = z; Oyuncu.vx = Oyuncu.vz = 0; Oyuncu.hedefYon = yon; } Oyna(dt);
+            t += dt; if (!gezer && tasi == null) { Oyuncu.x = x; Oyuncu.z = z; Oyuncu.vx = Oyuncu.vz = 0; Oyuncu.hedefYon = yon; } Oyna(dt);
         }
-        internal void Kapat() { if (!Aktif) return; suren = null; oto = false; Kapandi(); Oyuncu.ozel = null; Oyuncu.ozelAyar = default; Oyuncu.hedefYon = null; if (Kamera.sabit != null) { Kamera.sabit = null; Kamera.yaw = yon; Kamera.egim = .2f; Kamera.Isinla(); } }
+        internal void Kapat() { if (!Aktif) return; suren = null; oto = false; Kapandi(); if (tasi != null || birak != null) { var b = birak ?? default; if (birak == null) { var k = Oyuncu.z > 122 && Harita.Taban(Oyuncu.x, Oyuncu.z) < -.35f && !Koprude(Oyuncu.x, Oyuncu.z) ? Kiyi(Oyuncu.x, Oyuncu.z) : Kapak.Bos(new Vector2(Oyuncu.x, Oyuncu.z)); b = new Vector3(k.x, k.y, Oyuncu.yon); } tasi = null; birak = null; Oyuncu.Isinla(b.x, b.y, b.z); } Oyuncu.ozel = null; Oyuncu.ozelAyar = default; Oyuncu.hedefYon = null; if (Kamera.sabit != null) { Kamera.sabit = null; Kamera.yaw = yon; Kamera.egim = .2f; Kamera.Isinla(); } }
 
         // ---- Oyunların kullandığı araçlar
         protected void Yaz(string b, string a = null) { yazi.b = b; yazi.a = a; Gosterge.gorev = yazi; }
         protected static void Cubuk(string ad, float o, Color32 renk) => Gosterge.cubuk = (ad, Mathf.Clamp01(o), renk);
         protected static void Kam(Vector3 yer, Vector3 bak, float fov, float dikFov) => Kamera.sabit = (yer, bak, Arayuz.dikey ? dikFov : fov);
+        /// Arkadan izleyen yumuşak kamera (araç, tekne, uçuş).
+        protected void Izle(Vector3 p, float a, float geri, float yuk, float dt, float fov = 58, float dik = 74, float ileri = 5) { var h = p + new Vector3(-Mathf.Sin(a) * geri, yuk, -Mathf.Cos(a) * geri); if (!kamVar) { kamP = h; kamVar = true; } kamP = Vector3.Lerp(kamP, h, 1 - Mathf.Exp(-4.5f * dt)); float yr = Mathf.Max(Yuk(kamP.x, kamP.z), DENIZ) + 1; if (kamP.y < yr) kamP.y = yr; Kam(kamP, p + new Vector3(Mathf.Sin(a) * ileri, yuk * .22f, Mathf.Cos(a) * ileri), fov, dik); }
+        protected static Vector3 Yon3(float a) => new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a));
+        /// Yere saçılan parlak halka: toplanan nesne, geçilen kapı.
+        protected static void Isilti(Vector3 p, Color32 c, int n = 14, float hiz = 3) { for (int i = 0; i < n; i++) { float a = i * TAU / n; Oyun.parca.Ekle(p, new Vector3(Mathf.Sin(a) * hiz, G.Ras(.4f, 1.6f), Mathf.Cos(a) * hiz), .7f, .16f, .04f, c, .95f, 3, 2); } }
+        /// Denizin o andaki yüksekliği (gölgelendiricideki dalgayla aynı).
+        protected static float DalgaY(float px, float pz) { float q = Time.time; return DENIZ + Mathf.Sin(px * .16f + q * .9f) * .09f + Mathf.Sin(pz * .23f - q * 1.1f + px * .05f) * .1f + Mathf.Sin((px + pz) * .41f + q * 1.7f) * .035f; }
         protected static bool Bas() => Girdi.Bas(Tus.Tokat) | Girdi.Bas(Tus.Zipla);
         protected static string Tusu => Girdi.mobil ? suren.dugme + " düğmesi" : Girdi.TusAd(Tus.Tokat);
         /// Sol ya da sağ yön yeni basıldıysa −1 ya da 1.
@@ -84,20 +93,23 @@ namespace Mahalle
     /// Yirmi yeniliğin listesi, telefondaki "Eğlence" sayfası ve ortak döngüsü.
     public static class Eglence
     {
-        public static readonly Oyuncak[] L = { new Misket(), new Ucurtma(), new TopSektir(), new TasSektir(), new Zil(), new Simit(), new Boyaci(), new Yikama(), new Hurda(), new Teneke(), new GucKulesi(), new Karpuz(), new Dondurma() };
-        static float haberT;
+        public const int ESKI = 13;   // L'de ilk 13 oyun mahalledekiler, gerisi ada ve yeni oyunlar
+        public static readonly Oyuncak[] L = { new Misket(), new Ucurtma(), new TopSektir(), new TasSektir(), new Zil(), new Simit(), new Boyaci(), new Yikama(), new Hurda(), new Teneke(), new GucKulesi(), new Karpuz(), new Dondurma(),
+            new Vapur(), new MartiSimit(), new Tekne(), new Fener(), new Fisek(), new Hazine(), new Zeytin(), new Esek(), new Balon(), new Parasut(), new Bostan(), new Trambolin(), new Basket(), new Bowling(), new MasaTenisi(), new MiniGolf(), new IpAtla(), new Saklambac(), new Anten(), new Gazete() };
+        static float haberT, adaT; static Nokta ayril;   // ayril: teknede, balonda, eşekte oyuncuyla gezen "Bırak"
 
         /// Yerinde duran modeller ve tabelalar; mahalle kurulurken çağrılır.
         public static void Dunya() { Panayir.Dunya(); Duvar.Dunya(); }
         public static void Kur()
         {
-            foreach (var o in L) o.Bagla(); Fal.Kur(); Duvar.Kur(); Hareket_.Kur(); Foto.Kur(); Hava.Kur(); Kapak.Kur(); Rozet.Kur();
-            Olay.Dinle("oyunBasladi", () => { haberT = 0; Oyuncak.suren?.Kapat(); }); Olay.Dinle("isIptalOldu", o => { if (Oyuncak.suren != null && Oyuncak.suren.id == o as string) Oyuncak.suren.Kapat(); });
+            foreach (var o in L) o.Bagla(); Kisiler.NoktaEkle(ayril = new Nokta { x = 9999, z = 9999, r = 3, yazi = () => Oyuncak.tasi != null && Oyuncak.suren != null ? "Bırak" : null, fn = () => { if (Oyuncak.suren != null) Isler.Iptal(Oyuncak.suren.yarim); } }); Fal.Kur(); Duvar.Kur(); Hareket_.Kur(); Foto.Kur(); Hava.Kur(); Kapak.Kur(); Rozet.Kur();
+            Olay.Dinle("oyunBasladi", () => { haberT = adaT = 0; Oyuncak.suren?.Kapat(); }); Olay.Dinle("isIptalOldu", o => { if (Oyuncak.suren != null && Oyuncak.suren.id == o as string) Oyuncak.suren.Kapat(); });
         }
         public static void Adim(float dt)
         {
-            if (Oyuncak.suren != null && G.isAdi != Oyuncak.suren.id) Oyuncak.suren.Kapat(); foreach (var o in L) o.Dunya(dt); Oyuncak.suren?.Yurut(dt); Fal.Adim(dt); Duvar.Adim(dt); Hareket_.Adim(dt); Foto.Adim(dt); Hava.Adim(dt); Kapak.Adim(dt); Rozet.Adim(dt); if (sonra != null) { var f = sonra; sonra = null; f(); }
+            if (Oyuncak.suren != null && G.isAdi != Oyuncak.suren.id) Oyuncak.suren.Kapat(); foreach (var o in L) o.Dunya(dt); Oyuncak.suren?.Yurut(dt); ayril.x = Oyuncak.tasi != null && G.Uzak(Oyuncak.suren.x, Oyuncak.suren.z) > Oyuncak.suren.r + .2f ? Oyuncu.x : 9999; ayril.z = Oyuncu.z; Fal.Adim(dt); Duvar.Adim(dt); Hareket_.Adim(dt); Foto.Adim(dt); Hava.Adim(dt); Kapak.Adim(dt); Rozet.Adim(dt); if (sonra != null) { var f = sonra; sonra = null; f(); }
             if (!G.test && haberT < 100 && G.OyuncuOzgur && (haberT += dt) >= 100 && !G.Isaret("yeni-yirmi")) { G.IsaretKoy("yeni-yirmi"); G.Bildir("Mahalleye yirmi yeni şey geldi", "Hepsi telefondaki Eğlence uygulamasında: misket, uçurtma, simit tablası, kahve falı ve gerisi.", Ikon.hediye); }
+            if (!G.test && adaT < 40 && G.OyuncuOzgur && (adaT += dt) >= 40 && !G.Isaret("yeni-ada")) { G.IsaretKoy("yeni-ada"); G.Bildir("Martı Adası açıldı", "Köprüden geç ya da sahildeki iskeleden vapura bin. Balon, paraşüt, tekne, mini golf, eşek: hepsi orada.", Ikon.dalga); }
         }
         /// Telefon kapanınca yapılacak iş (pencere, fotoğraf modu).
         static Action sonra; static Satir S(string ikon, string ad, string alt, string dugme, Action fn, bool kapat = false) => new Satir { ikon = ikon, ad = ad, alt = alt, dugme = dugme, fn = kapat ? () => { sonra = fn; Telefon.Kapat(); } : fn };

@@ -39,7 +39,7 @@ namespace Mahalle
         /// Yaya kaldırımında, öncekilerden uzak boş bir nokta.
         Vector2 Bul(int n)
         {
-            Vector2 son = new Vector2(x, z - 8); for (int d = 0; d < 200; d++) { var k = Kenarlar[Random.Range(0, Kenarlar.Count)]; float t = G.Ras(.2f, .8f), yan = Random.value < .5f ? 5.4f : -5.4f; Vector2 a = Uc(k, 0), b = Uc(k, 1), c = Vector2.Lerp(a, b, t); var dik = (b - a).normalized; c += new Vector2(dik.y, -dik.x) * yan; float u = (c - new Vector2(x, z)).magnitude; if (u < 25 || u > 190 - d * .2f) continue; bool ok = true; for (int i = 0; i < n; i++) if ((yer[i] - c).magnitude < 32) ok = false; float px = c.x, pz = c.y; if (!ok || Carp(ref px, ref pz, .6f) != default) continue; return c; } return son + new Vector2(n * 1.2f - 3, 0);
+            Vector2 son = new Vector2(x, z - 8); for (int d = 0; d < 200; d++) { var k = Kenarlar[Random.Range(0, Kenarlar.Count)]; if (!k.yatay && k.j == KIYI_J) continue; float t = G.Ras(.2f, .8f), yan = Random.value < .5f ? 5.4f : -5.4f; Vector2 a = Uc(k, 0), b = Uc(k, 1), c = Vector2.Lerp(a, b, t); var dik = (b - a).normalized; c += new Vector2(dik.y, -dik.x) * yan; float u = (c - new Vector2(x, z)).magnitude; if (u < 25 || u > 190 - d * .2f) continue; bool ok = true; for (int i = 0; i < n; i++) if ((yer[i] - c).magnitude < 32) ok = false; float px = c.x, pz = c.y; if (!ok || Carp(ref px, ref pz, .6f) != default) continue; return c; } return son + new Vector2(n * 1.2f - 3, 0);
         }
         static Vector2 Uc(Kenar k, int e) => k.yatay ? new Vector2(VX[k.i + e], HZ[k.j]) : new Vector2(VX[k.i], HZ[k.j + e]);
         protected override void Kapandi() { foreach (var n in p) n.Acik = false; Hedef.Sil(); }

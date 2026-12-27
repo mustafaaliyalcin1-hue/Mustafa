@@ -230,5 +230,24 @@ Yeni olay eklersen raporunda yaz.
 
 - `Duvar`: beş serbest duvar, dokuz hazır söz, beş renk (serbest metin yok). `Hareketler.cs` (`Hareket_`): N tuşu, kumandada sol yön; oda hâlinin poz sayısıyla arkadaşlar da görür (yeni poz `enum Poz` **sonuna** eklenir, `Oda.cs`'teki üst sınır da değişir).
 - `Foto`: serbest kamera (`Kamera.sabit`), göstergeler kapalı. JPEG `Kopru.Foto` → `MK_Foto` → sayfada `foto.js` (İndir, Paylaş, Kapat). Sekiz yerlik albüm.
-- `Hava`: açık, bulutlu, yağmur, kar, sis; 5–8 oyun saatinde bir değişir. `_Hava` (x kar örtüsü, y ıslaklık, z yağış, w kar payı): ışık `Gok.Guncelle`, yüzey `Yuzey.shader`, taneler `Yagis.shader` (tek ağ, köşe gölgelendirici). Yol tutuşunu değiştirmez. Denemede kendiliğinden değişmez; `hava n 1` anında geçirir.
-- `Kapak`: yirmi gazoz kapağı. `Rozet`: 24 rozet, her gün üç iş (40 TL, üçü bitince +100). Yeni oyun `Olay.Yay("eglence", id)` ile sayılır.
+- `Hava`: açık, bulutlu, yağmur, kar, sis; 5–8 oyun saatinde bir değişir. `_Hava` (x kar örtüsü, y ıslaklık, z yağış, w kar payı): ışık `Gok.Guncelle`, yüzey `Yuzey.shader`, taneler `Yagis.shader` (tek ağ, köşe gölgelendirici). Yol tutuşu §28. Denemede kendiliğinden değişmez; `hava n 1` anında geçirir.
+- `Kapak`: yirmi gazoz kapağı. `Rozet`: 36 rozet, her gün üç iş (40 TL, üçü bitince +100). Yeni oyun `Olay.Yay("eglence", id)` ile sayılır.
+
+## 26. Martı Adası ve köprü (Harita.cs, DunyaAda.cs)
+
+- Denizin karşısında, x 83–339, z 228–432. Yol ızgarası `HZ`'nin son üç satırı (250, 302, 354), sütunlar `ADA_I0..ADA_I1`; köprü `i = ADA_I0, j = KIYI_J` kenarıdır (`KOPRU_X`). Trafik, rota, yaya, mini harita ve zabıta aynı ızgarayı kullanır.
+- Yükseklik: `Taban` arazi, `Kopru` tabliye, `Yuk` ikisinin büyüğü. `AdaUzak(x, z)` kıyıya işaretli uzaklık (eksi: içeride, su çizgisi ≈ −4); aynı formül `Deniz.shader` `Kiyida` içinde de vardır, biri değişirse öteki de değişir. `Kiyi(x, z, r)` en yakın kuru yer.
+- `DunyaAda.cs` sırayla kurar: köprü, iskele, meydan (üç dükkân, martı heykeli), köy, spor alanı, zeytinlik, bağ, bostan, Martı Tepesi (yamaç paraşütü sahanlığı), fener, kıyı. Oyunların kullandığı yerler sınıfın başındaki `public const` satırlarındadır (`TRAM, POTA, YOL_B, MASA, GOLF_*, BALON, IP, MANGAL, BOS_*`); model kayarsa sabit de kayar.
+- Deneme `ada.txt` (köprüden yürüyerek, motorla, Tofaş'la geçiş; tepe, fener, iskele, denize düşme), `ulasim` her noktaya yürünebildiğini tarar.
+
+## 27. Ada ve yirmi yeni oyun (AdaDeniz.cs, AdaKir.cs, AdaSpor.cs, MahalleYeni.cs)
+
+- Hepsi `Oyuncak`. Deniz: `Vapur` (mahalle iskelesi ↔ ada, 15 TL, oyun yokken de tarifeyle gider), `MartiSimit`, `Tekne`, `Fener`, `Fisek`. Kır: `Hazine`, `Zeytin`, `Esek`, `Balon`, `Parasut`, `Bostan`. Spor: `Trambolin`, `Basket`, `Bowling`, `MasaTenisi`, `MiniGolf`, `IpAtla`. Köy ve mahalle: `Saklambac`, `Anten`, `Gazete` (motorla).
+- Taşıtlı oyun: her karede `tasi = (yer, dönüş)` yazar; oyuncu oraya oturtulur, çarpışma ve yürüyüş atlanır. Bitince `birak` (x, z, yön) verilmişse oraya, verilmemişse en yakın kuru ve boş yere konur. Uzaktayken "Bırak" oyuncuyla gezer (`Eglence.ayril`). Arkadan kamera `Izle`, dalga yüksekliği `DalgaY` (gölgelendiriciyle aynı formül).
+- Çok kemikli çizimde (`Nesne.m[i]` dünyaya dağılmış) `t.position` çizimin ortasında olmalı, yoksa uzaktan bakınca kaybolur.
+- Kendi kendine oynayan `oto` yürüyüşü `Girdi.sYon` / `sKos` ile yapar (`Girdi.yon` o karede geç kalır). Denemeler `ada20.txt`, `ada20b.txt`.
+
+## 28. Kaygan yol ve kar izi (Hava.cs, KarIzi.cs)
+
+- `Hava.Tutus`, `Fren`, `Yavas`, `Kaygan` yağış ve kar örtüsünden hesaplanır; motor, Tofaş, trafik, rakipler ve yürüyen oyuncu bunları kullanır. Yağmurda fren uzar ve arka kayar, karda daha çok. Tofaş kolay kalmalı: ayar değişirse `kaygan.txt` ve `tofas.txt` birlikte çalıştırılır.
+- `KarIzi`: kar örtüsü varken oyuncu, yayalar ve araçlar yerde ayak ve teker izi bırakır; kar yağdıkça ağır ağır dolar, eriyince silinir.

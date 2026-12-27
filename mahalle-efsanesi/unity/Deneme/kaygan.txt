@@ -1,0 +1,17 @@
+# Karda ve yağmurda yol kayar, karda izler yerde kalır
+yeni; zabitayok; yayayok 1; trafikyok; saat 12; bekle .5
+# kuru yolda fren ve dönüş
+hava 0 1; bekle .3; kontrol tutus==1; git -100 112 1.57; motor 1.57; bas gaz; bekle 3; birak gaz; yaz v0=hiz; tut fren 1; kontrol hiz<4; kontrol karizi==0
+# yağmur: ıslak yolda aynı fren yetmez
+hava 2 1; bekle .3; kontrol tutus<.7; git -100 112 1.57; motor 1.57; bas gaz; bekle 3; birak gaz; tut fren .6; kontrol hiz>4; tut fren 2; kontrol karizi==0
+# kar: fren daha da uzar, teker izi kalır
+hava 3 1; bekle .3; kontrol tutus<.45; git -100 112 1.57; motor 1.57; bas gaz; bekle 3; birak gaz; tut fren .8; kontrol hiz>5; tut fren 3; kontrol karizi>=4
+# yaya: ayak izleri, koşup ani dönünce kayar
+tus Bin; bekle 1; git -20 112 1.57; bekle .3; tut ileri 4; kontrol karayak>=8; yaz ayak=karayak
+# izler bekleyince kaybolmaz
+bekle 40; kontrol karizi>=12
+# kar eriyince izler gider
+hava 0 1; bekle .5; kontrol karizi==0
+# Tofaş karda da yoldan çıkmadan sürülür
+garaj ver 6; garaj getir 6; hava 3 1; surucu 40; kontrol srkose>=4; kontrol srkayip<=2; kontrol srcarpma<=4; kontrol karizi>=30
+hava 2 1; surucu 30; kontrol srkayip<=1; kontrol srcarpma<=3; hava 0 1; bekle .3; durum

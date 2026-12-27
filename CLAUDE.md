@@ -115,4 +115,7 @@
   Yirmi yenilik (kullanıcı istedi: "20 şey daha ekle"): misket, uçurtma, top ve taş sektirme, zile basıp kaçma, simit tablası, boyacı, oto yıkama, hurda, teneke, güç kulesi, karpuz, dondurmacı, kahve falı,
   duvar yazısı, hareketler (N), fotoğraf modu (`foto.js` penceresi), hava (yağmur/kar/sis), gazoz kapakları, rozetler + günün işleri. Hepsi telefonda "Eğlence" uygulamasında; ortak taban `Oyuncak.cs`, tezgâhlar `Panayir.cs`,
   SOZLESME §24–25, denemeler `sokak.txt`, `seyyar.txt`, `panayir.txt`, `mahalle20.txt`.
+  Martı Adası (kullanıcı istedi: "haritayı genişlet ve 20 şey daha ekle"): köprü ve vapurla gidilen ada (`DunyaAda.cs`, SOZLESME §26) + yirmi yeni oyun: vapur, martıya simit, sürat teknesi, fener, havai fişek, hazine, zeytin, eşek, balon,
+  yamaç paraşütü, bostan, trambolin, basket, bowling, masa tenisi, mini golf, ip atlama, saklambaç, anten, gazete (`AdaDeniz.cs`, `AdaKir.cs`, `AdaSpor.cs`, `MahalleYeni.cs`, §27, denemeler `ada.txt`, `ada20.txt`, `ada20b.txt`).
+  Karda ve yağmurda yol kaygandır, karda ayak ve teker izi kalır (kullanıcı istedi; `Hava.cs`, `KarIzi.cs`, §28, deneme `kaygan.txt`).
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/

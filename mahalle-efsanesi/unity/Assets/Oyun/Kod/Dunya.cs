@@ -99,8 +99,8 @@ namespace Mahalle
         {
             foreach (var k in Kenarlar)
             {
-                float L = k.yatay ? k.x1 - k.x0 : k.z1 - k.z0; int s = (k.i + k.j) % 2 == 1 ? 1 : -1;
-                foreach (float t in k.yatay ? new[] { .22f, .5f, .78f } : new[] { .35f, .72f })
+                bool kopru = !k.yatay && k.j == KIYI_J; float L = k.yatay ? k.x1 - k.x0 : k.z1 - k.z0; int s = (k.i + k.j) % 2 == 1 ? 1 : -1;
+                foreach (float t in kopru ? new[] { .12f, .31f, .5f, .69f, .88f } : k.yatay ? new[] { .22f, .5f, .78f } : new[] { .35f, .72f })
                 {
                     var p = k.yatay ? new LambaPlan { x = k.x0 + L * t, z = k.z0 + s * 4.5f, dx = 0, dz = -s } : new LambaPlan { x = k.x0 + s * 4.5f, z = k.z0 + L * t, dx = -s, dz = 0 };
                     lPlan.Add(p); float h = Zemin(p.x, p.z); LambaKaydet(p.x + p.dx * 1.6f, h + 5.8f, p.z + p.dz * 1.6f, h);
@@ -264,7 +264,7 @@ namespace Mahalle
         static void Bahce(BlokK b, Zar r) { float z = (b.z0 + b.z1) / 2; for (int i = 0; i < 7; i++) { float x = b.x0 + 3 + r.F() * (b.x1 - b.x0 - 6), zz = z + (r.F() - .5f) * 8; if (r.F() < .55f) Agac(x, zz, .8f + r.F() * .5f, r.F() < .25f ? 1 : 0, r); else Calilik(x, zz, r); } }
 
         // ---- Arazi
-        static float AraziY(float x, float z) { float d = YolUzak(x, z); return Yuk(x, z) - .14f * (1 - Yum(IC - 1.2f, IC + 2.8f, d)); }
+        static float AraziY(float x, float z) { float d = YolUzak(x, z); if (Koprude(x, z)) d = 99; return Taban(x, z) - .14f * (1 - Yum(IC - 1.2f, IC + 2.8f, d)); }
         static void Arazi()
         {
             var xs = new List<float>(); var zs = new List<float>(); for (float x = -420; x <= 780;) { xs.Add(x); x += x < -160 || x >= 525 ? 20 : 5; } for (float z = -420; z <= 215;) { zs.Add(z); z += z < -180 ? 20 : 5; }
@@ -280,29 +280,29 @@ namespace Mahalle
                     float a = xs[i], b = xs[i + 1], c = zs[j], d = zs[j + 1]; int k = a < -160 || a >= 525 || c < -180 ? -1 : Mathf.FloorToInt((a + 330) / 110) + 100 * Mathf.FloorToInt((c + 330) / 110); if (!m.TryGetValue(k, out var y)) m[k] = y = new Yapi { lamba = Lamba };
                     y.desen = c >= 123 ? 10 : a >= 115 && c > -46 && a < 262 ? 10 : 6; Vector3 AD = V(a, hs[i, j + 1], d), BD = V(b, hs[i + 1, j + 1], d), BC = V(b, hs[i + 1, j], c), AC = V(a, hs[i, j], c); y.Uc(AD, BD, BC, ks[i, j + 1], ks[i + 1, j + 1], ks[i + 1, j]); y.Uc(AD, BC, AC, ks[i, j + 1], ks[i + 1, j], ks[i, j]);
                 }
-            foreach (var y in m.Values) Cizim.Koy("Arazi", y.Ag("Arazi"), Cizim.yuzey, false);
+            AdaArazi(m); foreach (var y in m.Values) if (!y.Bos) Cizim.Koy("Arazi", y.Ag("Arazi"), Cizim.yuzey, false);
         }
         static void Yollar(Zar eskiZar)
         {
-            var yeniZar = new Zar(2027);   // yeni sokaklar eski mahallenin zar sırasını bozmasın
+            var yeniZar = new Zar(2027); var adaZar = new Zar(6061);   // yeni sokaklar eski mahallenin zar sırasını bozmasın
             Rk CZ = 0xe6e2d4, YM = 0x3f4045; System.Func<float, float, Rk> tas = (x, z) => Rk.Karis(0x8b8178, 0x9a8c7c, .5f + .5f * Mathf.Sin(x * .4f + z * .23f));
             foreach (var k in Kenarlar)
             {
-                bool X = k.yatay; var r = k.i > ESKI || k.i == ESKI && (X || k.j < 2) ? yeniZar : eskiZar; float L = X ? k.x1 - k.x0 : k.z1 - k.z0; bool arnavut = X ? k.j < 2 : k.j < 2 && k.i > 0; sd = arnavut ? 4 : 5; if (X) Serit(k.x0 + YOL, k.x1 - YOL, k.z0 - YOL, k.z0 + YOL, .05f, arnavut ? tas : Asfalt); else Serit(k.x0 - YOL, k.x0 + YOL, k.z0 + YOL, k.z1 - YOL, .05f, arnavut ? tas : Asfalt); sd = 0;
+                bool X = k.yatay, ada = k.j >= ADA_J; if (!X && k.j == KIYI_J) continue; var r = ada ? adaZar : k.i > ESKI || k.i == ESKI && (X || k.j < 2) ? yeniZar : eskiZar; float L = X ? k.x1 - k.x0 : k.z1 - k.z0; bool arnavut = ada || (X ? k.j < 2 : k.j < 2 && k.i > 0); sd = arnavut ? 4 : 5; if (X) Serit(k.x0 + YOL, k.x1 - YOL, k.z0 - YOL, k.z0 + YOL, .05f, arnavut ? tas : Asfalt); else Serit(k.x0 - YOL, k.x0 + YOL, k.z0 + YOL, k.z1 - YOL, .05f, arnavut ? tas : Asfalt); sd = 0;
                 if (!arnavut) for (float t = 9; t < L - 9; t += 4.5f) if (X) Serit(k.x0 + t, k.x0 + t + 2, k.z0 - .07f, k.z0 + .07f, .065f, CZ); else Serit(k.x0 - .07f, k.x0 + .07f, k.z0 + t, k.z0 + t + 2, .065f, CZ);
                 if (r.F() < .75f && !arnavut) { float t = 12 + r.F() * (L - 26), o = (r.F() - .5f) * 4; if (X) Serit(k.x0 + t, k.x0 + t + 2.6f, k.z0 + o, k.z0 + o + 1.5f, .06f, YM); else Serit(k.x0 + o, k.x0 + o + 1.5f, k.z0 + t, k.z0 + t + 2.6f, .06f, YM); }
                 if (r.F() < .6f) { float t = 14 + r.F() * (L - 28), px = X ? k.x0 + t : k.x0 + 1.6f, pz = X ? k.z0 - 1.6f : k.z0 + t, h = Yuk(px, pz) + .058f; Y(px, pz).Silindir(px, h, pz, .42f, .42f, .012f, 12, 0x6a6c72, new Ay { ust = 0x7a7c82 }); }
             }
             for (int i = 0; i < VX.Length; i++) for (int j = 0; j < HZ.Length; j++)
                 {
-                    if (!DugumVar(i, j)) continue; float x = VX[i], z = HZ[j]; sd = j < 2 ? 4 : 5; Serit(x - YOL, x + YOL, z - YOL, z + YOL, .05f, j < 2 ? tas : Asfalt); sd = 0; if (j < 2) continue; Rk yg = 0xe6e2d4;
+                    if (!DugumVar(i, j)) continue; float x = VX[i], z = HZ[j]; bool ts = j < 2 || j >= ADA_J; sd = ts ? 4 : 5; Serit(x - YOL, x + YOL, z - YOL, z + YOL, .05f, ts ? tas : Asfalt); sd = 0; if (ts) continue; Rk yg = 0xe6e2d4;
                     for (int q = -3; q <= 3; q++) { if (DugumVar(i + 1, j)) Serit(x + 5.2f, x + 7.4f, z + q * 1.05f - .28f, z + q * 1.05f + .28f, .066f, yg); if (DugumVar(i - 1, j)) Serit(x - 7.4f, x - 5.2f, z + q * 1.05f - .28f, z + q * 1.05f + .28f, .066f, yg); }
                 }
             // kaldırımlar: her bloğun yola bakan kenarları
             sd = 2;
             for (int i = -1; i < VX.Length; i++) for (int j = -1; j < HZ.Length; j++)
                 {
-                    bool L = i >= 0, R = i < VX.Length - 1, U = j >= 0, D = j < HZ.Length - 1, sol = L && U && D && DugumVar(i, j) && DugumVar(i, j + 1), sag = R && U && D && DugumVar(i + 1, j) && DugumVar(i + 1, j + 1), ust = U && L && R && DugumVar(i, j) && DugumVar(i + 1, j), alt = D && L && R && DugumVar(i, j + 1) && DugumVar(i + 1, j + 1);
+                    bool L = i >= 0, R = i < VX.Length - 1, U = j >= 0, D = j < HZ.Length - 1, sol = L && U && D && j != KIYI_J && DugumVar(i, j) && DugumVar(i, j + 1), sag = R && U && D && j != KIYI_J && DugumVar(i + 1, j) && DugumVar(i + 1, j + 1), ust = U && L && R && DugumVar(i, j) && DugumVar(i + 1, j), alt = D && L && R && DugumVar(i, j + 1) && DugumVar(i + 1, j + 1);
                     float x0 = L ? VX[i] : -999, x1 = R ? VX[i + 1] : 999, z0 = U ? HZ[j] : -999, z1 = D ? HZ[j + 1] : 999;
                     if (ust) { Serit(x0 + YOL, x1 - YOL, z0 + YOL, z0 + IC, .18f, Kaldirim); Bordur(x0 + YOL, z0 + YOL, x1 - YOL, z0 + YOL); Bordur(x1 - IC, z0 + IC, x0 + IC, z0 + IC, -.25f, .18f, false); }
                     if (alt) { Serit(x0 + YOL, x1 - YOL, z1 - IC, z1 - YOL, .18f, Kaldirim); Bordur(x1 - YOL, z1 - YOL, x0 + YOL, z1 - YOL); Bordur(x0 + IC, z1 - IC, x1 - IC, z1 - IC, -.25f, .18f, false); }
@@ -311,12 +311,13 @@ namespace Mahalle
                     if (sag) { Serit(x1 - IC, x1 - YOL, za, zb, .18f, Kaldirim); Bordur(x1 - YOL, z0 + YOL, x1 - YOL, z1 - YOL); Bordur(x1 - IC, zb, x1 - IC, za, -.25f, .18f, false); }
                     if (!ust && !sol && !sag && !alt) for (int q = 0; q < 4; q++) { int a = i + (q & 1), b = j + (q >> 1), sx = (q & 1) == 0 ? 1 : -1, sz = (q >> 1) == 0 ? 1 : -1; if (!DugumVar(a, b)) continue; float X = VX[a], Z = HZ[b]; Serit(Mathf.Min(X + sx * YOL, X + sx * IC), Mathf.Max(X + sx * YOL, X + sx * IC), Mathf.Min(Z + sz * YOL, Z + sz * IC), Mathf.Max(Z + sz * YOL, Z + sz * IC), .18f, Kaldirim); }
                 }
-            for (int i = 0; i < VX.Length; i++) { Serit(VX[i] - YOL, VX[i] + YOL, HZ[5] + YOL, 118.2f, .18f, Kaldirim); Bordur(VX[i] + YOL, HZ[5] + YOL, VX[i] - YOL, HZ[5] + YOL); }   // sahilde yolların bittiği yer
+            for (int i = 0; i < VX.Length; i++) { if (i == 5) continue; Serit(VX[i] - YOL, VX[i] + YOL, HZ[5] + YOL, 118.2f, .18f, Kaldirim); Bordur(VX[i] + YOL, HZ[5] + YOL, VX[i] - YOL, HZ[5] + YOL); }   // sahilde yolların bittiği yer
+            foreach (int e in new[] { ADA_I0, ADA_I1 }) { int s = e == ADA_I0 ? -1 : 1; float X = VX[e], Z = HZ[ADA_J]; Serit(Mathf.Min(X + s * YOL, X + s * IC), Mathf.Max(X + s * YOL, X + s * IC), Z - IC, Z - YOL, .18f, Kaldirim); }   // adanın iki güney köşesi
             sd = 0;
             // kasisler
             foreach (var (x, z, X) in new[] { (-31f, 10f, true), (28f, 10f, true), (0f, -20f, false), (88f, -98f, true) }) for (int q = -4; q < 4; q++) { Rk k = (q & 1) != 0 ? 0xe8b92b : 0x26262a; if (X) Y(x, z).Kutu(x, Yuk(x, z + q + .5f) + .07f, z + q + .5f, .7f, .1f, 1, k, new Ay { tx = .4f }); else Y(x, z).Kutu(x + q + .5f, Yuk(x, z) + .07f, z, 1, .1f, .7f, k, new Ay { tz = .4f }); }
             // sokak levhaları
-            for (int i = 0; i < VX.Length; i++) for (int j = 0; j < HZ.Length; j++) { if (!DugumVar(i, j) || (i + j) % 2 == 1) continue; string a = null, b = null; foreach (var k in Kenarlar) { if (k.yatay && k.j == j && (k.i == i || k.i == i - 1)) a = SokakAdi(k); if (!k.yatay && k.i == i && (k.j == j || k.j == j - 1)) b = SokakAdi(k); } if (a != null) Levha(VX[i] + 5.6f, HZ[j] - 5.6f, 0, a); if (b != null) Levha(VX[i] - 5.6f, HZ[j] + 5.6f, Mathf.PI / 2, b); }
+            for (int i = 0; i < VX.Length; i++) for (int j = 0; j < HZ.Length; j++) { if (!DugumVar(i, j) || (i + j) % 2 == 1) continue; string a = null, b = null; foreach (var k in Kenarlar) { if (k.yatay && k.j == j && (k.i == i || k.i == i - 1)) a = SokakAdi(k); if (!k.yatay && k.i == i && (k.j == j || k.j == j - 1) && k.j != KIYI_J) b = SokakAdi(k); } if (a != null) Levha(VX[i] + 5.6f, HZ[j] - 5.6f, 0, a); if (b != null) Levha(VX[i] - 5.6f, HZ[j] + 5.6f, Mathf.PI / 2, b); }
         }
 
         public static IEnumerator Kur(System.Action<float, string> ilerle)
@@ -327,7 +328,7 @@ namespace Mahalle
                     if (!BlokVar(i, j)) continue; var b = BlokKutu(i, j); if (Blok(i, j) != null) continue; float zk = b.z0 + .3f, zg = b.z1 - .3f; if (!(j == 3 && i == 1)) Sira(b.x0, b.x1, zk, true, j, r);
                     if (i == 1 && j == 0) { Sira(b.x0, EV_X - 9, zg, false, j, r); Sira(EV_X + 9, b.x1, zg, false, j, r); } else if (!(j == 2 && i >= 1 && i <= 3)) Sira(b.x0, b.x1, zg, false, j, r); Bahce(b, r); if (j == 4 || j == 2) { ilerle(.38f + i * .05f, "Komşular yerleşiyor"); yield return null; }
                 }
-            foreach (var d in Dukkanlar) Bina(d.x, d.z, d.yon > 1, d.w, d.d, d.kat, d.renk, d.kat <= 2, r, d); ilerle(.7f, "Kepenkler açılıyor"); yield return null; Carsi(r); Park(r); ilerle(.78f, "Çay demleniyor"); yield return null; Resmi(r); HaliSaha(r); Evim(r); Sanayi(r); ilerle(.8f, "Yeni Mahalle kuruluyor"); yield return null; Dogu(); ilerle(.86f, "Deniz dolduruluyor"); yield return null; Sahil(r); Ufuk(r); ilerle(.92f, "Boya kuruyor"); yield return null;
+            foreach (var d in Dukkanlar) Bina(d.x, d.z, d.yon > 1, d.w, d.d, d.kat, d.renk, d.kat <= 2, r, d); ilerle(.7f, "Kepenkler açılıyor"); yield return null; Carsi(r); Park(r); ilerle(.78f, "Çay demleniyor"); yield return null; Resmi(r); HaliSaha(r); Evim(r); Sanayi(r); ilerle(.8f, "Yeni Mahalle kuruluyor"); yield return null; Dogu(); ilerle(.84f, "Adaya köprü kuruluyor"); yield return null; Ada(); ilerle(.88f, "Deniz dolduruluyor"); yield return null; Sahil(r); Ufuk(r); ilerle(.92f, "Boya kuruyor"); yield return null;
             int say = 0; foreach (var y in parca.Values) { if (y.Bos) continue; ucgen += y.UcgenSayisi; Cizim.Koy("Bolge", y.Ag("Bolge"), Cizim.yuzey); if (++say % 14 == 0) yield return null; } parca.Clear(); Yazi.Bas(); Haleler(); yield return null;
         }
         public static int ucgen;
