@@ -16,7 +16,7 @@ tus Bin; bekle .1; kontrol mod==1; tut fren 2.2; tus Bin; bekle .3; kontrol mod=
 yaz iskelede inince denize düşülmez
 git 26.2 150 0; motor 0; in; bekle .5; kontrol x>=25.5; kontrol x<=30.5; kontrol y>=0
 yaz deniz geri yollar
-git 60 112 0; motor 0; bas gaz; bekleol mod==2 9; birak gaz; bekleol mod==0 9; kontrol z<=124; kontrol mz<=125; kontrol y>=-1
+git 72 112 0; motor 0; bas gaz; bekleol mod==2 9; birak gaz; bekleol mod==0 9; kontrol z<=124; kontrol mz<=125; kontrol y>=-1
 yaz motor çekilince güvenle iner
 git -70 10 1.57; motor 1.57; bas gaz; bekle .8; motorvar 0; bekle .1; birak gaz; kontrol mod==0; motorvar 1
 yaz kayıt ve yükleme

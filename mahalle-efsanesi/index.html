@@ -120,7 +120,7 @@ noscript { position: fixed; z-index: 3; left: 24px; right: 24px; bottom: 24px; p
 <script>
 (function () {
 'use strict';
-var SURUM = "1.0.2612271200";
+var SURUM = "1.0.2612271328";
 var YUKLEYICI = 'Build/mahalle.loader.js';
 var DOSYA = {
   cati: { yol: 'Build/mahalle.framework.js.unityweb', toplam: 9e4, gelen: 0 },
@@ -368,6 +368,9 @@ window.__odaKomut = function (ad, veri) {
     else if (['ad', 'kod', 'atm', 'tutar'].indexOf(ad) >= 0) l[1].yazi(ad, veri);
   }).catch(function (e) { console.warn('[mahalle] oda: ' + e); window.__odaKuyruk.push(ad === 'gir' ? 'x|baglanti' : 'y|yok|'); });
 };
+
+/* ---- fotoğraf modu: çekilen resim (Kopru.jslib MK_Foto) küçük bir pencerede açılır ---- */
+window.__foto = function (blob) { import('./foto.js?v=' + encodeURIComponent(SURUM)).then(function (m) { m.goster(blob); }).catch(function (e) { console.warn('[mahalle] foto: ' + e); }); };
 
 /* ---- sayfa hareketleri: yakınlaştırma, uzun basma, seçim, çekip yenileme yok ---- */
 ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange', 'dblclick'].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }); });

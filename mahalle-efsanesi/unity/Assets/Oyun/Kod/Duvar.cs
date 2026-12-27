@@ -24,7 +24,7 @@ namespace Mahalle
         public static void Kur()
         {
             for (int i = 0; i < YER.Length; i++) { int n = i; var q = YER[i]; Kisiler.NoktaEkle(new Nokta { x = q.x + Mathf.Sin(q.yon) * 1.1f, z = q.z + Mathf.Cos(q.yon) * 1.1f, r = 1.7f, yazi = () => G.isAdi != null || Kavga.aktif || boyaT > 0 ? null : Bul(n) == null ? "Duvara yaz" : "Yazıyı değiştir", fn = () => Ac(n) }); }
-            Olay.Dinle("oyunBasladi", Ciz); Test.Ekle("duvar", a => { if (a.Length > 2) Yaz(int.Parse(a[1]), int.Parse(a[2]), a.Length > 3 ? int.Parse(a[3]) : 0); else Ac(int.Parse(a[1])); }); Test.Deger("duvar", () => Yazili);
+            Olay.Dinle("oyunBasladi", Ciz); Test.Ekle("duvaryaz", a => { if (a.Length > 2) Yaz(int.Parse(a[1]), int.Parse(a[2]), a.Length > 3 ? int.Parse(a[3]) : 0); else Ac(int.Parse(a[1])); }); Test.Deger("duvaryaz", () => Yazili);
         }
         static KYazi Bul(int n) { foreach (var d in K.duvar) if (d.no == n) return d; return null; }
         static void Ciz() { for (int i = 0; i < YER.Length; i++) CizBir(i); }
