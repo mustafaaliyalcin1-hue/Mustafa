@@ -40,7 +40,7 @@ AKIS = [
 ]
 # Dikey (Reels, Shorts, TikTok): aynı akışın kısası
 AKIS_DIK = [
-    ("oynak", [("Çalış", "7.500 TL borç, beş taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "yikama", 2, .2), ("t_is", "tavuk", 2, 0)]), ("Kavga et", "", [("t_kavga", "kavga", 2, .4), ("t_kavga", "yandan", 2, 2.1)])]),
+    ("oynak", [("Çalış", "7.500 TL borç, beş taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "boyaci", 2, .2), ("t_is", "tavuk", 2, 0)]), ("Kavga et", "", [("t_kavga", "kavga", 2, .4), ("t_kavga", "yandan", 2, 2.1)])]),
     ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 1, .1)]), ("Maç yap", "", [("t_mac", "gol", 2, .1), ("t_mac", "sevinc", 2, .1)])]),
     (None, [("Halaya gir", "", [("t_halay", "halay", 2.4, .1), ("t_halay", "halay2", 2.2, .1)])]),
     ("gezinti", [("Karşıya geç", "", [("t_ada", "vapur", 1, 0), ("t_ada", "balon", 1, .1), ("t_ada", "parasut", 2, .1)])]),
@@ -68,5 +68,5 @@ def tanitim(klasor, dik):
             for s, i, o, kay in l: n += o; a = al(s)[1][i] + kay; ekle(s, a, a + (t0 + n * ol) - t, ses=SES.get(s, .6))
             if m: yazi.append(dict(t=k(ilk), sn=k(min(2.3 if alt else 1.9, t - ilk)), m=m, alt=alt))
         if ad: muz.append(dict(ad=ad, t=t0, son=t, db=-21 if ad in ("oynak", "kovala") else -24, kat="rab", gir=.02, cik=.12))
-    bas = t; ekle("t_son", 0, 1e9); i = al("t_son")[1]; muz.append(dict(ad="gece", t=bas + .4, son=t + 4, db=-31, kat="ra", gir=1.2, cik=1.2)); kap = t
+    bas = t; ekle("t_son", .5, 1e9); i = al("t_son")[1]; muz.append(dict(ad="gece", t=bas + .4, son=t + 4, db=-31, kat="ra", gir=1.2, cik=1.2)); kap = t
     return dict(ad="Tanıtım", klip=klip, soz=soz, yazi=yazi, muzik=muz, kapanis=k(kap), sure=k(kap + 4.2), kisma=.5, hedef=-18)
