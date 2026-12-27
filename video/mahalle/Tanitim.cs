@@ -34,16 +34,16 @@ namespace Mahalle { public static partial class Film {
     static IEnumerator T_mac()
     {
         yield return THazir(-95, 20.4f, 16.5f); Km("mac"); Km("mac oto 1"); yield return B(5); OyunKam(); while (!MacAcik()) yield return null; yield return B(.4f); Ac("t_mac"); Isaret("mac"); yield return B(3.5f); Dur(); Km("mac oto 0"); KamF(u => (new Vector3(-95 + 13.6f + u * .3f, 1.4f, 31.2f), new Vector3(-95 + 19.4f, 1.0f, 36.3f), 44)); yield return B(.3f); Devam(); Isaret("gol"); yield return B(.3f); Balonlar(true); Sut(); yield return B(1.35f);
-        bool sevin = true; Topla(); her.Add(dt => { if (sevin) { Girdi.yon = Vector2.zero; Oyuncu.Isinla(-95 + 12.4f, 35.3f, -PI2); Oyuncu.ozel = Poz.Dans; } return sevin; }); float hy = Zemin(-95 + 13, 35.4f); K(new Vector3(-95 + 9.3f, hy + 1.1f, 34.9f), new Vector3(-95 + 13, hy + 1.15f, 35.5f), 48, new Vector3(-95 + 9.7f, hy + 1.1f, 35.0f), null, 3); Isaret("sevinc"); yield return B(2.1f); sevin = false; Balonlar(false); Kapat();
+        bool sevin = true; Topla(true); her.Add(dt => { if (sevin) { Topla(false); Girdi.yon = Vector2.zero; Oyuncu.Isinla(-95 + 12.4f, 35.3f, -PI2); Oyuncu.ozel = Poz.Dans; } return sevin; }); float hy = Zemin(-95 + 13, 35.4f); K(new Vector3(-95 + 9.3f, hy + 1.1f, 34.9f), new Vector3(-95 + 13, hy + 1.15f, 35.5f), 48, new Vector3(-95 + 9.7f, hy + 1.1f, 35.0f), null, 3); Isaret("sevinc"); yield return B(2.1f); sevin = false; Balonlar(false); Kapat();
     }
     /// Top oyunda ve birinin ayağında mı? (gol sevincinin ortasından başlamasın)
     static bool MacAcik() { var bf = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic; object O(string ad) => typeof(Mac).GetField(ad, bf).GetValue(null); return O("ev").ToString() == "Oyun" && O("sahip") != null && (float)O("t") > 1.5f; }
     /// Golden sonra takım kameranın önünde toplanır, rakip kendi yarısında kalır.
-    static void Topla()
+    static void Topla(bool ilk)
     {
         var bf = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic; var l = (System.Collections.IList)typeof(Mac).GetField("l", bf).GetValue(null); float[] X = { 14.1f, 14.4f, 15.6f }, Z = { 33.9f, 37.0f, 35.9f }; int n = 0;
-        foreach (var a in l) { var t = a.GetType(); object O(string ad) => t.GetField(ad).GetValue(a); void Y(string ad, object d) => t.GetField(ad).SetValue(a, d); bool ben = (bool)O("ben"); if ((bool)O("kaleci")) continue; Y("vx", 0f); Y("vz", 0f); if ((int)O("tk") != 0) { Y("x", -95f - 4); continue; } Y("x", -95 + (ben ? 13f : X[n % 3])); Y("z", ben ? 35.4f : Z[n % 3]); Y("yon", -PI2); if (!ben) n++; }
-        Oyuncu.Isinla(-95 + 13, 35.4f, -PI2);
+        foreach (var a in l) { var t = a.GetType(); object O(string ad) => t.GetField(ad).GetValue(a); void Y(string ad, object d) => t.GetField(ad).SetValue(a, d); bool ben = (bool)O("ben"); if ((bool)O("kaleci") || (ben && !ilk)) continue; Y("vx", 0f); Y("vz", 0f); if ((int)O("tk") != 0) { Y("x", -95f - 4); continue; } Y("x", -95 + (ben ? 13f : X[n % 3])); Y("z", ben ? 35.4f : Z[n % 3]); Y("yon", -PI2); if (!ben) n++; }
+        if (ilk) Oyuncu.Isinla(-95 + 13, 35.4f, -PI2);
     }
     /// Ceza yayının dışından uzak köşeye şut; kaleci uzanır, yetişemez.
     static void Sut()
