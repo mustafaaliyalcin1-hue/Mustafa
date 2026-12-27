@@ -116,3 +116,8 @@
   duvar yazısı, hareketler (N), fotoğraf modu (`foto.js` penceresi), hava (yağmur/kar/sis), gazoz kapakları, rozetler + günün işleri. Hepsi telefonda "Eğlence" uygulamasında; ortak taban `Oyuncak.cs`, tezgâhlar `Panayir.cs`,
   SOZLESME §24–25, denemeler `sokak.txt`, `seyyar.txt`, `panayir.txt`, `mahalle20.txt`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/
+- NOVA LEJYON: Çoklu Evren (mali istedi, 2026-12-27; kahraman toplama aksiyon RPG, her şey ÖZGÜN, Marvel adı/karakteri yok): `nova-lejyon/`.
+  Yayın `nova-lejyon/index.html` (tek dosya, ELLE DÜZENLENMEZ) + `nova-lejyon.zip`; kaynak `nova-lejyon/kaynak/` (src/ ES modülleri, sözleşme `CONTRACT.md`),
+  derleme `node tools/build.mjs` → dist/. Kahraman listesi `src/data/roster.js` (33 kahraman), veriler `heroes_a/b/c.js`, savaş `src/combat/`, arayüz `src/ui/`, modlar `src/modes/`.
+  Testler `node --test test/*.test.mjs`, gölgelendirici kontrolü `node tools/glsl-check.mjs` (glslangValidator). Tarayıcıda `?debug&nogl&autotest&bot`.
+  Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/nova-lejyon/
