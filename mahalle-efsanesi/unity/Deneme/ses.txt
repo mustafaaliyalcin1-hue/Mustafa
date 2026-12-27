@@ -26,10 +26,10 @@ saat 23
 bekle 3
 kontrol sescirik>0.1
 kontrol sesistenen==3
-bekleol sesmuzik==3 15
+bekleol sesmuzik==3 90
 kontrol sesmb<=12
 saat 12
-bekleol sesmuzik==0 15
+bekleol sesmuzik==0 90
 kontrol sesmb<=12
 yer kadir
 motor 1.57
