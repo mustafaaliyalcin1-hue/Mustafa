@@ -1,0 +1,3 @@
+# Radyo: araçta açılır, yayada susar, sunucu konuşur, kapanır
+yeni; zabitayok; yayayok 1; saat 11; bekle 1; kontrol radyohava==-1; radyo 1; bekle .5; kontrol radyo==1; kontrol radyohava==-1; motor; bekle 1; kontrol radyohava==4; bekleol radyosoz>=1 20; kontrol radyosoz>=1; tus Radyo; bekle .5; kontrol radyo==2; kontrol radyohava==5; tus Radyo; bekle .5; kontrol radyo==3; kontrol radyohava==0; bekleol radyosoz>=3 80; kontrol radyosoz>=3; in; bekle 1; kontrol radyohava==-1; motor; bekle 1; kontrol radyohava==0; tus Radyo; bekle .5; kontrol radyo==0; kontrol radyohava==-1
+cik

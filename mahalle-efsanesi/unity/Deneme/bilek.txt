@@ -1,0 +1,6 @@
+# Bilek: Cabbar'la konuş, sırayla rakipler, kaybetme, yarıda bırakma
+yeni; zabitayok; yayayok 1; saat 11; para 500; git 36 37.6 .6; bekle 1; sec 1; konus cabbar; bekleol bilek==1 12; kontrol bilek==1; kontrol is==1; bilek oto; bekleol bilek==0 60; kontrol bilek==0; kontrol bilekkademe==1; kontrol para==530; kontrol is==0; kontrol kilit==0; kontrol mesgul==0
+bilek; bilek oto; bekleol bilek==0 60; kontrol bilekkademe==2; bilek; bilek oto; bekleol bilek==0 60; kontrol bilekkademe==3; bilek; bilek oto; bekleol bilek==0 60; kontrol bilekkademe==4; bilek; bilek oto 8; bekleol bilek==0 60; kontrol bilekkademe==5
+bilek 4; bekleol bilek==0 60; kontrol bilek==0; kontrol bilekkademe==5; kontrol is==0
+bilek 1; bekle 1; motor; bekle .6; kontrol bilek==0; kontrol is==0; kontrol kilit==0
+cik

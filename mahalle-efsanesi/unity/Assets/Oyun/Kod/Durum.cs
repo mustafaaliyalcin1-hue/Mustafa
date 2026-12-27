@@ -9,14 +9,14 @@ namespace Mahalle
     [Serializable] public class KHesap { public int g; public float s; public int n; public string neden; }
     [Serializable] public class KSoguk { public string ad; public float saat; }
     [Serializable] public class KMotor { public int tip; public bool var; public float x = -43.6f, z = 6.1f, yon = 1.5708f; public int renk = 0xc8362b, hiz, fren, lastik, egzoz, neon, korna; }
-    [Serializable] public class KGor { public string sacTip = "dik"; public int sac = 0x20140e, biyik, sakal, ust = 0x8e2f2b; }
+    [Serializable] public class KGor { public string sacTip = "dik"; public int sac = 0x20140e, biyik, sakal, ust = 0x8e2f2b, sapka, gozluk, tip, alt, taki; }
     [Serializable] public class KRekor { public float drift, teker, ucus; }
     [Serializable] public class Kayit
     {
         public int v = 1, gun = 1, para = 180, itibar; public float saat = 8.2f, tok = 78, su = 82, uyku = 92, ox = -44, oz = 5.2f, oyon = .4f;
         public KMotor motor = new KMotor(); public KGor gor = new KGor(); public KRekor rekor = new KRekor();
         public List<KBildirim> bildirim = new List<KBildirim>(); public List<KHesap> hesap = new List<KHesap>(); public List<KSoguk> soguk = new List<KSoguk>(); public List<string> isaret = new List<string>();
-        public KYasam yasam = new KYasam(); public KBorc borc = new KBorc(); public KRehber rehber = new KRehber(); public KIs is_ = new KIs(); public KDefne defne = new KDefne(); public KZabita zabita = new KZabita(); public KCete cete = new KCete(); public KYaris yaris = new KYaris(); public KEv ev = new KEv(); public KKus kus = new KKus(); public KModifiye modifiye = new KModifiye(); public KGaraj garaj = new KGaraj(); public KRampa rampa = new KRampa(); public KSilah silah = new KSilah(); public KMac mac = new KMac(); public KHalay halay = new KHalay();
+        public KYasam yasam = new KYasam(); public KBorc borc = new KBorc(); public KRehber rehber = new KRehber(); public KIs is_ = new KIs(); public KDefne defne = new KDefne(); public KZabita zabita = new KZabita(); public KCete cete = new KCete(); public KYaris yaris = new KYaris(); public KEv ev = new KEv(); public KKus kus = new KKus(); public KModifiye modifiye = new KModifiye(); public KGaraj garaj = new KGaraj(); public KRampa rampa = new KRampa(); public KSilah silah = new KSilah(); public KKopek kopek = new KKopek(); public KBalik balik = new KBalik(); public KTavuk tavuk = new KTavuk(); public KBilek bilek = new KBilek(); public KTerzi terzi = new KTerzi(); public int radyo; public KMac mac = new KMac(); public KHalay halay = new KHalay();
     }
     [Serializable] public class Ayar { public float ses = .8f, muzik = .35f, hassas = 1; public int kalite = -1, kam = 3; public string ad = "", oda = ""; }   // kalite: −1 otomatik, 0 hızlı, 1 orta, 2 güzel · kam: 3 arkadan, 1 kendi gözün
 
@@ -72,6 +72,8 @@ namespace Mahalle
         public static string Tl(int n) => Sayi(n) + " TL";
         public static string SaatYaz(float s) { s = ((s % 24) + 24) % 24; int d = (int)((s % 1) * 60 / 5) * 5; return ((int)s).ToString("00") + ":" + d.ToString("00"); }
         public static string Ondalik(float f) => ((int)f) + "," + (int)(Mathf.Abs(f) * 10 % 10);
+        /// İşaret daha önce konmamışsa koyar ve true döner (bir kerelik ödüller).
+        public static bool IsaretKoyduysa(string s) { if (Isaret(s)) return false; IsaretKoy(s); return true; }
         public static T Sec<T>(params T[] a) => a[UnityEngine.Random.Range(0, a.Length)];
         public static float Ras(float a, float b) => UnityEngine.Random.Range(a, b);
         public static float Uzak(float x, float z) => Harita.Hip(Oyuncu.x - x, Oyuncu.z - z);

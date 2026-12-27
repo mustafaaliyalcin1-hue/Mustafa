@@ -1,0 +1,7 @@
+# Ebelemece: sahte arkadaşlarla çağrı, ebe olma, devretme, sonuç; çağrılınca katılma; arkadaş gidince bitme
+yeni; zabitayok; yayayok 1; saat 11; git 28 34 0; bekle 1; odagir; bekle .5; dost ekle ayse Ayse 0; dost ekle can Can 1; dost yer ayse 0 6 3 0 0; dost yer can 0 9 -5 0 0; dost yaris ayse 5; dost yaris can 5; bekle 2; kontrol oda_kisi==2; kontrol ebe==0
+odaebe; bekleol ebe==2 14; kontrol ebe==2; kontrol ebekisi==3; kontrol is==1; bekle 3; kontrol ebe==2
+odaebe bitir; bekle 1; kontrol ebe==3; kontrol is==0; bekle 6; tus Geri; bekle 7; kontrol ebe==0; kontrol kilit==0; kontrol mesgul==0
+dost olay ayse ebecagri 77; bekle 1; odaebe varim; bekle .5; kontrol ebe==1; dost olay ayse ebebas 77 benim123.ayse.can; bekle 1; kontrol ebe==2; kontrol ebeben==1; bekle 3; kontrol ebesn>=2; dost yer ayse 0 1 0 0 0; dost yer can 0 12 9 0 0; bekle 1.2; kontrol ebeben==0; dost olay ayse ebe 77 2.benim123; bekle .5; kontrol ebeben==1; bekle 2.6; dost yer ayse 0 30 0 0 0; dost yer can 0 .8 0 0 0; bekle 1.2; kontrol ebeben==0
+dost sil can; bekle 1; dost sil ayse; bekle 1.5; kontrol ebe==3; bekle 6; tus Geri; bekle 7; kontrol ebe==0; kontrol is==0; kontrol kilit==0; odacik; bekle .5
+cik

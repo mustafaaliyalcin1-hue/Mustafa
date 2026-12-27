@@ -1,0 +1,6 @@
+# Köpek: üç dilim salam, ad, peşinden gelme, sevme, sopa, motora binme, kavgada paça, kayıt
+yeni; zabitayok; yayayok 1; saat 14; git 23 35.6 -1.57; bekle 1; kontrol kopek==0; kontrol kopekuzak<=3; tus Etk; bekle 2.6; tus Etk; bekle 2.6; tus Etk; bekle 2; kontrol mesgul>=1; tus Geri; bekle 1; kontrol kopek==1; kontrol kopeksalam==3; kontrol mesgul==0
+yuru 28 47 12; bekleol kopekuzak<=3 8; kontrol kopekuzak<=3; bekle 1.4; tus Etk; bekle 2; tus Etk; bekleol kopeksopa>=1 10; kontrol kopeksopa==1; kontrol kilit==0
+git -40 6 1.57; bekle 1.5; kontrol kopekuzak<=5; motor 1.57; bekle .5; kontrol kopekbindi==1; bas gaz 1; bekle 3; birak gaz; tut fren 2; in; bekle 1; kontrol kopekbindi==0; bekleol kopekuzak<=4 5; kontrol kopekuzak<=4
+git 28 24 0; bekle 1; kavga oto 0.6 2; bekleol kavga==0 90; kontrol isirdi>=1; kontrol kavga==0; konusbitir; kayit; yukle; bekle 1; kontrol kopek==1; kontrol kopekuzak<=6
+cik

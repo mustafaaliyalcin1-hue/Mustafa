@@ -25,9 +25,10 @@ namespace Mahalle
         static Vector3 Kabin(int i) { float a = dA + i * Mathf.PI * 2 / KAB; return new Vector3(D.x + Mathf.Cos(a) * R, D.y + Mathf.Sin(a) * R, D.z); }
         static Vector3 At(int i) { float a = aA + i * Mathf.PI * 2 / AT; return new Vector3(A.x + Mathf.Sin(a) * 4, A.y + .85f + Mathf.Sin(G.t * 2.4f + i * 1.9f) * .28f, A.z + Mathf.Cos(a) * 4); }
 
-        static float haberT;
+        static float haberT, haber2T;
         public static void Adim(float dt)
         {
+            if (!G.test && haber2T < 70 && G.OyuncuOzgur && (haber2T += dt) >= 70 && !G.Isaret("yeni-eglence")) { G.IsaretKoy("yeni-eglence"); G.Bildir("Mahalleye eğlence geldi", "Parkta bilek masası ve bir köpek, iskelede olta, çiftlikte kaçak tavuk, terzide kıyafet. Araçlarda radyo da var.", Ikon.radyo); }
             if (!G.test && haberT < 20 && G.OyuncuOzgur && (haberT += dt) >= 20 && !G.Isaret("yeni-dogu")) { G.IsaretKoy("yeni-dogu"); G.Bildir("Mahalle doğuya büyüdü", "Silahçı Şakir, lunapark ve rampalar orada. Halı sahada maç, parkta halay var.", Ikon.donmeDolap); }
             t += dt; dA = Mathf.Repeat(dA + dt * Mathf.PI * 2 / 46, Mathf.PI * 2); aA = Mathf.Repeat(aA + dt * .62f, Mathf.PI * 2); genlik = Mathf.MoveTowards(genlik, bin == 2 ? t < 15 ? 1.12f : .3f : .42f, dt * .11f); float ea = gF; gF += dt * 1.55f; gA = Mathf.Sin(gF) * genlik; if (bin == 1) Kamera.yaw += dt * .62f;
             if (bin == 2 && Mathf.Sin(ea) * Mathf.Sin(gF) < 0) { Ses.Cal("gemiRuzgar", Mathf.Clamp01(genlik)); if (genlik > .8f) Ses.Cal("ciglik", .8f); } if (bin >= 0 && (t > (bin == 0 ? 46 : bin == 1 ? 21 : 19) || Oyuncu.mod != Mod.Yaya)) In();

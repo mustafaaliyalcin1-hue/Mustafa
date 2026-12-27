@@ -291,11 +291,17 @@ namespace Mahalle
             }
         }
         /// Bir kemiğe bağlı noktanın (ör. el) mesh uzayındaki yeri.
+        /// Kolu iki eklemle uzatır: dirsek ve el karakterin kendi uzayında. Hazır pozdan sonra, çizimden önce çağrılır.
+        public static void KolUzat(Matrix4x4[] m, bool sag, Vector3 dirsek, Vector3 el)
+        {
+            int k = sag ? KOLL : KOLR, o = k + 1; Vector3 om = Bagli[k], di = Bagli[o], ha = sag ? SAG_EL : SOL_EL, p = m[GOVDE].MultiplyPoint3x4(om);
+            m[k] = Matrix4x4.TRS(p, Quaternion.FromToRotation(di - om, dirsek - p), Vector3.one) * Matrix4x4.Translate(-om); p = m[k].MultiplyPoint3x4(di); m[o] = Matrix4x4.TRS(p, Quaternion.FromToRotation(ha - di, el - p), Vector3.one) * Matrix4x4.Translate(-di);
+        }
         public static Vector3 KemikNokta(Matrix4x4[] m, int kemik, Vector3 bagliNokta) => m[kemik].MultiplyPoint3x4(bagliNokta);
         public static readonly Vector3 SAG_EL = new Vector3(.255f, .78f, .03f), SOL_EL = new Vector3(-.255f, .78f, .03f), TEPE = new Vector3(0, 1.95f, 0);
     }
 
-    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk, Direksiyon }
+    public enum Poz { Yuru, Sur, Arka, Otur, Yat, Dus, Tokat, Gard, Sersem, Konus, Bekle, Dans, El, Ic, Tasi, Kucak, Yumruk, Direksiyon, Bilek }
 
     public struct PozAyar { public float hiz, gaz, teker, yatis, don, q, y, egil, bacak, diz, acik, kol_; public bool tepsi, ayak, selam, korku, icer, kol, sol; }
 
@@ -338,6 +344,8 @@ namespace Mahalle
                     y = .8f; T[GOVDE].x = .1f; T[BACL].x = T[BACR].x = -1.25f; T[ALTL].x = T[ALTR].x = 1.35f; T[BACL].z = .38f; T[BACR].z = -.38f; T[KOLL].x = T[KOLR].x = -.95f; T[ONL].x = T[ONR].x = -.7f; T[ONL].y = -.5f; T[ONR].y = .5f;
                     if (o.korku) { faz += dt * 16; T[KOLL].x = -2.6f + S(faz) * .2f; T[KOLR].x = -2.6f - S(faz) * .2f; T[ONL].x = T[ONR].x = -.3f; }
                     break;
+                case Poz.Bilek:   // bilek güreşi: dirsek masada; q > 0 sen bastırıyorsun
+                    faz += dt * 5; y = o.y > 0 ? o.y : .5f; T[BACL].x = T[BACR].x = -1.45f; T[ALTL].x = T[ALTR].x = 1.4f; T[BACL].z = .22f; T[BACR].z = -.22f; T[GOVDE].x = .42f; T[GOVDE].z = -o.q * .2f; T[KAFA].x = -.34f + S(faz) * .03f; T[KAFA].z = -o.q * .15f; T[KOLL].x = -.72f; T[KOLL].z = -.12f; T[ONL].x = -1.5f; T[ONL].z = o.q * 1.05f; T[KOLR].x = -.6f; T[KOLR].z = -.1f; T[ONR].x = -1.15f; hiz = 16; break;
                 case Poz.Otur:
                     faz += dt; y = o.y > 0 ? o.y : .5f; T[BACL].x = T[BACR].x = -1.5f; T[ALTL].x = T[ALTR].x = 1.45f; T[BACL].z = .12f; T[BACR].z = -.12f; T[GOVDE].x = .06f + S(faz) * .02f; T[KOLL].x = T[KOLR].x = -.5f; T[ONL].x = T[ONR].x = -.8f; T[KAFA].y = S(faz * .5f) * .4f;
                     if (o.icer) { float q = Mathf.Max(0, S(faz * .8f)); T[KOLL].x = -.7f - q * .7f; T[ONL].x = -.9f - q * 1.1f; T[KAFA].x = -q * .25f; }

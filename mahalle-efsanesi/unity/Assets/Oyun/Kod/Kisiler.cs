@@ -19,7 +19,7 @@ namespace Mahalle
         internal readonly KisiCan can = new KisiCan(); internal Engel engel; internal Nesne esya; internal bool esyaOku, ilgi, hazir; internal float ilkX, ilkZ, ilkYon, birik, adimT, lafT, selamT, konusT, gecis; internal int adimNo, sonLaf = -1, sonKare = -1, sira; internal uint lafMaske; internal string etiketV; internal Func<Vector3> ayakF;
     }
     /// "E ile kullan" noktası. yazi null dönerse gizlidir.
-    public class Nokta { public float x, z, r = 1.7f;  public Func<string> yazi; public Func<IEnumerator> sahne; public Action fn; public bool motorda, ic; public Kisi kisi; }
+    public class Nokta { public float x, z, r = 1.7f;  public Func<string> yazi; public Func<IEnumerator> sahne; public Action fn; public bool motorda, ic, zayif; public Kisi kisi; }
 
     /// Kişinin iş ve konuşma hareketleri: hedef açıları yazar, yumuşatıp kemiklere çevirir (Iskelet'in hazır pozlarının yanında).
     public sealed class KisiCan
@@ -159,7 +159,7 @@ namespace Mahalle
             Nokta en = null; string eny = null; float e = 1e9f; for (int i = 0; i < noktalar.Count; i++)
             {
                 var n = noktalar[i]; if (!Uygun(n, mo, inilir, out float d)) continue; float dx = (n.kisi != null ? n.kisi.x : n.x) - Oyuncu.x, dz = (n.kisi != null ? n.kisi.z : n.z) - Oyuncu.z, a = Mathf.Atan2(dx, dz), f = Mathf.Min(Mathf.Abs(AciFark(Oyuncu.yon, a)), Mathf.Abs(AciFark(Kamera.yaw, a)));
-                bool arka = f > 1.85f && d > .8f; if (arka && n.kisi != null && d > 2) continue; float p = d + f * .45f + (arka ? 3 : 0) - (n == etkin ? .35f : 0); if (p >= e) continue;   // arkadaki ancak önde kimse yokken; etkin olan küçük bir üstünlükle titremez
+                bool arka = f > 1.85f && d > .8f; if (arka && n.kisi != null && d > 2) continue; float p = d + f * .45f + (arka ? 3 : 0) - (n == etkin ? .35f : 0) + (n.zayif ? 9 : 0); if (p >= e) continue;   // arkadaki ancak önde kimse yokken; etkin olan küçük bir üstünlükle titremez
                 string y = null; try { y = n.yazi?.Invoke(); } catch (Exception x) { Debug.LogException(x); } if (y == null) continue; e = p; en = n; eny = y;
             }
             etkin = en; etkinYazi = eny;

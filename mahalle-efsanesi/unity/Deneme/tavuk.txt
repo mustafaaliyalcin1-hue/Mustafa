@@ -1,0 +1,4 @@
+# Tavuk: Hasan Emmi'yle konuş, bir dakikada topla, ödül, yarıda bırakma
+yeni; zabitayok; yayayok 1; saat 11; para 100; git 463 -58.8 3.14; bekle 1; sec 1; konus hasan; bekleol tavuk==1 12; kontrol tavuk==1; tavuk oto; bekleol tavukal>=3 40; kontrol tavukal>=3; bekleol tavuk==0 70; kontrol tavuk==0; kontrol tavukrekor>=3; kontrol para>=130; kontrol is==0; kontrol kilit==0; birak kos
+bekle 1; tavuk; bekle 2; kontrol tavuk==1; tavuk bitir; bekle 1; kontrol tavuk==0; kontrol is==0; tavuk; bekle 1; git 400 -40 0; bekle 1; kontrol tavuk==0; kontrol is==0
+cik

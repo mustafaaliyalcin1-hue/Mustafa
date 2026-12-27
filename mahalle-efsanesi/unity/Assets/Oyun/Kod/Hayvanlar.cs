@@ -34,6 +34,8 @@ namespace Mahalle
             Olay.Dinle("korna", () => { foreach (var s in suruler) if (s.tur < 2 && G.Uzak(s.m.x, s.m.z) < 17) Kalk(s); }); TestKur();
         }
         public static KediN KediEkle(Rk renk, float x, float z) { var k = new KediN { n = new Nesne("Kedi", Arac.Kedi(renk)), x = x, z = z, y = Zemin(x, z), sahipli = true, faz = x }; k.sonX = x; k.yerF = () => new Vector3(k.x, k.y - 1.25f, k.z); kediler.Add(k); return k; }
+        /// Köpek yaklaştı: yakındaki ilk kediyi kaçırır; kaçan varsa true.
+        public static bool Urkut(float x, float z, float r, out Vector3 yer) { yer = default; foreach (var k in kediler) { if (!k.benim || k.sahipli || k.hal == KAC || Harita.Hip(k.x - x, k.z - z) > r) continue; KediKac(k, x - k.x, z - k.z); yer = new Vector3(k.hx, k.y, k.hz); return true; } return false; }
         /// KediEkle ile gelen kediyi kaldırır.
         public static void KediSil(KediN k) { if (k == null || k.benim) return; kediler.Remove(k); k.n.Sil(); }
         public static void Adim(float dt) { if (!olc) { AdimIc(dt); return; } long a = System.Diagnostics.Stopwatch.GetTimestamp(); AdimIc(dt); double m = (System.Diagnostics.Stopwatch.GetTimestamp() - a) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; olcT += m; if (m > olcM) olcM = m; }
@@ -58,7 +60,7 @@ namespace Mahalle
             if (k.t > 0) return; float u = Random.value; if (k.hal == UYU) Gec(k, GERIN, 2.2f); else if (u < .3f) Gec(k, YALAN, Random.Range(4f, 8f)); else if (u < .4f) Gec(k, GERIN, 2.2f); else if (u < .6f) Gec(k, UYU, Random.Range(12f, 30f)); else if (u < .82f) Gec(k, OTUR, Random.Range(5f, 12f));
             else { for (int i = 0; i < 6; i++) { float a = Random.value * TAU, r = Random.Range(1f, 2.6f), x = k.ex + Mathf.Sin(a) * r, z = k.ez + Mathf.Cos(a) * r; if (YolUzak(x, z) < 4.2f && z < 112 || !Bos(x, z, .2f)) continue; k.hx = x; k.hz = z; Gec(k, YURU, 7); return; } Gec(k, OTUR, 5); }
         }
-        static bool Bos(float x, float z, float r) { float a = x, b = z; Carp(ref a, ref b, r, Zemin(x, z) + .05f); return Mathf.Abs(a - x) + Mathf.Abs(b - z) < .005f; }
+        public static bool Bos(float x, float z, float r) { float a = x, b = z; Carp(ref a, ref b, r, Zemin(x, z) + .05f); return Mathf.Abs(a - x) + Mathf.Abs(b - z) < .005f; }
         static void KediKac(KediN k, float ox, float oz) { float a = Mathf.Atan2(-ox, -oz), en = -1; for (int i = 0; i < 7; i++) { float b = a + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * .5f, r = 5, x = k.x + Mathf.Sin(b) * r, z = k.z + Mathf.Cos(b) * r, s = (Bos(x, z, .2f) ? 2 : 0) + (YolUzak(x, z) > 4.2f ? 2 : 0) - i * .1f; if (s > en) { en = s; k.hx = x; k.hz = z; } } Gec(k, KAC, 1.4f); if (G.Uzak(k.x, k.z) < 25) Ses.Cal("miyav", .6f, k.Yer); }
         static void Dn(Matrix4x4[] m, int b, float ox, float oy, float oz, float x, float y = 0, float z = 0) { var o = new Vector3(ox, oy, oz); m[b] = m[b] * Matrix4x4.TRS(o, Quaternion.Euler(x, y, z), Vector3.one) * Matrix4x4.Translate(-o); }
         static void KediCiz(KediN k, float dt)

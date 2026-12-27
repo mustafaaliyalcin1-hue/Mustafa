@@ -104,6 +104,11 @@ namespace Mahalle
             kKuy = 0; kGec = 0; tT = -1; var e = Tehdit(); kBek = e != null ? .8f : 1.25f; e ??= Sec(5); float x = Girdi.yon.x, y = Girdi.yon.y, a; if (Hip(x, y) > .3f) a = Kamera.yaw + Mathf.Atan2(x, y); else { float q = e != null ? Mathf.Atan2(Oyuncu.x - e.x, Oyuncu.z - e.z) : Oyuncu.yon + Mathf.PI; a = q + (Rnd.value < .5f ? 1.1f : -1.1f); }
             Oyuncu.It(Mathf.Sin(a) * 6.2f, Mathf.Cos(a) * 6.2f, .24f); kYan = Mathf.Sin(AciFark(Oyuncu.yon, a)) >= 0 ? 1 : -1; Ses.Cal("sicra", .7f); Toz(Oyuncu.Yer, 4);
         }
+        static Er PacaEr(float x, float z) { Er s = null; float en = 1e9f; foreach (var e in erler) { if (e.hal >= Hal.Uc || e.hal == Hal.Sersem) continue; float u = Hip(e.x - x, e.z - z); if (u < en) { en = u; s = e; } } return s; }
+        /// Köpeğin dalacağı paça: ayakta kalan rakiplerin en yakını.
+        public static bool PacaYeri(float x, float z, out Vector3 p) { var e = aktif && !bitiyor && gT > 2.5f ? PacaEr(x, z) : null; p = e != null ? e.Yer : default; return e != null; }
+        /// Köpek paçayı kaptı: rakip sersemler, haysiyetinden biraz gider.
+        public static bool Paca(float x, float z, string laf) { var e = aktif && !bitiyor ? PacaEr(x, z) : null; if (e == null || e.can <= 0) return false; e.can = Mathf.Max(1, e.can - 7); e.n.parla = .4f; e.hal = Hal.Sersem; e.t = 0; e.sure = 1.1f; e.zincir = true; e.vx = e.vz = 0; Soyle(e, laf, 1.6f); return true; }
         static Er Tehdit() { foreach (var e in erler) if (e.hal == Hal.Kalk || e.hal == Hal.Vur) return e; return null; }
         /// Tokadın hedefi: en yakın; dengesi bozuk olan öne geçer.
         static Er Sec(float r) { Er s = null; float en = 1e9f; foreach (var e in erler) { if (e.hal >= Hal.Uc) continue; float u = Hip(e.x - Oyuncu.x, e.z - Oyuncu.z); if (u > r) continue; u -= e.firsat ? 3 : e.Acik ? 1 : 0; if (u < en) { en = u; s = e; } } return s; }
@@ -242,7 +247,7 @@ namespace Mahalle
         }
 
         // ---- Sokakta: kime vurursan karşılık verir. Mahalleli, çete, yaya, zabıta, odadaki arkadaşın.
-        static bool Hazir => Oyuncu.mod == Mod.Yaya && Oyuncu.sirt == null && !G.icerde && G.OyuncuOzgur && G.isAdi != "cay" && G.isAdi != "mac" && G.isAdi != "halay" && !Lunapark.Bindi; static float yakinT, dostT; static bool yakin_; static int dostSeri; static float dostSeriT;
+        static bool Hazir => Oyuncu.mod == Mod.Yaya && Oyuncu.sirt == null && !G.icerde && G.OyuncuOzgur && !Isler.Kucuk && !Lunapark.Bindi; static float yakinT, dostT; static bool yakin_; static int dostSeri; static float dostSeriT;
         /// Önünde sataşılacak biri var (düğme yazısı için, saniyede 5 kez bakılır).
         public static bool Yakin => yakin_ && !aktif && Hazir && !Silah.Acik;
         /// Bir arkadaşınla dövüşüyorsun: kaçma düğmesi açık, Haysiyet çubuğu görünür.

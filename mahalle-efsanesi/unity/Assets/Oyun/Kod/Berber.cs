@@ -32,7 +32,7 @@ namespace Mahalle
         static int Cok(int k) => k == KISA ? SAC.Length : k == RENK ? BOYA.Length : k == BIYIK ? 4 : k == SAKAL ? 3 : UST.Length;
         static bool Degisti(int k) => Al(on, k) != Al(G.k.gor, k);
         static int Toplam() { int t = 0; for (int i = 0; i < 5; i++) if (Degisti(i)) t += FIYAT[i]; return t; }
-        static void Kopyala(KGor a, KGor b) { b.sacTip = a.sacTip; b.sac = a.sac; b.biyik = a.biyik; b.sakal = a.sakal; b.ust = a.ust; }
+        static void Kopyala(KGor a, KGor b) { b.sacTip = a.sacTip; b.sac = a.sac; b.biyik = a.biyik; b.sakal = a.sakal; b.ust = a.ust; b.sapka = a.sapka; b.gozluk = a.gozluk; b.tip = a.tip; b.alt = a.alt; b.taki = a.taki; }
 
         public static void Kur()
         {
@@ -92,7 +92,7 @@ namespace Mahalle
             if (s == null || v < 0 || v >= Cok(k)) return; bool sek = sK != k; sK = k; s.secili = k; Yaz(on, k, v); Giydir(on); Oyuncu.n.parla = .08f; konT = 1.4f; if (sek) s.Don(k == KISA ? .45f : .28f); s.Yenile();
         }
         /// Görünüşü yalnızca modelde değiştirir; kayıttaki hâl Oyuncu.GorunusYenile() ile döner.
-        static void Giydir(KGor q) { degisik = true; var g = Insan.Kisi["abi"].Kopya(); g.sacTip = q.sacTip; g.sac = q.sac; g.biyik = q.biyik; g.sakal = q.sakal; g.ust = q.ust; var e = Oyuncu.n.Ag; Oyuncu.n.Ag = Insan.Ag(g); if (e != null) UnityEngine.Object.Destroy(e); }
+        static void Giydir(KGor q) { degisik = true; var g = Oyuncu.Giyim(q, false, true); var e = Oyuncu.n.Ag; Oyuncu.n.Ag = Insan.Ag(g); if (e != null) UnityEngine.Object.Destroy(e); }
         static void Ciz()
         {
             int k = sK, v = Al(on, k), t = Toplam(), e = Al(G.k.gor, k); bool kis = Arayuz.kisa; string ad = k == KISA ? SAC[Mathf.Max(0, v)].ad + " saç" : k == RENK ? (v < 0 ? "Kendi rengin" : BOYA[v].ad) : k == BIYIK ? (v == 0 ? "Bıyıksız" : BIY[v] + " bıyık") : k == SAKAL ? (v == 0 ? "Sakalsız" : SAK[v] + " sakal") : (v < 0 ? "Kendi ceketin" : UST[v].ad + " ceket");

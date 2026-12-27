@@ -1,0 +1,7 @@
+# Balık: olta, yakalama, kova, midyeciye ve Pullu'ya satış, terlik çifti, yarıda bırakma
+yeni; zabitayok; yayayok 1; saat 11; para 500; balik; bekle .3; kontrol balik>=1; kontrol is==1; balik tur 4; balik oto; bekleol baliktutulan>=1 40; kontrol baliktutulan==1; kontrol balikkova==1; kontrol baliktl>=40; bekleol baliktutulan>=3 90; kontrol baliktutulan>=3; balik topla; bekle .5; kontrol balik==0; kontrol is==0; kontrol kilit==0; kontrol mesgul==0
+balik sat; bekle .3; kontrol balikkova==0; kontrol para>=520
+balik; balik oto; balik tur 6; bekleol baliktutulan>=1 40; balik tur 7; bekleol baliktutulan>=2 40; kontrol baliktutulan>=2; balik topla; bekle .5
+balik; balik tur 0; balik oto; bekleol baliktutulan>=1 40; balik topla; bekle .3; kontrol balikkova>=1; git 449.4 6.4 3.14; bekle 1; tus Etk; bekle .6; kontrol balikkova==0
+balik; bekle 1; tus Etk; bekle .5; kontrol balik==0; kontrol is==0; balik; bekle .4; motor; bekle .6; kontrol balik==0; kontrol is==0
+cik

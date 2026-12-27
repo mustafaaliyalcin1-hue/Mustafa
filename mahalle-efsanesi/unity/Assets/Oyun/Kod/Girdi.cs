@@ -8,7 +8,7 @@ using UnityEngine.UI;
 
 namespace Mahalle
 {
-    public enum Tus { Etk, Bin, Kam, Tel, Harita, Korna, Tokat, Kacin, Zipla, Geri, Onay, Soz, Silah }
+    public enum Tus { Etk, Bin, Kam, Tel, Harita, Korna, Tokat, Kacin, Zipla, Geri, Onay, Soz, Silah, Radyo }
     /// Son kullanılan giriş aygıtı.
     public enum Aygit { Klavye, Dokunma, Kumanda }
 
@@ -25,9 +25,9 @@ namespace Mahalle
         public static Vector2 sYon; public static float sGaz, sFren; public static bool sKos, sTeker, sDrift, sDenSol, sDenSag;
         public static Action oto;                   // deneme sürücüsü: her karede çağrılır, alanları doğrudan yazabilir
         public static float saat;                   // Girdi'nin saati: duraklatınca da akar
-        const float FARE = .05f; const int OYUN = 1 << (int)Tus.Bin | 1 << (int)Tus.Zipla | 1 << (int)Tus.Tokat | 1 << (int)Tus.Korna | 1 << (int)Tus.Kacin | 1 << (int)Tus.Soz | 1 << (int)Tus.Silah;
+        const float FARE = .05f; const int OYUN = 1 << (int)Tus.Bin | 1 << (int)Tus.Zipla | 1 << (int)Tus.Tokat | 1 << (int)Tus.Korna | 1 << (int)Tus.Kacin | 1 << (int)Tus.Soz | 1 << (int)Tus.Silah | 1 << (int)Tus.Radyo;
         static int bas, olu; static bool cift; static float geriSus;   // cift: kumandada A hem Etk hem Onay sayılır, biri kullanılınca ikisi de biter
-        static readonly (KeyCode k, Tus t)[] TEK = { (KeyCode.E, Tus.Etk), (KeyCode.F, Tus.Bin), (KeyCode.V, Tus.Kam), (KeyCode.T, Tus.Tel), (KeyCode.Tab, Tus.Tel), (KeyCode.M, Tus.Harita), (KeyCode.H, Tus.Korna), (KeyCode.J, Tus.Tokat), (KeyCode.K, Tus.Kacin), (KeyCode.C, Tus.Soz), (KeyCode.G, Tus.Silah), (KeyCode.Escape, Tus.Geri), (KeyCode.Return, Tus.Onay), (KeyCode.KeypadEnter, Tus.Onay) };
+        static readonly (KeyCode k, Tus t)[] TEK = { (KeyCode.E, Tus.Etk), (KeyCode.F, Tus.Bin), (KeyCode.V, Tus.Kam), (KeyCode.T, Tus.Tel), (KeyCode.Tab, Tus.Tel), (KeyCode.M, Tus.Harita), (KeyCode.H, Tus.Korna), (KeyCode.J, Tus.Tokat), (KeyCode.K, Tus.Kacin), (KeyCode.C, Tus.Soz), (KeyCode.G, Tus.Silah), (KeyCode.B, Tus.Radyo), (KeyCode.Escape, Tus.Geri), (KeyCode.Return, Tus.Onay), (KeyCode.KeypadEnter, Tus.Onay) };
         static readonly KeyCode[] TUT = { KeyCode.W, KeyCode.UpArrow, KeyCode.S, KeyCode.DownArrow, KeyCode.A, KeyCode.LeftArrow, KeyCode.D, KeyCode.RightArrow, KeyCode.LeftShift, KeyCode.RightShift, KeyCode.Space, KeyCode.Q, KeyCode.R };
         const int W = 3, S = 12, A = 48, D = 192, SH = 768, BO = 1024, Q = 2048, R = 4096;
 
@@ -43,7 +43,7 @@ namespace Mahalle
         /// Kumandadaki A: etkileşim ve onay birlikte.
         public static void VerA() { Ver(Tus.Etk); Ver(Tus.Onay); cift = true; }
 
-        static readonly string[] KL = { "E", "F", "V", "T", "M", "H", "J", "K", "Boşluk", "Esc", "Enter", "C", "G" }, XB = { "A", "Y", "R3", "Select", "Yukarı", "L3", "X", "B", "LB", "B", "A", "Aşağı", "Sağ" }, PS = { "Çarpı", "Üçgen", "R3", "Share", "Yukarı", "L3", "Kare", "Yuvarlak", "L1", "Yuvarlak", "Çarpı", "Aşağı", "Sağ" };
+        static readonly string[] KL = { "E", "F", "V", "T", "M", "H", "J", "K", "Boşluk", "Esc", "Enter", "C", "G", "B" }, XB = { "A", "Y", "R3", "Select", "Yukarı", "L3", "X", "B", "LB", "B", "A", "Aşağı", "Sağ", "Sol" }, PS = { "Çarpı", "Üçgen", "R3", "Share", "Yukarı", "L3", "Kare", "Yuvarlak", "L1", "Yuvarlak", "Çarpı", "Aşağı", "Sağ", "Sol" };
         static readonly string[] EY = { "yuru", "bak", "gaz", "fren", "kos", "teker", "drift", "denge" }, EKL = { "WASD", "Fare", "W", "S", "Shift", "Shift", "Boşluk", "Q/R" }, EXB = { "Sol çubuk", "Sağ çubuk", "RT", "LT", "RB", "RB", "LB", "LB/RB" }, EPS = { "Sol çubuk", "Sağ çubuk", "R2", "L2", "R1", "R1", "L1", "L1/R1" };
         /// Düğme yazılarında gösterilecek tuş adı ("E", kumandada "A", PlayStation'da "Çarpı"). Dokunmatikte boş.
         public static string TusAd(Tus t) => mobil ? "" : (aygit == Aygit.Kumanda ? KumandaGiris.ps ? PS : XB : KL)[(int)t];
@@ -144,7 +144,8 @@ namespace Mahalle
             }
             bool mo = Oyuncu.mod == Mod.Motor, cay = G.isAdi == "cay"; ySol = Vector2.Lerp(ySol, sol, 1 - Mathf.Exp(-dt * 24)); yon = ySol.sqrMagnitude < .0004f ? default : ySol; ySag = Vector2.Lerp(ySag, new Vector2(sag.x * Mathf.Abs(sag.x), sag.y * Mathf.Abs(sag.y)), 1 - Mathf.Exp(-dt * 18)); bak = new Vector2(ySag.x * 2.9f, -ySag.y * 1.9f) * (dt * G.ayar.hassas);
             if (N(R3)) Girdi.Ver(Tus.Kam); if (N(YUK)) Girdi.Ver(Tus.Harita); if (N(ASA)) Girdi.Ver(Tus.Soz); if (N(Y)) Girdi.Ver(Tus.Bin);
-            if (mo) { kosKilit = false; gaz = rt; fren = lt; teker = H(RB); drift = H(LB); if (N(L3 | B | ASA)) Girdi.Ver(Tus.Korna); if (Motor.teker > .15f) { denSol = yon.y < -.45f; denSag = yon.y > .45f; } }
+            if (mo) { if (N(SOL)) Girdi.Ver(Tus.Radyo); kosKilit = false; gaz = rt; fren = lt; teker = H(RB); drift = H(LB); if (N(L3 | B | ASA)) Girdi.Ver(Tus.Korna); if (Motor.teker > .15f) { denSol = yon.y < -.45f; denSag = yon.y > .45f; } }
+            else if (Balik.Aktif || Bilek.Aktif) { ates = H(X | A); if (N(X | A)) Girdi.Ver(Tus.Tokat); if (N(B | Y)) Girdi.Ver(Tus.Etk); }
             else if (Mac.Aktif) { kos = rt > .4f || H(RB); ates = H(X | A); if (N(X | A)) Girdi.Ver(Tus.Tokat); if (N(B | Y)) Girdi.Ver(Tus.Kacin); }
             else if (Silah.Acik) { if (N(L3)) kosKilit = !kosKilit; kos = kosKilit || H(RB); ates = rt > .4f || H(X); nisan = lt > .4f; if (N(RT | X)) Girdi.Ver(Tus.Tokat); if (N(SAG)) Girdi.Ver(Tus.Silah); if (N(LB) || N(A) && Kisiler.etkin == null) Girdi.Ver(Tus.Zipla); }
             else { if (N(SAG)) Girdi.Ver(Tus.Silah); if (N(L3)) kosKilit = !kosKilit; kos = rt > .4f || kosKilit || !cay && H(RB); if (cay) { denSol = H(LB); denSag = H(RB); } else if (N(LB) || N(A) && Kisiler.etkin == null) Girdi.Ver(Tus.Zipla); if (N(X)) Girdi.Ver(Tus.Tokat); if (N(B)) Girdi.Ver(Tus.Kacin); }

@@ -111,4 +111,5 @@
   ATM (kullanıcı istedi): çarşıda ve sanayide; `beleşpara23` kodu 1.000 TL verir, odadaki arkadaşın hesabına para gönderme sınırsızdır (`Atm.cs`, SOZLESME §14, deneme `atm.txt`).
   Silahlar (kullanıcı istedi: "oyuncak değil, normal silah"): Silahçı Şakir'de tabanca, pompalı, taramalı, dürbünlü tüfek, roketatar; poligon ve liman baskını (`Silah.cs`, `Poligon.cs`, `Baskin.cs`, SOZLESME §16). Kan ve gerçek marka adı yine yok.
   Harita doğuya büyütüldü (kullanıcı istedi; `DunyaDogu.cs`, `Rampa.cs`, §15). Halı sahada 5'e 5 maç (kullanıcı istedi; `Mac.cs`, §17). Lunapark, halay, düğün konvoyu (`Lunapark.cs`, `Halay.cs`, §18).
+  Sokak köpeği, tavuk toplama, iskelede balık, bilek güreşi, terziden kıyafet, araç radyosu, odada ebelemece (kullanıcı istedi: "birşeyler daha"; `Kopek.cs`, `Tavuk.cs`, `Balik.cs`, `Bilek.cs`, `Terzi.cs`, `Radyo.cs`, `OdaEbe.cs`, §19–23).
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/

@@ -188,3 +188,30 @@ Yeni olay eklersen raporunda yaz.
 - `Lunapark.cs`: dönme dolap, atlıkarınca, gemi; bilet 20 TL, içeriden bakılır (`Lunapark.Kam`), E ile inilir. Oyuncu kapıda durur, çizilmez.
 - `Halay.cs` `Halay`: parkta Davulcu Duran. 24 ölçü, her ölçünün 4. vuruşunda HEY (Tokat ya da Zıpla; telefonda düzen `h`). Ezgi `Ses` `halay0..3`, 128 vuruş. Kamera `Kamera.sabit` (göstergeler açık kalır).
 - `Halay.cs` `Dugun`: 5–9 dakikada bir dört arabalık konvoy (`Trafik.Ozel` + `RotaSur`). Önü kesilince zarf, üç kornada bahşiş. Denemede kendiliğinden gelmez: `dugun`, `dugun kes`, `dugun sil`.
+
+## 19. Köpek ve tavuklar (Kopek.cs, Tavuk.cs)
+
+- `Kopek`: parktaki sokak köpeği (21,2; 35,6). Üç dilim salam → dost olur, ad verilir; `KopekN.Izle` ile peşinden gelir, motora ve Tofaş'ın yan koltuğuna biner, sopa getirir, kavgada paça ısırır (`Kavga.PacaEr`), kedi kovalar. Kayıt `G.k.kopek`. Etkileşimi `Nokta.zayif`: yakında başka iş varsa öne geçmez.
+- Odada köpek de görünür: hâlin `g` dizisinin 5. sayısı `Kopek.Tur`. Değişince `Oda.Duyur()` çağrılır.
+- `Tavuk`: Hasan Emmi'nin çayırı. 60 sn, 9 tavuk; Kabadayı Horoz gagalarsa biri kaçar. Tanesi 10 TL, hepsi +40; günde üç kez tam ödül. Tokat atlayıştır (telefonda düzen `v`). Denemeler `kopek.txt`, `tavuk.txt`.
+
+## 20. İskelede olta (Balik.cs)
+
+- Hâller: Hazir, Ucar, Suda, Vurdu, Cek, Goster. Tokat atar ve vurur, `Girdi.ates` basılıyken sarar; gerginlik `Gosterge.cubuk`'ta. Türler ve fiyatlar `TUR`, içinde komik çöpler de var.
+- Kova kayıtta kalır (`G.k.balik`): midyeciye hemen, Balıkçı Pullu'ya bir buçuk katına; kedilere verilirse itibar. Günde 14 balıktan sonra fiyat düşer. Deneme `balik.txt`.
+
+## 21. Bilek güreşi ve terzi (Bilek.cs, Terzi.cs)
+
+- `Bilek`: parktaki masa, sırayla beş rakip (`RAKIP`), ilk galibiyetler 30–250 TL. Rakip bastırırken basmak kolu uyuşturur. Bahis yok. Poz `Poz.Bilek` + `Insan.KolUzat` (iki eklemli kol uzatma, başka yerde de kullanılabilir); odadaki arkadaş bunu oturuyor görür.
+- `Terzi`: beş sekme (şapka, gözlük, üst, pantolon, takı), ekran `Sergi`. Seçim `KGor`'da sayı olarak durur; görünüşü yalnız `Oyuncu.Giyim` → `Terzi.Giydir` kurar. Alınan parça `G.k.terzi.dolap`'ta kalır. Yeni parça **listenin sonuna** eklenir (kayıt ve ağ sıra numarası taşır). Odada `g` dizisinin 6–10. sayıları. Denemeler `bilek.txt`, `terzi.txt`.
+- Kendi düğmesi olan küçük oyunlar `Isler.Kucuk` listesindedir: bu sırada kavga, silah ve köpek numarası çıkmaz.
+
+## 22. Araç radyosu (Radyo.cs)
+
+- Üç istasyon: Oynak FM (`SesMuzik` `OYN`), Dert FM (`DRT`), Mahalle Haber. B, telefonda Radyo düğmesi, kumandada sol yön; telefondaki İşler listesinden de değişir. Kayıt `G.k.radyo`, 0 kapalı.
+- Yalnız araçta çalar; `SesMuzik.Sec` önce `Radyo.Hava`'ya bakar. Yeni istasyon: `IST` satırı, müziği varsa `SesMuzik.H`'ye ek ve `Ses.cs`'teki döngü sınırı. Deneme `radyo.txt`.
+
+## 23. Odada ebelemece (OdaEbe.cs)
+
+- Oda ekranında "Ebelemece". Olaylar: `ebecagri`, `ebevar`/`eberet`, `ebebas` (s: oyuncular, ilki ebe), `ebe` (s: `sıra.id`), `ebeson` (x: ebelik süresi ×100, s: oyun no). 120 sn, kurandan 48 m öteye çıkan da ebe sayılır.
+- Dokunmaya yalnız o anki ebenin oyunu karar verir; sıra numarası küçük gelen `ebe` atılır. Ebe odadan düşerse listedeki ilk kişi devralır. Herkes kendi süresini bildirir. Deneme `ebe.txt` (sahte arkadaş `dost yaris <id> 5` ile çağrıyı kabul eder).

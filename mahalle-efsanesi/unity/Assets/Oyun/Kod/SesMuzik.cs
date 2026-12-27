@@ -234,7 +234,19 @@ namespace Mahalle
             vur = "D.......T...k.t... D...k...T...T.k.k.", def = "....z.......z..... ....z.......z.....", bas = "0,0,3.5 0,4,1.5 7,6,2.5 | 0,0,3.5 -2,4,1.5 0,6,2.5", arp = "0 4 7 4 7 8 7 4 7 0 4 7 4 6 4 7 4 0",
             a = "4:4 3:2 4:3 3:3 2 1:2 3:3 2:2 3 4:3 3 2 1 1:6~ r:3 7:4 6:2 4:3 6:2^ 5 3:3 1:3 2:2 4:2 3 2 3 2 1 1:2 0:4~ r:3"
         };
-        static readonly Hava[] H = { GEZ, IS, KOV, GEC };
+        static readonly Hava OYN = new Hava   // Oynak FM: çiftetelli yürüyüşü, hicaz
+        {
+            ad = "oynak", birim = 4900, vurus = 4, ro = 4, mak = HICAZ, kok = 293.66f, kokBas = 73.42f, aKlar = true, yanki = .12f, duzen = "1aabbaaccbb1", g = new[] { .6f, .4f, .6f },
+            vur = "D.TkD.T. D.TkD.Tk D.TkD.T. D.TkTkTk", def = "..z...z. ..z...z. ..z...z. ..z.E.zz", bas = "0,0,1 7,1,.8 0,2,1 7,3,.8 | 0,0,1 5,1,.8 0,2,1 4,3,.8 | -2,0,1 5,1,.8 -2,2,1 1,3,.8 | 0,0,1 7,1,.8 0,2,.8 7,3,.8",
+            a = "7:.5 8:.5 7 5 4 5:.5 4:.5 5 7 5 4:.5 5:.5 4 3 2 3:.5 2:.5 1 0 r 0:.5 1:.5 2 3 4 4 5:.5 4:.5 3 2 1:.5 2:.5 3 2 1 0:2~ r 0:.5 0:.5", b = "0:.5 2:.5 4 4:.5 5:.5 4 7:.5 5:.5 4 3:.5 2:.5 1 2:.5 3:.5 4 5 4 3:.5 2:.5 1 0:2"
+        };
+        static readonly Hava DRT = new Hava   // Dert FM: ağır, kürdi, klarnet iç çeker
+        {
+            ad = "dert", birim = 8800, vurus = 4, ro = 4, mak = KURDI, kok = 220, kokBas = 55, aKlar = true, yanki = .28f, duzen = "1aabbaacc", g = new[] { .62f, .62f, .4f },
+            vur = "D..kT..k D..kT.kk D..kT..k D.kkT.k.", def = "....z... ....z..z ....z... ....z.zz", bas = "0,0,1.8 7,2,1.6 | -2,0,1.8 5,2,1.6 | -4,0,1.8 3,2,1.6 | 0,0,1.8 7,2,1.6", arp = "0 2 4 2 -1 1 3 1 -2 0 2 0 0 2 4 2",
+            a = "4:3 3 2:2 3:2 1:3 2 0:4~ 0:2 2:2 4:2 5:2 4:1.5 3:.5 2 1 0:3~ r", b = "7:2 6:2 5:2 4:2 3 2 1 2 0:3 r"
+        };
+        static readonly Hava[] H = { GEZ, IS, KOV, GEC, OYN, DRT };
         public static readonly List<string> nota = new List<string>(); public static int hata;   // yalnızca deneme: çalınan notalar
         public static IEnumerable<AudioClip> Klipler { get { foreach (var h in H) foreach (var k in h.k) if (k != null) yield return k; } }
 
@@ -295,9 +307,9 @@ namespace Mahalle
         public static void Kis(float sn) => kisT = Mathf.Max(kisT, sn);
         static Hava Sec()
         {
-            if (!G.basladi || Acilis.acik) return Gok.gece > .6f ? GEC : GEZ; string i = G.isAdi; if (i == "yaris" || i == "kavga" || Kavga.aktif || Yaris.aktif || Zabita.Yildiz >= 1) return KOV; if (i == "bulusma") return GEC; if (i != null) return IS; return Gok.gece > (calan == GEC ? .4f : .6f) ? GEC : GEZ;
+            if (!G.basladi || Acilis.acik) return Gok.gece > .6f ? GEC : GEZ; int rd = Radyo.Hava; if (rd >= 0) return H[rd]; string i = G.isAdi; if (i == "yaris" || i == "kavga" || Kavga.aktif || Yaris.aktif || Zabita.Yildiz >= 1) return KOV; if (i == "bulusma") return GEC; if (i != null) return IS; return Gok.gece > (calan == GEC ? .4f : .6f) ? GEC : GEZ;
         }
-        static Hava Esi(Hava h) => h == GEZ ? GEC : h == GEC ? GEZ : null;
+        static Hava Esi(Hava h) => h == GEZ ? GEC : h == GEC ? GEZ : h == OYN ? DRT : h == DRT ? OYN : null;
         /// Üretilmesi gereken hava (-1: yok). Gezinti ile gece bellekte birlikte durmaz: eskisi söner, silinir, sonra yenisi üretilir.
         public static int Eksik { get { if (aday == null || aday.Hazir || kapali || bozuk) return -1; var e = Esi(aday); return e != null && e.k[0] != null ? -1 : Aday; } }
         static float Pay(char c, int i) => c == '-' ? 0 : i == 0 ? 1 : i == 1 ? c == 'a' ? 1 : c == 'c' ? .8f : 0 : c == 'b' ? 1 : c == 'c' ? .55f : 0;

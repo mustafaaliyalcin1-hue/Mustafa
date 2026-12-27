@@ -101,5 +101,10 @@ namespace Mahalle
         public const string dag = "\ue231"; // mountain
         public const string garaj = "\ue3e6"; // warehouse
         public const string tekrar = "\ue149"; // rotate-cw
+        public const string gozluk = "\ue20d"; // glasses
+        public const string gomlek = "\ue1ca"; // shirt
+        public const string balik = "\ue3a6"; // fish
+        public const string bilek = "\ue5eb"; // biceps-flexed
+        public const string radyo = "\ue142"; // radio
     }
 }

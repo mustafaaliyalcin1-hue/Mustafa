@@ -1,0 +1,5 @@
+# Terzi: vitrin, prova, satın alma, dolap, para yetmezse
+yeni; zabitayok; yayayok 1; saat 11; para 300; git -36.2 13.2 0; bekle 1; terzi ac; bekleol terzi==1 6; kontrol terzi==1; bekle .5; terzi sec 0 1; terzi sec 1 2; bekle .3; kontrol terzitoplam==170; terzi al; bekle 1; kontrol terzi==0; kontrol para==130; kontrol sapka==1; kontrol gozluk==2; kontrol dolap==2; kontrol kilit==0; kontrol mesgul==0
+terzi ac; bekleol terzi==1 6; terzi sec 0 0; bekle .2; kontrol terzitoplam==0; terzi al; bekle 1; kontrol sapka==0; kontrol para==130; terzi ac; bekleol terzi==1 6; terzi sec 0 1; bekle .2; kontrol terzitoplam==0; terzi sec 4 1; bekle .2; terzi al; bekle .4; kontrol terzi==1; kontrol para==130; terzi kapat; bekle 1; kontrol terzi==0; kontrol sapka==0; kontrol kilit==0; kontrol mesgul==0
+kayit; yukle; bekle 1; kontrol gozluk==2; kontrol dolap==2; sec 2 3; konus igneci; bekleol mesgul==0 8; kontrol mesgul==0
+cik

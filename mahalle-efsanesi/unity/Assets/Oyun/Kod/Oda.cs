@@ -76,7 +76,7 @@ namespace Mahalle
 
         // ---- Olaylar: tek seferlik haberler. Hat paket düşürebildiği için birkaç saniye boyunca her pakette yinelenir, alan bir kez işler.
         sealed class Giden { public string m; public double son; } static readonly List<Giden> olaylar = new List<Giden>(); static int olayNo;
-        /// tur: soz korna para paraok parayok yaris yarisret yarisbas · kime: tek kişi ya da null (herkes). Dönen: olayın sırası.
+        /// tur: soz korna para paraok parayok yaris yarisret yarisbas ebecagri eberet ebevar ebebas ebe ebeson · kime: tek kişi ya da null (herkes). Dönen: olayın sırası.
         public static int Yolla(string tur, string kime = null, int x = 0, string s = null)
         {
             if (!Acik) return 0; int n = ++olayNo; var b = new StringBuilder("{\"n\":").Append(n).Append(",\"t\":\"").Append(tur).Append('"'); if (kime != null) b.Append(",\"h\":\"").Append(kime).Append('"'); if (x != 0) b.Append(",\"x\":").Append(x); if (s != null) b.Append(",\"s\":\"").Append(s).Append('"');
@@ -101,11 +101,13 @@ namespace Mahalle
             var mod = G.icerde ? OdaMod.Icerde : tasiyan != null ? OdaMod.Yolcu : mo ? OdaMod.Motor : Oyuncu.mod == Mod.Dusme ? OdaMod.Dusme : OdaMod.Yaya; float vx = dur ? 0 : mo ? Motor.vx : Oyuncu.vx, vz = dur ? 0 : mo ? Motor.vz : Oyuncu.vz; sb.Clear(); sb.Append("{\"p\":["); bool oynadi = false;
             void P(int i, int v) { if (i > 0) { sb.Append(','); if (ep[i] != v) { ep[i] = v; oynadi = true; } } sb.Append(v); }
             P(0, (int)(Simdi * 1000)); P(1, (int)mod); P(2, R(mo ? Motor.x : Oyuncu.x, 100)); P(3, R(mo ? Motor.y : Oyuncu.y, 100)); P(4, R(mo ? Motor.z : Oyuncu.z, 100)); P(5, R(Duz(mo ? Motor.yon : Oyuncu.yon), 1000)); P(6, R(vx, 100)); P(7, R(vz, 100)); P(8, mo ? R(Motor.don, 100) : 0); P(9, mo ? R(Motor.teker, 1000) : 0); P(10, mo ? R(Motor.yatis, 1000) : 0); P(11, bit);
-            P(12, tasiyan == null && Oyuncu.ozel != null ? (int)Oyuncu.ozel.Value + 1 : 0); P(13, R(Oyuncu.ozelAyar.q, 100)); P(14, R(Oyuncu.ozelAyar.y, 100)); P(15, R(Motor.x, 100)); P(16, R(Motor.z, 100)); P(17, R(Duz(Motor.yon), 1000)); sb.Append(']');
+            P(12, tasiyan == null && Oyuncu.ozel != null ? (int)(Oyuncu.ozel == Poz.Bilek ? Poz.Otur : Oyuncu.ozel.Value) + 1 : 0); P(13, R(Oyuncu.ozelAyar.q, 100)); P(14, R(Oyuncu.ozelAyar.y, 100)); P(15, R(Motor.x, 100)); P(16, R(Motor.z, 100)); P(17, R(Duz(Motor.yon), 1000)); sb.Append(']');
             if (tasiyan != null) sb.Append(",\"y\":\"").Append(tasiyan.id).Append('"'); OdaYaris.Yaz(sb);
             if (olaylar.Count > 0) { sb.Append(",\"e\":["); for (int i = 0; i < olaylar.Count; i++) { if (i > 0) sb.Append(','); sb.Append(olaylar[i].m); } sb.Append(']'); } sb.Append('}'); return oynadi;
         }
-        static string Yavas() { var g = G.k.gor; var m = G.k.motor; return $"{{\"ad\":\"{Temiz(Ad)}\",\"st\":\"{Temiz(g.sacTip)}\",\"k\":{renkNo},\"r\":{G.Rutbe(G.k.itibar)},\"g\":[{g.sac},{g.biyik},{g.sakal},{g.ust}],\"m\":[{(Motor.Var ? 1 : 0)},{m.renk},{m.hiz},{m.fren},{m.lastik},{m.egzoz},{m.neon},{m.korna},{m.tip}]}}"; }
+        static string Yavas() { var g = G.k.gor; var m = G.k.motor; return $"{{\"ad\":\"{Temiz(Ad)}\",\"st\":\"{Temiz(g.sacTip)}\",\"k\":{renkNo},\"r\":{G.Rutbe(G.k.itibar)},\"g\":[{g.sac},{g.biyik},{g.sakal},{g.ust},{Kopek.Tur},{g.sapka},{g.gozluk},{g.tip},{g.alt},{g.taki}],\"m\":[{(Motor.Var ? 1 : 0)},{m.renk},{m.hiz},{m.fren},{m.lastik},{m.egzoz},{m.neon},{m.korna},{m.tip}]}}"; }
+        /// Görünüş, köpek gibi seyrek değişen bilgiler hemen yeniden yollanır.
+        public static void Duyur() => yavasT = 0;
         /// Ağdan gelen ya da giden kısa yazı: biçim işaretleri atılır, en çok 12 harf.
         public static string Temiz(string s) { if (string.IsNullOrEmpty(s)) return ""; var b = new StringBuilder(); foreach (char c in s) if (c >= ' ' && "<>\"\\|{}".IndexOf(c) < 0 && b.Length < 12) b.Append(c); return b.ToString().Trim(); }
 
@@ -133,7 +135,7 @@ namespace Mahalle
             }
             var e = q.o.e; if (e == null) return; int son = a.sonOlay; for (int i = 0; i < e.Length; i++) { var o = e[i]; if (o == null || o.n <= a.sonOlay) continue; son = Mathf.Max(son, o.n); if (yeni && o.h != ben) continue; if (string.IsNullOrEmpty(o.h) || o.h == ben) try { geldi?.Invoke(a, o); } catch (Exception x) { Debug.LogException(x); } } a.sonOlay = son;
         }
-        static bool Ayni(OdaYavas a, OdaYavas b) { if (a == null || a.ad != b.ad || a.st != b.st || a.k != b.k || a.r != b.r) return false; for (int i = 0; i < 4; i++) if (a.g[i] != b.g[i]) return false; if (a.m.Length != b.m.Length) return false; for (int i = 0; i < b.m.Length && i < 9; i++) if (a.m[i] != b.m[i]) return false; return true; }
+        static bool Ayni(OdaYavas a, OdaYavas b) { if (a == null || a.ad != b.ad || a.st != b.st || a.k != b.k || a.r != b.r) return false; if (a.g.Length != b.g.Length) return false; for (int i = 0; i < b.g.Length && i < 12; i++) if (a.g[i] != b.g[i]) return false; if (a.m.Length != b.m.Length) return false; for (int i = 0; i < b.m.Length && i < 9; i++) if (a.m[i] != b.m[i]) return false; return true; }
         /// Renkler ayrı olsun: aynı rengi taşıyan iki kişiden kimliği büyük olan boş bir renge geçer.
         static void RenkSec()
         {

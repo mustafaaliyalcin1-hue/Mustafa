@@ -43,7 +43,7 @@ namespace Mahalle
                 if (ben?.e != null) foreach (var e in ben.e)
                 {
                     if (e.t == "yaris" && q.yarisV > 0 && (q.w == null || q.w[0] != e.x)) q.w = new[] { e.x, 1, 0, 0 }; if (e.t == "yarisbas" && q.w != null && q.w[0] == e.x && q.w[1] == 1) { q.w[1] = 2; q.s = -q.yarisV * 6; }
-                    if (e.t == "para" && e.h == q.id) Olay(q, q.yarisV < 0 ? "parayok" : "paraok", e.n, null);
+                    if (e.t == "ebecagri" && q.yarisV > 0) Olay(q, "ebevar", e.x, null); if (e.t == "para" && e.h == q.id) Olay(q, q.yarisV < 0 ? "parayok" : "paraok", e.n, null);
                 }
                 if (q.w != null && q.w[1] == 2) { q.s += q.yarisV * .1f; q.w[2] = R(Mathf.Max(0, q.s), 10); var tr = Yaris.tur; if (tr != null) { q.mod = 1; var p = tr.Nokta(Mathf.Max(1, q.s), out _); q.x = p.x; q.z = p.y; q.yon = tr.Aci(Mathf.Max(1, q.s)); q.v = q.s > 0 ? q.yarisV : 0; if (q.s >= tr.bitis) { q.w[1] = 3; q.w[3] = R(tr.bitis / q.yarisV, 100); q.v = 0; } } }
                 bool mo = q.mod == 1; float y = Harita.Zemin(q.x, q.z); int[] pp = { (int)(saat * 1000), q.mod, R(q.x, 100), R(y, 100), R(q.z, 100), R(q.yon, 1000), R(Mathf.Sin(q.yon) * q.v, 100), R(Mathf.Cos(q.yon) * q.v, 100), R(q.don, 60), 0, R(mo ? Mathf.Atan(q.v * q.don / 9.8f) : 0, 1000), q.bit | Arkadas.MOTORVAR, q.poz, 0, 0, R(q.mx, 100), R(q.mz, 100), 0 };

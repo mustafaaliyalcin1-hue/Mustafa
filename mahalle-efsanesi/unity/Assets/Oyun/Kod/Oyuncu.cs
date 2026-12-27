@@ -34,7 +34,9 @@ namespace Mahalle
         public static bool SelamVar => selam > 0; public static void SelamVer() => selam = 1.2f;
         public static bool MotorYakin => Motor.Var && mod == Mod.Yaya && sirt == null && !G.icerde && (Motor.Araba ? ArabaYakin : G.Uzak(Motor.x, Motor.z) < 2.3f);
         static bool ArabaYakin { get { float dx = x - Motor.x, dz = z - Motor.z, s = Mathf.Sin(Motor.yon), c = Mathf.Cos(Motor.yon); return Mathf.Abs(dx * c - dz * s) < 2.5f && Mathf.Abs(dx * s + dz * c) < 3.1f; } }
-        public static Gorunus GorunusAl() { var g = Insan.Kisi["abi"].Kopya(); var q = G.k.gor; g.sacTip = q.sacTip; g.sac = q.sac; g.biyik = q.biyik; g.sakal = q.sakal; g.ust = q.ust; return g; }
+        public static Gorunus GorunusAl() => Giyim(G.k.gor);
+        /// Kayıttaki saç, sakal ve kıyafetten görünüş. yalin: kıyafetsiz (terzi önizlemesi) · sapkasiz: berber koltuğu.
+        public static Gorunus Giyim(KGor q, bool yalin = false, bool sapkasiz = false) { var g = Insan.Kisi["abi"].Kopya(); g.sacTip = q.sacTip; g.sac = q.sac; g.biyik = q.biyik; g.sakal = q.sakal; g.ust = q.ust; if (!yalin) Terzi.Giydir(g, q.sapka, q.gozluk, q.tip, q.alt, q.taki, sapkasiz); return g; }
         public static void GorunusYenile() { var e = n.Ag; n.Ag = Insan.Ag(Mac.Forma(GorunusAl())); if (e != null) Object.Destroy(e); }
         static float itSn, silk, korun, zipla, yerSn, inis, sonAdim, selam, zipK, ayakK, tozSn; static Basamak bas;
 
@@ -100,7 +102,7 @@ namespace Mahalle
         {
             Motor.Adim(dt); if (korun > 0) korun -= dt;
             if (sirt != null && mod == Mod.Yaya) SirtAdim(dt); else if (mod == Mod.Yaya) YayaAdim(dt); else if (mod == Mod.Dusme) DusAdim(dt); else SurAdim(dt);
-            if (mod == Mod.Yaya && sirt == null) { Silah.Pozla(s.m, dt); Mac.Pozla(s.m); } if (Kamera.BirinciSahis) s.m[Insan.KAFA] = Matrix4x4.Translate(new Vector3(0, 0, -.42f)) * s.m[Insan.KAFA];   // kendi gözünden bakarken baş geride kalır (gölgesi bozulmaz)
+            if (mod == Mod.Yaya && sirt == null) { Silah.Pozla(s.m, dt); Mac.Pozla(s.m); if (Bilek.Aktif) Bilek.Pozla(s.m, true); } if (Kamera.BirinciSahis) s.m[Insan.KAFA] = Matrix4x4.Translate(new Vector3(0, 0, -.42f)) * s.m[Insan.KAFA];   // kendi gözünden bakarken baş geride kalır (gölgesi bozulmaz)
             n.Yaz(dt);
         }
 
@@ -125,8 +127,8 @@ namespace Mahalle
         static float YerH(float px, float pz) => G.icerde ? Ev.ZEMIN : Basamak.Yer(px, pz);
         static void YayaAdim(float dt)
         {
-            bool tepsi = G.isAdi == "cay", yor = G.k.uyku < 8 || G.k.tok < 4 || G.k.su < 4, ozgur = G.OyuncuOzgur && itSn <= 0 && !Lunapark.Bindi && !Halay.Aktif, kos = Girdi.kos && !yor && ozgur && !Silah.nisan;
-            float l = ozgur ? Mathf.Min(1, Girdi.yon.magnitude) * (Silah.nisan ? .75f : 1) : 0, hv = l * (tepsi ? kos ? 4.2f : 2.7f : kos ? 6.1f : 2.9f) * Mac.Yavas * (yor ? .75f : 1), a = Kamera.yaw + Mathf.Atan2(Girdi.yon.x, Girdi.yon.y), ex = x, ez = z;
+            bool tepsi = G.isAdi == "cay", yor = G.k.uyku < 8 || G.k.tok < 4 || G.k.su < 4, ozgur = G.OyuncuOzgur && itSn <= 0 && !Lunapark.Bindi && !Halay.Aktif && !Balik.Aktif, kos = Girdi.kos && !yor && ozgur && !Silah.nisan;
+            float l = ozgur ? Mathf.Min(1, Girdi.yon.magnitude) * (Silah.nisan ? .75f : 1) : 0, hv = l * (tepsi ? kos ? 4.2f : 2.7f : kos ? 6.1f : 2.9f) * Mac.Yavas * OdaEbe.Hiz * (yor ? .75f : 1), a = Kamera.yaw + Mathf.Atan2(Girdi.yon.x, Girdi.yon.y), ex = x, ez = z;
             if (itSn > 0) itSn -= dt; else { float q = 1 - Mathf.Exp(-dt * (havada ? 2.2f : l > 0 ? 9 : 13)); vx += (Mathf.Sin(a) * hv - vx) * q; vz += (Mathf.Cos(a) * hv - vz) * q; }
             x += vx * dt; z += vz * dt; var nn = Engel(.32f); if (nn != default) { float k = vx * nn.x + vz * nn.y; if (k < 0) { vx -= nn.x * k; vz -= nn.y * k; } }
             if (!G.icerde && YerH(x, z) - y > .6f) { if (YerH(ex, z) - y <= .6f) x = ex; else if (YerH(x, ez) - y <= .6f) z = ez; else { x = ex; z = ez; } }   // iskele yanı gibi: tırmanılmaz
