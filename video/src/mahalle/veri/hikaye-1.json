@@ -1,0 +1,293 @@
+{
+ "ad": "Taksit Günü",
+ "no": 1,
+ "klip": [
+  {
+   "ad": "b1_1",
+   "bas": 0.0,
+   "son": 18.266666666666666,
+   "t": 0.0
+  },
+  {
+   "ad": "b1_2",
+   "bas": 0.0,
+   "son": 33.96666666666667,
+   "t": 18.266666666666666
+  },
+  {
+   "ad": "b1_3",
+   "bas": 0.0,
+   "son": 8.166666666666666,
+   "t": 52.233333333333334
+  },
+  {
+   "ad": "b1_4",
+   "bas": 0.0,
+   "son": 32.4,
+   "t": 60.4
+  }
+ ],
+ "soz": [
+  {
+   "t": 4.4,
+   "sn": 1.796,
+   "kim": "nuri",
+   "m": "Kadir seni soruyordu."
+  },
+  {
+   "t": 6.433333333333334,
+   "sn": 1.628,
+   "kim": "abi",
+   "m": "Ne diye soruyordu?"
+  },
+  {
+   "t": 8.233333333333333,
+   "sn": 1.15,
+   "kim": "nuri",
+   "m": "Adınla."
+  },
+  {
+   "t": 9.966666666666667,
+   "sn": 1.516,
+   "kim": "abi",
+   "m": "Eyvah. Bugün ne?"
+  },
+  {
+   "t": 11.6,
+   "sn": 1.15,
+   "kim": "nuri",
+   "m": "Taksit."
+  },
+  {
+   "t": 18.6,
+   "sn": 1.964,
+   "kim": "abi",
+   "m": "Kadir gelirse ben yokum."
+  },
+  {
+   "t": 20.766666666666666,
+   "sn": 1.74,
+   "kim": "cemal",
+   "m": "Olur. Nerede yoksun?"
+  },
+  {
+   "t": 22.766666666666666,
+   "sn": 1.15,
+   "kim": "abi",
+   "m": "Burada."
+  },
+  {
+   "t": 24.233333333333334,
+   "sn": 1.18,
+   "kim": "cemal",
+   "m": "Not aldım."
+  },
+  {
+   "t": 30.833333333333332,
+   "sn": 2.244,
+   "kim": "kadir",
+   "m": "Bizim oğlan geçti mi buradan?"
+  },
+  {
+   "t": 33.3,
+   "sn": 1.15,
+   "kim": "cemal",
+   "m": "Geçmedi."
+  },
+  {
+   "t": 34.8,
+   "sn": 2.076,
+   "kim": "cemal",
+   "m": "Saksının arkasında da yok."
+  },
+  {
+   "t": 38.36666666666667,
+   "sn": 1.852,
+   "kim": "kadir",
+   "m": "Saksıyı sordum mu ben?"
+  },
+  {
+   "t": 40.53333333333333,
+   "sn": 1.852,
+   "kim": "cemal",
+   "m": "Sormadın. Bilgi olsun."
+  },
+  {
+   "t": 42.666666666666664,
+   "sn": 1.796,
+   "kim": "kadir",
+   "m": "Anladım. İki çay ver."
+  },
+  {
+   "t": 44.733333333333334,
+   "sn": 1.348,
+   "kim": "kadir",
+   "m": "Biri saksıya."
+  },
+  {
+   "t": 47.13333333333333,
+   "sn": 1.684,
+   "kim": "abi",
+   "m": "Benimki açık olsun."
+  },
+  {
+   "t": 64.3,
+   "sn": 1.852,
+   "kim": "abi",
+   "m": "Oh be. Burada bulamaz."
+  },
+  {
+   "t": 66.6,
+   "sn": 1.852,
+   "kim": "kadir",
+   "m": "Balık da öyle demişti."
+  },
+  {
+   "t": 70.4,
+   "sn": 1.964,
+   "kim": "abi",
+   "m": "Sen nasıl geldin buraya?"
+  },
+  {
+   "t": 72.6,
+   "sn": 1.15,
+   "kim": "kadir",
+   "m": "Dolmuşla."
+  },
+  {
+   "t": 74.1,
+   "sn": 2.132,
+   "kim": "kadir",
+   "m": "Parasını da borcuna yazdım."
+  },
+  {
+   "t": 76.6,
+   "sn": 1.516,
+   "kim": "abi",
+   "m": "Kaç lira yazdın?"
+  },
+  {
+   "t": 78.33333333333333,
+   "sn": 1.348,
+   "kim": "kadir",
+   "m": "Geliş on beş."
+  },
+  {
+   "t": 80.13333333333334,
+   "sn": 1.628,
+   "kim": "kadir",
+   "m": "Dönüşte beraberiz."
+  },
+  {
+   "t": 82.3,
+   "sn": 1.852,
+   "kim": "abi",
+   "m": "Bari bir çay içseydik."
+  },
+  {
+   "t": 84.5,
+   "sn": 1.964,
+   "kim": "kadir",
+   "m": "İçtik ya. Onu da yazdım."
+  }
+ ],
+ "kimlik": [
+  {
+   "t": 3.9,
+   "ad": "Veresiye Nuri",
+   "alt": "Bakkal"
+  },
+  {
+   "t": 18.266666666666666,
+   "ad": "Demli Cemal",
+   "alt": "Çaycı"
+  },
+  {
+   "t": 30.833333333333332,
+   "ad": "Kumbara Kadir",
+   "alt": "Taksitçi"
+  }
+ ],
+ "kart": [
+  {
+   "t": 14.166666666666666,
+   "ad": "Taksit Günü",
+   "alt": "1. Bölüm",
+   "sn": 2.6
+  }
+ ],
+ "fis": {
+  "t": 87.7,
+  "ust": "KUMBARA FİNANS",
+  "alt": "Günün özeti",
+  "satir": [
+   [
+    "Taksit",
+    "1.500"
+   ],
+   [
+    "Dolmuş, gidiş dönüş",
+    "30"
+   ],
+   [
+    "Çay × 2",
+    "20"
+   ],
+   [
+    "Saksı kirası",
+    "10"
+   ]
+  ],
+  "toplam": "1.560 TL",
+  "dip": "Kaçanın borcu bitmez, yorulur."
+ },
+ "kapanis": 92.8,
+ "sure": 96.4,
+ "muzik": [
+  {
+   "ad": "gezinti",
+   "t": 0,
+   "son": 13.266666666666666,
+   "db": -31,
+   "kat": "ra",
+   "gir": 0.6,
+   "cik": 0.15
+  },
+  {
+   "ad": "oynak",
+   "t": 14.166666666666666,
+   "son": 18.566666666666666,
+   "db": -21,
+   "kat": "rab",
+   "cik": 0.5
+  },
+  {
+   "ad": "is",
+   "t": 18.566666666666666,
+   "son": 52.233333333333334,
+   "db": -31,
+   "kat": "ra",
+   "gir": 0.6,
+   "cik": 0.1
+  },
+  {
+   "ad": "kovala",
+   "t": 52.233333333333334,
+   "son": 60.6,
+   "db": -20,
+   "kat": "rab",
+   "cik": 0.4
+  },
+  {
+   "ad": "dert",
+   "t": 60.6,
+   "son": 96.4,
+   "db": -27,
+   "kat": "ra",
+   "gir": 0.5,
+   "cik": 1.2
+  }
+ ],
+ "efekt": [],
+ "klasor": "yatay"
+}

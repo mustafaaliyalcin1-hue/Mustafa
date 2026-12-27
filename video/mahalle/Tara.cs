@@ -1,0 +1,8 @@
+using System.Collections; using UnityEngine; using static Mahalle.Harita;
+namespace Mahalle { public static partial class Film {
+    /// Bütün küçük oyunlardan üçer saniye: tanıtım için açı seçmeye yarar.
+    static IEnumerator TaraL(string ad, (string k, float bek)[] l) { Sahne(0, 9, 13, true); Km("zabitayok"); G.k.para = 5000; YayaYok(true); OyunKam(); yield return B(.5f); Ac(ad); Dur(); foreach (var (k, bek) in l) { G.k.saat = 13; G.kilit = false; gizliOyuncu = false; foreach (var q in k.Split('+')) { Km(q); yield return B(.25f); } yield return B(bek); Devam(); Isaret(k); yield return B(3); Dur(); Isler.Iptal(null); yield return B(.6f); } Kapat(); }
+    static IEnumerator Tara1() => TaraL("tara1", new[] { ("vapur oto", 14f), ("martisimit oto", 3f), ("tekne oto", 6f), ("git 100.5 306 0+hazine oto", 6f), ("zeytin oto", 3f), ("esek oto", 6f), ("ucanbalon oto", 16f), ("parasut oto", 9f), ("git 144 366.8 0+bostan oto", 8f), ("trambolin oto", 4f) });
+    static IEnumerator Tara2() => TaraL("tara2", new[] { ("basket oto", 3f), ("bowling oto", 4f), ("masatenisi oto", 4f), ("golf oto", 4f), ("ip oto", 4f), ("saklambac oto", 5f), ("anten oto", 3f), ("misket oto", 3f), ("ucurtma oto", 7f), ("sektir oto", 3f), ("tas oto", 3f), ("zil oto", 3f), ("teneke oto", 3f), ("kule oto", 3f) });
+    static IEnumerator Tara3() => TaraL("tara3", new[] { ("karpuz oto", 2f), ("dondurma oto", 3f), ("simit oto", 4f), ("boyaci oto", 4f), ("yikama oto", 4f), ("balik+balik oto", 5f), ("tavuk+tavuk oto", 3f), ("poligon", 3f), ("git -95 20.4 0+mac+mac oto 1", 9f), ("lunapark 0", 6f), ("lunapark 1", 7f), ("lunapark 2", 7f), ("git 34.4 28.9 0+halay+halay oto", 5f), ("cay al", 3f), ("raf ac", 3f) });
+} }

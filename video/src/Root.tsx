@@ -1,4 +1,5 @@
 import { Composition } from "remotion";
+import { MahalleVideolari } from "./mahalle/Kayit";
 import { EfektDemo } from "./EfektDemo";
 import { Fragman } from "./fragman/Fragman";
 import { Tanitim } from "./fragman/Tanitim";
@@ -83,6 +84,7 @@ export const Root: React.FC = () => {
     <Composition id="Stadyum" component={Stadyum} durationInFrames={STADYUM_LEN} fps={30} width={1920} height={1080} />
     <Composition id="StadyumReels" component={StadyumReels} durationInFrames={STADYUM_LEN} fps={30} width={1080} height={1920} />
     <Composition id="EymArena" component={EymArena} durationInFrames={EYM_LEN} fps={30} width={1920} height={1080} />
+    <MahalleVideolari />
     <Composition id="DuyguOku" component={DuyguOku} durationInFrames={DUYGU_LEN} fps={30} width={1920} height={1080} />
     </>
   );
