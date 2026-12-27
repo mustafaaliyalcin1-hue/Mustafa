@@ -1,0 +1,259 @@
+{
+ "ad": "Doktordan Temiz",
+ "no": 3,
+ "klip": [
+  {
+   "ad": "b3_1",
+   "bas": 0.0,
+   "son": 19.0,
+   "t": 0.0
+  },
+  {
+   "ad": "b3_2",
+   "bas": 0.0,
+   "son": 18.033333333333335,
+   "t": 19.0
+  },
+  {
+   "ad": "b3_3",
+   "bas": 0.0,
+   "son": 15.966666666666667,
+   "t": 37.03333333333333
+  },
+  {
+   "ad": "b3_4",
+   "bas": 0.0,
+   "son": 21.066666666666666,
+   "t": 53.0
+  }
+ ],
+ "soz": [
+  {
+   "t": 0.6666666666666666,
+   "sn": 1.684,
+   "kim": "necmi",
+   "m": "Bu araba doktordan."
+  },
+  {
+   "t": 2.6333333333333333,
+   "sn": 1.516,
+   "kim": "abi",
+   "m": "Az mı kullanmış?"
+  },
+  {
+   "t": 4.366666666666666,
+   "sn": 1.516,
+   "kim": "necmi",
+   "m": "Hiç kullanmamış."
+  },
+  {
+   "t": 6.3,
+   "sn": 1.18,
+   "kim": "necmi",
+   "m": "Hep itmiş."
+  },
+  {
+   "t": 8.033333333333333,
+   "sn": 1.796,
+   "kim": "abi",
+   "m": "Değişen parça var mı?"
+  },
+  {
+   "t": 10.033333333333333,
+   "sn": 1.908,
+   "kim": "necmi",
+   "m": "Değişen yok. Eksik var."
+  },
+  {
+   "t": 12.3,
+   "sn": 1.15,
+   "kim": "abi",
+   "m": "Ne eksik?"
+  },
+  {
+   "t": 13.7,
+   "sn": 1.572,
+   "kim": "necmi",
+   "m": "Binince görürsün."
+  },
+  {
+   "t": 20.766666666666666,
+   "sn": 1.516,
+   "kim": "abi",
+   "m": "Sağa çekiyor bu."
+  },
+  {
+   "t": 22.5,
+   "sn": 1.404,
+   "kim": "necmi",
+   "m": "Evi o tarafta."
+  },
+  {
+   "t": 25.166666666666668,
+   "sn": 1.18,
+   "kim": "abi",
+   "m": "Bu ses ne?"
+  },
+  {
+   "t": 26.566666666666666,
+   "sn": 2.132,
+   "kim": "necmi",
+   "m": "Teyp bozuk. Kendi söylüyor."
+  },
+  {
+   "t": 31.066666666666666,
+   "sn": 1.404,
+   "kim": "abi",
+   "m": "Fren tutmuyor!"
+  },
+  {
+   "t": 32.63333333333333,
+   "sn": 2.076,
+   "kim": "necmi",
+   "m": "Kornaya bas! Onlar dursun!"
+  },
+  {
+   "t": 39.833333333333336,
+   "sn": 2.412,
+   "kim": "saban",
+   "m": "Az daha tutanağa ben geçiyordum."
+  },
+  {
+   "t": 42.6,
+   "sn": 1.852,
+   "kim": "abi",
+   "m": "Fren testi yapıyorduk."
+  },
+  {
+   "t": 44.733333333333334,
+   "sn": 1.15,
+   "kim": "saban",
+   "m": "Sonuç?"
+  },
+  {
+   "t": 46.2,
+   "sn": 1.348,
+   "kim": "necmi",
+   "m": "Korna sağlam."
+  },
+  {
+   "t": 48.0,
+   "sn": 1.684,
+   "kim": "saban",
+   "m": "Bir de ben duyayım."
+  },
+  {
+   "t": 55.36666666666667,
+   "sn": 1.964,
+   "kim": "abi",
+   "m": "Şaban abi, ceza ne oldu?"
+  },
+  {
+   "t": 57.5,
+   "sn": 1.46,
+   "kim": "saban",
+   "m": "Halaydan sonra!"
+  },
+  {
+   "t": 63.6,
+   "sn": 1.404,
+   "kim": "abi",
+   "m": "Çalışmıyor bu!"
+  },
+  {
+   "t": 65.33333333333333,
+   "sn": 2.132,
+   "kim": "necmi",
+   "m": "Bak, aynı doktora benzedin."
+  }
+ ],
+ "kimlik": [
+  {
+   "t": 0.0,
+   "ad": "Galerici Necmi",
+   "alt": "Oto alım satım"
+  }
+ ],
+ "kart": [
+  {
+   "t": 15.8,
+   "ad": "Doktordan Temiz",
+   "alt": "3. Bölüm",
+   "sn": 2.6
+  }
+ ],
+ "fis": {
+  "t": 68.56666666666666,
+  "ust": "NECMİ OTO GALERİ",
+  "alt": "Eksik listesi",
+  "satir": [
+   [
+    "Fren",
+    "az"
+   ],
+   [
+    "Teyp",
+    "kendi söylüyor"
+   ],
+   [
+    "Marş",
+    "iterek"
+   ],
+   [
+    "Korna",
+    "davul zurna"
+   ]
+  ],
+  "toplam": "",
+  "dip": "Satılan mal geri itilmez."
+ },
+ "kapanis": 74.06666666666666,
+ "sure": 77.66666666666667,
+ "muzik": [
+  {
+   "ad": "gezinti",
+   "t": 0,
+   "son": 15.700000000000001,
+   "db": -31,
+   "kat": "ra",
+   "gir": 0.6,
+   "cik": 0.15
+  },
+  {
+   "ad": "oynak",
+   "t": 15.8,
+   "son": 19.1,
+   "db": -21,
+   "kat": "rab",
+   "cik": 0.3
+  },
+  {
+   "ad": "kovala",
+   "t": 19.1,
+   "son": 37.03333333333333,
+   "db": -27,
+   "kat": "rab",
+   "cik": 0.3
+  },
+  {
+   "ad": "is",
+   "t": 38.233333333333334,
+   "son": 53.0,
+   "db": -32,
+   "kat": "ra",
+   "gir": 0.5,
+   "cik": 0.2
+  },
+  {
+   "ad": "dert",
+   "t": 62.0,
+   "son": 77.66666666666667,
+   "db": -27,
+   "kat": "ra",
+   "gir": 0.4,
+   "cik": 1.2
+  }
+ ],
+ "efekt": [],
+ "klasor": "yatay"
+}
