@@ -119,3 +119,8 @@
   yamaç paraşütü, bostan, trambolin, basket, bowling, masa tenisi, mini golf, ip atlama, saklambaç, anten, gazete (`AdaDeniz.cs`, `AdaKir.cs`, `AdaSpor.cs`, `MahalleYeni.cs`, §27, denemeler `ada.txt`, `ada20.txt`, `ada20b.txt`).
   Karda ve yağmurda yol kaygandır, karda ayak ve teker izi kalır (kullanıcı istedi; `Hava.cs`, `KarIzi.cs`, §28, deneme `kaygan.txt`).
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/
+- NOVA LEJYON: Çoklu Evren (mali istedi, 2026-12-27; kahraman toplama aksiyon RPG, her şey ÖZGÜN, Marvel adı/karakteri yok): `nova-lejyon/`.
+  Yayın `nova-lejyon/index.html` (tek dosya, ELLE DÜZENLENMEZ) + `nova-lejyon.zip`; kaynak `nova-lejyon/kaynak/` (src/ ES modülleri, sözleşme `CONTRACT.md`),
+  derleme `node tools/build.mjs` → dist/. Kahraman listesi `src/data/roster.js` (33 kahraman), veriler `heroes_a/b/c.js`, savaş `src/combat/`, arayüz `src/ui/`, modlar `src/modes/`.
+  Testler `node --test test/*.test.mjs`, gölgelendirici kontrolü `node tools/glsl-check.mjs` (glslangValidator). Tarayıcıda `?debug&nogl&autotest&bot`.
+  Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/nova-lejyon/
