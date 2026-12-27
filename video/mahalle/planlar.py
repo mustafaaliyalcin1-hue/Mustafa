@@ -32,16 +32,16 @@ AKIS = [
     ("oynak", [("Çalış", "7.500 TL borç, beş taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "boyaci", 2, .2), ("t_is", "yikama", 2, .2), ("t_is", "tavuk", 3, 0)]),
                ("Ya da çalışma", "", [("t_bos", "dondurma", 2, .3), ("t_bos", "sektir", 2, .2), ("t_bos", "balik", 2, 1.3), ("t_bos", "ip", 2, .2), ("t_bos", "trambolin", 2, .3), ("t_bos", "ucurtma", 2, .2)]),
                ("Kavga et", "", [("t_kavga", "kavga", 3, .4), ("t_kavga", "yandan", 3, 2.1)])]),
-    ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "carsi", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 2, .1)]), ("Maç yap", "", [("t_mac", "mac", 2, .3), ("t_mac", "gol", 2, .1), ("t_mac", "sevinc", 2, .1)])]),
+    ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "carsi", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 2, .1)]), ("Maç yap", "", [("t_mac", "mac", 2.5, .3), ("t_mac", "gol", 1.5, .1), ("t_mac", "sevinc", 2, .1)])]),
     (None, [("Halaya gir", "", [("t_halay", "davul", 1.7, 0), ("t_halay", "halay", 2.7, .1), ("t_halay", "halay2", 2.6, .1)])]),
     ("gezinti", [("Karşıya geç", "", [("t_ada", "vapur", 2, 0), ("t_ada", "balon", 2, .1), ("t_ada", "parasut", 2, .1), ("t_ada", "tekne", 1, .4), ("t_ada", "esek", 1, .3)])]),
-    ("is", [("Karda kay", "", [("t_kar", "kar", 3, .2), ("t_kar", "kar2", 2, .2), ("t_kar", "yagmur", 2, .4)])]),
+    ("is", [("Karda kay", "", [("t_kar", "kar", 3, .2), ("t_kar", "kar2", 2, .2), ("t_kar", "yagmur", 2, .05)])]),
     ("oynak", [("Arkadaşını çağır", "Aynı mahallede 6 kişi, online", [("t_dost", "dans", 4, .1), ("t_dost", "surus", 4, .1)]), ("", "", [("t_bos", "lunapark", 3, .2)])]),
 ]
 # Dikey (Reels, Shorts, TikTok): aynı akışın kısası
 AKIS_DIK = [
     ("oynak", [("Çalış", "7.500 TL borç, beş taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "boyaci", 2, .2), ("t_is", "tavuk", 2, 0)]), ("Kavga et", "", [("t_kavga", "kavga", 2, .4), ("t_kavga", "yandan", 2, 2.1)])]),
-    ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 1, .1)]), ("Maç yap", "", [("t_mac", "gol", 2, .1), ("t_mac", "sevinc", 2, .1)])]),
+    ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 1.5, .1)]), ("Maç yap", "", [("t_mac", "gol", 1.5, .1), ("t_mac", "sevinc", 2, .1)])]),
     (None, [("Halaya gir", "", [("t_halay", "halay", 2.4, .1), ("t_halay", "halay2", 2.2, .1)])]),
     ("gezinti", [("Karşıya geç", "", [("t_ada", "vapur", 1, 0), ("t_ada", "balon", 1, .1), ("t_ada", "parasut", 2, .1)])]),
     ("is", [("Karda kay", "", [("t_kar", "kar", 2, .2), ("t_kar", "kar2", 2, .2)])]),
