@@ -38,6 +38,15 @@ AKIS = [
     ("is", [("Karda kay", "", [("t_kar", "kar", 3, .2), ("t_kar", "kar2", 2, .2), ("t_kar", "yagmur", 2, .4)])]),
     ("oynak", [("Arkadaşını çağır", "Aynı mahallede 6 kişi, online", [("t_dost", "dans", 4, .1), ("t_dost", "surus", 4, .1)]), ("", "", [("t_bos", "lunapark", 3, .2)])]),
 ]
+# Dikey (Reels, Shorts, TikTok): aynı akışın kısası
+AKIS_DIK = [
+    ("oynak", [("Çalış", "7.500 TL borç, beş taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "yikama", 2, .2), ("t_is", "tavuk", 2, 0)]), ("Kavga et", "", [("t_kavga", "kavga", 2, .4), ("t_kavga", "yandan", 2, 2.1)])]),
+    ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 1, .1)]), ("Maç yap", "", [("t_mac", "gol", 2, .1), ("t_mac", "sevinc", 2, .1)])]),
+    (None, [("Halaya gir", "", [("t_halay", "halay", 2.4, .1), ("t_halay", "halay2", 2.2, .1)])]),
+    ("gezinti", [("Karşıya geç", "", [("t_ada", "vapur", 1, 0), ("t_ada", "balon", 1, .1), ("t_ada", "parasut", 2, .1)])]),
+    ("is", [("Karda kay", "", [("t_kar", "kar", 2, .2), ("t_kar", "kar2", 2, .2)])]),
+    ("oynak", [("Arkadaşını çağır", "Aynı mahallede 6 kişi, online", [("t_dost", "dans", 3, .1), ("t_dost", "surus", 3, .1)])]),
+]
 SES = dict(t_is=.55, t_bos=.55, t_kavga=.9, t_motor=.7, t_mac=.8, t_halay=1.15, t_ada=.5, t_kar=.6, t_dost=.6)
 
 def tanitim(klasor, dik):
@@ -52,7 +61,7 @@ def tanitim(klasor, dik):
             if o["tur"] == "soz" and a - .001 <= o["t"] < b: soz.append(dict(t=k(t + o["t"] - a), sn=o["sn"], kim=o["kim"], m=o["m"]))
         t += b - a
     ekle("t_giris", 0, 1e9); muz.append(dict(ad="gezinti", t=0, son=t - 1.5, db=-32, kat="ra", gir=.8, cik=.1))
-    for ad, obek in AKIS:
+    for ad, obek in (AKIS_DIK if dik else AKIS):
         t0 = t; n = 0; ol = OLCU.get(ad, 1)
         for m, alt, l in obek:
             ilk = t
