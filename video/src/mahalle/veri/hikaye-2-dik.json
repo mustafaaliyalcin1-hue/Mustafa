@@ -1,0 +1,335 @@
+{
+ "ad": "Müdür Kayıp",
+ "no": 2,
+ "klip": [
+  {
+   "ad": "b2_1",
+   "bas": 0.0,
+   "son": 19.533333333333335,
+   "t": 0.0
+  },
+  {
+   "ad": "b2_2",
+   "bas": 0.0,
+   "son": 27.566666666666666,
+   "t": 19.533333333333335
+  },
+  {
+   "ad": "b2_3",
+   "bas": 0.0,
+   "son": 21.933333333333334,
+   "t": 47.1
+  },
+  {
+   "ad": "b2_4",
+   "bas": 0.0,
+   "son": 18.466666666666665,
+   "t": 69.03333333333333
+  }
+ ],
+ "soz": [
+  {
+   "t": 0.4,
+   "sn": 1.7,
+   "kim": "defne",
+   "m": "Müdür! Müdüüür!"
+  },
+  {
+   "t": 2.466666666666667,
+   "sn": 1.572,
+   "kim": "abi",
+   "m": "Beni mi çağırdın?"
+  },
+  {
+   "t": 4.266666666666667,
+   "sn": 1.516,
+   "kim": "defne",
+   "m": "Sen müdür müsün?"
+  },
+  {
+   "t": 6.033333333333333,
+   "sn": 1.292,
+   "kim": "abi",
+   "m": "Olabilirdim."
+  },
+  {
+   "t": 7.8,
+   "sn": 1.908,
+   "kim": "defne",
+   "m": "Kedim kayıp. Adı Müdür."
+  },
+  {
+   "t": 9.966666666666667,
+   "sn": 1.964,
+   "kim": "abi",
+   "m": "Kediye niye Müdür dedin?"
+  },
+  {
+   "t": 12.133333333333333,
+   "sn": 1.684,
+   "kim": "defne",
+   "m": "Bütün gün oturuyor,"
+  },
+  {
+   "t": 13.933333333333334,
+   "sn": 1.684,
+   "kim": "defne",
+   "m": "kimseyi beğenmiyor."
+  },
+  {
+   "t": 19.533333333333335,
+   "sn": 1.628,
+   "kim": "abi",
+   "m": "Müdür'ü gördün mü?"
+  },
+  {
+   "t": 21.3,
+   "sn": 1.852,
+   "kim": "fikret",
+   "m": "Geldi. Koltuğa oturdu."
+  },
+  {
+   "t": 23.366666666666667,
+   "sn": 2.132,
+   "kim": "fikret",
+   "m": "Modelleri beğenmedi, gitti."
+  },
+  {
+   "t": 25.866666666666667,
+   "sn": 1.908,
+   "kim": "ramazan",
+   "m": "On dakika dönere baktı."
+  },
+  {
+   "t": 27.966666666666665,
+   "sn": 1.516,
+   "kim": "ramazan",
+   "m": "Utandım, verdim."
+  },
+  {
+   "t": 29.8,
+   "sn": 1.628,
+   "kim": "abi",
+   "m": "Parasını ödedi mi?"
+  },
+  {
+   "t": 31.633333333333333,
+   "sn": 1.964,
+   "kim": "ramazan",
+   "m": "İstedim. Bir daha baktı."
+  },
+  {
+   "t": 34.06666666666667,
+   "sn": 1.852,
+   "kim": "abi",
+   "m": "Buradan kedi geçti mi?"
+  },
+  {
+   "t": 36.06666666666667,
+   "sn": 2.468,
+   "kim": "dursun",
+   "m": "Şşt! Yavaş söyle, kuşlar duyacak."
+  },
+  {
+   "t": 40.333333333333336,
+   "sn": 1.15,
+   "kim": "dursun",
+   "m": "Duydular."
+  },
+  {
+   "t": 42.0,
+   "sn": 1.852,
+   "kim": "saban",
+   "m": "Kimlik sordum, esnedi."
+  },
+  {
+   "t": 44.1,
+   "sn": 2.468,
+   "kim": "saban",
+   "m": "Tutanağa yazdım: şüpheli, uykulu."
+  },
+  {
+   "t": 48.7,
+   "sn": 1.796,
+   "kim": "kadir",
+   "m": "Haklısınız Müdür Bey."
+  },
+  {
+   "t": 50.666666666666664,
+   "sn": 1.516,
+   "kim": "kadir",
+   "m": "Tabii Müdür Bey."
+  },
+  {
+   "t": 52.53333333333333,
+   "sn": 1.18,
+   "kim": "abi",
+   "m": "Kadir Abi?"
+  },
+  {
+   "t": 53.96666666666667,
+   "sn": 1.684,
+   "kim": "kadir",
+   "m": "Şşt. Toplantıdayız."
+  },
+  {
+   "t": 55.96666666666667,
+   "sn": 1.15,
+   "kim": "abi",
+   "m": "Konu ne?"
+  },
+  {
+   "t": 57.333333333333336,
+   "sn": 2.412,
+   "kim": "kadir",
+   "m": "Faizler. Müdür Bey yüksek buldu."
+  },
+  {
+   "t": 60.53333333333333,
+   "sn": 1.74,
+   "kim": "abi",
+   "m": "Benimki de insin mi?"
+  },
+  {
+   "t": 65.63333333333334,
+   "sn": 1.348,
+   "kim": "kadir",
+   "m": "İnmesin dedi."
+  },
+  {
+   "t": 72.3,
+   "sn": 1.852,
+   "kim": "defne",
+   "m": "Müdür! Neredeydin sen?"
+  },
+  {
+   "t": 74.43333333333334,
+   "sn": 1.404,
+   "kim": "abi",
+   "m": "Toplantıdaydı."
+  },
+  {
+   "t": 76.16666666666667,
+   "sn": 1.404,
+   "kim": "defne",
+   "m": "Kediye sordum."
+  },
+  {
+   "t": 79.86666666666666,
+   "sn": 1.46,
+   "kim": "defne",
+   "m": "Toplantıdaymış."
+  }
+ ],
+ "kimlik": [
+  {
+   "t": 2.466666666666667,
+   "ad": "Defne",
+   "alt": "Veteriner"
+  },
+  {
+   "t": 21.3,
+   "ad": "Usturacı Fikret",
+   "alt": "Berber"
+  },
+  {
+   "t": 25.866666666666667,
+   "ad": "Dönerci Ramazan",
+   "alt": "Döner Durmaz"
+  },
+  {
+   "t": 34.06666666666667,
+   "ad": "Kuşçu Dursun",
+   "alt": "Güvercinci"
+  },
+  {
+   "t": 42.0,
+   "ad": "Zabıta Şaban",
+   "alt": "Kanun adamı"
+  }
+ ],
+ "kart": [
+  {
+   "t": 16.1,
+   "ad": "Müdür Kayıp",
+   "alt": "2. Bölüm",
+   "sn": 2.6
+  }
+ ],
+ "fis": {
+  "t": 82.4,
+  "ust": "TOPLANTI TUTANAĞI",
+  "alt": "Kavaklıdere şubesi",
+  "satir": [
+   [
+    "Başkan",
+    "Müdür"
+   ],
+   [
+    "Kâtip",
+    "Kadir"
+   ],
+   [
+    "Faiz",
+    "aynen devam"
+   ],
+   [
+    "Döner",
+    "150 gr"
+   ]
+  ],
+  "toplam": "",
+  "dip": "Pati basılmıştır.",
+  "pati": true
+ },
+ "kapanis": 87.5,
+ "sure": 91.1,
+ "muzik": [
+  {
+   "ad": "gezinti",
+   "t": 0,
+   "son": 16.0,
+   "db": -31,
+   "kat": "ra",
+   "gir": 0.6,
+   "cik": 0.15
+  },
+  {
+   "ad": "oynak",
+   "t": 16.1,
+   "son": 19.733333333333334,
+   "db": -21,
+   "kat": "rab",
+   "cik": 0.4
+  },
+  {
+   "ad": "is",
+   "t": 19.733333333333334,
+   "son": 47.1,
+   "db": -30,
+   "kat": "rab",
+   "gir": 0.4,
+   "cik": 0.4
+  },
+  {
+   "ad": "dert",
+   "t": 47.1,
+   "son": 69.03333333333333,
+   "db": -31,
+   "kat": "ra",
+   "gir": 0.8,
+   "cik": 0.5
+  },
+  {
+   "ad": "gezinti",
+   "t": 69.03333333333333,
+   "son": 91.1,
+   "db": -28,
+   "kat": "ra",
+   "gir": 0.6,
+   "cik": 1.2
+  }
+ ],
+ "efekt": [],
+ "klasor": "dik"
+}
