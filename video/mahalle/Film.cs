@@ -103,7 +103,7 @@ namespace Mahalle
         /// Oyunun ana döngüsünden, oyun kamerasının yerine çağrılır.
         public static void Adim(float dt)
         {
-            if (!calisiyor) return; dtS = dt; t += dt; for (int i = her.Count - 1; i >= 0; i--) if (!her[i](dt)) her.RemoveAt(i); foreach (var a in akt) a.Adim(dt); if (kam == null) { if (dof != null) dof.active = false; if (oyunKam) Kamera.Adim(dt); return; }
+            if (!calisiyor) return; dtS = dt; t += dt; if (yayasiz) DevriyeGizle(); for (int i = her.Count - 1; i >= 0; i--) if (!her[i](dt)) her.RemoveAt(i); foreach (var a in akt) a.Adim(dt); if (kam == null) { if (dof != null) dof.active = false; if (oyunKam) Kamera.Adim(dt); return; }
             var (p, h, f) = kam(kamT); kamT += dt; float e = el * .011f * Mathf.Clamp(f / 34, .5f, 1.4f); Vector3 N(float s) => new Vector3(Mathf.PerlinNoise(t * .55f, s) - .5f, Mathf.PerlinNoise(t * .62f, s + 9) - .5f, Mathf.PerlinNoise(t * .5f, s + 20) - .5f);
             float uz = (h - p).magnitude; p += N(3) * e * 1.6f; h += N(40) * e * uz * 1.5f; if (sarsT > 0) { sarsT -= dt; float g = sarsG * Mathf.Clamp01(sarsT * 4); h += new Vector3(Mathf.Sin(t * 71), Mathf.Sin(t * 83 + 1), Mathf.Sin(t * 67 + 2)) * g * uz * .03f; }
             foreach (var a in akt) if (a.acik && a.tasi == null && Hip(a.x - p.x, a.z - p.z) < .95f) { a.n.Acik = false; a.agiz.Acik = false; } Oyun.kam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(h - p)); Oyun.kam.fieldOfView = Fov(f); Oyun.kam.nearClipPlane = .08f; if (dof != null) { dof.active = dofUz > 0 && dofUz < 9; if (dof.active) { dof.gaussianStart.value = dofUz * 1.6f + 1.2f; dof.gaussianEnd.value = dofUz * 1.6f + 13; } }
@@ -152,7 +152,11 @@ namespace Mahalle
         static bool gizliOyuncu; static int havaN;
         /// Hava: 0 açık, 1 bulut, 2 yağmur, 3 kar, 4 sis; hemen yerleşir ve değişmez.
         static void HavaKoy(int n) { havaN = n; Hava.hal = n; Hava.kapali = n == 0 ? 0 : n == 1 ? .75f : n == 4 ? .7f : n == 3 ? .8f : 1; Hava.yagis = n == 2 || n == 3 ? 1 : 0; Hava.karPay = n == 3 ? 1 : 0; Hava.sis = n == 4 ? 1 : n == 2 ? .16f : n == 3 ? .26f : 0; Hava.ortu = n == 3 ? 1 : 0; Hava.islak = n == 2 ? 1 : 0; typeof(Hava).GetField("degisim", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, 1e9f); }
-        static void YayaYok(bool v) => typeof(Yayalar).GetField("yok", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, v);
+        static bool yayasiz; static readonly System.Reflection.FieldInfo devriyeF = typeof(Zabita).GetField("yaya", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        /// Yayalar kapalıyken oyunun yürüyen devriyesi de gizlenir (sahnede iki zabıta olmasın).
+        static void DevriyeGizle() { var m = devriyeF.GetValue(null); if (m != null && m.GetType().GetField("n", (System.Reflection.BindingFlags)60).GetValue(m) is Nesne n) n.Acik = false; }
+        static void YayaYok(bool v) { yayasiz = v; YayaYok2(v); }
+        static void YayaYok2(bool v) => typeof(Yayalar).GetField("yok", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, v);
         static void TrafikYok(bool v) { typeof(Trafik).GetField("yok", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, v); if (v) foreach (var c in Trafik.arabalar) if (!c.ozel) { c.acik = false; c.n.Acik = false; } }
         static IEnumerator Oyna(string[] a)
         {
