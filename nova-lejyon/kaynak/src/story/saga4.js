@@ -847,7 +847,7 @@ export const SAGA = {
   color: '#a855f7',
   music: 'saga4',
   unlock: SAGA_UNLOCK,
-  lockText: "Kırılma Çağı'nın 10. bölümünü ve Boyut Yarığı'nın 4. bölüm finalini tamamla.",
+  lockText: "Kırılma Çağı'nın 10. bölümünü ve Boyut Yarığı'nın sonlarından birine ulaş.",
   npcs: NPCS,
   chapters: [CH1, CH2, CH3, CH4, CH5, CH6],
   endings: {

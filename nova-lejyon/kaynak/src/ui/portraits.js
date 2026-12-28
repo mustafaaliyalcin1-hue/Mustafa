@@ -1490,6 +1490,8 @@ const ITEM_ART = {
   sandik_gunluk: (k) => frameIcon(k, '#a3e635', chest(k, '#7a4f2a', '#c9d3dd', '#a3e635'), 1),
   sandik_kahraman: (k) => frameIcon(k, '#38bdf8', chest(k, '#1e4f8a', '#f5c542', '#38bdf8'), 3),
   sandik_kozmik: (k) => frameIcon(k, '#e879f9', chest(k, '#4c1d95', '#f5c542', '#e879f9') + [[14, 12], [50, 10], [56, 40]].map(([x, y]) => sparkle(x, y, 4, '#fff')).join(''), 5),
+  cagri_bileti: (k) => frameIcon(k, '#a78bfa', `<g transform="rotate(-14 32 32)"><path d="M8 20 H56 V28 Q52 32 56 36 V44 H8 V36 Q12 32 8 28 Z" fill="${k.shade('#7c3aed', 0.25, 0.35)}"${OL}/><path d="M20 20 V44" stroke="#000" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="38" cy="32" r="8" fill="none" stroke="#f5d0fe" stroke-width="3"/><circle cx="38" cy="32" r="3" fill="#fff"/></g>`, 4),
+  etkinlik_jetonu: (k) => frameIcon(k, '#fb923c', coin(k, 32, 32, 18) + `<path d="M32 22 L35 29 L42 29 L36.5 33.5 L38.5 41 L32 36.5 L25.5 41 L27.5 33.5 L22 29 L29 29 Z" fill="#fff7ed" stroke="#7c2d12" stroke-width="1.2"/>`, 3),
   gold: (k) => frameIcon(k, '#f5b82e', coin(k, 24, 40, 12) + coin(k, 40, 34, 12) + coin(k, 30, 24, 12), 4),
   crystals: (k) => frameIcon(k, '#38e1ff', k.glow(`<circle cx="32" cy="32" r="16" fill="#38e1ff"/>`, true, 0.7) + gem(k, 32, 32, 18), 4),
   energy: (k) => frameIcon(k, '#34d399', k.glow(`<path d="M37 6 L15 36 H29 L23 59 L49 25 H35 L43 6 Z" fill="#34d399"/>`, true) + `<path d="M37 6 L15 36 H29 L23 59 L49 25 H35 L43 6 Z" fill="${k.lin([[0, '#fff36b'], [1, '#22c55e']])}" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/>`, 3),
@@ -1501,6 +1503,7 @@ export function itemIcon(itemId) {
     let body;
     const sm = id.match(/^shard[_:](.+)$/);
     if (ITEM_ART[id]) body = ITEM_ART[id](k);
+    else if (/^sandik_/.test(id)) { const def = ITEMS?.[id]; const c = def?.color && isHex(def.color) ? def.color : hsl(hashStr(id) % 360, 70, 60); body = frameIcon(k, c, chest(k, dark(c, 0.55), '#f5c542', c), def?.rarity || 4); }
     else if (sm) {
       const { model } = heroModel(sm[1], 'base'), c = model.colors?.primary || '#888', gl = model.colors?.glow || '#4ff0ff';
       body = frameIcon(k, gl, k.glow(`<path d="M32 6 L54 26 L42 58 L18 54 L10 22 Z" fill="${gl}"/>`) + `<path d="M32 6 L54 26 L42 58 L18 54 L10 22 Z" fill="${k.shade(c, 0.35, 0.3)}"${OL}/><path d="M32 6 L30 32 L54 26 M30 32 L42 58 M30 32 L10 22" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" fill="none"/><path d="M32 6 L30 32 L10 22 Z" fill="#fff" opacity=".2"/>`, 3);
