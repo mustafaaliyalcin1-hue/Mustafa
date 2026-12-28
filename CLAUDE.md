@@ -120,7 +120,7 @@
   Karda ve yağmurda yol kaygandır, karda ayak ve teker izi kalır (kullanıcı istedi; `Hava.cs`, `KarIzi.cs`, §28, deneme `kaygan.txt`).
   Videolar (kullanıcı istedi: "ai olduğu belli olmayan" tanıtım + oyunun içinde geçen hikâyeler + kanal profil resmi): çekim oyunun içinde, gerçek modeller ve oyunun kendi sesiyle. Film motoru `video/mahalle/Film.cs`
   (oyunculu sahne, kamera, konuşma; `hazirla.sh` oyunun kodunu değiştirmeden çekim kopyasına ekler), bölümler `Bolum1–3.cs`, tanıtım `Tanitim.cs`; plan `kurgu.py` + `planlar.py` (→ `video/src/mahalle/veri/*.json`), ses `ses.py`,
-  kurgu `video/src/mahalle/` (Remotion, `Mahalle-hikaye-1..3`, `Mahalle-tanitim`, `-dik` ekli olanlar 9:16). Yapay ses, hazır şablon yok; konuşmalar altyazılı mırıltı. Çıktılar `mahalle-efsanesi/hikaye-1..3.mp4`, `tanitim.mp4`, `tanitim-dik.mp4` (kısa, 9:16), `kanal/` (pp.png, kapak.jpg, aciklamalar.txt).
+  kurgu `video/src/mahalle/` (Remotion, `Mahalle-hikaye-1..3`, `Mahalle-tanitim`, `-dik` ekli olanlar 9:16). Yapay ses, hazır şablon yok; konuşmalar altyazılı mırıltı. Çıktılar `mahalle-efsanesi/hikaye-1..3.mp4`, dikey hâlleri `hikaye-1..3-dik.mp4` (kullanıcı istedi; dikeye özel açılar `Film.dik` ile), `tanitim.mp4`, `tanitim-dik.mp4` (kısa, 9:16), `kanal/` (pp.png, kapak.jpg, aciklamalar.txt).
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/mahalle-efsanesi/
 - NOVA LEJYON: Çoklu Evren (mali istedi, 2026-12-27; kahraman toplama aksiyon RPG, her şey ÖZGÜN, Marvel adı/karakteri yok): `nova-lejyon/`.
   Yayın `nova-lejyon/index.html` (tek dosya, ELLE DÜZENLENMEZ) + `nova-lejyon.zip`; kaynak `nova-lejyon/kaynak/` (src/ ES modülleri, sözleşme `CONTRACT.md`),

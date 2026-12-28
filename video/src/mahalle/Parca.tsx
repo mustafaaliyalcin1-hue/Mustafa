@@ -95,7 +95,7 @@ export const FisKarti: React.FC<{ fis: Fis }> = ({ fis }) => {
   const adim = 7, n = fis.satir.length + 3, i = Math.min(n, Math.floor(f / adim)), k = Math.min(1, i + interpolate(f % adim, [0, 3], [0, 1], cl) > n ? 1 : (i + interpolate(f % adim, [0, 3], [0, 1], cl)) / n), en = dik ? 700 : 560, dis = 16, boy = 210 + fis.satir.length * 62 + (fis.toplam ? 80 : 0) + (fis.pati ? 120 : 70);
   const uc: string[] = []; for (let x = 0; x <= en; x += dis) uc.push(`${x}px ${(x / dis) % 2 ? 0 : 10}px`); for (let x = en; x >= 0; x -= dis) uc.push(`${x}px ${boy - ((x / dis) % 2 ? 0 : 10)}px`);
   return (
-    <div style={{ position: "absolute", ...(dik ? { right: (width - en) / 2 } : fis.sol ? { left: 130 } : { right: 130 }), bottom: dik ? 520 : 0, height: dik ? boy + 20 : 1080, width: en + 30, overflow: "hidden" }}>
+    <div style={{ position: "absolute", ...(dik ? { right: (width - en) / 2 } : fis.sol ? { left: 130 } : { right: 130 }), bottom: dik ? 440 : 0, height: dik ? boy + 20 : 1080, width: en + 30, overflow: "hidden" }}>
       <div style={{ position: "absolute", left: 0, bottom: (dik ? 10 : 200) - (1 - k) * (boy + (dik ? 20 : 220)), filter: "drop-shadow(0 14px 18px rgba(0,0,0,.35))", transform: "rotate(-1.2deg)" }}>
         <div style={{ width: en, height: boy, background: "#fbf7ec", clipPath: `polygon(${uc.join(",")})`, padding: "38px 44px 0", boxSizing: "border-box", color: "#23262b", fontFamily: YAZI, fontSize: 34 }}>
           <div style={{ fontFamily: TABELA, fontSize: 34, textAlign: "center" }}>{fis.ust}</div>

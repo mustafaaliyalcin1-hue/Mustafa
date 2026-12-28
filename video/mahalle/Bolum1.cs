@@ -8,8 +8,8 @@ namespace Mahalle { public static partial class Film {
     {
         Sahne(-34, 14, 7.7f); var abi = Al("abi", -31.5f, 5.7f, PI2); var nuri = Al("nuri", -23, 4.6f, 0); nuri.bak = () => abi.Yuz; yield return B(1.2f);
         K(new Vector3(-37, 3.0f, 9.6f), new Vector3(-22, 1.9f, 5.2f), 40, new Vector3(-34.5f, 2.2f, 9.2f), null, 5); abi.Git(-23.3f, 6.0f, 2.5f); Ac("b1_1"); Ses.Cal("horoz"); yield return B(3.9f);
-        abi.Don(nuri); Bakis(abi, nuri); Ikili(nuri, abi, 1, 2.8f, 1.5f, 32); Kimlik("Veresiye Nuri", "Bakkal"); yield return B(.5f);
-        yield return Soz(nuri, "Kadir seni soruyordu."); Omuz(nuri, abi, -1); yield return Soz(abi, "Ne diye soruyordu?", .15f, "omuz"); Yuz(nuri, 14); yield return Soz(nuri, "Adınla.", .55f, "kavus");
+        abi.Don(nuri); Bakis(abi, nuri); Ikili(nuri, abi, 1, 2.8f, 1.5f, 32, .25f, 30); Kimlik("Veresiye Nuri", "Bakkal"); yield return B(.5f);
+        yield return Soz(nuri, "Kadir seni soruyordu."); if (dik) YayaYok(true); Omuz(nuri, abi, -1); yield return Soz(abi, "Ne diye soruyordu?", .15f, "omuz"); Yuz(nuri, 14); yield return Soz(nuri, "Adınla.", .55f, "kavus");
         Yuz(abi, -24); yield return Soz(abi, "Eyvah. Bugün ne?", .1f, "alin"); Yuz(nuri, -12, 1.6f); yield return Soz(nuri, "Taksit.", .5f); Yuz(abi, 14, 1.5f, 1.52f, 1.46f, 28, .3f); abi.jest = ""; yield return B(.9f); Dur();
         abi.acik = nuri.acik = false; Sahne(-40, 20, 9.4f); var kadir = Al("kadir", -39, 6.4f, PI2); kadir.jest = "bel"; kadir.Git(-20, 6.4f, 1.55f); yield return B(1.6f);
         Vector3 KY() => kadir.Yer; KamF(u => (KY() + new Vector3(1.75f + u * .1f, .2f, .75f), KY() + new Vector3(.1f, .27f, 0), 34)); Devam(); Kart("Taksit Günü", "1. Bölüm"); Time.timeScale = .5f; yield return B(.95f);
@@ -30,7 +30,7 @@ namespace Mahalle { public static partial class Film {
         kadir.bak = () => abi.Yuz; Yuz(kadir, 34, 1.9f); yield return Soz(kadir, "Saksıyı sordum mu ben?", .3f); Yuz(cemal, 10); yield return Soz(cemal, "Sormadın. Bilgi olsun.", .25f, "omuz");
         kadir.bak = () => cemal.Yuz; Yuz(kadir, 12, 1.9f); yield return Soz(kadir, "Anladım. İki çay ver.", .25f, "bel"); yield return Soz(kadir, "Biri saksıya.", .35f, "gosterYan");
         K(new Vector3(-10.9f, .82f, 8.9f), new Vector3(-11.2f, .9f, 5.9f), 30, new Vector3(-10.95f, .84f, 8.5f), null, 4); yield return B(.7f); yield return Soz(abi, "Benimki açık olsun.", .55f);
-        K(new Vector3(-9.0f, 1.5f, 10.7f), new Vector3(-8.9f, 1.05f, 5.5f), 38, null, null, 4); kadir.bak = () => abi.Yuz; cemal.bak = () => abi.Yuz; abi.bak = () => kadir.Yuz; yield return B(1.5f); abi.poz = Poz.Bekle; yield return B(.35f); abi.bak = null; abi.Git(-17, 6.6f, 6.5f); yield return B(.95f); Kapat();
+        if (dik) K(new Vector3(-14.5f, 1.65f, 8.7f), new Vector3(-8.5f, 1.0f, 5.1f), 42, null, null, 4); else K(new Vector3(-9.0f, 1.5f, 10.7f), new Vector3(-8.9f, 1.05f, 5.5f), 38, null, null, 4); kadir.bak = () => abi.Yuz; cemal.bak = () => abi.Yuz; abi.bak = () => kadir.Yuz; yield return B(1.5f); abi.poz = Poz.Bekle; yield return B(.35f); abi.bak = null; abi.Git(-17, 6.6f, 6.5f); yield return B(.95f); Kapat();
     }
 
     // ---- 3. Kaçış: oyunun gerçek motoru
@@ -46,12 +46,12 @@ namespace Mahalle { public static partial class Film {
     static IEnumerator B1_4()
     {
         Sahne(24, 118, 17.6f); YayaYok(true); Motor.Getir(25.4f, 121.6f, .2f); Motor.n.Acik = true; float ix = ISKELE_X; var abi = Al("abi", ix, 126, 0); var kadir = Al("kadir", ix + .2f, 139.6f, 0); kadir.jest = "olta"; var olta = OltaYap(); olta.Koy(ix + .42f, kadir.y + 1.05f, 140.0f, 0); olta.Yaz(0); yield return B(1);
-        abi.Git(ix - .2f, 137.4f, 3.6f); K(new Vector3(ix + 5.8f, kadir.y + 1.9f, 131.5f), new Vector3(ix, kadir.y + 1.1f, 137.5f), 40, new Vector3(ix + 5.2f, kadir.y + 1.7f, 133f), null, 5); Ac("b1_4"); yield return B(3.5f);
+        abi.Git(ix - .2f, 137.4f, 3.6f); if (dik) K(new Vector3(ix + 1.7f, kadir.y + 2.1f, 122.9f), new Vector3(ix + .1f, kadir.y + 1.0f, 137), 36, new Vector3(ix + 1.5f, kadir.y + 1.9f, 126.5f), null, 5); else K(new Vector3(ix + 5.8f, kadir.y + 1.9f, 131.5f), new Vector3(ix, kadir.y + 1.1f, 137.5f), 40, new Vector3(ix + 5.2f, kadir.y + 1.7f, 133f), null, 5); Ac("b1_4"); yield return B(3.5f);
         abi.Don(0); Yuz(abi, 24, 2.0f, 1.5f, 1.36f, 32); abi.jest = "egil"; yield return B(.4f); yield return Soz(abi, "Oh be. Burada bulamaz.", .4f);
         K(new Vector3(ix + 1.0f, kadir.y + 1.62f, 136.0f), new Vector3(ix + .12f, kadir.y + 1.36f, 139.6f), 30); dofUz = 3.6f; yield return Soz(kadir, "Balık da öyle demişti.", .25f); abi.jest = ""; olta.Acik = false; kadir.jest = ""; kadir.donus = 3.2f; kadir.Don(abi); Bakis(abi, kadir); yield return B(.9f);
         Yuz(abi, -14, 1.6f, 1.52f, 1.46f, 30, .25f); yield return B(.75f); yield return Soz(abi, "Sen nasıl geldin buraya?", .2f, "omuz"); abi.Don(kadir); Omuz(abi, kadir, 1, 32, .9f); yield return Soz(kadir, "Dolmuşla.", .3f, "kavus"); yield return Soz(kadir, "Parasını da borcuna yazdım.", .35f, "yaz");
         Yuz(abi, 14, 1.7f); yield return Soz(abi, "Kaç lira yazdın?", .2f); Yuz(kadir, -12, 1.8f); yield return Soz(kadir, "Geliş on beş.", .45f); yield return Soz(kadir, "Dönüşte beraberiz.", .5f);
-        Ikili(abi, kadir, 1, 3.3f, 1.5f, 34); yield return Soz(abi, "Bari bir çay içseydik.", .3f, "cok"); yield return Soz(kadir, "İçtik ya. Onu da yazdım.", .7f); K(new Vector3(ix + 7.5f, kadir.y + 3.1f, 128), new Vector3(ix + 1.5f, kadir.y + 1.0f, 139), 40, new Vector3(ix + 9.5f, kadir.y + 4.2f, 124), null, 6); Isaret("son"); yield return B(5.6f); Kapat(); olta.Sil();
+        Ikili(abi, kadir, 1, 3.3f, 1.5f, 34, .25f, -28); yield return Soz(abi, "Bari bir çay içseydik.", .3f, "cok"); yield return Soz(kadir, "İçtik ya. Onu da yazdım.", .7f); if (dik) K(new Vector3(ix + 4.2f, kadir.y + 2.2f, 133.6f), new Vector3(ix, kadir.y - .25f, 138.5f), 40, new Vector3(ix + 5.6f, kadir.y + 3.0f, 130.8f), new Vector3(ix, kadir.y - .5f, 138.5f), 6); else K(new Vector3(ix + 7.5f, kadir.y + 3.1f, 128), new Vector3(ix + 1.5f, kadir.y + 1.0f, 139), 40, new Vector3(ix + 9.5f, kadir.y + 4.2f, 124), null, 6); Isaret("son"); yield return B(5.6f); Kapat(); olta.Sil();
     }
     const float PI2 = Mathf.PI / 2;
 } }
