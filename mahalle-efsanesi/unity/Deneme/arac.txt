@@ -23,7 +23,7 @@ garaj ac 4; bekle .4; garaj dene; bekle 1; kontrol tip==4; kayit; yukle; bekle .
 # borç: yalnız Emektar çekilir, öbürleri bende kalır; ödeyince döner
 git -20 10 1.57; garaj getir 6; bekle .2; gun 3; saat 12; gec 24; bekle 1; beklebos 15; kontrol cekildi==1; kontrol motorvar==1; kontrol tip==6; garaj getir 0; kontrol tip==6; garaj getir 1; bekle .3; kontrol tip==1; kayit; yukle; bekle .5; kontrol tip==1; kontrol cekildi==1; kontrol garaj==3
 git 163.4 6.2 3.1; garaj ac 2; bekle .3; para 5000; garaj al; kontrol galeri==2; kontrol para==5000; garaj kapat; bekleol mesgul==0 10
-para 1900; konus kadir; sec 1; beklebos 30; kontrol cekildi==0; kontrol tip==1; kontrol para==0; git -20 10 1.57; garaj getir 0; bekle .3; kontrol tip==0
+para 2000; konus kadir; sec 1; beklebos 30; kontrol cekildi==0; kontrol tip==1; kontrol para==0; git -20 10 1.57; garaj getir 0; bekle .3; kontrol tip==0
 # altımdaki Emektar çekilir; öbür aracımı çağırabilirim
 yeni; zabitayok; garaj ver 3; garaj ver 0; gun 3; saat 20.1; bekle 1; git -30 8 1.57; motor; gun 4; saat 9.02; bekleol cekildi==1 12; beklebos 60; kontrol motorvar==0; kontrol tip==0; garaj getir 3; bekle .3; kontrol motorvar==1; kontrol tip==3; tus Bin; bekle 1; kontrol mod==1; in; bekle .5
 durum; cik

@@ -46,7 +46,7 @@ namespace Mahalle
         }
         void Son()
         {
-            int n = alinan; Q.sayi += n; bool rek = Rekor(n); Bitir(n * 7, n >= 5 ? 5 : n >= 3 ? 3 : 1, n >= N ? "Halka boşaldı!" : n + " misket kazandın", n >= N ? "Çocuklar toplandı, misketlerini saklıyorlar." : n >= 4 ? "Bakkal Nuri tanesine 7 TL verdi. Veresiye vermez, miskete verir." : "Isınma turuydu. Kum da kaygandı zaten.", n >= 3);
+            int n = alinan; Q.sayi += n; bool rek = Rekor(n); Bitir(n * 7, n >= 5 ? 5 : n >= 3 ? 3 : 1, n >= N ? "Halka boşaldı!" : n + " misket kazandın", n >= N ? "Çocuklar toplandı, misketlerini saklıyorlar." : n >= 4 ? "Bakkal Hilmi tanesine 7 TL verdi. Veresiye vermez, miskete verir." : "Isınma turuydu. Kum da kaygandı zaten.", n >= 3);
         }
     }
 }

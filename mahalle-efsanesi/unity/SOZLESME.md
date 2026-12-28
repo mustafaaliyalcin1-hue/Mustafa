@@ -1,7 +1,7 @@
 # Mahalle Efsanesi: Sıfırdan Abi — Çalışma sözleşmesi
 
 Türkçe, tarayıcıda çalışan 3B açık dünya komedisi. Unity 6000.3.28f1, URP, WebGL. Hayalî Kavaklıdere mahallesi. Oyuncu ("Abi")
-tefeci Kumbara Kadir'den 7.500 TL borçla motor almış, 5 taksiti ödeyip mahalle efsanesi olmaya çalışıyor.
+tefeci Kumbara Kadir'den 6.400 TL borçla motor almış, 4 taksiti ödeyip mahalle efsanesi olmaya çalışıyor.
 Telefonda (dokunmatik) ve bilgisayarda oynanır.
 
 **Değişmez kurallar.** Kan, küfür, cinsellik, kumar, alkol yok; vurulan da dayak yiyen de komik yuvarlanır, kalkar, laf sokar. Silah var (kullanıcı istedi: "oyuncak değil, normal silah", bkz. §16); gerçek marka adı yok. Ton: sıcak, zeki, kuru mizah; mahalle ağzı ama temiz.
@@ -66,7 +66,7 @@ Hırt Simulator'dan (ya da başka oyundan) isim, logo, karakter, görsel, cümle
 | isBasladi, isBitti, isIptalOldu | string iş | Isler |
 | ziyaret | string id ("nuri" gibi; kişiyle konuşma açıldı) | Kisiler |
 | taksit | int ödenen sayısı | Borc |
-| cekildi, geriAlindi | – (motor çekildi / geri alındı) | Borc |
+| cekildi, geriAlindi | – (motor kilitlendi / kilidi açıldı) | Borc |
 | modifiye | string parça | Modifiye |
 | defneAsama | int | Defne |
 | kavgaBitti | bool kazandı | Kavga |
@@ -112,12 +112,12 @@ Yeni olay eklersen raporunda yaz.
 | 7 | telefon | Telefon.cs, MiniHarita.cs | telefon uygulamaları, harita, hedef işareti |
 | 8 | konusma | Konusma.cs, Kisiler.cs | konuşma kutusu, balonlar, sahne kamerası, kişilerin canlılığı |
 | 9 | yasam | Yasam.cs, Rehber.cs | zaman, ihtiyaçlar, yeme içme, uyku, başlangıç rehberi |
-| 10 | borc | Borc.cs | Kumbara Kadir, taksit, gecikme, çekici, final |
-| 11 | raf | IsRaf.cs | Veresiye Nuri: raf dizme |
-| 12 | cay | IsCay.cs | Demli Cemal: tepsiyle çay taşıma |
+| 10 | borc | Borc.cs | Kumbara Kadir, taksit, gecikme, kumbara kilidi (motor olduğu yerde kilitlenir), final |
+| 11 | raf | IsRaf.cs | Veresiye Hilmi (id `nuri`): raf dizme |
+| 12 | cay | IsCay.cs | Demli Emin (id `cemal`): tepsiyle çay taşıma |
 | 13 | taksi | IsTaksi.cs | Hayri Usta: motor taksi |
 | 14 | defne | Defne.cs | tanışma, yakınlaşma, gün batımı |
-| 15 | zabita | Zabita.cs, Kavga.cs | aranma yıldızı, kovalamaca, tokat kavgası |
+| 15 | zabita | Zabita.cs, Kavga.cs | aranma derecesi (düdük; kodda `yildiz`), kovalamaca, tokat kavgası |
 | 16 | cete | Cete.cs, Yaris.cs | Baykuşlar, Kırmızı Kasklılar, yarışlar |
 | 17 | ev | Ev.cs, Kus.cs | gecekondu, eşya, güvercin |
 | 18 | modifiye | Modifiye.cs, Berber.cs | Egzozcu Ekrem, Usturacı Fikret |
@@ -126,9 +126,9 @@ Yeni olay eklersen raporunda yaz.
 Çekirdek (Durum, Oyun, Isler, Test, Harita, Ikon) ve bütünleştirme: ana oturum.
 
 ## 9. Denge (ortak sayılar)
-- 1 oyun saati = 36 sn, gün ≈ 14,4 dk. Başlangıç: 1. gün 08.12, 180 TL. Taksit 1.500 TL × 5, ilk vade 3. gün 20.00, sonra 2 günde bir. İki günde ≈ 29 dk oyun; dikkatli oynayan rahat, savurgan oynayan zor yetişir.
+- 1 oyun saati = 36 sn, gün ≈ 14,4 dk. Başlangıç: 1. gün 08.12, 180 TL. Taksit 1.600 TL × 4, ilk vade 3. gün 20.00, sonra 3 günde bir. Üç günde ≈ 43 dk oyun; dikkatli oynayan rahat, savurgan oynayan zor yetişir.
 - Kazanç: raf 20–330 TL (45 sn, 3 saat bekleme) · çay ≈ 160–260 TL (130 sn, 2,5 saat bekleme) · taksi yolcu başı 85 + 0,75/m + bahşiş, vardiya 5 yolcu ≈ 700–1.100 TL · yarış ödülü 300–350 (giriş 100, günde 2) · kavga kaybı ≤100 TL · zabıta cezası 120 × yıldız.
-- Gider: yemek 5–90 TL, gecikme günü +150, çekiciden geri alma +250, modifiye 150–900, mobilya 60–600.
+- Gider: yemek 5–90 TL, gecikme günü +150, kilit açtırma +250, modifiye 150–900, mobilya 60–600.
 - İtibar: 0 Yeni Yetme, 60 Bizim Oğlan, 170 Delikanlı, 340 Birader, 620 Abi, 1.100 Mahalle Efsanesi. İş 6–14, taksit 25 (son 150), numara 1–25, yarış/kavga 20–30, Defne aşaması 20–40.
 
 ## 10. Bitti sayılması için
@@ -151,8 +151,8 @@ Yeni olay eklersen raporunda yaz.
 ## 13. Araç çeşitleri (AracCesit.cs, Garaj.cs, MotorAraba.cs)
 - Çeşitler `Arac.EMEKTAR…TOFAS` (0–6): borçlu motor, mobilet, skuter, kros, çopır, yarış motoru ve **tek araba Tofaş** (kendi çizimimiz, üstünde logo yok; trafikteki arabalar sürülmez). Yeni çeşit: `AracCesit.cs`'e model + `DUZEN` satırı (teker yerleri, koltuk, yolcu, egzoz, lamba, göz), `Garaj.TIP`'e künye (fiyat ve Emektar'a göre çarpanlar).
 - **Kullanılan araç her zaman `G.k.motor`'dur** (`tip` alanıyla); öbür araçlar `G.k.garaj.l`'de bekler. Değiştirme yalnız `Garaj` içinden (`Getirt`, `Al`, deneme turu); `Motor.Yenile()` künyeyi (`Motor.T`), ölçüleri (`Motor.D`) ve `Motor.Araba`'yı tazeler.
-- Kadir yalnız Emektar'ı çeker: "motor çekili mi" sorusu `Motor.Cekik`, borç ekranı için `G.k.borc.cekildi`. Başka aracı olan yaya kalmaz.
-- Deneme turu (90 sn, bedava): kendi aracın `garaj.asil`'de bekler; süre bitince, bayılınca, motor çekilince ya da oyun yeniden açılınca geri gelir. Denemedeyken taksi, yarış ve Ekrem'in tezgâhı kapalıdır.
+- Kadir yalnız Emektar'ı kilitletir: "motor kilitli mi" sorusu `Motor.Cekik`, borç ekranı için `G.k.borc.cekildi`. Başka aracı olan yaya kalmaz.
+- Deneme turu (90 sn, bedava): kendi aracın `garaj.asil`'de bekler; süre bitince, bayılınca, motor kilitlenince ya da oyun yeniden açılınca geri gelir. Denemedeyken taksi, yarış ve Ekrem'in tezgâhı kapalıdır.
 - Tofaş `MotorAraba.cs` ile sürülür: iki dingil, yol tutuş sınırı, Drift düğmesi el freni; şahlanmaz, kimseyi fırlatmaz (`Motor.Tosla`). Çarpışması üç daire (`DAIRE`, `ARABA_R`); trafik, yaya ve botlar da üç daire sayar. Motor taksiye ve motor yarışlarına giremez, Defne'yi ve arkadaşı yan koltuğa alır (`Motor.YolcuPoz`).
 - **Tofaş kolay sürülür** (kullanıcı istedi: "kontrolü zor"): hızlıyken tam kırınca kendiliğinden yavaşlar (`kir`), direksiyon bırakılınca sokağa paralel olur (`Hizala`, 25 dereceye kadar), gaz kesilince motor freni tutar, iki engelin arasında yarım saniye kalırsa kendiliğinden geri çıkar (`sikT`, `kurT`). Telefonda joystick'in yalnız yatayı sayılır. Ayarı değiştiren `Deneme/tofas.txt`'yi çalıştırır: `surucu <sn> [acemi]` mahallede sekiz çizer, yoldan çıkmayı ve çarpmayı sayar (`trafikyok` ile).
 - Galeri sanayide, Ekrem'in yanında (`DunyaYer.Galeri`, satıcı `necmi`); vitrindeki Tofaş tektir, satılınca yeri boş kalır. Telefonda **Garaj** uygulaması.

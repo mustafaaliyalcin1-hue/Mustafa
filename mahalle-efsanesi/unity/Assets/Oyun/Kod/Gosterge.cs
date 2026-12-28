@@ -78,7 +78,7 @@ namespace Mahalle
         }
         static float parlaS; static void RutbeYer() { float ic = genis ? 12 : 11, w = YaziEn(tRutbe) + 9; Yer(cRutbe.r, 0, 1, ic + w, rutbeY - 7, enS - ic * 2 - w, 5); }
 
-        // ---- Taksit levhası: 1 bekliyor · 2 son gün (turuncu) · 3 gecikti (kırmızı) · 4 motor çekildi · 5 borç bitti
+        // ---- Taksit levhası: 1 bekliyor · 2 son gün (turuncu) · 3 gecikti (kırmızı) · 4 motor kilitli · 5 borç bitti
         static Image zTaksit; static Text iTaksit, tT1, tT2, tT3; static Cub cTaksit; static int taksitAn = -1, taksitD; static float bittiT, p2Vur;
         static string Kalan(float sa) { int t = Mathf.Max(0, (int)(sa * 12)), g = t / 288, s = t % 288 / 12; return g > 0 ? s > 0 ? g + " gün " + s + " saat" : g + " gün" : s > 0 ? s + " saat" : t % 12 * 5 + " dk"; }
         static void TaksitAdim()
@@ -86,8 +86,8 @@ namespace Mahalle
             var b = G.k.borc; int od = Borc.Odenecek, para = G.k.para, d = Borc.Bitti ? 5 : b.cekildi ? 4 : Borc.Gecikti ? 3 : Borc.KalanGun <= 0 ? 2 : 1; float sa = Borc.KalanGun * 24 + Borc.VADE_SAAT - G.k.saat; bool yeter = para >= od, g = d != 5 || bittiT > 0; if (g != taksitVar) { taksitVar = g; Yerles(); }
             if (d <= 2) cTaksit.Koy((float)para / od); int an = unchecked(((((d * 31 + (yeter ? 1 : 0)) * 1031 + (sa >= 1 ? 500 + (int)sa : (int)(sa * 12))) * 4001 + od) * 31 + b.odenen) * 8191 + (d == 2 && !yeter ? para : 0)); if (an == taksitAn) return; taksitAn = an;
             if (d != taksitD) { if (taksitD > 0) p2Vur = 1; taksitD = d; zTaksit.color = d == 2 ? CAY : d == 5 ? YES : d > 2 ? KIR : ZEMIN; } iTaksit.text = d > 2 && d < 5 || d == 2 && !yeter ? Ikon.uyari : d == 5 || yeter ? Ikon.tamam : Ikon.takvim; cTaksit.r.gameObject.SetActive(d <= 2); cTaksit.d.color = yeter ? YESIL : d == 2 ? BEYAZ : SARI; Color32 y = d == 1 ? KREM : BEYAZ; tT1.color = tT2.color = tT3.color = iTaksit.color = y; if (d == 1 && yeter) iTaksit.color = tT2.color = YESIL;
-            tT1.text = d <= 2 ? "Taksit " + G.Tl(od) : d == 3 ? "Taksit gecikti" : d == 4 ? "Motor çekildi" : "Borç bitti"; tT3.text = d <= 2 ? (b.odenen + 1) + "/" + Borc.TAKSIT_N : "";
-            tT2.text = d == 1 ? yeter ? genis ? "Paran hazır, Kadir'e öde" : "Paran hazır" : Kalan(sa) + (genis ? " kaldı" : "") : d == 2 ? "Son " + Kalan(sa) + (!genis ? "" : yeter ? ", Kadir'e öde" : ", eksik " + G.Tl(od - para)) : d == 3 ? G.Tl(od) + (genis && b.ceza > 0 ? " (" + G.Tl(b.ceza) + " ceza)" : " öde") : d == 4 ? G.Tl(od) + (genis ? " ile geri al" : "") : "Kumbara kırıldı";
+            tT1.text = d <= 2 ? "Taksit " + G.Tl(od) : d == 3 ? "Taksit gecikti" : d == 4 ? "Motor kilitli" : "Borç bitti"; tT3.text = d <= 2 ? (b.odenen + 1) + "/" + Borc.TAKSIT_N : "";
+            tT2.text = d == 1 ? yeter ? genis ? "Paran hazır, Kadir'e öde" : "Paran hazır" : Kalan(sa) + (genis ? " kaldı" : "") : d == 2 ? "Son " + Kalan(sa) + (!genis ? "" : yeter ? ", Kadir'e öde" : ", eksik " + G.Tl(od - para)) : d == 3 ? G.Tl(od) + (genis && b.ceza > 0 ? " (" + G.Tl(b.ceza) + " ceza)" : " öde") : d == 4 ? G.Tl(od) + (genis ? " ile açtır" : "") : "Kumbara kırıldı";
         }
 
         // ---- İhtiyaçlar: 25 altı turuncu, 10 altı kırmızı

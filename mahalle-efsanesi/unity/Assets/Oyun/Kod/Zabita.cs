@@ -10,12 +10,12 @@ namespace Mahalle
 {
     [Serializable] public class KZabita { public float yildiz; public int ceza, yakalanma, gonullu; }   // yildiz: 0 ya da 1–3 · ceza: bugüne dek ödenen
 
-    /// Belediye zabıtası ve aranma yıldızı (0–3): önce düdük ve uyarı, sonra kovalamaca, sonunda Şaban'ın nutku ve makbuz.
+    /// Belediye zabıtası ve aranma derecesi (0–3 düdük): önce uyarı, sonra kovalamaca, sonunda Şaban'ın nutku ve makbuz.
     public static class Zabita
     {
         public static float Yildiz => G.k.zabita.yildiz;                  // 0: aranmıyor, ≥1: peşindeler
         public static int Sayi => Mathf.FloorToInt(G.k.zabita.yildiz + .001f);
-        public static bool gozcu;                                         // çete dostluğu: doğruyken yıldız iki kat hızlı söner (Cete her karede yazar)
+        public static bool gozcu;                                         // çete dostluğu: doğruyken düdük iki kat hızlı susar (Cete her karede yazar)
         const float GORUS = 32, UZAK = 45, KACIS = 12, YAKA = 3.2f, YAKASN = 1.3f, HIZ = 17; const int CEZA = 120;
 
         sealed class Memur
@@ -45,22 +45,22 @@ namespace Mahalle
         };
         static readonly string[] RUSVET = { "Çayını içerim, cezanı da yazarım. İkisi ayrı cep.", "Çay teklifini tutanağa ekledim. Şekersiz diye.", "Demli olsun. Ceza da demli, haberin olsun." }, MAKBUZ = { "Makbuzu sakla. On tane olunca hiçbir şey olmuyor ama sakla.", "Hayırlı olsun. Belediye bankına bir vida oldun.", "İmzan güzelmiş. Yine de bir daha görmeyeyim." }, PARASIZ = { "Paran yoksa emeğin var. Yürü bakalım.", "Boş cep suç değil. Ama kollar da boş durmasın." };
         static readonly (string b, string a, float x, float z)[] ISCEZA = {
-            ("Çay ocağı, iki saat sonra", "Kırk yedi bardak yıkadın. Cemal ikisini geri verdi: \"Bunda parmak izi var.\"", -10.4f, 6.1f), ("Çay ocağı, iki saat sonra", "Çay kaşıklarını boy sırasına dizdin. Kimse istememişti.", -10.4f, 6.1f),
+            ("Çay ocağı, iki saat sonra", "Kırk yedi bardak yıkadın. Emin ikisini geri verdi: \"Bunda parmak izi var.\"", -10.4f, 6.1f), ("Çay ocağı, iki saat sonra", "Çay kaşıklarını boy sırasına dizdin. Kimse istememişti.", -10.4f, 6.1f),
             ("Sahil, iki saat sonra", "Otuz bir çekirdek torbası, dört terlik topladın. Terliklerin hepsi sol tek.", 34, 118.6f), ("Sahil, iki saat sonra", "Martılar arkandan geri attı. Onlara da tutanak tutuldu.", 34, 118.6f) };
         static readonly string[][] MUHABBET = {
             new[] { "Geçen gün bir kediye tutanak tuttum. Kaldırım işgali.", "İmzalamadı. Pati bastı, o da geçersiz." }, new[] { "En zor vaka ne dersen, Naim'in kasaları. Her gün yirmi santim ilerliyor.", "Bu gidişle bahara denize iner." },
-            new[] { "Düdüğün notası si bemol. Orkestradan teklif geldi.", "Dedim ben halkın düdüğüyüm." }, new[] { "Eşim evde de tutanak tutuyor. Üç yıldızla geziyorum.", "Kaçış yok, ev iki oda." },
+            new[] { "Düdüğün notası si bemol. Orkestradan teklif geldi.", "Dedim ben halkın düdüğüyüm." }, new[] { "Eşim evde de tutanak tutuyor. Üç düdüklük suçum var.", "Kaçış yok, ev iki oda." },
             new[] { "Kumbara Kadir'e ruhsat sordum, bana kumbara gösterdi.", "İçinde ruhsat varmış. Kırmaya kıyamadım." }, new[] { "Rüyamda herkes sağdan gidiyordu.", "Ağlayarak uyandım. Mutluluktan." }, new[] { "Şapkayı bir kere çıkardım, kimse tanımadı.", "O gün bugündür şapkayla uyurum." } };
         static readonly string[] KURAL = { "Bir: Altmışı geçme. Gözüm ibrede, kulağım egzozda.", "İki: Kaldırım yayanın, tek teker sirkin. Çarşıda ikisi de ceza.", "Üç: Arabaya, yayaya çarpma; kimseye el kaldırma. Orada devriye olmasa da duyarım.", "Kaçan kırk beş metre uzaklaşıp on iki saniye saklanırsa bulamıyoruz. Bunu ben söylemedim." };
 
         // ---- Suç
-        /// Suç bildirir: puan yıldız ekler (1 = bir yıldız), neden ekranda yazar. İlk yarım puanlık suçta yalnızca düdük ve uyarı vardır.
+        /// Suç bildirir: puan düdük ekler (1 = bir düdük), neden ekranda yazar. İlk yarım puanlık suçta yalnızca düdük ve uyarı vardır.
         static bool yok;   // yalnız deneme: zabıta karışmaz
         public static void Suc(float puan, string sebep)
         {
             if (yok) return;
             if (!G.basladi || puan <= 0 || sahne || cop || G.icerde || Kavga.aktif || Yaris.aktif || G.isAdi == "yaris" || G.isAdi == "bulusma" || aff > G.t) return; if (G.t - sucT < 1 && puan <= sucP) return; sucT = G.t; sucP = puan; neden = sebep; var k = G.k.zabita; int e = Sayi;
-            if (e == 0) { uyari += puan; uyT = 14; if (uyari < .99f) { Duduk(YakinMemur()?.Yer); Arayuz.Mesaj("Zabıta uyardı", sebep + ". Bir daha olursa yıldız yersin.", Ikon.siren, 3.6f, null); return; } uyari = 0; k.yildiz = Mathf.Clamp(puan, 1, 3); } else k.yildiz = Mathf.Min(3, k.yildiz + puan);
+            if (e == 0) { uyari += puan; uyT = 14; if (uyari < .99f) { Duduk(YakinMemur()?.Yer); Arayuz.Mesaj("Zabıta uyardı", sebep + ". Bir daha olursa düdüğü yersin.", Ikon.siren, 3.6f, null); return; } uyari = 0; k.yildiz = Mathf.Clamp(puan, 1, 3); } else k.yildiz = Mathf.Min(3, k.yildiz + puan);
             kacT = 0; if (Sayi == e) return; Duduk(YakinMemur()?.Yer); popT = 1; Kopru.Titret(60); dogT = .4f; bx = Oyuncu.x; bz = Oyuncu.z; Arayuz.Mesaj(Sayi == 1 ? "Zabıta peşinde" : Sayi == 2 ? "İkinci ekip yolda" : "Ekip arabası da geliyor", sebep + (e == 0 ? ". Uzaklaş ve saklan." : "."), Ikon.siren, 3.6f, null);
         }
         public static void Sifirla() { G.k.zabita.yildiz = 0; uyari = uyT = kacT = yakT = 0; while (takip.Count > 0) Birak(takip.Count - 1); }
@@ -82,7 +82,7 @@ namespace Mahalle
                 if (a[1] == "yakin") { int i = 0; tutuk = false; foreach (var m in takip) { float q = Oyuncu.yon + .7f + i++ * 1.9f; m.b?.Isinla(Oyuncu.x + Mathf.Sin(q) * 2.5f, Oyuncu.z + Mathf.Cos(q) * 2.5f, q + Mathf.PI); m.Oku(); } }
                 else if (a[1] == "uzak") { tutuk = true; foreach (var m in takip) { m.b?.Isinla(Oyuncu.x > 60 ? VX[0] : VX[5], 62, 0); if (m.a != null) { m.a.x = Oyuncu.x > 60 ? VX[0] : VX[5]; m.a.z = 10; } m.Oku(); m.gor = false; } } else if (a[1] == "serbest") tutuk = false;
                 else if (a[1] == "devriye") { yaya ??= YayaYap(); float q = a.Length > 2 ? Test.F(a[2]) : Oyuncu.yon; yaya.x = Oyuncu.x + Mathf.Sin(q) * 12; yaya.z = Oyuncu.z + Mathf.Cos(q) * 12; yaya.k = 0; yaya.elT = 99; }
-                else if (a[1] == "yer") Debug.Log("[test] yıldız kutusu y=" + uiY + " / " + Arayuz.hudKok.rect.height + (engel != null ? " · üstündeki: " + engel.transform.parent.name + "/" + engel.name + " a=" + engel.canvasRenderer.GetInheritedAlpha() : "")); else if (a[1] == "gonullu") CopBasla(Sayi > 0); else if (a[1] == "copoto") Oyun.Baslat(CopOto());
+                else if (a[1] == "yer") Debug.Log("[test] düdük kutusu y=" + uiY + " / " + Arayuz.hudKok.rect.height + (engel != null ? " · üstündeki: " + engel.transform.parent.name + "/" + engel.name + " a=" + engel.canvasRenderer.GetInheritedAlpha() : "")); else if (a[1] == "gonullu") CopBasla(Sayi > 0); else if (a[1] == "copoto") Oyun.Baslat(CopOto());
             });
         }
         static void Temizle()
@@ -176,7 +176,7 @@ namespace Mahalle
         static IEnumerator Nutuk(Kisi s)
         {
             var k = G.k.zabita; int n = Mathf.Clamp(Sayi, 1, 3), tutar = n * CEZA, q; do q = Rnd.Range(0, NUTUK.Length); while (q == sonNutuk); sonNutuk = q; yield return Konusma.Konus(s, NUTUK[q]); bool yeter = G.k.para >= tutar;
-            yield return Konusma.Konus(s, neden + ". " + KAC[n] + " yıldız eder " + G.Tl(tutar) + ".", new Secenek("Ödeyeyim", G.Tl(tutar), !yeter), yeter ? "Bir çay ısmarlasam?" : "Param çıkışmıyor abi"); k.yakalanma++;
+            yield return Konusma.Konus(s, neden + ". " + KAC[n] + " düdük eder " + G.Tl(tutar) + ".", new Secenek("Ödeyeyim", G.Tl(tutar), !yeter), yeter ? "Bir çay ısmarlasam?" : "Param çıkışmıyor abi"); k.yakalanma++;
             if (yeter) { if (Konusma.secim == 1) yield return Konusma.Konus(s, G.Sec(RUSVET)); G.Para(-tutar, "Zabıta cezası"); k.ceza += tutar; Olay.Yay("ceza", tutar); yield return Konusma.Konus(s, G.Sec(MAKBUZ)); } else { yield return Konusma.Konus(s, G.Sec(PARASIZ)); calis = true; }
         }
         /// Paran yoksa: iki saat bardak yıkama ya da çöp toplama.
@@ -195,7 +195,7 @@ namespace Mahalle
             var s = Kisiler.Al("saban"); int n = Sayi; if (n > 0)
             {
                 int t = n * 90; yield return Konusma.Konus(s, new[] { "Kendi ayağınla geldin. Mürekkep bile duygulandı.", "Teslim olana dörtte bir indirim var. Tabelada yazıyor, tabela içeride." }, new Secenek("Cezamı ödeyeyim", G.Tl(t), G.k.para < t), new Secenek("Gönüllü iş yapayım", "5 çöp", G.isAdi != null), "Yanlış kapı, pardon");
-                if (Konusma.secim == 0) { G.Para(-t, "Zabıta cezası"); G.k.zabita.ceza += t; Sifirla(); aff = G.t + 8; Olay.Yay("ceza", t); yield return Konusma.Konus(s, G.Sec(MAKBUZ)); } else if (Konusma.secim == 1) { yield return Konusma.Konus(s, "Al sana poşet. Beş parça, doksan saniye. Yıldızları süpürgeyle sileriz."); CopBasla(true); } else yield return Konusma.Konus(s, "Kapı aynı kapı evladım. Üçe kadar sayıyorum, iki buçuktan başlayacağım."); yield break;
+                if (Konusma.secim == 0) { G.Para(-t, "Zabıta cezası"); G.k.zabita.ceza += t; Sifirla(); aff = G.t + 8; Olay.Yay("ceza", t); yield return Konusma.Konus(s, G.Sec(MAKBUZ)); } else if (Konusma.secim == 1) { yield return Konusma.Konus(s, "Al sana poşet. Beş parça, doksan saniye. Düdükleri süpürgeyle sustururuz."); CopBasla(true); } else yield return Konusma.Konus(s, "Kapı aynı kapı evladım. Üçe kadar sayıyorum, iki buçuktan başlayacağım."); yield break;
             }
             float so = G.Soguk("gonullu"); yield return Konusma.Konus(s, G.Sec("Buyur. Şikâyet dilekçesi soldan, itiraf sağdan.", "Ne oldu, yine mi biri kaldırıma park etti? Sen miydin?", "Çayım var, vaktim yok. Tersi de olur."), "Ne var ne yok?", "Kuralları hatırlat", new Secenek("Gönüllü iş var mı?", so > 0 ? Mathf.CeilToInt(so) + " saat sonra" : "5 çöp", so > 0 || G.isAdi != null), "Kolay gelsin");
             if (Konusma.secim == 0) { int q; do q = Rnd.Range(0, MUHABBET.Length); while (q == sonLaf); sonLaf = q; yield return Konusma.Konus(s, MUHABBET[q]); } else if (Konusma.secim == 1) yield return Konusma.Konus(s, KURAL); else if (Konusma.secim == 2) { yield return Konusma.Konus(s, "Şu çarşıda beş parça çöp var. Doksan saniyede topla, mahalle seni konuşsun. İyi anlamda."); CopBasla(false); }
@@ -215,23 +215,25 @@ namespace Mahalle
         static void CopSil() { cop = false; for (int i = 0; i < COPN; i++) { coplar[i]?.Sil(); coplar[i] = null; } }
         static void CopAdim(float dt)
         {
-            if (G.mesgul > 0) return; copSn -= dt; int sn = Mathf.Max(0, Mathf.CeilToInt(copSn)); if (sn != copS) { copS = sn; copSay = sn.ToString(); } Gosterge.gorev = new GorevYazi { sayac = copSay, b = copAf ? "Yıldız sildirme temizliği" : "Gönüllü temizlik", a = copYazi };
+            if (G.mesgul > 0) return; copSn -= dt; int sn = Mathf.Max(0, Mathf.CeilToInt(copSn)); if (sn != copS) { copS = sn; copSay = sn.ToString(); } Gosterge.gorev = new GorevYazi { sayac = copSay, b = copAf ? "Düdük susturma temizliği" : "Gönüllü temizlik", a = copYazi };
             for (int i = 0; i < COPN; i++) { var c = coplar[i]; if (c == null) continue; MiniHarita.ekNokta.Add((c.x, c.z, Arayuz.YES)); c.n.Koy(c.x, c.y + .05f + Mathf.Abs(Mathf.Sin(G.t * 3 + i)) * .12f, c.z, G.t * .8f + i); c.n.Yaz(dt); if (Oyuncu.mod == Mod.Dusme || G.Uzak(c.x, c.z) > (Oyuncu.mod == Mod.Motor ? 1.6f : 1.25f)) continue; var p = c.Yer; c.Sil(); coplar[i] = null; copAl++; copYazi = copAl + "/" + COPN + " toplandı"; Ses.Cal("sec"); Kopru.Titret(20); for (int q = 0; q < 6; q++) Oyun.parca.Ekle(p + Vector3.up * .2f, new Vector3(G.Ras(-1.2f, 1.2f), G.Ras(1, 2.4f), G.Ras(-1.2f, 1.2f)), .5f, .07f, .02f, Arayuz.KREM, 1, 6); CopHedef(); }
-            if (copAl >= COPN) { bool af = copAf; CopSil(); if (af) { Sifirla(); aff = G.t + 8; } else { G.Sogut("gonullu", 12); Yasam.Ye(0, 15, 0); } G.k.zabita.gonullu++; G.Itibar(af ? 4 : 7, "Gönüllü temizlik"); G.Bildir("Zabıta Şaban", af ? "Sokak ayna gibi. Yıldızlarını da süpürdüm, defterin tertemiz." : "Eline sağlık. Çayı ocağa yazdırdım, hesabı bende.", Ikon.kalkan); Isler.Bitir("gonullu", 0); } else if (copSn <= 0) { CopSil(); Isler.Iptal(copAf ? "Süre doldu, çöpler rüzgârla gitti. Yıldızlar duruyor." : "Süre doldu, çöpler rüzgârla gitti."); }
+            if (copAl >= COPN) { bool af = copAf; CopSil(); if (af) { Sifirla(); aff = G.t + 8; } else { G.Sogut("gonullu", 12); Yasam.Ye(0, 15, 0); } G.k.zabita.gonullu++; G.Itibar(af ? 4 : 7, "Gönüllü temizlik"); G.Bildir("Zabıta Şaban", af ? "Sokak ayna gibi. Düdükleri de susturdum, defterin tertemiz." : "Eline sağlık. Çayı ocağa yazdırdım, hesabı bende.", Ikon.kalkan); Isler.Bitir("gonullu", 0); } else if (copSn <= 0) { CopSil(); Isler.Iptal(copAf ? "Süre doldu, çöpler rüzgârla gitti. Düdükler hâlâ çalıyor." : "Süre doldu, çöpler rüzgârla gitti."); }
         }
         static IEnumerator CopOto() { for (int i = 0; i < COPN; i++) { var c = coplar[i]; if (c == null) continue; Oyuncu.Isinla(c.x, c.z, 0); yield return new WaitForSeconds(.3f); } }
 
-        // ---- Yıldızlar: görev kutusunun hemen altında, sade
+        // ---- Düdükler: görev kutusunun hemen altında, sade
         static RectTransform ui; static CanvasGroup grup; static readonly Image[] yl = new Image[3]; static Text yazi; static float popT, yerT, uiA; static int yaziK = -1, yilK = -1; static readonly List<Graphic> gl = new List<Graphic>(96), gl2 = new List<Graphic>(32); static float uiY = 10, uiG = 10, uiK, uiSol, uiEn = 98; static Graphic engel;
-        static Sprite YildizResim()
+        /// Düdük: yuvarlak gövde, ağızlık, ses yarığı ve üstünde üç ses çizgisi.
+        static Sprite DudukResim()
         {
-            const int N = 72; var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp }; var p = new Color32[N * N]; var k = new Vector2[10]; for (int i = 0; i < 10; i++) { float a = i * Mathf.PI / 5, r = i % 2 == 0 ? .47f : .235f; k[i] = new Vector2(.5f + Mathf.Sin(a) * r, .48f + Mathf.Cos(a) * r); }
-            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int s = 0; for (int q = 0; q < 9; q++) { float px = (x + (q % 3 + .5f) / 3) / N, py = (y + (q / 3 + .5f) / 3) / N; bool ic = false; for (int i = 0, j = 9; i < 10; j = i++) if (k[i].y > py != k[j].y > py && px < (k[j].x - k[i].x) * (py - k[i].y) / (k[j].y - k[i].y) + k[i].x) ic = !ic; if (ic) s++; } p[y * N + x] = new Color32(255, 255, 255, (byte)(s * 255 / 9)); }
+            const int N = 72; var t = new Texture2D(N, N, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp }; var p = new Color32[N * N];
+            bool Ic(float x, float y) { float dx = x - .35f, dy = y - .33f, a = dx * dx + dy * dy; bool govde = a < .28f * .28f || (x > .35f && x < .97f && y > .39f && y < .61f), delik = a < .085f * .085f || (x > .6f && x < .72f && y > .5f); if (govde) return !delik; if (a < .4f * .4f || a > .58f * .58f) return false; for (int i = 0; i < 3; i++) { float t = (68 + i * 34) * Mathf.Deg2Rad; if (Mathf.Abs(dx * Mathf.Sin(t) - dy * Mathf.Cos(t)) < .042f && dy > 0) return true; } return false; }
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int s = 0; for (int q = 0; q < 9; q++) if (Ic((x + (q % 3 + .5f) / 3) / N, (y + (q / 3 + .5f) / 3) / N)) s++; p[y * N + x] = new Color32(255, 255, 255, (byte)(s * 255 / 9)); }
             t.SetPixels32(p); t.Apply(); return Sprite.Create(t, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100);
         }
         static void UiKur()
         {
-            var p = Arayuz.Panel(Arayuz.hudKok, Arayuz.H(0x143a52, .94f), 9, "Yildizlar"); ui = p.rectTransform; grup = ui.gameObject.AddComponent<CanvasGroup>(); grup.blocksRaycasts = false; var sp = YildizResim(); for (int i = 0; i < 3; i++) { var r = Arayuz.Kutu(ui, "Y"); yl[i] = r.gameObject.AddComponent<Image>(); yl[i].sprite = sp; yl[i].raycastTarget = false; Arayuz.Yer(r, 0, .5f, 0, 0, 25, 25); r.pivot = new Vector2(.5f, .5f); r.anchoredPosition = new Vector2(22 + i * 27, 0); }
+            var p = Arayuz.Panel(Arayuz.hudKok, Arayuz.H(0x143a52, .94f), 9, "Dudukler"); ui = p.rectTransform; grup = ui.gameObject.AddComponent<CanvasGroup>(); grup.blocksRaycasts = false; var sp = DudukResim(); for (int i = 0; i < 3; i++) { var r = Arayuz.Kutu(ui, "Y"); yl[i] = r.gameObject.AddComponent<Image>(); yl[i].sprite = sp; yl[i].raycastTarget = false; Arayuz.Yer(r, 0, .5f, 0, 0, 25, 25); r.pivot = new Vector2(.5f, .5f); r.anchoredPosition = new Vector2(22 + i * 27, 0); }
             yazi = Arayuz.Metin(ui, "", 16, Arayuz.KREM, Arayuz.kalin, TextAnchor.MiddleLeft); yazi.horizontalOverflow = HorizontalWrapMode.Overflow; Arayuz.Yer(yazi.rectTransform, 0, .5f, 96, 0, 120, 24); ui.gameObject.SetActive(false);
         }
         static void Ciz(float dt)

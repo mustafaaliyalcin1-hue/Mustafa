@@ -24,7 +24,7 @@ namespace Mahalle
         static bool Gece => G.k.saat >= 19 || G.k.saat < 4; static bool B(string c) => c != "kask"; static Kisi Lider(string c) => B(c) ? tarik : riza;
         public static int Asama(string c) => B(c) ? C.baykus : C.kask;
         public static bool Baris => C.baris == 2;
-        /// Gece Baykuş dostluğu: zabıtayı haber verirler, yıldız çabuk söner.
+        /// Gece Baykuş dostluğu: zabıtayı haber verirler, düdük çabuk susar.
         public static bool Gozcu => C.baykus >= 4 && Gece;
         /// Öbür çeteyle yakınsın, bununla değilsin: laf atarlar.
         static bool Kizgin(string c) => !Baris && Asama(c) < 4 && Asama(B(c) ? "kask" : "baykus") >= 2;
@@ -161,7 +161,7 @@ namespace Mahalle
         {
             string e = Yaris.Engel; bool iki = C.baykus >= 4 && C.kask >= 4 && C.baris == 0; string m = a == 3 ? b ? "Kapılar dikildi, motorlar uyanık. Kazan, mahallede sözün geçsin." : "Motorlar cilalandı. Kazan, sahilde sözün geçsin." : Baris ? b ? "Gel abi. Kasklılar bardak göndermiş, içinde vida var." : "Abim! Baykuşlar uykusunu bize de bulaştırdı." : b ? "Gel abi. Varilin rüzgâr almayan tarafı senin." : "Abim gelmiş! Vedat, sandalye getir. Sandalyemiz yok, motor getir.";
             yield return Konusma.Konus(l, m, new Secenek("Yarışa gir", e ?? Yaris.GIRIS + " TL", e != null, e), a == 3 ? "Kuralları hatırlat" : "Dostluğun faydası ne?", iki ? "Öbürleriyle barışın artık" : "En iyi sürem kaç?", "Eyvallah."); int q = Konusma.secim;
-            if (q == 0) Sonra(() => YarisaGir(c)); else if (q == 1) yield return Konusma.Konus(l, a == 3 ? "Kapıları sırayla geç, son kapıda ilk ol. " + Kural(c) : b ? "Gece zabıta kıpırdasa ilk biz öteriz. Haber sana gelir, yıldızın da çabuk söner." : "Bizden sayılırsın. Yarış birinciliği sana artık " + Yaris.Odul(c) + " TL.", "Sağ olun.");
+            if (q == 0) Sonra(() => YarisaGir(c)); else if (q == 1) yield return Konusma.Konus(l, a == 3 ? "Kapıları sırayla geç, son kapıda ilk ol. " + Kural(c) : b ? "Gece zabıta kıpırdasa ilk biz öteriz. Haber sana gelir, düdük de çabuk susar." : "Bizden sayılırsın. Yarış birinciliği sana artık " + Yaris.Odul(c) + " TL.", "Sağ olun.");
             else if (q == 2 && iki) yield return Konusma.Konus(l, b ? "Onlar bize üç yıl önce laf etti. Ne dediklerini hatırlamıyoruz ama kırıldık. Halı sahaya gelsinler, bakarız." : "Bnlr smvrm dvrd! Semaverimi devirdiler! Halı sahaya gelirlerse konuşurum.", "Halı sahada buluşalım."); else if (q == 2) { float t = b ? G.k.yaris.enIyiBaykus : G.k.yaris.enIyiKask; yield return Konusma.Konus(l, t <= 0 ? "Yok ki. Önce bir bitir, sonra övün." : (b ? "Taşa yazdım: " : "Kaska kazıdım: ") + Yaris.Zaman(t) + ".", "Daha da düşer."); }
             if (q == 2 && iki && G.isAdi == null) Hedef.Koy(SAHA_X, SAHA_G, "Halı saha", true);
         }

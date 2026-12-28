@@ -6,7 +6,7 @@ using static Mahalle.Harita;
 
 namespace Mahalle
 {
-    /// Demli Cemal: tepsiyle çay taşıma. Askılı tepsi oyuncunun elinde sarkaç gibi sallanır; yürüyüş yatıştırır, koşu azdırır.
+    /// Demli Emin: tepsiyle çay taşıma. Askılı tepsi oyuncunun elinde sarkaç gibi sallanır; yürüyüş yatıştırır, koşu azdırır.
     /// Birim: 1 = dökülme eşiği. sal/salV: hızlanma, fren, dönüş, kaldırım ve zıplamanın salınımı (dünya x,z) · yat/yatV: koşarken yavaşça bir yana kaçan denge (oyuncunun sağı +), Q/R ile toparlanır.
     public static class IsCay
     {
@@ -28,7 +28,7 @@ namespace Mahalle
             K("kadir", "Çayı deftere yazma. Ben yazarım, ben her şeyi yazarım.", "Kumbaraya atar gibi bırak, şıngırdasın."),
             K("fikret", "Çabuk ver, müşterinin yüzünün yarısı bitti.", "Çaylar geldi, usturayı bırakıyorum. Kıpırdama amca."),
             K("nuri", "Veresiye çay oluyor mu? Oluyorsa bana öğretme.", "Sayıyorum: bir, iki. Tamam, dükkânda eksik yok."),
-            K("sevim", "Kafemde çay var ama Cemal'inki dedikodusuyla geliyor.", "Çaydan fal olmaz ama ver, yine de bakarım."),
+            K("sevim", "Kafemde çay var ama Emin'inki dedikodusuyla geliyor.", "Çaydan fal olmaz ama ver, yine de bakarım."),
             K("defne", "Biri bana, biri Müdür'e. Şaka, Müdür süt içiyor.", "Kendini yakmadın değil mi? Ben kedi bakıyorum, abi değil."),
             K("selami", "Bu bardak antika mı? İkisini alana ne yaparsın?", "Tepsiyi de bırak, vitrine koyarım. Az kullanılmış derim."),
             K("ramazan", "Döner döndü, çay döndü, bir sen dönmedin.", "Ver ver. Ocak başında adam buharlaşıyor."),
@@ -42,12 +42,12 @@ namespace Mahalle
             M("firin", "Fırıncı Hamdi", 83.4f, 4.35f, 0, false, () => Insan.Kisi["hamdi"], "Ekmek sıcak, çay sıcak, ben sıcak. Pencereyi aç.", "Yanına simit vereyim mi? Vermem, sayılı."),
             M("emlak", "Emlakçı Çetin", 104, 4.35f, 0, false, () => new Gorunus { ten = 0xd99c73, sac = 0x1d1410, sacTip = "dik", ust = 0x23416b, tip = "ceket", kravat = 0xffd34d, alt = 0x23416b, kilo = 1.15f }, "Deniz gören bardak bu. Aidatı da yok.", "Bu çaya bakan çok, acele karar vereyim."),
             M("ihsan", "İhsan Amca", 18, 30, .6f, true, () => new Gorunus { ten = 0xc98a60, sac = 0xa8a29a, biyik = 2, sapka = "kasket", ust = 0x4f4a44, tip = "yelek", ic = 0xd9d2c4, alt = 0x3a3530, kilo = 1.1f }, "Otuz yıldır bu banktayım. Kalkarsam yerimi kaparlar.", "Doktor şekeri yasakladı. Sen görmedin, ben yemedim."),
-            M("munevver", "Münevver Teyze", 38, 30, -.6f, true, () => new Gorunus { ten = 0xe9b48e, sapka = "esarp", sapkaRenk = 0x3f7f8c, ruj = 0xb0434d, ust = 0x7a4f8f, elbise = true, kilo = 1.3f, burun = .9f }, "Bir ilmek daha, evladım... Hah, kaçtı ilmek. Ver çayı.", "Sana da yelek öreyim mi? Cemal'inki de benden."),
+            M("munevver", "Münevver Teyze", 38, 30, -.6f, true, () => new Gorunus { ten = 0xe9b48e, sapka = "esarp", sapkaRenk = 0x3f7f8c, ruj = 0xb0434d, ust = 0x7a4f8f, elbise = true, kilo = 1.3f, burun = .9f }, "Bir ilmek daha, evladım... Hah, kaçtı ilmek. Ver çayı.", "Sana da yelek öreyim mi? Emin'inki de benden."),
             M("kazim", "Damacı Kazım", 28, 50.5f, Mathf.PI, true, () => new Gorunus { ten = 0xd99c73, sac = 0xc9c4bd, sacTip = "kel", sakal = 1, ust = 0x5a6a5a, tip = "yelek", alt = 0x3a3530 }, "Dur, hamlemi düşünüyorum. Geçen salıdan beri.", "Rakibim kalktı gitti. Onun çayını da ben içerim."),
             M("orhan", "Kaleci Orhan", -95, 16.4f, Mathf.PI, false, () => new Gorunus { ten = 0xcf9468, sac = 0x1d1410, sacTip = "kivircik", ust = 0xe0a11b, serit = 0x222831, alt = 0x222831, kilo = 1.25f }, "Devre arasına yetişti! 14-2 öndeyiz. Yani öndeler.", "Eldivenle bardak tutulmuyor. Zaten topu da tutamıyorum.") };
-        static readonly string[] L_SOGUK = { "Bu ne, çay mı, hatıra mı?", "Soğumuş bu. İki buz at, limonata derim.", "Sıcaktı diyorsun yani. Bir zamanlar.", "Yarım sıcaklık, yarım ücret. Adalet." }, L_EKSIK = { "Bir bardak mı? İki kaşık ver bari.", "Öbür bardak nerede? Kaldırım mı içti?", "Eksik ama sağ gelmiş, ona da şükür." }, L_TABAK = { "Yarısı tabakta ama olsun, tabaktan da içilir.", "Bu bardak yarı dolu mu, yarı boş mu? Cemal'e sor.", "Çayın yolculuğu zor geçmiş belli." }, L_HIZLI = { "Dumanı üstünde! Uçarak mı geldin?", "Daha telefonu kapatmadım, çay geldi.", "Bu ne hız? Al şu bahşişi, bir nefes al." };
-        static readonly string[,] L_SEKER = { { "Şekeri nerede bunun?", "Cebimde abi. Biraz ufalandı." }, { "Kaç şeker attın?", "Atmadım, yolda düşürdüm." }, { "Ben şekersiz demiştim.", "Şekersiz zaten, şeker yanında duruyor." }, { "Karıştırdın mı bunu?", "Yol karıştırdı." }, { "Bu tavşan kanı mı?", "Cemal Abi'ye göre mecazen." }, { "Açık mı, demli mi?", "Kapalı getirdim, dökülmesin diye." } };
-        static readonly string[] L_DOKTU = { "Eyvah!", "Sıcak sıcak sıcak!", "Gitti bardak!", "Cemal görmedi, değil mi?", "O zaten çatlaktı.", "Kaldırım da çay içsin." }, L_GECEN = { "Koşma evladım, çay o!", "Bize yok mu?", "Bu çocuk ya çaycı ya hırsız.", "Şekeri düşürdün! Şaka şaka.", "Dökersen basma, kayarsın.", "Yavaş! Çayın demi kaçıyor." }, L_CARPTI = { "Önüne bak, üstüm başım çay!", "Az kalsın demleniyordum.", "Çarptın, bari bir bardak ver." };
+        static readonly string[] L_SOGUK = { "Bu ne, çay mı, hatıra mı?", "Soğumuş bu. İki buz at, limonata derim.", "Sıcaktı diyorsun yani. Bir zamanlar.", "Yarım sıcaklık, yarım ücret. Adalet." }, L_EKSIK = { "Bir bardak mı? İki kaşık ver bari.", "Öbür bardak nerede? Kaldırım mı içti?", "Eksik ama sağ gelmiş, ona da şükür." }, L_TABAK = { "Yarısı tabakta ama olsun, tabaktan da içilir.", "Bu bardak yarı dolu mu, yarı boş mu? Emin'e sor.", "Çayın yolculuğu zor geçmiş belli." }, L_HIZLI = { "Dumanı üstünde! Uçarak mı geldin?", "Daha telefonu kapatmadım, çay geldi.", "Bu ne hız? Al şu bahşişi, bir nefes al." };
+        static readonly string[,] L_SEKER = { { "Şekeri nerede bunun?", "Cebimde abi. Biraz ufalandı." }, { "Kaç şeker attın?", "Atmadım, yolda düşürdüm." }, { "Ben şekersiz demiştim.", "Şekersiz zaten, şeker yanında duruyor." }, { "Karıştırdın mı bunu?", "Yol karıştırdı." }, { "Bu tavşan kanı mı?", "Emin Abi'ye göre mecazen." }, { "Açık mı, demli mi?", "Kapalı getirdim, dökülmesin diye." } };
+        static readonly string[] L_DOKTU = { "Eyvah!", "Sıcak sıcak sıcak!", "Gitti bardak!", "Emin görmedi, değil mi?", "O zaten çatlaktı.", "Kaldırım da çay içsin." }, L_GECEN = { "Koşma evladım, çay o!", "Bize yok mu?", "Bu çocuk ya çaycı ya hırsız.", "Şekeri düşürdün! Şaka şaka.", "Dökersen basma, kayarsın.", "Yavaş! Çayın demi kaçıyor." }, L_CARPTI = { "Önüne bak, üstüm başım çay!", "Az kalsın demleniyordum.", "Çarptın, bari bir bardak ver." };
 
         // ---- Durum
         static bool aktif, veda, bekliyor, tBirak, eskiHavada, soguduMu, secili; static readonly Kapi[] sec = new Kapi[KAPI]; static int kapi, kalan, teslim, kirik, ucret, bahsis, sonuc; static float sure, bacak, bitT, vedaT, buyuk, inis;
@@ -61,17 +61,17 @@ namespace Mahalle
         public static void Kur()
         {
             for (int i = 0; i < 6; i++) YUVA[i] = new Vector2(Mathf.Sin(i * 1.0472f), Mathf.Cos(i * 1.0472f)) * .125f; for (int i = 0; i < 4; i++) EKLEM[i] = Eklem(i == 0 ? Insan.KOLL : i == 1 ? Insan.ONL : i == 2 ? Insan.KOLR : Insan.ONR);
-            var c = Kisiler.Al("cemal"); c.konus = Cemal; c.etiket = () => aktif ? "Tepsiyi geri ver" : "Demli Cemal'le konuş";
+            var c = Kisiler.Al("cemal"); c.konus = Emin; c.etiket = () => aktif ? "Tepsiyi geri ver" : "Demli Emin'le konuş";
             Olay.Dinle("oyunBasladi", () => { aktif = bekliyor = false; sonuc = 0; Temizle(); }); Olay.Dinle("isIptalOldu", o => { if ((string)o == "cay" && aktif) IptalOldu(); });
-            Olay.Dinle("bindi", () => { if (!aktif) return; Birak(1.4f); Isler.Iptal("Tepsiyle motora binilmez. Cemal görse kalbine iner."); }); Olay.Dinle("dustu", () => { if (aktif && !tBirak) { Birak(2.6f); bitT = 2.6f; Hedef.Sil(); } });
-            Olay.Dinle("bayildi", () => { if (aktif) { Birak(1); Isler.Iptal("Tepsiyle birlikte yere serildin. Çaylar seni ayıltmaya yetmedi."); } }); Olay.Dinle("uyudu", () => { if (aktif) Isler.Iptal("Uyuyakaldın. Çaylar buz, Cemal buz gibi."); });
-            Telefon.isler.Add(() => aktif ? new Satir { ikon = Ikon.cay, ad = "Çay taşıma", alt = $"Tepsi elinde: {Mathf.Min(kapi + 1, KAPI)}. kapı, {kalan} bardak", dugme = "Bırak", fn = () => { Isler.Iptal("Tepsiyi yarı yolda bıraktın. Cemal deftere değil, gönlüne yazdı."); Telefon.Kapat(); } }
-                : new Satir { ikon = Ikon.cay, ad = "Çay taşıma", alt = "Demli Cemal · 6 bardak, 3 kapı. " + (G.Soguk("cay") > 0 ? "Yeni dem: " + Kalan() + "." : "Tepsi hazır."), dugme = "Yol tarifi", fn = () => { Rehber.Git("cay"); Telefon.Kapat(); } });
+            Olay.Dinle("bindi", () => { if (!aktif) return; Birak(1.4f); Isler.Iptal("Tepsiyle motora binilmez. Emin görse kalbine iner."); }); Olay.Dinle("dustu", () => { if (aktif && !tBirak) { Birak(2.6f); bitT = 2.6f; Hedef.Sil(); } });
+            Olay.Dinle("bayildi", () => { if (aktif) { Birak(1); Isler.Iptal("Tepsiyle birlikte yere serildin. Çaylar seni ayıltmaya yetmedi."); } }); Olay.Dinle("uyudu", () => { if (aktif) Isler.Iptal("Uyuyakaldın. Çaylar buz, Emin buz gibi."); });
+            Telefon.isler.Add(() => aktif ? new Satir { ikon = Ikon.cay, ad = "Çay taşıma", alt = $"Tepsi elinde: {Mathf.Min(kapi + 1, KAPI)}. kapı, {kalan} bardak", dugme = "Bırak", fn = () => { Isler.Iptal("Tepsiyi yarı yolda bıraktın. Emin deftere değil, gönlüne yazdı."); Telefon.Kapat(); } }
+                : new Satir { ikon = Ikon.cay, ad = "Çay taşıma", alt = "Demli Emin · 6 bardak, 3 kapı. " + (G.Soguk("cay") > 0 ? "Yeni dem: " + Kalan() + "." : "Tepsi hazır."), dugme = "Yol tarifi", fn = () => { Rehber.Git("cay"); Telefon.Kapat(); } });
             TestKur();
         }
         static string Kalan() { float s = G.Soguk("cay"); return s < .5f ? "birazdan" : Mathf.CeilToInt(s) + " saat sonra"; }
 
-        // ---- Cemal
+        // ---- Emin
         static readonly string[][] SOHBET = {
             new[] { "Açık çay içen adam cümlesini de yarım bırakır.", "Demli içen kavga etmez. Ağzı zaten acıdır, acısı yeter." }, new[] { "İnsan dediğin demlik gibidir: altta su kaynar, üstte yüz gülümser.", "Sen üst demliğe aldanma. Kadir'in altı hep yanar." },
             new[] { "Üç şeker atan üzgündür, beş şeker atan borçludur.", "Kadir'in müşterileri bende şekerlik bırakmadı." }, new[] { "Çay on beş dakikada demlenir, adam otuz yılda.", "Arada ocağı kısanlar oluyor. Onlara 'daha genç' diyoruz." },
@@ -82,13 +82,13 @@ namespace Mahalle
         static string Selam()
         {
             if (sonuc != 0) { int s = sonuc; sonuc = 0; return s == 2 ? "Altıda altı yapan geldi. Masalar ayağa kalkmıyor ama içlerinden kalkıyorlar." : s == 1 ? "Kaldırım yine çay istedi, vermedim. Seni sordu." : "Bardaklar eksik döndü ama sen tam döndün. O da kâr."; }
-            if (Motor.Cekik) return "Motorunu götürmüşler. Otur, taban dediğin de dinlenmek ister."; if (G.k.saat >= 21 || G.k.saat < 5) return "Bu saatte çay içen ya âşıktır ya borçlu. Sende ikisinin de rengi var.";
+            if (Motor.Cekik) return "Motorunu kilitlemişler. Otur, taban dediğin de dinlenmek ister."; if (G.k.saat >= 21 || G.k.saat < 5) return "Bu saatte çay içen ya âşıktır ya borçlu. Sende ikisinin de rengi var.";
             return Soz(new[] { "Dem yeni, laf eski. Buyur.", "Yüzün açık çay gibi. Uyumadın mı sen?", "Tepsi askıda, çay demde. Bacaklar sağlam mı?", "Gel. Ocak yanıyor, dünya da yanıyor, ama bizde çay var." });
         }
-        static IEnumerator Cemal()
+        static IEnumerator Emin()
         {
-            var C = Kisiler.Al("cemal"); if (aktif) { yield return Konusma.Konus(C, "Ne oldu, yol mu uzadı, kol mu kısaldı?", "Tepsiyi geri ver", "Yok, yola devam."); if (Konusma.secim == 0) Isler.Iptal("Tepsiyi geri verdin. Cemal çayları kendine doldurdu, hepsini."); yield break; }
-            var m = G.Isaret("cay-tanis") ? new[] { Selam() } : new[] { "Hoş geldin. Adım Cemal, işim dem: altı bardak, üç kapı, iki dakika.", "Dökmeden götür, bardağına 27 lira vereyim. Dökersen ikimiz de yanarız." }; G.IsaretKoy("cay-tanis");
+            var C = Kisiler.Al("cemal"); if (aktif) { yield return Konusma.Konus(C, "Ne oldu, yol mu uzadı, kol mu kısaldı?", "Tepsiyi geri ver", "Yok, yola devam."); if (Konusma.secim == 0) Isler.Iptal("Tepsiyi geri verdin. Emin çayları kendine doldurdu, hepsini."); yield break; }
+            var m = G.Isaret("cay-tanis") ? new[] { Selam() } : new[] { "Hoş geldin. Adım Emin, işim dem: altı bardak, üç kapı, iki dakika.", "Dökmeden götür, bardağına 27 lira vereyim. Dökersen ikimiz de yanarız." }; G.IsaretKoy("cay-tanis");
             while (true)
             {
                 bool so = G.Soguk("cay") > 0, ism = G.isAdi != null; yield return Konusma.Konus(C, m, new Secenek("Tepsiyi ver", so ? Kalan() : ism ? "elinde iş var" : "6 bardak, 3 kapı", so || ism), "Bir çay içeyim", "Muhabbet edelim", "Hayırlı işler."); int c = Konusma.secim;
@@ -101,7 +101,7 @@ namespace Mahalle
         static IEnumerator Oku(Kisi C)
         {
             yield return Konusma.Konus(C, "Çayını nasıl içersin? Söyle, seni okuyayım.", "Demli, şekersiz", "Açık, üç şeker", "Soğuk içerim");
-            yield return Konusma.Konus(C, Konusma.secim == 0 ? new[] { "Acıya alışıksın. Ya çok gördün ya Kadir'e borçlandın.", "İkisi aynı kapıya çıkar. O kapı da kırk adım ötede." } : Konusma.secim == 1 ? new[] { "Sen hayattan sürpriz değil, meyve suyu istiyorsun.", "Kızmadım. Ama bunu başka yerde söyleme." } : new[] { "(Cemal bezini omzundan indirdi.)", "Evladım, kim üzdü seni?" });
+            yield return Konusma.Konus(C, Konusma.secim == 0 ? new[] { "Acıya alışıksın. Ya çok gördün ya Kadir'e borçlandın.", "İkisi aynı kapıya çıkar. O kapı da kırk adım ötede." } : Konusma.secim == 1 ? new[] { "Sen hayattan sürpriz değil, meyve suyu istiyorsun.", "Kızmadım. Ama bunu başka yerde söyleme." } : new[] { "(Emin bezini omzundan indirdi.)", "Evladım, kim üzdü seni?" });
         }
 
         // ---- İşin akışı
@@ -137,14 +137,14 @@ namespace Mahalle
             Konusma.Balon(() => k.Yer, l, 3.2f); Ses.Mirilti(k.id.Length * 7 + k.id[0], .8f); Arayuz.KisaMesaj($"{n} bardak {p} TL" + (b > 0 ? $", bahşiş {b} TL" : ""), 1); Ses.Cal("iyi", .7f); Kopru.Titret(20); if (Test.betik) Debug.Log($"[çay] teslim {k.ad}: {n} bardak {p}+{b} TL, {bacak:0} sn (yürüyüş {k.par:0}), kalan süre {sure:0} · {l}");
             sal *= .3f; salV *= .3f; yat *= .3f; yatV = 0; kapi++; if (kapi >= KAPI || kalan <= 0) { bitT = 1.5f; Hedef.Sil(); } else Hedefle();
         }
-        /// Ödeme ve özet. Hiç teslim yoksa Cemal'in tesellisi.
+        /// Ödeme ve özet. Hiç teslim yoksa Emin'in tesellisi.
         static void Bitti()
         {
             aktif = false; veda = true; vedaT = 0; G.Sogut("cay", 2.5f); int ik = teslim == 6 ? IKRAMIYE : 0, n = ucret + bahsis + ik; sonuc = teslim == 6 ? 2 : teslim == 0 ? 1 : 3;
             if (Test.betik) Debug.Log($"[çay] bitti: {teslim} teslim, {kirik} kırık, {ucret}+{bahsis}+{ik} = {n} TL, kalan süre {sure:0}");
-            if (teslim == 0) { Ses.Cal("kotu"); G.Para(TESELLI, "Cemal'in tesellisi"); G.Bildir("Demli Cemal", "(Uzun uzun iç çekti.) Canın sağ olsun. Al şu 15 lirayı, bir simit ye.", Ikon.cay); Isler.Iptal(null); G.Kaydet(); return; }
+            if (teslim == 0) { Ses.Cal("kotu"); G.Para(TESELLI, "Emin'in tesellisi"); G.Bildir("Demli Emin", "(Uzun uzun iç çekti.) Canın sağ olsun. Al şu 15 lirayı, bir simit ye.", Ikon.cay); Isler.Iptal(null); G.Kaydet(); return; }
             G.Para(n, "Çay taşıma"); G.Itibar(soguduMu ? 6 : 6 + teslim, "Çay taşıma"); string h = $"{teslim} bardak {ucret}" + (bahsis > 0 ? $", bahşiş {bahsis}" : "") + (ik > 0 ? $", dökmeme payı {ik}" : "") + $": {G.Tl(n)}. ";
-            G.Bildir("Demli Cemal", h + (soguduMu ? "Soğuk çayı 'buzlu' diye savundum, bir daha savunmam." : teslim == 6 ? Soz(new[] { "Altıda altı! Çırağım olsan ocağı sana bırakırdım.", "Bir damla yok. Tepsi ağladı mutluluktan." }) : teslim > 3 ? "Kalanı kaldırım içti, ona da afiyet olsun." : "Bardak da para, biliyorsun. Neyse, yine gel."), Ikon.cay);
+            G.Bildir("Demli Emin", h + (soguduMu ? "Soğuk çayı 'buzlu' diye savundum, bir daha savunmam." : teslim == 6 ? Soz(new[] { "Altıda altı! Çırağım olsan ocağı sana bırakırdım.", "Bir damla yok. Tepsi ağladı mutluluktan." }) : teslim > 3 ? "Kalanı kaldırım içti, ona da afiyet olsun." : "Bardak da para, biliyorsun. Neyse, yine gel."), Ikon.cay);
             if (teslim == 6) { Gosterge.NumaraYaz("Altıda altı", "Tek damla yere düşmedi"); Ses.Cal("alkis", .6f); } Isler.Bitir("cay", n);
         }
         static void IptalOldu() { aktif = false; bitT = 0; G.Sogut("cay", 2.5f); if (ucret > 0) G.Para(ucret + bahsis, "Çay taşıma, yarım iş"); if (tBirak || kapi > 0) { veda = true; vedaT = 0; } else Temizle(); G.Kaydet(); }
@@ -159,7 +159,7 @@ namespace Mahalle
         {
             if (bekliyor && G.mesgul == 0 && !G.kilit) { bekliyor = false; Basla(); }
             if (!aktif) { if (veda) { vedaT += dt; buyuk = tBirak ? 1 : Mathf.Max(0, buyuk - dt * 4); Musteriler(dt); Ciz(dt); bool uz = true; foreach (var k in sec) if (k.t >= 0 && G.Uzak(k.x, k.z) < 32) uz = false; if (vedaT > 25 || (vedaT > 3 && uz)) Temizle(); } return; }
-            if (G.icerde) { Isler.Iptal("Tepsiyi eve götürdün. Cemal çırak yollayıp aldırdı."); return; }
+            if (G.icerde) { Isler.Iptal("Tepsiyi eve götürdün. Emin çırak yollayıp aldırdı."); return; }
             bool ozgur = G.mesgul == 0 && !G.kilit; if (cevap != null && (cevapT -= dt) <= 0) { var q = cevap; cevap = null; Konusma.Balon(() => Oyuncu.Yer, q, 2.2f); }
             if (!tBirak) { Fizik(dt); if (ozgur) Cevre(dt); } Musteriler(dt); Ciz(dt); Buhar(dt);
             if (bitT > 0) { if ((bitT -= dt) <= 0) Bitti(); return; }
