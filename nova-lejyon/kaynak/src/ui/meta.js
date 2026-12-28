@@ -1537,7 +1537,7 @@ export function resultExtras(result = {}, opts = {}) {
       let gained = TRK.mGain[id] || 0;
       if (!gained && b) gained = a.tot != null && b.tot != null ? Math.max(0, a.tot - b.tot)
         : a.lv > b.lv ? Math.max(0, b.next - b.xp) + a.xp : Math.max(0, a.xp - b.xp);
-      mastery.push({ id, lv: a.lv, xp: a.xp, next: a.next, gained, up: !!(b && a.lv > b.lv), max: a.max });
+      mastery.push({ id, lv: a.lv, xp: a.xp, next: a.next, gained, up: !!(b && b.lv != null && a.lv > b.lv && !(b.lv === 0 && a.lv === 1 && a.xp === gained)), max: a.max });
     }
   }
   // achievements
@@ -1614,7 +1614,7 @@ export function showResults(result = {}, rewards = null, opts = {}) {
     const ach = X.achievements.length ? h('div', { class: 'nm-alist' }, X.achievements.map((a, i) => h('div', { class: 'nm-ach', style: `animation-delay:${0.9 + i * 0.15}s` },
       h('span', { class: 'nm-trophy' }, '🏆'), h('div', null, h('b', null, a.name), a.desc ? h('small', null, a.desc) : null)))) : null;
     const notes = X.notes.length ? h('div', { class: 'nm-notes' }, X.notes.map(n => h('div', { class: 'nm-note' }, n))) : null;
-    root.append(
+    root.append(...[
       h('div', { class: 'nm-banner' + (win ? '' : ' lose') }, win ? 'ZAFER' : 'YENİLGİ'),
       h('div', { class: 'nm-rsub' }, sub),
       win ? h('div', { class: 'nm-rstars' }, starEls) : null,
@@ -1628,7 +1628,7 @@ export function showResults(result = {}, rewards = null, opts = {}) {
       h('div', { class: 'nm-actions', style: 'justify-content:center;width:100%' },
         btn('Ana Menü', 'home', 'ghost'),
         opts.retry !== false ? btn('Tekrar', 'retry', win && opts.next ? 'ghost' : '') : null,
-        opts.next && win ? btn(typeof opts.next === 'string' ? opts.next : 'Sonraki ▶', 'next', 'gold') : null));
+        opts.next && win ? btn(typeof opts.next === 'string' ? opts.next : 'Sonraki ▶', 'next', 'gold') : null)].filter(x => x != null && x !== false));
     sfx(win ? 'victory' : 'defeat');
     for (let i = 0; i < stars; i++) timers.push(setTimeout(() => { starEls[i].classList.add('on'); sfx('coin', { pitch: 1 + i * 0.15 }); }, 650 + i * 350));
     if (X.achievements.length) timers.push(setTimeout(() => sfx('unlock'), 900));
