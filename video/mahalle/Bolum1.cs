@@ -9,7 +9,7 @@ namespace Mahalle { public static partial class Film {
         Sahne(-34, 14, 7.7f); var abi = Al("abi", -31.5f, 5.7f, PI2); var nuri = Al("nuri", -23, 4.6f, 0); nuri.bak = () => abi.Yuz; yield return B(1.2f);
         K(new Vector3(-37, 3.0f, 9.6f), new Vector3(-22, 1.9f, 5.2f), 40, new Vector3(-34.5f, 2.2f, 9.2f), null, 5); abi.Git(-23.3f, 6.0f, 2.5f); Ac("b1_1"); Ses.Cal("horoz"); yield return B(3.9f);
         abi.Don(nuri); Bakis(abi, nuri); Ikili(nuri, abi, 1, 2.8f, 1.5f, 32, .25f, 30); Kimlik("Veresiye Hilmi", "Bakkal"); yield return B(.5f);
-        yield return Soz(nuri, "Kadir seni soruyordu."); if (dik) YayaYok(true); Omuz(nuri, abi, -1); yield return Soz(abi, "Ne diye soruyordu?", .15f, "omuz"); Yuz(nuri, 14); yield return Soz(nuri, "Adınla.", .55f, "kavus");
+        yield return Soz(nuri, "Kadir seni soruyordu."); YayaYok(true); Omuz(nuri, abi, -1); yield return Soz(abi, "Ne diye soruyordu?", .15f, "omuz"); Yuz(nuri, 14); yield return Soz(nuri, "Adınla.", .55f, "kavus");
         Yuz(abi, -24); yield return Soz(abi, "Eyvah. Bugün ne?", .1f, "alin"); Yuz(nuri, -12, 1.6f); yield return Soz(nuri, "Taksit.", .5f); Yuz(abi, 14, 1.5f, 1.52f, 1.46f, 28, .3f); abi.jest = ""; yield return B(.9f); Dur();
         abi.acik = nuri.acik = false; Sahne(-40, 20, 9.4f); var kadir = Al("kadir", -39, 6.4f, PI2); kadir.jest = "bel"; kadir.Git(-20, 6.4f, 1.55f); yield return B(1.6f);
         Vector3 KY() => kadir.Yer; KamF(u => (KY() + new Vector3(1.75f + u * .1f, .2f, .75f), KY() + new Vector3(.1f, .27f, 0), 34)); Devam(); Kart("Taksit Günü", "1. Bölüm"); Time.timeScale = .5f; yield return B(.95f);

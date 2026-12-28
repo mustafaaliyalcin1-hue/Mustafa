@@ -194,12 +194,12 @@
  "kimlik": [
   {
    "t": 3.9,
-   "ad": "Veresiye Nuri",
+   "ad": "Veresiye Hilmi",
    "alt": "Bakkal"
   },
   {
    "t": 17.2,
-   "ad": "Demli Cemal",
+   "ad": "Demli Emin",
    "alt": "Çaycı"
   },
   {
@@ -223,7 +223,7 @@
   "satir": [
    [
     "Taksit",
-    "1.500"
+    "1.600"
    ],
    [
     "Dolmuş, gidiş dönüş",
@@ -238,7 +238,7 @@
     "10"
    ]
   ],
-  "toplam": "1.560 TL",
+  "toplam": "1.660 TL",
   "dip": "Kaçanın borcu bitmez, yorulur."
  },
  "kapanis": 91.53333333333333,
