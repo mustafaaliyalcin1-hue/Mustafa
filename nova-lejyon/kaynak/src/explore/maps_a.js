@@ -1,0 +1,2044 @@
+// src/explore/maps_a.js — Keşif haritaları A (agent: maps-a, CONTRACT_V2 §8)
+//
+// export const MAPS = { metropol, yikik }   each { id, name, desc, size, recLevel, bounds, landmarks, build(quality) → BuiltMap }
+// export const NPCS_A = { [npcId]: { npcId, poiId, map, name, questId, quests, lines, color, model } }
+// export const POI_IDS_A = { metropol:[poiId…], yikik:[poiId…] }
+//
+// BuiltMap = { scene (sky, fog, lights), colliders:[{min:{x,y,z}, max:{x,y,z}, over?:true}], heightAt(x, z, y?), surfaceAt(x, z, y),
+//              spawn:Vector3, spawnYaw, pois:[{id, type, pos:Vector3, data}], bounds:{minX,maxX,minZ,maxZ}, killY, flyCeiling,
+//              landmarks:[{name, x, z}], minimap:{rects:[{x0,z0,x1,z1,h}], water:[{x0,z0,x1,z1}]}, stats, update(dt, t), dispose() }
+//
+// Notes for other modules:
+//  - heightAt(x, z) = terrain + walkable tops of solid colliders (roofs, stairs, crates…) at that point. Colliders flagged `over:true`
+//    (bridges / ramps / planks with free space underneath) are only counted when a y is given: heightAt(x, z, feetY) returns the
+//    highest surface ≤ feetY + 0.5 (so walking under a bridge never snaps you on top). The explore engine adds collider tops itself,
+//    which matches these semantics exactly (same 0.5 m step).
+//  - Rooftops: every low/mid roof route is climbable with steps ≤ 0.46 m or single jumps ≤ 1.5 m (jump apex 1.73 m); skyscraper
+//    roofs / summits need flying (POIs there say so in data.hint and carry data.needsFly).
+//  - NPC POI ids are the exact quest giver names from quests.js (the engine matches quest.giver === npc POI id). data also has
+//    npcId, questId, quest, quests (all quests of that giver), lines, color, model (ModelSpec).
+//  - Draw calls: metropol ≈ 22, yikik ≈ 20 (all three qualities) — everything is merged or instanced. No DOM at import; canvas
+//    textures (neon sign atlas) are only built when `document` exists (Node gets plain glowing panels).
+//  - Shadows only on quality 'high'; the sun follows the camera via scene.onBeforeRender.
+import * as THREE from 'three';
+
+const TAU = Math.PI * 2;
+const STEP = 0.5;
+const hasDOM = () => typeof document !== 'undefined' && typeof document.createElement === 'function';
+
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function resolveQuality(q) {
+  q = q || globalThis.__NL_QUALITY || 'high';
+  if (q === 'ultra') return 'high';
+  return q === 'low' || q === 'medium' || q === 'high' ? q : 'high';
+}
+
+// linear-space colour arrays (cached)
+const _cc = new Map();
+function C(hex, mul = 1) {
+  const key = hex + '|' + mul;
+  let v = _cc.get(key);
+  if (!v) { const c = new THREE.Color(hex); v = [c.r * mul, c.g * mul, c.b * mul]; _cc.set(key, v); }
+  return v;
+}
+const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mulC = (a, m) => [a[0] * m, a[1] * m, a[2] * m];
+
+// ─────────────────────────────────────────────── merged geometry builder (vertex colours) ───────────────────────────────────────────────
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+const _n3 = new THREE.Matrix3(), _v = new THREE.Vector3(), _bx = new THREE.Vector3(), _by = new THREE.Vector3(), _bz = new THREE.Vector3();
+const TPL = {};
+function tpl(name) {
+  if (TPL[name]) return TPL[name];
+  let g;
+  switch (name) {
+    case 'box': g = new THREE.BoxGeometry(1, 1, 1); break;
+    case 'cyl': g = new THREE.CylinderGeometry(0.5, 0.5, 1, 10, 1); break;
+    case 'cyl6': g = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1); break;
+    case 'cone': g = new THREE.ConeGeometry(0.5, 1, 10, 1); break;
+    case 'pyr': g = new THREE.ConeGeometry(0.71, 1, 4, 1).rotateY(Math.PI / 4); break;
+    case 'sph': g = new THREE.IcosahedronGeometry(0.5, 1); break;
+    case 'disc': g = new THREE.CircleGeometry(0.5, 28).rotateX(-Math.PI / 2); break;
+    case 'torus': g = new THREE.TorusGeometry(0.5, 0.06, 6, 28); break;
+    default: g = new THREE.BoxGeometry(1, 1, 1);
+  }
+  TPL[name] = g;
+  return g;
+}
+class Geo {
+  constructor() { this.p = []; this.n = []; this.c = []; this.i = []; this.vc = 0; }
+  addT(name, m, col) {
+    const g = tpl(name), pa = g.attributes.position, na = g.attributes.normal, base = this.vc;
+    _n3.getNormalMatrix(m);
+    for (let i = 0; i < pa.count; i++) {
+      _v.fromBufferAttribute(pa, i).applyMatrix4(m); this.p.push(_v.x, _v.y, _v.z);
+      _v.fromBufferAttribute(na, i).applyMatrix3(_n3).normalize(); this.n.push(_v.x, _v.y, _v.z);
+      this.c.push(col[0], col[1], col[2]);
+    }
+    if (g.index) { const ia = g.index.array; for (let i = 0; i < ia.length; i++) this.i.push(base + ia[i]); }
+    else for (let i = 0; i < pa.count; i++) this.i.push(base + i);
+    this.vc += pa.count;
+  }
+  /** template centred at (x,y,z) with size (sx,sy,sz), Euler rotation (rx, ry, rz) */
+  t(name, x, y, z, sx, sy, sz, col, ry = 0, rx = 0, rz = 0) {
+    _e.set(rx, ry, rz, 'YXZ'); _q.setFromEuler(_e); _p.set(x, y, z); _s.set(sx, sy, sz);
+    this.addT(name, _m4.compose(_p, _q, _s), col);
+  }
+  box(x, y, z, sx, sy, sz, col, ry = 0, rx = 0, rz = 0) { this.t('box', x, y, z, sx, sy, sz, col, ry, rx, rz); }
+  mm(x0, y0, z0, x1, y1, z1, col) { this.t('box', (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), col); }
+  /** box whose local Z runs from a to b (centre line of its TOP face), width w, thickness th */
+  slab(ax, ay, az, bx, by, bz, w, th, col) {
+    _bz.set(bx - ax, by - ay, bz - az); const len = _bz.length(); _bz.normalize();
+    _bx.set(0, 1, 0).cross(_bz); if (_bx.lengthSq() < 1e-6) _bx.set(1, 0, 0); _bx.normalize();
+    _by.copy(_bz).cross(_bx).normalize();
+    _m4.makeBasis(_bx, _by, _bz);
+    _p.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2).addScaledVector(_by, -th / 2);
+    _m4.scale(_s.set(w, th, len)); _m4.setPosition(_p);
+    this.addT('box', _m4, col);
+  }
+  /** raw quad (for terrain decals etc.) */
+  quad(a, b, c, d, col) {
+    const base = this.vc;
+    for (const v of [a, b, c, d]) { this.p.push(v[0], v[1], v[2]); this.n.push(0, 1, 0); this.c.push(col[0], col[1], col[2]); }
+    this.i.push(base, base + 1, base + 2, base, base + 2, base + 3); this.vc += 4;
+  }
+  build() {
+    if (!this.vc) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setIndex(this.vc > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
+    g.computeBoundingSphere();
+    return g;
+  }
+}
+
+// ─────────────────────────────────────────────── collision world ───────────────────────────────────────────────
+function makeWorld(half, terrain) {
+  const CELL = 8, OFF = half + 72, N = Math.ceil((2 * OFF) / CELL);
+  const cells = new Array(N * N);
+  const list = [];
+  const ci = (v) => { const i = Math.floor((v + OFF) / CELL); return i < 0 ? 0 : i >= N ? N - 1 : i; };
+  function add(x0, y0, z0, x1, y1, z1, over = false) {
+    const c = { min: { x: Math.min(x0, x1), y: Math.min(y0, y1), z: Math.min(z0, z1) }, max: { x: Math.max(x0, x1), y: Math.max(y0, y1), z: Math.max(z0, z1) } };
+    if (over) c.over = true;
+    const idx = list.push(c) - 1;
+    const a0 = ci(c.min.x), a1 = ci(c.max.x), b0 = ci(c.min.z), b1 = ci(c.max.z);
+    for (let ix = a0; ix <= a1; ix++) for (let iz = b0; iz <= b1; iz++) { const k = ix * N + iz; (cells[k] || (cells[k] = [])).push(idx); }
+    return c;
+  }
+  /** terrain + walkable collider tops; with y: only surfaces ≤ y + STEP (and overhangs count) */
+  function heightAt(x, z, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return 0;
+    let h = terrain(x, z);
+    const cell = cells[ci(x) * N + ci(z)];
+    if (!cell) return h;
+    const lim = y == null || !Number.isFinite(y) ? Infinity : y + STEP;
+    const solidOnly = lim === Infinity;
+    for (let j = 0; j < cell.length; j++) {
+      const c = list[cell[j]];
+      if (x < c.min.x || x > c.max.x || z < c.min.z || z > c.max.z) continue;
+      const t = c.max.y;
+      if (t <= h || t > lim || (solidOnly && c.over)) continue;
+      h = t;
+    }
+    return h;
+  }
+  /** does a body of radius r / height hgt standing with feet at y overlap any collider? */
+  function blocked(x, y, z, r = 0.6, hgt = 1.8) {
+    const a0 = ci(x - r), a1 = ci(x + r), b0 = ci(z - r), b1 = ci(z + r);
+    for (let ix = a0; ix <= a1; ix++) for (let iz = b0; iz <= b1; iz++) {
+      const cell = cells[ix * N + iz]; if (!cell) continue;
+      for (let j = 0; j < cell.length; j++) {
+        const c = list[cell[j]];
+        if (c.max.y <= y + 0.05 || c.min.y >= y + hgt) continue;
+        const cx = x < c.min.x ? c.min.x : x > c.max.x ? c.max.x : x, cz = z < c.min.z ? c.min.z : z > c.max.z ? c.max.z : z;
+        if ((cx - x) * (cx - x) + (cz - z) * (cz - z) < r * r) return true;
+      }
+    }
+    return false;
+  }
+  function inside(x, y, z, e = 0.01) {
+    const cell = cells[ci(x) * N + ci(z)]; if (!cell) return false;
+    for (let j = 0; j < cell.length; j++) {
+      const c = list[cell[j]];
+      if (x > c.min.x + e && x < c.max.x - e && y > c.min.y + e && y < c.max.y - e && z > c.min.z + e && z < c.max.z - e) return true;
+    }
+    return false;
+  }
+  return { list, add, heightAt, blocked, inside };
+}
+
+// ─────────────────────────────────────────────── shaders ───────────────────────────────────────────────
+const BUILD_VS = /* glsl */`
+#include <common>
+#include <fog_pars_vertex>
+varying vec3 vN;
+varying vec3 vLN;
+varying vec3 vL;
+varying vec3 vS;
+varying vec3 vCol;
+varying float vSeed;
+void main() {
+  mat4 im = mat4(1.0);
+#ifdef USE_INSTANCING
+  im = instanceMatrix;
+#endif
+  vec3 sc = vec3(length(im[0].xyz), length(im[1].xyz), length(im[2].xyz));
+  vS = sc;
+  vL = position * sc;
+  vLN = normal;
+  vec4 wp = modelMatrix * im * vec4(position, 1.0);
+  vN = normalize(mat3(modelMatrix) * (mat3(im) * (normal / (sc * sc))));
+  vCol = vec3(1.0);
+#ifdef USE_INSTANCING_COLOR
+  vCol = instanceColor;
+#endif
+  vSeed = fract(sin(dot(im[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`;
+
+const BUILD_FS = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform float uTime;
+uniform vec3 uSunDir;
+uniform vec3 uSunCol;
+uniform vec3 uSkyCol;
+uniform vec3 uGndCol;
+uniform vec3 uWinA;
+uniform vec3 uWinB;
+uniform vec3 uShop;
+uniform float uLit;
+uniform float uRuin;
+uniform vec2 uCell;
+varying vec3 vN;
+varying vec3 vLN;
+varying vec3 vL;
+varying vec3 vS;
+varying vec3 vCol;
+varying float vSeed;
+float nlH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+void main() {
+  vec3 n = normalize(vN);
+  vec3 amb = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5);
+  vec3 lit = amb + uSunCol * max(dot(n, uSunDir), 0.0);
+  vec3 base = vCol;
+  if (uRuin > 0.5) {
+    float soot = nlH(floor(vL * 0.45) + vSeed * 13.0) * 0.3 + smoothstep(vS.y * 0.35, vS.y, vL.y) * 0.45;
+    base *= 1.0 - soot;
+  }
+  // facade coordinates (computed for every fragment so derivatives stay well defined)
+  bool xFace = abs(vLN.x) > 0.5;
+  float fw = xFace ? vS.z : vS.x;
+  float u = (xFace ? vL.z : vL.x) + fw * 0.5;
+  float faceId = xFace ? (vLN.x > 0.0 ? 1.0 : 2.0) : (vLN.z > 0.0 ? 3.0 : 4.0);
+  float cols = max(1.0, floor(fw / uCell.x));
+  float cu = u / fw * cols;
+  float vy = vL.y - 3.6;
+  float cv = vy / uCell.y;
+  float aa = max(fwidth(cu), fwidth(cv));
+  vec3 col;
+  vec3 emi = vec3(0.0);
+  if (abs(vLN.y) > 0.5) {
+    vec2 rp = vL.xz;
+    float seam = max(step(0.95, fract(rp.x * 0.25)), step(0.95, fract(rp.y * 0.25)));
+    col = base * 0.5 * lit * (1.0 - 0.3 * seam);
+  } else {
+    float ci = floor(cu);
+    float ri = floor(cv);
+    float fu = fract(cu);
+    float fv = fract(cv);
+    float e = min(aa * 1.5, 0.2);
+    float wx = smoothstep(0.12, 0.12 + e, fu) * (1.0 - smoothstep(0.88 - e, 0.88, fu));
+    float wy = smoothstep(0.2, 0.2 + e, fv) * (1.0 - smoothstep(0.84 - e, 0.84, fv));
+    float inRange = step(0.0, vy) * step(vL.y, vS.y - 1.4);
+    float win = wx * wy * inRange;
+    float h = nlH(vec3(ci + faceId * 37.0, ri, vSeed * 91.0));
+    float onW = step(1.0 - uLit, h);
+    float tt = floor(uTime * 0.05 + h * 17.0);
+    float tog = step(0.975, nlH(vec3(ci * 1.7 + faceId, ri * 1.3, tt + vSeed * 7.0)));
+    onW = abs(onW - tog);
+    float h2 = nlH(vec3(ri, ci, faceId + vSeed * 53.0));
+    vec3 wc = mix(uWinA, uWinB, step(0.62, h2)) * (0.55 + 0.9 * h2);
+    if (uRuin > 0.5) {
+      wc *= 0.65 + 0.45 * sin(uTime * (5.0 + h * 6.0) + h * 30.0);
+    }
+    float farK = smoothstep(0.3, 0.9, aa);
+    win = mix(win, 0.42 * inRange, farK);
+    onW = mix(onW, uLit, farK);
+    vec3 glass = mix(base * 0.12, uSkyCol * 0.55, 0.35);
+    vec3 wall = base * lit * (0.92 + 0.08 * step(0.5, fract(cu)));
+    col = mix(wall, glass * (lit + 0.25), win);
+    emi = wc * win * onW;
+    if (uRuin < 0.5 && vL.y > 0.5 && vL.y < 3.1) {
+      float su = fract(u / 4.0);
+      float shop = smoothstep(0.06, 0.1, su) * (1.0 - smoothstep(0.9, 0.94, su));
+      float sh = nlH(vec3(floor(u / 4.0), faceId, vSeed * 3.0));
+      emi += uShop * shop * step(0.3, sh) * (0.5 + 0.7 * sh) * mix(vec3(1.0), vec3(sh, 1.0 - sh, 0.8), 0.5);
+      col = mix(col, base * 0.15, shop);
+    }
+  }
+  gl_FragColor = vec4(col + emi, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`;
+
+const SKY_VS = /* glsl */`
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+  gl_Position = p;
+  gl_Position.z = p.w * 0.99999;
+}`;
+const SKY_FS = /* glsl */`
+uniform float uTime;
+uniform vec3 uTop;
+uniform vec3 uMid;
+uniform vec3 uHor;
+uniform vec3 uMoonDir;
+uniform vec3 uMoonCol;
+uniform float uStars;
+uniform float uSmoke;
+uniform vec3 uSmokeCol;
+varying vec3 vDir;
+float sh31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float sn3(vec3 x) {
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(sh31(i), sh31(i + vec3(1.0, 0.0, 0.0)), f.x), mix(sh31(i + vec3(0.0, 1.0, 0.0)), sh31(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(sh31(i + vec3(0.0, 0.0, 1.0)), sh31(i + vec3(1.0, 0.0, 1.0)), f.x), mix(sh31(i + vec3(0.0, 1.0, 1.0)), sh31(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+void main() {
+  vec3 d = normalize(vDir);
+  float y = d.y;
+  vec3 c = mix(uHor, uMid, smoothstep(-0.02, 0.28, y));
+  c = mix(c, uTop, smoothstep(0.28, 0.95, y));
+  c = mix(c, uHor * 0.35, smoothstep(0.0, -0.35, y));
+  vec3 sd = d * 150.0;
+  vec3 cell = floor(sd);
+  float s = sh31(cell);
+  float star = step(0.986, s) * smoothstep(0.32, 0.0, length(fract(sd) - 0.5)) * smoothstep(0.08, 0.35, y);
+  c += vec3(0.9, 0.95, 1.0) * star * uStars * (0.55 + 0.45 * sin(uTime * 1.7 + s * 60.0));
+  float md = max(dot(d, uMoonDir), 0.0);
+  c += uMoonCol * (smoothstep(0.99935, 0.99965, md) * 1.6 + pow(md, 90.0) * 0.35 + pow(md, 8.0) * 0.06);
+  if (uSmoke > 0.0) {
+    vec3 q = d * 3.0 + vec3(uTime * 0.012, 0.0, uTime * 0.008);
+    float f = sn3(q) * 0.5 + sn3(q * 2.1 + 3.7) * 0.3;
+#ifndef NL_LOW
+    f += sn3(q * 4.3 + 7.1) * 0.2;
+#endif
+    float band = smoothstep(-0.05, 0.12, y) * (1.0 - smoothstep(0.55, 0.95, y));
+    c = mix(c, uSmokeCol * (0.6 + 0.8 * f), smoothstep(0.42, 0.78, f) * band * uSmoke);
+  }
+  gl_FragColor = vec4(c, 1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`;
+
+const WATER_VS = /* glsl */`
+#include <common>
+#include <fog_pars_vertex>
+varying vec3 vWP;
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWP = wp.xyz;
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`;
+const WATER_FS = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform float uTime;
+uniform vec3 uDeep;
+uniform vec3 uSky;
+uniform vec3 uGlint;
+varying vec3 vWP;
+float wh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wn2(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wh2(i), wh2(i + vec2(1.0, 0.0)), f.x), mix(wh2(i + vec2(0.0, 1.0)), wh2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+  vec2 p = vWP.xz;
+  float w = wn2(p * 0.22 + vec2(uTime * 0.15, uTime * 0.1)) * 0.6 + wn2(p * 0.8 - vec2(uTime * 0.3, -uTime * 0.22)) * 0.4;
+  vec3 V = normalize(cameraPosition - vWP);
+  float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);
+  vec3 c = mix(uDeep, uSky, 0.15 + 0.65 * fres);
+  c += uGlint * smoothstep(0.7, 0.95, w) * (0.35 + fres);
+  gl_FragColor = vec4(c, 0.93);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`;
+
+const PART_VS = /* glsl */`
+#include <common>
+#include <fog_pars_vertex>
+attribute vec4 aSeed;
+uniform float uTime;
+uniform float uRise;
+uniform float uSize;
+uniform float uScale;
+uniform vec2 uWind;
+varying float vT;
+varying float vS;
+void main() {
+  float life = aSeed.y;
+  vec3 p = position;
+#ifdef NL_FALL
+  float t = 0.5;
+  p.y = 1.0 + mod(position.y - uTime * uRise * (0.6 + aSeed.x), 46.0);
+  p.x += sin(uTime * 0.4 + aSeed.x * 40.0) * aSeed.w + uWind.x * uTime * 0.2;
+  p.z += cos(uTime * 0.3 + aSeed.x * 23.0) * aSeed.w;
+  p.x = mod(p.x + 130.0, 260.0) - 130.0;
+#else
+  float t = mod(uTime + aSeed.x * life, life) / life;
+  float a = aSeed.x * 6.2831;
+  p.x += sin(a + uTime * 0.7) * aSeed.w * t + uWind.x * t * t * life;
+  p.z += cos(a * 1.3 + uTime * 0.5) * aSeed.w * t + uWind.y * t * t * life;
+  p.y += uRise * life * t;
+#endif
+  vT = t;
+  vS = aSeed.x;
+  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+#ifdef NL_FIRE
+  float sz = aSeed.z * uSize * (1.0 - 0.75 * t);
+#else
+  float sz = aSeed.z * uSize * (0.35 + 1.65 * t);
+#endif
+  gl_PointSize = clamp(sz * uScale / max(-mvPosition.z, 0.5), 0.0, 256.0);
+#include <fog_vertex>
+}`;
+const PART_FS = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform vec3 uColA;
+uniform vec3 uColB;
+uniform float uAlpha;
+varying float vT;
+varying float vS;
+void main() {
+  vec2 d = gl_PointCoord - 0.5;
+  float r = length(d);
+  if (r > 0.5) discard;
+  float soft = smoothstep(0.5, 0.0, r);
+  float fade = smoothstep(0.0, 0.12, vT) * (1.0 - smoothstep(0.55, 1.0, vT));
+  vec3 c = mix(uColA, uColB, vT);
+#ifdef NL_FIRE
+  c *= 1.0 + soft * 1.5;
+#endif
+  gl_FragColor = vec4(c, soft * fade * uAlpha);
+#include <fog_fragment>
+}`;
+
+const SIGN_VS = /* glsl */`
+#include <common>
+#include <fog_pars_vertex>
+attribute vec3 aCol;
+attribute float aSeed;
+varying vec2 vUv;
+varying vec3 vCol;
+varying float vSeed;
+void main() {
+  vUv = uv;
+  vCol = aCol;
+  vSeed = aSeed;
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`;
+const SIGN_FS = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform sampler2D uMap;
+uniform float uHasMap;
+uniform float uTime;
+uniform float uFlicker;
+varying vec2 vUv;
+varying vec3 vCol;
+varying float vSeed;
+void main() {
+  float s = vSeed;
+  float ft = floor(uTime * (2.5 + s * 6.0));
+  float n = fract(sin(ft * 12.9898 + s * 78.233) * 43758.5453);
+  float flick = (s > 1.0 - uFlicker && n > 0.78) ? 0.12 : 1.0;
+  flick *= 0.93 + 0.07 * sin(uTime * 31.0 + s * 40.0);
+  vec4 tx = uHasMap > 0.5 ? texture2D(uMap, vUv) : vec4(1.0);
+  float a = uHasMap > 0.5 ? tx.a : 1.0;
+  if (a < 0.04) discard;
+  gl_FragColor = vec4(vCol * tx.rgb * flick * 1.7, a);
+#include <fog_fragment>
+}`;
+
+const HOLO_VS = /* glsl */`
+#include <common>
+#include <fog_pars_vertex>
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+#include <fog_vertex>
+}`;
+const HOLO_FS = /* glsl */`
+#include <common>
+#include <fog_pars_fragment>
+uniform float uTime;
+varying vec2 vUv;
+void main() {
+  vec2 uv = vUv;
+  float scan = 0.85 + 0.15 * sin(uv.y * 240.0 + uTime * 6.0);
+  float t = uTime * 0.25;
+  vec3 a = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + t + uv.x * 0.6));
+  vec2 c = uv - 0.5;
+  c.x *= 2.0;
+  float ring = smoothstep(0.025, 0.0, abs(length(c) - 0.28 - 0.04 * sin(uTime * 2.0)));
+  float star = smoothstep(0.06, 0.0, abs(c.y) * (1.0 + 4.0 * abs(c.x))) * step(length(c), 0.22);
+  float bars = step(0.5, fract(uv.x * 12.0 - uTime * 0.8)) * step(uv.y, 0.1);
+  float glitch = step(0.96, fract(sin(floor(uTime * 8.0) * 91.7) * 437.5));
+  vec3 col = a * (0.3 + ring * 1.6 + star * 1.2 + bars * 0.9) * scan;
+  col *= 1.0 - glitch * 0.6;
+  float edge = min(step(uv.x, 0.012) + step(0.988, uv.x) + step(uv.y, 0.02) + step(0.98, uv.y), 1.0);
+  col += vec3(0.4, 0.9, 1.0) * edge;
+  gl_FragColor = vec4(col * 1.4, 0.9);
+#include <fog_fragment>
+}`;
+
+function fogU() { return THREE.UniformsUtils.clone(THREE.UniformsLib.fog); }
+const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+
+// ─────────────────────────────────────────────── kit ───────────────────────────────────────────────
+function makeKit(id, quality, seed, half, terrain) {
+  const k = {
+    id, q: quality, rnd: mulberry(seed), T: { value: 0 }, half, terrain,
+    shadows: quality === 'high', low: quality === 'low',
+    st: new Geo(), gl: new Geo(), ad: new Geo(), wat: new Geo(),
+    blds: [], rects: [], waterRects: [], pois: [], ups: [], mats: [], landmarks: [], minGround: -1.2,
+    signs: { p: [], uv: [], c: [], s: [], i: [], vc: 0 }, emit: { smoke: [], fire: [], steam: [] }, lights: [],
+  };
+  k.world = makeWorld(half, terrain);
+  k.Q = (l, m, h) => (quality === 'low' ? l : quality === 'medium' ? m : h);
+  k.r = (a, b) => a + (b - a) * k.rnd();
+  k.ri = (a, b) => Math.floor(k.r(a, b + 1));
+  k.pick = (arr) => arr[Math.floor(k.rnd() * arr.length) % arr.length];
+  k.scene = new THREE.Scene();
+  k.scene.name = 'explore_' + id;
+  return k;
+}
+
+/** visible box + collider (min/max) */
+function solid(k, x0, y0, z0, x1, y1, z1, col, over = false) {
+  k.st.mm(x0, y0, z0, x1, y1, z1, col);
+  return k.world.add(x0, y0, z0, x1, y1, z1, over);
+}
+/** building instance (window shader) + collider; base at y0 */
+function bld(k, x0, z0, x1, z1, h, col, y0 = 0, rect = true) {
+  k.blds.push({ x: (x0 + x1) / 2, y: y0, z: (z0 + z1) / 2, sx: x1 - x0, sy: h, sz: z1 - z0, rx: 0, ry: 0, rz: 0, col });
+  k.world.add(x0, y0, z0, x1, y0 + h, z1);
+  if (rect) k.rects.push({ x0, z0, x1, z1, h: y0 + h });
+  return { x0, z0, x1, z1, h: y0 + h };
+}
+/** stairs: from (x,z) climbing along dir ('+x','-x','+z','-z'), `width` across, n steps of `rise` × `run`; solid down to `floor` */
+function stairs(k, x, z, dir, width, n, rise, run, y0 = 0, col = C('#6b6f78'), floor = null) {
+  const fl = floor ?? y0 - 0.2;
+  const ax = dir[1] === 'x', sg = dir[0] === '+' ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const top = y0 + rise * (i + 1);
+    const a = i * run * sg, b = (i + 1) * run * sg;
+    if (ax) solid(k, x + Math.min(a, b), fl, z - width / 2, x + Math.max(a, b), top, z + width / 2, col);
+    else solid(k, x - width / 2, fl, z + Math.min(a, b), x + width / 2, top, z + Math.max(a, b), col);
+  }
+  return { x: ax ? x + n * run * sg : x, z: ax ? z : z + n * run * sg, y: y0 + n * rise };
+}
+/** walkable ramp (tilted slab visual + stepped thin colliders flagged `over`) from (ax,ay,az) to (bx,by,bz) */
+function ramp(k, ax, ay, az, bx, by, bz, w, col, th = 0.6, solidBelow = false) {
+  k.st.slab(ax, ay, az, bx, by, bz, w, th, col);
+  const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.ceil(L / 0.75));
+  const dx = (bx - ax) / L, dz = (bz - az) / L, px = -dz, pz = dx;
+  for (let i = 0; i < n; i++) {
+    const t0 = i / n, t1 = (i + 1) / n;
+    const top = ay + (by - ay) * (by >= ay ? t1 : t0);
+    const xa = ax + (bx - ax) * t0, za = az + (bz - az) * t0, xb = ax + (bx - ax) * t1, zb = az + (bz - az) * t1;
+    const xs = [xa + px * w / 2, xa - px * w / 2, xb + px * w / 2, xb - px * w / 2], zs = [za + pz * w / 2, za - pz * w / 2, zb + pz * w / 2, zb - pz * w / 2];
+    k.world.add(Math.min(...xs), solidBelow ? Math.min(ay, by) - 1 : top - 0.55, Math.min(...zs), Math.max(...xs), top, Math.max(...zs), !solidBelow);
+  }
+}
+/** neon sign quad into the sign buffer. n = facing normal (axis aligned or any horizontal), text slot index */
+function signQuad(k, cx, cy, cz, rx, ry, rz, ux, uy, uz, w, h, slot, col, seed) {
+  const S = k.signs, base = S.vc, cols = 2, rows = 16;
+  const u0 = (slot % cols) / cols, u1 = u0 + 1 / cols, row = Math.floor(slot / cols) % rows;
+  const v1 = 1 - row / rows, v0 = 1 - (row + 1) / rows;
+  const hw = w / 2, hh = h / 2;
+  const P = [[-hw, -hh, u0, v0], [hw, -hh, u1, v0], [hw, hh, u1, v1], [-hw, hh, u0, v1]];
+  for (const [a, b, u, v] of P) {
+    S.p.push(cx + rx * a + ux * b, cy + ry * a + uy * b, cz + rz * a + uz * b);
+    S.uv.push(u, v); S.c.push(col[0], col[1], col[2]); S.s.push(seed);
+  }
+  S.i.push(base, base + 1, base + 2, base, base + 2, base + 3); S.vc += 4;
+}
+/** flat sign on a facade facing (nx,nz) */
+function facadeSign(k, cx, cy, cz, nx, nz, w, slot, col, seed, backing = true) {
+  const h = w / 8 * 1.15;
+  const rx = nz, rz = -nx;
+  signQuad(k, cx + nx * 0.32, cy, cz + nz * 0.32, rx, 0, rz, 0, 1, 0, w, h, slot, col, seed);
+  if (backing) k.st.box(cx + nx * 0.15, cy, cz + nz * 0.15, Math.abs(rx) * (w + 0.4) + Math.abs(nx) * 0.28, h + 0.4, Math.abs(rz) * (w + 0.4) + Math.abs(nz) * 0.28, C('#14121c'));
+}
+/** vertical blade sign sticking out of a facade (text reads top → bottom), visible from both sides */
+function bladeSign(k, cx, cy, cz, nx, nz, len, slot, col, seed) {
+  const out = 1.2, ox = cx + nx * out, oz = cz + nz * out;
+  const tx = nz, tz = -nx; // facade tangent = blade normal
+  for (const sg of [1, -1]) {
+    // right = down, up = n_side × right
+    const bn = [tx * sg, 0, tz * sg];
+    const up = [bn[1] * 0 - bn[2] * -1, bn[2] * 0 - bn[0] * 0, bn[0] * -1 - bn[1] * 0];
+    signQuad(k, ox + bn[0] * 0.16, cy, oz + bn[2] * 0.16, 0, -1, 0, up[0], up[1], up[2], len, 1.05, slot, col, seed);
+  }
+  k.st.box(ox, cy, oz, Math.abs(tx) * 0.26 + Math.abs(nx) * 1.5, len + 0.3, Math.abs(tz) * 0.26 + Math.abs(nz) * 1.5, C('#14121c'));
+  k.st.box(cx + nx * 0.3, cy + len / 2 - 0.2, cz + nz * 0.3, 0.2 + Math.abs(nx) * 0.6, 0.2, 0.2 + Math.abs(nz) * 0.6, C('#2a2a30'));
+}
+
+function signAtlas(texts) {
+  if (!hasDOM()) return null;
+  try {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1024;
+    const g = cv.getContext && cv.getContext('2d'); if (!g) return null;
+    g.clearRect(0, 0, 1024, 1024);
+    texts.forEach((t, i) => {
+      const x = (i % 2) * 512, y = Math.floor(i / 2) * 64;
+      g.save();
+      g.shadowColor = '#ffffff'; g.shadowBlur = 8;
+      g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = 3; g.strokeRect(x + 7, y + 7, 498, 50);
+      let fs = 40; g.font = `900 ${fs}px sans-serif`;
+      while (g.measureText(t).width > 460 && fs > 14) { fs -= 2; g.font = `900 ${fs}px sans-serif`; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
+      g.fillText(t, x + 256, y + 33);
+      g.restore();
+    });
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true;
+    return tex;
+  } catch (e) { console.warn('[maps_a] sign atlas failed', e); return null; }
+}
+
+// particles: list of {x,y,z,life,size,spread}
+function particles(k, list, o) {
+  if (!list.length) return null;
+  const n = list.length, pos = new Float32Array(n * 3), sd = new Float32Array(n * 4);
+  list.forEach((p, i) => {
+    pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z;
+    sd[i * 4] = k.rnd(); sd[i * 4 + 1] = p.life; sd[i * 4 + 2] = p.size; sd[i * 4 + 3] = p.spread;
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 4));
+  const defines = {};
+  if (o.fire) defines.NL_FIRE = 1;
+  if (o.fall) defines.NL_FALL = 1;
+  const m = new THREE.ShaderMaterial({
+    uniforms: { ...fogU(), uTime: k.T, uRise: { value: o.rise ?? 1 }, uSize: { value: o.size ?? 1 }, uScale: k.ptScale,
+      uWind: { value: new THREE.Vector2(...(o.wind || [0.3, 0.1])) }, uColA: { value: v3(o.a) }, uColB: { value: v3(o.b) }, uAlpha: { value: o.alpha ?? 0.6 } },
+    vertexShader: PART_VS, fragmentShader: PART_FS, defines, fog: true, transparent: true, depthWrite: false,
+    blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const pts = new THREE.Points(g, m);
+  pts.frustumCulled = false; pts.renderOrder = o.order ?? 5; pts.name = o.name || 'particles';
+  k.scene.add(pts);
+  return pts;
+}
+
+function skyDome(k, u, low) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: k.T, uTop: { value: v3(u.top) }, uMid: { value: v3(u.mid) }, uHor: { value: v3(u.hor) }, uMoonDir: { value: new THREE.Vector3(...u.moonDir).normalize() },
+      uMoonCol: { value: v3(u.moonCol) }, uStars: { value: u.stars ?? 1 }, uSmoke: { value: u.smoke ?? 0 }, uSmokeCol: { value: v3(u.smokeCol || [0, 0, 0]) } },
+    vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, defines: low ? { NL_LOW: 1 } : {},
+  });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), m);
+  mesh.frustumCulled = false; mesh.renderOrder = -1000; mesh.name = 'sky';
+  k.scene.add(mesh);
+  return mesh;
+}
+
+function waterMat(k, deep, sky, glint) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...fogU(), uTime: k.T, uDeep: { value: v3(deep) }, uSky: { value: v3(sky) }, uGlint: { value: v3(glint) } },
+    vertexShader: WATER_VS, fragmentShader: WATER_FS, fog: true, transparent: true, depthWrite: true,
+  });
+}
+
+function buildingMat(k, o) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      ...fogU(), uTime: k.T, uSunDir: { value: new THREE.Vector3(...o.sunDir).normalize() }, uSunCol: { value: v3(o.sunCol) },
+      uSkyCol: { value: v3(o.sky) }, uGndCol: { value: v3(o.gnd) }, uWinA: { value: v3(o.winA) }, uWinB: { value: v3(o.winB) },
+      uShop: { value: v3(o.shop || [0, 0, 0]) }, uLit: { value: o.lit }, uRuin: { value: o.ruin ? 1 : 0 }, uCell: { value: new THREE.Vector2(3.1, 3.6) },
+    },
+    vertexShader: BUILD_VS, fragmentShader: BUILD_FS, fog: true,
+  });
+}
+
+/** shared setup: lights, fog, sun-follow, point-size scale */
+function setupScene(k, o) {
+  const sc = k.scene;
+  sc.background = new THREE.Color(o.fog);
+  sc.fog = new THREE.FogExp2(o.fog, o.fogDensity);
+  const hemi = new THREE.HemisphereLight(o.hemi[0], o.hemi[1], o.hemi[2]); sc.add(hemi);
+  const amb = new THREE.AmbientLight(o.amb[0], o.amb[1]); sc.add(amb);
+  const sun = new THREE.DirectionalLight(o.sun[0], o.sun[1]);
+  const sd = new THREE.Vector3(...o.sunDir).normalize();
+  sun.position.copy(sd).multiplyScalar(120); sun.target.position.set(0, 0, 0);
+  sc.add(sun, sun.target);
+  if (k.shadows) {
+    sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    const cam = sun.shadow.camera; cam.left = -70; cam.right = 70; cam.top = 70; cam.bottom = -70; cam.near = 1; cam.far = 320;
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+  }
+  k.ptScale = { value: 620 };
+  sc.onBeforeRender = (renderer, scene, camera) => {
+    if (camera?.isPerspectiveCamera) {
+      const hgt = renderer?.domElement?.height || 720;
+      k.ptScale.value = hgt * 0.5 / Math.tan((camera.fov * Math.PI) / 360);
+    }
+    if (sun.castShadow && camera) {
+      const px = Math.round(camera.position.x / 4) * 4, pz = Math.round(camera.position.z / 4) * 4;
+      sun.target.position.set(px, 0, pz); sun.position.set(px + sd.x * 150, sd.y * 150, pz + sd.z * 150);
+      sun.target.updateMatrixWorld();
+    }
+  };
+  k.sun = sun; k.sunDir = sd;
+}
+
+/** turn all builders into meshes, return draw-call friendly scene */
+function finalize(k, o) {
+  const sc = k.scene;
+  const lam = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const g1 = k.st.build();
+  if (g1) { const m = new THREE.Mesh(g1, lam); m.name = 'static'; m.receiveShadow = k.shadows; m.castShadow = k.shadows; sc.add(m); }
+  const g2 = k.gl.build();
+  if (g2) { const m = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.name = 'glow'; sc.add(m); }
+  const g3 = k.ad.build();
+  if (g3) {
+    const m = new THREE.Mesh(g3, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.name = 'decals'; m.renderOrder = 3; sc.add(m);
+  }
+  const g4 = k.wat.build();
+  if (g4 && o.water) { const m = new THREE.Mesh(g4, waterMat(k, ...o.water)); m.name = 'water'; m.renderOrder = 2; sc.add(m); }
+  // buildings (one InstancedMesh, window shader)
+  if (k.blds.length) {
+    const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+    geo.deleteAttribute('uv');
+    const im = new THREE.InstancedMesh(geo, buildingMat(k, o.build), k.blds.length);
+    const col = new THREE.Color();
+    k.blds.forEach((b, i) => {
+      _e.set(b.rx, b.ry, b.rz, 'YXZ'); _q.setFromEuler(_e);
+      im.setMatrixAt(i, _m4.compose(_p.set(b.x, b.y, b.z), _q, _s.set(b.sx, b.sy, b.sz)));
+      im.setColorAt(i, col.setRGB(b.col[0], b.col[1], b.col[2]));
+    });
+    im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.castShadow = k.shadows; im.name = 'buildings';
+    im.computeBoundingSphere?.();
+    sc.add(im);
+  }
+  // neon signs
+  const S = k.signs;
+  if (S.vc) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(S.p, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(S.uv, 2));
+    g.setAttribute('aCol', new THREE.Float32BufferAttribute(S.c, 3));
+    g.setAttribute('aSeed', new THREE.Float32BufferAttribute(S.s, 1));
+    g.setIndex(S.vc > 65535 ? new THREE.Uint32BufferAttribute(S.i, 1) : new THREE.Uint16BufferAttribute(S.i, 1));
+    g.computeBoundingSphere();
+    const tex = signAtlas(o.signTexts || []);
+    if (tex) k.tex = tex;
+    const m = new THREE.ShaderMaterial({
+      uniforms: { ...fogU(), uMap: { value: tex }, uHasMap: { value: tex ? 1 : 0 }, uTime: k.T, uFlicker: { value: o.signFlicker ?? 0.25 } },
+      vertexShader: SIGN_VS, fragmentShader: SIGN_FS, fog: true, transparent: !!tex, depthWrite: true, side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'signs'; mesh.renderOrder = 4; sc.add(mesh);
+  }
+}
+
+function makeDispose(k) {
+  let done = false;
+  return () => {
+    if (done) return; done = true;
+    k.scene.onBeforeRender = () => {};
+    const seen = new Set();
+    k.scene.traverse((o) => {
+      if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
+      const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of ms) { if (seen.has(m)) continue; seen.add(m); for (const v of Object.values(m.uniforms || {})) if (v?.value?.isTexture) v.value.dispose(); m.map?.dispose?.(); m.dispose(); }
+      if (o.isInstancedMesh && o.dispose && !seen.has(o)) { seen.add(o); try { o.dispose(); } catch { /* already gone */ } }
+    });
+    k.tex?.dispose?.();
+    k.scene.clear();
+  };
+}
+
+/** find a free standing spot near (x,z). opt.roof = required surface height; opt.deep allows below-ground spots (pits, river bed) */
+function findSpot(k, x, z, opt = {}) {
+  const r = opt.r ?? 0.75, W = k.world;
+  for (let ring = 0; ring < 48; ring++) {
+    const rad = ring * 0.7, n = ring === 0 ? 1 : Math.ceil((TAU * rad) / 0.7);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + ring * 0.37, px = x + Math.cos(a) * rad, pz = z + Math.sin(a) * rad;
+      if (Math.abs(px) > k.half - 3 || Math.abs(pz) > k.half - 3) continue;
+      const h = opt.roof != null ? W.heightAt(px, pz, opt.roof) : W.heightAt(px, pz), t = k.terrain(px, pz);
+      if (opt.roof != null) { if (Math.abs(h - opt.roof) > 0.06) continue; }
+      else { if (h - t > 0.3) continue; if (!opt.deep && h < k.minGround) continue; }
+      if (W.blocked(px, h, pz, r)) continue;
+      // fairly flat around (no ledge right next to it)
+      let flat = true;
+      for (let j = 0; j < 4 && flat; j++) { const ax = px + Math.cos(j * Math.PI / 2) * r, az = pz + Math.sin(j * Math.PI / 2) * r; if (Math.abs(W.heightAt(ax, az, h) - h) > 0.45) flat = false; }
+      if (!flat) continue;
+      return { x: px, y: h, z: pz };
+    }
+  }
+  return { x, y: W.heightAt(x, z), z };
+}
+function poi(k, type, id, x, z, data, opt = {}) {
+  const s = findSpot(k, x, z, opt);
+  const p = { id, type, pos: new THREE.Vector3(s.x, s.y, s.z), data };
+  if (opt.roof != null) data.onRoof = true;
+  k.pois.push(p);
+  return p;
+}
+
+// ─────────────────────────────────────────────── vehicles ───────────────────────────────────────────────
+function carGeo(flying) {
+  const g = new Geo(), W = [1, 1, 1], D = C('#101218');
+  if (!flying) {
+    g.box(0, 0.62, 0, 1.9, 0.62, 4.3, W);
+    g.box(0, 1.15, -0.25, 1.7, 0.55, 2.2, mulC(D, 2));
+    g.box(0, 0.88, 0, 1.94, 0.08, 4.34, mulC(W, 0.6));
+    for (const [x, z] of [[-0.9, 1.35], [0.9, 1.35], [-0.9, -1.35], [0.9, -1.35]]) g.t('cyl', x, 0.36, z, 0.72, 0.3, 0.72, D, 0, 0, Math.PI / 2);
+  } else {
+    g.box(0, 0, 0, 2.0, 0.55, 4.6, W);
+    g.box(0, 0.42, -0.2, 1.5, 0.45, 2.4, mulC(D, 2.5));
+    g.box(-1.25, -0.05, -0.9, 0.6, 0.3, 1.6, mulC(W, 0.7)); g.box(1.25, -0.05, -0.9, 0.6, 0.3, 1.6, mulC(W, 0.7));
+  }
+  return g.build();
+}
+function carLightGeo(flying) {
+  const g = new Geo();
+  if (!flying) {
+    g.box(-0.62, 0.68, 2.16, 0.42, 0.16, 0.04, C('#fff4d6', 3)); g.box(0.62, 0.68, 2.16, 0.42, 0.16, 0.04, C('#fff4d6', 3));
+    g.box(-0.66, 0.72, -2.16, 0.4, 0.14, 0.04, C('#ff2030', 2.5)); g.box(0.66, 0.72, -2.16, 0.4, 0.14, 0.04, C('#ff2030', 2.5));
+  } else {
+    g.box(0, -0.3, 0, 1.4, 0.06, 3.6, C('#3df5ff', 3));
+    g.box(-1.25, -0.22, -0.9, 0.4, 0.05, 1.2, C('#ff4fd8', 3)); g.box(1.25, -0.22, -0.9, 0.4, 0.05, 1.2, C('#ff4fd8', 3));
+    g.box(0, 0.1, -2.32, 1.6, 0.12, 0.04, C('#ff2030', 2.5));
+  }
+  return g.build();
+}
+/** lane loop around a street: straight along +, U-turn, straight along −, U-turn. r = lane offset */
+function lanePos(st, s, out) {
+  const r = st.r, Ls = st.a1 - st.a0, half = Ls + Math.PI * r;
+  let along, lat, da, dl;
+  if (s < Ls) { along = st.a0 + s; lat = -r; da = 1; dl = 0; out.dir = 1; }
+  else if (s < half) { const f = (s - Ls) / r; along = st.a1 + r * Math.sin(f); lat = -r * Math.cos(f); da = Math.cos(f); dl = Math.sin(f); out.dir = 0; }
+  else if (s < half + Ls) { along = st.a1 - (s - half); lat = r; da = -1; dl = 0; out.dir = -1; }
+  else { const f = (s - half - Ls) / r; along = st.a0 - r * Math.sin(f); lat = r * Math.cos(f); da = -Math.cos(f); dl = -Math.sin(f); out.dir = 0; }
+  out.along = along;
+  if (st.axis === 'z') { out.x = st.c + lat; out.z = along; out.dx = dl; out.dz = da; }
+  else { out.x = along; out.z = st.c - lat; out.dx = da; out.dz = -dl; }
+  return out;
+}
+function writeMat(arr, i, x, y, z, dx, dz) {
+  const o = i * 16, l = Math.hypot(dx, dz) || 1, c = dz / l, s = dx / l;
+  arr[o] = c; arr[o + 1] = 0; arr[o + 2] = -s; arr[o + 3] = 0;
+  arr[o + 4] = 0; arr[o + 5] = 1; arr[o + 6] = 0; arr[o + 7] = 0;
+  arr[o + 8] = s; arr[o + 9] = 0; arr[o + 10] = c; arr[o + 11] = 0;
+  arr[o + 12] = x; arr[o + 13] = y; arr[o + 14] = z; arr[o + 15] = 1;
+}
+
+/** ground traffic with signals + car-following. streets: [{axis, c, a0, a1, cross:[coords]}] */
+function makeTraffic(k, streets, nCars, signals) {
+  const lam = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const cars = new THREE.InstancedMesh(carGeo(false), lam, nCars);
+  const lights = new THREE.InstancedMesh(carLightGeo(false), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), nCars);
+  lights.instanceMatrix = cars.instanceMatrix;
+  cars.frustumCulled = lights.frustumCulled = false; cars.name = 'cars'; lights.name = 'carLights'; cars.castShadow = k.shadows;
+  const palette = ['#c8ccd4', '#1f2330', '#b0222c', '#2d5fae', '#e8e2d0', '#f0b429', '#3a8f5a', '#6a3fa0', '#111111', '#d0d6e0', '#ff7a1a'];
+  const col = new THREE.Color();
+  const list = [];
+  const totalLen = streets.reduce((a, s) => a + 2 * (s.a1 - s.a0) + TAU * s.r, 0);
+  let made = 0;
+  streets.forEach((st, si) => {
+    st.L = 2 * (st.a1 - st.a0) + TAU * st.r;
+    const n = si === streets.length - 1 ? nCars - made : Math.max(1, Math.round(nCars * st.L / totalLen));
+    st.cars = [];
+    for (let j = 0; j < n && made < nCars; j++) {
+      const c = { st, s: (j / n) * st.L + k.r(0, st.L / n * 0.5), v: k.r(6, 11), cruise: k.r(9, 13.5), idx: made };
+      st.cars.push(c); list.push(c);
+      cars.setColorAt(made, col.set(k.pick(palette)));
+      made++;
+    }
+    st.cars.sort((a, b) => a.s - b.s);
+  });
+  cars.count = lights.count = made;
+  if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
+  k.scene.add(cars, lights);
+  const tmp = { x: 0, z: 0, dx: 0, dz: 1, along: 0, dir: 1 };
+  const arr = cars.instanceMatrix.array;
+  function green(axis, t) { const ph = t % 24; return axis === 'x' ? ph < 10 : ph >= 12 && ph < 22; }
+  function update(dt, t) {
+    for (const st of streets) {
+      const g = green(st.axis, t), cs = st.cars, n = cs.length;
+      for (let j = 0; j < n; j++) {
+        const c = cs[j];
+        lanePos(st, c.s, tmp);
+        let target = c.cruise;
+        if (!g && tmp.dir !== 0) {
+          for (let q = 0; q < st.cross.length; q++) {
+            const line = st.cross[q] - tmp.dir * 7.5;
+            const d = (line - tmp.along) * tmp.dir;
+            if (d > 2.5 && d < 22) { target = Math.min(target, Math.max(0, (d - 2.5) * 0.9)); break; }
+          }
+        }
+        if (n > 1) {
+          const ld = cs[(j + 1) % n];
+          const gap = (ld.s - c.s + st.L) % st.L;
+          if (gap < 22) target = Math.min(target, Math.max(0, (gap - 7) * 1.1));
+        }
+        const dv = target - c.v;
+        c.v += dv > 0 ? Math.min(dv, 5 * dt) : Math.max(dv, -14 * dt);
+        if (c.v < 0) c.v = 0;
+        c.s += c.v * dt; if (c.s >= st.L) c.s -= st.L;
+        lanePos(st, c.s, tmp);
+        writeMat(arr, c.idx, tmp.x, 0, tmp.z, tmp.dx, tmp.dz);
+      }
+    }
+    cars.instanceMatrix.needsUpdate = true;
+    if (signals) signals.update(t, green);
+  }
+  update(0, 0);
+  return { update, cars: list };
+}
+function makeFlyers(k, ways, n) {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const body = new THREE.InstancedMesh(carGeo(true), mat, n);
+  const glow = new THREE.InstancedMesh(carLightGeo(true), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), n);
+  glow.instanceMatrix = body.instanceMatrix;
+  body.frustumCulled = glow.frustumCulled = false; body.name = 'flyCars'; glow.name = 'flyGlow';
+  const col = new THREE.Color(), palette = ['#e6e9f0', '#22262f', '#ff3e7a', '#30c8ff', '#f5d142', '#9b5cff'];
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const w = ways[i % ways.length]; w.r = w.r || 2.2; w.L = 2 * (w.a1 - w.a0) + TAU * w.r;
+    list.push({ w, s: k.r(0, w.L), v: k.r(16, 26), ph: k.r(0, TAU) });
+    body.setColorAt(i, col.set(k.pick(palette)));
+  }
+  if (body.instanceColor) body.instanceColor.needsUpdate = true;
+  k.scene.add(body, glow);
+  const tmp = { x: 0, z: 0, dx: 0, dz: 1, along: 0, dir: 1 }, arr = body.instanceMatrix.array;
+  function update(dt, t) {
+    for (let i = 0; i < list.length; i++) {
+      const c = list[i];
+      c.s += c.v * dt; if (c.s >= c.w.L) c.s -= c.w.L;
+      lanePos(c.w, c.s, tmp);
+      writeMat(arr, i, tmp.x, c.w.y + Math.sin(t * 1.3 + c.ph) * 0.6, tmp.z, tmp.dx, tmp.dz);
+    }
+    body.instanceMatrix.needsUpdate = true;
+  }
+  update(0, 0);
+  return { update };
+}
+
+// ═══════════════════════════════════════════════ METROPOL ═══════════════════════════════════════════════
+const SIGN_TEXTS_M = ['NOVA KAFE', 'KUANTUM ÇAY', 'YILDIZ OTEL', 'GECE PAZARI', 'ROBO TAMİR', 'SİBER ERİŞTE', 'MOR ŞİMŞEK', 'IŞIK KULÜBÜ',
+  'TURBO DÖNER', 'HOLO SİNEMA', 'ZİRVE KULESİ', 'ATLAS KİTAP', 'NEON BERBER', 'PLAZMA SPOR', 'AY ECZANESİ', 'ORBİT OYUN',
+  'LİMAN BALIK', 'GÖKTAŞI BAR', 'DİJİTAL SAAT', 'KRİSTAL OTEL', 'MAVİ KAPSÜL', '24 SAAT AÇIK', 'HIZ KARGO', 'ŞEHİR METROSU',
+  'PİKSEL SALONU', 'ELEKTRO MARKET', 'TİTAN SPOR', 'RÜYA OTEL', 'SİS ÇAYHANE', 'KUZEY RADYO', 'ZAMAN KUAFÖR', 'ÇELİK TAMİR'];
+const NEON = ['#ff2fa0', '#29e8ff', '#ffe23a', '#7cff4a', '#b04dff', '#ff6a2a', '#3d7bff', '#ff3355'];
+
+const M_HALF = 140;
+const M_XS = [-120, -72, -24, 24, 72, 120];
+const M_ZS = [-120, -72, -24, 24, 72];
+const M_ZH = 100;
+const M_BX = [[-114, -78], [-66, -30], [-18, 18], [30, 66], [78, 114]];
+const M_BZ = [[-114, -78], [-66, -30], [-18, 18], [30, 66], [78, 94]];
+const M_PIERS = [-84, 0, 84];
+function terrainM(x, z) {
+  if (z > 112) {
+    for (let i = 0; i < 3; i++) if (Math.abs(x - M_PIERS[i]) <= 4 && z <= 134) return 0;
+    return -2.6;
+  }
+  const dx = x - 48, dz = z + 48, d2 = dx * dx + dz * dz;
+  if (d2 < 49) return -0.75 * (1 - d2 / 49);
+  return 0;
+}
+function mDistrict(i, j) {
+  if (i === 2 && j === 2) return 'plaza';
+  if (i === 3 && j === 1) return 'park';
+  if (i === 1 && j === 3) return 'market';
+  if (i === 0 && (j === 3 || j === 4)) return 'oldtown';
+  if (i === 4 && j === 4) return 'yard';
+  if (j === 4) return 'warehouse';
+  if (i === 2 && j === 0) return 'landmark';
+  if (i >= 1 && i <= 3 && j <= 2) return 'downtown';
+  return 'mid';
+}
+
+function roofClutter(k, b, dense = 1) {
+  const w = b.x1 - b.x0, d = b.z1 - b.z0;
+  if (w < 6 || d < 6) return;
+  const n = Math.round(k.r(1, 3.6) * dense);
+  for (let i = 0; i < n; i++) {
+    const sx = k.r(1.6, 2.8), sz = k.r(1.4, 2.4), hh = k.r(0.9, 1.4);
+    const x = k.r(b.x0 + 1.2 + sx / 2, b.x1 - 1.2 - sx / 2), z = k.r(b.z0 + 1.2 + sz / 2, b.z1 - 1.2 - sz / 2);
+    solid(k, x - sx / 2, b.h, z - sz / 2, x + sx / 2, b.h + hh, z + sz / 2, C(k.pick(['#7a7f88', '#5c6068', '#8a8a80'])));
+    k.st.box(x, b.h + hh + 0.06, z, sx * 0.6, 0.12, sz * 0.6, C('#30343c'));
+    if (k.rnd() < 0.25) k.emit.steam.push({ x, y: b.h + hh + 0.2, z, n: 5 });
+  }
+  if (k.rnd() < 0.35) {
+    const x = k.r(b.x0 + 2, b.x1 - 2), z = k.r(b.z0 + 2, b.z1 - 2), hh = k.r(3, 7);
+    k.st.box(x, b.h + hh / 2, z, 0.14, hh, 0.14, C('#9aa0aa'));
+    k.st.box(x, b.h + hh * 0.7, z, 1.4, 0.06, 0.06, C('#9aa0aa'));
+    k.warn.push([x, b.h + hh + 0.15, z]);
+  }
+}
+
+function buildMetropol(quality) {
+  const q = resolveQuality(quality);
+  const k = makeKit('metropol', q, 0x4d3e7a, M_HALF, terrainM);
+  k.warn = [];
+  const R = k.r;
+  setupScene(k, { fog: '#2a2148', fogDensity: 0.0052, hemi: ['#6a72b8', '#2a2030', 0.85], amb: ['#3a3456', 0.35], sun: ['#aab8ff', 0.9], sunDir: [-0.45, 0.85, 0.32] });
+  skyDome(k, { top: C('#03040c'), mid: C('#12123a'), hor: C('#5a3a72'), moonDir: [-0.45, 0.42, 0.62], moonCol: C('#dfe6ff'), stars: 1 }, k.low);
+
+  // ── ground, roads, markings
+  k.st.mm(-178, -0.4, -178, 178, 0, 112.4, C('#24252c'));
+  const SW = C('#4a4c55'), CURB = C('#6a6c75'), MARK = C('#c9c9b8'), YEL = C('#e0b020');
+  for (const [x0, x1] of M_BX) for (const [z0, z1] of M_BZ) k.st.mm(x0 - 2, 0, z0 - 2, x1 + 2, 0.06, z1 + 2, SW);
+  // edge strips sidewalks
+  k.st.mm(-142, 0, -142, -126 + 2, 0.06, 94 + 2, SW); k.st.mm(126 - 2, 0, -142, 142, 0.06, 94 + 2, SW); k.st.mm(-142, 0, -142, 142, 0.06, -126 + 2, SW);
+  // quay
+  k.st.mm(-142, 0, 104, 142, 0.07, 112.2, C('#55534e'));
+  for (let x = -138; x < 140; x += 4) k.st.mm(x, 0.07, 104, x + 0.08, 0.075, 112.2, C('#45433f'));
+  // lane dashes
+  const dash = k.Q(9, 6, 6);
+  for (const x of M_XS) for (let z = -136; z < 92; z += dash) { if (M_ZS.some((zz) => Math.abs(zz - z) < 7)) continue; k.st.mm(x - 0.08, 0, z, x + 0.08, 0.02, z + 3, MARK); }
+  for (const z of [...M_ZS, M_ZH]) for (let x = -136; x < 136; x += dash) { if (M_XS.some((xx) => Math.abs(xx - x) < 7)) continue; k.st.mm(x, 0, z - 0.08, x + 3, 0.02, z + 0.08, z === M_ZH ? YEL : MARK); }
+  if (!k.low) for (const x of M_XS) for (const z of [...M_ZS, M_ZH]) {
+    for (let i = -3; i <= 3; i++) {
+      k.st.mm(x + i * 1.1 - 0.35, 0, z - 7.6, x + i * 1.1 + 0.35, 0.025, z - 6.2, MARK);
+      if (z !== M_ZH) k.st.mm(x + i * 1.1 - 0.35, 0, z + 6.2, x + i * 1.1 + 0.35, 0.025, z + 7.6, MARK);
+      k.st.mm(x - 7.6, 0, z + i * 1.1 - 0.35, x - 6.2, 0.025, z + i * 1.1 + 0.35, MARK);
+      k.st.mm(x + 6.2, 0, z + i * 1.1 - 0.35, x + 7.6, 0.025, z + i * 1.1 + 0.35, MARK);
+    }
+  }
+
+  // ── boundary walls (invisible) + tunnel facades at street ends
+  const W = k.world;
+  W.add(-M_HALF - 3, -20, -M_HALF - 3, -M_HALF, 400, M_HALF + 3); W.add(M_HALF, -20, -M_HALF - 3, M_HALF + 3, 400, M_HALF + 3);
+  W.add(-M_HALF - 3, -20, -M_HALF - 3, M_HALF + 3, 400, -M_HALF); W.add(-M_HALF - 3, -20, M_HALF, M_HALF + 3, 400, M_HALF + 3);
+  const TUN = C('#1b1d24'), TGL = C('#ff9d2e', 2.2);
+  for (const x of M_XS) { k.st.mm(x - 8, 0, -150, x + 8, 13, -141, TUN); k.st.mm(x - 6, 0, -141.2, x + 6, 7, -141.05, C('#050507')); k.gl.mm(x - 6.3, 7, -141.15, x + 6.3, 7.35, -141.0, TGL); }
+  for (const z of [...M_ZS, M_ZH]) for (const sg of [-1, 1]) {
+    k.st.mm(sg * 141, 0, z - 8, sg * 150, 13, z + 8, TUN); k.st.mm(sg * 141.05, 0, z - 6, sg * 141.2, 7, z + 6, C('#050507'));
+    k.gl.mm(sg * 141.0, 7, z - 6.3, sg * 141.15, 7.35, z + 6.3, TGL);
+  }
+
+  // ── blocks
+  const DT = ['#26344a', '#2e4660', '#373c50', '#20303e', '#3c4c66', '#2a4250', '#454858', '#1e2a3a'];
+  const MID = ['#6a5a50', '#5a5f66', '#7a6a5a', '#4f5560', '#6e6258', '#585068', '#7d7466', '#5e6a6e'];
+  const signsOn = [];
+  const addSigns = (b, bx0, bz0, bx1, bz1) => {
+    const hgt = b.h; if (hgt < 9) return;
+    const sides = [];
+    if (b.x0 - bx0 < 3) sides.push([-1, 0]); if (bx1 - b.x1 < 3) sides.push([1, 0]);
+    if (b.z0 - bz0 < 3) sides.push([0, -1]); if (bz1 - b.z1 < 3) sides.push([0, 1]);
+    if (!sides.length || k.rnd() > k.Q(0.45, 0.65, 0.75)) return;
+    const [nx, nz] = k.pick(sides), slot = k.ri(0, SIGN_TEXTS_M.length - 1), col = C(k.pick(NEON), 1.0), seed = k.rnd();
+    const fw = nx ? b.z1 - b.z0 : b.x1 - b.x0;
+    const fx = nx > 0 ? b.x1 : nx < 0 ? b.x0 : (b.x0 + b.x1) / 2, fz = nz > 0 ? b.z1 : nz < 0 ? b.z0 : (b.z0 + b.z1) / 2;
+    if (k.rnd() < 0.42 && hgt > 14) {
+      const len = Math.min(8, hgt - 6), off = (fw / 2 - 1.2) * (k.rnd() < 0.5 ? -1 : 1);
+      bladeSign(k, fx + (nx ? 0 : off), R(5.5, Math.max(6, hgt - len - 1)) + len / 2, fz + (nz ? 0 : off), nx, nz, len, slot, col, seed);
+    } else {
+      const w = Math.min(fw - 2, R(6, 10));
+      facadeSign(k, fx, R(4.2, Math.min(hgt - 3, 18)), fz, nx, nz, w, slot, col, seed);
+    }
+    signsOn.push(b);
+  };
+  const tower = (x0, z0, x1, z1, h, col, dt, bx0, bz0, bx1, bz1) => {
+    let top;
+    if (h > 42 && x1 - x0 > 11 && z1 - z0 > 11 && k.rnd() < 0.72) {
+      const h1 = Math.round(h * R(0.5, 0.72)), ins = R(2, 3.2);
+      const base = bld(k, x0, z0, x1, z1, h1, col);
+      roofClutter(k, { x0, z0, x1, z1, h: h1 }, 0.6);
+      top = bld(k, x0 + ins, z0 + ins, x1 - ins, z1 - ins, h - h1, mixC(col, C('#8090a8'), 0.15), h1, false);
+      k.rects[k.rects.length - 1].h = h;
+      addSigns(base, bx0, bz0, bx1, bz1);
+    } else { top = bld(k, x0, z0, x1, z1, h, col); addSigns(top, bx0, bz0, bx1, bz1); }
+    if (dt) {
+      const gc = C(k.pick(NEON), 2.2), t = top;
+      k.gl.mm(t.x0 - 0.05, t.h - 0.35, t.z0 - 0.05, t.x1 + 0.05, t.h - 0.15, t.z0 + 0.12, gc); k.gl.mm(t.x0 - 0.05, t.h - 0.35, t.z1 - 0.12, t.x1 + 0.05, t.h - 0.15, t.z1 + 0.05, gc);
+      k.gl.mm(t.x0 - 0.05, t.h - 0.35, t.z0, t.x0 + 0.12, t.h - 0.15, t.z1, gc); k.gl.mm(t.x1 - 0.12, t.h - 0.35, t.z0, t.x1 + 0.05, t.h - 0.15, t.z1, gc);
+    }
+    if (h > 80 && k.rnd() < 0.5) {
+      const cx = (top.x0 + top.x1) / 2, cz = (top.z0 + top.z1) / 2, sh = R(8, 16);
+      solid(k, cx - 0.7, top.h, cz - 0.7, cx + 0.7, top.h + sh, cz + 0.7, C('#5a6070'));
+      k.gl.box(cx, top.h + sh + 0.4, cz, 0.5, 0.8, 0.5, C('#ff3040', 2));
+      k.warn.push([cx, top.h + sh + 1.0, cz]);
+    } else roofClutter(k, top, 1);
+    return top;
+  };
+  const lotsOf = (x0, z0, x1, z1) => {
+    const w = x1 - x0, d = z1 - z0, rr = k.rnd();
+    if (w < 30 || d < 30) {
+      if (w >= 30) return rr < 0.6 ? [[x0, z0, x0 + 16, z1], [x1 - 16, z0, x1, z1]] : [[x0, z0, x1, z1]];
+      return [[x0, z0, x1, z1]];
+    }
+    if (rr < 0.6) return [[x0, z0, x0 + 16, z0 + 16], [x1 - 16, z0, x1, z0 + 16], [x0, z1 - 16, x0 + 16, z1], [x1 - 16, z1 - 16, x1, z1]];
+    if (rr < 0.85) return [[x0, z0, x1, z0 + 16], [x0, z1 - 16, x1, z1]];
+    return [[x0, z0, x1, z1]];
+  };
+
+  let zirve = null;
+  const oldtown = {};
+  M_BX.forEach(([bx0, bx1], i) => M_BZ.forEach(([bz0, bz1], j) => {
+    const dist = mDistrict(i, j);
+    if (dist === 'downtown' || dist === 'mid') {
+      for (const [x0, z0, x1, z1] of lotsOf(bx0, bz0, bx1, bz1)) {
+        const ins = R(1.2, 2.2), big = (x1 - x0) * (z1 - z0) > 600;
+        const h = dist === 'downtown' ? Math.round(R(42, 112) * (big ? 1.1 : 1)) : Math.round(R(13, 38));
+        tower(x0 + ins, z0 + ins, x1 - ins, z1 - ins, h, C(k.pick(dist === 'downtown' ? DT : MID)), dist === 'downtown', bx0, bz0, bx1, bz1);
+      }
+    } else if (dist === 'landmark') {
+      // Zirve Kulesi: the tallest tower with stacked setbacks + spire
+      const b1 = bld(k, -12, -108, 12, -84, 72, C('#22324c'));
+      roofClutter(k, { x0: -12, z0: -108, x1: 12, z1: -84, h: 72 }, 0.5);
+      bld(k, -8, -104, 8, -88, 46, C('#2a3c58'), 72, false);
+      const b3 = bld(k, -5, -101, 5, -91, 14, C('#34486a'), 118, false);
+      k.rects.push({ x0: -12, z0: -108, x1: 12, z1: -84, h: 132 });
+      solid(k, -0.8, 132, -96.8, 0.8, 152, -95.2, C('#8090a0'));
+      k.gl.box(0, 152.6, -96, 0.7, 1.2, 0.7, C('#ff3040', 2.5)); k.warn.push([0, 153.4, -96], [-11.5, 72.6, -107.5], [11.5, 72.6, -84.5]);
+      for (const [y, a, b] of [[72, 12, 12], [118, 8, 8], [132, 5, 5]]) {
+        const gc = C('#29e8ff', 2.4);
+        k.gl.mm(-a - 0.06, y - 0.4, -96 - b - 0.06, a + 0.06, y - 0.15, -96 - b + 0.1, gc); k.gl.mm(-a - 0.06, y - 0.4, -96 + b - 0.1, a + 0.06, y - 0.15, -96 + b + 0.06, gc);
+        k.gl.mm(-a - 0.06, y - 0.4, -96 - b, -a + 0.1, y - 0.15, -96 + b, gc); k.gl.mm(a - 0.1, y - 0.4, -96 - b, a + 0.06, y - 0.15, -96 + b, gc);
+      }
+      facadeSign(k, 0, 20, -84, 0, 1, 16, 10, C('#29e8ff'), 0.1);
+      // entrance canopy + forecourt planters
+      k.st.mm(-6, 4.2, -84, 6, 4.5, -80.5, C('#3a3f4a')); k.gl.mm(-6, 4.15, -80.6, 6, 4.25, -80.4, C('#ffe9b0', 2));
+      for (const x of [-16, 16]) solid(k, x - 1, 0, -82, x + 1, 0.7, -80, C('#4a4f58'));
+      zirve = { b1, b3 };
+      k.landmarks.push({ name: 'Zirve Kulesi', x: 0, z: -96 });
+    } else if (dist === 'warehouse') {
+      const lots = k.rnd() < 0.5 ? [[bx0, bz0, bx1, bz1]] : [[bx0, bz0, bx0 + 16, bz1], [bx1 - 16, bz0, bx1, bz1]];
+      lots.forEach(([x0, z0, x1, z1], li) => {
+        const h = i === 2 && li === 0 ? 8.1 : Math.round(R(8, 12));
+        const b = bld(k, x0 + 1, z0 + 1, x1 - 1, z1 - 1, h, C(k.pick(['#5a4a3c', '#4c5258', '#6a5240', '#3e4a50'])));
+        for (let x = b.x0 + 2; x < b.x1 - 4; x += 6) { k.st.mm(x, 0, b.z1, x + 4, 4.5, b.z1 + 0.15, C('#3a3c42')); k.gl.mm(x, 4.55, b.z1 + 0.02, x + 4, 4.7, b.z1 + 0.2, C('#ffb347', 2)); }
+        roofClutter(k, b, 0.7);
+        if (i === 2 && li === 0) {
+          stairs(k, b.x0 - 0.9, b.z1 - 0.6, '-z', 1.6, 18, 0.45, 0.62); // up to the roof (8.1)
+          oldtown.whRoof = b;
+        }
+      });
+    } else if (dist === 'oldtown') {
+      if (j === 3) {
+        // parkour quarter: four low roofs joined by ramps
+        const A = bld(k, -112, 32, -100, 44, 4.5, C('#7a5a48')), B = bld(k, -92, 32, -80, 44, 6.3, C('#6a5c50'));
+        const D = bld(k, -92, 52, -80, 64, 9.9, C('#5c5248')), Cc = bld(k, -112, 52, -100, 64, 8.1, C('#76604e'));
+        stairs(k, -113, 32.6, '+z', 1.6, 10, 0.45, 0.65);
+        ramp(k, -100, 4.5, 38, -92, 6.3, 38, 2.2, C('#6a5038'));
+        ramp(k, -86, 6.3, 44, -86, 9.9, 52, 2.2, C('#6a5038'));
+        ramp(k, -92, 9.9, 58, -100, 8.1, 58, 2.2, C('#6a5038'));
+        // water tower on D (two jumps)
+        solid(k, -85.0, 9.9, 59.6, -81.6, 11.3, 63.0, C('#5a3a2a'));
+        solid(k, -84.0, 11.3, 60.6, -82.6, 12.8, 62.0, C('#8a5a3a'));
+        k.st.mm(-84.1, 12.8, 60.5, -82.5, 12.86, 62.1, C('#6a4a32'));
+        for (const b of [A, B, Cc]) roofClutter(k, b, 0.5);
+        facadeSign(k, -86, 4.5, 64, 0, 1, 8, 28, C('#7cff4a'), 0.9); facadeSign(k, -106, 3.4, 32, 0, -1, 8, 6, C('#b04dff'), 0.5);
+        // string lights between roofs
+        for (let t = 0; t <= 1.0001; t += 0.08) k.gl.box(-100 + 8 * t, 7.2 - Math.sin(t * Math.PI) * 0.8, 46, 0.18, 0.18, 0.18, C(k.pick(['#ffd27a', '#ff7ad8', '#7af0ff']), 2.2));
+        Object.assign(oldtown, { A, B, Cc, D });
+        k.landmarks.push({ name: 'Eski Mahalle', x: -96, z: 48 });
+      } else {
+        const E = bld(k, -112, 80, -100, 92, 5.4, C('#6a5040')), F = bld(k, -92, 80, -80, 92, 7.2, C('#5a5a54'));
+        stairs(k, -98.9, 80.4, '+z', 1.6, 12, 0.45, 0.62);
+        ramp(k, -100, 5.4, 90, -92, 7.2, 90, 2.2, C('#6a5038'));
+        roofClutter(k, F, 0.6);
+        Object.assign(oldtown, { E, F });
+      }
+    }
+  }));
+
+  // edge ring of tall buildings
+  const edgeSeg = (ranges) => ranges;
+  const XR = edgeSeg([[-140, -126], ...M_BX, [126, 140]]), ZR = edgeSeg([[-140, -126], ...M_BZ]);
+  for (const [x0, x1] of XR) tower(x0 + 1, -139, x1 - 1, -127, Math.round(R(20, 64)), C(k.pick(MID)), false, x0, -140, x1, -126);
+  for (const sg of [-1, 1]) for (const [z0, z1] of ZR.slice(1)) {
+    const x0 = sg < 0 ? -139 : 127, x1 = sg < 0 ? -127 : 139;
+    tower(x0, z0 + 1, x1, z1 - 1, Math.round(R(18, 60)), C(k.pick(MID)), false, sg < 0 ? -140 : 126, z0, sg < 0 ? -126 : 140, z1);
+  }
+
+  // ── central plaza "Nova Meydanı"
+  k.st.mm(-18, 0.06, -18, 18, 0.1, 18, C('#6c6a72'));
+  for (let r = 4; r < 18; r += 4) { k.st.mm(-r, 0.1, -r, r, 0.105, -r + 0.3, C('#8a8890')); k.st.mm(-r, 0.1, r - 0.3, r, 0.105, r, C('#8a8890')); k.st.mm(-r, 0.1, -r, -r + 0.3, 0.105, r, C('#8a8890')); k.st.mm(r - 0.3, 0.1, -r, r, 0.105, r, C('#8a8890')); }
+  solid(k, -5, 0, -5, 5, 0.6, 5, C('#8c8a94')); solid(k, -3.5, 0.6, -3.5, 3.5, 1.2, 3.5, C('#9a98a2'));
+  solid(k, -1.5, 1.2, -1.5, 1.5, 28, 1.5, C('#3a3e4c'));
+  k.st.t('pyr', 0, 29.5, 0, 3, 3, 3, C('#c8b070'));
+  for (const [x, z] of [[-1.55, -1.55], [1.55, -1.55], [-1.55, 1.55], [1.55, 1.55]]) k.gl.box(x, 14.6, z, 0.12, 26.6, 0.12, C('#29e8ff', 2.6));
+  for (const fx of [-11, 11]) {
+    const c = C('#9a98a2');
+    solid(k, fx - 3.5, 0, 4.5, fx + 3.5, 0.7, 5, c); solid(k, fx - 3.5, 0, 11, fx + 3.5, 0.7, 11.5, c);
+    solid(k, fx - 3.5, 0, 5, fx - 3, 0.7, 11, c); solid(k, fx + 3, 0, 5, fx + 3.5, 0.7, 11, c);
+    k.wat.mm(fx - 3, 0.45, 5, fx + 3, 0.5, 11, [1, 1, 1]);
+    k.st.t('cyl', fx, 1.0, 8, 0.8, 2.0, 0.8, C('#b0aeb8')); k.gl.t('cyl', fx, 2.4, 8, 0.3, 1.0, 0.3, C('#8ff4ff', 2.0));
+    k.emit.steam.push({ x: fx, y: 2.6, z: 8, n: 10, mist: true });
+  }
+  for (const [x, z, ry] of [[-15, -6, 0], [-15, 6, 0], [15, -6, 0], [15, 6, 0], [-6, -15, Math.PI / 2], [6, -15, Math.PI / 2]]) {
+    k.st.box(x, 0.45, z, 0.5, 0.1, 2.4, C('#6a4a30'), ry); k.st.box(x, 0.22, z, 0.4, 0.44, 0.2, C('#3a3a40'), ry);
+  }
+  // holo rings around the obelisk (own meshes, rotated in update)
+  const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#29e8ff').multiplyScalar(2.2), toneMapped: false, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+  const ringGeo = new THREE.TorusGeometry(6.2, 0.1, 6, 64);
+  const ring1 = new THREE.Mesh(ringGeo, ringMat); ring1.position.set(0, 17, 0); ring1.rotation.x = Math.PI / 2;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.08, 6, 48), ringMat); ring2.position.set(0, 21.5, 0); ring2.rotation.x = Math.PI / 2 + 0.3;
+  ring1.name = 'holoRing1'; ring2.name = 'holoRing2';
+  k.scene.add(ring1, ring2);
+  k.landmarks.push({ name: 'Nova Meydanı', x: 0, z: 0 });
+
+  // ── park "Işık Parkı"
+  k.st.mm(30, 0.06, -66, 66, 0.1, -30, C('#2f5a34'));
+  k.st.mm(46.5, 0.1, -66, 49.5, 0.12, -30, C('#7a7064')); k.st.mm(30, 0.1, -49.5, 66, 0.12, -46.5, C('#7a7064'));
+  k.wat.t('disc', 48, 0.13, -48, 14, 1, 14, [1, 1, 1]);
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; k.st.box(48 + Math.cos(a) * 7.3, 0.2, -48 + Math.sin(a) * 7.3, 1.4, 0.35, 0.8, C('#7c7a80'), -a); }
+  // gazebo
+  for (const [x, z] of [[33.5, -39], [38.5, -39], [33.5, -34], [38.5, -34]]) solid(k, x - 0.25, 0, z - 0.25, x + 0.25, 3.3, z + 0.25, C('#d8d0c0'));
+  k.st.t('pyr', 36, 4.3, -36.5, 7.6, 2.0, 7.6, C('#6a3a5a')); k.st.mm(32.6, 3.3, -40, 39.4, 3.5, -33, C('#d8d0c0'));
+  k.gl.mm(32.7, 3.25, -39.9, 39.3, 3.3, -33.1, C('#ffd9a0', 1.6));
+  // statue "Bilinmeyen Kahraman"
+  solid(k, 58, 0, -62, 62, 1.6, -58, C('#8a8a90'));
+  k.st.box(60, 2.9, -60, 0.9, 2.6, 0.6, C('#b08d57')); k.st.box(60, 4.5, -60, 0.6, 0.6, 0.6, C('#b08d57'));
+  k.st.box(59.2, 3.6, -60, 0.3, 1.8, 0.3, C('#b08d57'), 0, 0, 0.5); k.st.box(60.9, 4.3, -60, 0.3, 1.6, 0.3, C('#b08d57'), 0, 0, -0.9);
+  k.st.slab(60, 4.2, -60.3, 60, 1.8, -61.6, 1.6, 0.08, C('#7a1f2a'));
+  // trees (instanced)
+  const trees = [];
+  const tryTree = (x, z) => { if (Math.hypot(x - 48, z + 48) < 9.5 || Math.abs(x - 48) < 2.6 || Math.abs(z + 48) < 2.6) return; if (x > 31 && x < 41 && z > -42 && z < -31) return; if (x > 56 && z < -56) return; trees.push([x, z]); };
+  for (let n = 0; n < k.Q(30, 44, 56); n++) tryTree(R(31.5, 64.5), R(-64.5, -31.5));
+  for (const [x, z] of [[-15, -15], [15, -15], [-15, 15], [15, 15]]) { solid(k, x - 1.2, 0, z - 1.2, x + 1.2, 0.6, z + 1.2, C('#5a5a62')); trees.push([x, z, 0.6]); }
+  const trunkM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 1, 6).translate(0, 0.5, 0), new THREE.MeshLambertMaterial(), trees.length);
+  const crownM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), trees.length);
+  const tc = new THREE.Color();
+  trees.forEach(([x, z, y0 = 0], i) => {
+    const s = R(0.8, 1.3), th = 2.4 * s;
+    trunkM.setMatrixAt(i, _m4.compose(_p.set(x, y0, z), _q.identity(), _s.set(1, th, 1)));
+    trunkM.setColorAt(i, tc.set('#5a3e2a'));
+    _e.set(R(0, 1), R(0, 6), 0); _q.setFromEuler(_e);
+    crownM.setMatrixAt(i, _m4.compose(_p.set(x, y0 + th + 1.1 * s, z), _q, _s.set(1.9 * s, 1.6 * s, 1.9 * s)));
+    crownM.setColorAt(i, tc.set(k.rnd() < 0.18 ? '#d86aa8' : k.pick(['#2e7a3c', '#3c8a44', '#24603a', '#4a9a4a'])));
+    W.add(x - 0.3, y0, z - 0.3, x + 0.3, y0 + th, z + 0.3);
+  });
+  trunkM.castShadow = crownM.castShadow = k.shadows; trunkM.name = 'treeTrunks'; crownM.name = 'treeCrowns';
+  k.scene.add(trunkM, crownM);
+  k.landmarks.push({ name: 'Işık Parkı', x: 48, z: -48 });
+
+  // ── neon market "Neon Çarşı"
+  k.st.mm(-66, 0.06, 30, -30, 0.1, 66, C('#3a3446'));
+  for (let x = -64; x < -30; x += 4) for (let z = 32; z < 66; z += 4) if (((x + z) / 4) % 2 === 0) k.st.mm(x, 0.1, z, x + 4, 0.105, z + 4, C('#463e56'));
+  const stallCols = ['#ff2fa0', '#29e8ff', '#ffe23a', '#7cff4a', '#ff6a2a', '#b04dff'];
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+    const x = -58 + a * 10, z = 38 + b * 9; if (a === 1 && b === 1) continue;
+    solid(k, x - 1.6, 0, z - 0.6, x + 1.6, 1.05, z + 0.6, C('#5a4a3a'));
+    k.st.mm(x - 2, 2.6, z - 1.4, x + 2, 2.75, z + 1.4, C(stallCols[(a * 3 + b) % stallCols.length], 0.8));
+    for (const [px, pz] of [[-1.9, -1.3], [1.9, -1.3], [-1.9, 1.3], [1.9, 1.3]]) k.st.box(x + px, 1.3, z + pz, 0.1, 2.6, 0.1, C('#2a2a30'));
+    k.gl.mm(x - 2, 2.52, z + 1.32, x + 2, 2.6, z + 1.42, C(stallCols[(a + b) % stallCols.length], 2.4));
+    if (k.rnd() < 0.5) k.emit.steam.push({ x, y: 1.3, z, n: 6 });
+  }
+  for (let line = 0; line < 4; line++) {
+    const z = 34 + line * 9;
+    for (let t = 0; t <= 1.0001; t += k.Q(0.08, 0.05, 0.04)) k.gl.box(-64 + 32 * t, 4.6 - Math.sin(t * Math.PI) * 1.1, z, 0.2, 0.2, 0.2, C(k.pick(['#ffd27a', '#ff7ad8', '#7af0ff', '#b9ff7a']), 2.4));
+  }
+  // food truck
+  solid(k, -38, 0, 52, -32, 2.8, 55, C('#d0a020')); k.st.mm(-37.6, 1.2, 51.9, -33, 2.2, 52, C('#1a1a22'));
+  k.gl.mm(-37.6, 2.25, 51.85, -33, 2.4, 51.95, C('#ffe9a0', 2)); k.emit.steam.push({ x: -36, y: 3.0, z: 53.5, n: 10 });
+  // holo billboard on pillars
+  solid(k, -55.6, 0, 63.6, -54.4, 11.5, 64.8, C('#2a2c34')); solid(k, -41.6, 0, 63.6, -40.4, 11.5, 64.8, C('#2a2c34'));
+  k.st.mm(-55.5, 3.6, 64.6, -40.5, 11.4, 65.0, C('#14141a'));
+  const holo = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), new THREE.ShaderMaterial({ uniforms: { ...fogU(), uTime: k.T }, vertexShader: HOLO_VS, fragmentShader: HOLO_FS, fog: true, transparent: true, depthWrite: false }));
+  holo.position.set(-48, 7.5, 64.5); holo.rotation.y = Math.PI; holo.name = 'holoBillboard'; holo.renderOrder = 4;
+  k.scene.add(holo);
+  facadeSign(k, -48, 12.4, 64.4, 0, -1, 10, 3, C('#ff2fa0'), 0.95, false);
+  k.landmarks.push({ name: 'Neon Çarşı', x: -48, z: 48 });
+
+  // ── container yard
+  const CONT = ['#b0302a', '#2a5fa0', '#d08a20', '#3a8a4a', '#6a6a72', '#8a3a7a', '#c0c0b8'];
+  const rows = [[79, 81.5], [84.5, 87], [88.5, 91]];
+  let yardTop = null;
+  rows.forEach(([z0, z1], ri) => [[79, 91], [92.5, 104.5], [106, 113]].forEach(([x0, x1], ci) => {
+    const n = ri === 0 && ci === 0 ? 2 : k.ri(1, 3);
+    for (let s = 0; s < n; s++) {
+      const c = C(k.pick(CONT));
+      solid(k, x0, s * 2.6, z0, x1, (s + 1) * 2.6, z1, c);
+      for (let x = x0 + 0.5; x < x1 - 0.2; x += 0.8) k.st.mm(x, s * 2.6 + 0.1, z0 - 0.04, x + 0.1, (s + 1) * 2.6 - 0.1, z0, mulC(c, 0.7));
+    }
+    if (ri === 0 && ci === 0) yardTop = { x0, z0, x1, z1, h: n * 2.6 };
+    k.rects.push({ x0, z0, x1, z1, h: n * 2.6 });
+  }));
+  stairs(k, 79.2, 82.3, '+x', 1.6, 12, 5.2 / 12, 0.6, 0, C('#a08a30'));
+  k.landmarks.push({ name: 'Konteyner Sahası', x: 96, z: 86 });
+
+  // ── harbour: sea wall, piers, cranes, ship, lighthouse
+  const RAIL = C('#9aa0a8');
+  const wallSeg = (x0, x1) => { W.add(x0, 0, 111.9, x1, 4, 112.4); for (let x = x0; x < x1; x += 2) k.st.box(x + 0.1, 0.55, 112.15, 0.12, 1.1, 0.12, RAIL); k.st.mm(x0, 1.0, 112.1, x1, 1.08, 112.2, RAIL); };
+  let xs = -M_HALF;
+  for (const px of M_PIERS) { wallSeg(xs, px - 4); xs = px + 4; }
+  wallSeg(xs, M_HALF);
+  const railX = (x, z0, z1) => { W.add(x - 0.2, 0, z0, x + 0.2, 4, z1); for (let z = z0; z < z1; z += 2) k.st.box(x, 0.55, z + 0.1, 0.12, 1.1, 0.12, RAIL); k.st.mm(x - 0.05, 1.0, z0, x + 0.05, 1.08, z1, RAIL); };
+  for (const px of M_PIERS) {
+    k.st.mm(px - 4, -0.5, 112, px + 4, 0, 134, C('#5a4632'));
+    for (let z = 113; z < 134; z += 1.2) k.st.mm(px - 4, 0, z, px + 4, 0.01, z + 0.06, C('#3e3022'));
+    for (let z = 114; z < 134; z += 5) for (const sx of [-3.5, 3.5]) k.st.t('cyl', px + sx, -2, z, 0.5, 3.4, 0.5, C('#3a2e22'));
+    if (px === 0) { railX(px - 4.1, 112, 134); railX(px + 4.1, 112, 119.6); railX(px + 4.1, 122.4, 134); }
+    else { railX(px - 4.1, 112, 134); railX(px + 4.1, 112, 134); }
+    W.add(px - 4.3, 0, 133.8, px + 4.3, 4, 134.3); k.st.mm(px - 4.1, 1.0, 134, px + 4.1, 1.08, 134.1, RAIL);
+    for (const sx of [-3.4, 3.4]) k.gl.box(px + sx, 1.4, 133.6, 0.25, 0.25, 0.25, C('#ffd27a', 2.4));
+  }
+  // ship "Kızıl Martı" beside pier 0
+  const HULL = C('#7a1f24');
+  W.add(10, -3, 114.5, 24, 4.6, 141);
+  k.st.mm(10, -3, 114.5, 24, 4.6, 141, HULL);
+  k.st.mm(10.2, 4.6, 114.7, 23.8, 4.66, 140.8, C('#6a6460'));
+  k.st.mm(9.9, -0.6, 114.4, 24.1, 0.1, 141.1, C('#e8e0d0'));
+  solid(k, 13, 4.6, 130, 21, 9.4, 137, C('#e0dcd4'));
+  for (let x = 13.5; x < 20.6; x += 1.5) k.gl.mm(x, 7.8, 129.96, x + 1.0, 8.8, 130.0, C('#ffe2a0', 1.8));
+  k.st.t('cyl', 16, 12, 134, 1.6, 5.2, 1.6, C('#2a2a30')); k.st.t('cyl', 16, 14.7, 134, 1.7, 0.3, 1.7, C('#c0302a'));
+  k.emit.smoke.push({ x: 16, y: 15, z: 134, n: 14 });
+  k.st.box(17, 13, 122, 0.2, 17, 0.2, C('#c0c0c0')); k.warn.push([17, 21.6, 122]);
+  stairs(k, 4.3, 121, '+x', 1.8, 10, 0.46, 0.57, 0, C('#8a8a90'), -2.6);
+  stairs(k, 22, 128, '+z', 1.6, 11, 4.8 / 11, 0.7, 4.6, C('#a0a0a8'), 4.6);
+  k.landmarks.push({ name: 'Kızıl Martı', x: 17, z: 126 });
+  // lighthouse
+  solid(k, 81.8, 0, 127.8, 86.2, 22, 132.2, C('#e8e4dc'));
+  k.st.t('cyl', 84, 11, 130, 4.4, 22, 4.4, C('#e8e4dc')); for (const y of [5, 11, 17]) k.st.t('cyl', 84, y, 130, 4.5, 2, 4.5, C('#c0302a'));
+  k.gl.t('cyl', 84, 23, 130, 2.4, 2, 2.4, C('#fff0b0', 2.4)); k.st.t('cone', 84, 25, 130, 3.4, 2, 3.4, C('#3a3a40'));
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(3.5, 60, 16, 1, true).translate(0, -30, 0).rotateZ(Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2c0').multiplyScalar(0.5), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  beam.position.set(84, 23, 130); beam.name = 'lighthouseBeam'; beam.renderOrder = 6;
+  k.scene.add(beam);
+  k.landmarks.push({ name: 'Fener', x: 84, z: 130 });
+  // gantry cranes
+  for (const cx of [-40, 40]) {
+    const CR = C('#d0a020');
+    for (const [dx, z] of [[-4, 106.6], [4, 106.6], [-4, 110.8], [4, 110.8]]) solid(k, cx + dx - 0.5, 0, z - 0.5, cx + dx + 0.5, 24, z + 0.5, CR);
+    k.st.mm(cx - 4.6, 24, 106, cx + 4.6, 25.4, 111.4, CR);
+    k.st.mm(cx - 1, 24.4, 98, cx + 1, 25.4, 132, CR);
+    k.st.box(cx, 20, 124, 0.1, 9, 0.1, C('#202020')); k.st.mm(cx - 1.4, 15, 122.6, cx + 1.4, 15.6, 125.4, C('#3a3a40'));
+    k.warn.push([cx, 26, 108.7], [cx, 25.8, 131.5]);
+  }
+  // moored boats
+  for (const [bx, bz, ry] of [[-60, 122, 0.1], [-104, 126, -0.2], [50, 128, 0.3], [110, 120, 0]]) {
+    k.st.box(bx, -0.6, bz, 3.2, 1.4, 8, C(k.pick(['#e8e0d0', '#2a5fa0', '#3a8a4a'])), ry);
+    k.st.box(bx, 0.6, bz - 0.8, 2.2, 1.2, 2.6, C('#d8d4cc'), ry);
+  }
+  k.wat.mm(-200, -0.9, 112, 200, -0.85, 320, [1, 1, 1]);
+  k.waterRects.push({ x0: -M_HALF, z0: 112, x1: M_HALF, z1: M_HALF }, { x0: 41, z0: -55, x1: 55, z1: -41 });
+
+  // ── street lights, signals, manhole steam
+  const POLE = C('#3a3d46'), LAMP = C('#ffe6b0', 2.6);
+  const spacing = k.Q(40, 30, 24);
+  const lamp = (x, z, ox, oz) => {
+    W.add(x - 0.15, 0, z - 0.15, x + 0.15, 6.5, z + 0.15);
+    k.st.box(x, 3.25, z, 0.22, 6.5, 0.22, POLE); k.st.box(x + ox * 0.9, 6.4, z + oz * 0.9, 0.18 + Math.abs(ox) * 1.6, 0.14, 0.18 + Math.abs(oz) * 1.6, POLE);
+    k.gl.box(x + ox * 1.6, 6.26, z + oz * 1.6, 0.6, 0.1, 0.6, LAMP);
+  };
+  for (const x of M_XS) for (let z = -132; z < 92; z += spacing) { if (M_ZS.some((zz) => Math.abs(zz - z) < 9)) continue; lamp(x - 5.2, z, 1, 0); lamp(x + 5.2, z + spacing / 2, -1, 0); }
+  for (const z of [...M_ZS, M_ZH]) for (let x = -132; x < 132; x += spacing) { if (M_XS.some((xx) => Math.abs(xx - x) < 9)) continue; if (z !== M_ZH) lamp(x, z - 5.2, 0, 1); lamp(x + spacing / 2, z + 5.2, 0, -1); }
+  // signals
+  const sigPos = [];
+  for (const x of M_XS) for (const z of [...M_ZS, M_ZH]) {
+    const px = x + 5.4, pz = z - 5.4;
+    W.add(px - 0.15, 0, pz - 0.15, px + 0.15, 5, pz + 0.15);
+    k.st.box(px, 2.5, pz, 0.2, 5, 0.2, POLE); k.st.box(px - 1.2, 4.9, pz, 2.4, 0.14, 0.14, POLE); k.st.box(px, 4.9, pz + 1.2, 0.14, 0.14, 2.4, POLE);
+    sigPos.push([px - 2.3, 4.6, pz, 'x'], [px, 4.6, pz + 2.3, 'z']);
+  }
+  const sigMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false }), sigPos.length);
+  sigPos.forEach(([x, y, z], i) => sigMesh.setMatrixAt(i, _m4.makeTranslation(x, y, z)));
+  sigMesh.name = 'signals';
+  const SG = { g: new THREE.Color(0.15, 3, 0.5), y: new THREE.Color(3, 2, 0.2), r: new THREE.Color(3, 0.15, 0.15) };
+  let lastState = '';
+  const signals = {
+    update(t, green) {
+      const ph = t % 24, st = (green('x', t) ? 'g' : ph >= 10 && ph < 12 ? 'y' : 'r') + (green('z', t) ? 'g' : ph >= 22 ? 'y' : 'r');
+      if (st === lastState) return; lastState = st;
+      for (let i = 0; i < sigPos.length; i++) sigMesh.setColorAt(i, SG[sigPos[i][3] === 'x' ? st[0] : st[1]]);
+      sigMesh.instanceColor.needsUpdate = true;
+    },
+  };
+  signals.update(0, (a, t) => (a === 'x' ? t % 24 < 10 : t % 24 >= 12 && t % 24 < 22));
+  k.scene.add(sigMesh);
+  for (let n = 0; n < k.Q(6, 10, 14); n++) {
+    const onX = k.rnd() < 0.5, c = onX ? k.pick(M_XS) : k.pick(M_ZS), a = R(-120, 90);
+    const x = onX ? c + R(-2.5, 2.5) : a, z = onX ? a : c + R(-2.5, 2.5);
+    k.st.t('cyl', x, 0.02, z, 1.0, 0.04, 1.0, C('#16161a')); k.emit.steam.push({ x, y: 0.1, z, n: 7 });
+  }
+  // benches / bins on the quay
+  for (let x = -130; x < 130; x += 18) { if (M_PIERS.some((p) => Math.abs(p - x) < 8) || Math.abs(x + 40) < 7 || Math.abs(x - 40) < 7) continue; solid(k, x - 1.2, 0, 109.6, x + 1.2, 0.5, 110.2, C('#6a4a30')); }
+
+  // ── traffic
+  const streets = [];
+  for (const x of M_XS) streets.push({ axis: 'z', c: x, a0: -158, a1: 96, r: 2, cross: M_ZS });
+  for (const z of M_ZS) streets.push({ axis: 'x', c: z, a0: -158, a1: 158, r: 2, cross: M_XS });
+  streets.push({ axis: 'x', c: M_ZH, a0: -158, a1: 158, r: 2, cross: M_XS });
+  const traffic = makeTraffic(k, streets, k.Q(30, 48, 72), signals);
+  const flyers = makeFlyers(k, [
+    { axis: 'z', c: -24, y: 38, a0: -150, a1: 150 }, { axis: 'z', c: 72, y: 54, a0: -150, a1: 150 },
+    { axis: 'x', c: -72, y: 46, a0: -150, a1: 150 }, { axis: 'x', c: 24, y: 62, a0: -150, a1: 150 }, { axis: 'z', c: -120, y: 30, a0: -150, a1: 150 },
+  ], k.Q(12, 20, 28));
+
+  // warning lights (blink)
+  const warnMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.2), toneMapped: false }), Math.max(1, k.warn.length));
+  k.warn.forEach(([x, y, z], i) => warnMesh.setMatrixAt(i, _m4.makeTranslation(x, y, z)));
+  warnMesh.count = k.warn.length; warnMesh.name = 'warnLights';
+  k.scene.add(warnMesh);
+
+  // particles
+  const steam = [];
+  for (const e of k.emit.steam) for (let i = 0; i < k.Q(Math.ceil(e.n / 2), e.n, e.n); i++) steam.push({ x: e.x + R(-0.3, 0.3), y: e.y, z: e.z + R(-0.3, 0.3), life: e.mist ? R(1.2, 2.2) : R(2.5, 4.5), size: e.mist ? R(0.6, 1.0) : R(1.4, 2.4), spread: e.mist ? 0.8 : 1.2 });
+  for (const e of k.emit.smoke) for (let i = 0; i < k.Q(6, e.n, e.n); i++) steam.push({ x: e.x, y: e.y, z: e.z, life: R(5, 8), size: R(3, 5), spread: 3 });
+  particles(k, steam, { a: C('#b8bccc'), b: C('#5a5a78'), rise: 0.9, size: 1, alpha: 0.32, name: 'steam' });
+
+  finalize(k, {
+    water: [C('#060a18'), C('#2a2a5a'), C('#ff7ad8', 0.9)],
+    build: { sunDir: [-0.45, 0.85, 0.32], sunCol: C('#7080b8', 0.55), sky: C('#4a4c88', 0.6), gnd: C('#201820', 0.6), winA: C('#ffcf8a', 1.7), winB: C('#9fd8ff', 1.5), shop: C('#ffb0e8', 1.2), lit: 0.48 },
+    signTexts: SIGN_TEXTS_M, signFlicker: 0.22,
+  });
+
+  // ── POIs
+  const tiers = {
+    kucuk: () => ({ gold: k.ri(3, 6) * 100, items: { bio_cip: k.ri(1, 2) } }),
+    buyuk: () => ({ gold: k.ri(8, 14) * 100, crystals: k.ri(10, 20), items: { beceri_kitabi: 1, kristal_toz: 1 } }),
+    efsanevi: () => ({ gold: 3000, crystals: 60, items: { tier_cekirdek: 1 } }),
+  };
+  const chest = (id, x, z, tier, name, opt) => poi(k, 'chest', id, x, z, { name, tier, rewards: tiers[tier]() }, opt);
+  chest('mt_sandik_1', -15.5, -12, 'kucuk', 'Meydan Sandığı');
+  chest('mt_sandik_2', 36, -36.5, 'kucuk', 'Çardak Sandığı');
+  chest('mt_sandik_3', -48, 47, 'kucuk', 'Çarşı Sandığı');
+  chest('mt_sandik_4', -84, 55, 'buyuk', 'Çatı Sandığı', { roof: 9.9 });
+  chest('mt_sandik_5', -86, 86, 'buyuk', 'Eski Mahalle Sandığı', { roof: 7.2 });
+  chest('mt_sandik_6', 87, 80.2, 'buyuk', 'Konteyner Sandığı', { roof: yardTop?.h ?? 5.2 });
+  chest('mt_sandik_7', -84, 131, 'kucuk', 'İskele Sandığı');
+  chest('mt_sandik_8', 16, 119, 'buyuk', 'Güverte Sandığı', { roof: 4.6 });
+  chest('mt_sandik_9', -72, -96, 'kucuk', 'Sokak Sandığı');
+  chest('mt_sandik_10', 120, -48, 'kucuk', 'Doğu Sokak Sandığı');
+  chest('mt_sandik_11', 60, 108.5, 'kucuk', 'Rıhtım Sandığı');
+  chest('mt_sandik_12', -40, 108.6, 'kucuk', 'Vinç Sandığı');
+  if (oldtown.whRoof) chest('mt_sandik_13', (oldtown.whRoof.x0 + oldtown.whRoof.x1) / 2, (oldtown.whRoof.z0 + oldtown.whRoof.z1) / 2, 'buyuk', 'Depo Çatısı Sandığı', { roof: oldtown.whRoof.h });
+  chest('mt_sandik_14', 0, -78, 'kucuk', 'Kule Önü Sandığı');
+  const sec = (id, x, z, name, hint, rewards, opt = {}) => poi(k, 'secret', id, x, z, { name, hint, rewards, hidden: true, ...(opt.fly ? { needsFly: true } : {}) }, opt);
+  sec('mt_gizli_1', -83.3, 61.3, 'Su Deposundaki Verici', 'Eski Mahalle\'nin en yüksek çatısındaki su deposunun tepesine tırman.', { crystals: 40, items: { kristal_toz: 2 } }, { roof: 12.8, r: 0.55 });
+  sec('mt_gizli_2', 17, 133.5, 'Kaptanın Seyir Defteri', 'Kızıl Martı\'nın köprüüstünün çatısına güvertedeki merdivenden çık.', { crystals: 35, gold: 800 }, { roof: 9.4 });
+  sec('mt_gizli_3', 0, -94, 'Zirve Kristali', 'Şehrin en yüksek kulesinin zirvesi. Sadece uçabilen bir kahraman ulaşabilir.', { crystals: 80, items: { tier_cekirdek: 1 } }, { roof: 132, fly: true });
+  sec('mt_gizli_4', 48, -48, 'Göletteki Madalyon', 'Işık Parkı\'ndaki göletin tam ortasında bir şey parlıyor.', { crystals: 30, items: { beceri_kitabi: 1 } }, { deep: true });
+  sec('mt_gizli_5', -48, 67, 'Ekran Arkası Kablosu', 'Çarşıdaki dev hologram ekranın arkasına bak.', { crystals: 25, gold: 600 });
+  sec('mt_gizli_6', 84, 130, 'Fenerin Merceği', 'Fenerin tepesine yalnızca uçarak varılır.', { crystals: 60, items: { kristal_toz: 3 } }, { roof: 22, fly: true });
+  sec('mt_gizli_7', 92, 92.5, 'Konteyner Arası Kasa', 'Konteyner sahasının arka sırasındaki dar boşluğa göz at.', { crystals: 30, items: { bio_cip: 3 } });
+  const npcs = NPC_DEFS.metropol;
+  for (const n of npcs) poi(k, 'npc', n.poiId, n.at[0], n.at[1], npcData(n), n.roof != null ? { roof: n.roof } : {});
+  for (const p of PORTALS_M) poi(k, 'portal', p.id, p.at[0], p.at[1], { ...p.data }, p.roof != null ? { roof: p.roof, r: 1.4 } : { r: 1.4 });
+  for (const l of LORE_M) poi(k, 'lore', l.id, l.at[0], l.at[1], { title: l.title, text: l.text, rewards: { gold: 250 } });
+
+  const spawn = new THREE.Vector3(0, 0, 0);
+  const sp = findSpot(k, 0, 15, { r: 0.9 }); spawn.set(sp.x, sp.y, sp.z);
+
+  // decorative portal pads (rings in the ground, part of the glow mesh already built? → add an extra tiny mesh)
+  const padGeo = new Geo();
+  for (const p of k.pois) if (p.type === 'portal') { padGeo.t('torus', p.pos.x, p.pos.y + 0.05, p.pos.z, 5.2, 5.2, 5.2, C('#ff3080', 2.4), 0, Math.PI / 2); }
+  const pg = padGeo.build();
+  if (pg) { const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.name = 'portalPads'; k.scene.add(m); }
+
+  const update = (dt, t) => {
+    dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
+    const T = Number.isFinite(t) ? t : k.T.value + dt;
+    k.T.value = T;
+    traffic.update(dt, T); flyers.update(dt, T);
+    ring1.rotation.z = T * 0.4; ring2.rotation.z = -T * 0.6; ring2.position.y = 21.5 + Math.sin(T * 0.8) * 0.6;
+    beam.rotation.y = T * 0.9;
+    const on = (T % 1.6) < 0.8; warnMesh.material.color.setRGB(on ? 3 : 0.15, on ? 0.2 : 0.02, on ? 0.2 : 0.02);
+  };
+  return result(k, spawn, Math.PI, update, { killY: -30, flyCeiling: 150 });
+}
+
+function result(k, spawn, yaw, update, extra) {
+  update(0, 0);
+  const W = k.world;
+  const bounds = { minX: -k.half, maxX: k.half, minZ: -k.half, maxZ: k.half };
+  let calls = 0;
+  k.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) calls += Array.isArray(o.material) ? o.material.length : 1; });
+  return {
+    id: k.id, scene: k.scene, colliders: W.list, heightAt: W.heightAt, surfaceAt: (x, z, y) => W.heightAt(x, z, y ?? 1e9),
+    spawn, spawnYaw: yaw, pois: k.pois, bounds, landmarks: k.landmarks, ...extra,
+    minimap: { rects: k.rects, water: k.waterRects }, stats: { drawCalls: calls, colliders: W.list.length, buildings: k.blds.length, pois: k.pois.length, quality: k.q },
+    update, dispose: makeDispose(k),
+  };
+}
+
+// ═══════════════════════════════════════════════ YIKIK ŞEHİR ═══════════════════════════════════════════════
+const SIGN_TEXTS_Y = ['TEHLİKE', 'KAPALI', 'SIĞINAK →', 'YARDIM', 'METRO', 'SU VAR', 'GİRİŞ YASAK', 'HASTANE', 'ECZANE', 'KAÇIŞ YOLU',
+  'OTEL', 'SİNEMA', 'RADYO EVİ', 'İKMAL', 'DİKKAT ÇÖKÜK', 'KÖPRÜ KAPALI', 'NOVA KAFE', 'YILDIZ OTEL', 'ŞEHİR METROSU', 'İLK YARDIM'];
+const Y_HALF = 120;
+const Y_XS = [-96, -48, 0, 48, 96];
+const Y_ZS = [-96, -48, 0, 56, 96];
+const Y_BX = [[-90, -54], [-42, -6], [6, 42], [54, 90]];
+const Y_BZ = [[-90, -54], [-42, -6], [6, 22], [62, 90]];
+const PIT = { x0: -88, x1: -56, z0: -40, z1: -16, y: -6 };
+const CRATERS = [[0, -48, 12, 3.4], [-48, 0, 10, 3.0], [48, -96, 9, 2.6], [96, 0, 11, 3.2], [-96, 80, 9, 2.6], [48, 80, 10, 3.0]];
+function yDistrict(i, j) {
+  if (i === 0 && j === 1) return 'pit';
+  if (i === 2 && j === 0) return 'titan';
+  if (i === 1 && j === 3) return 'camp';
+  if (i === 2 && j === 1) return 'lean';
+  if (i === 0 && j === 0) return 'fallen';
+  return 'ruin';
+}
+
+function buildYikik(quality) {
+  const q = resolveQuality(quality);
+  const mounds = [];
+  // terrain grid filled after the layout pass (mounds are decided first)
+  const GS = q === 'high' ? 2 : 4, NG = Math.round((2 * Y_HALF) / GS) + 1;
+  const hg = new Float32Array(NG * NG);
+  let gridReady = false;
+  function terrainBase(x, z) {
+    let h = 0;
+    for (let i = 0; i < CRATERS.length; i++) {
+      const [cx, cz, r, d] = CRATERS[i], dd = Math.hypot(x - cx, z - cz);
+      if (dd < r) h -= d * (1 - (dd / r) * (dd / r));
+      if (dd < r + 6) h += 0.9 * Math.exp(-((dd - r) * (dd - r)) / 4.8);
+    }
+    for (let i = 0; i < mounds.length; i++) {
+      const [mx, mz, r, mh] = mounds[i], dx = x - mx, dz = z - mz, d2 = dx * dx + dz * dz;
+      if (d2 < 4 * r * r) h += mh * Math.exp(-d2 / (r * r));
+    }
+    // river channel (z 28..44, banks 22..28 & 44..50)
+    if (z > 22 && z < 50) {
+      const t = z < 28 ? (z - 22) / 6 : z > 44 ? (50 - z) / 6 : 1;
+      const s = t * t * (3 - 2 * t);
+      h = h * (1 - s) - 3.5 * s;
+    }
+    return h;
+  }
+  function terrainY(x, z) {
+    if (x > PIT.x0 && x < PIT.x1 && z > PIT.z0 && z < PIT.z1) return PIT.y;
+    if (!gridReady) return terrainBase(x, z);
+    const fx = (x + Y_HALF) / GS, fz = (z + Y_HALF) / GS;
+    let ix = Math.floor(fx), iz = Math.floor(fz);
+    if (ix < 0) ix = 0; if (iz < 0) iz = 0; if (ix > NG - 2) ix = NG - 2; if (iz > NG - 2) iz = NG - 2;
+    const u = Math.min(1, Math.max(0, fx - ix)), v = Math.min(1, Math.max(0, fz - iz));
+    const h00 = hg[iz * NG + ix], h10 = hg[iz * NG + ix + 1], h01 = hg[(iz + 1) * NG + ix], h11 = hg[(iz + 1) * NG + ix + 1];
+    return v >= u ? h00 + (h11 - h01) * u + (h01 - h00) * v : h00 + (h10 - h00) * u + (h11 - h10) * v;
+  }
+  const k = makeKit('yikik', q, 0x9a2e17, Y_HALF, terrainY);
+  k.minGround = -40;
+  k.warn = [];
+  const R = k.r, W = k.world;
+  setupScene(k, { fog: '#5e3a2e', fogDensity: 0.0085, hemi: ['#b07860', '#2a1810', 0.85], amb: ['#4a3028', 0.35], sun: ['#ffa468', 1.5], sunDir: [0.62, 0.22, -0.5] });
+  skyDome(k, { top: C('#22141c'), mid: C('#6a3424'), hor: C('#c8683a'), moonDir: [0.62, 0.22, -0.5], moonCol: C('#ff9a50'), stars: 0.15, smoke: 0.9, smokeCol: C('#3a2420') }, k.low);
+
+  // ── layout pass (decides mounds before terrain is sampled)
+  const lots = [];
+  const crater = (x0, z0, x1, z1) => CRATERS.some(([cx, cz, r]) => {
+    const nx = Math.max(x0, Math.min(cx, x1)), nz = Math.max(z0, Math.min(cz, z1)); return Math.hypot(nx - cx, nz - cz) < r + 4;
+  });
+  const quarter = (bx0, bz0, bx1, bz1) => {
+    const w = bx1 - bx0, d = bz1 - bz0;
+    if (d < 30) return [[bx0, bz0, bx0 + 16, bz1], [bx1 - 16, bz0, bx1, bz1]];
+    return [[bx0, bz0, bx0 + 16, bz0 + 16], [bx1 - 16, bz0, bx1, bz0 + 16], [bx0, bz1 - 16, bx0 + 16, bz1], [bx1 - 16, bz1 - 16, bx1, bz1]].filter(() => w > 0);
+  };
+  Y_BX.forEach(([bx0, bx1], i) => Y_BZ.forEach(([bz0, bz1], j) => {
+    const dist = yDistrict(i, j);
+    if (dist !== 'ruin') return;
+    for (const [x0, z0, x1, z1] of quarter(bx0, bz0, bx1, bz1)) {
+      if (crater(x0, z0, x1, z1)) { mounds.push([(x0 + x1) / 2, (z0 + z1) / 2, 5, R(0.8, 1.6)]); continue; }
+      const rr = k.rnd();
+      const kind = rr < 0.56 ? 'tower' : rr < 0.8 ? 'rubble' : 'shell';
+      if (kind === 'rubble') mounds.push([(x0 + x1) / 2 + R(-2, 2), (z0 + z1) / 2 + R(-2, 2), R(5, 7.5), R(2, 3.8)]);
+      lots.push({ x0, z0, x1, z1, kind });
+    }
+  }));
+  // edge ring lots
+  const ER = [[-120, -102], ...Y_BX, [102, 120]];
+  for (const [x0, x1] of ER) { lots.push({ x0, z0: -120, x1, z1: -102, kind: 'edge' }); lots.push({ x0, z0: 102, x1, z1: 120, kind: 'edge' }); }
+  for (const [z0, z1] of Y_BZ) { lots.push({ x0: -120, z0, x1: -102, z1, kind: 'edge' }); lots.push({ x0: 102, z0, x1: 120, z1, kind: 'edge' }); }
+  // street rubble + mounds near the titan / fallen tower
+  for (let n = 0; n < 10; n++) {
+    const onX = k.rnd() < 0.5, c = onX ? k.pick(Y_XS) : k.pick([-96, -48, 0, 96]), a = R(-110, 110);
+    const x = onX ? c + R(-3, 3) : a, z = onX ? a : c + R(-3, 3);
+    if (z > 18 && z < 54) continue;
+    if (x > PIT.x0 - 4 && x < PIT.x1 + 4 && z > PIT.z0 - 4 && z < PIT.z1 + 4) continue;
+    if (Math.hypot(x, z) < 14 || Math.abs(x) < 8 && z > 6 && z < 64) continue;
+    mounds.push([x, z, R(2.5, 4), R(0.6, 1.3)]);
+  }
+  mounds.push([18, -62, 4, 1.2], [36, -86, 4, 1.0], [-62, -88, 3.5, 0.9], [-90, -62, 4, 1.3]);
+
+  // ── terrain grid + ground mesh
+  for (let iz = 0; iz < NG; iz++) for (let ix = 0; ix < NG; ix++) hg[iz * NG + ix] = terrainBase(-Y_HALF + ix * GS, -Y_HALF + iz * GS);
+  gridReady = true;
+  {
+    const g = new THREE.BufferGeometry(), pos = new Float32Array(NG * NG * 3), col = new Float32Array(NG * NG * 3), idx = [];
+    const ash = C('#4a4038'), dirt = C('#5c4a3a'), burnt = C('#1e1814'), mud = C('#3a3226');
+    for (let iz = 0; iz < NG; iz++) for (let ix = 0; ix < NG; ix++) {
+      const i = iz * NG + ix, x = -Y_HALF + ix * GS, z = -Y_HALF + iz * GS, h = hg[i];
+      pos[i * 3] = x; pos[i * 3 + 1] = h; pos[i * 3 + 2] = z;
+      const n = (Math.sin(x * 0.37 + z * 0.11) * Math.cos(z * 0.29 - x * 0.07) + 1) * 0.5;
+      let c = mixC(ash, dirt, n);
+      let sc = 0; for (const [cx, cz, r] of CRATERS) { const d = Math.hypot(x - cx, z - cz); if (d < r * 1.9) sc = Math.max(sc, 1 - d / (r * 1.9)); }
+      c = mixC(c, burnt, Math.min(1, sc * 1.4));
+      if (h < -1.2) c = mixC(c, mud, Math.min(1, (-h - 1.2) / 2));
+      const onStreet = Y_XS.some((sx) => Math.abs(x - sx) < 4.5) || Y_ZS.some((sz) => Math.abs(z - sz) < 4.5);
+      if (onStreet && h > -1) c = mixC(c, C('#2a2a2e'), 0.6);
+      col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2];
+    }
+    for (let iz = 0; iz < NG - 1; iz++) for (let ix = 0; ix < NG - 1; ix++) {
+      const cx = -Y_HALF + (ix + 0.5) * GS, cz = -Y_HALF + (iz + 0.5) * GS;
+      if (cx > PIT.x0 && cx < PIT.x1 && cz > PIT.z0 && cz < PIT.z1) continue;
+      const a = iz * NG + ix, b = a + 1, c2 = a + NG, d = a + NG + 1;
+      idx.push(a, c2, d, a, d, b);
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    m.name = 'terrain'; m.receiveShadow = k.shadows;
+    k.scene.add(m);
+    // skirt far ground beyond the map edge
+    k.st.mm(-260, -0.6, -260, 260, -0.05, -Y_HALF, C('#3a3028')); k.st.mm(-260, -0.6, Y_HALF, 260, -0.05, 260, C('#3a3028'));
+    k.st.mm(-260, -0.6, -Y_HALF, -Y_HALF, -0.05, Y_HALF, C('#3a3028')); k.st.mm(Y_HALF, -0.6, -Y_HALF, 260, -0.05, Y_HALF, C('#3a3028'));
+  }
+  // boundary walls
+  W.add(-Y_HALF - 3, -50, -Y_HALF - 3, -Y_HALF, 400, Y_HALF + 3); W.add(Y_HALF, -50, -Y_HALF - 3, Y_HALF + 3, 400, Y_HALF + 3);
+  W.add(-Y_HALF - 3, -50, -Y_HALF - 3, Y_HALF + 3, 400, -Y_HALF); W.add(-Y_HALF - 3, -50, Y_HALF, Y_HALF + 3, 400, Y_HALF + 3);
+
+  const RUIN = ['#6a625a', '#5a5450', '#7a6a5a', '#4a4a4e', '#605448', '#525a5e', '#6e6052'];
+  const CONC = C('#6a645c'), REBAR = C('#3a2a22'), DARK = C('#2a2624');
+  const fires = [];
+  const debris = [];
+  const signAt = (b) => {
+    if (b.h < 9 || k.rnd() > 0.35) return;
+    const nx = k.rnd() < 0.5 ? (k.rnd() < 0.5 ? -1 : 1) : 0, nz = nx ? 0 : (k.rnd() < 0.5 ? -1 : 1);
+    const fx = nx > 0 ? b.x1 : nx < 0 ? b.x0 : (b.x0 + b.x1) / 2, fz = nz > 0 ? b.z1 : nz < 0 ? b.z0 : (b.z0 + b.z1) / 2;
+    const fw = nx ? b.z1 - b.z0 : b.x1 - b.x0;
+    facadeSign(k, fx, R(4, Math.min(b.h - 2.5, 12)), fz, nx, nz, Math.min(fw - 2, R(5, 8)), k.ri(0, SIGN_TEXTS_Y.length - 1), C(k.pick(['#ff3355', '#29e8ff', '#ffe23a', '#ff6a2a', '#7cff4a'])), 0.4 + k.rnd() * 0.6);
+  };
+  const ruinTower = (x0, z0, x1, z1, h, col) => {
+    const b = bld(k, x0, z0, x1, z1, h, col);
+    const pieces = k.ri(2, 4);
+    for (let p = 0; p < pieces; p++) {
+      const w = (x1 - x0) * R(0.25, 0.55), d = (z1 - z0) * R(0.25, 0.55);
+      const px = R(x0, x1 - w), pz = R(z0, z1 - d), ph = R(1.2, 4.5);
+      bld(k, px, pz, px + w, pz + d, ph, mulC(col, 0.85), h, false);
+    }
+    for (let r = 0; r < k.Q(3, 5, 7); r++) { const rx = R(x0 + 0.5, x1 - 0.5), rz = R(z0 + 0.5, z1 - 0.5); k.st.box(rx, h + 0.9, rz, 0.08, 1.8, 0.08, REBAR, 0, R(-0.4, 0.4), R(-0.4, 0.4)); }
+    if (k.rnd() < 0.3) fires.push({ x: (x0 + x1) / 2 + R(-2, 2), y: R(3, h - 1), z: k.rnd() < 0.5 ? z0 - 0.3 : z1 + 0.3, s: 0.8 });
+    signAt(b);
+    return b;
+  };
+  const shell = (x0, z0, x1, z1) => {
+    const t = 0.6, col = C(k.pick(RUIN));
+    const seg = (ax, az, bx, bz) => {
+      const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3));
+      for (let s = 0; s < n; s++) {
+        if (k.rnd() < 0.18) continue;
+        const t0 = s / n, t1 = (s + 1) / n, h = R(2.2, 6.5);
+        const xa = ax + (bx - ax) * t0, za = az + (bz - az) * t0, xb = ax + (bx - ax) * t1, zb = az + (bz - az) * t1;
+        solid(k, Math.min(xa, xb) - (ax === bx ? t / 2 : 0), 0, Math.min(za, zb) - (az === bz ? t / 2 : 0), Math.max(xa, xb) + (ax === bx ? t / 2 : 0), h, Math.max(za, zb) + (az === bz ? t / 2 : 0), mulC(col, R(0.85, 1.05)));
+      }
+    };
+    seg(x0, z0, x1, z0); seg(x1, z0, x1, z1); seg(x0, z1, x0 + (x1 - x0) * 0.4, z1); seg(x0, z0, x0, z1);
+    for (let d = 0; d < 6; d++) debris.push([R(x0 + 1, x1 - 1), R(z0 + 1, z1 - 1), R(0.4, 1.0)]);
+    if (k.rnd() < 0.5) fires.push({ x: (x0 + x1) / 2, y: 0.3, z: (z0 + z1) / 2, s: 1.0 });
+    k.rects.push({ x0, z0, x1, z1, h: 4 });
+  };
+
+  for (const L of lots) {
+    const ins = R(1.2, 2.4);
+    if (L.kind === 'tower') ruinTower(L.x0 + ins, L.z0 + ins, L.x1 - ins, L.z1 - ins, Math.round(R(L.z1 - L.z0 < 20 && L.z0 > 0 && L.z0 < 30 ? 6 : 10, 46)), C(k.pick(RUIN)));
+    else if (L.kind === 'shell') shell(L.x0 + 1.5, L.z0 + 1.5, L.x1 - 1.5, L.z1 - 1.5);
+    else if (L.kind === 'rubble') { for (let d = 0; d < k.Q(6, 10, 14); d++) debris.push([R(L.x0 + 2, L.x1 - 2), R(L.z0 + 2, L.z1 - 2), R(0.5, 1.6)]); if (k.rnd() < 0.4) fires.push({ x: (L.x0 + L.x1) / 2, y: terrainY((L.x0 + L.x1) / 2, (L.z0 + L.z1) / 2) + 0.5, z: (L.z0 + L.z1) / 2, s: 1.2 }); }
+    else if (L.kind === 'edge') { if (L.x1 - L.x0 > 2 && L.z1 - L.z0 > 2) ruinTower(L.x0 + 1, L.z0 + 1, L.x1 - 1, L.z1 - 1, Math.round(R(14, 52)), C(k.pick(RUIN))); }
+  }
+
+  // ── leaning tower composition (block 2,1): climbable collapsed slab onto a roof
+  {
+    const A = bld(k, 24, -40, 40, -26, 10, C('#6a5a4c'));
+    ruinTower(8, -40, 20, -26, 22, C('#5a5450'));
+    ramp(k, 32, 0, -3, 32, 10, -26.2, 7, C('#7a7268'), 1.4, true);
+    for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9; k.st.box(28.2, 0.8 + 10 * t, -3 - 23.2 * t, 0.3, 0.6, 1.2, DARK); k.st.box(35.8, 0.8 + 10 * t, -3 - 23.2 * t, 0.3, 0.6, 1.2, DARK); }
+    roofClutter(k, A, 0.4);
+    k.lean = A;
+    k.landmarks.push({ name: 'Yaslanan Kule', x: 32, z: -20 });
+  }
+  // ── fallen tower lying on its side (block 0,0) with rubble stairs
+  {
+    // a 30 m tower of footprint 10×8 lying on its side: rotation z=+90° maps local +y → world −x and local x (±5) → world y (0..10)
+    k.blds.push({ x: -58, y: 5, z: -75, sx: 10, sy: 30, sz: 8, rx: 0, ry: 0, rz: Math.PI / 2, col: C('#5a5a60') });
+    k.world.add(-88, 0, -79, -58, 10, -71);
+    k.rects.push({ x0: -88, z0: -79, x1: -58, z1: -71, h: 10 });
+    stairs(k, -48.3, -75, '-x', 3.0, 22, 10 / 22, 0.44, 0, C('#6a6058'));
+    for (let i = 0; i < 18; i++) debris.push([R(-58, -46), R(-79, -71), R(0.4, 0.9)]);
+    k.fallen = { x0: -88, z0: -79, x1: -58, z1: -71, h: 10 };
+    k.landmarks.push({ name: 'Devrik Kule', x: -73, z: -75 });
+    ruinTower(-88, -66, -76, -56, 12, C('#605448'));
+    ruinTower(-70, -66, -58, -56, 18, C('#525a5e'));
+  }
+  // ── fallen titan (block 2,0)
+  {
+    const MET = C('#3a3e48'), MET2 = C('#2a2c34'), GL = C('#ff3a20', 2.6);
+    solid(k, 19, 0, -80, 29, 7.6, -64, MET);
+    k.st.mm(20, 7.6, -78, 28, 7.64, -66, MET2);
+    k.gl.t('sph', 24, 7.5, -72, 2.8, 1.4, 2.8, C('#ffb060', 3));
+    solid(k, 20.5, 0, -87, 27.5, 5.5, -80.5, MET2);
+    k.gl.mm(21.5, 3.2, -87.08, 23.6, 4.0, -87.0, GL); k.gl.mm(24.4, 3.2, -87.08, 26.5, 4.0, -87.0, GL);
+    solid(k, 29, 0, -78, 42, 3.5, -74, MET); solid(k, 29, 0, -70, 41, 3.5, -66, MET);
+    k.st.mm(40, 0, -79, 44, 5, -73, MET2); k.st.mm(39, 0, -71, 43, 5, -65, MET2);
+    ramp(k, 24, 0, -49, 24, 7.6, -64.2, 3.6, MET, 1.2, true);
+    for (let f = 0; f < 4; f++) k.st.box(22.6 + f * 0.95, 0.4, -47.8, 0.5, 0.8, 2.0, MET2);
+    solid(k, 14.8, 0, -75.2, 17.2, 24, -72.8, MET);
+    k.st.box(16, 25.2, -74, 3.2, 2.4, 3.2, MET2); for (let f = 0; f < 3; f++) k.st.box(15 + f, 27.4, -74, 0.5, 2.2, 0.6, MET2);
+    k.gl.mm(17.25, 4, -74.4, 17.35, 22, -73.6, C('#ff5a20', 1.6));
+    fires.push({ x: 27.5, y: 7.7, z: -79, s: 1.0 }, { x: 33, y: 3.6, z: -76, s: 1.0 });
+    k.titan = true;
+    k.landmarks.push({ name: 'Düşmüş Titan', x: 26, z: -72 });
+  }
+  // ── survivor camp "Sığınak" (block 1,3)
+  {
+    const SB = C('#7a6a48'), TENT = ['#5a6a3a', '#7a5a3a', '#3a5a6a', '#6a4a5a'];
+    const bag = (x0, z0, x1, z1) => solid(k, x0, terrainY((x0 + x1) / 2, (z0 + z1) / 2) - 0.2, z0, x1, 1.2, z1, SB);
+    bag(-42, 62, -27, 63); bag(-21, 62, -6, 63); bag(-42, 89, -6, 90); bag(-42, 63, -41, 89); bag(-7, 63, -6, 72); bag(-7, 78, -6, 89);
+    for (const [x, z] of [[-36, 68], [-30, 68], [-36, 84], [-26, 86], [-14, 70]]) {
+      solid(k, x - 2, 0, z - 1.6, x + 2, 1.6, z + 1.6, C(k.pick(TENT)));
+      k.st.t('pyr', x, 2.4, z, 4.4, 1.6, 3.4, C(k.pick(TENT)));
+    }
+    // campfire
+    k.st.t('cyl', -24, 0.15, 76, 2.2, 0.3, 2.2, C('#3a3430'));
+    fires.push({ x: -24, y: 0.4, z: 76, s: 1.1, light: true });
+    // water tank + radio mast + generator
+    solid(k, -13, 0, 82, -9, 2.2, 86, C('#4a5a6a')); solid(k, -14.4, 0, 83, -13, 1.1, 84.6, C('#6a4a2a')); solid(k, -12.2, 2.2, 82.8, -9.8, 3.6, 85.2, C('#5a6a7a'));
+    k.st.box(-16, 9, 87, 0.3, 18, 0.3, C('#8a8a90')); k.st.box(-16, 17, 87, 3, 0.1, 0.1, C('#8a8a90')); k.warn.push([-16, 18.3, 87]);
+    solid(k, -32, 0, 86, -29, 1.4, 88, C('#6a6a3a')); k.gl.box(-30.5, 1.6, 86, 0.2, 0.2, 0.2, C('#7cff4a', 2.5));
+    for (const [x, z] of [[-38, 76], [-20, 66], [-10, 76]]) solid(k, x - 0.6, 0, z - 0.6, x + 0.6, 1.1, z + 0.6, C('#6a4a2a'));
+    facadeSign(k, -24, 2.6, 62, 0, -1, 6, 2, C('#7cff4a'), 0.1, true);
+    k.landmarks.push({ name: 'Sığınak', x: -24, z: 76 });
+  }
+  // ── metro pit "Yıkık Metro Girişi"
+  {
+    const P = PIT, WALL = C('#5a5650'), TILE = C('#8a8478');
+    k.st.mm(P.x0, P.y - 0.4, P.z0, P.x1, P.y, P.z1, TILE);
+    for (let x = P.x0 + 1; x < P.x1; x += 2) k.st.mm(x, P.y, P.z0, x + 0.06, P.y + 0.01, P.z1, C('#6a6458'));
+    k.st.mm(P.x0, P.y, P.z0 + 6, P.x1, P.y + 0.02, P.z0 + 6.6, C('#e0b020'));
+    for (const z of [P.z0 + 2, P.z0 + 4]) k.st.mm(P.x0, P.y, z - 0.1, P.x1, P.y + 0.15, z + 0.1, C('#5a4a40'));
+    // walls + guard rails (one collider each: from pit floor to rail top)
+    solid(k, P.x0 - 0.4, P.y, P.z0 - 0.4, P.x1 + 0.4, 1.1, P.z0, WALL);
+    solid(k, P.x0 - 0.4, P.y, P.z0, P.x0, 1.1, P.z1 + 0.4, WALL);
+    solid(k, P.x1, P.y, P.z0, P.x1 + 0.4, 1.1, P.z1 + 0.4, WALL);
+    solid(k, P.x0, P.y, P.z1, -76, 1.1, P.z1 + 0.4, WALL);
+    solid(k, -70, P.y, P.z1, P.x1, 1.1, P.z1 + 0.4, WALL);
+    stairs(k, -73, P.z1 - 13 * 0.8, '+z', 6, 13, 6 / 13, 0.8, P.y, C('#7a7468'), P.y);
+    // tunnel mouth on the west wall
+    k.st.mm(P.x0 + 0.01, P.y, -34, P.x0 + 0.03, P.y + 4.6, -26, C('#050506'));
+    k.gl.mm(P.x0 + 0.02, P.y + 4.6, -34.3, P.x0 + 0.12, P.y + 4.9, -25.7, C('#ff8a30', 2));
+    k.gl.mm(P.x0 + 0.02, P.y, -34.3, P.x0 + 0.12, P.y + 4.9, -34.0, C('#ff8a30', 2)); k.gl.mm(P.x0 + 0.02, P.y, -26.0, P.x0 + 0.12, P.y + 4.9, -25.7, C('#ff8a30', 2));
+    // derailed train car (climb via crates)
+    k.blds.push({ x: -64, y: P.y, z: -31, sx: 14, sy: 3.4, sz: 3.2, rx: 0, ry: 0.12, rz: 0.06, col: C('#8a8a40') });
+    k.world.add(-71, P.y, -33, -57, P.y + 3.4, -29);
+    solid(k, -72.6, P.y, -32.6, -71.0, P.y + 1.3, -31.0, C('#6a4a2a')); solid(k, -72.6, P.y, -31.0, -71.0, P.y + 2.4, -29.4, C('#7a5a34'));
+    // entrance canopy with sign
+    for (const x of [-76.4, -69.6]) k.st.box(x, 1.6, -15.2, 0.25, 3.2, 0.25, C('#3a3a40'));
+    k.st.mm(-77, 3.2, -16.2, -69, 3.45, -14.2, C('#3a3a40'));
+    facadeSign(k, -73, 3.9, -15.2, 0, 1, 6, 4, C('#29e8ff'), 0.85, true);
+    fires.push({ x: -60, y: P.y + 0.3, z: -20, s: 0.8 });
+    k.landmarks.push({ name: 'Metro Girişi', x: -72, z: -28 });
+  }
+  // ── river: bridges
+  k.wat.mm(-140, -2.25, 22, 140, -2.2, 50, [1, 1, 1]);
+  k.waterRects.push({ x0: -Y_HALF, z0: 24, x1: Y_HALF, z1: 48 });
+  {
+    const BR = C('#7a746a');
+    stairs(k, 0, 12, '+z', 10, 8, 3 / 8, 1.0, 0, BR, -0.5);
+    k.st.mm(-5, 2.2, 20, 5, 3.0, 34.9, BR); W.add(-5, 2.2, 20, 5, 3.0, 34.9, true);
+    k.st.mm(-5, 2.2, 37.1, 5, 3.0, 52, BR); W.add(-5, 2.2, 37.1, 5, 3.0, 52, true);
+    for (let z = 52; z < 60; z += 1) { const top = 3 - ((z - 52) + 1) * 3 / 8; solid(k, -5, -0.5, z, 5, top, z + 1, BR); }
+    // railings with gaps
+    for (const sx of [-5.2, 5.2]) for (const [z0, z1] of [[20, 27], [29, 34], [38, 45], [47, 52]]) { k.st.mm(sx - 0.2, 3.0, z0, sx + 0.2, 4.0, z1, BR); W.add(sx - 0.2, 3.0, z0, sx + 0.2, 4.0, z1, true); }
+    for (const z of [28, 44]) for (const sx of [-3, 3]) solid(k, sx - 0.7, -3.6, z - 0.7, sx + 0.7, 2.2, z + 0.7, C('#5a5650'));
+    k.st.slab(0, 2.6, 34.9, 0, -3.0, 37.0, 9, 0.8, BR);
+    for (let r = 0; r < 6; r++) k.st.box(R(-4, 4), 2.6, 34.9, 0.08, 1.2, 0.08, REBAR, 0, R(-0.5, 0.5), 0);
+    // collapsed bridge at x=-48
+    for (const z of [30, 42]) solid(k, -50, -3.6, z - 0.8, -46, z === 30 ? 1.0 : -0.8, z + 0.8, C('#5a5650'));
+    k.st.slab(-48, 0, 21, -48, -2.6, 31, 8, 0.8, BR); ramp(k, -48, 0, 21.2, -48, -2.6, 30.4, 7, BR, 0.1, true);
+    k.st.slab(-48, -1, 38, -48, -3.2, 46, 8, 0.8, mulC(BR, 0.9));
+    // rail bridge at x=60 with hanging carriage
+    for (const z of [30, 42]) solid(k, 58, -3.6, z - 1, 62, 4, z + 1, C('#4a4a50'));
+    k.st.mm(57.5, 4, 22, 62.5, 4.6, 33, C('#5a3a2a')); k.st.slab(60, 4.6, 33, 60, -1.5, 40, 5, 0.6, C('#5a3a2a'));
+    k.blds.push({ x: 60, y: -2.4, z: 41, sx: 3, sy: 3.2, sz: 13, rx: -0.42, ry: 0.05, rz: 0, col: C('#6a7a50') });
+    k.landmarks.push({ name: 'Yıkık Köprü', x: 0, z: 36 });
+  }
+  // ── burnt cars, barricades
+  const carG = new Geo();
+  for (let n = 0; n < k.Q(14, 18, 24); n++) {
+    const onX = k.rnd() < 0.5, c = onX ? k.pick(Y_XS) : k.pick([-96, -48, 0, 96]), a = R(-110, 110);
+    let x = onX ? c + R(-3, 3) : a, z = onX ? a : c + R(-3, 3);
+    if (z > 10 && z < 62 && Math.abs(x) < 7) continue;
+    if (z > 18 && z < 52) continue;
+    if (Math.hypot(x - 3, z + 3) < 8) continue;
+    const ry = onX ? (k.rnd() < 0.5 ? 0 : Math.PI) + R(-0.5, 0.5) : Math.PI / 2 + R(-0.5, 0.5), flip = k.rnd() < 0.2;
+    const y = terrainY(x, z), col = C(k.pick(['#3a2a24', '#2a2420', '#4a3a30', '#5a3424']));
+    carG.box(x, y + (flip ? 1.0 : 0.6), z, 1.9, 0.62, 4.3, col, ry, 0, flip ? Math.PI : 0);
+    carG.box(x, y + (flip ? 0.4 : 1.15), z, 1.7, 0.55, 2.2, mulC(col, 0.6), ry);
+    const ex = Math.abs(Math.sin(ry)) * 2.2 + Math.abs(Math.cos(ry)) * 1.0, ez = Math.abs(Math.cos(ry)) * 2.2 + Math.abs(Math.sin(ry)) * 1.0;
+    W.add(x - ex, y - 0.2, z - ez, x + ex, y + 1.4, z + ez);
+    if (k.rnd() < 0.3) fires.push({ x, y: y + 1.2, z, s: 0.7 });
+  }
+  { const g = carG.build(); if (g) { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); m.name = 'burntCars'; m.castShadow = k.shadows; k.scene.add(m); } }
+  for (const [x, z, ry] of [[-8, 10, 0], [8, 10, 0], [-24, 58, 0], [-3, 64, Math.PI / 2], [-50, -12, Math.PI / 2], [90, 54, 0.3]]) {
+    const ex = ry ? 0.35 : 1.5, ez = ry ? 1.5 : 0.35, y = terrainY(x, z);
+    k.st.box(x, y + 0.45, z, 3, 0.9, 0.6, C('#8a8478'), ry); W.add(x - ex, y - 0.2, z - ez, x + ex, y + 0.9, z + ez);
+  }
+  // ── debris chunks (instanced) + crater decals
+  for (let n = 0; n < k.Q(60, 100, 150); n++) {
+    const x = R(-112, 112), z = R(-112, 112);
+    if (z > 20 && z < 52) continue;
+    if (x > PIT.x0 - 1 && x < PIT.x1 + 1 && z > PIT.z0 - 1 && z < PIT.z1 + 1) continue;
+    if (W.heightAt(x, z) - terrainY(x, z) > 0.2) continue;
+    debris.push([x, z, R(0.25, 0.8)]);
+  }
+  for (const [mx, mz, r] of mounds) for (let d = 0; d < k.Q(2, 3, 5); d++) { const a = R(0, TAU), rr = R(0, r); debris.push([mx + Math.cos(a) * rr, mz + Math.sin(a) * rr, R(0.4, 1.3)]); }
+  {
+    const okD = debris.filter(([x, z]) => !(x > PIT.x0 - 0.5 && x < PIT.x1 + 0.5 && z > PIT.z0 - 0.5 && z < PIT.z1 + 0.5));
+    const im = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), Math.max(1, okD.length));
+    const c = new THREE.Color();
+    okD.forEach(([x, z, s], i) => {
+      const y = W.heightAt(x, z);
+      _e.set(R(0, 3), R(0, 6), R(0, 3)); _q.setFromEuler(_e);
+      im.setMatrixAt(i, _m4.compose(_p.set(x, y + s * 0.25, z), _q, _s.set(s * R(0.8, 1.4), s * R(0.5, 0.9), s * R(0.8, 1.4))));
+      im.setColorAt(i, c.set(k.pick(['#6a645c', '#5a544c', '#7a7064', '#4a4440', '#3a3430'])));
+      if (s > 1.05) W.add(x - s * 0.6, y - 0.2, z - s * 0.6, x + s * 0.6, y + s * 0.6, z + s * 0.6);
+    });
+    im.count = okD.length; im.name = 'debris'; im.castShadow = k.shadows;
+    k.scene.add(im);
+  }
+  for (const [cx, cz, r, d] of CRATERS) {
+    const seg = 20, rr = r * 0.42;
+    for (let s = 0; s < seg; s++) {
+      const a0 = (s / seg) * TAU, a1 = ((s + 1) / seg) * TAU;
+      const p = (a, rad) => [cx + Math.cos(a) * rad, terrainY(cx + Math.cos(a) * rad, cz + Math.sin(a) * rad) + 0.07, cz + Math.sin(a) * rad];
+      k.ad.quad(p(a0, 0.01), p(a1, 0.01), p(a1, rr), p(a0, rr), C('#ff4a10', 0.9));
+    }
+    k.ad.t('disc', cx, terrainY(cx, cz) + 0.09, cz, rr * 1.0, 1, rr * 1.0, C('#ffa040', 0.7));
+    k.emit.smoke.push({ x: cx, y: terrainY(cx, cz) + 0.5, z: cz, n: 10 });
+    fires.push({ x: cx + R(-1, 1), y: terrainY(cx, cz) + 0.3, z: cz + R(-1, 1), s: 1.0, light: d > 3.1 });
+    k.landmarks.push({ name: 'Krater', x: cx, z: cz });
+  }
+
+  // fires: particles + flickering lights
+  const fireP = [], smokeP = [], emb = [];
+  const nL = k.Q(0, 3, 6);
+  fires.sort((a, b) => (b.light ? 1 : 0) - (a.light ? 1 : 0) || b.s - a.s);
+  fires.forEach((f, i) => {
+    const nf = Math.round(k.Q(6, 10, 14) * f.s);
+    for (let j = 0; j < nf; j++) fireP.push({ x: f.x + R(-0.6, 0.6) * f.s, y: f.y, z: f.z + R(-0.6, 0.6) * f.s, life: R(0.7, 1.3), size: R(1.2, 2.2) * f.s, spread: 0.4 * f.s });
+    for (let j = 0; j < Math.round(k.Q(2, 4, 6) * f.s); j++) smokeP.push({ x: f.x, y: f.y + 1.5, z: f.z, life: R(6, 10), size: R(4, 7) * f.s, spread: 3 });
+    for (let j = 0; j < k.Q(2, 3, 5); j++) emb.push({ x: f.x, y: f.y + 0.5, z: f.z, life: R(1.5, 3), size: R(0.15, 0.3), spread: 2.5 });
+    if (i < nL) { const L = new THREE.PointLight('#ff7a30', 18, 26, 1.6); L.position.set(f.x, f.y + 1.6, f.z); k.scene.add(L); k.lights.push({ L, base: 18, ph: R(0, TAU) }); }
+  });
+  for (const e of k.emit.smoke) for (let j = 0; j < k.Q(4, 7, e.n); j++) smokeP.push({ x: e.x + R(-2, 2), y: e.y, z: e.z + R(-2, 2), life: R(8, 13), size: R(6, 10), spread: 5 });
+  particles(k, smokeP, { a: C('#3a302c'), b: C('#1a1614'), rise: 2.2, size: 1, alpha: 0.42, wind: [0.9, 0.3], name: 'smoke', order: 6 });
+  particles(k, fireP, { a: C('#ffd070', 1.6), b: C('#ff3a10', 1.2), rise: 2.0, size: 1, alpha: 0.85, additive: true, fire: true, name: 'fire', order: 7 });
+  particles(k, emb, { a: C('#ffb050', 2), b: C('#ff4010', 1.5), rise: 3.5, size: 1, alpha: 0.9, additive: true, fire: true, name: 'embers', order: 7 });
+  const ash = [];
+  for (let n = 0; n < k.Q(500, 1200, 2200); n++) ash.push({ x: R(-130, 130), y: R(0, 46), z: R(-130, 130), life: 1, size: R(0.12, 0.24), spread: 1.2 });
+  particles(k, ash, { a: C('#c8bcb0'), b: C('#c8bcb0'), rise: 0.9, size: 1, alpha: 0.55, fall: true, name: 'ash', order: 8 });
+
+  const warnMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.2, 0.2), toneMapped: false }), Math.max(1, k.warn.length));
+  k.warn.forEach(([x, y, z], i) => warnMesh.setMatrixAt(i, _m4.makeTranslation(x, y, z)));
+  warnMesh.count = k.warn.length; warnMesh.name = 'warnLights';
+  k.scene.add(warnMesh);
+
+  finalize(k, {
+    water: [C('#1a1410'), C('#5a3a2a'), C('#ff8a30', 0.9)],
+    build: { sunDir: [0.62, 0.22, -0.5], sunCol: C('#ff9a60', 0.9), sky: C('#8a5a48', 0.55), gnd: C('#20140e', 0.6), winA: C('#ff7a20', 1.6), winB: C('#ffb040', 1.4), lit: 0.1, ruin: true },
+    signTexts: SIGN_TEXTS_Y, signFlicker: 0.75,
+  });
+
+  // ── POIs
+  const tiers = {
+    kucuk: () => ({ gold: k.ri(4, 7) * 100, items: { bio_cip: k.ri(1, 3) } }),
+    buyuk: () => ({ gold: k.ri(10, 16) * 100, crystals: k.ri(15, 25), items: { beceri_kitabi: 1, kristal_toz: 2 } }),
+    efsanevi: () => ({ gold: 4000, crystals: 80, items: { tier_cekirdek: 1, sandik_kahraman: 1 } }),
+  };
+  const chest = (id, x, z, tier, name, opt) => poi(k, 'chest', id, x, z, { name, tier, rewards: tiers[tier]() }, opt);
+  chest('yk_sandik_1', -32, 72, 'kucuk', 'İkmal Sandığı');
+  chest('yk_sandik_2', -18, 84, 'kucuk', 'Sığınak Erzağı');
+  chest('yk_sandik_3', 0, 24, 'buyuk', 'Köprü Sandığı', { roof: 3.0 });
+  chest('yk_sandik_4', 36, -30, 'buyuk', 'Kule Çatısı Sandığı', { roof: 10 });
+  chest('yk_sandik_5', -66, -75, 'buyuk', 'Devrik Kule Sandığı', { roof: 10 });
+  chest('yk_sandik_6', -60, -36, 'buyuk', 'Metro Sandığı', { deep: true });
+  chest('yk_sandik_7', 0, -60.5, 'kucuk', 'Krater Kıyısı Sandığı');
+  chest('yk_sandik_8', 40, 14, 'kucuk', 'Nehir Kıyısı Sandığı');
+  chest('yk_sandik_9', 96, -66, 'kucuk', 'Hurda Sandığı');
+  chest('yk_sandik_10', 36, -76, 'kucuk', 'Titan Bacağı Sandığı', { roof: 3.5 });
+  chest('yk_sandik_11', -80, 56, 'kucuk', 'Kuzey Yolu Sandığı');
+  chest('yk_sandik_12', 60, 96, 'kucuk', 'Kenar Mahalle Sandığı');
+  chest('yk_sandik_13', -20, 36, 'buyuk', 'Batık Sandık', { deep: true });
+  chest('yk_sandik_14', 24, -67, 'efsanevi', 'Titan Çekirdeği Sandığı', { roof: 7.6 });
+  const sec = (id, x, z, name, hint, rewards, opt = {}) => poi(k, 'secret', id, x, z, { name, hint, rewards, hidden: true, ...(opt.fly ? { needsFly: true } : {}) }, opt);
+  sec('yk_gizli_1', 24, -77, 'Titanın Kara Kutusu', 'Düşmüş Titan\'ın göğsüne uzanan kolundan yukarı yürü.', { crystals: 45, items: { kristal_toz: 2 } }, { roof: 7.6 });
+  sec('yk_gizli_2', -64, -31, 'Vagondaki Kaset', 'Metro çukurundaki raydan çıkmış vagonun tepesine sandıklardan tırman.', { crystals: 40, gold: 900 }, { roof: -6 + 3.4, r: 0.55 });
+  sec('yk_gizli_3', -86, -37, 'Tünel Ağzındaki Pusula', 'Metro tünelinin karanlık ağzının hemen önüne bak.', { crystals: 30, items: { bio_cip: 3 } }, { deep: true });
+  sec('yk_gizli_4', 2, 40, 'Köprü Altındaki Anahtar', 'Kırık köprünün altına, nehrin dibine in.', { crystals: 35, items: { beceri_kitabi: 1 } }, { deep: true });
+  sec('yk_gizli_5', 14, -33, 'Kule Tepesindeki Bayrak', 'Yaslanan kulenin yanındaki yüksek harabenin çatısı. Uçmadan ulaşılmaz.', { crystals: 70, items: { tier_cekirdek: 1 } }, { roof: 22, fly: true });
+  sec('yk_gizli_6', 48, -96, 'Krater Kalbi Taşı', 'Güney krateri hâlâ sıcak; tam ortasına in.', { crystals: 35, gold: 1000 }, { deep: true });
+  sec('yk_gizli_7', -11, 84, 'Su Deposu Vanası', 'Sığınaktaki su deposunun üstüne çık.', { crystals: 30, items: { kristal_toz: 2 } }, { roof: 3.6, r: 0.55 });
+  for (const n of NPC_DEFS.yikik) poi(k, 'npc', n.poiId, n.at[0], n.at[1], npcData(n), n.roof != null ? { roof: n.roof } : n.deep ? { deep: true } : {});
+  for (const p of PORTALS_Y) poi(k, 'portal', p.id, p.at[0], p.at[1], { ...p.data }, { r: 1.4, ...(p.deep ? { deep: true } : {}) });
+  for (const l of LORE_Y) poi(k, 'lore', l.id, l.at[0], l.at[1], { title: l.title, text: l.text, rewards: { gold: 300 } }, l.deep ? { deep: true } : {});
+
+  const padGeo = new Geo();
+  for (const p of k.pois) if (p.type === 'portal') padGeo.t('torus', p.pos.x, p.pos.y + 0.06, p.pos.z, 5.2, 5.2, 5.2, C('#ff5a20', 2.4), 0, Math.PI / 2);
+  const pg = padGeo.build();
+  if (pg) { const m = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })); m.name = 'portalPads'; k.scene.add(m); }
+
+  const sp = findSpot(k, 3, -2, { r: 0.9 });
+  const spawn = new THREE.Vector3(sp.x, sp.y, sp.z);
+  const update = (dt, t) => {
+    dt = Number.isFinite(dt) ? Math.min(Math.max(dt, 0), 0.1) : 0;
+    const T = Number.isFinite(t) ? t : k.T.value + dt;
+    k.T.value = T;
+    for (let i = 0; i < k.lights.length; i++) { const o = k.lights[i]; o.L.intensity = o.base * (0.72 + 0.18 * Math.sin(T * 9 + o.ph) + 0.1 * Math.sin(T * 23.7 + o.ph * 2)); }
+    const on = (T % 2) < 0.9; warnMesh.material.color.setRGB(on ? 3 : 0.15, on ? 0.2 : 0.02, on ? 0.2 : 0.02);
+  };
+  return result(k, spawn, 0, update, { killY: -30, flyCeiling: 110 });
+}
+
+// ═══════════════════════════════════════════════ data: NPCs, portals, lore ═══════════════════════════════════════════════
+const NPC_DEFS = {
+  metropol: [
+    { npcId: 'mt_selin', poiId: 'Kurye Selin', name: 'Kurye Selin', quests: ['qa_1'], at: [6, 16], color: '#f97316', title: 'Uçan Kurye',
+      body: 'slim', parts: ['goggles', 'backpack', 'belt'], lines: ['Paket, adres, teslim… Şehir hiç uyumaz, ben de öyle.', 'Dronum rüzgâra kapılmasa hayat güzel olurdu.', 'Kuleler arasında kestirme yolu bilen tek kişi benim, sor bakalım!'] },
+    { npcId: 'mt_baran', poiId: 'Teknisyen Baran', name: 'Teknisyen Baran', quests: ['qa_2'], at: [-110, 27], color: '#22d3ee', title: 'Anten Ustası',
+      body: 'athletic', parts: ['helmet_visor', 'belt', 'gauntlets'], lines: ['Eski Mahalle\'nin çatıları birbirine bağlı, bilen için tek bir sokak gibi.', 'Merdivenden çık, rampaları takip et; şehrin en güzel manzarası oradan görünür.', 'Bu frekans… Konsey\'in imzası olabilir mi?'] },
+    { npcId: 'mt_husnu', poiId: 'Hüsnü Usta', name: 'Hüsnü Usta', quests: ['qa_3'], at: [-35, 57.5], color: '#facc15', title: 'Dönerci',
+      body: 'heavy', parts: ['beard', 'belt'], lines: ['Kırk yıldır aynı köşedeyim, şehir değişti ben değişmedim.', 'Neon Çarşı\'da en iyi döner bende, gerisi laf!', 'Gece yarısı kapıdan çıkan sesleri duyuyor musun? Ben duyuyorum.'] },
+    { npcId: 'mt_mira', poiId: 'Gezgin Mira', name: 'Gezgin Mira', quests: ['qa_4'], at: [40, -55], color: '#a78bfa', title: 'Turist',
+      body: 'slim', parts: ['hair_long', 'scarf', 'backpack'], lines: ['Bu park gece bile ışıl ışıl, inanılmaz!', 'Yazıtlar şehrin hafızası; her birinde başka bir hikâye var.', 'Fenerin oradan liman muhteşem görünüyormuş, gitmem lazım.'] },
+    { npcId: 'mt_nuri', poiId: 'Bekçi Nuri', name: 'Bekçi Nuri', quests: ['qa_5'], at: [27, -132], color: '#64748b', title: 'Gece Bekçisi',
+      body: 'athletic', parts: ['hood', 'belt'], lines: ['Tünellerden gelen ışığı ilk ben gördüm, kimse inanmadı.', 'Gece vardiyası uzun, ama şehir güvende olsun yeter.', 'Kahraman mısın? O zaman tam zamanında geldin.'] },
+    { npcId: 'mt_deniz', poiId: 'Radyocu Deniz', name: 'Radyocu Deniz', quests: ['qa_6', 'qa_7', 'qa_8'], at: [-10, 109], color: '#f472b6', title: 'Korsan Radyocu',
+      body: 'slim', parts: ['hair_bun', 'antenna', 'backpack'], lines: ['Frekans 87.7, Liman Radyosu… Sesimi duyan var mı?', 'Dalgaların sesi bile bu fısıltıyı bastıramıyor.', 'Radyo, şehrin kalp atışıdır. Dinlersen her şeyi duyarsın.'] },
+    { npcId: 'mt_riza', poiId: 'Liman Ustası Rıza', name: 'Liman Ustası Rıza', quests: [], at: [-2, 116], color: '#38bdf8', title: 'Liman Ustası',
+      body: 'heavy', parts: ['beard', 'scarf'], lines: ['Kızıl Martı otuz yıldır bu iskeleye yanaşır.', 'Güvertesine merdivenden çıkabilirsin, kaptan kızmaz… Pek.', 'Fener söndüğü gece şehre bir şey indi, ben gördüm.'] },
+    { npcId: 'mt_melis', poiId: 'Satıcı Melis', name: 'Satıcı Melis', quests: [], at: [-44, 36], color: '#34d399', title: 'Seyyar Satıcı',
+      body: 'slim', parts: ['hair_long', 'belt'], lines: ['Holo-bilet, sıcak erişte, yedek batarya! Hepsi burada!', 'Ekranın arkasında bir şeyler parlıyor ama ben bakmaya korkuyorum.', 'Gece Pazarı açılınca bütün şehir buraya akar.'] },
+  ],
+  yikik: [
+    { npcId: 'yk_ece', poiId: 'Kurtarıcı Ece', name: 'Kurtarıcı Ece', quests: ['qa_9'], at: [-27, 70.5], color: '#ef4444', title: 'Arama Kurtarma',
+      body: 'athletic', parts: ['helmet_visor', 'backpack', 'gauntlets'], lines: ['Her enkazın altında bir umut olabilir, aramayı bırakmayız.', 'Sığınak küçük ama sıcak. Herkese yer var.', 'Köprü yarıdan kırık, atlarken dikkat et.'] },
+    { npcId: 'yk_kadir', poiId: 'Yaşlı Kadir', name: 'Yaşlı Kadir', quests: ['qa_10'], at: [-21, 79.5], color: '#a16207', title: 'Sığınağın Bilgesi',
+      body: 'slim', parts: ['beard', 'robe'], lines: ['Bu şehir doğduğumda yemyeşildi evlat.', 'Su, hayattır. Gerisi bekleyebilir.', 'Gençler kahraman bekliyor; ben sadece yağmur.'] },
+    { npcId: 'yk_lale', poiId: 'Fotoğrafçı Lale', name: 'Fotoğrafçı Lale', quests: ['qa_11'], at: [9, 9], color: '#e879f9', title: 'Belgeci',
+      body: 'slim', parts: ['hair_bun', 'scarf'], lines: ['Bir fotoğraf bin yazıttan fazlasını anlatır… Ama yazıtlar da güzel.', 'Köprünün üstünden kraterler bambaşka görünüyor.', 'Yıkımı değil, direnmeyi çekiyorum.'] },
+    { npcId: 'yk_tamer', poiId: 'Muhafız Tamer', name: 'Muhafız Tamer', quests: ['qa_12'], at: [-24, 59], color: '#78716c', title: 'Kapı Muhafızı',
+      body: 'heavy', parts: ['helmet_full', 'shoulder_pads', 'belt'], lines: ['Sığınağın kapısı benden sorulur.', 'Yağmacılar her gece biraz daha yaklaşıyor.', 'Silahını hazır tut, harabelerde yalnız değilsin.'] },
+    { npcId: 'yk_yolcu', poiId: 'Gizemli Yolcu', name: 'Gizemli Yolcu', quests: ['qa_13'], at: [-80, -75], roof: 10, color: '#6366f1', title: '???',
+      body: 'slim', parts: ['hood', 'robe', 'eyes_glow'], lines: ['Buraya kadar tırmanan ender kişilerdensin.', 'Bu kule düşmeden önce zaman bir an durdu. Kimse fark etmedi.', 'Gerçek, yazıtlarla kanıtların kesiştiği yerde saklı.'] },
+    { npcId: 'yk_nermin', poiId: 'Spiker Nermin', name: 'Spiker Nermin', quests: ['qa_14', 'qa_15', 'qa_16'], at: [-14, 80], color: '#fb7185', title: 'Son Spiker',
+      body: 'slim', parts: ['hair_long', 'scarf'], lines: ['"İyi akşamlar…" Bunu yeniden söyleyebilmek istiyorum.', 'Radyo direği hâlâ ayakta; vericiyi onarırsak sesimiz tüm şehre ulaşır.', 'Haber, korkuya karşı en güçlü silahtır.'] },
+    { npcId: 'yk_haluk', poiId: 'Metro Bekçisi Haluk', name: 'Metro Bekçisi Haluk', quests: [], at: [-80, -12], color: '#0ea5e9', title: 'Eski Metro Görevlisi',
+      body: 'athletic', parts: ['hood', 'belt'], lines: ['Metro tüneli artık başka bir yere açılıyor, oradan yaratıklar geliyor.', 'Merdivenden in, ama tünelin ağzına çok yaklaşma.', 'Son tren hiç istasyona varmadı…'] },
+    { npcId: 'yk_zeki', poiId: 'Hurdacı Zeki', name: 'Hurdacı Zeki', quests: [], at: [70, 10], color: '#84cc16', title: 'Hurdacı',
+      body: 'heavy', parts: ['goggles', 'backpack', 'gauntlets'], lines: ['Bir titanın parçası kaç para eder, biliyor musun?', 'Yanık arabalardan hâlâ işe yarar devreler çıkıyor.', 'Titanın kolu tam bir rampa, yürüyerek göğsüne çıkabilirsin.'] },
+  ],
+};
+function npcData(n) {
+  return {
+    npcId: n.npcId, name: n.name, title: n.title, questId: n.quests[0] || null, quest: n.quests[0] || undefined, quests: n.quests.slice(),
+    lines: n.lines.slice(), color: n.color,
+    model: { body: n.body, height: n.body === 'heavy' ? 1.85 : 1.75, colors: { primary: n.color, secondary: '#2a2f3a', accent: '#e5e7eb', skin: '#d9a77a', glow: n.color, hair: '#2b2118' },
+      parts: n.parts.map((type) => ({ type })) },
+  };
+}
+const wave = (list, boss) => (boss ? { enemies: list.map(([id, count]) => ({ id, count })), boss: { id: boss } } : { enemies: list.map(([id, count]) => ({ id, count })) });
+const PORTALS_M = [
+  { id: 'mt_kapi_1', at: [-106, 58], roof: 8.1, data: { title: 'Çatı Baskını', desc: 'Demir Lejyon dronları Eski Mahalle çatılarına konuşlanmış.', arena: 'sehir', enemyLevel: 10, objective: 'kill', mode: 'explore',
+    waves: [wave([['m_robot', 4], ['m_drone', 3]]), wave([['m2_kalkan_birimi', 2], ['m2_tamir_dronu', 2], ['m2_kivilcim_topcusu', 2]], 'e_komutan')], rewards: { gold: 1500, crystals: 20, items: { bio_cip: 3 } } } },
+  { id: 'mt_kapi_2', at: [84, 120], data: { title: 'Liman Kaçakçıları', desc: 'Kızıl Çete iskelede yasa dışı boyut kristalleri taşıyor.', arena: 'gemi', enemyLevel: 14, objective: 'boss', mode: 'explore',
+    waves: [wave([['m2_cete_kabadayisi', 4], ['m2_cete_tetikcisi', 3]]), wave([['m2_patlayici_kurye', 3], ['e2_hurda_mekanik', 1]]), wave([['m2_cete_tetikcisi', 2]], 'b2_firtina_devi')], rewards: { gold: 2200, crystals: 30, items: { kristal_toz: 2 } } } },
+  { id: 'mt_kapi_3', at: [62, -34], data: { title: 'Gölge Ayini', desc: 'Parkın karanlık köşesinde Gölge Tarikatı bir ayin başlatmış.', arena: 'lab', enemyLevel: 18, objective: 'kill', mode: 'explore',
+    waves: [wave([['m_golge', 5], ['m2_golge_rahibi', 2]]), wave([['m2_golge_suikastci', 3], ['m2_kara_kuzgun', 3]], 'e2_tarikat_basrahibi')], rewards: { gold: 2600, crystals: 35, items: { beceri_kitabi: 2 } } } },
+  { id: 'mt_kapi_4', at: [-72, -132], data: { title: 'Kovan Salgını', desc: 'Metro tünelinden böcek kovanı şehre taşıyor.', arena: 'orman', enemyLevel: 22, objective: 'boss', mode: 'explore',
+    waves: [wave([['m_bocek', 6], ['m2_igne_ari', 3]]), wave([['m2_asit_tukuren', 3], ['m2_siskin_kese', 2], ['e2_kovan_muhafizi', 1]]), wave([['m_bocek', 4]], 'b_bocek_kralice')], rewards: { gold: 3200, crystals: 45, items: { tier_cekirdek: 1 } } } },
+  { id: 'mt_kapi_5', at: [0, -12], data: { title: 'Demir Lejyon Kulesi', desc: 'Obeliskin dibinde açılan kapı, Demir Lejyon\'un dev makinesine çıkıyor.', arena: 'kule', enemyLevel: 28, objective: 'boss', mode: 'explore',
+    waves: [wave([['m_robot', 5], ['m2_kalkan_birimi', 2], ['m2_kivilcim_topcusu', 2]]), wave([['e2_demir_yargic', 1], ['e2_simsek_muhafizi', 1], ['m_drone', 4]]), wave([['m2_tamir_dronu', 3]], 'b2_dunya_yiyen')], rewards: { gold: 4500, crystals: 70, items: { sandik_kahraman: 1 } } } },
+];
+const PORTALS_Y = [
+  { id: 'yk_kapi_1', at: [-96, 20], data: { title: 'Harabe Devriyesi', desc: 'Demir Lejyon devriyesi harabeleri tarıyor.', arena: 'harabe', enemyLevel: 24, objective: 'kill', mode: 'explore',
+    waves: [wave([['m_robot', 6], ['m_drone', 3]]), wave([['m2_kalkan_birimi', 3], ['m2_kivilcim_topcusu', 3]], 'e_dev_robot')], rewards: { gold: 2600, crystals: 30, items: { bio_cip: 4 } } } },
+  { id: 'yk_kapi_2', at: [-83.5, -30], deep: true, data: { title: 'Metro Tüneli', desc: 'Tünelin öbür ucu Boşluk Kültü\'nün tapınağına açılıyor.', arena: 'lab', enemyLevel: 34, objective: 'boss', mode: 'explore',
+    waves: [wave([['m2_bosluk_ruhu', 5], ['m2_hiclik_sifacisi', 2]]), wave([['e2_bosluk_kahini', 1], ['m2_bosluk_ruhu', 4]]), wave([['m2_hiclik_sifacisi', 2]], 'b2_bosluk_titani')], rewards: { gold: 4200, crystals: 60, items: { tier_cekirdek: 1 } } } },
+  { id: 'yk_kapi_3', at: [96, 0], deep: true, data: { title: 'Krater Kalbi', desc: 'Doğu kraterinin dibindeki magma yarığından lav yaratıkları çıkıyor.', arena: 'volkan', enemyLevel: 30, objective: 'boss', mode: 'explore',
+    waves: [wave([['m_lav', 6], ['m_kristal', 3]]), wave([['e_dev_robot', 1], ['m_lav', 4]], 'b_lav_titan')], rewards: { gold: 3600, crystals: 50, items: { kristal_toz: 3 } } } },
+  { id: 'yk_kapi_4', at: [30, 54], data: { title: 'Zaman Kırığı', desc: 'Nehrin kuzey kıyısında zaman çatlamış; Zaman Muhafızları geçişi kapatmak istiyor.', arena: 'zaman', enemyLevel: 38, objective: 'boss', mode: 'explore',
+    waves: [wave([['m_zaman', 5], ['m2_saat_nobetcisi', 3]]), wave([['m2_kum_okcusu', 4], ['e2_cag_sovalyesi', 1]]), wave([['m2_saat_nobetcisi', 2]], 'b2_zaman_yilani')], rewards: { gold: 5000, crystals: 75, items: { sandik_kahraman: 1 } } } },
+  { id: 'yk_kapi_5', at: [10, -50], data: { title: 'Düşmüş Titan', desc: 'Titanın kalbinde son bir savaşçı uyanıyor.', arena: 'savas', enemyLevel: 45, objective: 'boss', mode: 'explore',
+    waves: [wave([['e2_kizil_patron', 1], ['m2_cete_kabadayisi', 4], ['m2_cete_tetikcisi', 3]]), wave([['e2_demir_yargic', 1], ['e2_bosluk_kahini', 1]]), wave([['m2_golge_suikastci', 3]], 'b2_dusmus_savasci')], rewards: { gold: 6500, crystals: 100, items: { sandik_kozmik: 1 } } } },
+];
+const LORE_M = [
+  { id: 'mt_yazit_1', at: [-7, 0], title: 'Nova Meydanı Yazıtı', text: ['Bu obelisk, Kırılma Günü\'nde şehri koruyan ilk Nova Lejyonu kahramanlarının anısına dikildi.', 'Halkaları gece boyunca döner; her dönüş, kurtarılan bir evrenin hatırasıdır.'] },
+  { id: 'mt_yazit_2', at: [57, -56], title: 'Bilinmeyen Kahraman', text: ['Adını kimse bilmiyor. Bir gece metro tünelinden çıkan yaratıkları tek başına durdurdu ve kayboldu.', 'Pelerini taştan, cesareti şehrin kendisinden.'] },
+  { id: 'mt_yazit_3', at: [84, 125.5], title: 'Fenerin Kitabesi', text: ['Bu fener, boyut fırtınalarında yolunu kaybeden gemiler için yanar.', 'Işığı, gökyüzü yarıldığında bile hiç sönmedi.'] },
+  { id: 'mt_yazit_4', at: [-48, 58], title: 'Gece Pazarı Tüzüğü', text: ['Neon Çarşı\'da alınan her şey adil fiyata satılır, her tartışma dönerle çözülür.', 'Konsey ajanlarının çarşıya girmesi yasaktır.'] },
+  { id: 'mt_yazit_5', at: [6, -75.5], title: 'Zirve Kulesi Temel Taşı', text: ['Şehrin en yüksek yapısı; tepesindeki kristal, tüm kuleleri tek bir kalkan ağına bağlar.', 'Söylentiye göre zirveye yalnızca uçabilenler varabilir.'] },
+];
+const LORE_Y = [
+  { id: 'yk_yazit_1', at: [38, -50], title: 'Titanın Plakası', text: ['Model: Koruyucu Titan, Seri 7. Görev: şehri korumak.', 'Kırılma Günü kendi şehrine döndürüldü. Kim kontrolü ele geçirdi, kimse bilmiyor.'] },
+  { id: 'yk_yazit_2', at: [-7, 12], title: 'Köprü Anıtı', text: ['Bu köprüde son tahliye konvoyu geçerken gökyüzü yarıldı.', 'Ortası çöktü, ama kimse geri dönmedi; herkes karşıya atladı.'] },
+  { id: 'yk_yazit_3', at: [-66, -20], deep: true, title: 'Metro Duyurusu', text: ['"Sayın yolcularımız, Merkez hattında sefer yapılamamaktadır."', 'Altına biri elle yazmış: "Tünel artık başka bir şehre çıkıyor."'] },
+  { id: 'yk_yazit_4', at: [-34, 82], title: 'Sığınak Duvarı', text: ['Burada kalan herkes adını duvara yazar. Duvar her gün biraz daha doluyor.', 'En altta küçük bir not: "Kahramanlar geri dönecek."'] },
+  { id: 'yk_yazit_5', at: [0, -62], title: 'Krater Kayıtları', text: ['Kraterlerin hepsi aynı anda oluştu; deprem değil, gökten inen boyut mızrakları.', 'Hâlâ sıcaklar. Hâlâ bir şey bekliyorlar.'] },
+];
+
+export const NPCS_A = {};
+for (const map of ['metropol', 'yikik']) for (const n of NPC_DEFS[map]) NPCS_A[n.npcId] = { npcId: n.npcId, poiId: n.poiId, map, ...npcData(n), at: n.at.slice() };
+
+export const POI_IDS_A = {
+  metropol: [...Array.from({ length: 14 }, (_, i) => 'mt_sandik_' + (i + 1)), ...Array.from({ length: 7 }, (_, i) => 'mt_gizli_' + (i + 1)),
+    ...NPC_DEFS.metropol.map((n) => n.poiId), ...PORTALS_M.map((p) => p.id), ...LORE_M.map((l) => l.id)],
+  yikik: [...Array.from({ length: 14 }, (_, i) => 'yk_sandik_' + (i + 1)), ...Array.from({ length: 7 }, (_, i) => 'yk_gizli_' + (i + 1)),
+    ...NPC_DEFS.yikik.map((n) => n.poiId), ...PORTALS_Y.map((p) => p.id), ...LORE_Y.map((l) => l.id)],
+};
+
+export const MAPS = {
+  metropol: {
+    id: 'metropol', name: 'Neon Metropol', recLevel: 10, size: { w: 280, d: 280 },
+    desc: 'Gökdelenlerin neon ışıklarıyla yandığı dev şehir: trafik, uçan arabalar, Nova Meydanı, Işık Parkı, Neon Çarşı ve liman. Çatılara tırman, sırları bul.',
+    bounds: { minX: -M_HALF, maxX: M_HALF, minZ: -M_HALF, maxZ: M_HALF },
+    landmarks: ['Nova Meydanı', 'Zirve Kulesi', 'Işık Parkı', 'Neon Çarşı', 'Eski Mahalle', 'Konteyner Sahası', 'Kızıl Martı', 'Fener'],
+    build: (quality) => buildMetropol(quality),
+  },
+  yikik: {
+    id: 'yikik', name: 'Yıkık Şehir', recLevel: 25, size: { w: 240, d: 240 },
+    desc: 'Kırılma Günü\'nden geriye kalan harabeler: devrik kuleler, kraterler, yanan enkaz, kırık köprü, düşmüş bir titan ve yer altına inen metro girişi.',
+    bounds: { minX: -Y_HALF, maxX: Y_HALF, minZ: -Y_HALF, maxZ: Y_HALF },
+    landmarks: ['Düşmüş Titan', 'Yaslanan Kule', 'Devrik Kule', 'Metro Girişi', 'Yıkık Köprü', 'Sığınak', 'Krater'],
+    build: (quality) => buildYikik(quality),
+  },
+};

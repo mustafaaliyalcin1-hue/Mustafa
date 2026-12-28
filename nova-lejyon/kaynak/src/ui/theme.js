@@ -10,7 +10,7 @@
 //   .nl-btn               angular button. Variants: .primary (cyan fill) .gold (gold fill) .danger (red) .ghost (no fill)
 //                         .small (compact) .big (tall CTA) .block (full width) .icon (square icon button); [disabled] or .disabled
 //   .nl-panel             angular clip-path panel with glowing border. .gold (gold border) .flat (no inner gradient) .pad (padding)
-//   .nl-card              selectable tile/card. .selected · .locked (desaturated + lock) · .gold · .rar1...rar5 (rarity border colour)
+//   .nl-card              selectable tile/card. .selected · .locked (desaturated + lock) · .gold · .rar1...rar6 (rarity border colour; 6 = Kozmik)
 //   .nl-tabs > .nl-tab    tab bar; mark the current one with .active. .nl-tab may contain a .nl-badge.dot
 //   .nl-badge             small pill (e.g. "YENİ", "3"). .dot = red notification dot (position it with .nl-dot-anchor parent)
 //                         .gold .cyan .red .green colour variants
@@ -88,6 +88,7 @@ export const THEME_CSS = `
 .nl-card.rar1{box-shadow:inset 0 0 0 1px #8aa0bf}.nl-card.rar2{box-shadow:inset 0 0 0 1px #3ee08f}
 .nl-card.rar3{box-shadow:inset 0 0 0 1px #38bdf8}.nl-card.rar4{box-shadow:inset 0 0 0 1px #c084fc,inset 0 0 18px rgba(192,132,252,.2)}
 .nl-card.rar5{box-shadow:inset 0 0 0 1px #ffc94a,inset 0 0 22px rgba(255,201,74,.25)}
+.nl-card.rar6{box-shadow:inset 0 0 0 1px #f43f5e,inset 0 0 24px rgba(244,63,94,.3),inset 0 0 0 2px rgba(255,201,74,.25)}
 
 /* ---------- tabs ---------- */
 .nl-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:none}

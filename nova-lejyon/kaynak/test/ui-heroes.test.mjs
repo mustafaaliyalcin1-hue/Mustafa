@@ -98,12 +98,15 @@ test('collection: grid, filters, unlock flow', () => {
   const c = new Node_('div');
   const scr = shell.screens.get('collection');
   scr.mount(c, {});
+  // v2: the grid is virtualized — only the visible window of cards is in the DOM, the count shows the full total
   const cards = find(c, '.hx-card');
-  assert.equal(cards.length, HD.HERO_LIST.length);
+  assert.ok(cards.length > 0 && cards.length <= 60, 'virtualized window ' + cards.length);
+  assert.ok(c.querySelector('.hx-cnum').textContent.includes('/ ' + HD.HERO_LIST.length.toLocaleString('de-DE')), c.querySelector('.hx-cnum').textContent);
   assert.ok(find(c, '.hx-locked').length > 0, 'some locked');
-  // faction chip filter
+  // class chip filter
   const chip = find(c, '.hx-chip')[1]; chip.click();
-  assert.ok(find(c, '.hx-card').length < HD.HERO_LIST.length);
+  assert.ok(find(c, '.hx-card').every(n => n.className.includes('hx-card')));
+  assert.ok(!c.querySelector('.hx-cnum').textContent.startsWith(HD.HERO_LIST.length.toLocaleString('de-DE') + ' '), 'filtered count');
   find(c, '.hx-chip')[0].click();
   // sort buttons
   for (const b of c.querySelector('.hx-sort').children) b.click();

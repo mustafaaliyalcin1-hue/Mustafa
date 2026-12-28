@@ -1,10 +1,12 @@
-// NOVA LEJYON — meta UI (agent ui-meta)
+// NOVA LEJYON — meta UI (agent ui-meta, v2: ui-meta-v2)
 // Screens: 'inventory' (Envanter), 'missions' (Görevler), 'shop' (Mağaza).
-// Exports: pickTeam(opts) → Promise<ids|null>, showResults(result, rewards, opts) → Promise<'home'|'retry'|'next'>, CSS.
-// Everything uses in-game currencies only (altın / kristal / enerji). No real money anywhere.
+// Exports: pickTeam(opts) → Promise<ids|null>, showResults(result, rewards, opts) → Promise<'home'|'retry'|'next'>, CSS,
+//          v2 helpers: checkRequirements(ids, requires, o), comboGrade(result, extra), resultExtras(result, opts),
+//          dailyDeals(day), classChestRoll(cls, rng), SHOP_TICKETS, CLASS_CHEST_PRICE.
+// Everything uses in-game currencies only (altın / kristal / enerji / Çağrı Bileti / Etkinlik Jetonu). No real money anywhere.
 import { getS, saveSoon } from '../core/save.js';
 import { on, emit } from '../core/events.js';
-import { fmt, dayKey, randi, clamp } from '../core/util.js';
+import { fmt, dayKey, randi, clamp, seeded, hashStr } from '../core/util.js';
 import { injectCSS, h } from './dom.js';
 import { ROSTER } from '../data/roster.js';
 import { FACTIONS } from '../data/factions.js';
@@ -12,6 +14,9 @@ import * as Shell from './shell.js';
 import * as P from '../meta/progression.js';
 import * as Por from './portraits.js';
 import * as Au from '../audio/audio.js';
+import * as HR from '../data/heroes.js';
+import * as TeamM from '../combat/team.js';
+import * as ElM from '../combat/elements.js';
 
 // ---------------------------------------------------------------- CSS
 export const CSS = `
@@ -182,12 +187,76 @@ export const CSS = `
 .nm-flash{position:fixed;inset:0;background:#fff;pointer-events:none;animation:nmFlash .6s ease-out forwards;z-index:75}
 @keyframes nmFlash{from{opacity:.9}to{opacity:0}}
 .nm-rwpop .nm-rrw{margin:10px 0}
+
+/* ---- v2 */
+.nm-r6{--rc:#f43f5e}
+.nm-was{font-size:11px;color:var(--c-dim,#8fa6c4);font-weight:700}
+.nm-team .nm-tinfo{display:flex;flex-direction:column;gap:6px}
+.nm-reqs,.nm-syns{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px}
+.nm-reqs>b,.nm-syns>b{color:var(--c-gold,#ffb636);letter-spacing:1px;text-transform:uppercase;font-size:11px}
+.nm-rq{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;font-weight:800;border-radius:3px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15)}
+.nm-rq.ok{color:#4fd18b;border-color:rgba(79,209,139,.5)}.nm-rq.no{color:#ff6b80;border-color:rgba(255,107,128,.6)}
+.nm-rq .nm-portrait{border-radius:50%}
+.nm-syn{padding:3px 8px;font-weight:800;border-radius:3px;background:linear-gradient(90deg,rgba(181,108,255,.35),rgba(45,226,255,.2));border:1px solid rgba(181,108,255,.6);cursor:help}
+.nm-syntot{color:#7ff3ff;font-weight:800}
+.nm-block{color:#ffd0d7;background:rgba(255,59,92,.16);border:1px solid rgba(255,59,92,.55);padding:6px 10px;font-weight:800;font-size:13px}
+.nm-tfil{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nm-search,.nm-sel{min-height:40px;background:rgba(10,24,48,.9);color:#e8f4ff;border:1px solid rgba(45,226,255,.4);padding:0 10px;font:inherit;font-size:14px;border-radius:2px}
+.nm-search{flex:1 1 160px;min-width:120px}
+.nm-sel{flex:0 1 auto;max-width:44vw}
+.nm-crow{margin:0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.nm-crow .nm-tab{flex:none}
+.nm-ctab{border-color:var(--cc)}.nm-ctab.on{background:linear-gradient(180deg,var(--cc),rgba(10,24,48,.7));color:#04121f}
+.nm-ctab.req{box-shadow:0 0 10px var(--cc)}
+.nm-vgrid{display:block;position:relative;min-height:140px}
+.nm-vin{position:relative;width:100%}
+.nm-vgrid .nm-hero{box-sizing:border-box;justify-content:flex-start;gap:3px;overflow:hidden;border-left:3px solid var(--cc,#2de2ff)}
+.nm-vgrid .nm-hero .nm-portrait{width:auto;height:auto;flex:1 1 auto;min-height:0;aspect-ratio:1;max-width:100%}
+.nm-vgrid .nm-hero .nm-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.nm-hcls{display:flex;align-items:center;gap:4px;font-size:10px !important;white-space:nowrap;overflow:hidden;max-width:100%}
+.nm-cdot{width:8px;height:8px;border-radius:50%;background:var(--cc,#2de2ff);flex:none}
+.nm-hero.req{border-color:var(--c-gold,#ffb636);box-shadow:inset 0 0 22px -6px var(--c-gold,#ffb636)}
+.nm-hero.reqc{box-shadow:inset 0 0 22px -8px var(--cc,#2de2ff)}
+.nm-reqtag{position:absolute;left:0;top:0;z-index:2;background:var(--c-gold,#ffb636);color:#2a1600;font-size:9px;font-weight:900;padding:1px 6px;letter-spacing:1px}
+.nm-reqtag.c{background:var(--cc,#2de2ff);color:#04121f}
+.nm-synb{position:absolute;left:4px;bottom:4px;z-index:2;background:rgba(181,108,255,.9);color:#fff;font-size:9px;font-weight:900;padding:1px 5px;border-radius:2px}
+.nm-slot.req{border-color:var(--c-gold,#ffb636)}
+.nm-perf{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;width:100%}
+.nm-grade{display:flex;align-items:center;gap:12px;background:rgba(10,24,48,.85);border:1px solid var(--gc);padding:8px 12px;text-align:left;animation:nmUp .4s both}
+.nm-grade>b{font-size:54px;line-height:1;font-weight:900;font-style:italic;color:var(--gc);text-shadow:0 0 18px var(--gc);animation:nmStar .6s cubic-bezier(.2,1.8,.4,1) both;animation-delay:inherit}
+.nm-grade small,.nm-rxbox small{display:block;color:var(--c-dim,#8fa6c4);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.nm-grade span{font-weight:800;font-size:13px}
+.nm-rxbox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:rgba(10,24,48,.85);border:1px solid rgba(45,226,255,.2);padding:8px 12px;text-align:left;animation:nmUp .4s both;animation-delay:.7s}
+.nm-rxbox>b{font-size:24px;color:#ffd166}
+.nm-mlist,.nm-alist,.nm-notes{display:flex;flex-direction:column;gap:6px;width:100%}
+.nm-mrow{display:flex;align-items:center;gap:10px;padding:6px 10px;background:rgba(10,24,48,.85);border:1px solid rgba(45,226,255,.2);text-align:left;animation:nmUp .4s both}
+.nm-mrow .nm-portrait{width:44px;height:44px;flex:none}
+.nm-mrow.up{border-color:var(--c-gold,#ffb636);box-shadow:inset 0 0 18px -6px var(--c-gold,#ffb636)}
+.nm-mrow .nm-bar{margin-top:4px}
+.nm-mgain{color:#b56cff;font-size:16px;min-width:54px;text-align:right}
+.nm-upb{margin-left:8px;font-size:10px;font-weight:900;color:#2a1600;background:var(--c-gold,#ffb636);padding:1px 6px;letter-spacing:1px;animation:nmGlow .8s infinite alternate}
+.nm-ach{display:flex;align-items:center;gap:10px;padding:8px 12px;text-align:left;background:linear-gradient(90deg,rgba(80,50,10,.7),rgba(10,24,48,.85));border:1px solid rgba(255,182,54,.6);animation:nmFly .55s cubic-bezier(.2,1.4,.4,1) both}
+.nm-ach small{display:block;color:var(--c-dim,#9fb4d0);font-size:12px}
+.nm-trophy{font-size:28px;filter:drop-shadow(0 0 8px #ffb636)}
+@media (max-height:520px){.nm-team .nm-slot{min-height:58px;padding:4px 8px}.nm-team .nm-slot .nm-portrait{width:46px;height:46px}
+  .nm-team .nm-head h2{font-size:18px}.nm-team{gap:6px}.nm-search,.nm-sel{min-height:36px}}
+.nm-note{padding:6px 10px;background:rgba(45,226,255,.08);border-left:3px solid var(--c-cyan,#2de2ff);text-align:left;font-size:13px}
 `;
 
 // ---------------------------------------------------------------- small helpers
 const ROST = Object.fromEntries(ROSTER.map(r => [r.id, r]));
-const heroName = (id) => ROST[id]?.name || String(id);
-const heroRarity = (id) => { const c = ROST[id]?.shardCost || 30; return c >= 85 ? 5 : c >= 60 ? 4 : c >= 45 ? 3 : 2; };
+const heroDefOf = (id) => { try { return HR.heroDef?.(id) ?? HR.HERO?.[id] ?? null; } catch { return null; } };
+const heroName = (id) => heroDefOf(id)?.name || ROST[id]?.name || String(id);
+const heroRarity = (id) => {
+  const r = heroDefOf(id)?.rarity; if (Number.isFinite(r)) return clamp(Math.round(r), 1, 6);
+  const c = ROST[id]?.shardCost || 30; return c >= 85 ? 5 : c >= 60 ? 4 : c >= 45 ? 3 : 2;
+};
+const classIds = () => (Array.isArray(HR.CLASS_IDS) && HR.CLASS_IDS.length ? HR.CLASS_IDS : Object.keys(HR.CLASSES || {}));
+const clsName = (c) => HR.CLASSES?.[c]?.name || HR.CLASS_NAMES?.[c] || String(c || '');
+const clsColor = (c) => HR.CLASSES?.[c]?.color || '#2de2ff';
+const elName = (e) => HR.ELEMENT_NAMES?.[e] || ElM.ELEMENTS?.[e]?.name || String(e || '');
+const roleName = (r) => HR.ROLE_NAMES?.[r] || String(r || '');
+const normT = (s) => { try { if (HR.normTR) return HR.normTR(String(s || '')); } catch { /* */ } return String(s || '').toLocaleLowerCase('tr'); };
 const sfx = (n, o) => { try { Au.audio?.play?.(n, o); } catch { /* no audio */ } };
 const toast = (t) => { try { if (Shell.toast) return Shell.toast(t); } catch { /* */ } console.log('[toast]', t); };
 const hasDOM = () => typeof document !== 'undefined';
@@ -217,6 +286,20 @@ function doGrant(rw) {
   S.gold += rw.gold || 0; S.crystals += rw.crystals || 0; S.energy += rw.energy || 0;
   for (const k in rw.items || {}) S.inventory.items[k] = (S.inventory.items[k] || 0) + rw.items[k];
   emit('currency'); emit('inventory'); saveSoon(); return rw;
+}
+/** grant() that also keeps v2 items unknown to the economy (e.g. cagri_bileti before economy-v2 lists it). */
+function grantAll(rw) {
+  if (!rw || !P.grant || !rw.items || Array.isArray(rw.items)) return doGrant(rw);
+  const known = {}, extra = {};
+  for (const id in rw.items) { if (!(rw.items[id] > 0)) continue; (P.ITEMS?.[id] ? known : extra)[id] = Math.floor(rw.items[id]); }
+  const r = doGrant({ ...rw, items: known }) || {};
+  if (Object.keys(extra).length) {
+    const S = getS(); S.inventory ||= { items: {}, gear: [] }; S.inventory.items ||= {};
+    for (const id in extra) S.inventory.items[id] = (S.inventory.items[id] || 0) + extra[id];
+    r.items = { ...(r.items || {}), ...extra };
+    emit('inventory'); saveSoon();
+  }
+  return r;
 }
 function energyMax() { return P.ENERGY_MAX || 120; }
 function energyCur() { return Math.floor(safe(() => P.energyNow?.(), getS().energy) ?? getS().energy); }
@@ -251,17 +334,60 @@ function heroArt(id, costume) {
   const c = costume || getS().heroes?.[id]?.costume || 'base';
   const s = safe(() => Por.portrait?.(id, c), '');
   const d = art(s, 'nm-portrait');
-  if (!s) { d.textContent = heroName(id).slice(0, 2).toUpperCase(); d.style.background = FACTIONS[ROST[id]?.faction]?.color || '#0b1830'; }
+  if (!s) { d.textContent = heroName(id).slice(0, 2).toUpperCase(); d.style.background = FACTIONS[heroDefOf(id)?.faction || ROST[id]?.faction]?.color || '#0b1830'; }
   return d;
 }
 const itemDefs = () => P.ITEMS || {};
-const itemDef = (id) => itemDefs()[id];
+// v2 items that may not (yet) exist in economy ITEMS: shown with these local definitions.
+const EXTRA_ITEMS = {
+  cagri_bileti: { id: 'cagri_bileti', name: 'Çağrı Bileti', icon: '🎟️', rarity: 4, kind: 'ticket', go: 'summon', goText: 'Çağrı Kapısı',
+    desc: 'Çağrı Kapısı\'nda 1 çağrı yapmanı sağlar. Kristal harcamadan yeni kahraman parçaları kazan.' },
+  etkinlik_jetonu: { id: 'etkinlik_jetonu', name: 'Etkinlik Jetonu', icon: '🏅', rarity: 3, kind: 'token', go: 'events', goText: 'Etkinlikler',
+    desc: 'Haftalık etkinlik görevlerinden kazanılır. Etkinlik mağazasında özel kostüm, parça ve eşyalarla takas edilir.' },
+};
+/** class chest item id → class id or null. Economy ids: sandik_<cls> (Kozmik: sandik_kozmik_sinif; 'sandik_kozmik' is the v1 Kozmik Sandık). */
+function chestClass(id) {
+  const e = itemDefs()[id];
+  if (e) return e.cls && classIds().includes(e.cls) ? e.cls : null;
+  const m = /^sandik_([a-z]+?)(_sinif)?$/.exec(String(id || ''));
+  return m && classIds().includes(m[1]) ? m[1] : null;
+}
+/** inventory/item id of a class's shard chest */
+function classChestItem(cls) {
+  const v = safe(() => P.classChestId?.(cls), null);
+  if (typeof v === 'string' && v) return v;
+  const d = itemDefs()['sandik_' + cls];
+  return 'sandik_' + cls + (d && !d.cls ? '_sinif' : '');
+}
+const itemDef = (id) => {
+  const d = itemDefs()[id];
+  const c = chestClass(id);
+  if (c) return { id, name: `${clsName(c)} Sandığı`, icon: '🎁', rarity: 4, kind: 'chest', cls: c, color: clsColor(c),
+    desc: `${clsName(c)} sınıfından rastgele 2 kahramanın parçalarını ve altın içerir.`, ...(d || {}) };
+  return d || EXTRA_ITEMS[id];
+};
+const isSpecialItem = (id) => { const d = itemDef(id); return !!(EXTRA_ITEMS[id] || d?.kind === 'ticket' || d?.kind === 'token' || d?.kind === 'currency'); };
+const itemGo = (id) => EXTRA_ITEMS[id] ? { go: EXTRA_ITEMS[id].go, goText: EXTRA_ITEMS[id].goText } : null;
 const itemName = (id) => itemDef(id)?.name || gearDef(id)?.name || String(id);
 function itemArt(id) {
   const gd = !itemDef(id) && gearDef(id);
   let s = gd ? safe(() => Por.gearIcon?.(gd.slot, rarIdx(gd.rarity)), '') : safe(() => Por.itemIcon?.(id), '');
+  const cc = chestClass(id);
+  if (cc) s = classChestSVG(cc);
   if (!s) s = itemDef(id)?.icon || gearDef(id)?.icon || '◆';
   return art(s, 'nm-icon');
+}
+/** Procedural class chest icon: chest body tinted with the class colour + the class emblem on the lid. */
+function classChestSVG(c) {
+  const col = clsColor(c);
+  const em = HR.CLASSES?.[c]?.emblem;
+  const emb = typeof em === 'string' && /^[MmLlHhVvCcSsQqTtAaZz0-9 .,\-]+$/.test(em)
+    ? `<g transform="translate(19 20) scale(1.1)"><path d="${em}" fill="#fff" opacity=".92"/></g>`
+    : `<text x="32" y="40" font-size="16" font-weight="900" text-anchor="middle" fill="#fff">${clsName(c).slice(0, 1)}</text>`;
+  return `<svg viewBox="0 0 64 64"><defs><linearGradient id="cc_${c}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}"/><stop offset="1" stop-color="#0a1830"/></linearGradient></defs>`
+    + `<rect x="8" y="28" width="48" height="28" rx="3" fill="url(#cc_${c})" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>`
+    + `<path d="M6 30 Q6 12 32 12 Q58 12 58 30 Z" fill="${col}" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>`
+    + `<rect x="28" y="26" width="8" height="10" rx="2" fill="#ffe28a"/>${emb}</svg>`;
 }
 function isChest(id) {
   const d = itemDef(id);
@@ -416,11 +542,14 @@ register('inventory', {
     const render = () => {
       const items = getS().inventory?.items || {};
       const chestCount = Object.keys(items).filter(id => isChest(id) && items[id] > 0).reduce((a, id) => a + items[id], 0);
-      tabButtons(F.tabs, [{ id: 'items', label: 'Malzemeler' }, { id: 'gear', label: 'Ekipman' }, { id: 'chests', label: 'Sandıklar', dot: chestCount || 0 }], st.tab, (t) => { st.tab = t; render(); });
-      F.body.replaceChildren(st.tab === 'gear' ? gearTab(st, render) : st.tab === 'chests' ? chestTab(render) : itemsTab(render));
+      const ticketCount = Object.keys(items).filter(id => isSpecialItem(id) && items[id] > 0).length;
+      tabButtons(F.tabs, [{ id: 'items', label: 'Malzemeler' }, { id: 'gear', label: 'Ekipman' }, { id: 'chests', label: 'Sandıklar', dot: chestCount || 0 },
+        { id: 'tickets', label: 'Bilet & Jeton', dot: ticketCount || 0 }, { id: 'titles', label: 'Unvanlar' }], st.tab, (t) => { st.tab = t; render(); });
+      F.body.replaceChildren(st.tab === 'gear' ? gearTab(st, render) : st.tab === 'chests' ? chestTab(render) : st.tab === 'tickets' ? ticketsTab(render)
+        : st.tab === 'titles' ? titlesTab(render) : itemsTab(render));
     };
     render();
-    const unw = watch(['inventory', 'currency', 'heroChanged', 'loaded', 'reset'], render);
+    const unw = watch(['inventory', 'currency', 'heroChanged', 'loaded', 'reset', 'title', 'titles', 'profile', 'achievement'], render);
     invCleanup = () => { unw(); };
   },
   unmount() { invCleanup?.(); invCleanup = null; },
@@ -428,7 +557,7 @@ register('inventory', {
 
 function itemsTab(render) {
   const items = getS().inventory?.items || {};
-  const ids = Object.keys(items).filter(id => items[id] > 0 && !isChest(id));
+  const ids = Object.keys(items).filter(id => items[id] > 0 && !isChest(id) && !isSpecialItem(id));
   const defOrder = Object.keys(itemDefs());
   ids.sort((a, b) => (defOrder.indexOf(a) - defOrder.indexOf(b)) || a.localeCompare(b));
   if (!ids.length) return h('div', { class: 'nm-empty' }, h('div', { style: 'font-size:46px' }, '📦'), 'Henüz malzemen yok. Görevleri tamamla ve savaş kazanarak malzeme topla!',
@@ -545,6 +674,55 @@ function equipPicker(uid, done) {
   const ov = overlay({ title: `${SLOT_TR[slot] || 'Ekipman'} kuşan`, body: ids.length ? list : h('div', { class: 'nm-empty' }, 'Açılmış kahraman yok.'), buttons: [{ text: 'Vazgeç', cls: 'ghost', onClick: () => true }] });
 }
 
+// ---- tickets & tokens (Çağrı Bileti, Etkinlik Jetonu, other ticket-like items)
+function ticketsTab(render) {
+  const items = getS().inventory?.items || {};
+  const ids = [...new Set([...Object.keys(EXTRA_ITEMS), ...Object.keys(items).filter(id => isSpecialItem(id) && items[id] > 0)])];
+  return h('div', null,
+    h('div', { class: 'nm-grid wide' }, ids.map(id => {
+      const d = itemDef(id) || {}; const n = items[id] || 0;
+      return h('div', { class: 'nm-card nm-offer nm-r' + rarIdx(d.rarity || 3) },
+        h('div', { class: 'nm-otop' }, itemArt(id), h('div', null, h('div', { class: 'nm-name' }, itemName(id)), h('div', { class: 'nm-small' }, 'Sahip olunan: ' + fmt(n)))),
+        h('div', { class: 'nm-small' }, d.desc || ''),
+        h('div', { class: 'nm-buy' },
+          id === 'cagri_bileti' ? h('button', { class: 'nm-btn ghost small', onclick: () => { sfx('ui_click'); Shell.go?.('shop', { tab: 'cagri' }); } }, 'Bilet Al') : h('span'),
+          (itemGo(id) || d).go ? h('button', { class: 'nm-btn' + (n > 0 ? ' gold' : ''), onclick: () => { sfx('ui_click'); Shell.go?.((itemGo(id) || d).go); } }, ((itemGo(id) || d).goText || 'Git') + ' ▶') : h('span')));
+    })),
+    h('div', { class: 'nm-small', style: 'margin-top:12px;color:var(--c-dim,#8fa6c4);font-size:12px;line-height:1.5' },
+      'Çağrı Biletleri Mağaza\'dan kristal ya da altınla alınır, görev ve başarımlardan da düşer. Etkinlik Jetonları yalnızca etkinlik görevlerinden kazanılır.'));
+}
+
+// ---- titles (earned from mastery levels & achievements)
+function titleName(t) { return typeof t === 'string' ? t : (t?.name || t?.title || t?.id || ''); }
+function titleList() {
+  let t = safe(() => P.titles?.(), null) ?? safe(() => P.ownedTitles?.(), null) ?? getS().titles ?? getS().profile?.titles ?? [];
+  if (t && !Array.isArray(t) && typeof t === 'object') t = Object.entries(t).filter(([, v]) => v).map(([id, v]) => (typeof v === 'object' ? { id, ...v } : { id, name: id }));
+  if (!Array.isArray(t)) return [];
+  return t.map(x => (typeof x === 'string' ? { id: x, name: x } : { id: x?.id || titleName(x), name: titleName(x), desc: x?.desc || x?.source || '' })).filter(x => x.id);
+}
+function activeTitle() {
+  const a = safe(() => P.activeTitle?.(), null) ?? getS().title ?? getS().profile?.title ?? null;
+  return typeof a === 'object' && a ? (a.id || titleName(a)) : a;
+}
+function setActiveTitle(id) {
+  const r = safe(() => P.setTitle?.(id), undefined);
+  if (r === false) { toast(errText('Unvan seçilemedi.')); return false; }
+  if (r === undefined || activeTitle() !== id) { const S = getS(); S.title = id; if (S.profile && typeof S.profile === 'object') S.profile.title = id; }
+  emit('title', { id }); saveSoon(); return true;
+}
+function titlesTab(render) {
+  const list = titleList(); const act = activeTitle();
+  if (!list.length) return h('div', { class: 'nm-empty' }, h('div', { style: 'font-size:46px' }, '👑'),
+    'Henüz unvanın yok. Kahramanlarının Ustalık seviyesini yükselt ve başarımları tamamla; kazandığın unvanlar burada görünür.',
+    h('button', { class: 'nm-btn', onclick: () => Shell.go?.('achievements') }, 'Başarımlar'));
+  return h('div', { class: 'nm-list' }, list.map(t => h('div', { class: 'nm-row' + (t.id === act ? ' ready' : '') },
+    h('div', { class: 'nm-icon', style: 'width:40px;height:40px;font-size:26px' }, '👑'),
+    h('div', { class: 'nm-grow' }, h('div', { class: 'nm-name' }, t.name), t.desc ? h('div', { class: 'nm-small' }, t.desc) : null),
+    t.id === act ? h('div', { style: 'display:flex;gap:6px;align-items:center' }, h('span', { class: 'nm-chip', style: 'color:#ffd166' }, 'Kullanılıyor ✔'),
+      h('button', { class: 'nm-btn ghost small', onclick: () => { sfx('ui_click'); setActiveTitle(null); render(); } }, 'Kaldır'))
+      : h('button', { class: 'nm-btn small', onclick: () => { sfx('ui_buy'); if (setActiveTitle(t.id)) { toast(`Unvan seçildi: ${t.name}`); render(); } } }, 'Kullan'))));
+}
+
 function chestTab(render) {
   const items = getS().inventory?.items || {};
   const ids = Object.keys(items).filter(id => isChest(id) && items[id] > 0);
@@ -574,16 +752,51 @@ async function openChestFlow(id, times = 1) {
     const total = {};
     let opened = 0;
     for (let i = 0; i < times; i++) {
-      const rw = safe(() => P.openChest?.(id), null);
+      let rw = safe(() => P.openChest?.(id), null);
+      if (!rw && chestClass(id)) rw = openClassChestFallback(id);
       if (!rw) break;
       opened++; mergeRw(total, rw);
     }
     if (!opened) { sfx('ui_error'); toast(errText('Sandık açılamadı.')); return; }
     emit('inventory'); saveSoon();
     const d = itemDef(id) || {};
-    await chestAnimation(itemName(id) + (opened > 1 ? ` ×${opened}` : ''), (RAR_COL()[rarIdx(d.rarity || 3)] || '#2de2ff'));
+    await chestAnimation(itemName(id) + (opened > 1 ? ` ×${opened}` : ''), d.cls ? clsColor(d.cls) : (RAR_COL()[rarIdx(d.rarity || 3)] || '#2de2ff'));
     await showRewards(total, 'Sandıktan Çıkanlar');
   } finally { chestBusy = false; }
+}
+/** Economy has no CHESTS entry for a class chest yet: consume one and grant a class roll ourselves. */
+function openClassChestFallback(id) {
+  const c = chestClass(id); const S = getS();
+  if (!c || !((S.inventory?.items?.[id] || 0) > 0)) return null;
+  if (P.spend) { if (!safe(() => P.spend({ items: { [id]: 1 } }), false)) return null; }
+  else { S.inventory.items[id] -= 1; if (S.inventory.items[id] <= 0) delete S.inventory.items[id]; }
+  const r = grantAll(classChestRoll(c));
+  emit('chestOpened', { id, rewards: r });
+  return r;
+}
+/**
+ * Class chest contents (not granted): uses economy's rollChest('sandik_<cls>') when it knows the chest, otherwise
+ * 2 heroes of that class (rarer heroes less likely, locked heroes ×2) with rarity-scaled shard counts + gold.
+ */
+export function classChestRoll(cls, rng = Math.random) {
+  const cid = classChestItem(cls);
+  const viaEco = P.ITEMS?.[cid]?.cls === cls && safe(() => P.rollChest?.(cid, rng), null);
+  if (viaEco && Object.keys(viaEco).length) return viaEco;
+  const pool = (safe(() => HR.heroesByClass?.(cls), []) || []).filter(d => d && d.id);
+  const out = { gold: 400 + Math.floor(rng() * 801) };
+  if (!pool.length) return out;
+  const AMT = [null, [6, 10], [5, 8], [4, 7], [3, 5], [2, 4], [1, 3]];
+  const saves = getS().heroes || {};
+  const ws = pool.map(d => (7 - clamp(d.rarity || 1, 1, 6)) * (saves[d.id]?.unlocked ? 1 : 2));
+  const sum = ws.reduce((a, b) => a + b, 0);
+  out.shards = {};
+  for (let k = 0; k < 2; k++) {
+    let x = rng() * sum, j = 0;
+    while (j < pool.length - 1 && (x -= ws[j]) > 0) j++;
+    const d = pool[j]; const a = AMT[clamp(d.rarity || 1, 1, 6)];
+    out.shards[d.id] = (out.shards[d.id] || 0) + a[0] + Math.floor(rng() * (a[1] - a[0] + 1));
+  }
+  return out;
 }
 /** Satisfying chest open: shaking chest → flash → lid flies, rays spin. Tap skips. */
 function chestAnimation(name, color = '#2de2ff') {
@@ -746,6 +959,16 @@ const BUNDLES = [
   { id: 'b_drink', name: 'Enerji İçeceği Paketi', items: { enerji_icecegi: 2 }, price: { crystals: 90 }, limit: 2 },
   { id: 'b_ticket', name: 'Arena Bileti Paketi', items: { arena_bileti: 3 }, price: { gold: 9000 }, limit: 3 },
 ];
+/** Çağrı Bileti offers (in-game currencies only). limit = per day. */
+export const SHOP_TICKETS = [
+  { id: 't1', name: 'Çağrı Bileti', n: 1, price: { crystals: 300 } },
+  { id: 't10', name: '10 Çağrı Bileti', n: 10, price: { crystals: 2700 }, tag: '%10 İNDİRİM', hot: true },
+  { id: 'tg', name: 'Çağrı Bileti (Altın)', n: 1, price: { gold: 75000 }, limit: 3, tag: 'ALTINLA' },
+];
+/** Crystal price of one class chest (daily limit CLASS_CHEST_LIMIT in total). */
+export const CLASS_CHEST_PRICE = 160;
+const CLASS_CHEST_LIMIT = 10;
+
 /** Contents of a real economy chest (granted directly, not stored), with a fallback roll. */
 function chestRoll(chestId, fallback) {
   return () => { const r = itemDef(chestId) && safe(() => P.rollChest?.(chestId), null); return r && Object.keys(r).length ? r : fallback(); };
@@ -785,21 +1008,62 @@ function freeBoxRewards() {
   return rw;
 }
 
+// ---- rotating daily deals (deterministic per day; each deal can be bought once per day)
+function featuredHero(rng) {
+  const list = (Array.isArray(HR.HERO_LIST) ? HR.HERO_LIST : []).filter(d => d?.gen && d.rarity >= 3 && d.rarity <= 5);
+  if (list.length) return list[Math.floor(rng() * list.length)].id;
+  const r = ROSTER.filter(x => x.shardCost < 85); return r.length ? r[Math.floor(rng() * r.length)].id : null;
+}
+const DEAL_BUILDERS = [
+  (rng) => { const id = featuredHero(rng); if (!id) return null; const n = 12 + Math.floor(rng() * 7);
+    return { key: 'hero', name: 'Günün Kahramanı', sub: `${heroName(id)} ×${n} parça`, desc: `${clsName(heroDefOf(id)?.cls)} sınıfı · ${HR.RARITY?.[heroRarity(id)] || ''}`.trim(),
+      hero: id, rw: { shards: { [id]: n } }, price: { crystals: 30 * n }, was: { crystals: 45 * n }, r: heroRarity(id) }; },
+  (rng) => { const ids = classIds(); if (!ids.length) return null; const c = ids[Math.floor(rng() * ids.length)];
+    return { key: 'cls', name: `İndirimli ${clsName(c)} Sandığı`, sub: '%40 indirim', cls: c, desc: itemDef(classChestItem(c))?.desc, price: { crystals: Math.round(CLASS_CHEST_PRICE * 0.6) }, was: { crystals: CLASS_CHEST_PRICE }, r: 4 }; },
+  () => ({ key: 'tix', name: 'Bilet Fırsatı', sub: 'Çağrı Bileti ×3', item: 'cagri_bileti', rw: { items: { cagri_bileti: 3 } }, price: { crystals: 750 }, was: { crystals: 900 }, r: 4 }),
+  () => ({ key: 'bio', name: 'Biyo-Çip Fırsatı', sub: 'Biyo-Çip ×40', item: 'bio_cip', rw: { items: { bio_cip: 40 } }, price: { gold: 21000 }, was: { gold: 30000 }, r: 2 }),
+  () => ({ key: 'core', name: 'Çekirdek Fırsatı', sub: 'Tier Çekirdeği ×2', item: 'tier_cekirdek', rw: { items: { tier_cekirdek: 2 } }, price: { crystals: 99 }, was: { crystals: 134 }, r: 4 }),
+  () => ({ key: 'drink', name: 'Enerji Fırsatı', sub: 'Enerji İçeceği ×3', item: 'enerji_icecegi', rw: { items: { enerji_icecegi: 3 } }, price: { crystals: 99 }, was: { crystals: 135 }, r: 2 }),
+  () => ({ key: 'gold', name: 'Altın Yağmuru', sub: '60.000 altın', cur: 'gold', rw: { gold: 60000 }, price: { crystals: 160 }, was: { crystals: 225 }, r: 3 }),
+  () => ({ key: 'book', name: 'Kitap Fırsatı', sub: 'Beceri Kitabı ×15', item: 'beceri_kitabi', rw: { items: { beceri_kitabi: 15 } }, price: { gold: 21000 }, was: { gold: 30000 }, r: 2 }),
+  () => ({ key: 'dust', name: 'Toz Fırsatı', sub: 'Kristal Tozu ×50', item: 'kristal_toz', rw: { items: { kristal_toz: 50 } }, price: { gold: 21000 }, was: { gold: 30000 }, r: 3 }),
+];
+/** 4 rotating deals for a day key (same list for the whole day, changes at midnight). */
+export function dailyDeals(day = dayKey()) {
+  const rng = seeded(hashStr('nl-deals|' + day));
+  const order = DEAL_BUILDERS.map((b, i) => [rng(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const out = [];
+  for (const i of order) {
+    if (out.length >= 4) break;
+    const d = safe(() => DEAL_BUILDERS[i](rng), null);
+    if (!d) continue;
+    if (d.item && Object.keys(itemDefs()).length && !itemDefs()[d.item] && !EXTRA_ITEMS[d.item]) continue; // economy lacks the item
+    out.push({ ...d, id: 'deal_' + d.key });
+  }
+  return out;
+}
+const pctOff = (d) => { const a = d.price.crystals || d.price.gold || 0, b = d.was?.crystals || d.was?.gold || 0; return b > a ? Math.round(100 * (1 - a / b)) : 0; };
+
 register('shop', {
   title: 'Mağaza', bg: 'home',
   mount(container, params = {}) {
     injectCSS(CSS);
     const st = { tab: params.tab || 'daily' };
-    const F = screenFrame('Mağaza', h('div', { class: 'nm-small', style: 'font-size:12px;color:var(--c-dim,#8fa6c4)' }, 'Tüm ürünler oyun içi altın ve kristalle alınır.'));
+    const timer = h('span', { class: 'nm-timer' });
+    const F = screenFrame('Mağaza', h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
+      h('div', { class: 'nm-small', style: 'font-size:12px;color:var(--c-dim,#8fa6c4)' }, 'Tüm ürünler oyun içi altın ve kristalle alınır.'),
+      h('button', { class: 'nm-btn small', onclick: () => { sfx('ui_click'); Shell.go?.('summon'); } }, 'Çağrı Kapısı ▶')));
     container.appendChild(F.root);
     const offer = (o) => {
       return h('div', { class: 'nm-card nm-offer' + (o.hot ? ' hot' : '') + (o.r ? ' nm-r' + o.r : '') },
         o.tag ? h('span', { class: 'nm-tag' }, o.tag) : null,
         h('div', { class: 'nm-otop', style: o.tag ? 'margin-top:10px' : null }, o.icon(), h('div', null, h('div', { class: 'nm-name' }, o.name), o.sub ? h('div', { class: 'nm-small' }, o.sub) : null)),
         o.desc ? h('div', { class: 'nm-small' }, o.desc) : null,
-        h('div', { class: 'nm-buy' }, costNode(o.price),
+        h('div', { class: 'nm-buy' }, h('span', { style: 'display:flex;flex-direction:column;gap:2px' }, costNode(o.price), o.was ? h('s', { class: 'nm-was' }, wasText(o.was)) : null),
           h('button', { class: 'nm-btn ' + (o.price.free ? 'gold' : ''), disabled: o.soldOut ? true : null, onclick: () => buy(o) }, o.soldOut ? (o.soldText || 'Tükendi') : (o.price.free ? 'Al' : 'Satın Al'))));
     };
+    const wasText = (w) => [w.gold ? fmt(w.gold) + ' altın' : '', w.crystals ? fmt(w.crystals) + ' kristal' : ''].filter(Boolean).join(' + ');
+    const curIcon = (k) => () => { const d = h('div', { class: 'nm-icon' }); d.appendChild(cur(k)).style.cssText = 'width:80%;height:80%'; return d; };
     async function buy(o) {
       if (o.soldOut) return;
       if (!o.price.free && !afford(o.price)) { sfx('ui_error'); toast(o.price.crystals ? 'Yetersiz kristal!' : 'Yetersiz altın!'); return; }
@@ -809,15 +1073,26 @@ register('shop', {
         if (!doSpend(o.price)) { sfx('ui_error'); toast('Satın alma başarısız: kaynak yetersiz.'); render(); return; }
       }
       const raw = o.roll();
-      const rw = doGrant(raw);
+      const rw = grantAll(raw);
       o.after?.();
       sfx('ui_buy'); saveSoon(); render();
       if (o.box) await chestAnimation(o.name, o.boxColor || '#2de2ff');
       await showRewards(rw, o.name);
     }
+    const classChestOffer = (c, sh) => {
+      const used = sh.buys.clschest || 0;
+      const cid = classChestItem(c);
+      return offer({ name: itemName(cid), sub: `${fmt(safe(() => HR.heroesByClass?.(c)?.length, 0) || 0)} kahraman · Bugün ${used}/${CLASS_CHEST_LIMIT}`,
+        desc: itemDef(cid)?.desc, box: true, boxColor: clsColor(c), r: 4, icon: () => itemArt(cid),
+        price: { crystals: CLASS_CHEST_PRICE }, soldOut: used >= CLASS_CHEST_LIMIT, soldText: 'Günlük sınır',
+        roll: () => classChestRoll(c), after: () => { const b = shopState().buys; b.clschest = (b.clschest || 0) + 1; } });
+    };
     const render = () => {
       const sh = shopState();
-      tabButtons(F.tabs, [{ id: 'daily', label: 'Günlük', dot: sh.free ? 0 : 1 }, { id: 'heroes', label: 'Kahraman Kutuları' }, { id: 'res', label: 'Kaynaklar' }], st.tab, t => { st.tab = t; render(); });
+      const deals = dailyDeals();
+      const dealsLeft = deals.filter(d => !sh.buys[d.id]).length;
+      tabButtons(F.tabs, [{ id: 'daily', label: 'Günlük', dot: (sh.free ? 0 : 1) + dealsLeft }, { id: 'cagri', label: 'Çağrı Biletleri' }, { id: 'classes', label: 'Sınıf Sandıkları' },
+        { id: 'heroes', label: 'Kahraman Kutuları' }, { id: 'res', label: 'Kaynaklar' }], st.tab, t => { st.tab = t; render(); });
       const sections = [];
       if (st.tab === 'daily') {
         const eUsed = sh.energy || 0;
@@ -826,12 +1101,40 @@ register('shop', {
             icon: () => itemArt('sandik_gunluk'), price: { free: true }, soldOut: sh.free, soldText: 'Yarın tekrar',
             roll: chestRoll('sandik_gunluk', freeBoxRewards), after: () => { shopState().free = true; } }),
           offer({ name: 'Enerji Dolumu', sub: `Bugün ${eUsed}/3 · Enerji ${energyCur()}/${energyMax()}`, desc: '+60 enerji anında eklenir. Fiyat her alımda artar.',
-            icon: () => { const d = h('div', { class: 'nm-icon' }); d.appendChild(cur('energy')).style.cssText = 'width:80%;height:80%'; return d; },
+            icon: curIcon('energy'),
             price: { crystals: ENERGY_PRICES[Math.min(eUsed, 2)] }, soldOut: eUsed >= 3, soldText: 'Günlük sınır',
             roll: () => ({ energy: 60 }), after: () => { shopState().energy = (shopState().energy || 0) + 1; } }),
           ...(gearDefsList().length ? [offer({ name: 'Ekipman Sandığı', sub: `Bugün ${sh.buys.gearbox || 0}/5`, desc: itemDef('sandik_ekipman')?.desc || 'Rastgele bir ekipman (Nadir ve üstü şansı var).', box: true, boxColor: '#b56cff',
             icon: () => itemArt('sandik_ekipman'), price: { crystals: 120 }, soldOut: (sh.buys.gearbox || 0) >= 5, soldText: 'Günlük sınır', r: 4,
             roll: chestRoll('sandik_ekipman', () => { const id = rollGear(2); return id ? { gear: [id] } : { gold: 10000 }; }), after: () => { const b = shopState().buys; b.gearbox = (b.gearbox || 0) + 1; } })] : [])));
+        sections.push(h('div', { class: 'nm-section' }, 'Dönen Fırsatlar', h('span', { style: 'font-size:12px;letter-spacing:0;text-transform:none;display:inline-flex;gap:6px;align-items:center' }, 'Yenilenme:', timer)),
+          h('div', { class: 'nm-grid wide' }, deals.map(d => offer({
+            name: d.name, sub: d.sub, desc: d.desc, tag: pctOff(d) ? `%${pctOff(d)} İNDİRİM` : 'FIRSAT', r: d.r, price: d.price, was: d.was,
+            box: !!d.cls, boxColor: d.cls ? clsColor(d.cls) : null,
+            icon: d.hero ? () => heroArt(d.hero) : d.cls ? () => itemArt(classChestItem(d.cls)) : d.cur ? curIcon(d.cur) : () => itemArt(d.item),
+            soldOut: !!sh.buys[d.id], soldText: 'Alındı · yarın yenilenir',
+            roll: d.cls ? () => classChestRoll(d.cls) : () => JSON.parse(JSON.stringify(d.rw)),
+            after: () => { shopState().buys[d.id] = 1; } }))));
+      }
+      if (st.tab === 'cagri') {
+        const have = getS().inventory?.items?.cagri_bileti || 0;
+        sections.push(h('div', { class: 'nm-section' }, 'Çağrı Biletleri'),
+          h('div', { class: 'nm-row', style: 'margin-bottom:10px' }, itemArt('cagri_bileti'),
+            h('div', { class: 'nm-grow' }, h('div', { class: 'nm-name' }, `Sahip olunan: ${fmt(have)} Çağrı Bileti`),
+              h('div', { class: 'nm-small' }, 'Biletler Çağrı Kapısı\'nda kristal yerine harcanır. Oranlar ve garanti sayacı Çağrı Kapısı ekranında gösterilir.')),
+            h('button', { class: 'nm-btn gold', onclick: () => { sfx('ui_click'); Shell.go?.('summon'); } }, 'Çağrı Kapısı ▶')),
+          h('div', { class: 'nm-grid wide' }, SHOP_TICKETS.map(t => {
+            const used = sh.buys[t.id] || 0;
+            return offer({ name: t.name, sub: `+${t.n} Çağrı Bileti` + (t.limit ? ` · Bugün ${used}/${t.limit}` : ''), desc: itemDef('cagri_bileti')?.desc, tag: t.tag, hot: t.hot, r: 4,
+              icon: () => itemArt('cagri_bileti'), price: t.price, soldOut: t.limit && used >= t.limit, soldText: 'Günlük sınır',
+              roll: () => ({ items: { cagri_bileti: t.n } }), after: () => { const b = shopState().buys; b[t.id] = (b[t.id] || 0) + 1; } });
+          })));
+      }
+      if (st.tab === 'classes') {
+        sections.push(h('div', { class: 'nm-section' }, 'Sınıf Sandıkları'),
+          h('div', { class: 'nm-small', style: 'color:var(--c-dim,#8fa6c4);font-size:12px;margin-bottom:8px' },
+            `Her sandık seçtiğin sınıftan 2 rastgele kahramanın parçalarını verir (nadir kahramanlar daha az çıkar, kilitli kahramanlar 2 kat sık). Günde toplam ${CLASS_CHEST_LIMIT} adet.`),
+          h('div', { class: 'nm-grid wide' }, classIds().map(c => classChestOffer(c, sh))));
       }
       if (st.tab === 'heroes') {
         sections.push(h('div', { class: 'nm-section' }, 'Kahraman Parça Kutuları'), h('div', { class: 'nm-grid wide' },
@@ -839,18 +1142,19 @@ register('shop', {
             icon: () => itemArt('sandik_gunluk'), price: { gold: 25000 }, roll: () => ({ shards: rollShards('basic', 1, 2, 5) }) }),
           offer({ name: 'Kahraman Kutusu', sub: 'Açılmış ya da kilitli', desc: '3 rastgele kahramandan 3-8 parça. Kilitli kahramanlar biraz daha sık çıkar.', box: true, boxColor: '#3fa9ff', r: 3,
             icon: () => itemArt('sandik_kahraman'), price: { crystals: 120 }, roll: () => ({ shards: rollShards('normal', 3, 3, 8) }) }),
-          ...(itemDef('sandik_kahraman') ? [offer({ name: itemName('sandik_kahraman'), sub: 'Tek kahraman, bol parça', desc: itemDef('sandik_kahraman').desc, box: true, boxColor: '#38bdf8', r: 3,
+          ...(P.ITEMS?.sandik_kahraman ? [offer({ name: itemName('sandik_kahraman'), sub: 'Tek kahraman, bol parça', desc: itemDef('sandik_kahraman').desc, box: true, boxColor: '#38bdf8', r: 3,
             icon: () => itemArt('sandik_kahraman'), price: { crystals: 90 }, roll: chestRoll('sandik_kahraman', () => ({ shards: rollShards('normal', 1, 6, 10) })) })] : []),
           offer({ name: 'Kozmik Kutu', sub: 'Efsanevi varlıklar', desc: 'Kozmik ve Karanlık Konsey gibi en güçlü kahramanlardan 2 kez 5-12 parça.', box: true, boxColor: '#e879f9', r: 5, hot: true, tag: 'EFSANEVİ',
             icon: () => itemArt('sandik_kozmik'), price: { crystals: 450 }, roll: () => ({ shards: rollShards('cosmic', 2, 5, 12) }) })),
           h('div', { class: 'nm-section' }, 'Kutu İçerikleri'),
           h('div', { class: 'nm-small', style: 'color:var(--c-dim,#8fa6c4);font-size:12px;line-height:1.6' },
             'Kahraman Kutusu: ' + heroPool('normal').map(r => r.name).join(', ') + '.', h('br'),
-            'Kozmik Kutu: ' + heroPool('cosmic').map(r => r.name).join(', ') + '.'));
+            'Kozmik Kutu: ' + heroPool('cosmic').map(r => r.name).join(', ') + '.', h('br'),
+            'Üretilmiş kahramanların parçaları için Sınıf Sandıkları\'na ve Çağrı Kapısı\'na bak.'));
       }
       if (st.tab === 'res') {
         sections.push(h('div', { class: 'nm-section' }, 'Altın (kristal karşılığı)'), h('div', { class: 'nm-grid wide' }, GOLD_PACKS.map(g => offer({
-          name: g.name, sub: fmt(g.gold) + ' altın', tag: g.tag, icon: () => { const d = h('div', { class: 'nm-icon' }); d.appendChild(cur('gold')).style.cssText = 'width:80%;height:80%'; return d; },
+          name: g.name, sub: fmt(g.gold) + ' altın', tag: g.tag, icon: curIcon('gold'),
           price: g.price, roll: () => ({ gold: g.gold }) }))));
         const defs = itemDefs(); const haveDefs = Object.keys(defs).length > 0;
         const bundles = BUNDLES.filter(b => !haveDefs || Object.keys(b.items).every(id => defs[id]));
@@ -863,14 +1167,20 @@ register('shop', {
       }
       F.body.replaceChildren(...sections);
     };
-    render();
+    let day = dayKey();
+    const tick = () => {
+      timer.textContent = hms(Math.max(0, (nextMidnight() - Date.now()) / 1000));
+      if (dayKey() !== day) { day = dayKey(); render(); }
+    };
+    render(); tick();
+    const iv = setInterval(tick, 1000);
     const unw = watch(['currency', 'inventory', 'loaded', 'reset'], render);
-    shopCleanup = () => unw();
+    shopCleanup = () => { clearInterval(iv); unw(); };
   },
   unmount() { shopCleanup?.(); shopCleanup = null; },
 });
 
-// ================================================================ TEAM PICKER
+// ================================================================ TEAM PICKER (v2: up to 2033 heroes)
 function unlockedIds() {
   let ids = safe(() => P.unlockedHeroes?.(), null);
   if (Array.isArray(ids)) ids = ids.map(x => (typeof x === 'string' ? x : x?.id)).filter(Boolean);
@@ -879,76 +1189,392 @@ function unlockedIds() {
 }
 function powerOf(id) { return Math.round(safe(() => P.power?.(id) ?? P.heroStats?.(id)?.power, 0) || 0); }
 function teamPow(ids) { const v = safe(() => P.teamPower?.(ids), null); return typeof v === 'number' ? Math.round(v) : ids.reduce((a, id) => a + powerOf(id), 0); }
-const MODE_TR = { story: 'Hikâye', worldboss: 'Dünya Bossu', tower: 'Sonsuz Kule', arena: 'Arena', multiverse: 'Çoklu Evren', daily: 'Günlük Operasyon' };
+const MODE_TR = { story: 'Hikâye', worldboss: 'Dünya Bossu', tower: 'Sonsuz Kule', arena: 'Arena', multiverse: 'Çoklu Evren', daily: 'Günlük Operasyon',
+  explore: 'Keşif', event: 'Etkinlik', events: 'Etkinlik', saga: 'Hikâye', story2: 'Hikâye' };
+const asArr = (v) => (v == null || v === '' ? [] : Array.isArray(v) ? v.filter(Boolean) : [v]);
+const STAT_SHORT = { atk: 'Saldırı', def: 'Savunma', hp: 'Can', spd: 'Hız', crit: 'Kritik' };
+function bonusLine(b) {
+  return Object.keys(STAT_SHORT).filter(k => b?.[k]).map(k => `${STAT_SHORT[k]} +${k === 'crit' ? b[k] : '%' + Math.round(b[k] * 100)}`).join(' · ');
+}
+
+/**
+ * Pure check of a team against mission requirements (Mission.requires of the story engine).
+ * requires = { heroes?:[ids] (all must be in the team), cls?:cls|[cls] (≥1 hero of one of them), minPower?, teamSize? (exact size) }
+ * o = { min?, owned?:Set|[ids], power?:number }. Returns { ok, reasons:[Turkish], checks:[{key, ok, text, id?}] }.
+ */
+export function checkRequirements(ids = [], req = {}, o = {}) {
+  ids = asArr(ids); req = req || {};
+  const reasons = [], checks = [];
+  const owned = o.owned instanceof Set ? o.owned : new Set(o.owned || unlockedIds());
+  const teamSize = req.teamSize ? clamp(req.teamSize | 0, 1, 3) : 0;
+  const min = teamSize || Math.max(1, o.min || 1);
+  if (teamSize) {
+    const ok = ids.length === teamSize;
+    checks.push({ key: 'size', ok, text: `${teamSize} kahramanlık takım` });
+    if (!ok) reasons.push(`Takım tam ${teamSize} kahramandan oluşmalı (şu an ${ids.length}).`);
+  } else if (ids.length < min) reasons.push(min > 1 ? `En az ${min} kahraman seç.` : 'En az bir kahraman seç.');
+  for (const id of asArr(req.heroes)) {
+    const inTeam = ids.includes(id), own = owned.has(id);
+    checks.push({ key: 'hero:' + id, id, ok: inTeam, text: heroName(id) + (own ? '' : ' (kilitli)') });
+    if (!inTeam) reasons.push(own ? `${heroName(id)} takımda olmalı.` : `${heroName(id)} gerekli ama henüz açılmadı.`);
+  }
+  const cls = asArr(req.cls);
+  if (cls.length) {
+    const ok = ids.some(id => cls.includes(heroDefOf(id)?.cls));
+    const names = cls.map(clsName);
+    checks.push({ key: 'cls', ok, text: 'Sınıf: ' + names.join(' / ') });
+    if (!ok) reasons.push(`Takımda en az bir ${names.join(' veya ')} kahramanı olmalı.`);
+  }
+  if (req.minPower) {
+    const tp = typeof o.power === 'number' ? o.power : teamPow(ids);
+    const ok = tp >= req.minPower;
+    checks.push({ key: 'power', ok, text: 'Min. güç ' + fmt(req.minPower) });
+    if (!ok) reasons.push(`Takım gücü en az ${fmt(req.minPower)} olmalı (şu an ${fmt(tp)}).`);
+  }
+  return { ok: reasons.length === 0, reasons, checks };
+}
+
+function setDisabled(b, on) {
+  if (on) { b.setAttribute('disabled', ''); return; }
+  if (typeof b.removeAttribute === 'function') b.removeAttribute('disabled'); else if (b.attrs) delete b.attrs.disabled;
+}
+const nextFrame = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
+/**
+ * Virtualized grid: only the rows in (and right around) the viewport exist in the DOM.
+ * o = { minW, gap, extraH, count:()→n, render:(i)→Node }. Returns { el, refresh(), toTop() }.
+ */
+function virtualGrid(o) {
+  const gap = o.gap ?? 8, minW = o.minW || 96, extraH = o.extraH ?? 58;
+  const inner = h('div', { class: 'nm-vin' });
+  const el = h('div', { class: 'nm-hgrid nm-vgrid' }, inner);
+  let key = '', pending = false;
+  const layout = (force) => {
+    const n = o.count();
+    const W = Math.max(160, (el.clientWidth || 640) - 4);
+    const cols = Math.max(2, Math.floor((W + gap) / (minW + gap)));
+    const cw = Math.floor((W - gap * (cols - 1)) / cols);
+    const rowH = cw + extraH + gap;
+    const rows = Math.ceil(n / cols);
+    const top = el.scrollTop || 0, vh = el.clientHeight || 420;
+    const r0 = Math.max(0, Math.floor(top / rowH) - 1), r1 = Math.min(rows, Math.ceil((top + vh) / rowH) + 1);
+    const k = `${n}|${cols}|${cw}|${r0}|${r1}`;
+    if (!force && k === key) return;
+    key = k;
+    inner.style.height = (rows * rowH) + 'px';
+    const kids = [];
+    for (let r = r0; r < r1; r++) for (let c = 0; c < cols; c++) {
+      const i = r * cols + c; if (i >= n) break;
+      const node = o.render(i);
+      Object.assign(node.style, { position: 'absolute', left: (c * (cw + gap)) + 'px', top: (r * rowH) + 'px', width: cw + 'px', height: (rowH - gap) + 'px' });
+      kids.push(node);
+    }
+    inner.replaceChildren(...kids);
+  };
+  el.addEventListener('scroll', () => { if (pending) return; pending = true; nextFrame(() => { pending = false; layout(false); }); });
+  return { el, refresh: () => layout(true), toTop: () => { el.scrollTop = 0; } };
+}
 
 /**
  * Full-screen team picker. Resolves with the chosen hero ids (1..3) or null if cancelled.
- * opts: { mode, recommendedPower, title, min=1, max=3 }
+ * opts: { mode, recommendedPower, title, min=1, max=3, startText, preset?|current?:[ids],
+ *         requires?: { heroes?:[ids], cls?:[cls], minPower?, teamSize? } }  — requirements are highlighted and block "Başla" with a reason.
  */
 export function pickTeam(opts = {}) {
   if (!hasDOM()) return Promise.resolve(null);
   injectCSS(CSS);
-  const max = opts.max || 3, min = opts.min || 1;
-  const avail = unlockedIds();
-  const sorted = [...avail].sort((a, b) => powerOf(b) - powerOf(a));
-  let sel = (getS().team || []).filter(id => avail.includes(id)).slice(0, max);
-  if (!sel.length) sel = sorted.slice(0, max);
+  const req = opts.requires || {};
+  const teamSize = req.teamSize ? clamp(req.teamSize | 0, 1, 3) : 0;
+  const max = teamSize || clamp(opts.max || 3, 1, 3);
+  const min = teamSize || clamp(opts.min || 1, 1, max);
+  const reqHeroes = asArr(req.heroes), reqCls = asArr(req.cls);
+  const avail = unlockedIds(); const availSet = new Set(avail);
+  const pc = new Map(); const pw = (id) => { let v = pc.get(id); if (v === undefined) { v = powerOf(id); pc.set(id, v); } return v; };
+  const isReqHero = (id) => reqHeroes.includes(id);
+  const isReqCls = (id) => reqCls.length > 0 && reqCls.includes(heroDefOf(id)?.cls);
+  const byPow = (a, b) => pw(b) - pw(a);
+  const check = (ids) => checkRequirements(ids, req, { min, owned: availSet, power: teamPow(ids) });
+  /** best team that satisfies the requirements where possible: required heroes, ≥1 of a required class, then strongest */
+  const autoPick = () => {
+    const out = reqHeroes.filter(id => availSet.has(id)).slice(0, max);
+    if (reqCls.length && !out.some(isReqCls)) { const c = avail.filter(isReqCls).sort(byPow)[0]; if (c && out.length < max) out.push(c); }
+    for (const id of [...avail].sort(byPow)) { if (out.length >= (teamSize || max)) break; if (!out.includes(id)) out.push(id); }
+    return out;
+  };
+  let sel = asArr(opts.preset || opts.current || getS().team).filter(id => availSet.has(id)).slice(0, max);
+  if (!sel.length || (Object.keys(req).length && !check(sel).ok)) sel = autoPick();
+  const f = { q: '', cls: 'all', element: 'all', role: 'all', sort: 'guc' };
+  let list = [];
+  const rebuildList = () => {
+    let ids = null;
+    const q = f.q.trim();
+    if (q && HR.searchHeroes) { const r = safe(() => HR.searchHeroes({ q, owned: true, limit: 100000 }), null); if (r?.items) ids = r.items.map(d => d.id).filter(id => availSet.has(id)); }
+    if (!ids) { const qn = normT(q); ids = avail.filter(id => !qn || normT(heroName(id)).includes(qn)); }
+    if (f.cls !== 'all' || f.element !== 'all' || f.role !== 'all') ids = ids.filter(id => {
+      const d = heroDefOf(id) || {};
+      return (f.cls === 'all' || d.cls === f.cls) && (f.element === 'all' || d.element === f.element) && (f.role === 'all' || d.role === f.role);
+    });
+    const hs = getS().heroes || {};
+    const cmp = f.sort === 'nadirlik' ? (a, b) => heroRarity(b) - heroRarity(a) || byPow(a, b)
+      : f.sort === 'seviye' ? (a, b) => (hs[b]?.level || 1) - (hs[a]?.level || 1) || byPow(a, b)
+        : f.sort === 'ad' ? (a, b) => heroName(a).localeCompare(heroName(b), 'tr') : byPow;
+    const pin = (id) => (isReqHero(id) ? 2 : isReqCls(id) ? 1 : 0);
+    list = ids.sort((a, b) => pin(b) - pin(a) || cmp(a, b));
+  };
+  rebuildList();
+
   return new Promise(resolve => {
     const root = h('div', { class: 'nm-team' });
-    const ov = overlay({ raw: true, full: true, body: root, closable: true, onClose: (v) => resolve(v || null) });
-    const draw = () => {
+    let onResize = null;
+    const ov = overlay({ raw: true, full: true, body: root, closable: true, onClose: (v) => { if (onResize) window.removeEventListener?.('resize', onResize); resolve(v || null); } });
+    const slotsBox = h('div', { class: 'nm-slots' });
+    const infoBox = h('div', { class: 'nm-tinfo' });
+    const countEl = h('span', { class: 'nm-small' });
+    const start = h('button', { class: 'nm-btn gold', onclick: () => {
+      const c = check(sel);
+      if (!c.ok) { sfx('ui_error'); toast(c.reasons[0]); return; }
+      getS().team = [...sel]; saveSoon(); emit('teamChanged', [...sel]); sfx('ui_buy'); ov.close([...sel]);
+    } }, opts.startText || 'Başla ▶');
+
+    const toggle = (id) => {
+      const k = sel.indexOf(id);
+      if (k >= 0) sel.splice(k, 1);
+      else if (sel.length >= max) { sfx('ui_error'); toast(`En fazla ${max} kahraman seçebilirsin.`); return; }
+      else sel.push(id);
+      sfx('switch'); drawSel();
+    };
+    const card = (i) => {
+      const id = list[i]; const k = sel.indexOf(id); const hs = getS().heroes?.[id] || {}; const d = heroDefOf(id) || {};
+      let syn = null;
+      if (k < 0 && sel.length >= 1 && sel.length < max) {
+        const before = synNow || (synNow = safe(() => TeamM.synergyOf?.(sel), []) || []);
+        const after = safe(() => TeamM.synergyOf?.([...sel, id]), []) || [];
+        const names = new Set(before.map(s => s.name));
+        const gained = after.filter(s => !names.has(s.name));
+        if (gained.length) syn = h('span', { class: 'nm-synb', title: gained.map(s => s.name).join(', ') }, '+' + gained.length + ' sinerji');
+      }
+      return h('div', { class: 'nm-card nm-hero nm-r' + heroRarity(id) + (k >= 0 ? ' sel' : '') + (isReqHero(id) ? ' req' : isReqCls(id) ? ' reqc' : ''),
+        style: `--cc:${clsColor(d.cls)}`, onclick: () => toggle(id) },
+        k >= 0 ? h('span', { class: 'nm-ord' }, String(k + 1)) : null,
+        isReqHero(id) ? h('span', { class: 'nm-reqtag' }, 'GEREKLİ') : isReqCls(id) ? h('span', { class: 'nm-reqtag c' }, clsName(d.cls)) : null,
+        syn, heroArt(id),
+        h('div', { class: 'nm-name', style: 'font-size:12px' }, heroName(id)),
+        h('div', { class: 'nm-small nm-hcls' }, h('i', { class: 'nm-cdot' }), clsName(d.cls) || roleName(d.role)),
+        h('div', { class: 'nm-stars' }, '★'.repeat(hs.stars || 1), h('b', { style: 'color:#7ff3ff;margin-left:6px;letter-spacing:0' }, fmt(pw(id)))));
+    };
+    const grid = virtualGrid({ minW: 92, extraH: 58, count: () => list.length, render: card });
+
+    let synNow = null; // synergies of the current selection (cached for the per-card preview)
+    const drawSel = () => {
+      synNow = null;
       const tp = teamPow(sel); const rec = opts.recommendedPower || 0;
-      const slots = h('div', { class: 'nm-slots' }, Array.from({ length: max }, (_, i) => {
+      const chk = checkRequirements(sel, req, { min, owned: availSet, power: tp });
+      slotsBox.replaceChildren(...Array.from({ length: max }, (_, i) => {
         const id = sel[i];
         if (!id) return h('div', { class: 'nm-slot' }, h('span', { class: 'nm-n' }, String(i + 1)), h('div', { style: 'flex:1;text-align:center;color:var(--c-dim,#8fa6c4);font-weight:800' }, '+ Kahraman seç'));
-        const hs = getS().heroes?.[id] || {};
-        return h('div', { class: 'nm-slot full', onclick: () => { sfx('ui_click'); sel.splice(i, 1); draw(); } },
+        const hs = getS().heroes?.[id] || {}; const d = heroDefOf(id) || {};
+        return h('div', { class: 'nm-slot full' + (isReqHero(id) ? ' req' : ''), style: `--cc:${clsColor(d.cls)}`, onclick: () => { sfx('ui_click'); sel.splice(i, 1); drawSel(); } },
           h('span', { class: 'nm-n' }, i === 0 ? 'LİDER' : String(i + 1)), heroArt(id),
           h('div', { style: 'min-width:0' }, h('div', { style: 'font-weight:900' }, heroName(id)),
             h('div', { class: 'nm-stars' }, '★'.repeat(hs.stars || 1)),
-            h('div', { style: 'font-size:12px;color:#7ff3ff;font-weight:800' }, 'Güç ' + fmt(powerOf(id))),
-            h('div', { style: 'font-size:11px;color:var(--c-dim,#8fa6c4)' }, 'Sv. ' + (hs.level || 1) + ' · Çıkar')));
+            h('div', { style: 'font-size:12px;color:#7ff3ff;font-weight:800' }, 'Güç ' + fmt(pw(id))),
+            h('div', { style: 'font-size:11px;color:var(--c-dim,#8fa6c4)' }, [clsName(d.cls), d.element ? elName(d.element) : ''].filter(Boolean).join(' · ') + ' · Çıkar')));
       }));
-      const pow = h('div', { class: 'nm-pow' }, h('span', null, 'Takım Gücü'), h('span', { class: 'big' }, fmt(tp)),
-        rec ? h('span', { class: tp >= rec ? 'ok' : 'low' }, `Önerilen: ${fmt(rec)} ${tp >= rec ? '✔' : '⚠ Zorlu olabilir'}`) : null);
-      const grid = h('div', { class: 'nm-hgrid' }, sorted.map(id => {
-        const k = sel.indexOf(id); const hs = getS().heroes?.[id] || {};
-        return h('div', { class: 'nm-card nm-hero' + (k >= 0 ? ' sel' : ''), onclick: () => {
-          if (k >= 0) sel.splice(k, 1);
-          else if (sel.length >= max) { sfx('ui_error'); toast(`En fazla ${max} kahraman seçebilirsin.`); return; }
-          else sel.push(id);
-          sfx('switch'); draw();
-        } }, k >= 0 ? h('span', { class: 'nm-ord' }, String(k + 1)) : null, heroArt(id),
-          h('div', { class: 'nm-name', style: 'font-size:12px' }, heroName(id)), h('div', { class: 'nm-stars' }, '★'.repeat(hs.stars || 1)),
-          h('div', { class: 'nm-small', style: 'color:#7ff3ff;font-weight:800' }, fmt(powerOf(id))));
-      }));
-      const start = h('button', { class: 'nm-btn gold', disabled: sel.length < min ? true : null, onclick: () => {
-        if (sel.length < min) { sfx('ui_error'); toast('En az bir kahraman seç.'); return; }
-        getS().team = [...sel]; saveSoon(); emit('teamChanged', [...sel]); sfx('ui_buy'); ov.close([...sel]);
-      } }, opts.startText || 'Başla ▶');
-      root.replaceChildren(
-        h('div', { class: 'nm-head', style: 'margin:0' }, h('h2', null, opts.title || 'Takım Seç'),
-          h('span', { class: 'nm-rsub' }, MODE_TR[opts.mode] || opts.mode || ''), h('div', { class: 'nm-sp' }),
-          h('button', { class: 'nm-btn ghost small', onclick: () => { sfx('ui_click'); sel = sorted.slice(0, max); draw(); } }, 'Otomatik')),
-        slots, pow, avail.length ? grid : h('div', { class: 'nm-empty' }, 'Açılmış kahraman yok.'),
-        h('div', { class: 'nm-actions', style: 'margin:0;padding-bottom:env(safe-area-inset-bottom,0px)' },
-          h('button', { class: 'nm-btn ghost', onclick: () => { sfx('ui_click'); ov.close(null); } }, 'Vazgeç'), start));
+      const syn = synNow = safe(() => TeamM.synergyOf?.(sel), []) || [];
+      const tot = syn.length ? safe(() => TeamM.combineBonus?.(syn), null) : null;
+      infoBox.replaceChildren(
+        h('div', { class: 'nm-pow' }, h('span', null, 'Takım Gücü'), h('span', { class: 'big' }, fmt(tp)),
+          rec ? h('span', { class: tp >= rec ? 'ok' : 'low' }, `Önerilen: ${fmt(rec)} ${tp >= rec ? '✔' : '⚠ Zorlu olabilir'}`) : null),
+        chk.checks.length ? h('div', { class: 'nm-reqs' }, h('b', null, 'Koşullar:'), chk.checks.map(c => h('span', { class: 'nm-rq' + (c.ok ? ' ok' : ' no') },
+          c.id ? (() => { const a = heroArt(c.id); a.style.cssText = 'width:20px;height:20px'; return a; })() : null, (c.ok ? '✔ ' : '✖ ') + c.text))) : null,
+        h('div', { class: 'nm-syns' }, h('b', null, 'Sinerji:'),
+          syn.length ? syn.map(s => h('span', { class: 'nm-syn', title: s.desc || '' }, s.name)) :
+            h('span', { class: 'nm-small' }, sel.length < 2 ? 'Sinerji için en az 2 kahraman seç.' : 'Aktif sinerji yok — aynı sınıf, grup ya da elementten kahramanlar dene.'),
+          tot && bonusLine(tot) ? h('span', { class: 'nm-syntot' }, 'Toplam: ' + bonusLine(tot)) : null),
+        !chk.ok ? h('div', { class: 'nm-block' }, '⛔ ' + chk.reasons.join(' ')) : null);
+      setDisabled(start, !chk.ok);
+      grid.refresh();
     };
-    draw();
+
+    // filters
+    let qT = 0;
+    const search = h('input', { class: 'nm-search', type: 'search', placeholder: 'Kahraman ara…', 'aria-label': 'Kahraman ara', autocomplete: 'off' });
+    const onSearch = () => { clearTimeout(qT); qT = setTimeout(() => { f.q = String(search.value || ''); applyFilters(); }, 120); };
+    search.addEventListener('input', onSearch);
+    const ownedCls = new Set(avail.map(id => heroDefOf(id)?.cls).filter(Boolean));
+    const sel_ = (name, label, opts2) => {
+      const s = h('select', { class: 'nm-sel', 'aria-label': label }, opts2.map(([v, t]) => h('option', { value: v }, t)));
+      s.addEventListener('change', (e) => { f[name] = String(e.target?.value ?? s.value ?? 'all'); sfx('ui_click'); applyFilters(); });
+      return s;
+    };
+    const ownedEls = [...new Set(avail.map(id => heroDefOf(id)?.element).filter(Boolean))];
+    const elSel = sel_('element', 'Element', [['all', 'Tüm elementler'], ...ownedEls.map(e => [e, elName(e)])]);
+    const roleSel = sel_('role', 'Rol', [['all', 'Tüm roller'], ...Object.keys(HR.ROLE_NAMES || { savasci: 1, nisanci: 1, tank: 1, buyucu: 1, destek: 1 }).map(r => [r, roleName(r)])]);
+    const sortSel = sel_('sort', 'Sırala', [['guc', 'Güce göre'], ['nadirlik', 'Nadirliğe göre'], ['seviye', 'Seviyeye göre'], ['ad', 'İsme göre']]);
+    const clsRow = h('div', { class: 'nm-filters nm-crow' });
+    const drawCls = () => clsRow.replaceChildren(...[['all', 'Tüm Sınıflar', '#2de2ff'], ...classIds().filter(c => ownedCls.has(c) || reqCls.includes(c)).map(c => [c, clsName(c), clsColor(c)])].map(([c, t, col]) =>
+      h('button', { class: 'nm-tab nm-ctab' + (f.cls === c ? ' on' : '') + (reqCls.includes(c) ? ' req' : ''), style: `--cc:${col}`, onclick: () => { sfx('ui_click'); f.cls = c; drawCls(); applyFilters(); } }, t)));
+    drawCls();
+    const applyFilters = () => { rebuildList(); countEl.textContent = `${fmt(list.length)} / ${fmt(avail.length)} kahraman`; grid.toTop(); grid.refresh(); };
+    countEl.textContent = `${fmt(list.length)} / ${fmt(avail.length)} kahraman`;
+
+    root.replaceChildren(
+      h('div', { class: 'nm-head', style: 'margin:0' }, h('h2', null, opts.title || 'Takım Seç'),
+        h('span', { class: 'nm-rsub' }, MODE_TR[opts.mode] || opts.mode || ''), h('div', { class: 'nm-sp' }),
+        h('button', { class: 'nm-btn ghost small', onclick: () => { sfx('ui_click'); sel = autoPick(); drawSel(); } }, 'Otomatik')),
+      slotsBox, infoBox,
+      avail.length ? h('div', { class: 'nm-tfil' }, search, elSel, roleSel, sortSel, countEl) : null,
+      avail.length ? clsRow : null,
+      avail.length ? grid.el : h('div', { class: 'nm-empty' }, 'Açılmış kahraman yok.'),
+      h('div', { class: 'nm-actions', style: 'margin:0;padding-bottom:env(safe-area-inset-bottom,0px)' },
+        h('button', { class: 'nm-btn ghost', onclick: () => { sfx('ui_click'); ov.close(null); } }, 'Vazgeç'), start));
+    drawSel();
+    // real sizes exist only after layout: re-measure once mounted and on resize
+    setTimeout(() => grid.refresh(), 0);
+    if (typeof window !== 'undefined' && window.addEventListener) { onResize = () => grid.refresh(); window.addEventListener('resize', onResize); }
     sfx('ui_open');
   });
 }
 
+// ================================================================ BATTLE TRACKER (feeds showResults v2)
+// Listens to battle events between 'battleStart' and the next results screen: mastery snapshot, achievements
+// unlocked, skills/ults/parries/assists, element reactions (via elements.js reactionLog).
+const TRK = { live: false, endAt: 0, team: [], mastery: {}, mGain: {}, ach: [], skills: 0, ults: 0, parries: 0, assists: 0, teamUlts: 0, heavies: 0, rxLast: null, rxEv: 0 };
+function trkReset(team) {
+  Object.assign(TRK, { live: true, team: asArr(team), mastery: {}, mGain: {}, ach: [], skills: 0, ults: 0, parries: 0, assists: 0, teamUlts: 0, heavies: 0, rxEv: 0 });
+  const log = ElM.reactionLog; TRK.rxLast = Array.isArray(log) && log.length ? log[log.length - 1] : null;
+  for (const id of TRK.team) { const m = masteryOf(id); if (m) TRK.mastery[id] = m; }
+}
+function masteryOf(id) {
+  const m = safe(() => P.mastery?.(id), null);
+  if (!m || typeof m !== 'object') return null;
+  const lv = Number(m.lv ?? m.level ?? 0) || 0;
+  const cap = typeof m.max === 'number' ? m.max : 10;
+  const isMax = m.max === true || lv >= cap;
+  // progression v2: xp/next are cumulative, cur/need are the progress inside the current level
+  const hasCur = typeof m.cur === 'number' && typeof m.need === 'number';
+  const xp = Number(hasCur ? m.cur : m.xp ?? 0) || 0, next = Number(hasCur ? m.need : m.next ?? 0) || 0;
+  return { lv, xp, next, tot: hasCur ? Number(m.xp) || 0 : null, max: isMax };
+}
+const achKey = (a) => (typeof a === 'string' ? a : a?.id || a?.name || '');
+const trk = (fn) => (d) => { if (TRK.live) { try { fn(d || {}); } catch { /* never break the game */ } } };
+// Multi-stage missions run several battles before one results screen: keep accumulating while the same team
+// fights again within 2 minutes of the previous battle's end and no results screen consumed the data.
+on('battleStart', (d) => {
+  try {
+    const team = asArr(d?.team || d?.config?.team || getS().team);
+    const same = TRK.live && TRK.endAt && Date.now() - TRK.endAt < 120000 && team.join() === TRK.team.join();
+    if (!same) trkReset(team);
+    TRK.endAt = 0;
+  } catch { /* */ }
+});
+on('battleEnd', () => { if (TRK.live) TRK.endAt = Date.now(); });
+on('heroUsedSkill', trk(d => { if (d.side && d.side !== 'hero') return; if (d.ult) TRK.ults++; else TRK.skills++; }));
+on('parry', trk(d => { if (!d.side || d.side === 'hero') TRK.parries++; }));
+on('teamAssist', trk(() => { TRK.assists++; }));
+on('teamUlt', trk(() => { TRK.teamUlts++; }));
+on('heroHeavy', trk(() => { TRK.heavies++; }));
+on('reaction', trk(() => { TRK.rxEv++; }));
+for (const n of ['mastery', 'masteryXp', 'masteryUp', 'masteryGain']) on(n, trk(d => { const id = d.id || d.heroId; const g = Number(d.gained ?? d.gain ?? d.add ?? 0); if (id && g > 0) TRK.mGain[id] = (TRK.mGain[id] || 0) + g; }));
+for (const n of ['achievement', 'achievementUnlocked', 'achUnlocked', 'achievementDone']) on(n, trk(d => { const k = achKey(d); if (k && !TRK.ach.some(a => achKey(a) === k)) TRK.ach.push(d); }));
+
+function trackedReactions() {
+  const log = Array.isArray(ElM.reactionLog) ? ElM.reactionLog : [];
+  let i = TRK.rxLast ? log.lastIndexOf(TRK.rxLast) : -1;
+  const lost = TRK.rxLast && i < 0; // old entries shifted out → whole log is this battle (60 cap)
+  const fresh = log.slice(i + 1).filter(r => !r?.srcUnit || r.srcUnit.side !== 'enemy');
+  return { count: Math.max(fresh.length, TRK.rxEv), list: fresh, capped: lost && log.length >= 60 };
+}
+
+/**
+ * Battle grade. Uses result.comboGrade, else result.maxCombo (Kombo Notu), else a style score from what happened
+ * (stars, hp left, kills/min, skills, parries, reactions, assists) → Stil Notu. Returns { grade:'S'|'A'|'B'|'C'|'D', label, score, maxCombo? }.
+ */
+export function comboGrade(result = {}, x = {}) {
+  const r = result || {};
+  const G = (sc, cuts) => (sc >= cuts[0] ? 'S' : sc >= cuts[1] ? 'A' : sc >= cuts[2] ? 'B' : sc >= cuts[3] ? 'C' : 'D');
+  if (typeof r.comboGrade === 'string' && /^[SABCD]$/.test(r.comboGrade)) return { grade: r.comboGrade, label: 'Kombo Notu', score: null, maxCombo: r.maxCombo };
+  const mc = Number(r.maxCombo ?? x.maxCombo);
+  if (Number.isFinite(mc) && mc > 0) {
+    let g = G(mc, [50, 30, 18, 8]); if (!r.win && 'SAB'.includes(g)) g = 'B';
+    return { grade: g, label: 'Kombo Notu', score: Math.round(mc), maxCombo: Math.round(mc) };
+  }
+  const hp = Array.isArray(r.heroHpLeft) && r.heroHpLeft.length ? r.heroHpLeft.reduce((a, b) => a + (+b || 0), 0) / r.heroHpLeft.length : (r.win ? 0.5 : 0);
+  const min = Math.max(0.25, (r.time || 60) / 60);
+  let sc = (r.win ? 20 : 0) + clamp(r.stars || 0, 0, 3) * 10 + hp * 15 + Math.min(15, ((r.kills || 0) / min) * 1.5)
+    + Math.min(10, ((x.skills || 0) + (x.ults || 0) * 2) * 1.2) + Math.min(10, (x.parries || 0) * 3) + Math.min(10, (x.reactions || 0) * 1.5)
+    + Math.min(5, (x.assists || 0) * 2 + (x.teamUlts || 0) * 3);
+  sc = Math.round(clamp(sc, 0, 100));
+  let g = G(sc, [85, 70, 50, 30]); if (!r.win && 'SAB'.includes(g)) g = 'C';
+  return { grade: g, label: 'Stil Notu', score: sc };
+}
+
+/**
+ * Extra results data (pure apart from reading the tracker/progression):
+ * { mastery:[{id, lv, xp, next, gained, up, max}], achievements:[{id,name,desc}], reactions:{count, top:[{name,n}], capped},
+ *   grade, notes:[string], counts:{skills,ults,parries,assists,teamUlts} }.
+ * opts.mastery: [{id, xp|gained, lv?, from?}] | {id: n}; opts.achievements: [id|{id,name,desc}]; opts.reactions: n | [..]; opts.notes: string|[string].
+ */
+export function resultExtras(result = {}, opts = {}) {
+  result = result || {}; opts = opts || {};
+  const live = TRK.live;
+  const team = asArr(opts.team || result.team || (live ? TRK.team : null) || getS().team);
+  // mastery
+  const mastery = [];
+  const om = opts.mastery ?? result.mastery;
+  if (om && typeof om === 'object') {
+    const ents = Array.isArray(om) ? om : Object.entries(om).map(([id, v]) => (typeof v === 'object' ? { id, ...v } : { id, gained: v }));
+    for (const e of ents) {
+      if (!e?.id) continue;
+      const now = masteryOf(e.id) || {};
+      const lv = Number(e.lv ?? e.level ?? now.lv ?? 0);
+      mastery.push({ id: e.id, lv, xp: Number(e.xpNow ?? now.xp ?? 0), next: Number(e.next ?? now.next ?? 0), gained: Number(e.gained ?? e.xp ?? 0) || 0,
+        up: !!(e.up || e.levelUp || (e.from != null && lv > e.from)), max: !!(e.max || now.max) });
+    }
+  } else if (live) {
+    for (const id of team) {
+      const a = masteryOf(id); if (!a) continue;
+      const b = TRK.mastery[id];
+      let gained = TRK.mGain[id] || 0;
+      if (!gained && b) gained = a.tot != null && b.tot != null ? Math.max(0, a.tot - b.tot)
+        : a.lv > b.lv ? Math.max(0, b.next - b.xp) + a.xp : Math.max(0, a.xp - b.xp);
+      mastery.push({ id, lv: a.lv, xp: a.xp, next: a.next, gained, up: !!(b && a.lv > b.lv), max: a.max });
+    }
+  }
+  // achievements
+  const oa = opts.achievements ?? result.achievements ?? (live ? TRK.ach : []);
+  const achievements = asArr(oa).map(a => (typeof a === 'string' ? { id: a, name: a.replace(/[_-]+/g, ' ') } : { id: achKey(a), name: a.name || a.title || achKey(a), desc: a.desc || '' }))
+    .filter(a => a.id);
+  // reactions
+  let reactions;
+  const or = opts.reactions ?? result.reactions;
+  if (typeof or === 'number') reactions = { count: or, list: [] };
+  else if (Array.isArray(or)) reactions = { count: or.length, list: or };
+  else reactions = live ? trackedReactions() : { count: 0, list: [] };
+  const byName = {};
+  for (const r of reactions.list || []) { const n = typeof r === 'string' ? r : (r?.name || ElM.REACTION_BY_ID?.[r?.id]?.name || r?.id); if (n) byName[n] = (byName[n] || 0) + 1; }
+  const top = Object.entries(byName).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, n]) => ({ name, n }));
+  const counts = live ? { skills: TRK.skills, ults: TRK.ults, parries: TRK.parries, assists: TRK.assists, teamUlts: TRK.teamUlts }
+    : { skills: result.skills || 0, ults: result.ults || 0, parries: result.parries || 0, assists: result.assists || 0, teamUlts: result.teamUlts || 0 };
+  const grade = comboGrade(result, { ...counts, reactions: reactions.count, maxCombo: opts.maxCombo });
+  const notes = [...asArr(result.notes), ...asArr(opts.notes)].map(String);
+  return { mastery, achievements, reactions: { count: reactions.count, top, capped: !!reactions.capped }, grade, notes, counts };
+}
+
 // ================================================================ RESULTS
+const GRADE_COL = { S: '#ffd166', A: '#7ff3ff', B: '#4fd18b', C: '#c0c8d8', D: '#ff6b80' };
 /**
  * Post-battle results. result = battle Result; rewards = granted rewards (display only).
- * opts: { retry?:bool (default true), next?:bool|string label, title?, sub? } → resolves 'home' | 'retry' | 'next'
+ * opts: { retry?:bool (default true), next?:bool|string label, title?, sub?, notes?, mastery?, achievements?, reactions?, team? }
+ * → resolves 'home' | 'retry' | 'next'
  */
 export function showResults(result = {}, rewards = null, opts = {}) {
-  if (!hasDOM()) return Promise.resolve('home');
+  if (!hasDOM()) { TRK.live = false; return Promise.resolve('home'); }
   injectCSS(CSS);
+  result = result || {}; opts = opts || {};
   const win = !!result.win;
   const stars = win ? clamp(result.stars ?? 1, 0, 3) : 0;
+  const X = safe(() => resultExtras(result, opts), null) || { mastery: [], achievements: [], reactions: { count: 0, top: [] }, grade: null, notes: [], counts: {} };
+  TRK.live = false; // consumed: the next results screen needs a new battle
   return new Promise(resolve => {
     const root = h('div', { class: 'nm-res' });
     const ov = overlay({ raw: true, full: true, body: root, closable: false, onClose: (v) => resolve(v || 'home') });
@@ -957,22 +1583,55 @@ export function showResults(result = {}, rewards = null, opts = {}) {
     const stat = (label, val, i) => h('div', { style: `animation-delay:${0.5 + i * 0.1}s` }, h('small', null, label), h('b', null, val));
     const stats = [stat('Süre', mmss(result.time || 0), 0), stat('Yok Edilen', fmt(result.kills || 0), 1), stat('Verilen Hasar', fmt(result.damageDealt || 0), 2)];
     if (result.bossDamage) stats.push(stat('Boss Hasarı', fmt(result.bossDamage), 3));
+    const c = X.counts || {};
+    if (c.skills || c.ults) stats.push(stat('Yetenek / Ulti', `${fmt(c.skills || 0)} / ${fmt(c.ults || 0)}`, stats.length));
+    if (c.parries) stats.push(stat('Savuşturma', fmt(c.parries), stats.length));
+    if (c.assists || c.teamUlts) stats.push(stat('Asist / Takım Ulti', `${fmt(c.assists || 0)} / ${fmt(c.teamUlts || 0)}`, stats.length));
     const btn = (text, val, cls) => h('button', { class: 'nm-btn ' + (cls || ''), onclick: () => { sfx('ui_click'); timers.forEach(clearTimeout); ov.close(val); } }, text);
     const sub = opts.sub || (result.quit ? 'Savaştan çekildin' : win ? (opts.title || 'Görev tamamlandı') : (opts.title || 'Takımın yenildi'));
     const hasRw = !isEmptyRw(rewards);
+    const rwDelay = 0.9 + stars * 0.35;
+    // grade + reactions
+    const g = X.grade;
+    const perf = (g || X.reactions.count) ? h('div', { class: 'nm-perf' },
+      g ? h('div', { class: 'nm-grade', style: `--gc:${GRADE_COL[g.grade] || '#fff'};animation-delay:${0.6 + stars * 0.35}s` },
+        h('b', null, g.grade), h('div', null, h('small', null, g.label), h('span', null, g.maxCombo ? `En yüksek kombo: ${fmt(g.maxCombo)}` : g.score != null ? `Puan ${g.score}/100` : ''))) : null,
+      h('div', { class: 'nm-rxbox' }, h('small', null, 'Element Reaksiyonları'), h('b', null, (X.reactions.capped ? '60+' : fmt(X.reactions.count))),
+        X.reactions.top.length ? h('div', { class: 'nm-chips', style: 'justify-content:flex-start' }, X.reactions.top.map(t => h('span', { class: 'nm-chip' }, `${t.name} ×${t.n}`)))
+          : h('span', { class: 'nm-small' }, X.reactions.count ? '' : 'İpucu: farklı elementleri art arda uygula (ör. Islak + Şimşek).'))) : null;
+    // mastery
+    const mas = X.mastery.length ? h('div', { class: 'nm-mlist' }, X.mastery.map((m, i) => {
+      const pct = m.max ? 100 : m.next > 0 ? clamp(100 * m.xp / m.next, 0, 100) : 0;
+      const bar = h('i', { style: 'width:0%' });
+      timers.push(setTimeout(() => { bar.style.width = pct.toFixed(1) + '%'; }, 700 + i * 150));
+      return h('div', { class: 'nm-mrow' + (m.up ? ' up' : ''), style: `animation-delay:${0.7 + i * 0.12}s` }, heroArt(m.id),
+        h('div', { class: 'nm-grow' }, h('div', { class: 'nm-name' }, heroName(m.id), m.up ? h('span', { class: 'nm-upb' }, 'USTALIK ATLADI!') : null),
+          h('div', { class: 'nm-small' }, `Ustalık Sv. ${m.lv}` + (m.max ? ' · MAKS' : m.next > 0 ? ` · ${fmt(m.xp)}/${fmt(m.next)}` : '')),
+          h('div', { class: 'nm-bar' + (m.max ? ' done' : '') }, bar)),
+        h('b', { class: 'nm-mgain' }, m.gained > 0 ? '+' + fmt(m.gained) : ''));
+    })) : null;
+    // achievements
+    const ach = X.achievements.length ? h('div', { class: 'nm-alist' }, X.achievements.map((a, i) => h('div', { class: 'nm-ach', style: `animation-delay:${0.9 + i * 0.15}s` },
+      h('span', { class: 'nm-trophy' }, '🏆'), h('div', null, h('b', null, a.name), a.desc ? h('small', null, a.desc) : null)))) : null;
+    const notes = X.notes.length ? h('div', { class: 'nm-notes' }, X.notes.map(n => h('div', { class: 'nm-note' }, n))) : null;
     root.append(
       h('div', { class: 'nm-banner' + (win ? '' : ' lose') }, win ? 'ZAFER' : 'YENİLGİ'),
       h('div', { class: 'nm-rsub' }, sub),
       win ? h('div', { class: 'nm-rstars' }, starEls) : null,
       h('div', { class: 'nm-rstat' }, stats),
+      perf,
+      mas ? h('div', { class: 'nm-section', style: 'width:100%' }, 'Ustalık') : null, mas,
+      ach ? h('div', { class: 'nm-section', style: 'width:100%' }, `Başarımlar (${X.achievements.length})`) : null, ach,
       hasRw ? h('div', { class: 'nm-section', style: 'width:100%' }, 'Ödüller') : null,
-      hasRw ? rewardTiles(rewards, 0.9 + stars * 0.35) : (win ? null : h('div', { class: 'nm-small', style: 'color:var(--c-dim,#9fb4d0)' }, 'İpucu: Laboratuvar\'da kahramanlarını geliştir, ekipman kuşan ve tekrar dene!')),
+      hasRw ? rewardTiles(rewards, rwDelay) : (win ? null : h('div', { class: 'nm-small', style: 'color:var(--c-dim,#9fb4d0)' }, 'İpucu: Laboratuvar\'da kahramanlarını geliştir, ekipman kuşan ve tekrar dene!')),
+      notes,
       h('div', { class: 'nm-actions', style: 'justify-content:center;width:100%' },
         btn('Ana Menü', 'home', 'ghost'),
         opts.retry !== false ? btn('Tekrar', 'retry', win && opts.next ? 'ghost' : '') : null,
         opts.next && win ? btn(typeof opts.next === 'string' ? opts.next : 'Sonraki ▶', 'next', 'gold') : null));
     sfx(win ? 'victory' : 'defeat');
     for (let i = 0; i < stars; i++) timers.push(setTimeout(() => { starEls[i].classList.add('on'); sfx('coin', { pitch: 1 + i * 0.15 }); }, 650 + i * 350));
-    if (hasRw) timers.push(setTimeout(() => sfx('reward'), (0.9 + stars * 0.35) * 1000));
+    if (X.achievements.length) timers.push(setTimeout(() => sfx('unlock'), 900));
+    if (hasRw) timers.push(setTimeout(() => sfx('reward'), rwDelay * 1000));
   });
 }

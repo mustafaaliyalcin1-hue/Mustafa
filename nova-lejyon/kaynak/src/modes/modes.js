@@ -1,5 +1,9 @@
-// NOVA LEJYON — game modes (agent "modes").
-// Screens registered with the shell: 'story', 'worldboss', 'tower', 'arena', 'multiverse', 'daily'.
+// NOVA LEJYON — game modes (agent "modes", v2 by "modes-v2").
+// Screens registered with the shell: 'story', 'worldboss', 'tower', 'arena', 'multiverse', 'daily', 'explore' (v2 Keşif).
+// v2: MODES also lists 'sagas', 'explore', 'events', 'summon', 'achievements' (shell.js reads modeUnlocked/modeLockText);
+//     every v1 mode uses the v2 roster (m2_/e2_/b2_ enemies, ALL_ARENAS, generated arena rivals, levels up to 120,
+//     P.recommendedPower); tower floors 1-500; weekly v2 world bosses; 6 extra rifts; daily class operation with class chests.
+//     The v1 'story' screen forwards to the 'saga' mission map (saga1) when src/ui/missionmap.js registered it.
 // Exports: MODES, modeUnlocked(id), modeLockText(id), runBattle(opts), playStage(stageId), playDialogue(lines, opts),
 //          stageStars(id), stageUnlocked(id), chapterUnlocked(n), CSS.
 // Run flow: pickTeam → energy → startBattle → settle (save + rewards) → showResults → retry/next/back.
@@ -19,6 +23,9 @@ import * as Por from '../ui/portraits.js';
 import * as Au from '../audio/audio.js';
 import * as En from '../models/enemies.js';
 import * as Ar from '../models/arenas.js';
+import * as AR from '../models/arenaRegistry.js';
+import * as EX from '../explore/explore.js';
+import * as SE from '../story/engine.js';
 
 // ================================================================== CSS
 export const CSS = `
@@ -147,8 +154,9 @@ const go = (name, params, o) => { if (Shell.go) Shell.go(name, params || {}, o |
 const ROST = Object.fromEntries(ROSTER.map(r => [r.id, r]));
 const HERO = () => HD.HERO || {};
 const heroName = (id) => HERO()[id]?.name || ROST[id]?.name || id;
-const enemyName = (id) => En.ENEMIES?.[id]?.name || D.ENEMY_NAMES[id] || id;
-const arenaName = (id) => Ar.ARENAS?.[id]?.name || D.ARENA_NAMES[id] || id;
+const enemyName = (id) => { try { const d = En.enemyDef?.(id); if (d?.name) return d.name; } catch (e) { /* */ } return En.ENEMIES?.[id]?.name || D.ENEMY_NAMES[id] || D.ENEMY_NAMES2?.[id] || id; };
+const arenaName = (id) => { try { const n = AR.ALL_ARENAS?.[id]?.name; if (n) return n; } catch (e) { /* */ } return Ar.ARENAS?.[id]?.name || D.ARENA_NAMES[id] || D.ARENA_NAMES2?.[id] || id; };
+const isBossId = (id) => /^b2?_/.test(id || '');
 const stars = (n, max = 3) => { const s = h('span', { class: 'nlm-stars' }); for (let i = 0; i < max; i++) s.appendChild(h('span', { class: i < n ? '' : 'off' }, '★')); return s; };
 const initials = (name) => String(name || '?').split(/[\s-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 function artEl(src, label, cls = '', color = '#38e1ff') {
@@ -165,7 +173,7 @@ function heroArt(id, cls) {
 }
 function enemyArt(id, cls) {
   let src = null; try { src = Por.enemyPortrait?.(id); } catch (e) { src = null; }
-  return artEl(src, enemyName(id), cls, id.startsWith('b_') ? '#ff4d5e' : id.startsWith('e_') ? '#ffc94a' : '#8aa0bf');
+  return artEl(src, enemyName(id), cls, isBossId(id) ? '#ff4d5e' : /^e2?_/.test(id) ? '#ffc94a' : '#8aa0bf');
 }
 function describe(rw) {
   try { if (P.describeRewards) return P.describeRewards(rw); } catch (e) { /* fallthrough */ }
@@ -211,6 +219,7 @@ function teamInfo() {
   return { level: lv, stars: st, ids };
 }
 function recPower(level) {
+  try { const r = P.recommendedPower?.(level); if (Number.isFinite(r) && r > 0) return Math.round(r); } catch (e) { /* fall back */ }
   const st = clamp(1 + Math.floor(level / 14), 1, 6), tier = level > 60 ? 3 : level > 50 ? 2 : 1;
   try { const p = P.heroStatsAt?.('sancak', level, st, tier)?.power; return p ? Math.round(p * 3 * 0.8) : 0; } catch (e) { return 0; }
 }
@@ -220,7 +229,7 @@ function enemyIds(waves) {
   return out.sort((a, b) => (a[0] === 'b') - (b[0] === 'b') || (a[0] === 'e') - (b[0] === 'e'));
 }
 function enemyRow(waves) {
-  return h('div', { class: 'nlm-ens' }, enemyIds(waves).map(id => h('div', { class: 'nlm-en' + (id.startsWith('b_') ? ' boss' : '') }, enemyArt(id, 'sm'), h('span', null, enemyName(id)))));
+  return h('div', { class: 'nlm-ens' }, enemyIds(waves).map(id => h('div', { class: 'nlm-en' + (isBossId(id) ? ' boss' : '') }, enemyArt(id, 'sm'), h('span', null, enemyName(id)))));
 }
 const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 let liveTimer = null;
@@ -234,15 +243,55 @@ export const MODES = [
   { id: 'worldboss', name: 'Dünya Bossu', icon: '🐉', screen: 'worldboss', req: '1-8', desc: 'Her gün farklı boss, 3 deneme, hasara göre ödül.' },
   { id: 'arena', name: 'Arena', icon: '⚔️', screen: 'arena', req: '1-6', desc: 'Rakip komutanların takımlarıyla dövüş, ligde yüksel.' },
   { id: 'multiverse', name: 'Çoklu Evren Savaşları', icon: '🌀', screen: 'multiverse', req: '2-4', desc: 'Kuralları bozuk yarıklar, nadir kahraman parçaları.' },
+  // v2 entries (screens owned by other modules, except 'explore')
+  { id: 'sagas', name: 'Görev Haritası', icon: '🗺️', screen: 'sagas', req: null, v2: true, desc: 'Dört destan, gizli görevler ve farklı sonlar.' },
+  { id: 'explore', name: 'Keşif', icon: '🧭', screen: 'explore', req: '1-4', v2: true, desc: '7 büyük harita: sandıklar, sırlar, yan görevler ve portallar.' },
+  { id: 'events', name: 'Etkinlikler', icon: '🎪', screen: 'events', req: '1-6', v2: true, desc: 'Her hafta yeni etkinlik görevleri, jetonlar ve özel kostümler.' },
+  { id: 'summon', name: 'Çağrı Kapısı', icon: '🌟', screen: 'summon', req: null, v2: true, desc: 'Kristal veya Çağrı Bileti ile kahraman parçası çağır.' },
+  { id: 'achievements', name: 'Başarımlar', icon: '🏆', screen: 'achievements', req: null, v2: true, desc: 'Yüzlerce başarım, unvan ve gizli kostüm.' },
 ];
 const MODE = Object.fromEntries(MODES.map(m => [m.id, m]));
-export function modeUnlocked(id) { const m = MODE[id]; return !!m && (!m.req || stageStars(m.req) > 0); }
+export function modeUnlocked(id) { const m = MODE[id]; return !!m && (!m.req || stageStars(m.req) > 0 || !!getS().flags?.unlockAll); }
 export function modeLockText(id) { const m = MODE[id]; if (!m || !m.req) return ''; const st = D.STAGE[m.req]; return `Hikâye ${m.req} "${st?.name || ''}" aşamasını tamamlayınca açılır.`; }
+
+// ================================================================== v2 shared helpers
+/** Live enemy pool (models/enemies.js) for story.js generators; story.js falls back to its static table. */
+function enemyPool(level, kind, faction) {
+  try { const ids = En.enemiesForLevel?.(level, faction ? { kind, faction } : { kind }); return Array.isArray(ids) ? ids : null; } catch (e) { return null; }
+}
+const chestIdOf = (cls) => { try { const id = P.classChestId?.(cls); if (id) return id; } catch (e) { /* */ } return D.classChestIdOf(cls); };
+const PO = { pool: enemyPool, classChestId: chestIdOf };
+const clsName = (c) => HD.CLASSES?.[c]?.name || D.CLASS_NAMES?.[c] || c;
+const clsColor = (c) => HD.CLASSES?.[c]?.color || '#e879f9';
+const heroCls = (id) => HERO()[id]?.cls || null;
+/** registered screen among names (shell.entryScreen), or null */
+function screenOf(...names) { try { return Shell.entryScreen?.({ screen: names }) || null; } catch (e) { return null; } }
+function storyEntry() { return screenOf('sagas', 'story') || 'story'; }
+let genPool = null;
+/** generated heroes [{id, rarity, cls}] (cached; HERO_LIST fields read are plain, not lazy) */
+function generatedPool() {
+  if (genPool) return genPool;
+  const list = Array.isArray(HD.HERO_LIST) ? HD.HERO_LIST : [];
+  const out = [];
+  for (const d of list) if (d && (d.gen || /^g\d{4}$/.test(d.id))) out.push({ id: d.id, rarity: d.rarity || 1, cls: d.cls || null });
+  if (out.length) genPool = out;
+  return out;
+}
+const isoKey = (d = new Date()) => { const w = D.isoWeek(d); return `${w.year}-W${w.week}`; };
+function sagaTopLevel() {
+  try {
+    const cl = getS().story2?.cleared || {}; let top = 0;
+    for (const id of Object.keys(cl)) { const m = SE.MISSION?.[id]; if (!m || !(cl[id] > 0)) continue; for (const st of m.stages || []) top = Math.max(top, st.enemyLevel || 0); }
+    return top;
+  } catch (e) { return 0; }
+}
+const towerBest = () => { const t = getS().tower; return (t && t.best) || 0; };
+const modeStore = () => { const s = getS(); s.modes2 ||= {}; return s.modes2; };
 function lockScreen(root, id) {
   const m = MODE[id];
   root.replaceChildren(h('div', { class: 'nlm-lock nlm-p' }, h('div', { class: 'ic' }, '🔒'), h('h2', { class: 'nlm-h1', style: 'margin:8px 0' }, m.name),
     h('p', null, modeLockText(id)), h('p', { class: 'nlm-dim' }, m.desc),
-    h('div', { class: 'nlm-row', style: 'justify-content:center;margin-top:10px' }, h('button', { class: 'nlm-btn primary', onclick: () => { sfx('ui_click'); go('story'); } }, 'Hikâyeye Git'))));
+    h('div', { class: 'nlm-row', style: 'justify-content:center;margin-top:10px' }, h('button', { class: 'nlm-btn primary', onclick: () => { sfx('ui_click'); go(storyEntry()); } }, 'Hikâyeye Git'))));
 }
 
 // ================================================================== dialogue overlay
@@ -356,7 +405,7 @@ export async function playStage(stageId) {
   const nextId = D.nextStageId(st.id);
   return runBattle({
     mode: 'story', stageId: st.id, energy: st.energy, title: `${st.id} · ${st.name}`, recommendedPower: recPower(st.level),
-    config: storyConfig(st), back: { screen: 'story', params: { ch: st.ch, stage: st.id } },
+    config: storyConfig(st), back: { screen: 'story', params: { ch: st.ch, stage: st.id, v1: true } },
     settle: (res) => {
       if (!res.win) return { stars: 0, sub: 'Kahramanlarını güçlendir ve tekrar dene.' };
       const ss = cleared(); const first = !(ss.cleared[st.id] > 0);
@@ -399,7 +448,19 @@ function chestRewards(ch, k) {
 }
 function chapterStars(ch) { return ch.stages.reduce((a, s) => a + stageStars(s.id), 0); }
 
+/** v2: the mission map ('saga' screen of src/ui/missionmap.js) replaces the v1 story screen when it is registered. */
+function sagaMapScreen() { return screenOf('saga'); }
+function openSaga1(params = {}) {
+  const st = params.stage ? D.STAGE[params.stage] : null;
+  return go('saga', { id: 'saga1', saga: 'saga1', sagaId: 'saga1', ...(st ? { chapter: st.ch, mission: st.id } : {}) }, { replace: true });
+}
 function mountStory(root, params = {}) {
+  if (!params.v1 && sagaMapScreen()) {
+    // forward (next tick: we are inside the shell's mount) — v1 progress ('1-1'..'6-8') is saga1's chapters 1-6
+    root.replaceChildren(h('div', { class: 'nlm-lock nlm-p' }, h('div', { class: 'ic' }, '🗺️'), h('p', null, 'Görev haritası açılıyor…')));
+    setTimeout(() => { if (root.isConnected) openSaga1(params); }, 0);
+    return () => {};
+  }
   let chN = params.ch || 0, selId = params.stage || null;
   if (!chN) { chN = 1; for (const c of D.CHAPTERS) if (chapterUnlocked(c.id)) chN = c.id; }
   const pickDefault = () => { const ch = D.CHAPTERS[chN - 1]; const s = ch.stages.find(x => stageUnlocked(x.id) && !stageStars(x.id)) || ch.stages.filter(x => stageUnlocked(x.id)).pop() || ch.stages[0]; return s.id; };
@@ -444,6 +505,7 @@ function mountStory(root, params = {}) {
       } }, got ? '✅' : ready ? '🎁' : '📦', `${need}★`);
     }));
     const intro = h('button', { class: 'nlm-btn ghost small', onclick: () => { sfx('ui_click'); playDialogue(ch.intro, { title: `Bölüm ${ch.id} · ${ch.name}` }); } }, '📜 Hikâyeyi Oku');
+    const mapBtn = sagaMapScreen() ? h('button', { class: 'nlm-btn small', onclick: () => { sfx('ui_click'); openSaga1({ stage: selId }); } }, '🗺️ Görev Haritası') : null;
     const left = h('div', { class: 'nlm-col' },
       h('div', { class: 'nlm-p' }, h('div', { class: 'nlm-row' }, h('div', null, h('h3', { style: 'margin:0' }, `Bölüm ${ch.id}: ${ch.name}`), h('div', { class: 'nlm-dim' }, `${ch.sub} · Düşman seviyesi ${ch.levels[0]}-${ch.levels[1]}`)), h('div', { class: 'nlm-sp' }), intro),
         h('p', { style: 'margin:6px 0 4px;font-size:14px' }, ch.desc),
@@ -471,7 +533,7 @@ function mountStory(root, params = {}) {
       n > 0 && n < 3 ? h('div', { class: 'nlm-dim', style: 'margin-top:4px' }, '3 yıldızla hızlı tarama açılır.') : null);
     root.replaceChildren(
       h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, 'NOVA LEJYON · Kırılma Çekirdekleri'), 'Hikâye Modu'), h('div', { class: 'nlm-sp' }),
-        h('span', { class: 'nlm-chip go' }, `★ ${total}/${D.STAGES.length * 3}`), h('span', { class: 'nlm-chip cy' }, `⚡ ${energy()}`)),
+        mapBtn, h('span', { class: 'nlm-chip go' }, `★ ${total}/${D.STAGES.length * 3}`), h('span', { class: 'nlm-chip cy' }, `⚡ ${energy()}`)),
       tabs, h('div', { class: 'nlm-story' }, left, info));
   };
   render();
@@ -487,15 +549,16 @@ function wbState() {
 }
 function mountWorldBoss(root) {
   const render = () => {
-    const wb = wbState(); const wd = new Date().getDay(); const cur = D.WORLD_BOSSES.find(b => b.day === wd);
-    const lvl = D.worldBossLevel(cleared().cleared); const tiers = D.worldBossTiers(lvl, cur.hero);
+    const wb = wbState(); const now = new Date(); const wd = now.getDay(); const cur = D.worldBossOfDay(now);
+    const lvl = D.worldBossLevel2(cleared().cleared, { towerBest: towerBest(), sagaTop: sagaTopLevel() }); const tiers = D.worldBossTiers2(lvl, cur, PO);
+    const week = cur.v2 ? D.WORLD_BOSSES2 : D.WORLD_BOSSES;
     const left = Math.max(0, D.WORLD_BOSS_TRIES - (wb.tries || 0));
     const bestTier = D.worldBossTierFor(tiers, wb.today || 0);
     const attack = () => {
       if (wbState().tries >= D.WORLD_BOSS_TRIES) { sfx('ui_error'); toast('Bugünkü denemeler bitti. Yarın yeni boss!'); return; }
       runBattle({
         mode: 'worldboss', title: `Dünya Bossu · ${enemyName(cur.boss)}`, recommendedPower: recPower(lvl),
-        config: { arena: cur.arena, enemyLevel: lvl, waves: [{ enemies: [], boss: { id: cur.boss, level: lvl } }], timeLimit: D.WORLD_BOSS_TIME, objective: 'boss' },
+        config: { arena: cur.arena, enemyLevel: lvl, waves: [{ enemies: [], boss: { id: cur.boss, level: lvl, ...(D.isV2Enemy(cur.boss) ? { alt: D.enemyAlt(cur.boss) } : {}) } }], timeLimit: D.WORLD_BOSS_TIME, objective: 'boss', cinematic: true },
         beforeStart: () => { const w = wbState(); if (w.tries >= D.WORLD_BOSS_TRIES) return false; w.tries++; save(); return true; },
         settle: (res) => {
           if (res.quit && !(res.bossDamage || res.damageDealt)) return { rewards: null, win: false, retry: wbState().tries < D.WORLD_BOSS_TRIES };
@@ -511,10 +574,11 @@ function mountWorldBoss(root) {
     };
     const table = h('table', { class: 'nlm-table' }, h('thead', null, h('tr', null, h('th', null, 'Kademe'), h('th', null, 'Gereken Hasar'), h('th', null, 'Ödül'))),
       h('tbody', null, tiers.map(t => h('tr', { class: t.tier === bestTier.tier && (wb.today || 0) > 0 ? 'hit' : '' }, h('td', null, h('b', null, t.name)), h('td', null, fmt(t.dmg)), h('td', null, rewardChips(t.rewards))))));
-    const sched = h('div', { class: 'nlm-row' }, [1, 2, 3, 4, 5, 6, 0].map(d => { const b = D.WORLD_BOSSES.find(x => x.day === d);
+    const sched = h('div', { class: 'nlm-row' }, [1, 2, 3, 4, 5, 6, 0].map(d => { const b = week.find(x => x.day === d);
       return h('div', { class: 'nlm-en', style: d === wd ? 'color:#ffc94a;font-weight:800' : '' }, enemyArt(b.boss, 'sm'), h('span', null, D.DAY_SHORT[d]), h('span', { class: 'nlm-dim', style: 'font-size:10px' }, heroName(b.hero))); }));
     root.replaceChildren(
-      h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, `${D.DAY_NAMES[wd]} Bossu`), 'Dünya Bossu')),
+      h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, `${D.DAY_NAMES[wd]} Bossu`), 'Dünya Bossu'), h('div', { class: 'nlm-sp' }),
+        h('span', { class: 'nlm-chip ' + (cur.v2 ? 'vi' : 'cy') }, cur.v2 ? 'Bu hafta: Yeni Nesil Bosslar' : 'Bu hafta: Klasik Bosslar'), h('span', { class: 'nlm-chip' }, 'Haftalar dönüşümlü')),
       h('div', { class: 'nlm-grid2' },
         h('div', { class: 'nlm-p gold nlm-col' },
           h('div', { class: 'nlm-row', style: 'align-items:flex-start;flex-wrap:nowrap' }, enemyArt(cur.boss, 'xl'),
@@ -522,7 +586,9 @@ function mountWorldBoss(root) {
               h('div', { style: 'color:#ffc94a;font-weight:700' }, cur.title), h('div', { class: 'nlm-dim' }, cur.desc),
               h('div', { class: 'nlm-row' }, h('span', { class: 'nlm-chip rd' }, `Sv. ${lvl}`), h('span', { class: 'nlm-chip cy' }, `⏱ ${D.WORLD_BOSS_TIME} sn`), h('span', { class: 'nlm-chip' }, arenaName(cur.arena))))),
           h('div', { class: 'nlm-kv' }, h('b', null, 'Bugünkü en iyi'), h('span', null, `${fmt(wb.today || 0)} (${(wb.today || 0) > 0 ? bestTier.name : '-'})`),
-            h('b', null, 'Tüm zamanlar rekoru'), h('span', null, fmt(wb.best || 0)), h('b', null, 'Parça ödülü'), h('span', null, `${heroName(cur.hero)} (Gümüş kademeden itibaren)`)),
+            h('b', null, 'Tüm zamanlar rekoru'), h('span', null, fmt(wb.best || 0)), h('b', null, 'Parça ödülü'), h('span', null, `${heroName(cur.hero)} (Gümüş kademeden itibaren)`),
+            cur.v2 && cur.cls ? h('b', null, 'Sınıf sandığı') : null, cur.v2 && cur.cls ? h('span', { style: `color:${clsColor(cur.cls)}` }, `${clsName(cur.cls)} Sandığı (Altın kademeden itibaren)`) : null,
+            h('b', null, 'Önerilen güç'), h('span', null, fmt(recPower(lvl)))),
           h('div', { class: 'nlm-row' }, heroArt(cur.hero), h('div', { class: 'nlm-dim', style: 'flex:1' }, 'Ne kadar çok hasar verirsen o kadar yüksek kademeden ödül alırsın. Her denemede o denemenin kademesi verilir.')),
           h('button', { class: 'nlm-btn gold big', disabled: left ? null : true, onclick: () => { sfx('ui_click'); attack(); } }, left ? `Saldır (${left}/${D.WORLD_BOSS_TRIES})` : 'Deneme kalmadı'),
           h('h3', { style: 'margin-top:6px' }, 'Haftalık Takvim'), sched),
@@ -533,50 +599,78 @@ function mountWorldBoss(root) {
 }
 
 // ================================================================== TOWER
-function towerState() { const s = getS(); s.tower ||= { floor: 1, best: 0 }; s.tower.floor ||= 1; s.tower.best ||= 0; return s.tower; }
+const TOWER_MAX = D.TOWER_MAX || 500;
+function towerState() {
+  const s = getS(); s.tower ||= { floor: 1, best: 0 }; s.tower.floor ||= 1; s.tower.best ||= 0;
+  if (s.tower.floor > TOWER_MAX) s.tower.floor = TOWER_MAX; // v2 tower ends at floor 500 (the top floor can be replayed)
+  return s.tower;
+}
+const towerFloorOf = (n) => (D.towerFloor2 ? D.towerFloor2(n, PO) : D.towerFloor(n));
+const towerDone = () => towerState().best >= TOWER_MAX;
+const milestoneOf = (fl) => { if (!fl.milestone) return null; const m = { ...fl.milestone }; delete m.chestClass; return m; };
 async function playTower() {
-  const ts = towerState(); const fl = D.towerFloor(ts.floor);
+  const ts = towerState(); const fl = towerFloorOf(ts.floor);
   return runBattle({
-    mode: 'tower', energy: fl.energy, title: `Sonsuz Kule · Kat ${fl.floor}`, recommendedPower: recPower(fl.level),
-    config: { arena: fl.arena, enemyLevel: fl.level, waves: fl.waves, timeLimit: fl.timeLimit, objective: fl.boss ? 'boss' : 'kill', floor: fl.floor },
+    mode: 'tower', energy: fl.energy, title: `Sonsuz Kule · Kat ${fl.floor}`, recommendedPower: recPower(fl.level) * (fl.modifiers ? Math.max(1, fl.modifiers.enemyHp) : 1),
+    config: { arena: fl.arena, enemyLevel: fl.level, waves: fl.waves, timeLimit: fl.timeLimit, objective: fl.boss ? 'boss' : 'kill', floor: fl.floor, ...(fl.modifiers ? { modifiers: fl.modifiers } : {}), ...(fl.boss ? { cinematic: true } : {}) },
     back: { screen: 'tower' },
     settle: (res) => {
       if (!res.win) return { sub: `Kat ${fl.floor} seni durdurdu. Güçlenip yeniden dene.` };
       const t = towerState(); const firstTime = fl.floor > t.best;
-      t.best = Math.max(t.best, fl.floor); t.floor = fl.floor + 1;
-      const rewards = merge(fl.rewards, firstTime && fl.milestone ? fl.milestone : null);
-      return { rewards, stars: D.computeStars({ par: fl.timeLimit * 0.6 }, res), title: `Kat ${fl.floor} temizlendi!${fl.milestone && firstTime ? ' Kilometre taşı sandığı açıldı!' : ''}`, next: `Kat ${fl.floor + 1} ▶` };
+      t.best = Math.max(t.best, fl.floor); t.floor = Math.min(TOWER_MAX, fl.floor + 1);
+      const rewards = merge(fl.rewards, firstTime ? milestoneOf(fl) : null);
+      const top = fl.floor >= TOWER_MAX;
+      return { rewards, stars: D.computeStars({ par: fl.timeLimit * 0.6 }, res),
+        title: top && firstTime ? 'Kulenin zirvesi fethedildi! 500. kat senin.' : `Kat ${fl.floor} temizlendi!${fl.milestone && firstTime ? ' Kilometre taşı sandığı açıldı!' : ''}`,
+        next: top ? false : `Kat ${fl.floor + 1} ▶` };
     },
     next: () => playTower(),
   });
 }
+function modsText(m) {
+  if (!m) return '';
+  const pc = (v) => `%${Math.round((v - 1) * 100)}`;
+  const out = [];
+  if (m.enemyHp && m.enemyHp !== 1) out.push(`Düşman canı ${m.enemyHp > 1 ? '+' : ''}${pc(m.enemyHp)}`);
+  if (m.enemyAtk && m.enemyAtk !== 1) out.push(`Düşman saldırısı +${pc(m.enemyAtk)}`);
+  if (m.enemyDef && m.enemyDef !== 1) out.push(`Düşman zırhı +${pc(m.enemyDef)}`);
+  if (m.enemySpd && m.enemySpd !== 1) out.push(`Düşman hızı +${pc(m.enemySpd)}`);
+  if (m.heroHp && m.heroHp !== 1) out.push(`Kahraman canı %${Math.round(m.heroHp * 100)}`);
+  if (m.heroAtk && m.heroAtk !== 1) out.push(`Kahraman hasarı +${pc(m.heroAtk)}`);
+  return out.join(' · ').replace(/%-/g, '-%');
+}
 function mountTower(root) {
   const render = () => {
-    const ts = towerState(); const cur = D.towerFloor(ts.floor);
-    const nextMs = Math.ceil(ts.floor / 5) * 5; const ms = D.towerFloor(nextMs);
-    const floors = h('div', { class: 'nlm-floors' }, Array.from({ length: 5 }, (_, i) => {
-      const f = D.towerFloor(ts.floor + i);
+    const ts = towerState(); const cur = towerFloorOf(ts.floor);
+    const nextMs = Math.min(TOWER_MAX, Math.ceil(ts.floor / 5) * 5); const ms = towerFloorOf(nextMs);
+    const fac = cur.faction ? (En.factionInfo?.(cur.faction)?.name || D.FACTION_NAMES?.[cur.faction] || cur.faction) : null;
+    const floors = h('div', { class: 'nlm-floors' }, Array.from({ length: Math.max(1, Math.min(5, TOWER_MAX - ts.floor + 1)) }, (_, i) => {
+      const f = towerFloorOf(ts.floor + i);
       return h('div', { class: 'nlm-floor' + (i === 0 ? ' cur' : '') + (f.milestone ? ' ms' : '') + (f.boss ? ' bs' : '') },
         h('b', null, `Kat ${f.floor}`), h('span', null, `Sv. ${f.level} · ${f.waves.length} dalga`), h('div', { class: 'nlm-sp' }),
         f.boss ? h('span', { class: 'nlm-chip rd' }, '👹 ' + enemyName(f.boss)) : null, f.milestone ? h('span', { class: 'nlm-chip go' }, '🎁 Sandık') : null,
         i === 0 ? h('span', { class: 'nlm-chip cy' }, 'SIRADAKİ') : null);
     }));
     root.replaceChildren(
-      h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, 'Her kat daha zor'), 'Sonsuz Kule'), h('div', { class: 'nlm-sp' }), h('span', { class: 'nlm-chip cy' }, `⚡ ${energy()}`)),
+      h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, `Her kat daha zor · ${TOWER_MAX} kat`), 'Sonsuz Kule'), h('div', { class: 'nlm-sp' }),
+        towerDone() ? h('span', { class: 'nlm-chip go' }, '👑 Zirve fethedildi') : null, h('span', { class: 'nlm-chip cy' }, `⚡ ${energy()}`)),
       h('div', { class: 'nlm-grid2' },
         h('div', { class: 'nlm-p nlm-col' },
           h('div', { class: 'nlm-row' }, h('div', null, h('div', { class: 'nlm-dim' }, 'Mevcut Kat'), h('div', { class: 'nlm-big' }, String(ts.floor))), h('div', { class: 'nlm-sp' }),
             h('div', { style: 'text-align:right' }, h('div', { class: 'nlm-dim' }, 'En yüksek'), h('div', { style: 'font:800 28px var(--nl-font,sans-serif)' }, String(ts.best)))),
           h('div', { class: 'nlm-kv' }, h('b', null, 'Düşman seviyesi'), h('span', null, String(cur.level)), h('b', null, 'Dalga'), h('span', null, String(cur.waves.length)),
-            h('b', null, 'Süre'), h('span', null, `${cur.timeLimit} sn`), h('b', null, 'Enerji'), h('span', null, `⚡ ${cur.energy}`)),
+            h('b', null, 'Süre'), h('span', null, `${cur.timeLimit} sn`), h('b', null, 'Enerji'), h('span', null, `⚡ ${cur.energy}`),
+            h('b', null, 'Bölge'), h('span', null, arenaName(cur.arena)), fac ? h('b', null, 'Kat teması') : null, fac ? h('span', null, fac) : null,
+            h('b', null, 'Önerilen güç'), h('span', null, fmt(recPower(cur.level) * (cur.modifiers ? Math.max(1, cur.modifiers.enemyHp) : 1)))),
+          cur.modifiers ? h('div', { class: 'nlm-chip rd', style: 'white-space:normal' }, '⚠ ' + modsText(cur.modifiers)) : null,
           h('h3', null, 'Düşmanlar'), enemyRow(cur.waves),
           h('h3', null, 'Kat Ödülü'), rewardChips(cur.rewards),
           h('button', { class: 'nlm-btn gold big', onclick: () => { sfx('ui_click'); playTower(); } }, `Kat ${ts.floor}'e Saldır ⚡${cur.energy}`)),
         h('div', { class: 'nlm-col' },
           h('div', { class: 'nlm-p' }, h('h3', null, 'Sonraki 5 Kat'), floors),
           h('div', { class: 'nlm-p gold' }, h('h3', { style: 'color:#ffc94a' }, `Kat ${nextMs} Kilometre Taşı Sandığı`),
-            h('div', { class: 'nlm-dim', style: 'margin-bottom:6px' }, nextMs - ts.floor > 0 ? `${nextMs - ts.floor + 1} kat sonra (bu kat dahil)` : 'Bu katı geçince açılır!'),
-            rewardChips(ms.milestone), h('div', { class: 'nlm-dim', style: 'margin-top:6px' }, 'Her 5 katta bir sandık, her 25 katta kozmik kahraman parçası.')))));
+            h('div', { class: 'nlm-dim', style: 'margin-bottom:6px' }, ms.floor <= ts.best ? 'Bu sandık zaten açıldı.' : nextMs - ts.floor > 0 ? `${nextMs - ts.floor + 1} kat sonra (bu kat dahil)` : 'Bu katı geçince açılır!'),
+            rewardChips(milestoneOf(ms) || {}), h('div', { class: 'nlm-dim', style: 'margin-top:6px' }, 'Her 5 katta bir sandık, her 25 katta kozmik kahraman parçası, her 50 katta sınıf sandığı. 100. kattan sonra düşmanlar seviye 120\'de kalır ama her kat daha dayanıklı ve sert vurur.')))));
   };
   render();
   return render;
@@ -594,10 +688,10 @@ function arenaState() {
 }
 function rivals() {
   const a = arenaState(); const ti = teamInfo();
-  return D.genRivals(hashStr(dayKey() + ':' + a.refresh + ':' + (getS().created || 0)), {
-    level: ti.level, stars: ti.stars, rating: a.rating,
-    powerOf: (id, lv, st) => { try { return P.heroStatsAt?.(id, lv, st, 1)?.power || 0; } catch (e) { return 0; } },
-  });
+  const seed = hashStr(dayKey() + ':' + a.refresh + ':' + (getS().created || 0));
+  const opts = { level: ti.level, stars: ti.stars, rating: a.rating, pool: generatedPool(),
+    powerOf: (id, lv, st, tier) => { try { return Math.round(P.heroStatsAt?.(id, lv, st, tier || 1)?.power || 0); } catch (e) { return 0; } } };
+  return D.genRivals2 ? D.genRivals2(seed, opts) : D.genRivals(seed, opts);
 }
 function myPower() { try { return Math.round(P.teamPower?.(getS().team) || 0); } catch (e) { return 0; } }
 function mountArena(root) {
@@ -610,10 +704,10 @@ function mountArena(root) {
     clearLive(); if (msLeft) liveTimer = setInterval(() => { const a2 = arenaState(); const m = a2.tickets >= D.ARENA_TICKETS_MAX ? 0 : D.ARENA_TICKET_MS - (Date.now() - a2.ticketsAt); if (!m || !timerEl.isConnected) { clearLive(); if (timerEl.isConnected) render(); return; } timerEl.textContent = `+1 bilet: ${mmss(m)}`; }, 1000);
     const fight = (r, idx) => {
       if (arenaState().tickets <= 0) { sfx('ui_error'); toast('Arena biletin kalmadı. Biletler saatte 1 yenilenir.'); return; }
-      const avg = Math.round(r.heroes.reduce((s, x) => s + x.level, 0) / r.heroes.length);
+      const avg = r.enemyLevel || Math.round(r.heroes.reduce((s, x) => s + x.level, 0) / r.heroes.length);
       runBattle({
         mode: 'arena', title: `Arena · ${r.name}`, recommendedPower: r.power,
-        config: { arena: 'arena', enemyLevel: avg, waves: [], enemyHeroes: r.heroes, objective: 'kill', timeLimit: 150 },
+        config: { arena: r.arena || 'arena', enemyLevel: avg, waves: [], enemyHeroes: r.heroes, objective: 'kill', timeLimit: 150 },
         beforeStart: () => { const s = arenaState(); if (s.tickets <= 0) return false; if (s.tickets >= D.ARENA_TICKETS_MAX) s.ticketsAt = Date.now(); s.tickets--; save(); return true; },
         settle: (res) => {
           const s = arenaState(); s.refresh++;
@@ -632,6 +726,8 @@ function mountArena(root) {
     const cards = h('div', { class: 'nlm-cards' }, rv.map((r, i) => h('div', { class: 'nlm-card', style: `--cc:${['#3ee08f', '#38e1ff', '#ff4d5e'][i]}` },
       h('div', { class: 'nlm-row' }, h('span', { class: 'nlm-chip', style: `color:${['#3ee08f', '#38e1ff', '#ff4d5e'][i]}` }, r.diff), h('div', { class: 'nlm-sp' }), h('span', { class: 'nlm-chip go' }, `+${r.gain} puan`)),
       h('div', { class: 't' }, r.name), h('div', { class: 'nlm-dim' }, `${D.leagueOf(r.rating).name} Ligi · ${r.rating} puan · Güç ${fmt(r.power)}`),
+      h('div', { class: 'nlm-row' }, r.cls ? h('span', { class: 'nlm-chip', style: `color:${clsColor(r.cls)}` }, `${clsName(r.cls)} ${r.diff === 'Zor' ? 'takımı' : 'ağırlıklı'}`) : null,
+        h('span', { class: 'nlm-chip' }, arenaName(r.arena || 'arena')), r.heroes[0]?.tier > 1 ? h('span', { class: 'nlm-chip vi' }, `Kademe ${r.heroes[0].tier}`) : null),
       h('div', { class: 'nlm-team' }, r.heroes.map(x => h('div', { class: 'nlm-en' }, heroArt(x.heroId, 'sm'), h('span', null, heroName(x.heroId)), h('span', { class: 'nlm-dim', style: 'font-size:10px' }, `Sv.${x.level} ${'★'.repeat(x.stars)}`)))),
       h('button', { class: 'nlm-btn ' + (i === 2 ? 'gold' : 'primary'), disabled: a.tickets > 0 ? null : true, onclick: () => { sfx('ui_click'); fight(r, i); } }, `Savaş 🎫1`))));
     const leagueRows = h('table', { class: 'nlm-table' }, h('tbody', null, D.LEAGUES.map(l => h('tr', { class: l.id === lg.id ? 'hit' : '' },
@@ -669,20 +765,40 @@ function mvState() {
   const t = dayKey(); if (m.day !== t) { m.day = t; m.runs = {}; } m.runs ||= {};
   return m;
 }
-const riftOpen = (r) => stageStars(r.req) > 0;
+const ALL_RIFTS = () => [...D.RIFTS, ...(D.RIFTS2 || [])];
+const riftById = (id) => D.RIFT[id] || D.RIFT2?.[id] || null;
+const riftOpen = (r) => (stageStars(r.req) > 0 || !!getS().flags?.unlockAll) && (!r.reqTower || towerBest() >= r.reqTower);
+function riftLockText(r) {
+  const parts = [];
+  if (!(stageStars(r.req) > 0)) parts.push(`Hikâye ${r.req}`);
+  if (r.reqTower && towerBest() < r.reqTower) parts.push(`Sonsuz Kule ${r.reqTower}. kat`);
+  return parts.join(' + ');
+}
 const riftRunsLeft = (r) => Math.max(0, D.RIFT_RUNS - (mvState().runs[r.id] || 0));
 function riftEligible(r, id) {
   if (r.restrict?.attackType) return (HERO()[id]?.attackType || 'enerji') === r.restrict.attackType;
   return true;
 }
+/** v2 rifts reward shards of this week's featured top-rarity generated hero of the rift's class. */
+function riftHero(r) {
+  if (r.hero) return r.hero;
+  const pool = generatedPool().filter(p => p.cls === r.cls && p.rarity >= 5).map(p => p.id);
+  return D.weeklyPick(pool, isoKey() + ':' + r.id) || D.weeklyPick(generatedPool().filter(p => p.cls === r.cls).map(p => p.id), r.id) || 'aeon';
+}
+const riftShards = (r) => r.shards || [2, 4];
+const riftWaves = (r) => (D.riftWaves2 ? D.riftWaves2(r, PO) : r.waves(r.level));
+const riftBase = (r) => (r.v2 && D.riftRewards2 ? D.riftRewards2(r, PO) : D.riftRewards(r));
+const riftFirst = (r) => (r.v2 && D.riftFirstClear2 ? merge(D.riftFirstClear2(r), { shards: { [riftHero(r)]: 5 } }) : D.riftFirstClear(r));
 async function playRift(r) {
-  if (!riftOpen(r)) { sfx('ui_error'); toast(`Bu yarık Hikâye ${r.req} sonrası açılır.`); return null; }
+  if (!riftOpen(r)) { sfx('ui_error'); toast(`Bu yarık için gerekli: ${riftLockText(r)}.`); return null; }
   if (riftRunsLeft(r) <= 0) { sfx('ui_error'); toast('Bu yarık için bugünkü giriş hakkın bitti.'); return null; }
+  const hero = riftHero(r);
   return runBattle({
     mode: 'multiverse', energy: D.RIFT_ENERGY, title: `Yarık · ${r.name}`, maxTeam: r.maxTeam || 3, recommendedPower: recPower(r.level),
-    config: { arena: r.arena, enemyLevel: r.level, waves: r.waves(r.level), modifiers: r.modifiers, timeLimit: r.timeLimit, objective: 'kill', rift: r.id },
+    config: { arena: r.arena, enemyLevel: r.level, waves: riftWaves(r), modifiers: r.modifiers, timeLimit: r.timeLimit, objective: 'kill', rift: r.id, ...(r.v2 ? { cinematic: true } : {}) },
     validateTeam: (ids) => {
       if (r.maxTeam && ids.length > r.maxTeam) return `Bu yarığa en fazla ${r.maxTeam} kahraman girebilir.`;
+      if (r.restrict?.sameClass && new Set(ids.map(heroCls)).size > 1) return 'Bu yarığa sadece aynı sınıftan kahramanlar birlikte girebilir.';
       const bad = ids.filter(id => !riftEligible(r, id));
       return bad.length ? `${bad.map(heroName).join(', ')} bu yarığa giremez: sadece enerji saldırılı kahramanlar.` : null;
     },
@@ -692,7 +808,8 @@ async function playRift(r) {
       const m = mvState(); const first = !(m.cleared[r.id] > 0);
       const s3 = D.computeStars({ par: r.timeLimit ? r.timeLimit * 0.7 : 120 }, res);
       m.cleared[r.id] = Math.max(m.cleared[r.id] || 0, s3);
-      const rewards = merge(D.riftRewards(r), { shards: { [r.hero]: randInt(r.shards[0], r.shards[1]) } }, first ? D.riftFirstClear(r) : null);
+      const sh = riftShards(r);
+      const rewards = merge(riftBase(r), { shards: { [hero]: randInt(sh[0], sh[1]) } }, first ? riftFirst(r) : null);
       return { rewards, stars: s3, retry: riftRunsLeft(r) > 0, title: first ? 'Yarık ilk kez kapatıldı!' : 'Yarık kapatıldı' };
     },
     back: { screen: 'multiverse', params: { rift: r.id } },
@@ -701,30 +818,32 @@ async function playRift(r) {
 function mountMultiverse(root, params = {}) {
   let sel = params.rift || D.RIFTS[0].id;
   const render = () => {
-    const m = mvState(); const r = D.RIFT[sel] || D.RIFTS[0];
-    const cards = h('div', { class: 'nlm-cards' }, D.RIFTS.map(x => {
-      const open = riftOpen(x);
+    const m = mvState(); const r = riftById(sel) || D.RIFTS[0];
+    const cards = h('div', { class: 'nlm-cards' }, ALL_RIFTS().map(x => {
+      const open = riftOpen(x); const xh = riftHero(x);
       return h('button', { class: 'nlm-card' + (x.id === sel ? ' on' : '') + (open ? '' : ' lock'), style: `--cc:${x.color}`, onclick: () => { sfx('ui_click'); sel = x.id; render(); } },
         h('div', { class: 'nlm-row' }, h('span', { class: 'nlm-chip', style: `color:${x.color}` }, x.tag), h('div', { class: 'nlm-sp' }), open ? stars(m.cleared[x.id] || 0) : h('span', null, '🔒')),
         h('div', { class: 't' }, x.name),
-        h('div', { class: 'nlm-row', style: 'flex-wrap:nowrap' }, heroArt(x.hero, 'sm'), h('div', { class: 'nlm-dim' }, `${heroName(x.hero)} parçası · Sv. ${x.level}`, h('br'), open ? `Giriş: ${riftRunsLeft(x)}/${D.RIFT_RUNS}` : `Hikâye ${x.req} gerekli`)));
+        h('div', { class: 'nlm-row', style: 'flex-wrap:nowrap' }, heroArt(xh, 'sm'), h('div', { class: 'nlm-dim' }, `${heroName(xh)} parçası · Sv. ${x.level}`, h('br'), open ? `Giriş: ${riftRunsLeft(x)}/${D.RIFT_RUNS}` : `${riftLockText(x)} gerekli`)));
     }));
-    const open = riftOpen(r); const left = riftRunsLeft(r);
+    const open = riftOpen(r); const left = riftRunsLeft(r); const rh = riftHero(r); const rsh = riftShards(r);
     const eligible = r.restrict ? Object.keys(getS().heroes || {}).filter(id => getS().heroes[id].unlocked && riftEligible(r, id)) : null;
     const detail = h('div', { class: 'nlm-p nlm-col', style: `box-shadow:inset 0 0 0 1px ${r.color}` },
       h('div', { class: 'nlm-row' }, h('span', { class: 'nlm-chip', style: `color:${r.color}` }, '🌀 ' + r.tag), h('div', { class: 'nlm-sp' }), stars(m.cleared[r.id] || 0)),
       h('div', { style: 'font:800 24px/1 var(--nl-font,sans-serif);text-transform:uppercase' }, r.name),
       h('div', null, r.desc),
       h('div', { class: 'nlm-kv' }, h('b', null, 'Bölge'), h('span', null, arenaName(r.arena)), h('b', null, 'Düşman Sv.'), h('span', null, String(r.level)),
-        h('b', null, 'Kural'), h('span', null, r.tag + (r.timeLimit ? ` · ${r.timeLimit} sn` : '') + (r.maxTeam ? ` · ${r.maxTeam} kahraman` : '')),
+        h('b', null, 'Kural'), h('span', null, r.tag + (r.timeLimit ? ` · ${r.timeLimit} sn` : '') + (r.maxTeam ? ` · ${r.maxTeam} kahraman` : '') + (modsText(r.modifiers) ? ` · ${modsText(r.modifiers)}` : '')),
+        h('b', null, 'Önerilen güç'), h('span', null, fmt(recPower(r.level))),
         h('b', null, 'Giriş hakkı'), h('span', null, `${left}/${D.RIFT_RUNS} (günlük)`), h('b', null, 'Enerji'), h('span', null, `⚡ ${D.RIFT_ENERGY}`)),
-      h('h3', null, 'Düşmanlar'), enemyRow(r.waves(r.level)),
+      h('h3', null, 'Düşmanlar'), enemyRow(riftWaves(r)),
       h('h3', null, 'Ödüller'),
-      h('div', { class: 'nlm-row', style: 'flex-wrap:nowrap' }, heroArt(r.hero), h('div', null, h('div', { style: 'font-weight:800' }, `${heroName(r.hero)} Parçası ×${r.shards[0]}-${r.shards[1]}`), h('div', { class: 'nlm-dim' }, 'Her zaferde garanti · Sahip: ' + (getS().heroes?.[r.hero]?.shards || 0)))),
-      rewardChips(D.riftRewards(r)),
-      !(m.cleared[r.id] > 0) ? h('div', null, h('div', { class: 'nlm-dim' }, 'İlk zafer bonusu:'), rewardChips(D.riftFirstClear(r))) : null,
+      h('div', { class: 'nlm-row', style: 'flex-wrap:nowrap' }, heroArt(rh), h('div', null, h('div', { style: 'font-weight:800' }, `${heroName(rh)} Parçası ×${rsh[0]}-${rsh[1]}`), h('div', { class: 'nlm-dim' }, (r.v2 ? `Bu haftanın ${clsName(r.cls)} kahramanı · ` : '') + 'Her zaferde garanti · Sahip: ' + (getS().heroes?.[rh]?.shards || 0)))),
+      rewardChips(riftBase(r)),
+      !(m.cleared[r.id] > 0) ? h('div', null, h('div', { class: 'nlm-dim' }, 'İlk zafer bonusu:'), rewardChips(riftFirst(r))) : null,
+      r.restrict?.sameClass ? h('div', { class: 'nlm-dim' }, 'Takımındaki bütün kahramanlar aynı sınıftan olmalı (ör. üç Mutant).') : null,
       eligible ? h('div', null, h('div', { class: 'nlm-dim' }, 'Girebilecek kahramanların:'), eligible.length ? h('div', { class: 'nlm-row' }, eligible.map(id => heroArt(id, 'sm'))) : h('div', { class: 'nlm-red-text', style: 'color:#ff6b78' }, 'Enerji saldırılı açık kahramanın yok.')) : null,
-      h('button', { class: 'nlm-btn gold big', disabled: open && left > 0 ? null : true, onclick: () => { sfx('ui_click'); playRift(r); } }, !open ? `🔒 Hikâye ${r.req}` : left > 0 ? `Yarığa Gir ⚡${D.RIFT_ENERGY}` : 'Bugünlük bitti'));
+      h('button', { class: 'nlm-btn gold big', disabled: open && left > 0 ? null : true, onclick: () => { sfx('ui_click'); playRift(r); } }, !open ? `🔒 ${riftLockText(r)}` : left > 0 ? `Yarığa Gir ⚡${D.RIFT_ENERGY}` : 'Bugünlük bitti'));
     root.replaceChildren(
       h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, 'Kırık gerçeklikler, nadir ödüller'), 'Çoklu Evren Savaşları'), h('div', { class: 'nlm-sp' }), h('span', { class: 'nlm-chip cy' }, `⚡ ${energy()}`)),
       h('div', { class: 'nlm-story' }, h('div', { class: 'nlm-p' }, h('h3', null, 'Yarıklar'), cards), detail));
@@ -739,25 +858,61 @@ function opsState() {
   if (o.day !== t) { o.day = t; o.runs = 0; o.pick = null; }
   return o;
 }
+const DIFFS = () => D.DAILY_DIFFS2 || D.DAILY_DIFFS;
+const diffOk = (d) => (!d.req || stageStars(d.req) > 0 || !!getS().flags?.unlockAll) && (!d.reqTower || towerBest() >= d.reqTower);
+const diffLock = (d) => [d.req && !(stageStars(d.req) > 0) ? `Hikâye ${d.req}` : null, d.reqTower && towerBest() < d.reqTower ? `Kule ${d.reqTower}. kat` : null].filter(Boolean).join(' + ');
+const opConfig = (op, di) => (D.dailyOpConfig2 ? D.dailyOpConfig2(op, di, PO) : D.dailyOpConfig(op, di));
+const todayClass = () => D.classOfDay ? D.classOfDay(dayKey()) : null;
 async function playOp(op, di) {
   const wd = new Date().getDay();
   if (!op.days.includes(wd)) { sfx('ui_error'); toast(`${op.name} bugün kapalı.`); return null; }
-  const diff = D.DAILY_DIFFS[di];
-  if (diff.req && !(stageStars(diff.req) > 0)) { sfx('ui_error'); toast(`${diff.name} zorluk Hikâye ${diff.req} sonrası açılır.`); return null; }
+  const diff = DIFFS()[di] || DIFFS()[0];
+  if (!diffOk(diff)) { sfx('ui_error'); toast(`${diff.name} zorluk için gerekli: ${diffLock(diff)}.`); return null; }
   if (opsState().runs >= D.DAILY_RUNS) { sfx('ui_error'); toast('Bugünkü operasyon hakların bitti.'); return null; }
+  const isClass = op.id === 'sinif';
+  const cls = isClass ? todayClass() : null;
   const picks = D.dailyShardPicks(dayKey());
   const pick = op.picks ? (opsState().pick && picks.includes(opsState().pick) ? opsState().pick : picks[0]) : null;
-  const cfg = D.dailyOpConfig(op, di);
+  const cfg = isClass ? D.classOpConfig(cls, di, PO) : opConfig(op, di);
+  let team = [];
+  const title = isClass ? `${clsName(cls)} Görevleri · ${diff.name}` : `${op.name} · ${diff.name}`;
   return runBattle({
-    mode: 'daily', energy: D.DAILY_ENERGY, title: `${op.name} · ${diff.name}`, recommendedPower: recPower(cfg.level),
-    config: { arena: cfg.arena, enemyLevel: cfg.level, waves: cfg.waves, objective: 'kill', op: op.id },
+    mode: 'daily', energy: D.DAILY_ENERGY, title, recommendedPower: recPower(cfg.level),
+    config: { arena: cfg.arena, enemyLevel: cfg.level, waves: cfg.waves, objective: 'kill', op: op.id, ...(cfg.modifiers ? { modifiers: cfg.modifiers } : {}) },
+    validateTeam: (ids) => { team = ids.slice(); return null; },
     settle: (res) => {
       if (!res.win) return { retry: opsState().runs < D.DAILY_RUNS, sub: 'Operasyon başarısız. Hak harcanmadı.' };
       const o = opsState(); o.runs++;
+      if (isClass) {
+        const bonus = team.some(id => heroCls(id) === cls);
+        return { rewards: D.classOpReward(cls, di, bonus, PO), stars: D.computeStars({ par: 100 }, res), retry: o.runs < D.DAILY_RUNS,
+          title: `${clsName(cls)} görevleri tamamlandı${bonus ? ' · Sınıf bonusu!' : ''} · Kalan hak ${D.DAILY_RUNS - o.runs}` };
+      }
       return { rewards: op.reward(cfg.mult, pick), stars: D.computeStars({ par: 100 }, res), retry: o.runs < D.DAILY_RUNS, title: `${op.name} tamamlandı · Kalan hak ${D.DAILY_RUNS - o.runs}` };
     },
     back: { screen: 'daily' },
   });
+}
+function diffSeg(id, di, diffSel, render) {
+  return h('div', { class: 'nlm-seg' }, DIFFS().map((d, i) => {
+    const ok = diffOk(d);
+    return h('button', { class: 'nlm-btn small' + (i === di ? ' primary' : ' ghost'), title: ok ? '' : diffLock(d), onclick: () => { if (!ok) { sfx('ui_error'); toast(`${d.name}: ${diffLock(d)} gerekli.`); return; } sfx('ui_click'); diffSel[id] = i; render(); } }, (ok ? '' : '🔒 ') + `${d.name} · Sv.${d.level}`);
+  }));
+}
+function classOpCard(o, left, diffSel, render) {
+  const op = D.CLASS_OP; const cls = todayClass(); if (!op || !cls) return null;
+  const di = diffSel.sinif ?? 0; const cfg = D.classOpConfig(cls, di, PO);
+  const owned = Object.keys(getS().heroes || {}).filter(id => getS().heroes[id]?.unlocked && heroCls(id) === cls);
+  const next = D.classOfDay(dayKey(Date.now() + 86400000));
+  return h('div', { class: 'nlm-card on', style: `--cc:${clsColor(cls)};cursor:default` },
+    h('div', { class: 'nlm-row' }, h('div', { class: 't', style: `color:${clsColor(cls)}` }, `Bugün: ${clsName(cls)} görevleri`), h('div', { class: 'nlm-sp' }), h('span', { class: 'nlm-chip go' }, 'HER GÜN')),
+    h('div', { class: 'nlm-dim' }, op.desc),
+    h('div', { class: 'nlm-row' }, h('span', { class: 'nlm-chip' }, arenaName(cfg.arena)), h('span', { class: 'nlm-chip' }, En.factionInfo?.(cfg.faction)?.name || D.FACTION_NAMES?.[cfg.faction] || ''), h('span', { class: 'nlm-chip cy' }, `Yarın: ${clsName(next)}`)),
+    diffSeg('sinif', di, diffSel, render),
+    h('div', null, h('span', { class: 'nlm-dim' }, 'Ödül: '), rewardChips(D.classOpReward(cls, di, false, PO))),
+    h('div', { class: 'nlm-dim' }, owned.length ? `Sınıf bonusu (+1 sandık, altın ×1.5): ${owned.length} ${clsName(cls)} kahramanın var.` : `Takımına bir ${clsName(cls)} kahramanı alırsan +1 sandık ve ×1.5 altın.`),
+    owned.length ? h('div', { class: 'nlm-row' }, owned.slice(0, 6).map(id => heroArt(id, 'sm'))) : null,
+    h('button', { class: 'nlm-btn gold', disabled: left > 0 ? null : true, onclick: () => { sfx('ui_click'); playOp(op, di); } }, left > 0 ? `Başlat ⚡${D.DAILY_ENERGY}` : 'Hak kalmadı'));
 }
 function mountDaily(root) {
   const diffSel = {};
@@ -765,17 +920,14 @@ function mountDaily(root) {
     const o = opsState(); const wd = new Date().getDay(); const picks = D.dailyShardPicks(dayKey());
     if (!o.pick || !picks.includes(o.pick)) o.pick = picks[0];
     const left = Math.max(0, D.DAILY_RUNS - o.runs);
-    const cards = h('div', { class: 'nlm-grid2' }, D.DAILY_OPS.map(op => {
-      const today = op.days.includes(wd); const di = diffSel[op.id] ?? 0; const cfg = D.dailyOpConfig(op, di);
+    const cards = h('div', { class: 'nlm-grid2' }, classOpCard(o, left, diffSel, render), D.DAILY_OPS.map(op => {
+      const today = op.days.includes(wd); const di = diffSel[op.id] ?? 0; const cfg = opConfig(op, di);
       return h('div', { class: 'nlm-card' + (today ? ' on' : ' lock'), style: `--cc:${op.color};cursor:default` },
         h('div', { class: 'nlm-row' }, h('div', { class: 't', style: `color:${op.color}` }, op.name), h('div', { class: 'nlm-sp' }),
           today ? h('span', { class: 'nlm-chip go' }, 'BUGÜN AÇIK') : h('span', { class: 'nlm-chip' }, '🔒 Kapalı')),
         h('div', { class: 'nlm-dim' }, op.desc),
         h('div', { class: 'nlm-row' }, [1, 2, 3, 4, 5, 6, 0].map(d => h('span', { class: 'nlm-chip' + (op.days.includes(d) ? (d === wd ? ' go' : ' cy') : ''), style: op.days.includes(d) ? '' : 'opacity:.35' }, D.DAY_SHORT[d]))),
-        h('div', { class: 'nlm-seg' }, D.DAILY_DIFFS.map((d, i) => {
-          const ok = !d.req || stageStars(d.req) > 0;
-          return h('button', { class: 'nlm-btn small' + (i === di ? ' primary' : ' ghost'), onclick: () => { if (!ok) { sfx('ui_error'); toast(`${d.name}: Hikâye ${d.req} gerekli.`); return; } sfx('ui_click'); diffSel[op.id] = i; render(); } }, (ok ? '' : '🔒 ') + `${d.name} · Sv.${d.level}`);
-        })),
+        diffSeg(op.id, di, diffSel, render),
         op.picks ? h('div', null, h('div', { class: 'nlm-dim', style: 'margin-bottom:4px' }, 'Bugünün kahraman seçenekleri:'),
           h('div', { class: 'nlm-picks' }, picks.map(id => h('button', { class: 'nlm-pick' + (o.pick === id ? ' on' : ''), onclick: () => { sfx('ui_click'); opsState().pick = id; save(); render(); } }, heroArt(id, 'sm'), heroName(id))))) : null,
         h('div', null, h('span', { class: 'nlm-dim' }, 'Ödül: '), rewardChips(op.reward(cfg.mult, o.pick))),
@@ -784,8 +936,117 @@ function mountDaily(root) {
     root.replaceChildren(
       h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, `${D.DAY_NAMES[wd]} operasyonları`), 'Günlük Operasyonlar'), h('div', { class: 'nlm-sp' }),
         h('span', { class: 'nlm-chip go' }, `Kalan hak: ${left}/${D.DAILY_RUNS}`), h('span', { class: 'nlm-chip cy' }, `⚡ ${energy()}`)),
-      h('div', { class: 'nlm-dim', style: 'margin-bottom:10px' }, 'Her gün farklı operasyonlar açılır. Günde toplam 3 başarılı operasyon hakkın var; kaybedersen hak gitmez. Pazar günü hepsi açık!'),
+      h('div', { class: 'nlm-dim', style: 'margin-bottom:10px' }, 'Her gün farklı operasyonlar açılır; Sınıf Operasyonu her gün başka bir sınıfla açık. Günde toplam 3 başarılı operasyon hakkın var; kaybedersen hak gitmez. Pazar günü hepsi açık!'),
       cards);
+  };
+  render();
+  return render;
+}
+
+// ================================================================== EXPLORE (v2 Keşif)
+// Map order + unlock rule: metropol is open once the mode is (story 1-4); each further map opens with a saga1 chapter boss.
+export const EXPLORE_ORDER = ['metropol', 'yikik', 'istasyon', 'gemi_ic', 'gezegen_x', 'tapinak_k', 'kozmik_b'];
+export const EXPLORE_REQ = { metropol: null, yikik: '1-8', istasyon: '2-8', gemi_ic: '3-8', gezegen_x: '4-8', tapinak_k: '5-8', kozmik_b: '6-8' };
+const EXPLORE_ICON = { metropol: '🏙️', yikik: '🏚️', istasyon: '🛰️', gemi_ic: '🚀', gezegen_x: '🪐', tapinak_k: '🏛️', kozmik_b: '🌌' };
+/** Maps from explore.js in display order: [{id, name, desc}] */
+export function exploreMaps() {
+  let list = [];
+  try { list = EX.exploreMapList?.() || Object.values(EX.EXPLORE_MAPS || {}).map(m => ({ id: m.id, name: m.name || m.id, desc: m.desc || '' })); } catch (e) { list = []; }
+  const rank = (id) => { const i = EXPLORE_ORDER.indexOf(id); return i < 0 ? 99 : i; };
+  return list.filter(m => m && m.id).sort((a, b) => rank(a.id) - rank(b.id));
+}
+const exploreReq = (id) => (id in EXPLORE_REQ ? EXPLORE_REQ[id] : '6-8');
+export function exploreMapOpen(id) { const r = exploreReq(id); return modeUnlocked('explore') && (!r || stageStars(r) > 0 || !!getS().flags?.unlockAll); }
+export function exploreLockText(id) {
+  if (!modeUnlocked('explore')) return modeLockText('explore');
+  const r = exploreReq(id); if (!r || stageStars(r) > 0) return '';
+  const st = D.STAGE[r]; return `Hikâye ${r}${st ? ` "${st.name}"` : ''} görevini tamamlayınca açılır.`;
+}
+function exploreProg(id) {
+  try { const p = EX.exploreProgress?.(id); if (p) return p; } catch (e) { /* */ }
+  return { pct: 0, chests: { got: 0, total: 0 }, secrets: { got: 0, total: 0 }, quests: { done: 0, total: 0 }, lore: { got: 0, total: 0 }, portals: { got: 0, total: 0 }, visited: false };
+}
+function explorerHero() {
+  const s = getS(); const m = modeStore(); const own = (id) => !!(id && s.heroes?.[id]?.unlocked);
+  if (own(m.exploreHero)) return m.exploreHero;
+  return (s.team || []).find(own) || Object.keys(s.heroes || {}).find(own) || null;
+}
+function moveText(id) {
+  const mv = HERO()[id]?.move || {};
+  const out = [];
+  if (mv.fly) out.push('✈ Uçabilir'); if (mv.teleport) out.push('✦ Işınlanır'); if (mv.airDash) out.push('➶ Havada atılır');
+  return out.length ? out.join(' · ') : 'Yürür, koşar ve zıplar';
+}
+async function chooseExplorer() {
+  if (typeof Meta.pickTeam !== 'function') { toast('Takım seçici yüklenemedi'); return null; }
+  const cur = explorerHero();
+  const ids = await Meta.pickTeam({ mode: 'explore', title: 'Kâşif Seç', min: 1, max: 1, startText: 'Seç', preset: cur ? [cur] : undefined, current: cur ? [cur] : undefined });
+  if (!ids || !ids.length) return null;
+  modeStore().exploreHero = ids[0]; save();
+  return ids[0];
+}
+let exploring = false;
+async function playExplore(mapId, rerender) {
+  if (exploring) return;
+  if (!exploreMapOpen(mapId)) { sfx('ui_error'); toast(exploreLockText(mapId) || 'Bu harita kilitli.'); return; }
+  if (typeof EX.startExplore !== 'function') { sfx('ui_error'); toast('Keşif modülü yüklenemedi'); return; }
+  let hero = explorerHero() || await chooseExplorer();
+  if (!hero) return;
+  exploring = true;
+  const before = exploreProg(mapId).pct;
+  let res = null;
+  try { res = await EX.startExplore(mapId, hero); }
+  catch (e) { console.error('[modes] explore failed', e); toast('Keşif başlatılamadı'); }
+  finally { exploring = false; }
+  const after = exploreProg(mapId).pct;
+  modeStore().exploreLast = mapId; save();
+  emit('modeExploreEnd', { mapId, heroId: hero, result: res });
+  go('explore', { map: mapId }, { replace: true });
+  const n = res?.collected?.length || 0, q = res?.quests?.length || 0;
+  if (res && !res.error) toast(`Keşif bitti: ${n} buluntu${q ? `, ${q} görev` : ''} · Tamamlanma %${after}${after > before ? ` (+${after - before})` : ''}`);
+  rerender?.();
+}
+function mountExplore(root, params = {}) {
+  let sel = params.map || modeStore().exploreLast || null;
+  const render = () => {
+    const maps = exploreMaps();
+    if (!maps.length) {
+      root.replaceChildren(h('div', { class: 'nlm-lock nlm-p' }, h('div', { class: 'ic' }, '🧭'), h('h2', { class: 'nlm-h1', style: 'margin:8px 0' }, 'Keşif'),
+        h('p', null, 'Keşif haritaları yüklenemedi.'), h('div', { class: 'nlm-row', style: 'justify-content:center' }, h('button', { class: 'nlm-btn', onclick: () => go('home') }, 'Ana Menü'))));
+      return;
+    }
+    if (!sel || !maps.some(m => m.id === sel)) sel = (maps.filter(m => exploreMapOpen(m.id)).pop() || maps[0]).id;
+    const total = maps.reduce((a, m) => a + exploreProg(m.id).pct, 0);
+    const hero = explorerHero();
+    const cards = h('div', { class: 'nlm-cards' }, maps.map(m => {
+      const open = exploreMapOpen(m.id); const pg = exploreProg(m.id);
+      return h('button', { class: 'nlm-card' + (m.id === sel ? ' on' : '') + (open ? '' : ' lock'), onclick: () => { sfx('ui_click'); sel = m.id; render(); } },
+        h('div', { class: 'nlm-row' }, h('span', { style: 'font-size:22px' }, EXPLORE_ICON[m.id] || '🗺️'), h('div', { class: 't' }, m.name), h('div', { class: 'nlm-sp' }), open ? h('span', { class: 'nlm-chip go' }, `%${pg.pct}`) : h('span', null, '🔒')),
+        h('div', { class: 'nlm-bar' }, h('i', { style: `width:${clamp(pg.pct, 0, 100)}%` })),
+        h('div', { class: 'nlm-dim', style: 'font-size:12px' }, !open ? exploreLockText(m.id) : pg.chests.total ? `Sandık ${pg.chests.got}/${pg.chests.total} · Sır ${pg.secrets.got}/${pg.secrets.total} · Görev ${pg.quests.done}/${pg.quests.total}`
+          : `Keşfedilmemiş bölge · ${pg.quests.total} yan görev`));
+    }));
+    const m = maps.find(x => x.id === sel) || maps[0]; const open = exploreMapOpen(m.id); const pg = exploreProg(m.id);
+    const detail = h('div', { class: 'nlm-p nlm-col' + (open ? '' : '') },
+      h('div', { class: 'nlm-row' }, h('span', { style: 'font-size:34px' }, EXPLORE_ICON[m.id] || '🗺️'), h('div', null, h('div', { class: 'nlm-name', style: 'font:800 24px/1 var(--nl-font,sans-serif);text-transform:uppercase' }, m.name),
+        h('div', { class: 'nlm-dim' }, pg.visited ? 'Daha önce ziyaret edildi' : 'Henüz keşfedilmedi')), h('div', { class: 'nlm-sp' }), h('div', { class: 'nlm-big', style: 'font-size:44px' }, `%${pg.pct}`)),
+      h('div', null, m.desc || ''),
+      h('div', { class: 'nlm-bar', style: 'height:10px' }, h('i', { style: `width:${clamp(pg.pct, 0, 100)}%` })),
+      h('div', { class: 'nlm-kv' }, ...[['🎁 Sandıklar', pg.chests], ['🔍 Gizli eşyalar', pg.secrets], ['📜 Yan görevler', { got: pg.quests.done, total: pg.quests.total }],
+        ['🪨 Kadim tabletler', pg.lore], ['🌀 Savaş portalları', pg.portals]].flatMap(([k, v]) => [h('b', null, k), h('span', null, `${v.got}/${v.total || '?'}`)])),
+      pg.chests.total ? null : h('div', { class: 'nlm-dim' }, 'Bölgeyi ilk ziyaretinde haritadaki bütün noktalar sayılır.'),
+      h('h3', { style: 'margin-top:4px' }, 'Kâşif'),
+      hero ? h('div', { class: 'nlm-row', style: 'flex-wrap:nowrap' }, heroArt(hero), h('div', { style: 'flex:1;min-width:0' }, h('div', { style: 'font-weight:800' }, heroName(hero)),
+        h('div', { class: 'nlm-dim' }, moveText(hero)), heroCls(hero) ? h('div', { class: 'nlm-dim', style: `color:${clsColor(heroCls(hero))}` }, clsName(heroCls(hero))) : null),
+        h('button', { class: 'nlm-btn small ghost', onclick: async () => { sfx('ui_click'); if (await chooseExplorer()) render(); } }, 'Değiştir'))
+        : h('button', { class: 'nlm-btn', onclick: async () => { sfx('ui_click'); if (await chooseExplorer()) render(); } }, 'Kâşif Seç'),
+      h('div', { class: 'nlm-dim' }, 'Uçabilen kahramanlar yüksek yerlere ulaşır. Sandıklar ve gizli eşyalar ödül verir, portallar savaş başlatır, karakterler yan görev verir.'),
+      h('button', { class: 'nlm-btn gold big', disabled: open ? null : true, onclick: () => { sfx('ui_click'); playExplore(m.id, render); } }, open ? (pg.visited ? 'Keşfe Devam Et' : 'Keşfe Çık') : '🔒 Kilitli'),
+      open ? null : h('div', { class: 'nlm-dim' }, exploreLockText(m.id)));
+    root.replaceChildren(
+      h('div', { class: 'nlm-head' }, h('h1', { class: 'nlm-h1' }, h('small', null, `${maps.length} harita · serbest dolaşım`), 'Keşif'), h('div', { class: 'nlm-sp' }),
+        h('span', { class: 'nlm-chip go' }, `Toplam %${Math.round(total / maps.length)}`)),
+      h('div', { class: 'nlm-story' }, h('div', { class: 'nlm-p' }, h('h3', null, 'Haritalar'), cards), detail));
   };
   render();
   return render;
@@ -816,4 +1077,8 @@ if (typeof Shell.registerScreen === 'function') {
   Shell.registerScreen('arena', screen('arena', mountArena, 'Arena'));
   Shell.registerScreen('multiverse', screen('multiverse', mountMultiverse, 'Çoklu Evren'));
   Shell.registerScreen('daily', screen('daily', mountDaily, 'Günlük Operasyonlar'));
+  Shell.registerScreen('explore', screen('explore', mountExplore, 'Keşif'));
 }
+/** Mount functions by screen name (tests / tools mount them into a container directly). */
+export const __mounts = { story: mountStory, worldboss: mountWorldBoss, tower: mountTower, arena: mountArena, multiverse: mountMultiverse, daily: mountDaily, explore: mountExplore };
+export const __clearTimers = clearLive;

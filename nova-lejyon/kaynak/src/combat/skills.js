@@ -1,14 +1,71 @@
-// NOVA LEJYON — combat skills (agent: skills)
+// NOVA LEJYON — combat skills (agent: skills v1, extended by skills-v2)
 // basicHit(ctx, unit, hit, comboIdx)  — one hit of a basic combo (melee cone or projectile)
-// castSkill(ctx, unit, skill) → bool  — cast any SkillType (works for hero and enemy casters)
-// updateSkills(ctx, dt)               — advances ongoing effects (movement, beams, zones, summons, buffs...)
-// clearSkills(ctx)                    — cancel everything (battle end)
+// heavyHit(ctx, unit, hit)            — v2 charged heavy attack (bigger arc, launch / knock-down, breaks destructibles)
+// airHit(ctx, unit, hit)              — v2 aerial attack (juggles airborne targets; hit.down = plunge/spike to the ground)
+// castSkill(ctx, unit, skill) → bool  — cast any SkillType (v1 types here, the 22 v2 types via skills2.castSkill2)
+// updateSkills(ctx, dt)               — advances ongoing effects (movement, beams, zones, summons, buffs...) + skills2
+// clearSkills(ctx)                    — cancel everything (battle end) + skills2
+// launchUnit(ctx, u, height) / keepAirborne(ctx, u, sec) — knock-up helpers (use ctx mover when present)
 //
 // Ongoing effects live in a per-ctx list (WeakMap keyed by ctx). Every effect has:
-//   { caster, t, life, channel?, keep?, tick(dt,e)?, finish(e)?, cancel(e)? }
+//   { caster, t, life, channel?, keep?, tick(dt,e)?, finish(e)?, cancel(e, reason)? }
 // finish() runs when life is reached, cancel() when the caster dies/leaves or clearSkills() runs.
+//
+// ---- v2 integration (what other modules can rely on) ------------------------------------------------------
+//  * skill.element ('fire'…, or '{hero}' = caster's heroDef.element) → every damaging skill hit calls
+//    elements.applyElement(ctx, caster, target, element, power) (throttled: same caster+target ≥0.4 s apart).
+//    skill.status {id, chance, time} → elements.addStatus(ctx, target, id, {time, stacks:1, src}) (≤1 roll per target per 0.5 s).
+//    Skills without .element apply nothing (v1 behaviour). Heavy hits apply hit.element || hero element || 'physical'
+//    (so ice-chill + heavy can "Parçalanma"); air hits / combo finishers apply hit.element || hero element (weaker).
+//  * Traits: castSkill fires fireTrait(ctx, unit, 'onSkill', skill) (ults too) and, for ultimates, 'onUlt'. Every hit
+//    that goes through skills.js (skills, basic, heavy, air) fires 'onHit'(target, info) and, on crits, 'onCrit',
+//    info = { dmg, amount, kind:'skill'|'ult'|'basic'|'heavy'|'air', skill?, heavy?, air?, crit, comboIdx?, finisher? }.
+//    Crit is read from opts.out.crit (ctx.damage may fill the `out` object we pass) or ctx.lastHit {target, crit, time}.
+//    battle.js v2 fires these itself (onSkill/onUlt in ctx._castSkill, onHit/onCrit in ctx.damage), so inside a battle
+//    ctx (ctx._castSkill present) skills.js skips them — and the skill/ult hero sound + ult camera shot, which battle
+//    also does. Override with ctx.skillHooksInBattle / ctx.hitTraitsInDamage (true = battle does it, false = skills.js).
+//    Damage opts from skills.js never carry .element/.status (skills.js applies them itself → no double application);
+//    heavy hits pass opts.heavy = true, air hits opts.air = true.
+//  * Skill level multiplier: power × unit.skillMult?.[idx] (idx = index in unit.skillDefs/heroDef.skills; default 1).
+//    NOTE: v1 battle.js already folds progression.skillMult into skill.power — use one of the two, not both.
+//  * Per-hero sounds: ctx.audio.hero(unit, 'attack'|'heavy'|'skill'|'ult') for hero units when present, else old sfx.
+//  * Ultimates of hero-side units call (ctx.director || ctx.camera).shot('ult', {target: unit, skill}) outside battle.js.
+//  * Destructibles: heavy hits, air plunges, leaps and ultimate impacts call ctx.destruct.areaHit(ctx, center, radius, force).
+//  * Movers: a unit's mover is unit.mover || ctx.mover(unit) (if a function) || ctx.mover.get(unit) || ctx.movers.get(unit).
+//    launch → mover.launch(height); air juggle → mover.airHold(sec) (or mover.onAirHit(sec)); spike → mover.slam().
+//    Without a mover a small built-in parabola (gravity 26) is used. unit.airHitAt = ctx.time after an air hit.
+//
+// ---- api passed to skills2.castSkill2(ctx, unit, skill, api) -------------------------------------------------
+//  A fresh object per cast. Every function that takes ctx accepts it OPTIONALLY as first argument
+//  (api.dealHit(ctx, unit, t, 2) and api.dealHit(unit, t, 2) are the same). Values:
+//   api.S            — cast info { skill, unit, type, p (params), ult, power (× atk, already × skillMult), color, fx,
+//                      element, target (unit|null aimed at cast time), dur (clip s), hitAt, vis (ult 1.4 / 1),
+//                      heavy, shakeAmt }  (same fields: api.skill, api.power, api.ult, api.color, api.params, api.element,
+//                      api.aimTarget, api.fxKey)
+//   api.THREE, api.TAU, api.clamp, api.smooth, api.easeOut, api.rnd
+//  Functions:
+//   target(unit, maxDist?) → unit|null          foes(unit), allies(unit) → Unit[]
+//   foesInRadius(unit, center, r), foesInCone(unit, range, arcDeg), foesOnSegment(unit, a, b, width) → Unit[]
+//   dealHit(src, tgt, mult, opts?) → dmg number (applies skill element/status + onHit/onCrit traits); alias hit()
+//   multiHit(ticks, interval, query(i)→Unit[], opts?{total,knock,tickKnock,stun,crit}, onTick?(i,list,last))
+//   startEffect({caster, life, tick(dt,e), finish(e), cancel(e,reason), keep?, channel?}) → e   (alias effect())
+//   after(caster, delay, fn, keep?)             moveTo(unit, toVec3, time, {height?, ease?, channel?, onStep, onEnd})
+//   playAnim(unit, clipName, fallbackClip, {onHit, hitAt, loop, speed})   (if you play the caster's clip yourself,
+//                                                 castSkill won't; otherwise it plays 'skill_'+skill.anim)
+//   onImpact(fn)  — fn runs at the caster clip's hit frame (or dur*hitAt+0.05 s);  busy(sec) — extend caster busy time
+//   fx(name, ...args) (ctx.fx[name] guarded) · fxColor(unit?, skill?) → '#hex' · sfx(name, opts) · shake(a) · hitstop(ms)
+//   punch(k=1) — shake+hitstop scaled by skill power · shoot(unit, {pos, dir, speed, range, radius, mult, color, kind,
+//   pierce, homing, fx, knock, target, onHit(t)}) · heal(u, amountAbs) · addBuff(u, {id, stat, value, time})
+//   stun(u, sec) · slow(u, factor, sec) · launch(u, height) · keepAirborne(u, sec) · summon(specUnit, pos, duration) → unit
+//   applyElement(t, element?, power?) · addStatus(t, id, {time, stacks}) · areaHit(center, radius, force)
+//   trait(u, hook, ...args) · posOf(u) · chest(u) · fwd(angle) · faceToward(u, vec) · setFacing(u, a) · facingOf(u)
+//   distXZ(a, b) · rad(u) · clampToArena(vec) · groundAt(vec) · aimPoint(maxD, defD) · present(u) · alive(u) · now()
+//  castSkill2 returns true when it handled the type; false → skills.js runs a v1-based fallback for that type.
 import * as THREE from 'three';
 import { emit } from '../core/events.js';
+import * as E from './elements.js';
+import * as T from './traits.js';
+import * as S2 from './skills2.js';
 
 // ---------------------------------------------------------------- state
 const STATES = new WeakMap();
@@ -105,11 +162,17 @@ function faceToward(unit, p) {
   const q = posOf(unit), dx = p.x - q.x, dz = p.z - q.z;
   if (dx * dx + dz * dz > 1e-6) setFacing(unit, Math.atan2(dx, dz));
 }
-function colorOf(unit, skill) { return unit.fxColor || (skill && skill.color) || unit.color || '#66e0ff'; }
+function colorOf(unit, skill) {
+  let c = skill && skill.color;
+  if (typeof c === 'string' && c[0] === '{') c = elementColor(resolveElement(unit, skill.element) || heroElement(unit)) || null;
+  return unit.fxColor || c || (skill && elementColor(resolveElement(unit, skill.element))) || unit.color || '#66e0ff';
+}
 
 /** damage wrapper — mult is × caster atk (ctx.damage applies def/crit) */
 function dmg(ctx, src, tgt, mult, opts = {}) {
   if (!present(tgt) || !(mult > 0)) return 0;
+  const rs = src && src._randStatus;
+  if (rs && rs.until > now(ctx) && Math.random() < 0.4) safe(() => E.addStatus(ctx, tgt, rs.pool[Math.floor(Math.random() * rs.pool.length)], { src, time: 2.2 }));
   if (ctx.damage) return safe(() => ctx.damage(src, tgt, mult, opts)) || 0;
   const v = (src.atk || 100) * mult * (100 / (100 + (tgt.def || 0)));
   tgt.hp -= v; if (tgt.hp <= 0) { tgt.hp = 0; tgt.alive = false; tgt.state = 'dead'; }
@@ -127,6 +190,180 @@ function clipDur(unit, name, def) {
   const d = a && a.duration ? safe(() => a.duration(name)) : 0;
   return d > 0.05 && isFinite(d) ? d : def;
 }
+
+// ---------------------------------------------------------------- v2: elements / traits / sounds / movers
+/** element of a skill/hit for this caster ('{hero}' → caster's hero element) */
+function heroElement(u) { return (u && ((u.heroDef && u.heroDef.element) || (u.def && u.def.element) || u.element)) || null; }
+function resolveElement(unit, el) {
+  if (!el) return null;
+  if (el === '{hero}' || el === 'hero') return heroElement(unit);
+  return typeof el === 'string' ? el : null;
+}
+function elementColor(el) { const d = el && E.ELEMENTS && E.ELEMENTS[el]; return (d && d.color) || null; }
+
+// throttle: WeakMap<target, Map<src, lastTime>>
+const ELEM_T = new WeakMap();
+function throttled(map, ctx, src, tgt, gap) {
+  let m = map.get(tgt);
+  if (!m) { m = new Map(); map.set(tgt, m); }
+  const last = m.get(src), t = now(ctx);
+  if (last !== undefined && t - last < gap && t >= last) return true;
+  m.set(src, t);
+  return false;
+}
+/** guarded elements.applyElement (throttled per caster/target) */
+function applyEl(ctx, src, tgt, el, power = 1, gap = 0.4) {
+  if (!el || !present(tgt) || typeof E.applyElement !== 'function') return false;
+  if (gap > 0 && throttled(ELEM_T, ctx, src, tgt, gap)) return false;
+  safe(() => E.applyElement(ctx, src, tgt, el, power));
+  return true;
+}
+function addSt(ctx, src, tgt, id, o = {}) {
+  if (!id || !present(tgt) || typeof E.addStatus !== 'function') return false;
+  safe(() => E.addStatus(ctx, tgt, id, { time: o.time || 3, stacks: o.stacks || 1, src }));
+  return true;
+}
+/** guarded traits.fireTrait */
+function fire(ctx, unit, hook, ...args) {
+  if (!unit || typeof T.fireTrait !== 'function') return undefined;
+  return safe(() => T.fireTrait(ctx, unit, hook, ...args));
+}
+/** battle.js v2 already fires onSkill/onUlt + skill/ult hero sounds + ult camera shot in ctx._castSkill, and
+ *  onHit/onCrit + heavy destructible/camera punch inside ctx.damage. Explicit flags win:
+ *  ctx.skillHooksInBattle (cast-time hooks) / ctx.hitTraitsInDamage (hit hooks); default = battle ctx detected. */
+const castHooksOwned = (ctx) => ctx.skillHooksInBattle ?? (typeof ctx._castSkill === 'function');
+const hitHooksOwned = (ctx) => ctx.hitTraitsInDamage ?? (typeof ctx._castSkill === 'function');
+let traitDepth = 0; // re-entrancy guard (a trait that re-casts a skill must not loop forever)
+function hitTraits(ctx, src, tgt, amount, info, opts) {
+  if (hitHooksOwned(ctx) || traitDepth > 1 || !(amount > 0)) return;
+  const lh = ctx.lastHit;
+  info.crit = !!((opts && opts.out && opts.out.crit) || (opts && opts.crit === true) || (lh && lh.target === tgt && lh.crit && lh.time === ctx.time));
+  info.amount = amount; info.dmg = amount;
+  traitDepth++;
+  try {
+    fire(ctx, src, 'onHit', tgt, info);
+    if (info.crit) fire(ctx, src, 'onCrit', tgt, info);
+  } finally { traitDepth--; }
+}
+/** camera director (ctx.director from camera.js, mirrored onto ctx.camera by battle.js) having method k */
+function camOf(ctx, k) {
+  for (const c of [ctx.director, ctx.camera]) if (c && typeof c[k] === 'function') return c;
+  return null;
+}
+const isHeroUnit = (u) => !!u && u.kind !== 'summon' && (!!u.heroDef || u.kind === 'hero');
+const heroAudio = (ctx, unit) => { const a = ctx.audio, r = a && (a.__real || a); return !!(r && typeof r.hero === 'function' && isHeroUnit(unit)); };
+/** per-hero synthesized sound (audio.hero) → true if played */
+function heroSfx(ctx, unit, ev, opts) {
+  const a = ctx.audio;
+  const real = a && (a.__real || a);   // battle.js wraps audio in a proxy that turns missing members into no-ops
+  if (!a || !real || typeof real.hero !== 'function' || !isHeroUnit(unit)) return false;
+  safe(() => a.hero(unit, ev, opts));
+  return true;
+}
+/** destructibles: ctx.destruct is the populated system (areaHit(center, r, force, opts)); a module namespace
+ *  (has populate) takes ctx first. force ≈ 1 basic, 2-3 heavy, skill power for skills. */
+function areaHit(ctx, center, radius, force = 1, src = null) {
+  const d = ctx.destruct;
+  if (!d || typeof d.areaHit !== 'function' || !center || !(radius > 0)) return;
+  const o = src ? { src } : undefined;
+  if (typeof d.populate === 'function') safe(() => d.areaHit(ctx, center, radius, force, o));
+  else safe(() => d.areaHit(center, radius, force, o));
+}
+function smash(S, center, radius, k = 1) { areaHit(S.ctx, center, radius, clamp(S.power * k, 1, 9), S.unit); }
+
+/** element-aware damage for skills: S = cast state */
+function sdmg(S, t, mult, opts = {}) {
+  const { ctx, unit } = S;
+  if (!present(t) || !(mult > 0)) return 0;
+  if (!opts.out) opts.out = {};
+  const v = dmg(ctx, unit, t, mult, opts);
+  if (v > 0) onSkillHit(S, t, v, opts);
+  return v;
+}
+function onSkillHit(S, t, v, opts) {
+  const { ctx, unit } = S;
+  if (S.element) applyEl(ctx, unit, t, S.element, S.ult ? 1.5 : 1, 0.4);
+  const st = S.status;
+  if (st && st.id) {
+    const seen = S.statusT || (S.statusT = new Map());
+    const last = seen.get(t);
+    if (last === undefined || now(ctx) - last >= 0.5) {
+      seen.set(t, now(ctx));
+      if (Math.random() < (st.chance ?? 1)) addSt(ctx, unit, t, st.id, { time: st.time || 3 });
+    }
+  }
+  hitTraits(ctx, unit, t, v, { kind: S.ult ? 'ult' : 'skill', skill: S.skill, ult: S.ult, mult: opts.mult, element: S.element }, opts);
+}
+
+// ---- movers / airborne
+function moverOf(ctx, u) {
+  if (!u) return null;
+  if (u.mover) return u.mover;
+  const m = ctx.mover;
+  if (typeof m === 'function') return safe(() => m(u)) || null;
+  if (m && typeof m.get === 'function') return safe(() => m.get(u)) || null;
+  const ms = ctx.movers;
+  if (ms && typeof ms.get === 'function') return safe(() => ms.get(u)) || null;
+  if (typeof ctx.moverOf === 'function') return safe(() => ctx.moverOf(u)) || null;
+  return null;
+}
+const isBoss = (u) => u.kind === 'boss' || (u.def && u.def.kind === 'boss');
+const AIR = new WeakMap(); // built-in airborne state when there is no mover
+const GRAV = 26;
+/** knock a unit up (bosses only flinch). returns true if launched */
+function launchUnit(ctx, u, height = 2.5) {
+  if (!present(u) || !(height > 0)) return false;
+  if (isBoss(u)) { if (ctx.stun) safe(() => ctx.stun(u, 0.25)); return false; }
+  const m = moverOf(ctx, u);
+  if (m && typeof m.launch === 'function') { safe(() => m.launch(height)); return true; }
+  const vy = Math.sqrt(2 * GRAV * height), air = 2 * vy / GRAV;
+  if (ctx.stun) safe(() => ctx.stun(u, air + 0.25));
+  let st = AIR.get(u);
+  if (st && !st.e.dead) { st.vy = Math.max(st.vy, vy); return true; }
+  st = { vy, hold: 0, e: null };
+  AIR.set(u, st);
+  const p0 = posOf(u);
+  const base = 0;
+  st.e = addEffect(ctx, {
+    caster: u, life: 8,
+    tick(dt, e) {
+      const p = posOf(u);
+      const g = st.hold > now(ctx) ? GRAV * 0.25 : GRAV;
+      st.vy -= g * dt; p.y = (p.y || 0) + st.vy * dt;
+      if (p.y <= base && st.vy < 0) { p.y = base; e.life = 0; }
+    },
+    finish() { posOf(u).y = base; AIR.delete(u); if (st.slam) { fxCall(ctx, 'ring', groundAt(posOf(u)), { color: '#c8b89a', radius: 1.6, life: 0.35, thickness: 0.3 }); sfx(ctx, 'land', { vol: 0.6 }); } },
+    cancel() { posOf(u).y = base; AIR.delete(u); },
+  });
+  if (p0.y < 0.01) p0.y = 0.01;
+  return true;
+}
+/** keep an airborne unit afloat (gravity ×0.25) for sec — air combos */
+function keepAirborne(ctx, u, sec = 0.6, pop = 0) {
+  if (!present(u)) return false;
+  u.airHitAt = now(ctx);   // battle.js built-in mover: gravity ×0.25 for 0.6 s after unit.airHitAt
+  const m = moverOf(ctx, u);
+  if (m) {
+    // movement.js: airHang(sec) floats an airborne unit; juggle(pop) also pops a launched target a bit
+    if (pop && typeof m.juggle === 'function' && safe(() => m.juggle(pop))) return true;
+    for (const k of ['airHang', 'airHold', 'onAirHit']) if (typeof m[k] === 'function') { safe(() => m[k](sec)); return true; }
+    return false;
+  }
+  const st = AIR.get(u);
+  if (!st) return false;
+  st.hold = now(ctx) + sec; if (st.vy < 1.5) st.vy = 1.5;
+  if (ctx.stun) safe(() => ctx.stun(u, sec + 0.3));
+  return true;
+}
+/** drive an airborne unit into the ground */
+function slamDown(ctx, u) {
+  const m = moverOf(ctx, u);
+  if (m && typeof m.slam === 'function') { safe(() => m.slam()); return true; }
+  const st = AIR.get(u);
+  if (st) { st.vy = Math.min(st.vy, -22); st.hold = 0; st.slam = true; return true; }
+  return false;
+}
+const airborne = (ctx, u) => (posOf(u).y || 0) > 0.35 || !!AIR.get(u) || (moverOf(ctx, u) && moverOf(ctx, u).grounded === false);
 
 // default clip timings: [duration, hitAt fraction]
 const SKILL_CLIP = {
@@ -169,7 +406,8 @@ export function basicHit(ctx, unit, hit, comboIdx = 0) {
   let done = false;
   const impact = () => {
     if (done || !alive(unit)) return; done = true;
-    sfx(ctx, hit.sfx || ATTACK_SFX[animName] || 'hit', { vol: finisher ? 1 : 0.8, pitch: 1 + comboIdx * 0.04 });
+    if (hit.sfx || !heroSfx(ctx, unit, 'attack', { combo: comboIdx, finisher })) sfx(ctx, hit.sfx || ATTACK_SFX[animName] || 'hit', { vol: finisher ? 1 : 0.8, pitch: 1 + comboIdx * 0.04 });
+    const el = finisher ? (resolveElement(unit, hit.element) || heroElement(unit)) : resolveElement(unit, hit.element);
     if (ranged) {
       const p = chest(unit);
       const dir = target ? chest(target).sub(p).setY(0) : fwd(facingOf(unit));
@@ -180,7 +418,7 @@ export function basicHit(ctx, unit, hit, comboIdx = 0) {
       shoot(ctx, unit, {
         pos: p, dir, speed: hit.proj.speed || 22, range: range * 1.3, radius: (hit.proj.size || 0.3) + 0.15,
         mult: hit.dmg || 1, color, kind: hit.proj.kind || 'bolt', fx: hit.fx, knock: hit.knock || 0, basic: true,
-        target,
+        target, hitInfo: { kind: 'basic', comboIdx, comboLen, finisher, mult: hit.dmg || 1, element: el }, element: el, elPower: 0.6,
       });
     } else {
       const facing = facingOf(unit);
@@ -188,7 +426,9 @@ export function basicHit(ctx, unit, hit, comboIdx = 0) {
       fxCall(ctx, 'slash', sp, facing, { color, radius: Math.max(1.2, range * 0.9), arc, finisher });
       const hits = foesInCone(ctx, unit, range, arc);
       for (const t of hits) {
-        dmg(ctx, unit, t, hit.dmg || 1, { kind: 'basic', knock: hit.knock || (finisher ? 2 : 0.5), fx: hit.fx, noHitstop: !finisher });
+        const o = { kind: 'basic', knock: hit.knock || (finisher ? 2 : 0.5), fx: hit.fx, noHitstop: !finisher, out: {} };
+        const v = dmg(ctx, unit, t, hit.dmg || 1, o);
+        if (v > 0) { if (el) applyEl(ctx, unit, t, el, 0.6, 0.6); hitTraits(ctx, unit, t, v, { kind: 'basic', comboIdx, comboLen, finisher, mult: hit.dmg || 1, element: el }, o); }
         if (hit.fx) fxCall(ctx, 'byKey', hit.fx, chest(t), { color, radius: 0.6, power: 0.4 });
         else fxCall(ctx, 'burst', chest(t), { color, count: 8, speed: 4, size: 0.12, life: 0.25, kind: 'spark' });
       }
@@ -205,6 +445,21 @@ export function basicHit(ctx, unit, hit, comboIdx = 0) {
 
 // ---------------------------------------------------------------- projectiles
 function shoot(ctx, unit, o) {
+  // v2: element / status / traits on projectile hits (battle's projectile system does the damage itself)
+  if (o.S || o.hitInfo || o.element) {
+    const user = o.onHit, S = o.S, info = o.hitInfo, el = o.element, elP = o.elPower || 1;
+    o.onHit = (t, pr) => {
+      if (t) {
+        const amount = (unit.atk || 100) * (o.mult || 0);
+        if (S) onSkillHit(S, t, amount, {});
+        else {
+          if (el) applyEl(ctx, unit, t, el, elP, 0.6);
+          if (info) hitTraits(ctx, unit, t, amount, { ...info }, {});
+        }
+      }
+      if (user) return user(t, pr);
+    };
+  }
   if (ctx.spawnProjectile) {
     const r = safe(() => ctx.spawnProjectile({
       src: unit, pos: o.pos, dir: o.dir, speed: o.speed, range: o.range, radius: o.radius, mult: o.mult,
@@ -218,7 +473,7 @@ function shoot(ctx, unit, o) {
   if (!t) return null;
   const flight = clamp(distXZ(posOf(t), o.pos) / (o.speed || 20), 0.05, 1.5);
   fxCall(ctx, 'beam', o.pos.clone(), chest(t), { color: o.color, width: o.radius * 0.6, life: 0.12 });
-  after(ctx, unit, flight, () => { if (present(t)) { dmg(ctx, unit, t, o.mult, { kind: o.basic ? 'basic' : 'skill', knock: o.knock, fx: o.fx }); o.onHit && o.onHit(t); } }, true);
+  after(ctx, unit, flight, () => { if (present(t)) { const v = dmg(ctx, unit, t, o.mult, { kind: o.basic ? 'basic' : 'skill', knock: o.knock, fx: o.fx }); if (v > 0 && o.onHit) o.onHit(t); } }, true);
   return null;
 }
 
@@ -251,54 +506,99 @@ function moveOver(ctx, unit, to, time, o = {}) {
  * Does not check cooldowns (caller's job) but sets unit.cds[idx] if it is still 0.
  */
 export function castSkill(ctx, unit, skill) {
-  if (!unit || !skill || !alive(unit) || unit.state === 'stun') return false;
-  const type = TYPES[skill.type] ? skill.type : 'aoe';
+  if (!unit || !skill || !alive(unit) || unit.state === 'stun' || unit.stunUntil > now(ctx)) return false;
+  const v2 = V2_SET.has(skill.type);
+  const type = TYPES[skill.type] ? skill.type : v2 ? skill.type : 'aoe';
   const p = skill.params || {};
   const ult = !!skill.ult;
-  const power = skill.power || (ult ? 6 : 2.5);
+  // params.random: hits of this cast roll a random status from the pool (chaos kits)
+  if (Array.isArray(p.random) && p.random.length) unit._randStatus = { pool: p.random, until: now(ctx) + Math.max(2, (p.duration || 0) + 1.5) };
+  // skill slot (cooldowns + level multiplier)
+  const defs = unit.skillDefs || (unit.heroDef && unit.heroDef.skills) || (unit.def && unit.def.skills);
+  let idx = Array.isArray(defs) ? defs.indexOf(skill) : -1;
+  const slot = idx >= 0 ? idx : (ult ? 3 : -1);
+  const lvMult = slot >= 0 && unit.skillMult ? Number(unit.skillMult[slot]) : NaN;
+  const power = (skill.power || (ult ? 6 : 2.5)) * (lvMult > 0 && isFinite(lvMult) ? lvMult : 1);
   const color = colorOf(unit, skill);
+  const element = resolveElement(unit, skill.element);
+  let fxKey = skill.fx || 'energy';
+  if (typeof fxKey === 'string' && fxKey[0] === '{') fxKey = (element && element !== 'poison' ? element : null) || (element === 'poison' ? 'nature' : 'energy');
   const anim = skill.anim || 'cast';
   const [defDur, hitAt] = SKILL_CLIP[anim] || SKILL_CLIP.cast;
   const clip = 'skill_' + anim;
   let dur = clipDur(unit, clip, defDur * (ult ? 1.15 : 1));
-  const maxDist = { projectile: 25, beam: (p.length || 12) + 2, pull: (p.range || 8) + 2, leap: (p.dist || 7) + 4, dash: (p.dist || 6) + 4 }[type] || 16;
+  const maxDist = { projectile: 25, beam: (p.length || 12) + 2, pull: (p.range || 8) + 2, leap: (p.dist || 7) + 4, dash: (p.dist || 6) + 4, ...V2_RANGE(p) }[type] || 16;
   const target = pickTarget(ctx, unit, maxDist);
   if (target) faceToward(unit, posOf(target));
 
   const S = {
     ctx, unit, skill, type, p, ult, power, color, target, anim, clip, dur, hitAt,
-    vis: ult ? 1.4 : 1, fx: skill.fx || 'energy', heavy: ult || power >= 4,
+    vis: ult ? 1.4 : 1, fx: fxKey, heavy: ult || power >= 4,
     shakeAmt: clamp(power / 12, 0.08, 0.45) + (ult ? 0.25 : 0),
     onImpact: null, extraBusy: 0,
+    element, status: skill.status && typeof skill.status === 'object' ? skill.status : null, slot,
+    animPlayed: false, apiUsed: false,
   };
 
+  const owned = castHooksOwned(ctx);
+  const delegate = v2 && typeof S2.castSkill2 === 'function';
   if (ult) {
     if (ctx.slowmo) safe(() => ctx.slowmo(0.35, 0.5));
     fxCall(ctx, 'flash', color, 0.55);
-    sfx(ctx, 'ult');
+    if (!owned && !delegate) heroSfx(ctx, unit, 'ult', { skill });   // battle / skills2 play it themselves
+    if (!heroAudio(ctx, unit)) sfx(ctx, 'ult');                        // fallback: generic ult sting
     shake(ctx, 0.3);
     trackAura(ctx, unit, unit, color, 1.5);
     fxCall(ctx, 'ring', posOf(unit).clone().setY(0.05), { color, radius: 3.5, life: 0.6, thickness: 0.4 });
+    const cam = !owned && camOf(ctx, 'shot');
+    if (cam && unit.side === 'hero' && unit.kind !== 'summon') {
+      safe(() => { const r = cam.shot('ult', { target: unit, skill }); if (r && typeof r.catch === 'function') r.catch(() => {}); });
+    }
+  } else if (!owned && !delegate) heroSfx(ctx, unit, 'skill', { skill });
+  const castFx = () => {
+    sfx(ctx, skill.sfx || 'magic');
+    fxCall(ctx, 'burst', chest(unit), { color, count: ult ? 30 : 14, speed: 3, size: 0.2, life: 0.4, kind: 'star' });
+  };
+  if (!delegate) castFx();   // skills2 plays its own cast sound / burst / hero sound
+
+  // traits: before the mechanics so buff-on-cast traits affect this skill
+  if (!owned && traitDepth <= 1) {
+    traitDepth++;
+    try { fire(ctx, unit, 'onSkill', skill, S); if (ult) fire(ctx, unit, 'onUlt', skill, S); } finally { traitDepth--; }
   }
-  sfx(ctx, skill.sfx || 'magic');
-  fxCall(ctx, 'burst', chest(unit), { color, count: ult ? 30 : 14, speed: 3, size: 0.2, life: 0.4, kind: 'star' });
 
-  safe(() => TYPES[type](S));
+  if (v2) {
+    let handled = false;
+    if (delegate) {
+      const api = makeApi(S);
+      // notice whether castSkill2 plays the caster's clip itself (then we must not restart it)
+      const an = unit.anim, play0 = an && an.play;
+      const own = !!an && Object.prototype.hasOwnProperty.call(an, 'play');
+      let patched = false;
+      if (typeof play0 === 'function') { try { an.play = function (...a) { S.animPlayed = true; return play0.apply(this, a); }; patched = an.play !== play0; } catch (e) { patched = false; } }
+      traitDepth++;
+      try { handled = !!S2.castSkill2(ctx, unit, skill, api) || S.apiUsed; } catch (e) { console.warn('[skills] castSkill2', e); handled = S.apiUsed; } finally {
+        traitDepth--;
+        if (patched) { try { if (own) an.play = play0; else delete an.play; } catch (e) { /* frozen animator: leave it */ } }
+      }
+      if (!handled) { S.animPlayed = false; castFx(); if (!ult && !owned) heroSfx(ctx, unit, 'skill', { skill }); }
+    }
+    if (!handled) safe(() => v2Fallback(S));
+  } else safe(() => TYPES[type](S));
 
-  unit.busyUntil = now(ctx) + Math.max(dur, S.extraBusy);
-  unit.state = 'skill';
+  const busy = now(ctx) + Math.max(dur, S.extraBusy);
+  unit.busyUntil = v2 ? Math.max(unit.busyUntil || 0, busy) : busy;   // skills2 may have set a longer channel
+  if (alive(unit)) unit.state = 'skill';
 
   let fired = false;
   const impact = () => { if (fired) return; fired = true; if (alive(unit) && S.onImpact) safe(() => S.onImpact()); };
-  playAnim(unit, clip, 'skill_cast', { onHit: impact, hitAt, speed: 1 });
+  if (!S.animPlayed) playAnim(unit, clip, 'skill_cast', { onHit: impact, hitAt, speed: 1 });
   if (S.onImpact) after(ctx, unit, dur * hitAt + 0.05, impact);
 
   // cooldown bookkeeping (only if caller hasn't set it)
-  const defs = unit.skillDefs || (unit.heroDef && unit.heroDef.skills) || (unit.def && unit.def.skills);
-  const idx = Array.isArray(defs) ? defs.indexOf(skill) : -1;
   if (idx >= 0 && Array.isArray(unit.cds) && !(unit.cds[idx] > 0)) unit.cds[idx] = skill.cd || 8;
 
-  if (unit.side === 'hero' && (unit.kind === 'hero' || unit.heroDef)) {
+  if (!ctx.ownsSkillEvents && unit.side === 'hero' && (unit.kind === 'hero' || unit.heroDef)) {
     emit('heroUsedSkill', { heroId: (unit.heroDef && unit.heroDef.id) || unit.id, skillId: skill.id, ult });
   }
   return true;
@@ -319,7 +619,7 @@ function multiHit(S, ticks, interval, query, opts = {}, onTick) {
       const last = i === ticks - 1;
       const list = query(i);
       for (const t of list) {
-        dmg(ctx, unit, t, per, {
+        sdmg(S, t, per, {
           kind: 'skill', fx: S.fx, noHitstop: true,
           knock: last ? (opts.knock ?? (S.heavy ? 4 : 2)) : (opts.tickKnock ?? 0.3),
           stun: last ? opts.stun : undefined, crit: opts.crit,
@@ -372,7 +672,7 @@ const TYPES = {
         onStep(from, cur) {
           for (const t of foesOnSegment(ctx, unit, start, cur, width)) {
             if (hitSet.has(t)) continue; hitSet.add(t);
-            dmg(ctx, unit, t, pathPower, { kind: 'skill', fx: S.fx, knock: S.heavy ? 4 : 2.5, noHitstop: true });
+            sdmg(S, t, pathPower, { kind: 'skill', fx: S.fx, knock: S.heavy ? 4 : 2.5, noHitstop: true });
             fxCall(ctx, 'byKey', S.fx, chest(t), { color, radius: 1, power: 0.6 });
             fxCall(ctx, 'slash', chest(t), facingOf(unit), { color, radius: 1.6 * S.vis, arc: 160 });
             sfx(ctx, 'hit_heavy', { vol: 0.7 });
@@ -387,7 +687,7 @@ const TYPES = {
           if (S.ult) {
             // ultimate: finishing blast at the end of the dash, split across ticks
             fxCall(ctx, 'explosion', end.clone().setY(0.5), { color, radius: 4 * S.vis });
-            sfx(ctx, 'explosion');
+            sfx(ctx, 'explosion'); smash(S, end, 4 * S.vis);
             multiHit(S, 3, 0.18, () => foesInRadius(ctx, unit, end, 4), { total: S.power * 0.45, knock: 5 },
               (i) => { fxCall(ctx, 'ring', groundAt(end), { color, radius: 3 + i, life: 0.4, thickness: 0.35 }); shake(ctx, 0.35); });
           }
@@ -424,6 +724,7 @@ const TYPES = {
           fxCall(ctx, 'byKey', S.fx, groundAt(at), { color, radius: radius * S.vis, power: 1 });
           fxCall(ctx, 'burst', groundAt(at), { color: '#8a7a66', count: 24, speed: 6, size: 0.3, life: 0.6, gravity: 9, kind: 'shard' });
           punchCam(S, 1.2);
+          smash(S, at, radius * S.vis);
           const ticks = S.ult ? 3 : (p.hits || 1);
           multiHit(S, ticks, 0.2, () => foesInRadius(ctx, unit, at, radius), { knock: 5, stun: S.ult ? 1 : 0.4 },
             (i) => { if (i > 0) { fxCall(ctx, 'ring', groundAt(at), { color, radius: radius * (1 + i * 0.3) * S.vis, life: 0.4, thickness: 0.4 }); shake(ctx, 0.3); } });
@@ -443,6 +744,7 @@ const TYPES = {
       fxCall(ctx, 'byKey', S.fx, groundAt(c), { color, radius: radius * S.vis, power: S.ult ? 1 : 0.7 });
       if (S.ult) { fxCall(ctx, 'pillar', groundAt(c), { color, height: 12, radius: radius * 0.5, life: 0.9 }); sfx(ctx, 'explosion'); }
       punchCam(S);
+      smash(S, c, radius * S.vis, S.ult ? 1 : 0.7);
       multiHit(S, ticks, interval, () => foesInRadius(ctx, unit, posOf(unit), radius), {}, (i) => {
         const cc = groundAt(posOf(unit));
         fxCall(ctx, 'ring', cc, { color, radius: radius * S.vis * (0.8 + 0.25 * i), life: 0.45, thickness: 0.35 });
@@ -491,12 +793,20 @@ const TYPES = {
             shoot(ctx, unit, {
               pos: origin.clone().addScaledVector(dir, rad(unit) + 0.3), dir, speed: p.speed || 18, range: p.range || 20,
               radius: (p.size || 0.45) * S.vis, mult: per, color, kind: p.kind || 'orb', pierce: p.pierce, homing: p.homing,
-              fx: S.fx, knock: S.heavy ? 3 : 1.5, target: S.target,
+              fx: S.fx, knock: S.heavy ? 3 : 1.5, target: S.target, S,
               onHit: (t) => {
                 fxCall(ctx, 'byKey', S.fx, chest(t), { color, radius: 1.2 * S.vis, power: 0.6 });
                 if (S.ult) { fxCall(ctx, 'explosion', chest(t), { color, radius: 2.2 }); shake(ctx, 0.25); }
               },
             });
+            if (p.returns) {
+              const rng = p.range || 20, spd = p.speed || 18, end = origin.clone().addScaledVector(dir, rng);
+              after(ctx, unit, rng / spd, () => {
+                if (!alive(unit)) return;
+                const home = chest(unit), back = home.clone().sub(end); back.y = 0; const dist = back.length() || 1; back.multiplyScalar(1 / dist);
+                shoot(ctx, unit, { pos: end, dir: back, speed: spd * 1.15, range: dist, radius: (p.size || 0.45) * S.vis, mult: per * 0.7, color, kind: p.kind || 'disc', pierce: true, fx: S.fx, knock: 1, S });
+              });
+            }
           }
         });
       }
@@ -534,7 +844,7 @@ const TYPES = {
             fxCall(ctx, 'beam', a, b, { color, width, life: interval * 1.15 });
             fxCall(ctx, 'burst', b, { color, count: 6, speed: 3, size: 0.2, life: 0.25, kind: 'spark' });
             for (const u of foesOnSegment(ctx, unit, a, b, width)) {
-              dmg(ctx, unit, u, per, { kind: 'skill', fx: S.fx, knock: n === ticks ? 3 : 0.4, noHitstop: true });
+              sdmg(S, u, per, { kind: 'skill', fx: S.fx, knock: n === ticks ? 3 : 0.4, noHitstop: true });
               fxCall(ctx, 'byKey', S.fx, chest(u), { color, radius: 0.7, power: 0.4 });
             }
             shake(ctx, S.shakeAmt * 0.35);
@@ -566,10 +876,11 @@ const TYPES = {
           else fxCall(ctx, 'beam', sky, groundAt(at), { color, width: 0.6 * S.vis, life: 0.18 });
           fxCall(ctx, 'explosion', at.clone().setY(0.3), { color, radius: 1.8 * S.vis });
           fxCall(ctx, 'byKey', S.fx, groundAt(at), { color, radius: 1.6, power: 0.5 });
+          smash(S, at, 1.8 * S.vis, 0.3);
           sfx(ctx, lightning ? 'thunder' : 'explosion', { vol: 0.6, pitch: rnd(0.9, 1.1) });
           shake(ctx, S.shakeAmt * 0.4);
           const last = i === strikes - 1;
-          for (const t of foesInRadius(ctx, unit, at, 1.6 * S.vis)) capped(t, per, (m) => dmg(ctx, unit, t, m, { kind: 'skill', fx: S.fx, knock: last ? 3 : 0.8, noHitstop: true }));
+          for (const t of foesInRadius(ctx, unit, at, 1.6 * S.vis)) capped(t, per, (m) => sdmg(S, t, m, { kind: 'skill', fx: S.fx, knock: last ? 3 : 0.8, noHitstop: true }));
         });
       }
     };
@@ -635,7 +946,7 @@ const TYPES = {
           }
           while (e.t >= next && n < ticks) {
             next += interval; n++;
-            for (const t of foesInRadius(ctx, unit, c, radius)) dmg(ctx, unit, t, per, { kind: 'skill', fx: S.fx, knock: 0, noHitstop: true });
+            for (const t of foesInRadius(ctx, unit, c, radius)) sdmg(S, t, per, { kind: 'skill', fx: S.fx, knock: 0, noHitstop: true });
             shake(ctx, S.shakeAmt * 0.25);
           }
         },
@@ -672,7 +983,7 @@ const TYPES = {
           while (e.t >= next && n < ticks) {
             next += interval; n++;
             for (const t of foesInRadius(ctx, unit, c, radius)) {
-              dmg(ctx, unit, t, per, { kind: 'skill', fx: S.fx, knock: 0, noHitstop: true });
+              sdmg(S, t, per, { kind: 'skill', fx: S.fx, knock: 0, noHitstop: true });
               if (p.slow && ctx.slow) safe(() => ctx.slow(t, p.slow, interval + 0.15));
             }
           }
@@ -743,6 +1054,7 @@ const TYPES = {
       for (const u of list) {
         const v = (u.maxHp || 1000) * amount;
         if (ctx.heal) safe(() => ctx.heal(u, v)); else { u.hp = Math.min(u.maxHp || u.hp + v, u.hp + v); }
+        if (p.cleanse) safe(() => { const NEG = ['burn','chill','freeze','shock','poison','bleed','mark','weaken','armorbreak','slow','stun','silence']; for (const id of NEG) E.removeStatus?.(ctx, u, id); u.stunUntil = 0; u.slowUntil = 0; });
         fxCall(ctx, 'pillar', groundAt(posOf(u)), { color, height: 5, radius: 0.8, life: 0.8 });
         fxCall(ctx, 'burst', chest(u), { color, count: 18, speed: 2, size: 0.22, life: 0.8, gravity: -2, kind: 'star' });
       }
@@ -828,7 +1140,7 @@ const TYPES = {
         if (t.rig && t.rig.setTint) safe(() => t.rig.setTint(color));
         if (t.anim && 'timeScale' in t.anim) t.anim.timeScale = 0;
         frozen.push(t);
-        dmg(ctx, unit, t, S.power * 0.3, { kind: 'skill', fx: S.fx, knock: 0, noHitstop: true });
+        sdmg(S, t, S.power * 0.3, { kind: 'skill', fx: S.fx, knock: 0, noHitstop: true });
       }
       const unfreeze = () => { for (const t of frozen) { if (t.rig && t.rig.setTint) safe(() => t.rig.setTint(null)); if (t.anim && 'timeScale' in t.anim) t.anim.timeScale = 1; } };
       let pulse = 0;
@@ -842,7 +1154,7 @@ const TYPES = {
             fxCall(ctx, 'explosion', groundAt(c).setY(0.5), { color, radius: radius * 0.6 });
             sfx(ctx, 'explosion'); shake(ctx, S.shakeAmt);
             for (const t of hit) {
-              dmg(ctx, unit, t, S.power * 0.7, { kind: 'skill', fx: S.fx, knock: 3, noHitstop: true });
+              sdmg(S, t, S.power * 0.7, { kind: 'skill', fx: S.fx, knock: 3, noHitstop: true });
               fxCall(ctx, 'burst', chest(t), { color, count: 14, speed: 5, size: 0.2, life: 0.4, kind: 'shard' });
             }
           }
@@ -911,10 +1223,11 @@ const TYPES = {
           const top = origin.clone().lerp(at, 0.5); top.y += 6;
           fxCall(ctx, 'beam', top, groundAt(at), { color, width: 0.25 * S.vis, life: 0.12 });
           fxCall(ctx, 'explosion', at.clone().setY(0.3), { color, radius: 1.5 * S.vis });
+          if (i % 2 === 0) smash(S, at, 1.6 * S.vis, 0.3);
           sfx(ctx, i % 3 === 0 ? 'explosion' : (S.skill.sfx || 'shoot'), { vol: 0.5, pitch: rnd(0.9, 1.15) });
           shake(ctx, S.shakeAmt * 0.3);
           const last = i === count - 1;
-          for (const t of foesInRadius(ctx, unit, at, 1.6 * S.vis)) capped(t, per, (m) => dmg(ctx, unit, t, m, { kind: 'skill', fx: S.fx, knock: last ? 3 : 0.6, noHitstop: true }));
+          for (const t of foesInRadius(ctx, unit, at, 1.6 * S.vis)) capped(t, per, (m) => sdmg(S, t, m, { kind: 'skill', fx: S.fx, knock: last ? 3 : 0.6, noHitstop: true }));
         });
       }
     };
@@ -981,17 +1294,323 @@ function spiritFallback(ctx, caster, pos, def, duration, color, S) {
       const t = pickTarget({ ...ctx, nearest: null }, { side: caster.side, pos: sp.pos, target: null, radius: 0.5 }, 10);
       if (!t) return;
       fxCall(ctx, 'beam', sp.pos.clone().setY(1), chest(t), { color, width: 0.2, life: 0.15 });
-      dmg(ctx, caster, t, (def.atk / (caster.atk || 100)) * 0.8, { kind: 'skill', fx: S.fx, knock: 0.5, noHitstop: true });
+      sdmg(S, t, (def.atk / (caster.atk || 100)) * 0.8, { kind: 'skill', fx: S.fx, knock: 0.5, noHitstop: true });
     },
   });
   return sp;
 }
 
+// ---------------------------------------------------------------- v2 skill types (dispatch + fallback)
+export const V2_TYPES = ['chain', 'ricochet', 'clone', 'blink_strike', 'wall', 'mine', 'rain', 'orbit', 'charge_shot', 'air_launch',
+  'ground_spike', 'mark', 'drain', 'taunt', 'reflect', 'revive', 'whirl', 'shockwave', 'portal', 'time_rewind', 'fly_dive', 'beam_sweep'];
+const V2_SET = new Set(V2_TYPES);
+/** targeting distance for v2 types */
+function V2_RANGE(p) {
+  return {
+    chain: (p.range || 7) + 6, ricochet: 22, blink_strike: (p.range || 8) + 2, charge_shot: (p.length || 16) + 2,
+    ground_spike: (p.length || 10) + 2, shockwave: (p.length || 12) + 2, beam_sweep: (p.length || 12) + 2, mark: 18,
+    fly_dive: 14, portal: (p.dist || 8) + 4, air_launch: (p.radius || 4) + 6, whirl: 10, rain: 14, mine: 12, wall: 12,
+  };
+}
+const num = (v, d) => (Array.isArray(v) ? (v[0] + v[1]) / 2 : (typeof v === 'number' && isFinite(v) ? v : d));
+/**
+ * Used only when skills2.castSkill2 is missing, throws before doing anything, or returns false:
+ * each v2 type is played as the closest v1 type (with translated params) plus a small extra, so every hero still works.
+ */
+const V2_FALLBACK = {
+  chain: (p) => ({ type: 'storm', p: { radius: num(p.range, 7), strikes: Math.max(3, Math.round(num(p.jumps, 4)) + 1), interval: 0.12 } }),
+  ricochet: (p) => ({ type: 'projectile', p: { count: 1, speed: num(p.speed, 22), pierce: Math.max(1, Math.round(num(p.bounces, 3))), homing: true, kind: 'blade' } }),
+  clone: (p) => ({ type: 'summon', p: { count: Math.max(1, Math.round(num(p.count, 2))), duration: num(p.duration, 8), unit: { kind: 'clone', hp: 0.25, atk: 0.4 } } }),
+  blink_strike: (p) => ({ type: 'teleport', p: { dist: num(p.range, 8), then: { type: 'aoe', radius: 2.6, hits: Math.max(1, Math.round(num(p.hits, 3))), interval: 0.12 } } }),
+  wall: (p) => ({ type: 'zone', p: { radius: Math.max(2, num(p.length, 6) / 2), duration: num(p.duration, 4), ticks: 8, slow: 0.5 } }),
+  mine: (p) => ({ type: 'zone', p: { radius: num(p.radius, 2.5) + 1, duration: 5, ticks: 4 } }),
+  rain: (p) => ({ type: 'barrage', p: { radius: num(p.radius, 6), count: Math.max(4, Math.round(num(p.count, 12))), interval: Math.max(0.06, num(p.duration, 2) / Math.max(4, num(p.count, 12))) } }),
+  orbit: (p) => ({ type: 'aoe', p: { radius: num(p.radius, 2.5) + 0.8, hits: Math.max(2, Math.round(num(p.duration, 4) / 0.5)), interval: 0.5 } }),
+  charge_shot: (p) => ({ type: 'beam', p: { length: num(p.length, 16), width: num(p.width, 1.6), duration: 0.45, ticks: 2 } }),
+  air_launch: (p) => ({ type: 'aoe', p: { radius: num(p.radius, 4) }, post: 'launch', height: num(p.height, 3) }),
+  ground_spike: (p) => ({ type: 'cone', p: { range: num(p.length, 10), arc: 40, hits: Math.max(1, Math.min(4, Math.round(num(p.count, 5) / 2))) }, post: 'launch', height: 1.6 }),
+  mark: () => ({ type: 'projectile', p: { count: 1, speed: 26, homing: true, kind: 'arrow' } }),
+  drain: (p) => ({ type: 'zone', p: { radius: num(p.radius, 4), duration: num(p.duration, 3), ticks: 6 }, post: 'drain', frac: num(p.lifesteal, 0.3) }),
+  taunt: (p) => ({ type: 'aoe', p: { radius: num(p.radius, 6) }, post: 'taunt', time: num(p.duration, 3) }),
+  reflect: (p) => ({ type: 'shield', p: { amount: 0.2 + num(p.frac, 0.4) * 0.3, duration: num(p.duration, 4) } }),
+  revive: (p) => ({ type: 'heal', p: { amount: num(p.hp, 0.3), team: true }, post: 'revive', hp: num(p.hp, 0.3) }),
+  whirl: (p) => ({ type: 'aoe', p: { radius: num(p.radius, 3.5), hits: Math.max(2, Math.round(num(p.duration, 2) / 0.25)), interval: 0.25 } }),
+  shockwave: (p) => ({ type: 'cone', p: { range: num(p.length, 12), arc: 45 } }),
+  portal: (p) => ({ type: 'teleport', p: { dist: num(p.dist, 8), then: { type: 'aoe', radius: 3.5 } } }),
+  time_rewind: () => ({ type: 'heal', p: { amount: 0.25 } }),
+  fly_dive: (p) => ({ type: 'leap', p: { dist: 9, radius: num(p.radius, 4.5) } }),
+  beam_sweep: (p) => ({ type: 'beam', p: { length: num(p.length, 12), width: num(p.width, 1.4), duration: num(p.duration, 1.6), ticks: 8 } }),
+};
+function v2Fallback(S) {
+  const make = V2_FALLBACK[S.type];
+  const m = make ? make(S.p) : { type: 'aoe', p: { radius: 4 } };
+  const { ctx, unit } = S;
+  S.v2type = S.type; S.type = m.type; S.p = m.p;
+  safe(() => TYPES[m.type](S));
+  if (!m.post) return;
+  const inner = S.onImpact;
+  const post = () => {
+    if (m.post === 'launch') {
+      const r = (S.p.radius || S.p.range || 4) * S.vis;
+      const list = m.type === 'cone' ? foesInCone(ctx, unit, S.p.range, S.p.arc) : foesInRadius(ctx, unit, posOf(unit), r);
+      for (const t of list) launchUnit(ctx, t, m.height);
+    } else if (m.post === 'drain') {
+      const heal = (unit.atk || 100) * S.power * m.frac;
+      if (ctx.heal) safe(() => ctx.heal(unit, heal)); else unit.hp = Math.min(unit.maxHp || unit.hp + heal, unit.hp + heal);
+    } else if (m.post === 'taunt') {
+      for (const t of foesInRadius(ctx, unit, posOf(unit), (S.p.radius || 6) * 1.2)) { t.target = unit; t.tauntedBy = unit; t.tauntUntil = now(ctx) + m.time; }
+      addBuff(ctx, unit, { id: (S.skill.id || 'taunt') + '_def', stat: 'def', value: 0.3, time: m.time });
+    } else if (m.post === 'revive' && typeof ctx.revive === 'function') {
+      for (const u of (ctx.units || [])) if (u.side === unit.side && !alive(u) && u.kind === 'hero') safe(() => ctx.revive(u, m.hp));
+    }
+  };
+  S.onImpact = inner ? () => { inner(); post(); } : post;
+}
+
+const isVec = (v) => !!v && typeof v.x === 'number' && typeof v.z === 'number' && v.side === undefined && !v.rig;
+/** api object handed to skills2.castSkill2 (see the header for documentation) */
+function makeApi(S) {
+  const { ctx } = S;
+  const C = (fn) => (...a) => (a[0] === ctx ? fn(...a) : fn(ctx, ...a));         // ctx optional
+  const N = (fn) => (...a) => (a[0] === ctx ? fn(...a.slice(1)) : fn(...a));    // ctx ignored
+  const used = (fn) => (...a) => { S.apiUsed = true; return fn(...a); };
+  const api = {
+    S, noIntro: true, emitted: true, elements: E,   // skills2: castSkill already did the ult intro + heroUsedSkill emit
+    skill: S.skill, unit: S.unit, params: S.p, power: S.power, ult: S.ult, color: S.color, fxKey: S.fx, element: S.element,
+    aimTarget: S.target, THREE, TAU, clamp, smooth, easeOut, rnd,
+    target: C((c, unit, maxDist) => (typeof unit === 'number' ? pickTarget(c, S.unit, unit) : pickTarget(c, unit || S.unit, maxDist))),
+    foes: C((c, unit) => foes(c, unit || S.unit)), allies: C((c, unit) => allies(c, unit || S.unit)),
+    foesInRadius: C((c, unit, center, r) => (isVec(unit) ? foesInRadius(c, S.unit, unit, center) : foesInRadius(c, unit || S.unit, center || posOf(unit || S.unit), r))),
+    foesInCone: C((c, unit, range, arc) => foesInCone(c, unit || S.unit, range, arc)),
+    foesOnSegment: C((c, unit, a, b, w) => foesOnSegment(c, unit || S.unit, a, b, w)),
+    dealHit: used(C((c, src, tgt, mult, opts = {}) => {
+      if (typeof tgt === 'number') { opts = mult || {}; mult = tgt; tgt = src; src = S.unit; } // dealHit(target, mult, opts?)
+      if (src === S.unit || !src) return sdmg(S, tgt, mult, { kind: 'skill', fx: S.fx, ...opts });
+      const o = { kind: 'skill', fx: S.fx, ...opts, out: {} };   // a summon/clone hitting: no caster element
+      const v = dmg(c, src, tgt, mult, o); if (v > 0) hitTraits(c, src, tgt, v, { kind: 'skill', skill: S.skill }, o); return v;
+    })),
+    multiHit: used(N((ticks, interval, query, opts, onTick) => multiHit(S, ticks, interval, query, opts, onTick))),
+    startEffect: used(C((c, e) => addEffect(c, Object.assign(e, { caster: e.caster === undefined ? S.unit : e.caster })))),
+    after: used(C((c, caster, delay, fn, keep) => (typeof caster === 'number' ? after(c, S.unit, caster, delay, fn) : after(c, caster || S.unit, delay, fn, keep)))),
+    moveTo: used(C((c, unit, to, time, o) => moveOver(c, unit, to, time, o || {}))),
+    playAnim: N((unit, name, fallback, opts) => { if (typeof unit === 'string') { opts = fallback && typeof fallback === 'object' ? fallback : opts; fallback = null; name = unit; unit = S.unit; } if (fallback && typeof fallback === 'object') { opts = fallback; fallback = null; } if (unit === S.unit) S.animPlayed = true; return playAnim(unit, name, fallback || 'skill_cast', opts); }),
+    onImpact: used(N((fn) => { S.onImpact = fn; })),
+    busy: N((sec) => { if (sec > S.extraBusy) S.extraBusy = sec; }),
+    fx: N((name, ...args) => fxCall(ctx, name, ...args)),
+    fxColor: N((unit, skill) => colorOf(unit || S.unit, skill || S.skill)),
+    sfx: N((name, opts) => sfx(ctx, name, opts)), shake: N((a) => shake(ctx, a)), hitstop: N((ms) => hitstop(ctx, ms)),
+    punch: N((k = 1) => punchCam(S, k)),
+    shoot: used(C((c, unit, o) => shoot(c, unit || S.unit, Object.assign({ S: (unit || S.unit) === S.unit ? S : undefined, fx: S.fx, color: S.color }, o)))),
+    heal: C((c, u, amount) => { if (c.heal) return safe(() => c.heal(u, amount)); u.hp = Math.min(u.maxHp || u.hp + amount, u.hp + amount); }),
+    addBuff: C((c, u, b) => addBuff(c, u, b)),
+    stun: C((c, u, sec) => { if (c.stun) safe(() => c.stun(u, sec)); else { u.state = 'stun'; u.busyUntil = now(c) + sec; } }),
+    slow: C((c, u, f, sec) => { if (c.slow) safe(() => c.slow(u, f, sec)); }),
+    launch: C((c, u, h) => launchUnit(c, u, h)), keepAirborne: C((c, u, sec) => keepAirborne(c, u, sec)),
+    summon: used(N((spec, pos, duration) => spawnSummon(S, spec || {}, pos, duration))),
+    // elements.js signatures (ctx, src, target, el, power) / (ctx, target, id, o) — or short (target, el?, power?) / (target, id, o)
+    applyElement: (...a) => (a[0] === ctx ? applyEl(ctx, a[1] || S.unit, a[2], a[3] || S.element, a[4] ?? 1, 0) : applyEl(ctx, S.unit, a[0], a[1] || S.element, a[2] ?? 1, 0)),
+    addStatus: (...a) => (a[0] === ctx ? addSt(ctx, (a[3] && a[3].src) || S.unit, a[1], a[2], a[3] || {}) : addSt(ctx, S.unit, a[0], a[1], a[2] || {})),
+    areaHit: N((center, r, force) => areaHit(ctx, center, r, force)),
+    trait: N((u, hook, ...args) => fire(ctx, u, hook, ...args)),
+    posOf, chest: N((u, out) => chest(u, out)), fwd: N((a, out) => fwd(a, out)), faceToward: N(faceToward), setFacing: N(setFacing), facingOf,
+    distXZ, rad, clampToArena: N((v, m) => clampToArena(ctx, v, m)), groundAt, aimPoint: N((maxD, defD) => aimPoint(S, maxD, defD)),
+    present, alive, now: () => now(ctx),
+  };
+  api.hit = api.dealHit; api.effect = api.startEffect;
+  return api;
+}
+/** spawn one summon for a v2 skill (clone etc.) → unit or fallback spirit */
+function spawnSummon(S, spec, pos, duration) {
+  const { ctx, unit, color } = S;
+  duration = duration || spec.duration || 8;
+  const at = (pos && pos.clone ? pos.clone() : posOf(unit).clone()); at.y = 0; clampToArena(ctx, at);
+  const def = summonDef(unit, spec, color, duration, S);
+  let u = ctx.spawnUnit ? safe(() => ctx.spawnUnit(def, unit.side, at)) : null;
+  if (!u) return spiritFallback(ctx, unit, at, def, duration, color, S);
+  u.owner = unit; u.expireAt = now(ctx) + duration; u.lifetime = duration;
+  addEffect(ctx, { caster: unit, life: duration, finish() { despawn(ctx, u, color); }, cancel(e, r) { if (r !== 'clear') despawn(ctx, u, color); } });
+  return u;
+}
+
+// ---------------------------------------------------------------- v2 heavy & air attacks
+const HEAVY_CLIP = 0.75;
+/**
+ * Charged heavy attack. hit = hero.heavy Hit {dmg, range, arc, anim, knock, fx, sfx?, proj?, launch?:height, element?}
+ * plus optional hit.charge 0..1 (hold time fraction → up to +50% damage). Melee: wide arc, knock-down (stun) or
+ * launch (hit.launch / anim 'smash'|'spin' → knock-up), breaks destructibles. Ranged (proj): big piercing shot.
+ */
+export function heavyHit(ctx, unit, hit) {
+  if (!unit || !alive(unit) || unit.state === 'stun') return false;
+  hit = hit || { dmg: 2.2, range: 2.6, arc: 150, anim: 'smash', knock: 5 };
+  const ranged = !!hit.proj;
+  const charge = clamp(hit.charge ?? 1, 0, 1);
+  const mult = (hit.dmg || 2.2) * (1 + 0.5 * charge);
+  const range = (hit.range || (ranged ? 12 : 2.4)) * (ranged ? 1 : 1.15);
+  const arc = ranged ? 30 : Math.min(360, Math.max(150, (hit.arc || 110) * 1.4));
+  const color = (hit.proj && hit.proj.color) || unit.fxColor || elementColor(heroElement(unit)) || unit.color || '#ffd34a';
+  const el = resolveElement(unit, hit.element) || heroElement(unit) || 'physical';
+  const launchH = hit.launch > 0 ? hit.launch : (hit.anim === 'smash' || hit.anim === 'spin' || hit.anim === 'kick') ? 2.6 : 0;
+  const target = pickTarget(ctx, unit, ranged ? range * 1.4 : range + 4);
+  if (target) faceToward(unit, posOf(target));
+  const dur = clipDur(unit, 'attack_heavy', HEAVY_CLIP);
+  const hitAt = 0.55;
+  unit.busyUntil = now(ctx) + dur * 0.9;
+  unit.state = 'attack';
+  // wind-up glow
+  fxCall(ctx, 'burst', chest(unit), { color, count: 14, speed: -2.5, size: 0.25, life: dur * hitAt, kind: 'ember' });
+  fxCall(ctx, 'ring', groundAt(posOf(unit)), { color, radius: 1.2, life: dur * hitAt, thickness: 0.15 });
+  if (!heroSfx(ctx, unit, 'heavy', { charge })) sfx(ctx, 'charge', { vol: 0.6 });
+  if (!ranged && target) {
+    const d = distXZ(posOf(target), posOf(unit)) - rad(target) - rad(unit) - 0.3;
+    const step = clamp(d, 0, 1.4);
+    if (step > 0.05) moveOver(ctx, unit, fwd(facingOf(unit)).multiplyScalar(step).add(posOf(unit)), dur * hitAt * 0.9, { ease: easeOut, channel: true });
+  }
+  let done = false;
+  const impact = () => {
+    if (done || !alive(unit)) return; done = true;
+    sfx(ctx, hit.sfx || 'hit_heavy', { vol: 1, pitch: 0.85 });
+    const cam = !hitHooksOwned(ctx) && camOf(ctx, 'punch'); if (cam) safe(() => cam.punch(6));
+    if (ranged) {
+      const p = chest(unit), dir = target ? chest(target).sub(p).setY(0) : fwd(facingOf(unit));
+      if (dir.lengthSq() < 1e-6) fwd(facingOf(unit), dir);
+      dir.normalize(); p.addScaledVector(dir, rad(unit) + 0.3);
+      fxCall(ctx, 'burst', p.clone(), { color, count: 18, speed: 6, size: 0.25, life: 0.3, kind: 'spark' });
+      shake(ctx, 0.25);
+      shoot(ctx, unit, {
+        pos: p, dir, speed: (hit.proj.speed || 22) * 1.2, range: range * 1.5, radius: ((hit.proj.size || 0.3) + 0.15) * 1.8,
+        mult, color, kind: hit.proj.kind || 'orb', fx: hit.fx, knock: hit.knock || 5, pierce: 3, target,
+        hitInfo: { kind: 'heavy', heavy: true, charge }, element: el, elPower: 1.2,
+        onHit: (t) => { fxCall(ctx, 'explosion', chest(t), { color, radius: 1.6 }); if (launchH) launchUnit(ctx, t, launchH * 0.8); areaHit(ctx, posOf(t), 1.8, 2, unit); },
+      });
+      return;
+    }
+    const f = facingOf(unit), front = posOf(unit).clone().addScaledVector(fwd(f), range * 0.6);
+    fxCall(ctx, 'slash', chest(unit).addScaledVector(fwd(f), 0.4), f, { color, radius: range * 1.05, arc, finisher: true });
+    fxCall(ctx, 'ring', groundAt(front), { color, radius: range, life: 0.45, thickness: 0.4 });
+    fxCall(ctx, 'burst', groundAt(front), { color: '#8a7a66', count: 20, speed: 6, size: 0.28, life: 0.5, gravity: 9, kind: 'shard' });
+    if (hit.fx) fxCall(ctx, 'byKey', hit.fx, groundAt(front), { color, radius: range, power: 0.8 });
+    const hits = foesInCone(ctx, unit, range, arc);
+    // battle.js's damage() breaks props + punches the camera for opts.heavy hits; we do it for whiffs / outside battle
+    if (!hits.length || !hitHooksOwned(ctx)) areaHit(ctx, front, range + 0.5, 2.5 * (0.6 + 0.4 * charge), unit);
+    for (const t of hits) {
+      const tm = launchH || isBoss(t) ? null : moverOf(ctx, t);
+      const kd = !!(tm && typeof tm.knockdown === 'function');
+      const o = { kind: 'basic', heavy: true, knock: hit.knock || 5, fx: hit.fx, stun: launchH || kd ? undefined : 0.6, noHitstop: true, out: {} };
+      const v = dmg(ctx, unit, t, mult, o);
+      if (v > 0) {
+        applyEl(ctx, unit, t, el, 1.2, 0.2);
+        hitTraits(ctx, unit, t, v, { kind: 'heavy', heavy: true, charge }, o);
+        if (launchH) launchUnit(ctx, t, launchH);
+        else if (kd && present(t)) safe(() => tm.knockdown(0.5));
+        fxCall(ctx, 'burst', chest(t), { color, count: 14, speed: 6, size: 0.2, life: 0.35, kind: 'spark' });
+      }
+    }
+    shake(ctx, hits.length ? 0.4 : 0.22);
+    if (hits.length) hitstop(ctx, 90);
+  };
+  playAnim(unit, 'attack_heavy', 'attack_smash', { onHit: impact, hitAt, speed: 1 }); // without an animator the timer below fires
+  after(ctx, unit, dur * hitAt + 0.04, impact);
+  return true;
+}
+
+const AIR_CLIP = 0.42;
+/**
+ * Aerial attack while the caster is airborne/flying. hit = hero.air Hit {dmg, range, arc, anim, knock, fx, proj?, down?, element?}.
+ * Normal air hits juggle (targets stay afloat, caster hovers via mover.airHold); hit.down (or anim 'smash') plunges:
+ * the caster drops, targets are spiked to the ground with a shockwave + destructible areaHit.
+ */
+export function airHit(ctx, unit, hit) {
+  if (!unit || !alive(unit) || unit.state === 'stun') return false;
+  hit = hit || { dmg: 1.1, range: 2.4, arc: 140, anim: 'kick', knock: 1 };
+  const ranged = !!hit.proj;
+  const down = !!hit.down || hit.anim === 'smash';
+  const range = hit.range || (ranged ? 10 : 2.4);
+  const arc = hit.arc || 140;
+  const mult = hit.dmg || 1.1;
+  const color = (hit.proj && hit.proj.color) || unit.fxColor || unit.color || '#9ad8ff';
+  const el = resolveElement(unit, hit.element) || null;
+  const target = pickTarget(ctx, unit, ranged ? range * 1.4 : range + 3);
+  if (target) faceToward(unit, posOf(target));
+  const dur = clipDur(unit, 'attack_air', AIR_CLIP);
+  const hitAt = down ? 0.6 : 0.4;
+  unit.busyUntil = now(ctx) + dur * 0.8;
+  unit.state = 'attack';
+  unit.airHitAt = now(ctx);
+  keepAirborne(ctx, unit, down ? 0.15 : 0.6);
+  const myY = () => posOf(unit).y || 0;
+  let done = false;
+  const impact = () => {
+    if (done || !alive(unit)) return; done = true;
+    if (hit.sfx || !heroSfx(ctx, unit, 'attack', { air: true })) sfx(ctx, hit.sfx || (ranged ? 'shoot' : 'whoosh'), { vol: 0.9, pitch: 1.1 });
+    if (ranged) {
+      const p = chest(unit), dir = target ? chest(target).sub(p) : fwd(facingOf(unit));
+      dir.setY(0); if (dir.lengthSq() < 1e-6) fwd(facingOf(unit), dir); dir.normalize();
+      shoot(ctx, unit, {
+        pos: p.addScaledVector(dir, rad(unit) + 0.3), dir, speed: hit.proj.speed || 24, range: range * 1.3, radius: (hit.proj.size || 0.3) + 0.15,
+        mult, color, kind: hit.proj.kind || 'bolt', fx: hit.fx, knock: hit.knock || 0.5, target, basic: true,
+        hitInfo: { kind: 'air', air: true }, element: el, elPower: 0.6, onHit: (t) => { if (airborne(ctx, t)) keepAirborne(ctx, t, 0.6, 2); },
+      });
+      return;
+    }
+    if (down) {
+      // plunge: drop to the ground first (when no mover owns our altitude), then shockwave
+      const land = () => {
+        const at = posOf(unit).clone();
+        fxCall(ctx, 'ring', groundAt(at), { color, radius: range + 1, life: 0.45, thickness: 0.45 });
+        fxCall(ctx, 'explosion', groundAt(at).setY(0.3), { color, radius: range });
+        fxCall(ctx, 'burst', groundAt(at), { color: '#8a7a66', count: 22, speed: 6, size: 0.28, life: 0.5, gravity: 9, kind: 'shard' });
+        sfx(ctx, 'land'); sfx(ctx, 'hit_heavy', { vol: 0.9 });
+        areaHit(ctx, at, range + 1, 2, unit);
+        shake(ctx, 0.35);
+        let n = 0;
+        for (const t of foesInRadius(ctx, unit, at, range + 1)) {
+          const o = { kind: 'basic', air: true, knock: hit.knock || 3, fx: hit.fx, stun: 0.7, noHitstop: true, out: {} };
+          const v = dmg(ctx, unit, t, mult * 1.25, o);
+          if (v > 0) { n++; if (el) applyEl(ctx, unit, t, el, 0.8, 0.3); hitTraits(ctx, unit, t, v, { kind: 'air', air: true, down: true }, o); slamDown(ctx, t); }
+        }
+        if (n) hitstop(ctx, 70);
+      };
+      const m = moverOf(ctx, unit);
+      if (m && typeof m.slam === 'function') { safe(() => m.slam()); after(ctx, unit, 0.12, land); }
+      else if (!m && myY() > 0.3) {
+        const st = AIR.get(unit);
+        if (st) { st.vy = -26; st.hold = 0; after(ctx, unit, Math.min(0.3, Math.sqrt(myY() / 13)), land); }
+        else moveOver(ctx, unit, posOf(unit).clone(), 0.15, { channel: true, onStep(from, p, e) { p.y = (from.y || 0) * (1 - clamp(e.t / e.life, 0, 1)); }, onEnd() { posOf(unit).y = 0; land(); } });
+      } else land();
+      return;
+    }
+    // juggle hit (vertical tolerance: targets within ±2.2 m of our height)
+    const f = facingOf(unit);
+    fxCall(ctx, 'slash', chest(unit).addScaledVector(fwd(f), 0.4), f, { color, radius: Math.max(1.3, range * 0.95), arc });
+    let n = 0;
+    for (const t of foesInCone(ctx, unit, range + 0.4, arc)) {
+      if (Math.abs((posOf(t).y || 0) - myY()) > 2.2 + ((t.rig && t.rig.height) || 1.8) * 0.5) continue;
+      const o = { kind: 'basic', air: true, knock: hit.knock || 0.4, fx: hit.fx, noHitstop: true, out: {} };
+      const v = dmg(ctx, unit, t, mult, o);
+      if (v > 0) {
+        n++;
+        if (el) applyEl(ctx, unit, t, el, 0.5, 0.6);
+        hitTraits(ctx, unit, t, v, { kind: 'air', air: true }, o);
+        if (airborne(ctx, t)) keepAirborne(ctx, t, 0.6, 2.5);
+        else if (hit.launch > 0) launchUnit(ctx, t, hit.launch);
+        fxCall(ctx, 'burst', chest(t), { color, count: 10, speed: 4, size: 0.15, life: 0.3, kind: 'spark' });
+      }
+    }
+    if (n) { sfx(ctx, 'hit', { vol: 0.7 }); shake(ctx, 0.12); }
+  };
+  playAnim(unit, 'attack_air', 'attack_' + (hit.anim || 'kick'), { onHit: impact, hitAt, speed: 1 });
+  after(ctx, unit, dur * hitAt + 0.04, impact);
+  return true;
+}
+
+export { launchUnit, keepAirborne };
+
 // ---------------------------------------------------------------- update / clear
 export function updateSkills(ctx, dt) {
+  if (ctx.ended || ctx.over || ctx.done) { clearSkills(ctx); return; }
+  if (typeof S2.updateSkills2 === 'function') safe(() => S2.updateSkills2(ctx, Math.min(dt > 0 ? dt : 0, 0.1)));
   const st = STATES.get(ctx);
   if (!st) return;
-  if (ctx.ended || ctx.over || ctx.done) { clearSkills(ctx); return; }
   if (!(dt > 0)) dt = 0;
   dt = Math.min(dt, 0.1);
   st.clock += dt;
@@ -1015,6 +1634,7 @@ export function updateSkills(ctx, dt) {
 }
 
 export function clearSkills(ctx) {
+  if (typeof S2.clearSkills2 === 'function') safe(() => S2.clearSkills2(ctx));
   const st = STATES.get(ctx);
   if (!st) return;
   const list = st.effects;
@@ -1025,4 +1645,4 @@ export function clearSkills(ctx) {
 
 /** debug/test helper: number of live effects for ctx */
 export function activeSkillEffects(ctx) { const st = STATES.get(ctx); return st ? st.effects.length : 0; }
-export const SKILL_TYPES = Object.keys(TYPES);
+export const SKILL_TYPES = [...Object.keys(TYPES), ...V2_TYPES];

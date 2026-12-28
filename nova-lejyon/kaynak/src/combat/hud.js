@@ -1,20 +1,41 @@
-// NOVA LEJYON — battle input (keyboard / mouse / multi-touch) and battle HUD overlay.
-// Exports: createControls() → Controls, createHUD(ctx) → HUD, CSS.
+// NOVA LEJYON — battle input (keyboard / mouse / multi-touch) and battle HUD overlay. v2 (CONTRACT_V2 §6).
+// Exports: createControls() → Controls, createHUD(ctx) → HUD, CSS, plus v2 helpers/constants (see below).
 // No DOM access at import time (Node-importable). Everything is created inside the factories.
 //
 // Notes for other modules:
 //  - Controls.move is ONE object mutated in place ({x,y}, x right, y forward, |v|<=1).
-//  - pressed(name) consumes one queued press. While 'attack' is held (button, J, mouse) pressed('attack')
-//    also returns true every ~140ms, so hold-to-attack works even if battle only polls pressed().
-//  - Extra (non-contract) helpers: controls.press(name), controls.clear(), controls.buttons, controls.el, controls.setEnabled(bool).
-//  - 'switch1' / 'switch2' = the 1st / 2nd NON-active hero in ctx.team order (same as the HUD team portraits, keys 1/2).
+//  - Names: v1 'attack','skill1','skill2','skill3','ult','dodge','switch1','switch2','pause'
+//           v2 'heavy','jump','block'(hold),'fly'(toggle press),'assist1','assist2','teamult','lockon'.
+//  - Keyboard: WASD/arrows move, J/left mouse attack, O/right mouse heavy, K/L/I skills, U ult, Space jump, Shift dodge,
+//    F block (hold), G fly, Z/X assist 1/2, T team ult, Tab/Q lock-on, 1/2 switch, Esc/P pause.
+//  - pressed(name) consumes one queued press. held(name) → bool. heldTime(name) → seconds the name has been held (0 if not).
+//  - Hold attack ≥ HEAVY_HOLD (0.35 s) → pressed('heavy') returns true ONCE for that hold (the tap itself already queued one
+//    'attack' press). While nobody polls 'heavy' (v1 battle) holding attack auto-repeats pressed('attack') every ~140 ms instead.
+//  - v2 names switch on lazily: a v2 touch button is shown (and v2 behaviour enabled) once the battle polls that name with
+//    pressed/held/heldTime, or calls controls.declare([...names]) / createControls({v2:true}). Until 'jump' is polled,
+//    Space ALSO queues 'dodge' (v1 battles keep their Space dodge). Until 'assist1'/'assist2' are polled, tapping a bench
+//    portrait switches at once (v1); afterwards tap = assist, long-press ≥ ASSIST_HOLD (0.4 s) = switch.
+//  - Extra helpers: controls.press(name), clear(name?), setEnabled(bool), declare(names), usesV2(name|'assist'),
+//    setCaps({fly, teleport}) (fly button only for flying heroes; teleport heroes get a blink dodge icon), update(dt),
+//    buttons (name → element), el.
+//  - 'switch1' / 'switch2' / 'assist1' / 'assist2' = the 1st / 2nd NON-active hero in ctx.team order (HUD portraits).
 //  - HUD finds the controls via ctx.controls, else the most recently created Controls.
-//  - HUD reads: ctx.player, ctx.team (Unit[] incl. inactive), ctx.teamIndex, ctx.switchCd (s left, max ctx.switchCdMax||3),
-//    unit.cds / unit.skillDefs, ctx.boss, ctx.wave (1-based) / ctx.waves (number or array; omitted/Infinity = endless),
-//    ctx.time, ctx.config.timeLimit, ctx.combo, ctx.units, ctx.camera.
+//  - HUD reads: ctx.player, ctx.team (Unit[] incl. inactive; v2 also .gauge / .ctl{assistCd:[s,s], assistCdMax, gauge}),
+//    ctx.teamIndex, ctx.switchCd (max ctx.switchCdMax||3), unit.cds / unit.skillDefs, unit.statuses (Map|object|array of
+//    {id, time, stacks, el}), ctx.boss (or hud.setBoss), boss.def.phases / boss.phases ([0.6,0.3] or [{at|hp|pct}]),
+//    boss.phase, ctx.wave / ctx.waves, ctx.time, ctx.config.timeLimit, ctx.combo / ctx.comboAt (2 s window,
+//    ctx.comboWindow), ctx.units, ctx.camera, ctx.lockTarget (or ctx.director.lockTarget / hud.setLockOn),
+//    ctx.mover(unit) → {state:'fly', y, altitude} (altitude indicator), elements.js reactionLog (reaction popups).
+//  - HUD v2 API: setHeroCaps({fly, teleport}), letterbox(on) (counted: on/off pairs from several callers nest; auto-off
+//    15 s after the last on; letterbox(false, {force:true}) resets), subtitle(text, who, {time}), objective(text|null,
+//    {progress, done}), reaction(nameOrInfo, {color, pos, unit}), setLockOn(unit|null), setAssistCd(slot 0|1, left, max),
+//    setTeamGauge(0..100), setBoss(unit|null). Also listens to core events 'reaction' and 'subtitle' ({text, who}).
 import { injectCSS } from '../ui/dom.js';
-import { getS } from '../core/save.js';
+import { getS, saveSoon } from '../core/save.js';
+import * as Ev from '../core/events.js';
 import * as P from '../ui/portraits.js';
+import * as El from './elements.js';
+
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +44,7 @@ const fmtN = (n) => { n = Math.max(0, Math.round(n)); if (n >= 1e6) return (n / 
 const mmss = (s) => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 60); const r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; };
 /** set textContent only when it changed */
 function txt(el, v) { if (el && el._t !== v) { el._t = v; el.textContent = v; } }
-function cls(el, name, on) { if (!el) return; on = !!on; const k = '_c_' + name; if (el[k] !== on) { el[k] = on; el.classList.toggle(name, on); } }
+function cls(el, name, on) { if (!el || !el.classList) return; on = !!on; const k = '_c_' + name; if (el[k] !== on) { el[k] = on; el.classList.toggle(name, on); } }
 function setX(el, r) { if (!el) return; r = clamp(r, 0, 1); if (el._x === undefined || Math.abs(el._x - r) > 0.0015 || (r === 0 && el._x !== 0) || (r === 1 && el._x !== 1)) { el._x = r; el.style.transform = 'scaleX(' + r.toFixed(4) + ')'; } }
 function setVar(el, name, v, eps = 0.004) { const k = '_v_' + name; if (el[k] === undefined || Math.abs(el[k] - v) > eps || (v === 0 && el[k] !== 0)) { el[k] = v; el.style.setProperty(name, v.toFixed(4)); } }
 function setOp(el, v) { if (el._o !== v) { el._o = v; el.style.opacity = String(v); } }
@@ -54,7 +75,7 @@ export const CSS = `
 .nlc-knob{position:absolute;left:50%;top:50%;width:calc(var(--u)*.95);height:calc(var(--u)*.95);margin:calc(var(--u)*-.475) 0 0 calc(var(--u)*-.475);
   border-radius:50%;will-change:transform;background:radial-gradient(circle at 40% 35%,#d9fcff,#3ef0ff 40%,#0077b8 100%);
   box-shadow:0 0 16px rgba(62,240,255,.8),inset 0 -4px 10px rgba(0,30,60,.6)}
-.nlc-cluster{position:absolute;right:calc(var(--sr) + var(--u)*1.3);bottom:calc(var(--sb) + var(--u)*1.25);width:0;height:0;z-index:30}
+.nlc-cluster{position:absolute;right:calc(var(--sr) + var(--u)*var(--ax,1.3));bottom:calc(var(--sb) + var(--u)*var(--ay,1.25));width:0;height:0;z-index:30;transition:opacity .3s}
 .nlc-btn{position:absolute;pointer-events:auto;touch-action:none;cursor:pointer;
   --s:1;width:calc(var(--u)*var(--s));height:calc(var(--u)*var(--s));
   left:calc(var(--x)*var(--u) - var(--u)*var(--s)/2);top:calc(var(--y)*var(--u)*-1 - var(--u)*var(--s)/2)}
@@ -91,11 +112,6 @@ export const CSS = `
 .nlc-ult.ready .nlc-glow{animation:nlcPulse 1.05s ease-in-out infinite}
 .nlc-ult.ready .nlc-face{border-color:#fff2b0}
 @keyframes nlcPulse{0%{opacity:.35;transform:scale(.92)}50%{opacity:1;transform:scale(1.1)}100%{opacity:.35;transform:scale(.92)}}
-.nlc-skill .nlc-nm,.nlc-ult .nlc-nm{display:block}
-@media (orientation:portrait){
-  .nlc-dodge{--x:0 !important;--y:2.8 !important}
-  .nlc-nm{display:none !important}
-}
 /* ---------- HUD ---------- */
 .nlh-int{pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .nlh-panel{position:absolute;left:calc(var(--sl) + 10px);top:calc(var(--st) + 8px);display:flex;align-items:center;gap:10px;z-index:20}
@@ -213,28 +229,172 @@ export const CSS = `
   .nlh-combo{top:calc(var(--st) + 50px + var(--u)*3.2)}
   .nlh-toasts{top:34%}
 }
+/* ---------- v2 controls ---------- */
+.nlc .nlc-nm{display:none}
+.nlc-btn.off{display:none}
+.nlc.cine .nlc-cluster,.nlc.cine .nlc-joy{opacity:0 !important}
+.nlc.cine .nlc-btn,.nlc.cine .nlc-zone{pointer-events:none !important}
+.nlc-sm .nlc-face{border-width:2px;border-color:rgba(190,225,255,.62);background:radial-gradient(circle at 50% 30%,rgba(30,52,84,.92),rgba(6,12,28,.92) 70%);box-shadow:0 0 8px rgba(62,240,255,.22)}
+.nlc-sm .nlc-ic{inset:17%}
+.nlc-jump .nlc-face{border-color:rgba(255,255,255,.72)}
+.nlc-block .nlc-face{border-color:rgba(120,190,255,.85)}
+.nlc-block.down .nlc-face{box-shadow:0 0 16px rgba(120,190,255,.9),inset 0 0 14px rgba(120,190,255,.6)}
+.nlc-fly .nlc-face{border-color:rgba(200,160,255,.82)}
+.nlc-fly.on .nlc-face{background:radial-gradient(circle at 50% 30%,rgba(140,90,255,.95),rgba(30,10,70,.95) 70%);box-shadow:0 0 16px rgba(180,130,255,.85)}
+.nlc-lock .nlc-face{border-color:rgba(255,90,120,.72)}
+.nlc-lock.on .nlc-face{background:radial-gradient(circle at 50% 30%,rgba(255,60,100,.9),rgba(60,4,20,.95) 70%);box-shadow:0 0 14px rgba(255,60,100,.85)}
+.nlc-heavy .nlc-face{border-color:rgba(255,170,90,.88);box-shadow:0 0 10px rgba(255,140,40,.4),inset 0 0 12px rgba(255,140,40,.25)}
+.nlc-chg{position:absolute;inset:-8%;border-radius:50%;opacity:0;--ch:0;pointer-events:none;transition:opacity .1s;
+  background:conic-gradient(#ffb347 calc(var(--ch)*1turn),rgba(255,179,71,.14) 0);
+  -webkit-mask:radial-gradient(circle,transparent 61%,#000 63%);mask:radial-gradient(circle,transparent 61%,#000 63%)}
+.nlc-atk.charging .nlc-chg{opacity:1}
+.nlc-atk.charged .nlc-chg{opacity:1;background:#ffd36b;filter:drop-shadow(0 0 8px #ff8a00)}
+.nlc-tult .nlc-face{border:2px solid rgba(255,120,220,.72);background:radial-gradient(circle at 50% 30%,rgba(70,20,70,.95),rgba(14,4,20,.96) 70%)}
+.nlc-gauge{position:absolute;inset:0;border-radius:50%;--g:0;background:conic-gradient(rgba(255,90,210,.6) calc(var(--g)*1turn),rgba(0,0,0,0) 0)}
+.nlc-pct{position:absolute;left:0;right:0;bottom:9%;text-align:center;font-weight:800;font-size:calc(var(--u)*var(--s)*.21);line-height:1;color:#ffd6f4;text-shadow:0 0 4px #000}
+.nlc-tult .nlc-glow{background:radial-gradient(circle,rgba(255,90,210,0) 52%,rgba(255,90,210,.8) 64%,rgba(255,90,210,0) 74%)}
+.nlc-tult.ready .nlc-glow{animation:nlcPulse .9s ease-in-out infinite}
+.nlc-tult.ready .nlc-face{border-color:#fff;box-shadow:0 0 18px rgba(255,90,210,.9),inset 0 0 18px rgba(255,170,240,.5)}
+/* ---------- v2 HUD ---------- */
+.nlh-panel,.nlh-team,.nlh-chips,.nlh-obj,.nlh-pause{transition:opacity .35s}
+.nlh.cine .nlh-panel,.nlh.cine .nlh-team,.nlh.cine .nlh-chips,.nlh.cine .nlh-combo,.nlh.cine .nlh-ebars,.nlh.cine .nlh-obj,
+.nlh.cine .nlh-pause,.nlh.cine .nlh-alt,.nlh.cine .nlh-boss,.nlh.cine .nlh-lock,.nlh.cine .nlh-hint,.nlh.cine .nlh-vig{opacity:0 !important;pointer-events:none !important}
+.nlh-lb{position:absolute;left:0;right:0;height:12vh;background:#000;z-index:50;transform:scaleY(0);transition:transform .45s cubic-bezier(.3,.7,.2,1);will-change:transform}
+.nlh-lb.t{top:0;transform-origin:50% 0}
+.nlh-lb.b{bottom:0;transform-origin:50% 100%}
+.nlh.cine .nlh-lb{transform:scaleY(1)}
+.nlh-sub{position:absolute;left:50%;top:calc(var(--st) + 16px + var(--u)*1.12);transform:translateX(-50%);width:max-content;max-width:min(44vw,600px);padding:5px 14px;
+  z-index:25;text-align:center;font-weight:600;font-size:clamp(13px,2.3vmin,18px);line-height:1.3;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;opacity:0;transition:opacity .25s}
+.nlh-sub.on{opacity:1}
+.nlh-sub b{color:var(--gd);font-weight:800;margin-right:8px;letter-spacing:.04em}
+.nlh.hasboss .nlh-sub{top:calc(var(--st) + 80px + var(--u)*1.12)}
+.nlh.cine .nlh-sub{top:auto;bottom:calc(var(--sb) + 12vh + 10px);z-index:52;max-width:min(84vw,760px);font-size:clamp(15px,2.8vmin,22px);background:rgba(0,0,0,.25);text-shadow:0 1px 3px #000}
+.nlh-sts{position:absolute;left:8px;top:calc(100% + 3px);display:flex;gap:3px;height:16px}
+.nlh-si{position:relative;min-width:18px;height:16px;padding:0 3px;border-radius:3px;display:flex;align-items:center;justify-content:center;gap:1px;overflow:hidden;
+  font-style:normal;font-weight:800;font-size:11px;line-height:1;color:var(--c);background:rgba(0,0,0,.72);box-shadow:inset 0 0 0 1px var(--c)}
+.nlh-si small{font-size:9px;color:#fff}
+.nlh-si u{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--c);transform-origin:0 50%;will-change:transform}
+.nlh-bst{display:flex;justify-content:center;gap:3px;height:16px;margin-top:3px}
+.nlh-bph{font-weight:800;font-size:clamp(10px,1.7vmin,13px);letter-spacing:.12em;color:var(--gd)}
+.nlh-eb .st{position:absolute;left:0;bottom:calc(100% + 2px);display:flex;gap:2px;white-space:nowrap;font-size:10px;font-weight:800;line-height:1}
+.nlh-eb .st b{color:var(--c);text-shadow:0 0 3px #000,0 0 2px #000}
+.nlh-eb .st b small{font-size:8px;color:#fff}
+.nlh-eb.elite{width:72px;height:7px;box-shadow:0 0 0 1px rgba(255,197,61,.8)}
+.nlh-eb.full>i{opacity:.55}
+.nlh-combo .r{white-space:nowrap}
+.nlh-combo .r b{display:inline-block}
+.nlh-combo .g{display:inline-block;margin-right:8px;font-weight:900;font-style:italic;font-size:clamp(26px,6vmin,50px);line-height:.9;vertical-align:bottom;
+  color:var(--gc,#9fe8ff);text-shadow:0 0 12px var(--gc,#9fe8ff),0 2px 2px #000}
+.nlh-combo .gl{margin-left:6px;font-style:italic;font-weight:800;font-size:clamp(9px,1.6vmin,12px);letter-spacing:.25em;color:var(--gc,#9fe8ff)}
+.nlh-combo .dc{position:relative;height:3px;margin-top:3px;margin-left:auto;width:70%;background:rgba(255,255,255,.15);overflow:hidden}
+.nlh-combo .dc>i{position:absolute;inset:0;background:var(--gc,#9fe8ff);transform-origin:100% 50%;will-change:transform}
+.nlh-rxs{position:absolute;inset:0;z-index:44;overflow:hidden}
+.nlh-rx{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;text-align:center;font-weight:900;font-style:italic;letter-spacing:.06em;
+  font-size:clamp(16px,3.6vmin,30px);line-height:1;color:var(--c);text-shadow:0 0 10px var(--c),0 2px 2px #000;will-change:transform,opacity}
+.nlh-rx small{display:block;margin-top:2px;font-size:.45em;letter-spacing:.22em;color:#fff;opacity:.85}
+.nlh-lock{position:absolute;left:0;top:0;width:60px;height:60px;margin:-30px 0 0 -30px;z-index:16;opacity:0;transition:opacity .15s;will-change:transform}
+.nlh-lock.on{opacity:1}
+.nlh-lock i{position:absolute;width:14px;height:14px;border:3px solid #ff4d6d;filter:drop-shadow(0 0 4px #ff2050)}
+.nlh-lock .c1{left:0;top:0;border-right:0;border-bottom:0}.nlh-lock .c2{right:0;top:0;border-left:0;border-bottom:0}
+.nlh-lock .c3{left:0;bottom:0;border-right:0;border-top:0}.nlh-lock .c4{right:0;bottom:0;border-left:0;border-top:0}
+.nlh-lock .ring{position:absolute;inset:11px;border-radius:50%;border:2px dashed rgba(255,77,109,.85);animation:nlhSpin 3s linear infinite}
+@keyframes nlhSpin{to{transform:rotate(1turn)}}
+.nlh-obj{position:absolute;left:calc(var(--sl) + 10px);top:calc(var(--st) + 8px + var(--u)*2.12 + 30px);max-width:min(40vw,300px);z-index:20;display:none;
+  padding:4px 10px 5px 8px;background:linear-gradient(90deg,rgba(5,12,28,.85),rgba(5,12,28,.35));border-left:3px solid var(--gd)}
+.nlh-obj.on{display:block}
+.nlh-obj .k{margin-right:7px;font-weight:800;font-size:clamp(9px,1.5vmin,11px);letter-spacing:.2em;color:var(--gd)}
+.nlh-obj .v{font-weight:700;font-size:clamp(12px,2.1vmin,15px);color:#e8f6ff}
+.nlh-obj .p{margin-left:6px;font-weight:800;color:var(--cy)}
+.nlh-obj.done{border-left-color:#5dff8a}
+.nlh-obj.done .k{color:#5dff8a}
+.nlh-hint{position:absolute;left:calc(var(--sl) + 10px);top:calc(var(--st) + 8px + var(--u)*2.12 + 22px);z-index:47;max-width:min(72vw,330px);padding:7px 12px;
+  font-weight:700;font-size:clamp(12px,2.2vmin,15px);line-height:1.3;color:#021018;background:#7ff6ff;border-radius:8px;box-shadow:0 0 14px rgba(62,240,255,.6);
+  opacity:0;transition:opacity .3s;pointer-events:none}
+.nlh-hint.on{opacity:1}
+.nlh-hint::before{content:'';position:absolute;left:24px;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#7ff6ff}
+.nlh-tm.holding .nlh-por{animation:nlhHold .4s linear forwards}
+@keyframes nlhHold{to{box-shadow:0 0 0 4px var(--gd),0 0 18px var(--gd);border-color:var(--gd)}}
+.nlh-tm.ast .nlh-por{border-color:#5dff8a;box-shadow:0 0 10px rgba(93,255,138,.55)}
+.nlh-tm .sw{position:absolute;right:-6px;bottom:6px;padding:0 3px;border-radius:3px;font-size:10px;font-weight:800;line-height:14px;color:#fff;background:rgba(0,0,0,.75);display:none}
+.nlh-tm.swcool .sw{display:block}
+.nlh-alt{position:absolute;right:calc(var(--sr) + var(--u)*6.2);bottom:calc(var(--sb) + var(--u)*.9);height:calc(var(--u)*2.4);width:34px;z-index:20;opacity:0;transition:opacity .25s}
+.nlh-alt.on{opacity:1}
+.nlh-alt .tk{position:absolute;left:14px;top:0;bottom:0;width:6px;border-radius:3px;background:linear-gradient(rgba(200,160,255,.55),rgba(62,240,255,.25));box-shadow:inset 0 0 0 1px rgba(200,160,255,.5)}
+.nlh-alt .mk{position:absolute;left:5px;width:24px;height:4px;margin-top:-2px;top:100%;background:#fff;box-shadow:0 0 8px #c8a0ff}
+.nlh-alt .v{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);font-weight:800;font-size:11px;color:#e4d4ff;white-space:nowrap;text-shadow:0 0 4px #000}
+@media (orientation:landscape){
+  .nlh-combo{top:calc(var(--st) + max(60px,var(--u)*1.1))}
+}
+@media (orientation:portrait){
+  .nlh-alt{right:auto;left:calc(var(--sl) + 14px);bottom:auto;top:44%}
+  .nlh-obj{max-width:min(60vw,300px)}
+  .nlh-sub,.nlh.hasboss .nlh-sub{top:37%;max-width:84vw}
+}
 `;
 
 // ---------------------------------------------------------------------------------------------- CONTROLS
-const NAMES = ['attack', 'skill1', 'skill2', 'skill3', 'ult', 'dodge', 'switch1', 'switch2', 'pause'];
-const KEYMAP = {
-  KeyJ: 'attack', KeyK: 'skill1', KeyL: 'skill2', KeyI: 'skill3', KeyU: 'ult', Space: 'dodge',
+export const HEAVY_HOLD = 0.35;   // s of holding attack → one 'heavy' press
+export const ASSIST_HOLD = 0.4;   // s of holding a bench portrait → switch instead of assist
+const V1_NAMES = ['attack', 'skill1', 'skill2', 'skill3', 'ult', 'dodge', 'switch1', 'switch2', 'pause'];
+export const V2_NAMES = ['heavy', 'jump', 'block', 'fly', 'assist1', 'assist2', 'teamult', 'lockon'];
+const V2_SET = new Set(V2_NAMES);
+const NAMES = V1_NAMES.concat(V2_NAMES);
+export const KEYMAP = {
+  KeyJ: 'attack', KeyK: 'skill1', KeyL: 'skill2', KeyI: 'skill3', KeyU: 'ult', ShiftLeft: 'dodge', ShiftRight: 'dodge', Space: 'jump',
+  KeyO: 'heavy', KeyF: 'block', KeyG: 'fly', KeyZ: 'assist1', KeyX: 'assist2', KeyT: 'teamult', Tab: 'lockon', KeyQ: 'lockon',
   Digit1: 'switch1', Numpad1: 'switch1', Digit2: 'switch2', Numpad2: 'switch2', Escape: 'pause', KeyP: 'pause',
 };
 const MOVEKEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const HINT = { attack: 'J', skill1: 'K', skill2: 'L', skill3: 'I', ult: 'U', dodge: 'Space', switch1: '1', switch2: '2', pause: 'Esc' };
-// button layout in units of --u, relative to the attack button centre (x left negative, y up positive)
-const LAYOUT = [
-  { n: 'attack', x: 0, y: 0, c: 'nlc-atk' },
-  { n: 'skill1', x: -1.55, y: 0, c: 'nlc-skill' },
-  { n: 'skill2', x: -1.096, y: 1.096, c: 'nlc-skill' },
-  { n: 'skill3', x: 0, y: 1.55, c: 'nlc-skill' },
-  { n: 'ult', x: -2.08, y: 2.08, c: 'nlc-ult' },
-  { n: 'dodge', x: -2.85, y: 0.05, c: 'nlc-dodge' },
-];
+const HINT = { attack: 'J', skill1: 'K', skill2: 'L', skill3: 'I', ult: 'U', dodge: 'Shift', jump: 'Space', heavy: 'O', block: 'F', fly: 'G',
+  teamult: 'T', lockon: 'Q', switch1: '1', switch2: '2', assist1: 'Z', assist2: 'X', pause: 'Esc' };
+const LABEL = { attack: 'Saldırı', heavy: 'Ağır Saldırı', skill1: 'Yetenek 1', skill2: 'Yetenek 2', skill3: 'Yetenek 3', ult: 'Ulti', teamult: 'Takım Ultisi',
+  dodge: 'Kaçış', jump: 'Zıpla', block: 'Blok', fly: 'Uç', lockon: 'Hedef Kilidi' };
+/** touch buttons: s = diameter in units of --u */
+export const BUTTONS = {
+  attack: { s: 1.65, c: 'nlc-atk' }, heavy: { s: 0.92, c: 'nlc-heavy' },
+  skill1: { s: 0.92, c: 'nlc-skill' }, skill2: { s: 0.92, c: 'nlc-skill' }, skill3: { s: 0.92, c: 'nlc-skill' },
+  ult: { s: 1.12, c: 'nlc-ult' }, teamult: { s: 0.95, c: 'nlc-tult' },
+  dodge: { s: 0.78, c: 'nlc-sm nlc-dodge' }, jump: { s: 0.78, c: 'nlc-sm nlc-jump' }, block: { s: 0.78, c: 'nlc-sm nlc-block' },
+  fly: { s: 0.78, c: 'nlc-sm nlc-fly' }, lockon: { s: 0.7, c: 'nlc-sm nlc-lock' },
+};
+/**
+ * Cluster layouts in units of --u. Anchor = attack centre, placed ax units from the right edge and ay from the bottom.
+ * pos: [x (left negative), y (up positive)]. Landscape: arc of heavy + 3 skills around attack, ult outside the arc,
+ * jump/dodge/block(/fly) as a small column at the right edge, team-ult + lock-on left of the arc (stays in the right half).
+ * Portrait: the arc is folded upwards and the small row sits above it (narrow screens, joystick bottom-left).
+ */
+export const LAYOUTS = {
+  land: { ax: 2.1, ay: 1.25, pos: { attack: [0, 0], heavy: [-1.95, 0], skill1: [-1.69, 0.975], skill2: [-0.975, 1.69], skill3: [0, 1.95],
+    ult: [-2.19, 2.19], teamult: [-3.1, 1.25], lockon: [-3.1, 0.05], dodge: [1.27, -0.5], jump: [1.27, 0.38], block: [1.27, 1.26], fly: [1.27, 2.14] } },
+  port: { ax: 1.3, ay: 1.25, pos: { attack: [0, 0], heavy: [-1.75, -0.3], skill1: [-1.72, 0.82], skill2: [-1.15, 1.8], skill3: [0, 1.95],
+    ult: [-1.85, 2.75], block: [-0.95, 3.3], dodge: [-0.08, 3.3], jump: [0.79, 3.3], fly: [0.79, 4.17], teamult: [-1.6, 4.1], lockon: [-0.08, 4.17] } },
+};
+export function layoutKey(w, h) { return h > w ? 'port' : 'land'; }
+const unitFor = (w, h) => clamp(Math.min(w, h) * 0.086, 56, 82);
+const joyK = (w, h) => (w < h ? 1.15 : 1.9);
+/** Screen-space circles of the touch layout for a viewport (used by tests / tools): [{n, x, y, r}] + joystick rest circle. */
+export function layoutRects(w, h, opts = {}) {
+  const U = unitFor(w, h), L = LAYOUTS[layoutKey(w, h)], out = [];
+  for (const n in L.pos) {
+    if (n === 'fly' && !opts.fly) continue;
+    const [x, y] = L.pos[n];
+    out.push({ n, x: w - L.ax * U + x * U, y: h - L.ay * U - y * U, r: BUTTONS[n].s * U / 2 });
+  }
+  const k = joyK(w, h);
+  return { u: U, layout: layoutKey(w, h), buttons: out, joystick: { x: U * k + 14, y: h - U * k - 14, r: U * 1.15 } };
+}
+
 const ATK_SVG = `<svg viewBox="0 0 64 64"><defs><linearGradient id="nlcA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#3ef0ff"/></linearGradient></defs>
 <path d="M14 50 L40 14 L50 10 L46 20 L18 54 Z" fill="url(#nlcA)"/><path d="M12 44 L22 54 L18 58 L8 48 Z" fill="#ffc53d"/><path d="M10 54 L4 60" stroke="#ffc53d" stroke-width="4" stroke-linecap="round"/></svg>`;
 const DODGE_SVG = `<svg viewBox="0 0 64 64"><path d="M10 32 L26 18 L26 26 L40 26 L40 38 L26 38 L26 46 Z" fill="#a0ffc8"/><path d="M44 24 L54 32 L44 40" fill="none" stroke="#a0ffc8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg>`;
+const BLINK_SVG = `<svg viewBox="0 0 64 64"><circle cx="18" cy="32" r="7" fill="none" stroke="#c8a0ff" stroke-width="3" stroke-dasharray="4 3"/><circle cx="46" cy="32" r="9" fill="#c8a0ff"/><path d="M27 32 H36" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 4"/></svg>`;
+const HEAVY_SVG = `<svg viewBox="0 0 64 64"><path d="M20 10 H44 V30 H20 Z" fill="#ffb347"/><path d="M14 14 H20 V26 H14 Z M44 14 H50 V26 H44 Z" fill="#ff8a00"/><path d="M29 30 H35 V56 H29 Z" fill="#ffe1b0"/><path d="M8 50 L16 46 M56 50 L48 46 M22 58 L26 52 M42 58 L38 52" stroke="#ffd36b" stroke-width="3" stroke-linecap="round"/></svg>`;
+const JUMP_SVG = `<svg viewBox="0 0 64 64"><path d="M14 36 L32 18 L50 36" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 50 L32 36 L46 50" fill="none" stroke="#9fe8ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/></svg>`;
+const BLOCK_SVG = `<svg viewBox="0 0 64 64"><path d="M32 6 L54 14 V30 C54 44 44 54 32 58 C20 54 10 44 10 30 V14 Z" fill="#78beff" opacity=".9"/><path d="M32 14 L46 19 V30 C46 40 40 46 32 50 Z" fill="#dff2ff" opacity=".8"/></svg>`;
+const FLY_SVG = `<svg viewBox="0 0 64 64"><path d="M32 40 C24 26 12 22 4 24 C12 30 14 38 22 42 C14 42 10 46 8 50 C18 50 26 48 32 44 C38 48 46 50 56 50 C54 46 50 42 42 42 C50 38 52 30 60 24 C52 22 40 26 32 40 Z" fill="#c8a0ff"/></svg>`;
+const LOCK_SVG = `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="16" fill="none" stroke="#ff4d6d" stroke-width="4"/><path d="M32 6 V18 M32 46 V58 M6 32 H18 M46 32 H58" stroke="#ff4d6d" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="4" fill="#fff"/></svg>`;
+const TULT_SVG = `<svg viewBox="0 0 64 64"><path d="M32 8 L36 22 L50 22 L39 31 L43 45 L32 37 L21 45 L25 31 L14 22 L28 22 Z" fill="#ff7ad9"/><circle cx="14" cy="46" r="4" fill="#ffd6f4"/><circle cx="50" cy="46" r="4" fill="#ffd6f4"/><circle cx="32" cy="54" r="4" fill="#ffd6f4"/></svg>`;
+const ICON = { attack: ATK_SVG, heavy: HEAVY_SVG, dodge: DODGE_SVG, jump: JUMP_SVG, block: BLOCK_SVG, fly: FLY_SVG, lockon: LOCK_SVG, teamult: TULT_SVG };
 
 let activeControls = null;
 
@@ -244,17 +404,27 @@ export function createControls(opts = {}) {
   const held = Object.create(null);
   const queue = Object.create(null);
   const lastAuto = Object.create(null);
+  const holdAt = Object.create(null);
+  const polled = Object.create(null);
   const keys = new Set();
   const ptrs = new Map(); // pointerId -> {btn?:name, el?:Element, joy?:true}
   const joy = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
   const jmove = { x: 0, y: 0 };
+  const caps = { fly: false, teleport: false };
+  const holdHeavy = opts.holdHeavy !== false;
   let enabled = true;
   let disposed = false;
+  let heavyFired = false;
   const hasDOM = typeof document !== 'undefined' && typeof window !== 'undefined';
   const AUTO_MS = 140, DEAD = 0.14;
 
   function press(name) { if (!enabled || disposed) return; queue[name] = Math.min(2, (queue[name] || 0) + 1); }
-  function setHeld(name, v) { held[name] = v; if (v) lastAuto[name] = nowMs(); }
+  function setHeld(name, v) {
+    if (v) { if (!held[name]) { holdAt[name] = nowMs(); if (name === 'attack') heavyFired = false; } lastAuto[name] = nowMs(); }
+    held[name] = !!v;
+  }
+  const heldFor = (name) => (held[name] ? Math.max(0, (nowMs() - (holdAt[name] || nowMs())) / 1000) : 0);
+  function mark(name) { if (!polled[name] && V2_SET.has(name)) { polled[name] = true; refreshVis(); } }
   function recalc() {
     if (joy.id != null) { move.x = jmove.x; move.y = jmove.y; return; }
     let x = 0, y = 0; for (const k of keys) { const m = MOVEKEYS[k]; if (m) { x += m[0]; y += m[1]; } }
@@ -262,22 +432,53 @@ export function createControls(opts = {}) {
   }
   function clearAll() {
     for (const n of NAMES) { held[n] = false; queue[n] = 0; }
+    heavyFired = false;
     keys.clear(); endJoy();
     for (const p of ptrs.values()) p.el?.classList.remove('down');
-    ptrs.clear(); recalc();
+    ptrs.clear(); recalc(); visual();
+  }
+  // which buttons exist on screen: v1 always, v2 once polled/declared (fly additionally needs a flying hero)
+  const visible = (n) => !V2_SET.has(n) || (!!polled[n] && (n !== 'fly' || caps.fly));
+  function refreshVis() { for (const n in C.buttons) cls(C.buttons[n], 'off', !visible(n)); }
+  // charge ring on the attack button while holding for a heavy
+  function visual() {
+    const b = C.buttons.attack; if (!b) return;
+    const on = holdHeavy && !!polled.heavy && held.attack && enabled;
+    const ch = on ? clamp(heldFor('attack') / HEAVY_HOLD, 0, 1) : 0;
+    if (b._chg) setVar(b._chg, '--ch', ch, 0.02);
+    cls(b, 'charging', on && !heavyFired && ch > 0.2);
+    cls(b, 'charged', on && heavyFired);
   }
 
   const C = {
     move,
     pressed(name) {
+      mark(name);
       if (queue[name] > 0) { queue[name]--; lastAuto[name] = nowMs(); return true; }
-      if (name === 'attack' && held.attack && enabled) { const t = nowMs(); if (t - (lastAuto.attack || 0) >= AUTO_MS) { lastAuto.attack = t; return true; } }
+      if (!enabled) return false;
+      if (name === 'heavy' && holdHeavy && held.attack && !heavyFired && heldFor('attack') >= HEAVY_HOLD) { heavyFired = true; visual(); return true; }
+      if (name === 'attack' && held.attack && !polled.heavy) { const t = nowMs(); if (t - (lastAuto.attack || 0) >= AUTO_MS) { lastAuto.attack = t; return true; } }
       return false;
     },
-    held(name) { return !!held[name]; },
+    held(name) { mark(name); return !!held[name]; },
+    /** seconds the input has been held continuously (0 when released) */
+    heldTime(name) { mark(name); return heldFor(name); },
     press,
-    clear(name) { if (name) { queue[name] = 0; held[name] = false; } else clearAll(); },
+    clear(name) { if (name) { queue[name] = 0; held[name] = false; if (name === 'attack') heavyFired = false; } else clearAll(); },
     setEnabled(v) { enabled = !!v; if (!enabled) clearAll(); },
+    get enabled() { return enabled; },
+    /** mark v2 names as supported by the battle (shows their buttons, enables v2 semantics) */
+    declare(names) { for (const n of (Array.isArray(names) ? names : [names])) if (V2_SET.has(n)) polled[n] = true; refreshVis(); },
+    usesV2(name) { return name === 'assist' ? !!(polled.assist1 || polled.assist2) : !!polled[name]; },
+    setCaps(c = {}) {
+      caps.fly = !!c.fly; caps.teleport = !!c.teleport; refreshVis();
+      const d = C.buttons.dodge;
+      if (d) { const k = caps.teleport ? 'blink' : 'dash'; if (d._ik !== k) { d._ik = k; const ic = d.querySelector('.nlc-ic'); if (ic) ic.innerHTML = caps.teleport ? BLINK_SVG : DODGE_SVG; d.setAttribute('aria-label', caps.teleport ? 'Işınlan' : 'Kaçış'); } }
+    },
+    get caps() { return caps; },
+    setFlying(on) { cls(C.buttons.fly, 'on', on); },
+    setLock(on) { cls(C.buttons.lockon, 'on', on); },
+    update() { visual(); },
     buttons: {}, el: null,
     dispose() {
       if (disposed) return; disposed = true; clearAll();
@@ -287,6 +488,7 @@ export function createControls(opts = {}) {
     },
   };
   for (const n of NAMES) { held[n] = false; queue[n] = 0; }
+  if (opts.v2) for (const n of V2_NAMES) polled[n] = true;
   const unsubs = [];
   activeControls = C;
   if (!hasDOM) return C;
@@ -299,40 +501,52 @@ export function createControls(opts = {}) {
   const zone = mk('div', 'nlc-zone');
   const joyEl = mk('div', 'nlc-joy'); const knob = mk('div', 'nlc-knob'); joyEl.appendChild(knob);
   const cluster = mk('div', 'nlc-cluster');
-  for (const b of LAYOUT) {
+  for (const n in BUTTONS) {
+    const b = BUTTONS[n];
     const el = mk('div', 'nlc-btn ' + b.c);
-    el.dataset.n = b.n; el.style.setProperty('--x', b.x); el.style.setProperty('--y', b.y);
-    el.innerHTML = `${b.n === 'ult' ? '<div class="nlc-glow"></div>' : ''}<div class="nlc-face"><div class="nlc-ic"></div><div class="nlc-cd"></div><div class="nlc-sec"></div></div><div class="nlc-key">${HINT[b.n]}</div><div class="nlc-nm"></div>`;
+    el.dataset.n = n; el.style.setProperty('--s', b.s);
+    const glow = n === 'ult' || n === 'teamult' ? '<div class="nlc-glow"></div>' : '';
+    const extra = n === 'attack' ? '<div class="nlc-chg"></div>' : n === 'teamult' ? '<div class="nlc-gauge"></div><div class="nlc-pct"></div>' : '';
+    el.innerHTML = `${glow}<div class="nlc-face">${n === 'teamult' ? extra : ''}<div class="nlc-ic"></div><div class="nlc-cd"></div><div class="nlc-sec"></div></div>${n === 'attack' ? extra : ''}${HINT[n] ? `<div class="nlc-key">${HINT[n]}</div>` : ''}<div class="nlc-nm"></div>`;
     const ic = el.querySelector('.nlc-ic');
-    if (b.n === 'attack') ic.innerHTML = ATK_SVG;
-    else if (b.n === 'dodge') { ic.innerHTML = DODGE_SVG; el.querySelector('.nlc-nm').textContent = 'Kaçış'; }
-    else if (b.n === 'ult') ic.innerHTML = '<span class="nlc-glyph" style="color:#ffc53d">★</span>';
-    else ic.innerHTML = `<span class="nlc-glyph">${b.n.slice(-1)}</span>`;
-    el.setAttribute('aria-label', b.n);
+    if (ICON[n]) ic.innerHTML = ICON[n];
+    else if (n === 'ult') ic.innerHTML = '<span class="nlc-glyph" style="color:#ffc53d">★</span>';
+    else ic.innerHTML = `<span class="nlc-glyph">${n.slice(-1)}</span>`;
+    if (n === 'attack') el._chg = el.querySelector('.nlc-chg');
+    el.setAttribute('aria-label', LABEL[n] || n); el.title = LABEL[n] + (HINT[n] ? ' (' + HINT[n] + ')' : '');
     listen(el, 'pointerdown', (e) => {
       e.preventDefault(); e.stopPropagation();
       if (!enabled) return;
       try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-      ptrs.set(e.pointerId, { btn: b.n, el });
-      el.classList.add('down'); setHeld(b.n, true); press(b.n);
+      ptrs.set(e.pointerId, { btn: n, el });
+      el.classList.add('down'); setHeld(n, true); press(n);
     });
     listen(el, 'contextmenu', (e) => e.preventDefault());
-    cluster.appendChild(el); C.buttons[b.n] = el;
+    cluster.appendChild(el); C.buttons[n] = el;
   }
+  refreshVis();
   root.append(zone, joyEl, cluster);
   uiRoot().appendChild(root); C.el = root;
 
-  // ---- joystick geometry
-  let U = unitSize(), W = window.innerWidth, H = window.innerHeight;
+  // ---- layout + joystick geometry
+  let U = unitSize(), W = window.innerWidth, H = window.innerHeight, curLayout = null;
+  function applyLayout() {
+    const key = layoutKey(W, H); if (key === curLayout) return; curLayout = key;
+    const L = LAYOUTS[key];
+    root.style.setProperty('--ax', L.ax); root.style.setProperty('--ay', L.ay);
+    for (const n in C.buttons) { const p = L.pos[n] || [0, 0]; C.buttons[n].style.setProperty('--x', p[0]); C.buttons[n].style.setProperty('--y', p[1]); }
+    cls(root, 'port', key === 'port');
+  }
+  applyLayout();
   const R = () => U * 1.15;
   function restPos() { // ghost joystick position (portrait phones are narrow: tuck it into the corner)
-    const k = W < H ? 1.15 : 1.9; return { x: U * k + 14, y: H - U * k - 14 };
+    const k = joyK(W, H); return { x: U * k + 14, y: H - U * k - 14 };
   }
   function placeJoy(x, y) { joyEl.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; }
   function placeKnob(x, y) { knob.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; }
   function resetJoyVisual() { const p = restPos(); placeJoy(p.x, p.y); placeKnob(0, 0); joyEl.classList.remove('on'); }
   resetJoyVisual();
-  listen(window, 'resize', () => { U = unitSize(); W = window.innerWidth; H = window.innerHeight; if (joy.id == null) resetJoyVisual(); });
+  listen(window, 'resize', () => { U = unitSize(); W = window.innerWidth; H = window.innerHeight; applyLayout(); if (joy.id == null) resetJoyVisual(); });
 
   function startJoy(e) {
     joy.id = e.pointerId;
@@ -362,13 +576,15 @@ export function createControls(opts = {}) {
     ptrs.delete(joy.id); joy.id = null; jmove.x = jmove.y = 0; resetJoyVisual(); recalc();
   }
   const interactive = (t) => !!(t && t.closest && t.closest('button,a,input,select,textarea,label,.nlc-btn,.nlh-int,.nlh-modal'));
+  const stillHeld = (n) => { for (const q of ptrs.values()) if (q.btn === n) return true; for (const k of keys) if (KEYMAP[k] === n) return true; return false; };
 
   // ---- pointer routing (window level, works for canvas + overlay)
   listen(window, 'pointerdown', (e) => {
     if (!enabled || disposed || interactive(e.target)) return;
     if (e.pointerType === 'mouse') {
-      if (e.button !== 0) return;
-      ptrs.set(e.pointerId, { btn: 'attack' }); setHeld('attack', true); press('attack');
+      const n = e.button === 0 ? 'attack' : e.button === 2 ? 'heavy' : null;
+      if (!n) return;
+      ptrs.set(e.pointerId, { btn: n }); setHeld(n, true); press(n);
     } else if (joy.id == null && e.clientX < W * 0.5) {
       e.preventDefault();
       try { zone.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
@@ -381,9 +597,9 @@ export function createControls(opts = {}) {
     if (p.joy) { endJoy(); return; }
     ptrs.delete(e.pointerId);
     p.el?.classList.remove('down');
-    // only release if no other pointer still holds the same button
-    let still = false; for (const q of ptrs.values()) if (q.btn === p.btn) still = true;
-    if (!still && !(p.btn === 'attack' && keys.has('KeyJ'))) held[p.btn] = false;
+    // only release if no other pointer / key still holds the same input
+    if (!stillHeld(p.btn)) setHeld(p.btn, false);
+    if (p.btn === 'attack') visual();
   };
   listen(window, 'pointerup', up); listen(window, 'pointercancel', up);
   for (const b of Object.values(C.buttons)) listen(b, 'lostpointercapture', up);
@@ -399,6 +615,7 @@ export function createControls(opts = {}) {
     if (n === 'pause' && document.querySelector('.nlh-modal')) return; // the pause modal handles Esc itself
     if (!enabled) return;
     keys.add(c); setHeld(n, true); press(n);
+    if (n === 'jump' && !polled.jump) press('dodge'); // v1 battle: Space still dodges until the battle reads 'jump'
     const b = C.buttons[n]; if (b) b.classList.add('down');
   });
   listen(window, 'keyup', (e) => {
@@ -406,9 +623,7 @@ export function createControls(opts = {}) {
     if (MOVEKEYS[c]) { keys.delete(c); recalc(); return; }
     const n = KEYMAP[c]; if (!n) return;
     keys.delete(c);
-    let still = false; for (const q of ptrs.values()) if (q.btn === n) still = true;
-    for (const k of keys) if (KEYMAP[k] === n) still = true;
-    if (!still) { held[n] = false; C.buttons[n]?.classList.remove('down'); }
+    if (!stillHeld(n)) { setHeld(n, false); C.buttons[n]?.classList.remove('down'); if (n === 'attack') visual(); }
   });
   listen(window, 'blur', clearAll);
   listen(document, 'visibilitychange', () => { if (document.hidden) clearAll(); });
@@ -485,25 +700,97 @@ function makeBar(el) {
   return b;
 }
 
+
+// ---------------------------------------------------------------------------------------------- v2 HUD helpers
+const ST_GLYPH = { burn: '✹', chill: '❄', freeze: '❆', shock: 'ϟ', wet: '≈', poison: '☠', bleed: '♦', mark: '◎', weaken: '▼', armorbreak: '⊘',
+  slow: '◔', stun: '✦', knockup: '▲', silence: '✕' };
+const _stInfo = new Map();
+/** {glyph, color, name} for a status id (colors from elements.js STATUSES, element color as fallback) */
+export function statusInfo(id, el) {
+  const key = id + '|' + (el || '');
+  let o = _stInfo.get(key);
+  if (!o) {
+    const d = El.STATUSES?.[id];
+    const color = d?.color || El.ELEMENTS?.[el]?.color || FX_COLOR[el] || '#e8f6ff';
+    const name = d?.name || String(id);
+    o = { glyph: ST_GLYPH[id] || name.slice(0, 1).toLocaleUpperCase('tr-TR'), color, name };
+    _stInfo.set(key, o);
+  }
+  return o;
+}
+// status reading into a reusable buffer (Map | object | array of {id,time,stacks,el}) — no per-frame allocation
+let _sOut = null, _sN = 0;
+function _sCb(e, k) {
+  if (_sN >= _sOut.length || e == null) return;
+  const t = typeof e === 'number' ? e : (e.time ?? e.left ?? e.t ?? 1);
+  if (!(t > 0)) return;
+  const id = (typeof e === 'object' && e.id) || k; if (typeof id !== 'string') return;
+  const o = _sOut[_sN++]; o.id = id; o.time = t; o.stacks = (typeof e === 'object' && (e.stacks ?? e.n)) || 1; o.el = (typeof e === 'object' && (e.el || e.element)) || null;
+}
+function readStatuses(u, out) {
+  _sOut = out; _sN = 0;
+  const s = u?.statuses; if (!s || typeof s !== 'object') return 0;
+  if (typeof s.forEach === 'function') s.forEach(_sCb); else for (const k in s) _sCb(s[k], k);
+  return _sN;
+}
+const mkStBuf = (n) => { const a = []; for (let i = 0; i < n; i++) a.push({ id: '', time: 0, stacks: 0, el: null }); return a; };
+const _idHash = new Map();
+function stSig(buf, n) { let h = n; for (let i = 0; i < n; i++) { let v = _idHash.get(buf[i].id); if (v === undefined) { v = _idHash.size * 97 + 13; _idHash.set(buf[i].id, v); } h = (h * 31 + v + buf[i].stacks * 7) | 0; } return h; }
+
+export const COMBO_GRADES = [
+  { min: 50, g: 'S', label: 'EFSANE', color: '#ff4dd2' },
+  { min: 25, g: 'A', label: 'MUHTEŞEM', color: '#ffc53d' },
+  { min: 10, g: 'B', label: 'HARİKA', color: '#5dff8a' },
+  { min: 2, g: 'C', label: 'İYİ', color: '#3ef0ff' },
+];
+/** combo count → grade {g:'C'|'B'|'A'|'S', label, color} (null below 2 hits) */
+export function comboGrade(n) { for (const g of COMBO_GRADES) if (n >= g.min) return g; return null; }
+
+/** boss phase thresholds as hp fractions, descending (boss.phases / def.phases: numbers 0..1 or 0..100, or {at|hp|pct|threshold}) */
+export function bossPhases(b) {
+  const src = b?.phases ?? b?.def?.phases;
+  const out = [];
+  if (Array.isArray(src)) for (const p of src) {
+    let v = typeof p === 'number' ? p : (p?.at ?? p?.hp ?? p?.pct ?? p?.threshold);
+    if (typeof v !== 'number' || !isFinite(v)) continue;
+    if (v > 1) v /= 100;
+    if (v > 0 && v < 1 && !out.includes(v)) out.push(v);
+  }
+  if (!out.length) out.push(0.6, 0.3);
+  return out.sort((a, c) => c - a).slice(0, 6);
+}
+function teamSys(ctx) { const t = ctx?.team; return t && typeof t === 'object' ? (t.ctl && typeof t.ctl === 'object' ? t.ctl : t) : null; }
+const num = (v) => (typeof v === 'number' && isFinite(v) ? v : undefined);
+
 // ---------------------------------------------------------------------------------------------- HUD
+const HUD_NOOP_KEYS = ['update', 'toast', 'bigText', 'dispose', 'setHeroCaps', 'letterbox', 'subtitle', 'objective', 'reaction', 'setLockOn', 'setAssistCd', 'setTeamGauge', 'setBoss'];
 export function createHUD(ctx) {
   const noop = () => {};
-  if (typeof document === 'undefined') return { update: noop, toast: noop, bigText: noop, showPause: () => noop, dispose: noop };
+  if (typeof document === 'undefined') {
+    const o = { showPause: () => noop }; for (const k of HUD_NOOP_KEYS) o[k] = noop; return o;
+  }
   injectCSS(CSS);
   const getCtl = () => ctx?.controls || activeControls;
   const root = mk('div', 'nlh' + (finePointer() ? ' desk' : '') + (touchy() ? ' touch' : ''));
   root.innerHTML = `
     <div class="nlh-vig"><i></i></div><div class="nlh-hitv"></div>
     <div class="nlh-ebars"></div>
+    <div class="nlh-lock"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i><div class="ring"></div></div>
     <div class="nlh-panel"><div class="nlh-por"></div><div class="nlh-info">
       <div class="nlh-row"><span class="nlh-name"></span><span class="nlh-lv"></span><span class="nlh-hpn"></span></div>
-      <div class="nlh-bar"></div></div></div>
+      <div class="nlh-bar"></div><div class="nlh-sts"></div></div></div>
     <div class="nlh-team"></div>
+    <div class="nlh-obj"><span class="k">HEDEF</span><span class="v"></span><span class="p"></span></div>
     <div class="nlh-chips"><div class="nlh-chip wv"></div><div class="nlh-chip tm"></div></div>
-    <div class="nlh-boss"><div class="nlh-bhead"><span class="nlh-bname"></span><span class="nlh-btitle"></span><span class="nlh-bpct"></span></div><div class="nlh-bbar"></div></div>
-    <div class="nlh-combo"><b>0</b><span>KOMBO</span></div>
+    <div class="nlh-boss"><div class="nlh-bhead"><span class="nlh-bname"></span><span class="nlh-btitle"></span><span class="nlh-bph"></span><span class="nlh-bpct"></span></div><div class="nlh-bbar"></div><div class="nlh-bst"></div></div>
+    <div class="nlh-combo"><div class="r"><em class="g"></em><b>0</b></div><span>KOMBO</span><em class="gl"></em><div class="dc"><i></i></div></div>
+    <div class="nlh-alt"><div class="tk"></div><div class="mk"></div><div class="v"></div></div>
     <div class="nlh-pause nlh-int" role="button" aria-label="Duraklat"><i></i><i></i><div class="nlc-key">Esc</div></div>
+    <div class="nlh-rxs"></div>
+    <div class="nlh-lb t"></div><div class="nlh-lb b"></div>
+    <div class="nlh-sub"></div>
     <div class="nlh-big"><span class="t"></span><span class="s"></span></div>
+    <div class="nlh-hint"></div>
     <div class="nlh-toasts"></div>`;
   uiRoot().appendChild(root);
   const q = (s) => root.querySelector(s);
@@ -511,24 +798,51 @@ export function createHUD(ctx) {
     vig: q('.nlh-vig'), hitv: q('.nlh-hitv'), ebars: q('.nlh-ebars'), por: q('.nlh-panel .nlh-por'), name: q('.nlh-name'), lv: q('.nlh-lv'), hpn: q('.nlh-hpn'),
     team: q('.nlh-team'), wv: q('.nlh-chip.wv'), tm: q('.nlh-chip.tm'), boss: q('.nlh-boss'), bname: q('.nlh-bname'), btitle: q('.nlh-btitle'), bpct: q('.nlh-bpct'),
     combo: q('.nlh-combo'), comboN: q('.nlh-combo b'), pause: q('.nlh-pause'), big: q('.nlh-big'), bigT: q('.nlh-big .t'), bigS: q('.nlh-big .s'), toasts: q('.nlh-toasts'),
+    sts: q('.nlh-sts'), bst: q('.nlh-bst'), bph: q('.nlh-bph'), grade: q('.nlh-combo .g'), gradeL: q('.nlh-combo .gl'), decay: q('.nlh-combo .dc>i'),
+    lock: q('.nlh-lock'), obj: q('.nlh-obj'), objV: q('.nlh-obj .v'), objP: q('.nlh-obj .p'), objK: q('.nlh-obj .k'), hint: q('.nlh-hint'),
+    alt: q('.nlh-alt'), altMk: q('.nlh-alt .mk'), altV: q('.nlh-alt .v'), rxs: q('.nlh-rxs'), sub: q('.nlh-sub'),
   };
   const pBar = makeBar(q('.nlh-bar'));
   const bBar = makeBar(q('.nlh-bbar'));
   const bbarEl = q('.nlh-bbar');
-  const phaseEls = [0.6, 0.3].map(f => { const m = mk('div', 'nlh-ph'); m.style.left = (f * 100) + '%'; m._f = f; bbarEl.appendChild(m); return m; });
+  let phaseEls = [];
+  function buildPhases(b) {
+    for (const m of phaseEls) m.remove();
+    phaseEls = bossPhases(b).map(f => { const m = mk('div', 'nlh-ph'); m.style.left = (f * 100) + '%'; m._f = f; m._past = false; bbarEl.appendChild(m); return m; });
+  }
+  buildPhases(null);
 
   // pause button → queue 'pause' for battle (it then calls hud.showPause)
   E.pause.addEventListener('click', (e) => { e.stopPropagation(); const c = getCtl(); if (c) c.press('pause'); else onPauseFallback(); });
   function onPauseFallback() { showPause(noop, noop); }
 
-  // team slots (non-active heroes in team order) → switch1 / switch2
+  // ---- bench portraits: v1 tap = switch; v2 (battle polls assist) tap = assist, long-press 0.4 s = switch
   const slots = [0, 1].map(i => {
     const el = mk('div', 'nlh-tm nlh-int empty');
-    el.innerHTML = `<div class="nlh-por"></div><div class="cd"></div><div class="sec"></div><div class="mini"><i></i></div><div class="nlc-key">${i + 1}</div>`;
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); getCtl()?.press('switch' + (i + 1)); pop(el, 0.85, 160); });
+    el.innerHTML = `<div class="nlh-por"></div><div class="cd"></div><div class="sec"></div><div class="mini"><i></i></div><div class="sw"></div><div class="nlc-key">${i + 1}</div>`;
+    const s = { el, por: el.querySelector('.nlh-por'), cd: el.querySelector('.cd'), sec: el.querySelector('.sec'), mini: el.querySelector('.mini>i'), sw: el.querySelector('.sw'),
+      key: el.querySelector('.nlc-key'), unit: null, hold: null };
+    const n = i + 1;
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault?.(); e.stopPropagation?.();
+      const ctl = getCtl(); if (!ctl) return;
+      if (!ctl.usesV2?.('assist')) { ctl.press('switch' + n); pop(el, 0.85, 160); return; }
+      try { el.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+      cancelHold(s);
+      const h = { id: e.pointerId, fired: false, timer: null };
+      h.timer = setTimeout(() => { if (s.hold !== h || disposed) return; h.fired = true; cls(el, 'holding', false); getCtl()?.press('switch' + n); pop(el, 0.8, 200); }, ASSIST_HOLD * 1000);
+      s.hold = h; cls(el, 'holding', true);
+    });
+    const release = (e) => {
+      const h = s.hold; if (!h || (e && e.pointerId != null && h.id != null && e.pointerId !== h.id)) return;
+      cancelHold(s);
+      if (!h.fired && e?.type !== 'pointercancel') { getCtl()?.press('assist' + n); pop(el, 1.2, 200); }
+    };
+    el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release); el.addEventListener('lostpointercapture', release);
     E.team.appendChild(el);
-    return { el, por: el.querySelector('.nlh-por'), cd: el.querySelector('.cd'), sec: el.querySelector('.sec'), mini: el.querySelector('.mini>i'), unit: null };
+    return s;
   });
+  function cancelHold(s) { if (s.hold) { clearTimeout(s.hold.timer); s.hold = null; } cls(s.el, 'holding', false); }
 
   let W = window.innerWidth, H = window.innerHeight;
   const onResize = () => { W = window.innerWidth; H = window.innerHeight; };
@@ -561,33 +875,123 @@ export function createHUD(ctx) {
     }
   }
 
-  // ---- floating enemy bars (pooled)
+  // ---- team ult gauge button
+  let gaugeOv = null, lastGaugeReady = false;
+  function gaugeValue() {
+    if (gaugeOv != null) return gaugeOv;
+    const g = num(ctx?.team?.gauge) ?? num(teamSys(ctx)?.gauge) ?? num(ctx?.teamGauge);
+    return g;
+  }
+  function updGauge(ctl) {
+    const g = gaugeValue();
+    const el = ctl?.buttons?.teamult; if (!el) return;
+    if (g === undefined) return;
+    if (!ctl.usesV2?.('teamult')) ctl.declare?.(['teamult']);
+    if (el._gEl === undefined) { el._gEl = el.querySelector('.nlc-gauge'); el._gPct = el.querySelector('.nlc-pct'); }
+    const r = clamp(g / 100, 0, 1);
+    if (el._gEl) setVar(el._gEl, '--g', r, 0.005);
+    txt(el._gPct, r >= 1 ? 'HAZIR' : Math.floor(r * 100) + '%');
+    const ready = r >= 1;
+    cls(el, 'ready', ready);
+    if (ready && !lastGaugeReady) { pop(el, 1.3, 300); toast('Takım Ultisi hazır!' + (finePointer() ? ' (T)' : '')); }
+    lastGaugeReady = ready;
+  }
+
+  // ---- assist cooldowns (team.js assistCd:[s,s] / assistCdMax, or hud.setAssistCd)
+  const assistOv = [null, null];
+  function assistLeft(i, m) {
+    const o = assistOv[i]; if (o) return o.left;
+    const T = teamSys(ctx);
+    return num(T?.assistCd?.[i]) ?? num(ctx?.team?.assistCd?.[i]) ?? num(ctx?.assistCd?.[i]) ?? num(m?.assistCd) ?? 0;
+  }
+  function assistMax(i) { return assistOv[i]?.max || num(teamSys(ctx)?.assistCdMax) || num(ctx?.assistCdMax) || 14; }
+
+  // ---- first-time hint for the bench portraits (tap = assist, hold = switch)
+  let hintShown = false, hintT = 0;
+  function hintSeen() { try { return !!getS()?.flags?.hudAssistHint; } catch { return true; } }
+  function showAssistHint() {
+    if (hintShown || hintSeen()) { hintShown = true; return; }
+    hintShown = true; hintT = 6.5;
+    E.hint.textContent = touchy() && !finePointer()
+      ? 'Portreye dokun: Destek çağır · Basılı tut: Kahraman değiştir'
+      : 'Z / X: Destek çağır · 1 / 2: Kahraman değiştir (portreye basılı tutmak da değiştirir)';
+    cls(E.hint, 'on', true);
+    try { const S = getS(); if (S) { S.flags = S.flags || {}; S.flags.hudAssistHint = 1; saveSoon(); } } catch { /* ignore */ }
+  }
+
+  // ---- hero caps (fly / teleport) → controls
+  let capsSet = null, capsFor = null, capsDirty = true, capsU = null, capsFly = null, capsTp = null;
+  const capsTmp = { fly: false, teleport: false };
+  function setHeroCaps(c) { capsSet = { fly: !!c?.fly, teleport: !!c?.teleport }; capsFor = ctx?.player || null; capsDirty = true; getCtl()?.declare?.(['fly']); }
+  function applyCaps(ctl, u) {
+    let fly, tp;
+    if (capsSet && (capsFor === u || capsFor == null)) { fly = capsSet.fly; tp = capsSet.teleport; }
+    else { const mv = u?.heroDef?.move || u?.def?.move || u?.move; fly = !!mv?.fly; tp = !!mv?.teleport; }
+    if (capsDirty || u !== capsU || fly !== capsFly || tp !== capsTp) {
+      capsDirty = false; capsU = u; capsFly = fly; capsTp = tp; capsTmp.fly = fly; capsTmp.teleport = tp; ctl?.setCaps?.(capsTmp);
+    }
+  }
+
+  // ---- floating enemy bars + statuses (pooled)
   const pool = []; const used = new Map(); let vec = null;
-  function getBar(uid, hero) {
+  const eBuf = mkStBuf(4), pBuf = mkStBuf(6), bBuf = mkStBuf(6);
+  function getBar(uid) {
     let b = used.get(uid);
-    if (!b) { b = pool.pop(); if (!b) { const el = mk('div', 'nlh-eb'); const f = mk('i'); el.appendChild(f); E.ebars.appendChild(el); b = { el, f }; } used.set(uid, b); b.seen = true; b.el._x = undefined; }
-    cls(b.el, 'hero', hero);
+    if (!b) {
+      b = pool.pop();
+      if (!b) { const el = mk('div', 'nlh-eb'); const f = mk('i'); const st = mk('span', 'st'); el.append(f, st); E.ebars.appendChild(el); b = { el, f, st, sig: null }; }
+      used.set(uid, b); b.seen = true; b.el._x = undefined; b.sig = null; b.st.innerHTML = '';
+    }
     return b;
   }
-  function floatBars(units, cam) {
+  function project(p, y, cam) {
+    if (!vec) vec = new (ctx.THREE?.Vector3 || p.constructor)();
+    vec.set(p.x, p.y + y, p.z); vec.project(cam);
+    return !(vec.z > 1 || vec.z < -1 || vec.x < -1.1 || vec.x > 1.1 || vec.y < -1.1 || vec.y > 1.1);
+  }
+  const headOf = (u) => (u.rig?.headY || u.headY || u.rig?.height || 1.8) * (u.rig?.root?.scale?.y || 1);
+  function enemyStatusHTML(buf, n) {
+    let h = '';
+    for (let i = 0; i < n; i++) { const s = buf[i], inf = statusInfo(s.id, s.el); h += `<b style="--c:${inf.color}">${inf.glyph}${s.stacks > 1 ? '<small>' + s.stacks + '</small>' : ''}</b>`; }
+    return h;
+  }
+  function floatBars(units, cam, lockU) {
     for (const b of used.values()) b.seen = false;
     if (cam && units && units.length) {
       for (const u of units) {
-        if (!u || u.side === 'hero' || !u.alive || u.hp <= 0 || u.hp >= u.maxHp) continue;
-        if (u.kind === 'boss' || u.kind === 'elite' || u === ctx.boss) continue;
+        if (!u || u.side === 'hero' || !u.alive || u.hp <= 0 || u.benched || u.hidden) continue;
+        if (u.kind === 'boss' || u === curBoss) continue;
         if (u.rig?.root && u.rig.root.visible === false) continue;
+        const ns = readStatuses(u, eBuf);
+        const hurt = u.hp < u.maxHp;
+        if (!hurt && ns === 0 && u !== lockU) continue;
         const p = u.pos || u.rig?.root?.position; if (!p) continue;
-        if (!vec) vec = new (ctx.THREE?.Vector3 || p.constructor)();
-        const hy = (u.rig?.headY || u.rig?.height || 1.8) * (u.rig?.root?.scale?.y || 1) + 0.45;
-        vec.set(p.x, p.y + hy, p.z); vec.project(cam);
-        if (vec.z > 1 || vec.z < -1 || vec.x < -1.1 || vec.x > 1.1 || vec.y < -1.1 || vec.y > 1.1) continue;
-        const b = getBar(u.uid ?? u.id, u.kind === 'hero'); b.seen = true;
-        const x = (vec.x + 1) * 0.5 * W - (u.kind === 'hero' ? 32 : 27), y = (1 - vec.y) * 0.5 * H - 6;
+        if (!project(p, headOf(u) + 0.45, cam)) continue;
+        const b = getBar(u.uid ?? u.id); b.seen = true;
+        cls(b.el, 'hero', u.kind === 'hero'); cls(b.el, 'elite', u.kind === 'elite'); cls(b.el, 'full', !hurt);
+        const half = u.kind === 'hero' ? 32 : u.kind === 'elite' ? 36 : 27;
+        const x = (vec.x + 1) * 0.5 * W - half, y = (1 - vec.y) * 0.5 * H - 6;
         b.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
         setOp(b.el, 1); setX(b.f, u.hp / u.maxHp);
+        const sig = stSig(eBuf, ns);
+        if (sig !== b.sig) { b.sig = sig; b.st.innerHTML = ns ? enemyStatusHTML(eBuf, ns) : ''; }
       }
     }
     for (const [k, b] of used) if (!b.seen) { setOp(b.el, 0); used.delete(k); pool.push(b); }
+  }
+  // status chip row (player panel / boss bar): rebuild on change, timer bars every frame
+  function chipRow(el, buf, n) {
+    const sig = stSig(buf, n);
+    if (el._sig !== sig) {
+      el._sig = sig;
+      let h = '';
+      for (let i = 0; i < n; i++) { const s = buf[i], inf = statusInfo(s.id, s.el); h += `<i class="nlh-si" style="--c:${inf.color}">${inf.glyph}${s.stacks > 1 ? '<small>' + s.stacks + '</small>' : ''}<u></u></i>`; }
+      el.innerHTML = h;
+      el._chips = el.querySelectorAll('.nlh-si');
+      for (let i = 0; i < el._chips.length; i++) { const inf = statusInfo(buf[i].id, buf[i].el); el._chips[i].title = inf.name; el._chips[i]._mx = Math.max(buf[i].time, El.STATUSES?.[buf[i].id]?.time || 0); el._chips[i]._bar = el._chips[i].querySelector('u'); }
+    }
+    const ch = el._chips || [];
+    for (let i = 0; i < n && i < ch.length; i++) { const c = ch[i]; if (buf[i].time > c._mx) c._mx = buf[i].time; setX(c._bar, buf[i].time / (c._mx || 1)); }
   }
 
   // ---- big text banner (queued)
@@ -613,11 +1017,98 @@ export function createHUD(ctx) {
 
   // ---- toasts
   function toast(text) {
+    if (disposed) return;
     const t = mk('div', 'nlh-toast'); t.textContent = String(text ?? '');
     E.toasts.appendChild(t);
     while (E.toasts.children.length > 3) E.toasts.firstChild.remove();
     pop(t, 0.8, 180);
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 2200);
+  }
+
+  // ---- reaction popups (pooled, 4 at once); fed by hud.reaction(), core event 'reaction' and elements.js reactionLog
+  const rxPool = [], rxShown = new WeakSet();
+  let rxIdx = 0, rxLogLast = null;
+  for (let i = 0; i < 4; i++) { const el = mk('div', 'nlh-rx'); E.rxs.appendChild(el); rxPool.push(el); }
+  try { const L = El.reactionLog; rxLogLast = L && L.length ? L[L.length - 1] : null; } catch { rxLogLast = null; }
+  function reaction(info, o = {}) {
+    if (disposed || info == null) return;
+    if (typeof info === 'object') { if (rxShown.has(info)) return; rxShown.add(info); }
+    const name = typeof info === 'string' ? info : (info.name || El.REACTION_BY_ID?.[info.id]?.name || '');
+    if (!name) return;
+    const color = o.color || (typeof info === 'object' && (info.color || El.REACTION_BY_ID?.[info.id]?.color)) || '#ffe36b';
+    const tu = o.unit || (typeof info === 'object' ? info.targetUnit : null);
+    const p = o.pos || tu?.pos || null;
+    let x = W * 0.5, y = H * 0.38;
+    if (p && ctx?.camera && project(p, tu ? headOf(tu) + 1.1 : 1.6, ctx.camera)) { x = (vec.x + 1) * 0.5 * W; y = (1 - vec.y) * 0.5 * H; }
+    x = clamp(x, 90, W - 90); y = clamp(y, 70, H - 90);
+    const el = rxPool[rxIdx++ % rxPool.length];
+    el.style.setProperty('--c', color);
+    el.innerHTML = `${esc(name.toLocaleUpperCase('tr-TR'))}!<small>TEPKİME</small>`;
+    const base = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-50%)`;
+    let a = null;
+    try { a = el.animate?.([
+      { opacity: 0, transform: base + ' scale(1.7)' }, { opacity: 1, transform: base + ' scale(1)', offset: 0.15 },
+      { opacity: 1, transform: base + ' translateY(-14px) scale(1)', offset: 0.7 }, { opacity: 0, transform: base + ' translateY(-34px) scale(.95)' }],
+    { duration: 1150, easing: 'ease-out', fill: 'forwards' }); } catch { a = null; }
+    if (!a) { el.style.transform = base; setOp(el, 1); setTimeout(() => setOp(el, 0), 1100); }
+  }
+  function pollReactionLog() {
+    const L = El.reactionLog; if (!L || !L.length) return;
+    const last = L[L.length - 1]; if (last === rxLogLast) return;
+    let i = rxLogLast ? L.lastIndexOf(rxLogLast) + 1 : 0;
+    if (i <= 0) i = Math.max(0, L.length - 2);
+    let shown = 0;
+    for (; i < L.length; i++) {
+      const r = L[i];
+      const mine = !ctx?.player || r.srcUnit === ctx.player || r.targetUnit === ctx.player || r.srcUnit?.side === 'hero' || r.srcUnit?.owner?.side === 'hero';
+      if (mine && shown < 2) { reaction(r); shown++; }
+    }
+    rxLogLast = last;
+  }
+  const offRx = Ev.on?.('reaction', (d) => reaction(d)) || noop;
+  const offSub = Ev.on?.('subtitle', (d) => d && subtitle(d.text, d.who, d)) || noop;
+
+  // ---- letterbox (counted, failsafe)
+  let lbCount = 0, lbT = 0;
+  function setCine(on) {
+    cls(root, 'cine', on);
+    const ctl = getCtl(); const cel = ctl && ctl.el; if (cel && cel.classList) cls(cel, 'cine', on);
+    if (on) { ctl?.clear?.('attack'); ctl?.clear?.('block'); ctl?.clear?.('heavy'); for (const s of slots) cancelHold(s); }
+  }
+  function letterbox(on, o = {}) {
+    if (disposed) return;
+    if (o.force) lbCount = on ? 1 : 0;
+    else if (on) lbCount++;
+    else lbCount = Math.max(0, lbCount - 1);
+    if (on) lbT = 15;
+    setCine(lbCount > 0);
+  }
+
+  // ---- subtitles
+  let subT = 0;
+  function subtitlesOn() { try { return getS()?.settings?.subtitles !== false; } catch { return true; } }
+  function subtitle(text, who, o = {}) {
+    if (disposed) return;
+    if (text == null || text === '' || !subtitlesOn()) { cls(E.sub, 'on', false); subT = 0; return; }
+    const w = who == null ? '' : typeof who === 'object' ? nameOf(who) : String(who);
+    E.sub.innerHTML = (w && w !== 'anlatici' ? `<b>${esc(w)}</b>` : '') + esc(text);
+    cls(E.sub, 'on', true);
+    subT = num(o.time) ?? clamp(1.6 + String(text).length * 0.055, 2.2, 7);
+  }
+
+  // ---- objective tracker
+  let objKey = null;
+  function objective(text, o = {}) {
+    if (disposed) return;
+    if (text == null || text === '') { cls(E.obj, 'on', false); objKey = null; return; }
+    const prog = o.progress == null ? '' : String(o.progress);
+    const key = text + '|' + prog + '|' + !!o.done;
+    if (key === objKey) return;
+    const changed = !objKey || objKey.split('|')[0] !== String(text);
+    objKey = key;
+    txt(E.objV, String(text)); txt(E.objP, prog); txt(E.objK, o.done ? 'HEDEF TAMAM ✔' : 'HEDEF');
+    cls(E.obj, 'done', !!o.done); cls(E.obj, 'on', true);
+    if (changed || o.done) pop(E.obj, 1.08, 240);
   }
 
   // ---- pause modal
@@ -651,13 +1142,26 @@ export function createHUD(ctx) {
   }
 
   // ---- per-frame state caches
-  let lastPlayer = null, lastHpR = 1, hitCool = 0, lastCombo = 0, comboHide = 0, lastBoss = null, phasePast = [false, false];
+  let lastPlayer = null, lastHpR = 1, hitCool = 0, lastCombo = 0, comboHide = 0, lastBoss = null, curBoss = null, bossOv, lockOv;
+  let lastGrade = null, lastPhaseN = -1;
   let disposed = false;
+
+  function lockTarget() {
+    let t = lockOv !== undefined ? lockOv : (ctx.lockTarget ?? ctx.director?.lockTarget ?? ctx.director?.target ?? null);
+    if (!t || typeof t !== 'object' || !t.pos || t.alive === false || t.hp <= 0 || t.hidden || t.benched) t = null;
+    return t;
+  }
+  function moverOf(u) {
+    let m = null;
+    try { m = typeof ctx.mover === 'function' ? ctx.mover(u) : null; } catch { m = null; }
+    return m || u?.mover || null;
+  }
 
   function update(dt = 0.016) {
     if (disposed || !ctx) return;
     dt = Math.min(0.1, Math.max(0, dt || 0));
     const u = ctx.player;
+    const ctl = getCtl();
     // -- player panel
     if (u) {
       if (u !== lastPlayer) {
@@ -674,29 +1178,60 @@ export function createHUD(ctx) {
       hitCool -= dt;
       if (hpR < lastHpR - 0.015 && hitCool <= 0) { hitCool = 0.25; try { E.hitv.animate?.([{ opacity: Math.min(0.9, 0.35 + (lastHpR - hpR) * 4) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); } catch { /* */ } }
       lastHpR = hpR;
+      chipRow(E.sts, pBuf, readStatuses(u, pBuf));
     }
-    // -- skills on controls
-    const ctl = getCtl(); if (ctl && u) decorate(ctl, u);
-    // -- team
-    let team = Array.isArray(ctx.team) ? ctx.team : (ctx.units || []).filter(x => x && x.side === 'hero' && x.kind === 'hero');
+    // -- controls: skills, caps, fly state, charge ring, team ult gauge
+    if (ctl && u) { decorate(ctl, u); applyCaps(ctl, u); }
+    ctl?.update?.(dt);
+    updGauge(ctl);
+    // -- fly altitude
+    const mv = u ? moverOf(u) : null;
+    const flying = !!u && (mv?.state === 'fly' || u.flying === true || u.state === 'fly');
+    ctl?.setFlying?.(flying);
+    cls(E.alt, 'on', flying);
+    if (flying) {
+      const y = num(mv?.y) ?? num(u.pos?.y) ?? 0, lo = num(mv?.flyMin) ?? 2.5, hi = num(mv?.flyMax) ?? 6;
+      const r = clamp((y - lo) / Math.max(0.1, hi - lo), 0, 1);
+      if (E.altMk._r === undefined || Math.abs(E.altMk._r - r) > 0.01) { E.altMk._r = r; E.altMk.style.top = ((1 - r) * 100).toFixed(1) + '%'; }
+      txt(E.altV, 'İRTİFA ' + y.toFixed(1) + ' m');
+    }
+    // -- team / assists
+    const team = Array.isArray(ctx.team) ? ctx.team : (ctx.units || []).filter(x => x && x.side === 'hero' && x.kind === 'hero');
     const ai = typeof ctx.teamIndex === 'number' && team[ctx.teamIndex] ? ctx.teamIndex : team.indexOf(u);
+    const v2a = !!ctl?.usesV2?.('assist');
     let si = 0;
     const scd = Math.max(0, ctx.switchCd || 0), scdMax = ctx.switchCdMax || 3;
     for (let i = 0; i < team.length && si < 2; i++) {
       if (i === ai) continue;
       const m = team[i]; if (!m) continue;
-      const s = slots[si++];
+      const s = slots[si];
       if (s.unit !== m) { s.unit = m; setPortrait(s.por, m); s.el.title = nameOf(m); }
       cls(s.el, 'empty', false);
       const dead = m.alive === false || (m.hp ?? 1) <= 0;
       cls(s.el, 'dead', dead);
       setX(s.mini, (m.hp || 0) / Math.max(1, m.maxHp || 1));
-      const cool = !dead && scd > 0.02;
-      cls(s.el, 'cool', cool);
-      if (dead) txt(s.sec, '✖');
-      else if (cool) { setVar(s.cd, '--p', clamp(scd / scdMax, 0, 1)); txt(s.sec, String(Math.ceil(scd))); }
+      if (v2a) {
+        txt(s.key, si ? 'X' : 'Z');
+        if (assistOv[si] && assistOv[si].left > 0) assistOv[si].left = Math.max(0, assistOv[si].left - dt);
+        const left = dead ? 0 : assistLeft(si, m), max = assistMax(si);
+        const cool = !dead && left > 0.02;
+        cls(s.el, 'cool', cool);
+        cls(s.el, 'ast', !dead && !cool);
+        cls(s.el, 'swcool', !dead && scd > 0.02);
+        if (scd > 0.02) txt(s.sw, '⇄' + Math.ceil(scd));
+        if (dead) txt(s.sec, '✖');
+        else if (cool) { setVar(s.cd, '--p', clamp(left / max, 0, 1)); txt(s.sec, String(Math.ceil(left))); }
+      } else {
+        const cool = !dead && scd > 0.02;
+        cls(s.el, 'cool', cool);
+        if (dead) txt(s.sec, '✖');
+        else if (cool) { setVar(s.cd, '--p', clamp(scd / scdMax, 0, 1)); txt(s.sec, String(Math.ceil(scd))); }
+      }
+      si++;
     }
-    for (; si < 2; si++) { cls(slots[si].el, 'empty', true); slots[si].unit = null; }
+    for (; si < 2; si++) { cls(slots[si].el, 'empty', true); slots[si].unit = null; cancelHold(slots[si]); }
+    if (v2a && !hintShown && slots[0].unit && !root.classList.contains('cine')) showAssistHint();
+    if (hintT > 0) { hintT -= dt; if (hintT <= 0) cls(E.hint, 'on', false); }
     // -- wave / timer
     const waves = Array.isArray(ctx.waves) ? ctx.waves.length : ctx.waves;
     const endless = ctx.config?.endless || !waves || !isFinite(waves);
@@ -704,36 +1239,71 @@ export function createHUD(ctx) {
     const tl = ctx.config?.timeLimit, tm = ctx.time || 0;
     if (tl) { const rem = tl - tm; txt(E.tm, mmss(rem)); cls(E.tm, 'warn', rem <= 30); }
     else txt(E.tm, mmss(tm));
-    // -- boss
-    const b = ctx.boss && ctx.boss.alive !== false && ctx.boss.hp > 0 ? ctx.boss : null;
+    // -- boss (phases from def.phases, statuses)
+    const bc = bossOv === null ? null : (bossOv && bossOv.alive !== false && bossOv.hp > 0 ? bossOv : ctx.boss);
+    const b = bc && bc.alive !== false && bc.hp > 0 ? bc : null;
+    curBoss = b;
     if (b !== lastBoss) {
-      lastBoss = b; cls(E.boss, 'on', !!b);
-      if (b) { txt(E.bname, nameOf(b)); txt(E.btitle, (b.def?.title || 'BOSS') + (b.level ? ' · Sv. ' + b.level : '')); phasePast = [false, false]; phaseEls.forEach(p => cls(p, 'past', false)); }
+      lastBoss = b; cls(E.boss, 'on', !!b); cls(root, 'hasboss', !!b);
+      if (b) { txt(E.bname, nameOf(b)); txt(E.btitle, (b.def?.title || 'BOSS') + (b.level ? ' · Sv. ' + b.level : '')); buildPhases(b); lastPhaseN = -1; }
     }
     if (b) {
       const mh = Math.max(1, b.maxHp || 1), r = clamp(b.hp / mh, 0, 1);
       bBar.set(r, (b.shield || 0) / mh, dt, b.uid ?? b.id);
       txt(E.bpct, Math.ceil(r * 100) + '%');
-      phaseEls.forEach((p, i) => { if (!phasePast[i] && r <= p._f) { phasePast[i] = true; cls(p, 'past', true); pop(bbarEl, 1.06, 220); } });
+      let passed = 0;
+      for (const p of phaseEls) { if (r <= p._f) passed++; if (!p._past && r <= p._f) { p._past = true; cls(p, 'past', true); pop(bbarEl, 1.06, 220); } }
+      const ph = Math.max(num(b.phase) ?? 1, passed + 1), total = phaseEls.length + 1;
+      if (ph !== lastPhaseN) { lastPhaseN = ph; txt(E.bph, 'FAZ ' + Math.min(ph, total) + '/' + total); if (ph > 1) pop(E.bph, 1.4, 260); }
+      chipRow(E.bst, bBuf, readStatuses(b, bBuf));
     }
-    // -- combo
+    // -- combo + grade + decay
     const combo = ctx.combo | 0;
     if (combo !== lastCombo) {
       if (combo >= 2) { txt(E.comboN, String(combo)); cls(E.combo, 'on', true); if (combo > lastCombo) pop(E.comboN, combo % 10 === 0 ? 1.7 : 1.4, 180); comboHide = 0; }
       lastCombo = combo;
     }
-    if (combo < 2) { comboHide += dt; if (comboHide > 0.15) cls(E.combo, 'on', false); }
+    const gr = comboGrade(combo);
+    if (gr && gr !== lastGrade) {
+      txt(E.grade, gr.g); txt(E.gradeL, gr.label); E.combo.style.setProperty('--gc', gr.color);
+      if (lastGrade && gr.min > lastGrade.min) pop(E.grade, 1.9, 320);
+      lastGrade = gr;
+    }
+    if (combo >= 2 && typeof ctx.comboAt === 'number') setX(E.decay, 1 - (tm - ctx.comboAt) / (ctx.comboWindow || 2));
+    if (combo < 2) { comboHide += dt; if (comboHide > 0.15) { cls(E.combo, 'on', false); lastGrade = null; } }
+    // -- lock-on reticle
+    const lockU = lockTarget();
+    ctl?.setLock?.(!!lockU);
+    if (lockU && ctx.camera && project(lockU.pos, headOf(lockU) * 0.55, ctx.camera)) {
+      E.lock.style.transform = `translate3d(${((vec.x + 1) * 0.5 * W).toFixed(1)}px,${((1 - vec.y) * 0.5 * H).toFixed(1)}px,0)`;
+      cls(E.lock, 'on', true);
+    } else cls(E.lock, 'on', false);
     // -- floating enemy bars
-    floatBars(ctx.units, ctx.camera);
+    floatBars(ctx.units, ctx.camera, lockU);
+    // -- reactions, subtitles, letterbox failsafe
+    pollReactionLog();
+    if (subT > 0) { subT -= dt; if (subT <= 0) cls(E.sub, 'on', false); }
+    if (lbCount > 0) { lbT -= dt; if (lbT <= 0) { lbCount = 0; setCine(false); } }
   }
 
   function dispose() {
     if (disposed) return; disposed = true; closeModal();
     window.removeEventListener('resize', onResize);
+    try { offRx(); offSub(); } catch { /* ignore */ }
+    for (const s of slots) cancelHold(s);
+    const ctl = getCtl(); if (ctl?.el) cls(ctl.el, 'cine', false);
     // restore control buttons to neutral
     for (const s of sk) { if (s.el) { s.el.classList.remove('cool', 'ready'); s.el.style.visibility = ''; } }
     root.remove(); bigQ.length = 0;
   }
 
-  return { update, toast, bigText, showPause, dispose, el: root };
+  return {
+    update, toast, bigText, showPause, dispose, el: root,
+    setHeroCaps, letterbox, subtitle, objective, reaction,
+    setLockOn(unit) { lockOv = unit === undefined ? undefined : (unit || null); },
+    setAssistCd(slot, left, max) { if (slot === 0 || slot === 1) assistOv[slot] = left == null ? null : { left: Math.max(0, +left || 0), max: +max || 14 }; },
+    setTeamGauge(v) { gaugeOv = v == null ? null : clamp(+v || 0, 0, 100); },
+    setBoss(unit) { bossOv = unit === undefined ? undefined : (unit || null); },
+    get cinematic() { return lbCount > 0; },
+  };
 }
