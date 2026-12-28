@@ -18,7 +18,7 @@ namespace Mahalle
     public static class Garaj
     {
         public static readonly AracTip[] TIP = {
-            new AracTip { id = Arac.EMEKTAR, ad = "Emektar", tur = "Mahalle motoru", ik = Ikon.motor, bin = "Motora bin", renk = 0xc8362b, soz = "Kadir'den taksitle. Eski ama seni tanıyor." },
+            new AracTip { id = Arac.EMEKTAR, ad = "Emektar", tur = "Mahalle motoru", ik = Ikon.motor, bin = "Motora bin", renk = 0x5aa6c8, soz = "Kadir'den taksitle. Eski ama seni tanıyor." },
             new AracTip { id = Arac.MOBILET, ad = "Pat Pat", tur = "Mobilet", ik = Ikon.sepet, bin = "Mobilete bin", fiyat = 400, renk = 0x2f8f7a, hiz = .74f, ivme = .74f, fren = .85f, tut = .97f, don = 1.14f, teker = .85f, ton = 1.45f, soz = "Sepetindeki ekmek fiyata dâhil. Yokuşta sen ona yardım edersin." },
             new AracTip { id = Arac.SKUTER, ad = "Vızvız", tur = "Skuter", ik = Ikon.simsek, bin = "Skutere bin", fiyat = 900, renk = 0xe2a52c, hiz = .92f, ivme = 1.08f, tut = 1.05f, don = 1.22f, teker = .85f, ton = 1.25f, soz = "Arı gibi vızıldar, bal yapmaz. Dar sokakta kimse yetişemez." },
             new AracTip { id = Arac.CROSS, ad = "Keçi", tur = "Kros motoru", ik = Ikon.dag, bin = "Krosa bin", fiyat = 1600, renk = 0x2f9a48, hiz = .98f, ivme = 1.25f, fren = .95f, tut = .97f, don = 1.1f, teker = 1.18f, arazi = .8f, ton = 1.14f, soz = "Kum, çim, toprak ayırmaz. Çamurluğu havada, burnu daha da havada." },
@@ -32,7 +32,7 @@ namespace Mahalle
 
         // ---- Araç değiştirme
         /// Şu an araç değiştirilemiyorsa kısa nedeni.
-        public static string Engel(int tip) => K.deneme ? "Önce deneme turunu bitir." : G.isAdi != null ? "Önce işini bitir." : Kavga.aktif ? "Kavganın ortasındasın." : G.k.zabita.yildiz >= 1 ? "Zabıta peşinde, sonra." : G.icerde ? "Dışarı çık, öyle iste." : Oyuncu.sirt != null || Oyuncu.mod == Mod.Dusme ? "Şimdi olmaz." : Oyuncu.mod == Mod.Motor && (Mathf.Abs(Motor.hiz) > 5 || Motor.havada || Motor.YolcuVar) ? "Önce dur ve in." : tip == Arac.EMEKTAR && G.k.borc.cekildi ? "Kadir'de, zincirli." : null;
+        public static string Engel(int tip) => K.deneme ? "Önce deneme turunu bitir." : G.isAdi != null ? "Önce işini bitir." : Kavga.aktif ? "Kavganın ortasındasın." : G.k.zabita.yildiz >= 1 ? "Zabıta peşinde, sonra." : G.icerde ? "Dışarı çık, öyle iste." : Oyuncu.sirt != null || Oyuncu.mod == Mod.Dusme ? "Şimdi olmaz." : Oyuncu.mod == Mod.Motor && (Mathf.Abs(Motor.hiz) > 5 || Motor.havada || Motor.YolcuVar) ? "Önce dur ve in." : tip == Arac.EMEKTAR && G.k.borc.cekildi ? "Kilitli. Önce Kadir'e öde." : null;
         static void Tak(KMotor yeni) { var e = G.k.motor; e.x = Motor.x; e.z = Motor.z; e.yon = Motor.yon; K.l.Remove(yeni); if (!K.l.Contains(e)) K.l.Add(e); G.k.motor = yeni; yeni.var = true; Motor.Yenile(); }
         /// Kapıda duran aracı yanına getirtir.
         public static bool Getirt(int tip)
@@ -51,7 +51,7 @@ namespace Mahalle
                 }
             return new Vector2(Oyuncu.x + s * 2, Oyuncu.z + c * 2);
         }
-        /// Kadir'in motoru, o an hangi araçta olursan ol (çekici ve zincir sahneleri).
+        /// Kadir'in motoru, o an hangi araçta olursan ol (kilit sahnesi).
         public static Mesh KadirinAgi() { var q = Bul(Arac.EMEKTAR) ?? new KMotor(); return Arac.MotorAg(q.renk, Motor.ModAl(q)); }
 
         // ---- Deneme turu
@@ -62,7 +62,7 @@ namespace Mahalle
             Arayuz.KisaMesaj(TIP[tip].ad + " senin. " + (int)SURE + " saniyeliğine.", 2);
         }
         static void DenemeBitir() { if (!K.deneme) return; K.deneme = false; if (K.asil.tip >= 0 && K.asil.var) G.k.motor = K.asil; K.asil = new KMotor { var = false }; Motor.Yenile(); Motor.Getir(G.k.motor.x, G.k.motor.z, G.k.motor.yon); }
-        /// Çekici gelirse, bayılınca: anahtar hemen geri gider.
+        /// Kilitçi gelirse, bayılınca: anahtar hemen geri gider.
         public static void DenemeKes() { if (!K.deneme) return; if (Oyuncu.mod == Mod.Motor) Oyuncu.In(true); DenemeBitir(); }
         static IEnumerator Donus()
         {

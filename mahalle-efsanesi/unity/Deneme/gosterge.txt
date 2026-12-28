@@ -71,10 +71,10 @@ kontrol taksitdurum==3
 borcdurum 1 150 1 1
 bekle .5
 kontrol taksitdurum==4
-borcdurum 9 0 5
+borcdurum 9 0 4
 bekle .5
 kontrol taksitdurum==5
-etknokta Nuri ile konuş
+etknokta Hilmi ile konuş
 bekle .4
 kontrol etkdugme==1
 tus Etk

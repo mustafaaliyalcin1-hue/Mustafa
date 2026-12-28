@@ -133,7 +133,7 @@ namespace Mahalle
             bitirNokta = Kisiler.NoktaEkle(new Nokta { r = 3.2f, motorda = true, yazi = () => aktif && faz == Faz.Al && durmaSn > 3 && yc != null && G.Uzak(yc.x, yc.z) > 16 ? "Vardiyayı bitir" : null, sahne = Telsizle });
             Telefon.isler.Add(() => new Satir { ikon = Ikon.motor, ad = "Motor taksi", alt = aktif ? $"Vardiyadasın, {Mathf.Min(no + 1, KISI)}. yolcu. Şimdilik {G.Tl(kazanc)}." : Engel() is string e ? "Hayri Usta'nın durağı. " + e + "." : "Hayri Usta'nın durağı. Beş yolcu, bahşişli.", dugme = aktif ? "Bitir" : "Yol tarifi", kapali = aktif ? yolcuVar : G.isAdi != null, fn = () => { if (aktif) { Telefon.Kapat(); Erken(); } else Rehber.Git("durak"); } });
             Olay.Dinle("oyunBasladi", Sifirla); Olay.Dinle("isIptalOldu", o => { if ((string)o == "taksi") Dagil(); });
-            Olay.Dinle("cekildi", () => { if (aktif) Isler.Iptal("Motor gitti. Yolcu yürüyerek devam etti, giderken el salladı."); }); Olay.Dinle("bayildi", () => { if (aktif) Isler.Iptal("Uyuyakaldın. Yolcu üstünü örtüp yürüdü."); }); Olay.Dinle("uyudu", o => { if (aktif) Isler.Iptal("Sen uyurken telsiz de sustu."); });
+            Olay.Dinle("cekildi", () => { if (aktif) Isler.Iptal("Motor kilitlendi. Yolcu yürüyerek devam etti, giderken el salladı."); }); Olay.Dinle("bayildi", () => { if (aktif) Isler.Iptal("Uyuyakaldın. Yolcu üstünü örtüp yürüdü."); }); Olay.Dinle("uyudu", o => { if (aktif) Isler.Iptal("Sen uyurken telsiz de sustu."); });
             Olay.Dinle("dustu", () => { if (aktif && yc != null && yolcuVar) Dustu(yc); }); Olay.Dinle("carpti", o => Carpti((float)o)); Olay.Dinle("arabaCarp", () => Carpti(5)); Olay.Dinle("yayaCarp", () => Carpti(4)); Olay.Dinle("numara", o => NumaraOldu((Numara)o)); Olay.Dinle("korna", Korna);
             DenemeKur();
         }
@@ -157,7 +157,7 @@ namespace Mahalle
             new[] { "Yağmurda kayarken frene dokunma derler. Dokunmadım.", "Duvar dokundu. O da usulca, sağ olsun." } };
         static int hikaye = -1;
         /// Vardiya başlatılamıyorsa kısa nedeni; başlatılabiliyorsa null.
-        static string Engel() => Garaj.Deneme ? "Deneme turundasın" : !G.k.motor.var ? "Motorun yok" : Motor.Araba ? "Motorla gel" : Motor.Cekik ? "Motorun çekildi" : G.Soguk("taksi") > 0 ? Mathf.CeilToInt(G.Soguk("taksi") * 12) * 5 + " dk sonra" : G.k.uyku < 6 ? "Uykun var" : null;
+        static string Engel() => Garaj.Deneme ? "Deneme turundasın" : !G.k.motor.var ? "Motorun yok" : Motor.Araba ? "Motorla gel" : Motor.Cekik ? "Motorun kilitli" : G.Soguk("taksi") > 0 ? Mathf.CeilToInt(G.Soguk("taksi") * 12) * 5 + " dk sonra" : G.k.uyku < 6 ? "Uykun var" : null;
         static IEnumerator Hayri()
         {
             var H = Kisiler.Al("hayri");
@@ -166,7 +166,7 @@ namespace Mahalle
                 yield return Konusma.Konus(H, "Vardiyanın ortasında ne arıyorsun burada? Yolcu ağaç oldu.", new Secenek("Bu kadar yeter usta", G.Tl(kazanc)), "Gidiyorum hemen"); if (Konusma.secim == 0) Erken(); yield break;
             }
             string soz; if (!G.Isaret("hayri")) { G.IsaretKoy("hayri"); yield return Konusma.Konus(H, "Ben Hayri. Kırk yıldır motordayım, indiğimi pek hatırlamıyorum."); soz = "Yolcu taşırsan paran olur. Taşıyamazsan hikâyen olur, o da bir şey."; } else soz = G.Sec(SELAM);
-            string en = Engel(); if (en != null) soz = Garaj.Deneme ? "O Necmi'nin aracı. Önce anahtarı ver, sonra bana gel." : Motor.Araba ? "Burası motor taksi. Arabayla gelirsen adı taksi olur, o zaman ben ne iş yapayım? Motorunu çağır." : !G.k.motor.var ? "Motorun yok ki oğlum. Yolcuyu sırtında mı taşıyacaksın?" : Motor.Cekik ? "Motorunu çekmişler. Önce Kadir'le konuş, sonra bana gel." : G.k.uyku < 6 ? "Gözlerin kapalı konuşuyorsun. Önce git uyu." : "Motor sıcak, sen ondan sıcaksın. Bir çay iç, öyle çık.";
+            string en = Engel(); if (en != null) soz = Garaj.Deneme ? "O Necmi'nin aracı. Önce anahtarı ver, sonra bana gel." : Motor.Araba ? "Burası motor taksi. Arabayla gelirsen adı taksi olur, o zaman ben ne iş yapayım? Motorunu çağır." : !G.k.motor.var ? "Motorun yok ki oğlum. Yolcuyu sırtında mı taşıyacaksın?" : Motor.Cekik ? "Motorunu kilitlemişler. Önce Kadir'le konuş, sonra bana gel." : G.k.uyku < 6 ? "Gözlerin kapalı konuşuyorsun. Önce git uyu." : "Motor sıcak, sen ondan sıcaksın. Bir çay iç, öyle çık.";
             while (true)
             {
                 en = Engel(); yield return Konusma.Konus(H, soz, new Secenek("Vardiyaya çık", en ?? "5 yolcu", en != null), "Bu iş nasıl?", "Muhabbet edelim", "Eyvallah usta");
@@ -325,7 +325,7 @@ namespace Mahalle
         static void Dustu(Yolcu q) { yolcuVar = false; q.hal = Hal.Savrul; q.sn = 0; q.vx = Motor.vx * .55f + G.Ras(-1.5f, 1.5f); q.vz = Motor.vz * .55f + G.Ras(-1.5f, 1.5f); q.vy = 3.2f; q.y += .5f; q.panik = 3; Kaybet(q, "Düştü, yürümeyi seçti", null); }
         /// Arkadaki yolcuyu kaldırım tarafına indirir.
         static void Indir(Yolcu q) { yolcuVar = false; q.hal = Hal.In; q.q = 0; q.sn = 0; q.p0 = q.yer; float fx = Mathf.Cos(Motor.yon), fz = -Mathf.Sin(Motor.yon), s = (q.kx - q.x) * fx + (q.kz - q.z) * fz >= 0 ? .95f : -.95f, px = q.x + fx * s, pz = q.z + fz * s; Carp(ref px, ref pz, .3f, q.y + .3f); q.p1 = new Vector3(px, Zemin(px, pz), pz); }
-        /// İş dışarıdan kesildi (motor çekildi, iptal): arkadaki iner, bekleyen yürür gider.
+        /// İş dışarıdan kesildi (motor kilitlendi, iptal): arkadaki iner, bekleyen yürür gider.
         static void Dagil() { if (!aktif) return; aktif = false; KediBirak(); if (yc != null) { if (yolcuVar) Indir(yc); else { yc.hal = Hal.Git; yc.sn = 0; yc.kx = yc.x; yc.kz = yc.z; } Soyle(yc, "Neyse, hava güzel. Yürürüm.", true); } yc = null; yolcuVar = false; }
         static void Bitir()
         {

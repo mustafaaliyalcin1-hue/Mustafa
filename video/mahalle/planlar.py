@@ -18,7 +18,7 @@ def _b3(q):
 
 BOLUM = {
     1: dict(ad="Taksit Günü", sahne=[dict(ad="b1_1", son=17.2), dict(ad="b1_2"), dict(ad="b1_3"), dict(ad="b1_4")], muzik=_b1,
-            fis=dict(ust="KUMBARA FİNANS", alt="Günün özeti", satir=[["Taksit", "1.500"], ["Dolmuş, gidiş dönüş", "30"], ["Çay × 2", "20"], ["Saksı kirası", "10"]], toplam="1.560 TL", dip="Kaçanın borcu bitmez, yorulur.")),
+            fis=dict(ust="KUMBARA FİNANS", alt="Günün özeti", satir=[["Taksit", "1.600"], ["Dolmuş, gidiş dönüş", "30"], ["Çay × 2", "20"], ["Saksı kirası", "10"]], toplam="1.660 TL", dip="Kaçanın borcu bitmez, yorulur.")),
     2: dict(ad="Müdür Kayıp", sahne=[dict(ad="b2_1"), dict(ad="b2_2"), dict(ad="b2_3"), dict(ad="b2_4")], muzik=_b2,
             fis=dict(ust="TOPLANTI TUTANAĞI", alt="Kavaklıdere şubesi", satir=[["Başkan", "Müdür"], ["Kâtip", "Kadir"], ["Faiz", "aynen devam"], ["Döner", "150 gr"]], toplam="", dip="Pati basılmıştır.", pati=True)),
     3: dict(ad="Doktordan Temiz", sahne=[dict(ad="b3_1"), dict(ad="b3_2"), dict(ad="b3_3"), dict(ad="b3_4")], muzik=_b3,
@@ -29,7 +29,7 @@ BOLUM = {
 OLCU = dict(oynak=.8889, kovala=1.0081, gezinti=1.4857, **{"is": 1.0})
 AKIS = [
     # (müzik, [(sahne, işaret, ölçü, kayma), ...] öbekleri: (yazı, alt yazı, çekimler))
-    ("oynak", [("Çalış", "7.500 TL borç, beş taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "boyaci", 2, .2), ("t_is", "yikama", 2, .2), ("t_is", "tavuk", 3, 0)]),
+    ("oynak", [("Çalış", "6.400 TL borç, dört taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "boyaci", 2, .2), ("t_is", "yikama", 2, .2), ("t_is", "tavuk", 3, 0)]),
                ("Ya da çalışma", "", [("t_bos", "dondurma", 2, .3), ("t_bos", "sektir", 2, .2), ("t_bos", "balik", 2, 1.3), ("t_bos", "ip", 2, .2), ("t_bos", "trambolin", 2, .3), ("t_bos", "ucurtma", 2, .2)]),
                ("Kavga et", "", [("t_kavga", "kavga", 3, .4), ("t_kavga", "yandan", 3, 2.1)])]),
     ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "carsi", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 2, .1)]), ("Maç yap", "", [("t_mac", "mac", 2.5, .3), ("t_mac", "gol", 1.5, .1), ("t_mac", "sevinc", 2, .1)])]),
@@ -40,7 +40,7 @@ AKIS = [
 ]
 # Dikey (Reels, Shorts, TikTok): aynı akışın kısası
 AKIS_DIK = [
-    ("oynak", [("Çalış", "7.500 TL borç, beş taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "boyaci", 2, .2), ("t_is", "tavuk", 2, 0)]), ("Kavga et", "", [("t_kavga", "kavga", 2, .4), ("t_kavga", "yandan", 2, 2.1)])]),
+    ("oynak", [("Çalış", "6.400 TL borç, dört taksit", [("t_is", "cay", 2, .2), ("t_is", "simit", 2, .2), ("t_is", "boyaci", 2, .2), ("t_is", "tavuk", 2, 0)]), ("Kavga et", "", [("t_kavga", "kavga", 2, .4), ("t_kavga", "yandan", 2, 2.1)])]),
     ("kovala", [("Kaç", "", [("t_motor", "chopper", 2, .1), ("t_motor", "rampa", 3, 1.1), ("t_motor", "tofas", 1.5, .1)]), ("Maç yap", "", [("t_mac", "gol", 1.5, .1), ("t_mac", "sevinc", 2, .1)])]),
     (None, [("Halaya gir", "", [("t_halay", "halay", 2.4, .1), ("t_halay", "halay2", 2.2, .1)])]),
     ("gezinti", [("Karşıya geç", "", [("t_ada", "vapur", 1, 0), ("t_ada", "balon", 1, .1), ("t_ada", "parasut", 2, .1)])]),

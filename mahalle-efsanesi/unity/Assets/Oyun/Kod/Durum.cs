@@ -8,12 +8,12 @@ namespace Mahalle
     [Serializable] public class KBildirim { public int g; public float s; public string b, m, t; public bool y; }
     [Serializable] public class KHesap { public int g; public float s; public int n; public string neden; }
     [Serializable] public class KSoguk { public string ad; public float saat; }
-    [Serializable] public class KMotor { public int tip; public bool var; public float x = -43.6f, z = 6.1f, yon = 1.5708f; public int renk = 0xc8362b, hiz, fren, lastik, egzoz, neon, korna; }
+    [Serializable] public class KMotor { public int tip; public bool var; public float x = -43.6f, z = 6.1f, yon = 1.5708f; public int renk = 0x5aa6c8, hiz, fren, lastik, egzoz, neon, korna; }
     [Serializable] public class KGor { public string sacTip = "dik"; public int sac = 0x20140e, biyik, sakal, ust = 0x8e2f2b, sapka, gozluk, tip, alt, taki; }
     [Serializable] public class KRekor { public float drift, teker, ucus; }
     [Serializable] public class Kayit
     {
-        public int v = 1, gun = 1, para = 180, itibar; public float saat = 8.2f, tok = 78, su = 82, uyku = 92, ox = -44, oz = 5.2f, oyon = .4f;
+        public int v = 1, uyum, gun = 1, para = 180, itibar; public float saat = 8.2f, tok = 78, su = 82, uyku = 92, ox = -44, oz = 5.2f, oyon = .4f;
         public KMotor motor = new KMotor(); public KGor gor = new KGor(); public KRekor rekor = new KRekor();
         public List<KBildirim> bildirim = new List<KBildirim>(); public List<KHesap> hesap = new List<KHesap>(); public List<KSoguk> soguk = new List<KSoguk>(); public List<string> isaret = new List<string>();
         public KYasam yasam = new KYasam(); public KBorc borc = new KBorc(); public KRehber rehber = new KRehber(); public KIs is_ = new KIs(); public KDefne defne = new KDefne(); public KZabita zabita = new KZabita(); public KCete cete = new KCete(); public KYaris yaris = new KYaris(); public KEv ev = new KEv(); public KKus kus = new KKus(); public KModifiye modifiye = new KModifiye(); public KGaraj garaj = new KGaraj(); public KRampa rampa = new KRampa(); public KSilah silah = new KSilah(); public KKopek kopek = new KKopek(); public KBalik balik = new KBalik(); public KTavuk tavuk = new KTavuk(); public KBilek bilek = new KBilek(); public KTerzi terzi = new KTerzi(); public int radyo; public KMac mac = new KMac(); public KHalay halay = new KHalay(); public KEglence eglence = new KEglence();
@@ -42,7 +42,13 @@ namespace Mahalle
         public static bool KayitVar() { var s = Kopru.Oku(AD); return !string.IsNullOrEmpty(s) && s.Contains("\"v\":1"); }
         public static void AyarOku() { var s = Kopru.Oku(AYAR); if (!string.IsNullOrEmpty(s)) try { JsonUtility.FromJsonOverwrite(s, ayar); } catch { ayar = new Ayar(); } }
         public static void AyarYaz() => Kopru.Yaz(AYAR, JsonUtility.ToJson(ayar));
-        public static void Yukle(bool yeni) { k = new Kayit(); if (yeni) return; var s = Kopru.Oku(AD); if (!string.IsNullOrEmpty(s)) try { JsonUtility.FromJsonOverwrite(s, k); } catch (Exception e) { Debug.LogWarning("Kayıt okunamadı: " + e.Message); k = new Kayit(); } }
+        public static void Yukle(bool yeni) { k = new Kayit { uyum = 1 }; if (yeni) return; var s = Kopru.Oku(AD); if (string.IsNullOrEmpty(s)) return; try { k = new Kayit(); JsonUtility.FromJsonOverwrite(s, k); Uyarla(); } catch (Exception e) { Debug.LogWarning("Kayıt okunamadı: " + e.Message); k = new Kayit { uyum = 1 }; } }
+        /// Eski kayıt (5 taksit, fabrika rengi kırmızı) → yeni düzen: ödenenler sayılır, son taksit kalmışsa yine bir taksit kalır, boyanmamış motor yeni fabrika rengini alır.
+        static void Uyarla()
+        {
+            if (k.uyum >= 1) return; k.uyum = 1; int n = Borc.TAKSIT_N; if (k.borc.odenen >= 5) k.borc.odenen = n; else if (k.borc.odenen >= n) k.borc.odenen = n - 1;
+            void Boya(KMotor m) { if (m != null && m.tip == 0 && m.renk == 0xc8362b) m.renk = 0x5aa6c8; } Boya(k.motor); Boya(k.garaj.asil); foreach (var m in k.garaj.l) Boya(m);
+        }
         public static bool Kaydet() { if (!basladi || kilitKayit) return false; Olay.Yay("kaydet"); Kopru.Yaz(AD, JsonUtility.ToJson(k)); return true; }
         public static void Sil() => Kopru.Sil(AD);
 

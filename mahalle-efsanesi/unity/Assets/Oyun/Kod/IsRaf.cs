@@ -8,17 +8,17 @@ using static Mahalle.Arayuz;
 
 namespace Mahalle
 {
-    /// Veresiye Nuri'nin bakkalı: konuşma sahnesi ve 45 saniyelik raf dizme oyunu.
-    /// Ürünler, kedi ve Nuri'nin yüzü tek renkli çokgenlerle çizilir (Sekil); her raf ayrı bir ağdır, yalnızca değişince yeniden kurulur.
+    /// Veresiye Hilmi'nin bakkalı: konuşma sahnesi ve 45 saniyelik raf dizme oyunu.
+    /// Ürünler, kedi ve Hilmi'nin yüzü tek renkli çokgenlerle çizilir (Sekil); her raf ayrı bir ağdır, yalnızca değişince yeniden kurulur.
     public static class IsRaf
     {
         static Oynanis o; static readonly List<int> torba = new List<int>(); static string sonSelam; static int sonOdeme;   // o: süren oyun, yoksa null
 
         public static void Kur()
         {
-            var N = Kisiler.Al("nuri"); N.konus = Nuri; N.etiket = () => G.isAdi == "cay" || G.isAdi == "kavga" || o != null ? null : "Nuri'yle konuş";
+            var N = Kisiler.Al("nuri"); N.konus = Hilmi; N.etiket = () => G.isAdi == "cay" || G.isAdi == "kavga" || o != null ? null : "Hilmi'yle konuş";
             Olay.Dinle("oyunBasladi", () => { o = null; torba.Clear(); }); Olay.Dinle("bayildi", () => o?.Birak());
-            Telefon.isler.Add(() => { float s = G.Soguk("raf"); int r = G.k.is_.rafRekor; return new Satir { ikon = Ikon.paket, ad = "Raf dizme", alt = "Veresiye Nuri'nin bakkalı, 45 saniye. " + (s > 0 ? "Yeni koli " + SogukYaz(s) + "." : r > 0 ? "Koli hazır, rekorun " + r + " ürün." : "Koli hazır, 20–330 TL."), dugme = "Yol tarifi", fn = () => { Telefon.Kapat(); Rehber.Git("bakkal"); } }; });
+            Telefon.isler.Add(() => { float s = G.Soguk("raf"); int r = G.k.is_.rafRekor; return new Satir { ikon = Ikon.paket, ad = "Raf dizme", alt = "Veresiye Hilmi'nin bakkalı, 45 saniye. " + (s > 0 ? "Yeni koli " + SogukYaz(s) + "." : r > 0 ? "Koli hazır, rekorun " + r + " ürün." : "Koli hazır, 20–330 TL."), dugme = "Yol tarifi", fn = () => { Telefon.Kapat(); Rehber.Git("bakkal"); } }; });
             Test.Deger("rafHal", () => o?.hal ?? 0); Test.Deger("rafDogru", () => o?.dogru ?? 0); Test.Deger("rafYanlis", () => o?.yanlis ?? 0); Test.Deger("rafSeri", () => o?.seri ?? 0); Test.Deger("rafOnay", () => o?.onay != null ? 1 : 0); Test.Deger("rafKedi", () => o?.kd ?? 0);
             Test.Deger("rafSoguk", () => G.Soguk("raf")); Test.Deger("rafRekor", () => G.k.is_.rafRekor); Test.Deger("rafKez", () => G.k.is_.raf); Test.Deger("rafOdeme", () => sonOdeme);
             Test.Ekle("raf", Dene);   // raf ac · oto 0.9 [sn] · dur · koy 2 · dogru 5 · yanlis 2 · sure 3 · kedi · hepsi · cam · indirim · cik · birak · devam · al
@@ -34,11 +34,11 @@ namespace Mahalle
             switch (k) { case "oto": o.oto = a.Length > 2 ? n : .9f; if (a.Length > 3) o.otoHiz = Test.F(a[3]); break; case "dur": o.oto = -1; break; case "koy": o.Koy((int)n - 1); break; case "dogru": o.Yap((int)n, true); break; case "yanlis": o.Yap((int)n, false); break; case "sure": o.sure = n; break; case "kedi": o.KediGel(); break; case "hepsi": o.HepsiniAc(); break; case "cam": o.Zorla(true); break; case "indirim": o.Zorla(false); break; case "cik": o.Carpi(); break; case "birak": o.Birak(); break; case "devam": o.OnayKapat(); break; case "al": o.Al(); break; }
         }
 
-        // ================================================================ Nuri
-        static IEnumerator Nuri()
+        // ================================================================ Hilmi
+        static IEnumerator Hilmi()
         {
             var N = Kisiler.Al("nuri"); string s;
-            if (!G.Isaret("nuri")) { G.IsaretKoy("nuri"); yield return Konusma.Konus(N, new[] { "…peşin… hrrr… Hı? Uyumuyordum, gözüm kapalı hesap yapıyordum.", "Ben Nuri. Şu veresiye defteri de ailenin büyüğü; yanında yüksek sesle \"yaz\" deme." }); s = "Koli geldi, belim gelmedi: 45 saniyede ürünleri doğru rafa diz, paranı al."; }
+            if (!G.Isaret("nuri")) { G.IsaretKoy("nuri"); yield return Konusma.Konus(N, new[] { "…peşin… hrrr… Hı? Uyumuyordum, gözüm kapalı hesap yapıyordum.", "Ben Hilmi. Şu veresiye defteri de ailenin büyüğü; yanında yüksek sesle \"yaz\" deme." }); s = "Koli geldi, belim gelmedi: 45 saniyede ürünleri doğru rafa diz, paranı al."; }
             else s = Selam();
             while (true)
             {
@@ -54,7 +54,7 @@ namespace Mahalle
         static string Selam()
         {
             var k = G.k; float s = k.saat; int r = G.Rutbe(k.itibar); var l = new List<string>(); void E(params string[] a) => l.AddRange(a);
-            if (k.zabita.yildiz >= 1) return "Arkandaki üniformalı bey müşteri mi? Değilse önce onu atlat."; if (Motor.Cekik) E("Motoru çekmişler. Rafa yürüyerek de ulaşılıyor, üzülme.", "Motorsuz kalmışsın. Kolinin tekeri de yok, bak dimdik duruyor.");
+            if (k.zabita.yildiz >= 1) return "Arkandaki üniformalı bey müşteri mi? Değilse önce onu atlat."; if (Motor.Cekik) E("Motoru kilitlemişler. Rafa yürüyerek de ulaşılıyor, üzülme.", "Motorsuz kalmışsın. Kolinin tekeri de yok, bak dimdik duruyor.");
             if (s >= 6 && s < 10) E("Günaydın. Ekmek sıcak, ben daha ısınmadım.", "Erkencisin. Defteri açtım, gözümü daha açmadım."); else if (s >= 10 && s < 16) E("…yazmam… hrrr… Hı! Uyumuyordum, sayım yapıyordum. İçimden.", "Bu saatte para da uyur, ben de. Buyur."); else if (s >= 16 && s < 21) E("Akşam ekmeği yarım saate gelir. Yarım saat dediğim, dündü.", "Akşamüstü herkes \"yaz deftere\" der. Kalemi sakladım."); else E("Gece açığım çünkü kepenk inmiyor. Buyur.", "Bu saatte gelen ya açtır ya borçlu. Hangisisin?");
             E(r <= 1 ? "Kimlerdensin? Defterde adın yok, iyiye işaret." : r == 2 ? "Sana veresiye düşünüyorum. Vermiyorum ama düşünüyorum." : r == 3 ? "Hoş geldin birader. Sandalye yok ama hoş geldin." : r == 4 ? "Abi hoş geldin. Fiyat aynı, saygı bedava." : "Efsane dükkâna girdi! Şu camın önünde biraz dur, müşteri gelsin.");
             if (Borc.Bitti) E("Borcu kapatmışsın. Deftere bakıp bakıp duygulandım."); else if (Borc.Gecikti) E("Kadir seni sordu. \"Görmedim\" dedim, onu da deftere yazdım: bir yalan."); else if (Borc.KalanGun == 0) E("Kadir'in taksiti bugünmüş. Bende para yok ama koli çok.");
@@ -67,7 +67,7 @@ namespace Mahalle
             new[] { "Çocuk gazozun fiyatını sordu, söyledim. \"Bakması?\" dedi.", "O günden beri bakması bedava." }, new[] { "Kadir bana da borç teklif etti. Faizi duyunca uykum kaçtı.", "Benim uykum kaçmaz evladım. O gün kaçtı." },
             new[] { "Köşeye süpermarket açılacakmış. Kapısı kendi kendine açılıyormuş.", "Benimki de açılıyor. Menteşe kırık." }, new[] { "Sevim benden bir bardak un aldı. Yıl bin dokuz yüz doksan sekiz.", "Kek yapmış, bana getirmedi. Sayfa on iki." },
             new[] { "Defteri bir kere kaybettim, mahalle üç gün bayram etti.", "Meğer başımın altındaymış. Yastık diye yatıyordum." }, new[] { "İndirim yapacaktım. Etiketi yazarken elim titredi.", "\"Yüzde iki\" yazmışım. O bile ağır geldi." },
-            new[] { "Terazim doğru tartar, yanlış okuyan benim.", "Geçen birine yarım kilo peynir yerine teraziyi verdim." }, new[] { "Cemal çayı yazıyor, ben şekeri yazıyorum. Yirmi yıldır ödeşemedik.", "Ödeşirsek konuşacak şeyimiz kalmaz." },
+            new[] { "Terazim doğru tartar, yanlış okuyan benim.", "Geçen birine yarım kilo peynir yerine teraziyi verdim." }, new[] { "Emin çayı yazıyor, ben şekeri yazıyorum. Yirmi yıldır ödeşemedik.", "Ödeşirsek konuşacak şeyimiz kalmaz." },
             new[] { "Dün biri peşin para uzattı. Elim ayağıma dolaştı.", "Kasanın anahtarını bulana kadar adam emekli oldu." }, new[] { "Gece rafları dinlerim. Cips hışırdar, gazoz fısıldar.", "Nohut hiç konuşmaz. En güvendiğim odur." } };
         static string[] Muhabbet() { if (torba.Count == 0) for (int i = 0; i < LAF.Length; i++) torba.Insert(UnityEngine.Random.Range(0, torba.Count + 1), i); int q = torba[0]; torba.RemoveAt(0); return LAF[q]; }
 
@@ -197,7 +197,7 @@ namespace Mahalle
                 case "biyik": E(-6, -1, 7.5f, 4.6f, 0xfff3d6); E(6, -1, 7.5f, 4.6f, 0xfff3d6); E(-13, 3, 3.6f, 3, 0xfff3d6); E(13, 3, 3.6f, 3, 0xfff3d6); break;
             }
         }
-        // ---- Nuri'nin yüzü (0 uyku, 1 ayık, 2 kızgın, 3 memnun), kedi Kuruş, ortak küçük şekiller
+        // ---- Hilmi'nin yüzü (0 uyku, 1 ayık, 2 kızgın, 3 memnun), kedi Kuruş, ortak küçük şekiller
         static Sekil[] YUZ; static Sekil KEDI, KUYRUK, YUVARLAK, KIYMIK, KIRILIR, BANT, YUZDE, ZET;
         static Sekil Yuz(int h)
         {
@@ -417,13 +417,13 @@ namespace Mahalle
             public void Carpi()
             {
                 if (hal == 4) { Al(); return; } if (hal > 2 || onay != null) return; if (dogru + yanlis == 0) { Birak(); return; } tut = YOK; int n = Yarim(); var p = Kagit("Onay", 380); Dikey(p, 10, 22, 20); Sigdir(p, false, true); onay = (RectTransform)p.parent;
-                Metin(p, "Yarıda mı bırakıyorsun?", 21, PET, baslik); Metin(p, n > 0 ? "Nuri şimdiye kadarki için " + G.Tl(n) + " verir. Yeni koli bir süre gelmez." : "Bu kadar için para çıkmaz. Yeni koli bir süre gelmez.", 16, MUR); Dugme(p, "Devam edeyim", OnayKapat, Dt.Ana); Dugme(p, n > 0 ? "Bırak, " + G.Tl(n) + " al" : "Bırak", Birak, Dt.Acik);
+                Metin(p, "Yarıda mı bırakıyorsun?", 21, PET, baslik); Metin(p, n > 0 ? "Hilmi şimdiye kadarki için " + G.Tl(n) + " verir. Yeni koli bir süre gelmez." : "Bu kadar için para çıkmaz. Yeni koli bir süre gelmez.", 16, MUR); Dugme(p, "Devam edeyim", OnayKapat, Dt.Ana); Dugme(p, n > 0 ? "Bırak, " + G.Tl(n) + " al" : "Bırak", Birak, Dt.Acik);
             }
             public void OnayKapat() { if (onay == null) return; UnityEngine.Object.Destroy(onay.gameObject); onay = null; }
             /// Oyunu yarıda keser: yaptığı kadarının küçük karşılığı ödenir, kısa bekleme başlar. Hiç dokunulmadıysa iz bırakmaz.
             public void Birak()
             {
-                if (hal == 4) { Al(); return; } if (hal == 5) return; hal = 5; int n = Yarim(); bool iz = dogru + yanlis > 0; pen.Kapat(); if (iz) G.Sogut("raf", 1.5f); sonOdeme = n; if (n > 0) G.Para(n, "Yarım raf"); Isler.Iptal(iz ? "Nuri yarım koliye baktı, sana baktı, deftere bir şey yazdı." : null); G.Kaydet();
+                if (hal == 4) { Al(); return; } if (hal == 5) return; hal = 5; int n = Yarim(); bool iz = dogru + yanlis > 0; pen.Kapat(); if (iz) G.Sogut("raf", 1.5f); sonOdeme = n; if (n > 0) G.Para(n, "Yarım raf"); Isler.Iptal(iz ? "Hilmi yarım koliye baktı, sana baktı, deftere bir şey yazdı." : null); G.Kaydet();
             }
             void FisSatiri(RectTransform ust, string ad, int n, int x)
             {
@@ -433,11 +433,11 @@ namespace Mahalle
             {
                 hal = 4; sonT = 0; odeme = Odeme(); int eski = G.k.is_.rafRekor, ham = Ham(); bool rekor = eski > 0 && dogru > eski, yat = GH < 470; marka.enabled = false; float en = Mathf.Min(yat ? 680 : 410, GW - 20); fis = Kagit("Sonuc", en); fis.GetComponent<Image>().pixelsPerUnitMultiplier = 10; RectTransform sol = fis, sag = fis;
                 if (yat) { Yatay(fis, 28, 22, 16); sol = Kutu(fis, "Sol"); Dikey(sol, 4); Olcu(sol, (en - 72) * .5f); sag = Kutu(fis, "Sag"); Dikey(sag, 8); Olcu(sag, (en - 72) * .5f); } else Dikey(fis, 5, 22, 18); Sigdir(fis, false, true);
-                Metin(sol, "Koli bitti", 25, PET, baslik); FisSatiri(sol, "Doğru raf", dogru, 6); FisSatiri(sol, "En uzun seri", enSeri, 3); if (indirimN > 0) FisSatiri(sol, "İndirimli", indirimN, 6); FisSatiri(sol, "Yanlış raf", yanlis, -5); if (ham != odeme) Metin(sol, ham < 20 ? "Nuri 20 TL'nin altını veremedi, utandı." : "Nuri'nin kesesi 330 TL'de bitiyor.", 14, SOLUK);
+                Metin(sol, "Koli bitti", 25, PET, baslik); FisSatiri(sol, "Doğru raf", dogru, 6); FisSatiri(sol, "En uzun seri", enSeri, 3); if (indirimN > 0) FisSatiri(sol, "İndirimli", indirimN, 6); FisSatiri(sol, "Yanlış raf", yanlis, -5); if (ham != odeme) Metin(sol, ham < 20 ? "Hilmi 20 TL'nin altını veremedi, utandı." : "Hilmi'nin kesesi 330 TL'de bitiyor.", 14, SOLUK);
                 Olcu(Panel(sol, H(0xd9c79d), 0, "Cizgi"), -1, 2); var tr = Kutu(sol, "Toplam"); Yatay(tr, 8); Olcu(tr, -1, 40); Olcu(Metin(tr, "Toplam", 19, MUR, kalin, TextAnchor.MiddleLeft), -1, -1, 1); topY = Metin(tr, "0 TL", 30, CAY2, baslik, TextAnchor.MiddleRight); topY.horizontalOverflow = HorizontalWrapMode.Overflow; sonPara = 0;
                 int fark = eski - dogru; string rk = eski == 0 ? "İlk rekorun: " + dogru + " ürün." : rekor ? "Eski rekorun " + eski + " üründü." : fark == 0 ? "Rekorunla aynı: " + eski + " ürün." : "Rekorun " + eski + " ürün" + (fark <= 5 ? ", " + fark + " ürün kalmış." : "."); int yz = yanlis >= 8 || dogru < 14 ? 2 : dogru >= 26 ? 3 : 1;
                 string sz = yanlis >= 8 ? "Raflar dizildi mi, karıştırıldı mı? Sayınca anlarız." : dogru >= 38 ? "Süpermarket açsam seni müdür yapardım. Açmam ama yapardım." : dogru >= 26 ? "Eline sağlık. Dükkân ilk defa dükkâna benzedi." : dogru >= 14 ? "Fena değil. Nohutla deterjanı ayırman bile yeter." : "Çırak daha hızlıydı. Çırak dediğim de amcam.";
-                Metin(sag, rk, 16, rekor ? YES : SOLUK, kalin); var nr = Kutu(sag, "Nuri"); Yatay(nr, 10); var yk = Kutu(nr, "Yuz"); Olcu(yk, 50, 50); CizerKoy(yk, "Yuz", vh => YUZ[yz].Bas(vh, 25, 25, .5f, .5f)); Olcu(Metin(nr, sz, 16, MUR, null, TextAnchor.MiddleLeft), 100, -1, 1); Dugme(sag, "Parayı al", Al, Dt.Ana, Ikon.nakit, null, 18);
+                Metin(sag, rk, 16, rekor ? YES : SOLUK, kalin); var nr = Kutu(sag, "Hilmi"); Yatay(nr, 10); var yk = Kutu(nr, "Yuz"); Olcu(yk, 50, 50); CizerKoy(yk, "Yuz", vh => YUZ[yz].Bas(vh, 25, 25, .5f, .5f)); Olcu(Metin(nr, sz, 16, MUR, null, TextAnchor.MiddleLeft), 100, -1, 1); Dugme(sag, "Parayı al", Al, Dt.Ana, Ikon.nakit, null, 18);
                 float fw = fis.sizeDelta.x; var tirtik = CizerKoy(fis, "Tirtik", vh => { gec.Sil(); for (float x = 0; x < fw - 6; x += 12) gec.P(0xf7ecd2, x, 1, x + 12, 1, x + 6, -7); gec.Bas(vh, 0, 0, 1, 1); }); tirtik.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 if (rekor) { var k = Panel(fis, KIR, 8, "Kase"); kase = k.rectTransform; k.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; Yer(kase, 1, 1, -14, 10, 160, 42); kase.pivot = new Vector2(.5f, .5f); kase.anchoredPosition = new Vector2(yat ? -(en - 72) * .5f - 100 : -92, -24); var i = Panel(kase, KAGIT, 6, "Ic"); Doldur(i.rectTransform, 3, 3, 3, 3); Doldur(Metin(kase, "Yeni rekor", 20, KIR, baslik, TextAnchor.MiddleCenter).rectTransform); kase.localRotation = Quaternion.Euler(0, 0, 7); kase.localScale = Vector3.zero; }
                 fis.localScale = Vector3.one * .9f; Ses.Cal("alkis", dogru >= 26 ? .8f : .3f);

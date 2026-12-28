@@ -8,7 +8,7 @@ namespace Mahalle
     public static class Duvar
     {
         const float EN = 4.6f, BOY = 1.9f; public static readonly (float x, float z, float yon, string ad)[] YER = { (-109.5f, 17.4f, 0, "Halı saha duvarı"), (56.6f, 47, -Mathf.PI / 2, "Park duvarı"), (60, 118.2f, 0, "Sahil duvarı"), (152.5f, 40, -Mathf.PI / 2, "Sanayi duvarı"), (316.5f, 104, Mathf.PI, "Lunapark duvarı") };
-        static readonly string[] SOZ = { "BORÇ BİTER, EFSANE BİTMEZ", "BU DUVAR DA BİZDEN", "ÇAY DEMLENDİ, NEREDESİN?", "SEVDİM AMA TAKSİTLE", "KEDİYE SOR, O BİLİR", "NURİ, VERESİYE VER!", "OKUYAN ÇAY ISMARLAR", "ABİNİZ BURADAYDI", "BURAYA YAZI YAZMAK YASAK" };
+        static readonly string[] SOZ = { "BORÇ BİTER, EFSANE BİTMEZ", "BU DUVAR DA BİZDEN", "ÇAY DEMLENDİ, NEREDESİN?", "SEVDİM AMA TAKSİTLE", "KEDİYE SOR, O BİLİR", "HİLMİ, VERESİYE VER!", "OKUYAN ÇAY ISMARLAR", "ABİNİZ BURADAYDI", "BURAYA YAZI YAZMAK YASAK" };
         static readonly (string ad, int c)[] RENK = { ("Kırmızı", 0xc8202a), ("Mavi", 0x1f5fa8), ("Turuncu", 0xe0701a), ("Yeşil", 0x2f8a4a), ("Mor", 0x7a3f9a) };
         static readonly MeshRenderer[] cizim = new MeshRenderer[YER.Length]; static KEglence K => G.k.eglence; static float boyaT; static int boyaN; static Rk boyaR;
         public static int Yazili => K.duvar.Count;

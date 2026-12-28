@@ -1,4 +1,4 @@
-yaz baştan sona: tanışma, yedi rehber adımı, kazanılan parayla beş taksit
+yaz baştan sona: tanışma, yedi rehber adımı, kazanılan parayla dört taksit
 zabitayok; yeni; bekle .3; kontrol para==180; kontrol rehber==0
 sec 1 1 1; borc acilis; bekle 1; beklebos 60; kontrol mesgul==0; kontrol kilit==0
 git -43.6 5.2 0; bekle .3; tus Bin; bekle 1.2; kontrol mod==1; kontrol rehber==1; tus Bin; bekle 1; kontrol mod==0

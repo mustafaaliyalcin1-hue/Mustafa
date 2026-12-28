@@ -63,7 +63,7 @@ namespace Mahalle
             Kavisler(); DurakKur(); IsikKur(); mx = Oyuncu.x; mz = Oyuncu.z; foreach (var (tip, renk) in CESIT) { var c = Yeni(tip, renk, false); c.vm = c.dolmus ? 8 : tip == "kamyonet" ? 7.2f : G.Ras(7.4f, 10); Kapat(c); } Dagit();
             Olay.Dinle("oyunBasladi", () => { yarisE = false; carpT = balonT = kornaT = 0; mx = Oyuncu.x; mz = Oyuncu.z; Dagit(); }); Olay.Dinle("korna", KornaDuy); Olay.Dinle("tokat", v => { if (!(v is Vector3 p)) return; var c = EnYakin(p.x, p.z, 3); if (c == null || c.v > 1) return; float a = p.x, b = p.z; if (!It(ref a, ref b, .5f, p.y - 1.2f, out c, out var m)) return; c.Sars(-m.x * .06f, -m.y * .06f); Ses.Cal("carp", .4f, c.Yer); Bagir(c, VURMA, 2.4f); }); Denemeler();
         }
-        /// Hikâye aracı (çekici, zabıta arabası…): trafiğe karışmaz, çağıran sürer (RotaSur) ve siler (Sil). tip: sedan hb kamyonet dolmus taksi zabita
+        /// Hikâye aracı (kilitçi, zabıta arabası…): trafiğe karışmaz, çağıran sürer (RotaSur) ve siler (Sil). tip: sedan hb kamyonet dolmus taksi zabita
         public static Araba Ozel(string tip, int renk, float x, float z, float yon) { var a = Yeni(tip, renk, true); a.x = x; a.z = z; a.yon = yon; Ciz(a, 0); return a; }
 
         // ---- Yardımcılar

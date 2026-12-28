@@ -72,7 +72,7 @@ namespace Mahalle
         }
         public static void Bin()
         {
-            if (mod == Mod.Motor) return; if (G.isAdi == "cay") { Arayuz.KisaMesaj("Tepsiyle motora binilmez. Cemal görse kalbine iner."); return; }
+            if (mod == Mod.Motor) return; if (G.isAdi == "cay") { Arayuz.KisaMesaj("Tepsiyle motora binilmez. Emin görse kalbine iner."); return; }
             Gecis(.42f); mod = Mod.Motor; sirt = null; havada = false; vx = vz = vy = hiz = itSn = silk = 0; deniz = 0; Motor.Bindi(); Ses.Cal("sec"); Olay.Yay("bindi");
         }
         /// Motordan iner; hızlıysa ya da yolcu varsa inmez ve false döner. zorla: her durumda indirir.
@@ -248,7 +248,7 @@ namespace Mahalle
     {
         public static float x, y, z, yon, vx, vz, hiz, don, teker, kay, tekerSn, driftPuan; public static bool havada, frenli; public static Nesne n;   // teker: ön kalkış açısı (rad) · kay: 0..1 kayma
         public static float vy, yatis, burun, devir, driftAci, havaSn, egim, yan, tekerHiz, sonHam; public static int vites = 1, numaraSay, sonPuan; public static bool drift, yatik, patinaj;   // yatis: sağa yatma · yan: tek tekerde yana kaçış −1..1 · yatik: yerde devrik · devir 0..1 · patinaj: yerinde lastik yakma
-        /// Kadir'in motoru çekildiyse ve başka araca geçilmediyse
+        /// Kadir'in motoru kilitliyse ve başka araca geçilmediyse
         public static bool Cekik => G.k.borc.cekildi && G.k.motor.tip == 0; public static bool Var => G.k.motor.var && !Cekik;
         public static AracTip T = Garaj.TIP[0]; public static Arac.Duzen D = Arac.DUZEN[0]; public static bool Araba;   // kullanılan aracın künyesi ve ölçüleri
         static int arkaKare = -9; public static bool YolcuVar => IsTaksi.yolcuVar || G.kare - arkaKare < 3;
