@@ -19,15 +19,19 @@ let html = adlar.map(govde).join('\n');
 // Her bölümün başlığı 3B manzaranın üstünde, geri kalanı kitap yaprağında (.yaprak) durur
 html = html.split(/(?=<section class="bolum")/).map(p => { if (!p.startsWith('<section class="bolum"')) return p; const i = p.indexOf('</h2>') + 5, j = p.lastIndexOf('</section>'); return p.slice(0, i) + '\n<div class="yaprak">' + p.slice(i, j) + '</div>\n' + p.slice(j); }).join('');
 const SES = path.join(src, 'ses'), sesler = fs.existsSync(SES) && !only ? Object.fromEntries(fs.readdirSync(SES).filter(f => f.endsWith('.mp3')).sort().map(f => [f.slice(0, -4), fs.readFileSync(path.join(SES, f)).toString('base64')])) : {};
-const css = [oku(path.join(T, 'temel.css')), ...sirali.map(a => oku(path.join(P, a + '.css')))].filter(Boolean).join('\n')
+// Atölye etkinlikleri: src/atolye/<id>.js + .css (--tek id: yalnızca o etkinlik); öyküler src/temel/oyku/*.js; dünya ekleri src/temel/dunya-ek/*.js
+const AT = path.join(src, 'atolye'), tek = arg('tek')?.split(','), dizin = (d, u) => fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith(u)).sort().map(f => f.slice(0, -u.length)) : [];
+const atolye = only && !only.includes('atolye') ? [] : dizin(AT, '.js').filter(a => !tek || tek.includes(a)), OY = path.join(T, 'oyku'), DE = path.join(T, 'dunya-ek');
+const css = [oku(path.join(T, 'temel.css')), ...sirali.map(a => oku(path.join(P, a + '.css'))), ...atolye.map(a => oku(path.join(AT, a + '.css')))].filter(Boolean).join('\n')
   .replace(/url\(yazi:([\w-]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(T, f + '.woff2')).toString('base64')})`);
-const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')], ['temel/dunya', path.join(T, 'dunya.js')],
-  ...sirali.map(a => [a, path.join(P, a + '.js')])].map(([a, f]) => [a, oku(f)]).filter(x => x[1]);
+const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')], ...dizin(OY, '.js').map(a => ['oyku/' + a, path.join(OY, a + '.js')]),
+  ['temel/dunya', path.join(T, 'dunya.js')], ...dizin(DE, '.js').map(a => ['dunya-ek/' + a, path.join(DE, a + '.js')]),
+  ...sirali.map(a => [a, path.join(P, a + '.js')]), ...atolye.map(a => ['atolye/' + a, path.join(AT, a + '.js')])].map(([a, f]) => [a, oku(f)]).filter(x => x[1]);
 // İkonlar: kaynakta geçen adlar sprite'a girer
 const ikonDir = [path.join(src, 'ikon'), process.env.IKONLAR || ''].filter(Boolean), ikon = new Set();
 const ikonHtml = (a, s = '') => { ikon.add(a); return `<svg class="ikon${s}" aria-hidden="true"><use href="#i-${a}"/></svg>`; };
 html = html.replace(/\{\{ikon:([\w-]+)\}\}/g, (_, a) => ikonHtml(a));
-for (const [, j] of jsler) { for (const m of j.matchAll(/(?:DO\.ikon\(|ikon:\s*)['"]([\w-]+)['"]/g)) ikon.add(m[1]); }
+for (const [, j] of jsler) { for (const m of j.matchAll(/(?:\b(?:DO|a)\.ikon\(|ikon:\s*)['"]([\w-]+)['"]/g)) ikon.add(m[1]); }
 const sembol = [...ikon].sort().map(a => {
   const f = ikonDir.map(d => path.join(d, a + '.svg')).find(fs.existsSync);
   if (!f) { console.error('UYARI ikon yok: ' + a); return ''; }
@@ -59,8 +63,9 @@ try{${oku(path.join(T, 'three-ozel.js')).replace(/<\/script/gi, '<\\/script')};w
 </script>
 <script>
 ${js}
+try{if(window.DO&&DO.atolye)DO.atolye.basla()}catch(e){console.error('[atolye]',e)}
 </script>
 </body>
 </html>
 `;
-fs.writeFileSync(out, doc); console.log(out, (doc.length / 1024).toFixed(0) + ' KB', 'parça:', sirali.join(' '));
+fs.writeFileSync(out, doc); console.log(out, (doc.length / 1024).toFixed(0) + ' KB', 'parça:', sirali.length, 'atölye:', atolye.length);

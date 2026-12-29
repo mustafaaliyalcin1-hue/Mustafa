@@ -92,6 +92,8 @@ function destek(kok, hepVar) {
   };
 }
 
+DO.destek = destek; // atölye etkinlikleri de kullanır
+
 /* --- Adım 4: karakterin yerine kendini koy --- */
 var BASKA = 'Başka bir düşüncem var', destekK = destek(kokK, false);
 var NEDEN = ['Yeni bir durumla karşılaştığı için', 'Başkalarının ne düşüneceğini merak ettiği için', 'Geçmişte yaşadığı bir olayı hatırladığı için'];

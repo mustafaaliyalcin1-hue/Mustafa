@@ -1,0 +1,51 @@
+/* Kayıp Şemsiye: açık bir kitap; solda resim, sağda metin ve seçimler */
+.at-kayip-semsiye .ks-kitap{--ks-kagit:color-mix(in srgb,var(--c) 7%,var(--yuzey));display:grid;grid-template-columns:minmax(0,1fr);row-gap:12px;padding:0 0 20px 6px;border-radius:6px 18px 18px 6px;background:var(--ks-kagit);border:1px solid var(--cizgi);box-shadow:inset 6px 0 0 var(--c),var(--golge);overflow:hidden;scroll-margin-top:12px}
+.at-kayip-semsiye .ks-resim{line-height:0;background:#6d8c99}
+.at-kayip-semsiye .ks-resim>svg{display:block;width:100%;aspect-ratio:4/3;max-height:40vh}
+/* Telefonda tek sütun */
+.at-kayip-semsiye :is(.ks-sol,.ks-sag){display:contents}.at-kayip-semsiye .ks-sag>*{margin:0 14px;order:4}.at-kayip-semsiye .ks-sag>.ks-metin{order:2}.at-kayip-semsiye .ks-alt{order:3}.at-kayip-semsiye .ks-anlat{order:5}
+.at-kayip-semsiye .ks-metin{display:grid;gap:12px;font:400 1.08rem/1.7 var(--okuma)}
+.at-kayip-semsiye .ks-metin h3{font-size:1.5rem}.at-kayip-semsiye .ks-metin h3:focus{outline:none}
+.at-kayip-semsiye .ks-ust{font:500 .9rem/1.3 var(--yazi);color:var(--soluk);margin-bottom:-8px}
+.at-kayip-semsiye :is(.ks-ses,.ks-ac){display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:0;background:none;color:var(--ana-koyu);font-weight:500;font-size:.94rem;text-align:left}
+.at-kayip-semsiye .ks-ses{justify-self:start;order:1;margin-bottom:-10px}
+.at-kayip-semsiye :is(.ks-ses,.ks-ac):hover{text-decoration:underline}
+.at-kayip-semsiye .ks-dusun{margin:0 14px 14px;padding:4px 0 4px 16px;border-left:3px solid var(--c);font:italic 400 1.04rem/1.6 var(--okuma)}
+.at-kayip-semsiye .ks-secim{display:grid;gap:10px}
+.at-kayip-semsiye .ks-secim button{display:flex;gap:12px;align-items:center;min-height:54px;padding:10px 14px;text-align:left;line-height:1.45;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);color:var(--metin);font-weight:500}
+.at-kayip-semsiye .ks-secim button:hover{border-color:var(--ana);background:var(--ana-zemin)}
+.at-kayip-semsiye .ks-secim .ikon{color:var(--ana)}.at-kayip-semsiye .ks-secim small{display:block;font-size:.875rem;font-weight:400;color:var(--soluk)}
+.at-kayip-semsiye .ks-cips{display:flex;flex-wrap:wrap;gap:8px}
+.at-kayip-semsiye .ks-cips button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--cizgi2);border-radius:99px;background:var(--yuzey);color:var(--metin)}
+.at-kayip-semsiye .ks-cips [aria-pressed=true]{border-color:var(--ana);background:var(--ana-zemin);box-shadow:inset 0 0 0 1px var(--ana);font-weight:600}
+.at-kayip-semsiye .ks-anlat{display:grid;gap:18px;padding:22px 14px 4px;border-top:1px dashed var(--cizgi2);scroll-margin-top:12px}.at-kayip-semsiye .ks-anlat:focus{outline:none}
+.at-kayip-semsiye .ks-iki{display:grid;gap:24px}
+.at-kayip-semsiye :is(.ks-ic,.ks-ic ul){display:grid;gap:12px;align-content:start;padding:0;list-style:none}
+.at-kayip-semsiye .ks-ic li{display:grid;gap:4px;justify-items:start}.at-kayip-semsiye .ks-ic li p{font:400 1.02rem/1.6 var(--okuma)}
+.at-kayip-semsiye .ks-kim{display:flex;gap:12px;align-items:center}
+.at-kayip-semsiye .ks-kim svg{display:block;width:56px;height:56px;border-radius:50%;background:#9fb9c0}
+.at-kayip-semsiye .ks-soru{font:500 1.14rem/1.55 var(--okuma);padding-top:16px;border-top:1px solid var(--cizgi)}
+.at-kayip-semsiye .ks-harita{display:grid;gap:10px;margin-top:8px}
+.at-kayip-semsiye .ks-cizim{position:relative;height:348px;width:100%}
+.at-kayip-semsiye .ks-cizim>span>svg{position:absolute;left:0;top:0;width:100%;height:334px}
+.at-kayip-semsiye .ks-cizim>span path{fill:none;stroke-linecap:round}
+.at-kayip-semsiye path.ks-g{stroke:var(--ana);stroke-width:4}.at-kayip-semsiye path.ks-y{stroke:var(--cizgi2);stroke-width:2;stroke-dasharray:2 7}
+.at-kayip-semsiye .ks-n{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;background:none;color:var(--metin)}
+.at-kayip-semsiye .ks-s{display:grid;place-items:center;width:44px;height:44px;margin:2px;border-radius:50%;border:2px solid var(--ana);background:var(--yuzey)}
+.at-kayip-semsiye .ks-s svg{width:27px;height:27px}
+.at-kayip-semsiye .ks-bos .ks-s{border:2px dashed var(--cizgi2);color:var(--soluk)}
+.at-kayip-semsiye .ks-bu .ks-s{box-shadow:0 0 0 3px var(--zemin),0 0 0 6px var(--c)}
+.at-kayip-semsiye .ks-sec .ks-s{background:var(--ana-zemin);border-style:solid;border-width:3px}
+.at-kayip-semsiye .ks-bilgi{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;min-height:44px}
+.at-kayip-semsiye .ks-cevir :is(.ks-metin,.ks-secim,.ks-resim){animation:ks-cevir .45s ease-out}
+.at-kayip-semsiye .ks-yag{animation:ks-yag 1.1s linear infinite}
+@keyframes ks-yag{to{transform:translate(-9px,300px)}}
+@keyframes ks-cevir{from{opacity:0;transform:translateX(14px)}}
+@media(max-width:759px){.at-kayip-semsiye .ks-ad{display:none}}
+@media(min-width:760px){
+.at-kayip-semsiye .ks-kitap{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);padding:0;row-gap:0}.at-kayip-semsiye :is(.ks-sol,.ks-sag){display:grid;gap:14px;align-content:start;min-width:0}.at-kayip-semsiye .ks-sag>*{margin:0}
+.at-kayip-semsiye .ks-sol{padding:22px 0 14px 28px;gap:0}.at-kayip-semsiye .ks-ses{margin:0}.at-kayip-semsiye .ks-resim{border-radius:4px;overflow:hidden}.at-kayip-semsiye .ks-resim>svg{max-height:none}
+.at-kayip-semsiye .ks-sag{padding:22px 26px 24px}
+.at-kayip-semsiye :is(.ks-ses,.ks-ac){padding-left:4px}.at-kayip-semsiye .ks-dusun{margin-left:4px}
+.at-kayip-semsiye .ks-anlat{grid-column:1/-1;padding:26px 28px 26px 34px}.at-kayip-semsiye .ks-iki{grid-template-columns:1fr 1fr;gap:36px}
+.at-kayip-semsiye .ks-ad{position:absolute;left:50%;top:54px;transform:translateX(-50%);white-space:nowrap;font-size:.875rem;line-height:1.2;padding:1px 6px;background:var(--zemin);border-radius:4px}}

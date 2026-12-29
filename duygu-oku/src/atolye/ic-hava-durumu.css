@@ -1,0 +1,45 @@
+.at-ic-hava-durumu .ih-ust{display:grid;gap:18px 26px;grid-template-columns:minmax(0,1fr)}
+.at-ic-hava-durumu .ih-sahne{position:relative;align-self:start;aspect-ratio:8/5;border-radius:var(--kose);overflow:hidden;background:#5f86a0;box-shadow:0 8px 24px rgba(11,39,48,.18)}
+.at-ic-hava-durumu .ih-sahne canvas{display:block;width:100%;height:100%}
+.at-ic-hava-durumu .ih-ses{position:absolute;right:10px;top:10px;padding:6px 13px;border:1px solid #8fa5a6;border-radius:99px;background:rgba(11,39,48,.82);color:#f8efdc}
+.at-ic-hava-durumu .ih-ses[aria-pressed=true]{background:#f8efdc;color:#0b2730}
+.at-ic-hava-durumu .ih-ses:focus-visible{outline-color:#ffd98f}
+.at-ic-hava-durumu :is(.ih-ses,.ih-baska,.ih-cip){display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:500}
+.at-ic-hava-durumu .ih-panel{display:grid;gap:6px;align-content:space-between}
+.at-ic-hava-durumu .ih-satir{display:grid;grid-template-columns:1fr auto;align-items:center}
+.at-ic-hava-durumu .ih-satir label{display:flex;align-items:center;gap:9px;font-weight:600}
+.at-ic-hava-durumu [type=range]{--ih-y:linear-gradient(90deg,var(--ana) var(--ih-d),var(--cizgi) var(--ih-d));grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:-4px 0 0;background:none;cursor:pointer}
+.at-ic-hava-durumu [type=range]::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:var(--ih-y)}
+.at-ic-hava-durumu [type=range]::-moz-range-track{height:8px;border-radius:9px;background:var(--ih-y)}
+.at-ic-hava-durumu [type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;border:3px solid var(--ana);background:var(--yuzey)}
+.at-ic-hava-durumu [type=range]::-moz-range-thumb{width:22px;height:22px;border:3px solid var(--ana);background:var(--yuzey)}
+.at-ic-hava-durumu [type=range]:focus-visible{border-radius:12px;outline-offset:-4px}
+.at-ic-hava-durumu .ih-bulten{display:grid;gap:10px;padding:20px 26px 14px;background:#fbf3e0;color:#2b2a22;border-radius:4px 14px 14px 4px;box-shadow:inset 0 5px 0 #0b2730}
+.at-ic-hava-durumu .ih-tarih{color:#655538;font-size:.9rem;font-weight:500}
+.at-ic-hava-durumu .ih-oku{font:400 1.06rem/1.55 var(--okuma)}
+.at-ic-hava-durumu .ih-an{font:500 1.32rem/1.5 var(--okuma)}
+.at-ic-hava-durumu .ih-baska{justify-self:start;margin-left:-10px;padding:6px 10px;border:0;background:none;color:#174f3d}
+.at-ic-hava-durumu .ih-baska:focus-visible{outline-color:#174f3d}
+.at-ic-hava-durumu .ih-bolum{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin-top:8px}
+.at-ic-hava-durumu .ih-secim{display:flex;flex-wrap:wrap;gap:9px}
+.at-ic-hava-durumu .ih-cip{padding:7px 15px;border:1px solid var(--cizgi2);border-radius:99px;background:var(--yuzey);color:var(--metin)}
+.at-ic-hava-durumu .ih-cip:hover{background:var(--yuzey2)}
+.at-ic-hava-durumu .ih-cip[aria-pressed=true]{border-color:var(--ana);background:var(--ana-zemin);box-shadow:inset 0 0 0 1px var(--ana)}
+.at-ic-hava-durumu .ih-hepsi{border-color:transparent;background:none;color:var(--ana-koyu)}
+.at-ic-hava-durumu .ih-not{display:grid;gap:6px;max-width:560px}
+.at-ic-hava-durumu .ih-takvim{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px 6px}
+.at-ic-hava-durumu .ih-hucre{display:grid;justify-items:center;gap:3px;padding:4px 0;border:0;background:none;line-height:1.3}
+.at-ic-hava-durumu .ih-hucre small{font-size:.875rem;color:var(--soluk)}
+.at-ic-hava-durumu .ih-kucuk{width:100%;max-width:84px;aspect-ratio:1;border-radius:50% 50% 8px 8px}
+.at-ic-hava-durumu .bos .ih-kucuk{border:1.5px dashed var(--cizgi2);opacity:.6}
+.at-ic-hava-durumu button.ih-hucre:hover .ih-kucuk{outline:2px solid var(--cizgi2);outline-offset:2px}
+.at-ic-hava-durumu .ih-hucre[aria-pressed=true] .ih-kucuk{outline:3px solid var(--ana);outline-offset:2px}
+.at-ic-hava-durumu .ih-gun{display:grid;gap:18px;align-items:start}
+.at-ic-hava-durumu .ih-gun canvas{width:100%;max-width:340px;border-radius:var(--kose-k)}
+.at-ic-hava-durumu .ih-gun>div{display:grid;gap:8px;justify-items:start}
+@media(min-width:760px){.at-ic-hava-durumu .ih-ust{grid-template-columns:minmax(0,1fr) 300px}
+.at-ic-hava-durumu .ih-gun:has(canvas){grid-template-columns:300px 1fr}}
+@media(max-width:759px){.at-ic-hava-durumu .ih-sahne{position:sticky;top:0;z-index:2}
+.at-ic-hava-durumu .ih-bulten{padding:18px 18px 10px}
+.at-ic-hava-durumu .ih-an{font-size:1.2rem}
+.at-ic-hava-durumu .at-dugmeler .dugme{flex:auto}}

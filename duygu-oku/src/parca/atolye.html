@@ -1,0 +1,22 @@
+<section class="bolum" id="duygu-atolyesi">
+<h2>Duygu Atölyesi</h2>
+<p class="giris">Atölye, öyküden sonra ya da öykünün yerine uğranabilecek kısa etkinliklerden oluşur. Öğrenci hangi odaya gireceğini kendisi seçer; hiçbirinde puan, süre baskısı ya da “yanlış” yoktur.</p>
+<div class="at-hizli ekran" role="group" aria-label="Hızlı başlangıç">
+  <button type="button" class="dugme" id="at-rastgele">{{ikon:compass}}Bana bir tane seç</button>
+  <button type="button" class="dugme ikincil" id="at-kisa">{{ikon:leaf}}Sadece birkaç dakikam var</button>
+  <button type="button" class="dugme sade" id="at-son" hidden></button>
+</div>
+<div class="at-odalar ekran" role="tablist" aria-label="Atölye odaları" id="at-odalar"></div>
+<div class="at-oda ekran" id="at-oda" role="tabpanel" tabindex="-1"></div>
+<div class="at-basili" id="at-basili"></div>
+<p class="soluk kucuk">Bu bölümdeki etkinlikler ve çizimler yapay zekâ (Claude) desteğiyle hazırlandı. Etkinliklerde yazılanlar yalnızca bu tarayıcıda kalır; atölye tanı koymaz ve psikolojik destek yerine geçmez.</p>
+</section>
+<dialog class="at-sahne ekran" id="at-sahne" aria-labelledby="at-baslik">
+  <div class="at-ust">
+    <button type="button" class="at-geri" id="at-geri">{{ikon:arrow-left}}<span>Atölye</span></button>
+    <h2 id="at-baslik" tabindex="-1"></h2>
+    <span class="at-sure" id="at-sure"></span>
+  </div>
+  <div class="at-govde" id="at-govde"></div>
+  <p class="at-durum" id="at-durum" role="status"></p>
+</dialog>

@@ -118,6 +118,7 @@ var YOL = [
   ['metin-havuzu', 'kendilik', 'kendilik', adada('kendilik')],
   ['arayuz-gunluk', 'bag', 'bag', adada('bag')],
   ['oyunla-ogrenme', 'kesif', 'kesif', adada('kesif', { uz: 1.1, y: 1.25, pit: .1 })],
+  ['duygu-atolyesi', 'umut', 'umut', function (u) { return D.atolye ? D.atolye(u, dar) : adada('umut', { uz: 1.15, y: 1.3, don: .3 })(u); }],
   ['etik', 'gerilim', 'gerilim', adada('gerilim', { uz: 1.15, y: 1.4 })],
   ['arastirma-deseni', 'gece', 'kesif', function (u) { var p = D.balina.position; return { x: p.x, y: (D.balina.ty || p.y) + .3, z: p.z, yaw: D.balina.aci + .55 - u * 1.2, pit: .1 + u * .12, uz: dar ? 13.5 : 10, oy: .05 }; }],
   ['takvim', 'umut', 'umut', adada('umut')],
@@ -157,7 +158,7 @@ function kare(dt) {
 var olcu = 0, kac = 0;
 function olc(ms) { if (cekim || ms > 400) return; olcu += ms; if (++kac < 40) return; var o = olcu / kac; olcu = kac = 0; if (o > 27 && kalite > .5) { kalite *= .82; boyutla(); } }
 function dongu(z) {
-  istek = 0; if (document.hidden) return; var ms = z - (son || z - 16);
+  istek = 0; if (document.hidden || document.documentElement.classList.contains('at-acik')) return; var ms = z - (son || z - 16);
   if (yer && ms < 30) { istek = requestAnimationFrame(dongu); return; } // okurken 30 kare/sn yeter
   son = z; var ortu = ortulu(), man = manzaraAcik();
   if (man && z - manZ > 90) { manzaraCiz(Math.min(.1, (z - manZ) / 1000)); manZ = z; kare(0); }
