@@ -363,6 +363,9 @@ function makeCtx(rig, part, colors, def, side, type) {
     },
     tick(fn) {
       let own = 0, warned = false;
+      // pose once at build (dt = 0): a rig that is shown before its first update (portraits, showcase, a paused frame)
+      // must already have its wings fanned, particles placed and instanced pieces sized — not a rest/collapsed pose
+      try { fn(0, 0); } catch (e) { /* the regular updater reports failures */ }
       rig.updaters.push((dt, t) => {
         dt = Number.isFinite(dt) && dt > 0 ? Math.min(dt, 0.1) : 0.016;
         own += dt;
@@ -391,7 +394,7 @@ function tracker(rig) {
   const sc = rig.scaler ? fin(rig.scale || rig.scaler.scale.y, 1) : 1;
   return (dt) => {
     const b = (rig.bones && rig.bones.hips) || rig.root;
-    if (!b) return st;
+    if (!b || !(dt > 0)) return st; // the build-time pose call (dt = 0) must not seed a bogus start position
     b.getWorldPosition(p);
     if (init && dt > 1e-4) {
       v.copy(p).sub(prev).divideScalar(dt);
@@ -484,6 +487,24 @@ function hideHand(c) {
 }
 /** Wrap a group in a holder so the wrapper scale stays separate from animated transforms. */
 function hold(g, x, y, z) { const h = new THREE.Group(); if (x !== undefined) g.position.set(x, y || 0, z || 0); h.add(g); return h; }
+const _ua = new THREE.Vector3(), _um = new THREE.Matrix4();
+/**
+ * Replace the bone wrapper's non-uniform proportion scale on `obj` (a rigid prop such as a shield or a floating book) by a
+ * uniform one: part.size × (mean proportion)^p. Without it a forearm shield on a brute was stretched ~1.7× wide (an oval slab).
+ */
+function rigidIn(c, w, obj, p = 0.4) {
+  if (!w || !obj) return;
+  const sx = Math.abs(w.scale.x), sy = Math.abs(w.scale.y), sz = Math.abs(w.scale.z), sz0 = c.size || 1;
+  const mean = Math.cbrt((sx * sy * sz) / (sz0 * sz0 * sz0)) || 1, u = sz0 * Math.pow(mean, p);
+  _um.makeRotationFromEuler(obj.rotation);
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    _ua.set(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).applyMatrix4(_um);
+    const along = Math.sqrt(_ua.x * _ua.x * sx * sx + _ua.y * _ua.y * sy * sy + _ua.z * _ua.z * sz * sz) || 1;
+    out.push(clamp(u / along, 0.2, 5));
+  }
+  obj.scale.set(out[0], out[1], out[2]);
+}
 
 /**
  * Analytic particle field (Points, additive, vertex-colour brightness fade — no per-frame allocation).
@@ -522,7 +543,8 @@ function inst(c, geo, mat, count, minN = 3) {
   const n = Math.max(minN, Math.round(count * (c.lo ? 0.5 : c.q === 'medium' ? 0.75 : 1)));
   const im = new THREE.InstancedMesh(geo, mat, n);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.name = c.type + '_inst';
-  for (let i = 0; i < n; i++) { _im.identity(); im.setMatrixAt(i, _im); }
+  // start collapsed (not identity): an un-ticked unit-size instance would show as a huge slab/crystal until the first update
+  for (let i = 0; i < n; i++) { _im.makeScale(1e-4, 1e-4, 1e-4); im.setMatrixAt(i, _im); }
   freeWith(im, mat);
   return im;
 }
@@ -535,7 +557,7 @@ function colI(im, i, hex, k = 1) { _ic.set(hex); _ic.multiplyScalar(k); im.setCo
 /** Vertex-alpha (RGBA) colour attribute: fade(x,y,z) → alpha. */
 function alphaAttr(g, fade) {
   const P = g.attributes.position, col = new Float32Array(P.count * 4);
-  for (let i = 0; i < P.count; i++) { col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = clamp(fade(P.getX(i), P.getY(i), P.getZ(i)), 0, 1); }
+  for (let i = 0; i < P.count; i++) { col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; const a = fade(P.getX(i), P.getY(i), P.getZ(i)); col[i * 4 + 3] = Number.isFinite(a) ? clamp(a, 0, 1) : 0; } // NaN alpha (pow of a negative) punched see-through holes in the frame
   g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   return g;
 }
@@ -625,6 +647,24 @@ function basisQ(ax, ay, az) { const m = new THREE.Matrix4().makeBasis(new THREE.
 function bladeShape(L, w, tipL, baseW = w) { return poly([[0, -baseW], [L - tipL, -w], [L, 0], [L - tipL, w], [0, baseW]]); }
 const along = (g, z, y = 0) => T(g, [0, y, z], [0, -HALF, 0]); // shape x-length → +Z
 const rodZ = (rt, rb, len, z, seg = 8, y = 0) => T(cyl(rt, rb, len, seg), [0, y, z], [HALF, 0, 0]);
+/**
+ * Attach `inner` at `pos` (wrapper frame, so the mount point follows the body surface) but cancel the wrapper's
+ * NON-uniform body scale on the piece itself: wings, tails, rings… keep their shape on heavy/brute/beast bodies instead
+ * of being stretched 1.5–1.8× along the body depth (tail_crystal stuck ~1.8 m out of a heavy body).
+ * mode 'y' → scale like the wrapper's y axis; otherwise the geometric mean of x/y (a broad body still gets slightly bigger wings).
+ * Returns { w, pivot } (pivot sits at the mount point; animate `inner` freely).
+ */
+function evenMount(c, where, inner, pos = [0, 0, 0], mode = 'xy') {
+  const h = new THREE.Group(), pivot = new THREE.Group();
+  pivot.add(inner); h.add(pivot);
+  const w = c.add(where, h);
+  if (!w) return { w: null, pivot };
+  const ax = Math.abs(w.scale.x) || 1, ay = Math.abs(w.scale.y) || 1, az = Math.abs(w.scale.z) || 1;
+  const k = mode === 'y' ? ay : Math.sqrt(ax * ay);
+  h.scale.set(k / ax, k / ay, k / az);
+  pivot.position.set(pos[0] * ax / k, pos[1] * ay / k, pos[2] * az / k);
+  return { w, pivot };
+}
 /** Release an InstancedMesh's GPU buffers when its (rig-owned) material is disposed by rig.dispose(). */
 function freeWith(im, mat) { try { mat.addEventListener('dispose', () => { try { im.dispose(); } catch (e) { /* ignore */ } }); } catch (e) { /* ignore */ } }
 
@@ -883,8 +923,19 @@ B.hood_tech = (c) => {
 };
 
 // ===== torso / back (chest-bone frame: y −0.03 … 0.36, front +Z, back −Z; torsoPt(phi, y, off) gives the surface) =====
+const plateFrontFn = (off, yb, yt, k) => (u, v) => { const xn = u * 2 - 1, ax = Math.abs(xn); return torsoPt(xn * k, lerp(yb + 0.09 * Math.pow(ax, 1.2), yt - 0.03 * ax - 0.03 * Math.exp(-Math.pow(xn / 0.2, 2)), v), off); };
 function plateFront(off, n, yb = -0.03, yt = 0.33, k = 1.15) {
-  return patch(n, Math.max(4, Math.round(n * 0.6)), (u, v) => { const xn = u * 2 - 1, ax = Math.abs(xn); return torsoPt(xn * k, lerp(yb + 0.09 * Math.pow(ax, 1.2), yt - 0.03 * ax - 0.03 * Math.exp(-Math.pow(xn / 0.2, 2)), v), off); }, [0, 0.15, 0]);
+  return patch(n, Math.max(4, Math.round(n * 0.6)), plateFrontFn(off, yb, yt, k), [0, 0.15, 0]);
+}
+/** Rolled trim along the border of a front plate (top, bottom and both sides): one tube per edge. */
+function plateTrim(off, yb, yt, k, r = 0.0065, n = 12, edges = ['t', 'b', 'l', 'r']) {
+  const f = plateFrontFn(off + r * 0.6, yb, yt, k), out = [];
+  const line = (g) => Array.from({ length: n + 1 }, (_, i) => g(i / n));
+  for (const e of edges) {
+    const pts = e === 't' ? line(u => f(u, 1)) : e === 'b' ? line(u => f(u, 0)) : e === 'l' ? line(v => f(1, v)) : line(v => f(0, v));
+    out.push(sweep(pts, n, 4, () => r));
+  }
+  return out;
 }
 function plateBack(off, n, yb = 0.04, yt = 0.31, k = 1.1) {
   return patch(n, Math.max(4, Math.round(n * 0.5)), (u, v) => { const xn = u * 2 - 1, ax = Math.abs(xn); return torsoPt(PI + xn * k, lerp(yb + 0.05 * ax, yt - 0.02 * ax, v), off); }, [0, 0.15, 0]);
@@ -899,12 +950,15 @@ B.armor_heavy = (c) => {
   c.add('chest', c.mk('a', () => {
     const lames = [0, 1, 2].map(i => { const y0 = -0.035 + i * 0.045, y1 = y0 + 0.045; return T(lathe([[torsoR(y0) + 0.035, y0], [torsoR(y1) + 0.026, y1]], c.n(18)), [0, 0, 0], [0, 0, 0], [1, 1, 0.76]); });
     const rivets = []; for (let i = 0; i < 6; i++) { const a = -0.9 + i * 0.36; const p = torsoPt(a, 0.28, 0.04); rivets.push(T(sph(0.008, 5, 4), p)); }
+    // layered breastplate: base plate + raised upper plate with rolled trims, a central keel and a gorget collar
+    const keel = sweep(Array.from({ length: 9 }, (_, i) => { const y = lerp(0.12, 0.3, i / 8); return torsoPt(0, y, 0.046 + 0.006 * Math.sin(PI * i / 8)); }), c.n(10), 3, u => 0.008 * (1 - 0.5 * Math.abs(2 * u - 1)) + 0.003);
     return {
       mainD: [plateFront(0.03, n, 0.1, 0.335, 1.2), plateBack(0.026, n, 0.06, 0.32, 1.15)],
+      main: c.hi ? [plateFront(0.042, 9, 0.19, 0.325, 0.95)] : [],
       main2: lames,
       acc: [T(lathe([[0.075, 0.31], [0.088, 0.34], [0.082, 0.375]], c.n(16)), [0, 0, -0.005], [0, 0, 0], [1.15, 1, 1.1]), ...rivets,
-        T(box(0.03, 0.2, 0.02), [0, 0.22, torsoPt(0, 0.22, 0.05)[2]], [-0.12, 0, 0])],
-      dark: [T(box(0.24, 0.012, 0.012), [0, 0.1, torsoPt(0, 0.1, 0.04)[2]])],
+        ...(c.hi ? [keel, ...plateTrim(0.03, 0.1, 0.335, 1.2, 0.0065, 14, ['t', 'b']), ...plateTrim(0.042, 0.19, 0.325, 0.95, 0.005, 10, ['b'])] : [])],
+      dark: [T(box(0.24, 0.012, 0.012), [0, 0.1, torsoPt(0, 0.1, 0.04)[2]]), ...[1, -1].filter(() => c.hi).map(sg => sweep([torsoPt(sg * 1.25, 0.3, 0.032), torsoPt(sg * 1.55, 0.2, 0.03), torsoPt(sg * 1.75, 0.1, 0.028)], 6, 3, () => 0.008))],
     };
   }));
   for (const s of ['L', 'R']) c.add('sh', c.mk('pad', () => ({ main: pauldron(c.n(14, 6), 1.12), acc: [T(tor(0.104, 0.009, 4, c.n(16)), [0.02, 0.05, 0], [HALF, 0, -0.45], [1.1, 1.06, 1])] })), s);
@@ -1074,51 +1128,75 @@ B.sheath_back = (c) => {
 
 // ===== wings / tails / back pieces =====
 const WING_ROOT = [0.065, 0.24, -0.165];
-function wingMount(c, grp) { const h = new THREE.Group(); grp.position.set(WING_ROOT[0], WING_ROOT[1], WING_ROOT[2]); h.add(grp); c.add('chest', h); return grp; }
+function wingMount(c, grp) { evenMount(c, 'chest', grp, WING_ROOT); return grp; }
 B.wings_bat = (c) => {
-  const grp = c.mk('a', () => {
+  const grp = c.mk('a2', () => {
     const bend = (x, y) => -0.16 * x * x - 0.03 * Math.abs(y);
     const P3 = (p) => [p[0], p[1], bend(p[0], p[1])];
-    const wrist = [0.42, 0.3];
+    const wrist = [0.42, 0.3], elbow = [0.2, 0.2], root = [0, 0.02], bottom = [0.03, -0.3];
     const tips = [[0.95, 0.42], [0.9, 0.05], [0.72, -0.28], [0.42, -0.42]];
-    const outline = [[0, 0.02], [0.2, 0.2], wrist];
-    let prev = wrist;
-    for (let i = 0; i < tips.length; i++) {
-      const tp = tips[i]; outline.push(tp);
-      const nx = i < tips.length - 1 ? tips[i + 1] : [0.02, -0.3];
-      const mid = [(tp[0] + nx[0]) / 2, (tp[1] + nx[1]) / 2], cx = (wrist[0] + mid[0]) / 2, cy = (wrist[1] + mid[1]) / 2;
-      outline.push([lerp(mid[0], cx, 0.32), lerp(mid[1], cy, 0.32)]);
-      prev = tp;
+    // membrane: a fan of curved panels around the wrist; trailing edges between finger tips scallop inward and the skin billows
+    const spokes = c.hi ? [...tips, bottom, root, elbow] : [...tips, bottom, elbow], sag = [0.3, 0.28, 0.26, 0.2, 0.04, 0, 0];
+    const nu = c.hi ? 6 : c.lo ? 1 : 2, nv = c.hi ? 6 : 2, panels = [];
+    for (let k = 0; k < spokes.length - 1; k++) {
+      const A = spokes[k], Bp = spokes[k + 1], sg = sag[k], bil = k < 4 ? 0.03 : 0.012;
+      panels.push(patch(nu, nv, (u, v) => {
+        const ex = lerp(A[0], Bp[0], v), ey = lerp(A[1], Bp[1], v);
+        const dx = ex - wrist[0], dy = ey - wrist[1], k2 = 1 - sg * Math.sin(PI * v);
+        const x = wrist[0] + dx * u * k2, y = wrist[1] + dy * u * k2;
+        return [x, y, bend(x, y) - bil * Math.sin(PI * u) * Math.sin(PI * v)];
+      }, [0, 0, 1]));
     }
-    outline.push([0.02, -0.3]);
-    const s = new THREE.Shape(); s.moveTo(outline[0][0], outline[0][1]);
-    for (let i = 1; i < outline.length; i++) s.lineTo(outline[i][0], outline[i][1]);
-    const mem = new THREE.ShapeGeometry(s, 2);
-    // subdivide the membrane a little so it bends smoothly
-    const P = mem.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, bend(x, y)); }
-    mem.computeVertexNormals();
-    const bones = [sweep([P3([0, 0.02]), P3([0.2, 0.2]), P3(wrist)], c.n(8), c.n(6), u => 0.018 - u * 0.007)];
-    for (const tp of tips) bones.push(sweep([P3(wrist), P3([lerp(wrist[0], tp[0], 0.5), lerp(wrist[1], tp[1], 0.5) + 0.02]), P3(tp)], c.n(8), 5, u => 0.009 * (1 - u) + 0.002));
-    const claws = [spike(P3(wrist), [0.2, 1, 0], 0.01, 0.05, 4), ...tips.slice(0, 1).map(tp => spike(P3(tp), [0.6, 0.3, 0], 0.006, 0.04, 4))];
-    return { mainD: [mem], main2: bones, white: claws };
+    // finger bones (tapered, slightly bowed) with knuckles, forearm and a hooked thumb claw
+    const bones = [sweep([P3(root), P3(elbow), P3(wrist)], c.n(8), c.n(6), u => 0.02 - u * 0.008)];
+    const knuckles = c.hi ? [T(sph(0.022, 8, 6), P3(wrist)), T(sph(0.016, 8, 6), P3(elbow))] : [];
+    for (const tp of tips) {
+      const mid = [lerp(wrist[0], tp[0], 0.5), lerp(wrist[1], tp[1], 0.5) + 0.025];
+      bones.push(sweep([P3(wrist), P3(mid), P3(tp)], c.lo ? 3 : c.n(8), c.hi ? 5 : 4, u => 0.01 * (1 - u) + 0.0022));
+      if (c.hi) knuckles.push(T(sph(0.009, 6, 4), P3(mid)));
+    }
+    const claws = [c.hi ? sweep([P3(wrist), [wrist[0] + 0.02, wrist[1] + 0.05, bend(wrist[0], wrist[1]) + 0.01], [wrist[0] + 0.0, wrist[1] + 0.085, bend(wrist[0], wrist[1]) + 0.03]], 5, 4, u => 0.011 * (1 - u) + 0.0015) : spike(P3(wrist), [0.2, 1, 0], 0.01, 0.05, 4),
+      ...tips.slice(0, c.hi ? 2 : 1).map(tp => spike(P3(tp), [tp[0] - wrist[0], tp[1] - wrist[1], 0], 0.005, 0.035, 4))];
+    return { mainD: panels, main2: [...bones, ...knuckles], white: claws };
   });
   wingMount(c, grp);
   flapper(c, grp, { speed: 2.1, amp: 0.2, baseY: 0.42, baseZ: 0.05, spread: 0.35, desync: 0 });
 };
 B.wings_crystal = (c) => {
-  const grp = c.mk('a', () => {
-    const list = [], glow = [];
-    const N = c.lo ? 7 : 11;
-    for (let i = 0; i < N; i++) {
-      const f = i / (N - 1), a = lerp(1.15, -0.85, f), L = 0.35 + 0.45 * Math.sin(PI * (0.2 + 0.7 * f));
-      const base = [0.04 + f * 0.05, 0.02 - f * 0.05, -0.01 * i];
-      list.push(crystal([base[0] + Math.cos(a) * L * 0.5, base[1] + Math.sin(a) * L * 0.5, base[2] - L * 0.12], [Math.cos(a), Math.sin(a), -0.25], L * 0.5, 0.035 * (1 - f * 0.4)));
-      if (i % 3 === 0) glow.push(sweep([base, [base[0] + Math.cos(a) * L * 0.45, base[1] + Math.sin(a) * L * 0.45, base[2] - L * 0.1]], 3, 3, () => 0.003));
+  // crystal-FEATHER wing: a dark armoured arm with three overlapping rows of flat faceted crystal plates
+  // (primaries at the tip, secondaries along the forearm, short coverts over the bone) instead of a radial spike burst.
+  const grp = c.mk('f2', () => {
+    const arm = [[0, 0, 0], [0.14, 0.15, -0.03], [0.32, 0.29, -0.07], [0.55, 0.39, -0.11], [0.76, 0.42, -0.14]];
+    const curve = new THREE.CatmullRomCurve3(arm.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+    const at = (u) => curve.getPointAt(clamp(u, 0, 1));
+    const Z = [0, 0.18, 0.98];
+    /** flat faceted plate: base at p, pointing along dir, lying in the wing plane */
+    const plate = (p, dir, L, W) => {
+      const d = new THREE.Vector3(...dir).normalize(), z = new THREE.Vector3(...Z).normalize(), x = new THREE.Vector3().crossVectors(d, z).normalize(); z.crossVectors(x, d);
+      return T(octa(1), [p.x + d.x * L * 0.5, p.y + d.y * L * 0.5, p.z + d.z * L * 0.5], basisQ([x.x, x.y, x.z], [d.x, d.y, d.z], [z.x, z.y, z.z]), [W, L * 0.5, W * 0.28]);
+    };
+    const crystalL = [], glow = [], tips = [];
+    const NP = c.lo ? 4 : c.hi ? 8 : 6, NS = c.lo ? 4 : c.hi ? 7 : 5, NC = c.hi ? 7 : 0; // low/medium stay at the old spike-wing cost
+    for (let i = 0; i < NP; i++) { // primaries fan from the hand, longest at the leading edge
+      const f = i / (NP - 1), p = at(0.78 + f * 0.22), a = lerp(-0.25, -1.25, f), L = lerp(0.62, 0.38, f * f);
+      const d = [Math.cos(a) * 0.9 + 0.25, Math.sin(a), -0.12];
+      crystalL.push(plate(p, d, L, 0.068 - f * 0.014));
+      if (c.lo ? i === 0 : c.hi ? i % 2 === 0 : i % 3 === 0) { const dn = new THREE.Vector3(...d).normalize(); glow.push(sweep([[p.x, p.y, p.z + 0.006], [p.x + dn.x * L * 0.8, p.y + dn.y * L * 0.8, p.z + dn.z * L * 0.8 + 0.006]], 3, 3, u => 0.0035 * (1 - u) + 0.001)); }
     }
-    return { crystal: list, glow, metal: [T(octa(0.04), [0.03, 0, 0], [0, 0, 0], [1.2, 1, 0.8])] };
+    for (let i = 0; i < NS; i++) { // secondaries hang from the forearm, shorter toward the body
+      const f = i / Math.max(1, NS - 1), p = at(lerp(0.74, 0.12, f)), L = lerp(0.42, 0.24, f), a = lerp(-1.3, -1.65, f);
+      crystalL.push(plate(p, [Math.cos(a), Math.sin(a), -0.05], L, 0.062));
+    }
+    for (let i = 0; i < NC; i++) { // coverts: short plates over the bone (break up the row edges)
+      const f = i / (NC - 1), p = at(lerp(0.85, 0.15, f)), a = lerp(-0.7, -1.5, f);
+      tips.push(plate(new THREE.Vector3(p.x, p.y, p.z + 0.012), [Math.cos(a), Math.sin(a), -0.02], lerp(0.17, 0.12, f), 0.048));
+    }
+    const bone = sweep(arm, c.hi ? 14 : c.lo ? 5 : 6, c.hi ? 6 : 3, u => 0.024 * (1 - u * 0.75));
+    const knuckles = !c.hi ? [] : [0.38, 0.78].map(u => T(sph(0.03, c.n(8, 5), 5), at(u).toArray()));
+    return { crystal: [...crystalL, ...tips], glow, metal: [bone, ...knuckles, T(octa(0.045), [0.02, 0, 0], [0, 0, 0], [1.2, 1, 0.8])] };
   });
   wingMount(c, grp);
-  flapper(c, grp, { speed: 1.4, amp: 0.08, baseY: 0.38, baseZ: 0.0, spread: 0.2 });
+  flapper(c, grp, { speed: 1.4, amp: 0.1, baseY: 0.42, baseZ: 0.04, spread: 0.25 });
   const m = c.crystalMat();
   if (!c.rig._crystalPulse3) { c.rig._crystalPulse3 = true; c.tick((dt, t) => { if (!c.tinted()) m.emissiveIntensity = 0.5 + 0.3 * Math.sin(t * 1.9); }); }
 };
@@ -1169,7 +1247,7 @@ B.wings_mech2 = (c) => {
       const sh = poly([[0, -0.035], [L * 0.8, -0.03], [L, 0.0], [L * 0.86, 0.04], [0.02, 0.04]]);
       return { main: [T(ext(sh, 0.014, 0.004, 2))], glow: [T(box(L * 0.62, 0.007, 0.018), [L * 0.42, 0.004, 0.0])], acc: [T(cyl(0.018, 0.018, 0.022, 8), [0, 0, 0], [HALF, 0, 0])] };
     });
-    b.position.z = -0.016 * i; b.userData.a0 = 0.7 - i * 0.38;
+    b.position.z = -0.016 * i; b.userData.a0 = 1.15 - i * 0.36; b.rotation.y = 0.1 + i * 0.06; // upward fan, trailing blades swept back
     elbow.add(b); blades.push(b);
   }
   const fm = c.own({ color: c.glowHex, additive: true, opacity: 0.75, intensity: 2.4 });
@@ -1198,8 +1276,7 @@ B.tail_scorpion = (c) => {
     pglow: [T(sph(0.022, 8, 6), [0, -0.005, -0.05], [0, 0, 0], [1.5, 1.2, 1.5])],
   }));
   ch.tip.add(st);
-  ch.top.position.set(0, -0.02, -0.11);
-  c.add('hips', ch.top);
+  evenMount(c, 'hips', ch.top, [0, -0.02, -0.11], 'y');
   const gm = c.mat('pglow');
   const track = tracker(c.rig);
   c.tick((dt, t) => {
@@ -1220,8 +1297,7 @@ B.tail_crystal = (c) => {
     g.scale.setScalar(sz); s.add(g);
   });
   ch.tip.add(c.mk('tip', () => ({ crystal: [crystal([0, 0, -0.03], [0, 0.1, -1], 0.1, 0.028)] })));
-  ch.top.position.set(0, -0.02, -0.1);
-  c.add('hips', ch.top);
+  evenMount(c, 'hips', ch.top, [0, -0.02, -0.1], 'y');
   const track = tracker(c.rig);
   c.tick((dt, t) => { const m = track(dt); const lift = clamp(m.fwd * 0.04, -0.2, 0.5); for (let i = 0; i < ch.segs.length; i++) { const s = ch.segs[i]; s.rotation.y = Math.sin(t * 2.2 - i * 0.6) * 0.11 * (1 + i * 0.1); s.rotation.x = s.userData.bx + Math.sin(t * 1.5 - i * 0.5) * 0.04 + (i === 0 ? lift : 0); } if (!c.tinted()) cm.emissiveIntensity = 0.5 + 0.25 * Math.sin(t * 2.6); });
 };
@@ -1232,13 +1308,13 @@ B.back_ring = (c) => {
     return { main: [T(tor(0.4, 0.014, 6, c.n(48))), T(tor(0.33, 0.005, 4, c.n(40)))], pglow: orn };
   });
   const inner = c.mk('b', () => ({ acc: Array.from({ length: 6 }, (_, i) => T(box(0.012, 0.09, 0.006), [Math.cos(i / 6 * TAU) * 0.29, Math.sin(i / 6 * TAU) * 0.29, 0], [0, 0, i / 6 * TAU - HALF])).concat([T(tor(0.27, 0.004, 3, c.n(36)))]) }));
-  const g = new THREE.Group(); g.add(ring, inner); g.position.set(0, 0.24, -0.3);
-  c.add('chest', hold(g));
+  const g = new THREE.Group(); g.add(ring, inner);
+  evenMount(c, 'chest', g, [0, 0.24, -0.3]);
   const gm = c.mat('pglow');
-  c.tick((dt, t) => { ring.rotation.z = t * 0.35; inner.rotation.z = -t * 0.6; g.position.y = 0.24 + Math.sin(t * 1.4) * 0.015; if (!c.tinted()) gm.emissiveIntensity = 1.8 + Math.sin(t * 2.2) * 0.6; });
+  c.tick((dt, t) => { ring.rotation.z = t * 0.35; inner.rotation.z = -t * 0.6; g.position.y = Math.sin(t * 1.4) * 0.015; if (!c.tinted()) gm.emissiveIntensity = 1.8 + Math.sin(t * 2.2) * 0.6; });
 };
 B.back_portal = (c) => {
-  const g = new THREE.Group(); g.position.set(0, 0.22, -0.32);
+  const g = new THREE.Group();
   const disc = c.mesh(G('back_portal:disc', () => new THREE.CircleGeometry(0.34, 32)), c.mat('voidm'));
   const spiralG = G('back_portal:spiral:' + QK[c.q], () => {
     const arms = [];
@@ -1251,7 +1327,7 @@ B.back_portal = (c) => {
   const core = c.mesh(G('back_portal:core', () => new THREE.CircleGeometry(0.08, 16)), fxMat(c, '#ffffff', { opacity: 0.5 })); core.position.z = 0.02;
   const pf = pfield(c, 36, (i, t, S, j, o) => { const life = fract(t * (0.35 + S[j] * 0.3) + S[j + 1]); const a = S[j + 2] * TAU + life * 3; const r = 0.42 * (1 - life); o[0] = Math.cos(a) * r; o[1] = Math.sin(a) * r; o[2] = 0.03; return Math.sin(life * PI); }, { size: 0.035, seed: 61 });
   g.add(disc, s1, s2, rim, core, pf.pts);
-  c.add('chest', hold(g));
+  evenMount(c, 'chest', g, [0, 0.22, -0.32]);
   const rm = c.mat('pmain');
   c.tick((dt, t) => { s1.rotation.z = -t * 1.1; s2.rotation.z = -t * 1.9 + 1; sm.opacity = 0.7 + 0.2 * Math.sin(t * 3); core.scale.setScalar(1 + 0.25 * Math.sin(t * 4.3)); pf.update(t); if (!c.tinted()) rm.emissiveIntensity = 1.6 + 0.6 * Math.sin(t * 2.7); });
 };
@@ -1333,7 +1409,7 @@ B.arm_shield = (c) => {
     };
   });
   sh.position.set(0.085, -0.15, 0.01); sh.rotation.set(0, HALF, 0);
-  c.add('fore', hold(sh));
+  rigidIn(c, c.add('fore', hold(sh)), sh, 0.45);
   c.rig.weaponGroups = c.rig.weaponGroups || {}; c.rig.weaponGroups[S] = sh;
 };
 B.arm_drill = (c) => {
@@ -1580,7 +1656,7 @@ B.tome_floating = (c) => {
   book.add(runes);
   book.rotation.x = -0.9;
   const g = new THREE.Group(); g.add(book); g.position.set(0.2, -0.05, 0.2);
-  c.add('sh', hold(g));
+  rigidIn(c, c.add('sh', hold(g)), g, 0.3);
   c.tick((dt, t) => {
     g.position.y = -0.05 + Math.sin(t * 1.5) * 0.025; book.rotation.z = Math.sin(t * 0.8) * 0.08;
     const f = fract(t * 0.35); pg.rotation.y = f < 0.4 ? -(f / 0.4) * (PI - 0.7) + 0.35 : 0.35; pg.visible = f < 0.42;
@@ -1649,7 +1725,7 @@ B.shield_tower = (c) => {
     };
   });
   sh.position.set(0.11, -0.16, 0.02); sh.rotation.set(0, HALF, 0);
-  c.add('fore', hold(sh));
+  rigidIn(c, c.add('fore', hold(sh)), sh, 0.45);
   c.rig.weaponGroups = c.rig.weaponGroups || {}; c.rig.weaponGroups[S] = sh;
 };
 B.shield_energy = (c) => {
@@ -1666,10 +1742,11 @@ B.shield_energy = (c) => {
   }), fxMat(c, shadeHex(c.mainHex, 0.3), { opacity: 0.7 }));
   panel.add(hex, grid);
   emitter.add(panel);
-  c.add('fore', emitter);
+  rigidIn(c, c.add('fore', emitter), panel, 0.45);
+  const ps = panel.scale.clone();
   c.rig.weaponGroups = c.rig.weaponGroups || {}; c.rig.weaponGroups[S] = panel;
   const gm = c.mat('pglow');
-  c.tick((dt, t) => { const p = 0.5 + 0.5 * Math.sin(t * 2.7); fm.opacity = 0.14 + 0.12 * p; grid.material.opacity = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(t * 5.1)); const s = 1 + 0.03 * Math.sin(t * 3.3); panel.scale.set(s, s, 1); if (!c.tinted()) gm.emissiveIntensity = 1.8 + p; });
+  c.tick((dt, t) => { const p = 0.5 + 0.5 * Math.sin(t * 2.7); fm.opacity = 0.14 + 0.12 * p; grid.material.opacity = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(t * 5.1)); const s = 1 + 0.03 * Math.sin(t * 3.3); panel.scale.set(ps.x * s, ps.y * s, ps.z); if (!c.tinted()) gm.emissiveIntensity = 1.8 + p; });
 };
 
 // ===== fx (mostly root frame: feet at y = 0, natural body height ≈ 1.85 reference units) =====
@@ -1697,23 +1774,23 @@ function flicker(base, amp = 1) {
 }
 B.fx_fire_aura = (c) => {
   const H = bodyH(c), W = bodyW(c), N = c.lo ? 7 : 12;
-  const base = G('fx_fire:tongues:' + N, () => {
+  // low flame tongues licking around the feet (no full-body glow column: the hero must stay readable)
+  const base = G('fx_fire:tongues2:' + N, () => {
     const list = [];
-    for (let i = 0; i < N; i++) { const a = i / N * TAU, h = 0.35 + 0.25 * fract(Math.sin(i * 12.9) * 43758); const g = cone(0.085, h, 7, 3); g.translate(0, h / 2, 0); list.push(alphaAttr(T(g, [Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4], [Math.cos(a) * 0.15, 0, -Math.sin(a) * 0.15]), (x, y) => 0.85 * Math.pow(1 - clamp(y / h, 0, 1), 1.2))); }
+    for (let i = 0; i < N; i++) { const a = i / N * TAU, h = 0.16 + 0.16 * fract(Math.sin(i * 12.9) * 43758), r = 0.34 + 0.06 * fract(Math.sin(i * 7.3) * 9137); const g = cone(0.06, h, 6, 3); g.translate(0, h / 2, 0); list.push(alphaAttr(T(g, [Math.sin(a) * r, 0, Math.cos(a) * r], [Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22]), (x, y) => 0.7 * Math.pow(1 - clamp(y / h, 0, 1), 1.4))); }
     const m = mergeGeometries(list, false); list.forEach(g => g.dispose()); return m;
   });
   const fl = flicker(base, 1);
-  const fm = fxMat(c, c.mainHex, { vc: true }), fm2 = fxMat(c, shadeHex(c.mainHex, 0.55), { vc: true, opacity: 0.8 });
-  const outer = c.mesh(fl.geometry, fm), inner = c.mesh(fl.geometry, fm2); inner.scale.set(0.72, 0.65, 0.72); inner.rotation.y = 0.4;
-  const colG = G('fx_fire:column', () => alphaAttr(T(cyl(0.38, 0.46, 1, 16, true), [0, 0.5, 0]), (x, y) => 0.28 * Math.pow(1 - y, 1.5)));
-  const col = c.mesh(colG, fxMat(c, c.mainHex, { vc: true, opacity: 0.8 })); col.scale.set(1, H * 0.75, 1);
-  const ring = c.mesh(G('fx_fire:ring', () => groundRing(0.25, 0.75, 32, 0.6)), fxMat(c, c.mainHex, { vc: true }));
-  const pf = pfield(c, 40, (i, t, S, j, o) => { const life = fract(t * (0.35 + S[j] * 0.35) + S[j + 1]); const a = S[j + 2] * TAU + life * 2.2; const r = 0.2 + S[j + 3] * 0.35; o[0] = Math.sin(a) * r; o[1] = life * H * 1.05; o[2] = Math.cos(a) * r; return Math.sin(life * PI) * (0.6 + 0.4 * Math.sin(t * 17 + i)); },
-    { size: 0.045, seed: 21, colors: [c.mainHex, '#ffd27a', '#ff6a2a'] });
-  const g = new THREE.Group(); g.add(outer, inner, col, ring, pf.pts); g.scale.set(W, 1, W);
+  const fm = fxMat(c, c.mainHex, { vc: true, opacity: 0.75 }), fm2 = fxMat(c, shadeHex(c.mainHex, 0.55), { vc: true, opacity: 0.6 });
+  const outer = c.mesh(fl.geometry, fm), inner = c.mesh(fl.geometry, fm2); inner.scale.set(0.8, 0.6, 0.8); inner.rotation.y = 0.4;
+  const ring = c.mesh(G('fx_fire:ring2', () => groundRing(0.2, 0.62, 32, 0.42)), fxMat(c, c.mainHex, { vc: true }));
+  // embers: rise from the flames and fade out by chest height, outside the silhouette
+  const pf = pfield(c, 34, (i, t, S, j, o) => { const life = fract(t * (0.3 + S[j] * 0.3) + S[j + 1]); const a = S[j + 2] * TAU + life * 2.2; const r = 0.3 + S[j + 3] * 0.22 + life * 0.08; o[0] = Math.sin(a) * r; o[1] = 0.05 + life * H * 0.8; o[2] = Math.cos(a) * r; return Math.sin(life * PI) * (1 - life * 0.5) * (0.55 + 0.45 * Math.sin(t * 17 + i)); },
+    { size: 0.032, seed: 21, colors: [c.mainHex, '#ffd27a', '#ff6a2a'] });
+  const g = new THREE.Group(); g.add(outer, inner, ring, pf.pts); g.scale.set(W, 1, W);
   c.add('root', g);
   let acc = 0;
-  c.tick((dt, t) => { acc += dt; if (!c.lo || acc > 1 / 30) { acc = 0; fl.update(t); } inner.rotation.y = 0.4 - t * 0.6; col.rotation.y = t * 0.5; fm.opacity = 0.8 + 0.2 * Math.sin(t * 13); ring.scale.setScalar(1 + 0.06 * Math.sin(t * 6)); pf.update(t); });
+  c.tick((dt, t) => { acc += dt; if (!c.lo || acc > 1 / 30) { acc = 0; fl.update(t); } inner.rotation.y = 0.4 - t * 0.6; fm.opacity = 0.62 + 0.13 * Math.sin(t * 13); ring.scale.setScalar(1 + 0.06 * Math.sin(t * 6)); pf.update(t); });
 };
 B.fx_ice_aura = (c) => {
   const H = bodyH(c), W = bodyW(c);
@@ -1725,25 +1802,26 @@ B.fx_ice_aura = (c) => {
     return { crystal: list };
   });
   const ring = c.mesh(G('fx_ice:ring', () => groundRing(0.2, 0.8, 32, 0.5)), fxMat(c, shadeHex(c.mainHex, 0.4), { vc: true }));
-  const mist = c.mesh(G('fx_ice:mist', () => alphaAttr(T(cyl(0.45, 0.55, 1, 16, true), [0, 0.5, 0]), (x, y) => 0.16 * Math.pow(1 - y, 2))), fxMat(c, shadeHex(c.mainHex, 0.6), { vc: true }));
-  mist.scale.set(1, H * 0.5, 1);
+  // ground-hugging frost haze only (a tall mist cylinder used to veil the whole hero)
+  const mist = c.mesh(G('fx_ice:mist2', () => alphaAttr(T(cyl(0.5, 0.58, 1, 16, true), [0, 0.5, 0]), (x, y) => 0.12 * Math.pow(1 - y, 2.5))), fxMat(c, shadeHex(c.mainHex, 0.6), { vc: true }));
+  mist.scale.set(1, 0.22, 1);
   const pf = pfield(c, 30, (i, t, S, j, o) => { const life = fract(t * (0.12 + S[j] * 0.1) + S[j + 1]); const a = S[j + 2] * TAU + t * 0.3; const r = 0.25 + S[j + 3] * 0.5; o[0] = Math.sin(a) * r + Math.sin(t * 1.3 + i) * 0.03; o[1] = (1 - life) * H * 1.1; o[2] = Math.cos(a) * r; return Math.sin(life * PI); }, { size: 0.03, seed: 33, colors: ['#ffffff', shadeHex(c.mainHex, 0.5)] });
   const g = new THREE.Group(); g.add(im, frost, ring, mist, pf.pts); g.scale.set(W, 1, W);
   c.add('root', g);
   const n = im.count;
   c.tick((dt, t) => {
-    for (let i = 0; i < n; i++) { const layer = i % 3, a = i / n * TAU + t * (0.6 + layer * 0.25) * (layer === 1 ? -1 : 1), r = 0.5 + layer * 0.06, y = H * (0.3 + layer * 0.22) + Math.sin(t * 1.7 + i) * 0.04; setI(im, i, Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(t + i) * 0.4, a, 0.3, 1 + 0.25 * Math.sin(i * 3.1)); }
+    for (let i = 0; i < n; i++) { const layer = i % 3, a = i / n * TAU + t * (0.6 + layer * 0.25) * (layer === 1 ? -1 : 1), r = 0.52 + layer * 0.07, y = H * (0.14 + layer * 0.2) + Math.sin(t * 1.7 + i) * 0.04; setI(im, i, Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(t + i) * 0.4, a, 0.3, 0.8 + 0.2 * Math.sin(i * 3.1)); }
     im.instanceMatrix.needsUpdate = true; pf.update(t); if (!c.tinted()) shardM.emissiveIntensity = 0.8 + 0.3 * Math.sin(t * 2);
   });
 };
 B.fx_void_aura = (c) => {
   const H = bodyH(c), W = bodyW(c);
-  const disc = c.mesh(G('fx_void:disc', () => alphaAttr(T(new THREE.CircleGeometry(0.85, 32, 0, TAU), [0, 0.015, 0], [-HALF, 0, 0]), (x, y, z) => 0.7 * (1 - Math.pow(Math.hypot(x, z) / 0.85, 2)))), fxMat(c, '#05010a', { vc: true, normal: true }));
-  const rim = c.mesh(G('fx_void:rim', () => groundRing(0.55, 0.9, 32, 0.6)), fxMat(c, c.mainHex, { vc: true }));
-  const rings = [0, 1, 2].map(i => { const r = c.mesh(G('fx_void:tor' + i, () => tor(0.48 + i * 0.07, 0.006, 3, c.n(40))), fxMat(c, i === 1 ? shadeHex(c.mainHex, 0.4) : c.mainHex, { opacity: 0.7 })); const h = new THREE.Group(); h.position.y = H * (0.3 + i * 0.22); h.rotation.set(0.5 - i * 0.35, 0, 0.3 * (i - 1)); h.add(r); return h; });
-  const tendrils = c.mesh(G('fx_void:tendrils:' + QK[c.q], () => { const list = []; for (let k = 0; k < 5; k++) { const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10, a = k / 5 * TAU + u * 2.4; pts.push([Math.sin(a) * (0.55 - u * 0.2), u * 1.4, Math.cos(a) * (0.55 - u * 0.2)]); } list.push(alphaAttr(sweep(pts, c.n(16), 3, u => 0.014 * (1 - u) + 0.002), (x, y) => 0.7 * (1 - y / 1.4))); } const nl = list.map(g => { const o = g.toNonIndexed(); g.dispose(); return o; }); const m = mergeGeometries(nl, false); nl.forEach(g => g.dispose()); return m; }), fxMat(c, c.mainHex, { vc: true }));
+  const disc = c.mesh(G('fx_void:disc2', () => alphaAttr(T(new THREE.CircleGeometry(0.72, 32, 0, TAU), [0, 0.015, 0], [-HALF, 0, 0]), (x, y, z) => 0.7 * (1 - Math.pow(Math.hypot(x, z) / 0.72, 2)))), fxMat(c, '#05010a', { vc: true, normal: true }));
+  const rim = c.mesh(G('fx_void:rim2', () => groundRing(0.46, 0.76, 32, 0.6)), fxMat(c, c.mainHex, { vc: true }));
+  const rings = [0, 1, 2].map(i => { const r = c.mesh(G('fx_void:tor' + i, () => tor(0.48 + i * 0.07, 0.006, 3, c.n(40))), fxMat(c, i === 1 ? shadeHex(c.mainHex, 0.4) : c.mainHex, { opacity: 0.26 })); const h = new THREE.Group(); h.position.y = H * (0.2 + i * 0.2); h.rotation.set(0.3 - i * 0.22, 0, 0.18 * (i - 1)); h.add(r); return h; });
+  const tendrils = c.mesh(G('fx_void:tendrils2:' + QK[c.q], () => { const list = []; for (let k = 0; k < 5; k++) { const pts = []; for (let i = 0; i <= 10; i++) { const u = i / 10, a = k / 5 * TAU + u * 2.4; pts.push([Math.sin(a) * (0.58 - u * 0.12), u * 0.9, Math.cos(a) * (0.58 - u * 0.12)]); } list.push(alphaAttr(sweep(pts, c.n(16), 3, u => 0.012 * (1 - u) + 0.002), (x, y) => 0.38 * Math.pow(Math.max(0, 1 - y / 0.9), 1.6))); } const nl = list.map(g => { const o = g.toNonIndexed(); g.dispose(); return o; }); const m = mergeGeometries(nl, false); nl.forEach(g => g.dispose()); return m; }), fxMat(c, c.mainHex, { vc: true }));
   tendrils.scale.y = H / 1.85;
-  const pf = pfield(c, 36, (i, t, S, j, o) => { const life = fract(t * (0.3 + S[j] * 0.3) + S[j + 1]); const a = S[j + 2] * TAU + life * 5; const r = 0.85 * (1 - life) + 0.08; o[0] = Math.sin(a) * r; o[1] = 0.05 + life * H * (0.3 + S[j + 3] * 0.5); o[2] = Math.cos(a) * r; return Math.sin(life * PI); }, { size: 0.04, seed: 77, colors: [c.mainHex, '#ffffff', shadeHex(c.mainHex, -0.3)] });
+  const pf = pfield(c, 36, (i, t, S, j, o) => { const life = fract(t * (0.3 + S[j] * 0.3) + S[j + 1]); const a = S[j + 2] * TAU + life * 5; const r = 0.72 * (1 - life) + 0.08; o[0] = Math.sin(a) * r; o[1] = 0.05 + life * H * (0.3 + S[j + 3] * 0.5); o[2] = Math.cos(a) * r; return Math.sin(life * PI); }, { size: 0.04, seed: 77, colors: [c.mainHex, '#ffffff', shadeHex(c.mainHex, -0.3)] });
   const g = new THREE.Group(); g.add(disc, rim, tendrils, pf.pts, ...rings); g.scale.set(W, 1, W);
   c.add('root', g);
   c.tick((dt, t) => { for (let i = 0; i < rings.length; i++) { const r = rings[i]; r.rotation.y = t * (0.8 + i * 0.35) * (i % 2 ? -1 : 1); } tendrils.rotation.y = -t * 0.9; rim.scale.setScalar(1 + 0.05 * Math.sin(t * 3.3)); disc.rotation.y = t * 0.2; pf.update(t); });
@@ -1751,26 +1829,27 @@ B.fx_void_aura = (c) => {
 B.fx_light_rays = (c) => {
   const H = bodyH(c), W = bodyW(c);
   const N = c.lo ? 8 : 14;
-  const raysG = G('fx_rays:burst:' + N, () => {
+  const raysG = G('fx_rays:burst2:' + N, () => {
     const pos = [], col = [];
     for (let i = 0; i < N; i++) {
-      const a = i / N * TAU, L = (i % 2 ? 0.55 : 0.8), w = 0.035;
+      const a = i / N * TAU, L = (i % 2 ? 0.4 : 0.6), w = 0.03;
       const ax = Math.cos(a), ay = Math.sin(a), px = -ay, py = ax;
       pos.push(px * w * 0.3, py * w * 0.3, 0, ax * L + px * w, ay * L + py * w, 0, ax * L - px * w, ay * L - py * w, 0);
       col.push(1, 1, 1, 0.9, 1, 1, 1, 0, 1, 1, 1, 0);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.computeVertexNormals(); return g;
   });
-  const rm = fxMat(c, c.mainHex, { vc: true });
-  const burst = c.mesh(raysG, rm), burst2 = c.mesh(raysG, fxMat(c, shadeHex(c.mainHex, 0.5), { vc: true, opacity: 0.6 })); burst2.scale.setScalar(0.7); burst2.rotation.z = PI / N;
-  const glow = c.mesh(G('fx_rays:core', () => alphaAttr(new THREE.CircleGeometry(0.22, 20), (x, y) => 0.6 * (1 - Math.hypot(x, y) / 0.22))), fxMat(c, '#ffffff', { vc: true }));
-  const sun = new THREE.Group(); sun.add(burst, burst2, glow); sun.position.set(0, 0.22, -0.2); sun.rotation.y = PI;
-  c.add('chest', hold(sun));
-  const pillar = c.mesh(G('fx_rays:pillar', () => alphaAttr(T(cyl(0.42, 0.5, 1, 18, true), [0, 0.5, 0]), (x, y) => 0.22 * Math.pow(1 - y, 1.3))), fxMat(c, c.mainHex, { vc: true }));
-  pillar.scale.set(W, H * 1.2, W);
+  const rm = fxMat(c, c.mainHex, { vc: true, opacity: 0.55 });
+  const burst = c.mesh(raysG, rm), burst2 = c.mesh(raysG, fxMat(c, shadeHex(c.mainHex, 0.5), { vc: true, opacity: 0.35 })); burst2.scale.setScalar(0.7); burst2.rotation.z = PI / N;
+  const glow = c.mesh(G('fx_rays:core', () => alphaAttr(new THREE.CircleGeometry(0.22, 20), (x, y) => 0.3 * Math.pow(1 - Math.hypot(x, y) / 0.22, 1.5))), fxMat(c, shadeHex(c.mainHex, 0.6), { vc: true }));
+  const sun = new THREE.Group(); sun.add(burst, burst2, glow); sun.rotation.y = PI;
+  evenMount(c, 'chest', sun, [0, 0.22, -0.2], 'y');
+  // a soft light pool on the ground instead of a full-height glow pillar (that hid the hero)
+  const pillar = c.mesh(G('fx_rays:pool:' + QK[c.q], () => groundRing(0.05, 0.7, c.hi ? 28 : 9, 0.32)), fxMat(c, c.mainHex, { vc: true }));
+  pillar.scale.set(W, 1, W);
   const pf = pfield(c, 24, (i, t, S, j, o) => { const life = fract(t * (0.18 + S[j] * 0.2) + S[j + 1]); const a = S[j + 2] * TAU; const r = 0.15 + S[j + 3] * 0.4; o[0] = Math.sin(a) * r * W; o[1] = life * H * 1.15; o[2] = Math.cos(a) * r * W; return Math.sin(life * PI) * (0.6 + 0.4 * Math.sin(t * 5 + i)); }, { size: 0.035, seed: 101, colors: ['#ffffff', c.mainHex] });
   const g = new THREE.Group(); g.add(pillar, pf.pts); c.add('root', g);
-  c.tick((dt, t) => { burst.rotation.z = t * 0.25; burst2.rotation.z = PI / N - t * 0.4; const p = 0.5 + 0.5 * Math.sin(t * 2.1); rm.opacity = 0.65 + 0.35 * p; sun.scale.setScalar(0.92 + 0.12 * p); pillar.material.opacity = 0.7 + 0.3 * Math.sin(t * 1.3); pf.update(t); });
+  c.tick((dt, t) => { burst.rotation.z = t * 0.25; burst2.rotation.z = PI / N - t * 0.4; const p = 0.5 + 0.5 * Math.sin(t * 2.1); rm.opacity = 0.38 + 0.2 * p; sun.scale.setScalar(0.92 + 0.12 * p); pillar.material.opacity = 0.7 + 0.3 * Math.sin(t * 1.3); pf.update(t); });
 };
 B.fx_leaves = (c) => {
   const H = bodyH(c), W = bodyW(c);
@@ -1828,13 +1907,13 @@ B.fx_glitch = (c) => {
       step = st;
       const burst = h(Math.floor(t * 2.5)) > 0.55;
       for (let i = 0; i < n; i++) {
-        const k = st * 31 + i * 7, on = h(k) < (burst ? 0.75 : 0.3);
+        const k = st * 31 + i * 7, on = h(k) < (burst ? 0.55 : 0.2);
         if (!on) { setI(im, i, 0, -10, 0, 0, 0, 0, 0.001); continue; }
-        const a = h(k + 1) * TAU, r = 0.32 + h(k + 2) * 0.2, y = H * (0.1 + h(k + 3) * 0.85);
+        const a = h(k + 1) * TAU, r = 0.4 + h(k + 2) * 0.22, y = H * (0.1 + h(k + 3) * 0.85);
         setI(im, i, Math.sin(a) * r, y, Math.cos(a) * r, 0, a, 0, 0.05 + h(k + 4) * 0.3, 0.008 + h(k + 5) * 0.05, 1);
       }
       im.instanceMatrix.needsUpdate = true;
-      gm.opacity = burst ? 0.95 : 0.6;
+      gm.opacity = burst ? 0.7 : 0.4;
     }
     scan.position.y = H * (0.5 + 0.48 * Math.sin(t * 1.9)); scan.visible = h(st + 99) > 0.25;
   });
@@ -1870,8 +1949,9 @@ B.fx_sparks = (c) => {
 };
 B.fx_smoke_trail = (c) => {
   const H = bodyH(c), W = bodyW(c);
-  const sm = new THREE.MeshStandardMaterial({ color: '#' + new THREE.Color(c.mainHex).lerp(new THREE.Color('#4a4d55'), 0.6).getHexString(), transparent: true, opacity: 0.38, roughness: 1, metalness: 0, depthWrite: false, flatShading: true }); regOwn(c, sm);
-  const im = inst(c, G('fx_smoke:puff', () => new THREE.IcosahedronGeometry(1, 0)), sm, 16, 6);
+  const sm = new THREE.MeshStandardMaterial({ color: '#' + new THREE.Color(c.mainHex).lerp(new THREE.Color('#4a4d55'), 0.6).getHexString(), transparent: true, opacity: 0.3, roughness: 1, metalness: 0, depthWrite: false }); regOwn(c, sm);
+  // soft, smooth-shaded puffs (flat-shaded icosahedra read as floating crystals, not smoke)
+  const im = inst(c, G('fx_smoke:puff2:' + (c.hi ? 1 : 0), () => new THREE.IcosahedronGeometry(1, c.hi ? 1 : 0)), sm, 16, 6);
   const g = new THREE.Group(); g.add(im); g.scale.set(W, 1, W); c.add('root', g);
   const n = im.count, S = new Float32Array(n * 3); const R = rng(53); for (let i = 0; i < S.length; i++) S[i] = R();
   const track = tracker(c.rig); let drift = 0;
@@ -1891,7 +1971,7 @@ B.fx_rings = (c) => {
   const H = bodyH(c), W = bodyW(c);
   const rings = [0, 1, 2].map(i => {
     const r = c.mesh(G('fx_rings:t' + i + QK[c.q], () => merge([T(tor(0.5 - i * 0.06, 0.008, 4, c.n(48)), [0, 0, 0], [HALF, 0, 0]), ...Array.from({ length: 4 }, (_, k) => T(octa(0.018), [Math.sin(k / 4 * TAU) * (0.5 - i * 0.06), 0, Math.cos(k / 4 * TAU) * (0.5 - i * 0.06)]))])),
-      c.own({ color: i === 1 ? c.accHex : c.mainHex, intensity: 2.2 }));
+      c.own({ color: i === 1 ? c.accHex : c.mainHex, intensity: 1.4 }));
     const h = new THREE.Group(); h.position.y = H * (0.25 + i * 0.25); h.rotation.set(0.25 * (i - 1), 0, 0.2 * (1 - i)); h.add(r); return h;
   });
   const shockM = fxMat(c, c.mainHex, { vc: true });
@@ -1921,19 +2001,19 @@ B.fx_petals = (c) => {
 };
 B.fx_code_rain = (c) => {
   const H = bodyH(c), W = bodyW(c);
-  const COLS = c.lo ? 7 : 12, CELLS = c.lo ? 6 : 9;
+  const COLS = c.lo ? 5 : 8, CELLS = c.lo ? 5 : 7; // sparse columns outside the silhouette: a dense glyph cage hid the hero
   const cm = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); cm.toneMapped = false; regOwn(c, cm);
   const pl = (w, h, x, y) => T(new THREE.PlaneGeometry(w, h), [x, y, 0]);
   const glyph = G('fx_code:glyph', () => merge([pl(0.014, 0.003, 0, 0.012), pl(0.003, 0.026, -0.006, 0), pl(0.012, 0.003, 0.001, -0.002), pl(0.003, 0.012, 0.006, -0.008)]));
   const im = new THREE.InstancedMesh(glyph, cm, COLS * CELLS); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.name = 'fx_code_rain'; freeWith(im, cm);
-  const head = new THREE.Color('#e9ffe9'), body = new THREE.Color(c.mainHex);
+  const head = new THREE.Color('#e9ffe9').multiplyScalar(0.8), body = new THREE.Color(c.mainHex).multiplyScalar(0.75);
   const S = new Float32Array(COLS * 3); const R = rng(73); for (let i = 0; i < S.length; i++) S[i] = R();
-  for (let col = 0; col < COLS; col++) { const a = col / COLS * TAU + S[col * 3] * 0.3, r = 0.45 + S[col * 3 + 1] * 0.12; for (let k = 0; k < CELLS; k++) { setI(im, col * CELLS + k, Math.sin(a) * r, 0, Math.cos(a) * r, 0, a, 0, 1.4); im.setColorAt(col * CELLS + k, body); } }
+  for (let col = 0; col < COLS; col++) { const a = col / COLS * TAU + S[col * 3] * 0.3, r = 0.52 + S[col * 3 + 1] * 0.14; for (let k = 0; k < CELLS; k++) { setI(im, col * CELLS + k, Math.sin(a) * r, 0, Math.cos(a) * r, 0, a, 0, 1.4); im.setColorAt(col * CELLS + k, body); } }
   const g = new THREE.Group(); g.add(im); g.scale.set(W, 1, W); c.add('root', g);
-  const span = H * 1.15, cell = 0.05;
+  const span = H * 0.95, cell = 0.05;
   c.tick((dt, t) => {
     for (let col = 0; col < COLS; col++) {
-      const a = col / COLS * TAU + S[col * 3] * 0.3 + t * 0.05, r = 0.45 + S[col * 3 + 1] * 0.12, sp = 0.5 + S[col * 3 + 2] * 0.6;
+      const a = col / COLS * TAU + S[col * 3] * 0.3 + t * 0.05, r = 0.52 + S[col * 3 + 1] * 0.14, sp = 0.5 + S[col * 3 + 2] * 0.6;
       const headY = span * (1 - fract(t * sp / span * 1.4 + S[col * 3])) + cell * CELLS * 0.5;
       for (let k = 0; k < CELLS; k++) {
         const i = col * CELLS + k, y = headY + k * cell, b = k === 0 ? 1 : Math.pow(1 - k / CELLS, 1.4) * (0.6 + 0.4 * Math.sin(t * 20 + i * 3.7));

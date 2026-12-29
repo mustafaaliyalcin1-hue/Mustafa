@@ -288,6 +288,115 @@ function headLine(aes, off, P, r, segs = 12, radial = 5, smooth = true) {
   return sweep(aes.map(([az, el]) => { const d = dirAE(az, el); return headPt(d[0], d[1], d[2], off, P, smooth); }), segs, radial, typeof r === 'function' ? r : () => r);
 }
 
+// ---------------------------------------------------------------- body probe (gfx v3): fit to the rig's REAL body meshes
+// Pieces that hug the body (chest/back plates, belts, bracers, gauntlets, greaves, boot shafts, pauldrons, cape/back
+// anchors) measure the '<bone>_body' meshes humanoid.js built (bone-local, normal frame: +X = outward for the side,
+// +Z = forward), so they keep fitting whatever the body sculpt / proportions are. Results are cached per rig; geometry
+// caches are keyed by the probe signature, so rigs with identical bodies share geometry. Rigs without body meshes
+// (plain test rigs) fall back to the reference-body model (REF / TORSO) scaled by rig.dims.
+const _pv = new THREE.Vector3();
+/** Flat [x,y,z,...] list of a bone's body-mesh vertices in bone space (mirrored frames compensated; flipX for R side). */
+function bodyCloud(rig, boneName, flipX = false, filter = null) {
+  const bone = rig && rig.bones && rig.bones[boneName];
+  if (!bone || !bone.children) return null;
+  let flipZ = false;
+  try { bone.updateWorldMatrix(true, false); flipZ = bone.matrixWorld.determinant() < 0; } catch (e) { /* ignore */ }
+  const pts = [], A = new THREE.Vector3(), Bv = new THREE.Vector3(), Cv = new THREE.Vector3();
+  const push = (v) => {
+    const x = flipX ? -v.x : v.x, y = v.y, z = flipZ ? -v.z : v.z;
+    if (Number.isFinite(x + y + z) && (!filter || filter(x, y, z))) pts.push(x, y, z);
+  };
+  for (const o of bone.children) {
+    if (!o.isMesh || o.name !== boneName + '_body' || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) continue;
+    o.updateMatrix();
+    const P = o.geometry.attributes.position, I = o.geometry.index, nt = I ? I.count / 3 : P.count / 3;
+    // sample the triangles (not only the vertices) so boxes / long cylinders are measured on their faces
+    for (let t = 0; t < nt; t++) {
+      const ia = I ? I.getX(t * 3) : t * 3, ib = I ? I.getX(t * 3 + 1) : t * 3 + 1, ic = I ? I.getX(t * 3 + 2) : t * 3 + 2;
+      A.fromBufferAttribute(P, ia).applyMatrix4(o.matrix); Bv.fromBufferAttribute(P, ib).applyMatrix4(o.matrix); Cv.fromBufferAttribute(P, ic).applyMatrix4(o.matrix);
+      const e = Math.max(A.distanceTo(Bv), Bv.distanceTo(Cv), Cv.distanceTo(A));
+      const k = clamp(Math.ceil(e / 0.012), 1, 16);
+      if (k === 1) { push(A); push(Bv); push(Cv); continue; }
+      for (let i = 0; i <= k; i++) for (let j = 0; j <= k - i; j++) {
+        _pv.set(A.x + (Bv.x - A.x) * i / k + (Cv.x - A.x) * j / k, A.y + (Bv.y - A.y) * i / k + (Cv.y - A.y) * j / k, A.z + (Bv.z - A.z) * i / k + (Cv.z - A.z) * j / k);
+        push(_pv);
+      }
+    }
+  }
+  return pts.length >= 60 ? pts : null;
+}
+/**
+ * Radial profile of a point cloud around the bone's Y axis (offset cx, cz): max radius per (y, azimuth) bin, holes filled,
+ * lightly smoothed (never below the raw max − 2 mm). at(y, az) is bilinear (az: 0 = +Z/front, +HALF = +X), clamped in y.
+ */
+function radialProfile(pts, ny, na, cx = 0, cz = 0, y0f, y1f) {
+  let y0 = Infinity, y1 = -Infinity;
+  for (let i = 1; i < pts.length; i += 3) { if (pts[i] < y0) y0 = pts[i]; if (pts[i] > y1) y1 = pts[i]; }
+  if (Number.isFinite(y0f)) y0 = Math.max(y0, y0f);
+  if (Number.isFinite(y1f)) y1 = Math.min(y1, y1f);
+  if (!(y1 > y0)) return null;
+  const dy = (y1 - y0) / ny, raw = new Float32Array(ny * na).fill(-1);
+  for (let i = 0; i < pts.length; i += 3) {
+    const y = pts[i + 1]; if (y < y0 - dy * 0.5 || y > y1 + dy * 0.5) continue;
+    const x = pts[i] - cx, z = pts[i + 2] - cz;
+    const iy = clamp(Math.floor((y - y0) / dy), 0, ny - 1);
+    const ia = ((Math.floor((Math.atan2(x, z) + PI) / TAU * na) % na) + na) % na;
+    const r = Math.hypot(x, z), k = iy * na + ia;
+    if (r > raw[k]) raw[k] = r;
+  }
+  // fill holes along azimuth (linear between filled neighbours), then empty rows from the nearest filled row
+  const rowOk = new Uint8Array(ny), has = new Uint8Array(ny * na);
+  for (let k = 0; k < raw.length; k++) has[k] = raw[k] >= 0 ? 1 : 0;
+  for (let iy = 0; iy < ny; iy++) {
+    const row = iy * na;
+    let cnt = 0; for (let ia = 0; ia < na; ia++) cnt += has[row + ia];
+    if (!cnt) continue;
+    rowOk[iy] = 1;
+    if (cnt === na) continue;
+    for (let ia = 0; ia < na; ia++) {
+      if (has[row + ia]) continue;
+      let a = 1; while (!has[row + ((ia - a + na) % na)]) a++;
+      let b = 1; while (!has[row + ((ia + b) % na)]) b++;
+      const ra = raw[row + ((ia - a + na) % na)], rb = raw[row + ((ia + b) % na)];
+      raw[row + ia] = ra + (rb - ra) * (a / (a + b));
+    }
+  }
+  for (let iy = 0; iy < ny; iy++) if (!rowOk[iy]) {
+    let best = -1; for (let s = 1; s < ny && best < 0; s++) { if (iy - s >= 0 && rowOk[iy - s]) best = iy - s; else if (iy + s < ny && rowOk[iy + s]) best = iy + s; }
+    for (let ia = 0; ia < na; ia++) raw[iy * na + ia] = best >= 0 ? raw[best * na + ia] : 0.05;
+  }
+  const r = new Float32Array(ny * na);
+  for (let iy = 0; iy < ny; iy++) for (let ia = 0; ia < na; ia++) {
+    let s = 0, n = 0;
+    for (let dyy = -1; dyy <= 1; dyy++) { const yy = iy + dyy; if (yy < 0 || yy >= ny) continue; for (let da = -1; da <= 1; da++) { s += raw[yy * na + ((ia + da + na) % na)]; n++; } }
+    const v = raw[iy * na + ia];
+    r[iy * na + ia] = Math.max(v - 0.002, 0.5 * v + 0.5 * s / n);
+  }
+  let h = 0; for (let k = 0; k < r.length; k++) h = (h + Math.round(r[k] * 2000) * ((k % 13) + 1)) % 1e9;
+  return {
+    y0, y1, ny, na, r, sig: ny + 'x' + na + ':' + h.toString(36) + ':' + Math.round(y0 * 1000) + ':' + Math.round(y1 * 1000),
+    at(y, az) {
+      const fy = clamp((y - y0) / dy - 0.5, 0, ny - 1), iy = Math.min(ny - 2, Math.floor(fy)), ty = ny > 1 ? fy - iy : 0;
+      let fa = (az + PI) / TAU * na - 0.5; fa = ((fa % na) + na) % na;
+      const ia = Math.floor(fa), ta = fa - ia, ib = (ia + 1) % na;
+      const row = (j) => r[j * na + ia] * (1 - ta) + r[j * na + ib] * ta;
+      return ny > 1 ? row(iy) * (1 - ty) + row(iy + 1) * ty : row(0);
+    },
+  };
+}
+/** Cached probe result on the rig (key → value | null). */
+function probeOf(rig, key, fn) {
+  const cache = rig._probe || (rig._probe = {});
+  if (!(key in cache)) { let v = null; try { v = fn(); } catch (e) { v = null; } cache[key] = v || null; }
+  return cache[key];
+}
+/** Bounding info of a cloud: min/max per axis (optionally restricted). */
+function cloudBox(pts) {
+  const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < pts.length; i += 3) for (let k = 0; k < 3; k++) { const v = pts[i + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; }
+  return b;
+}
+
 const localGeo = new Map();
 function G(key, fn) {
   try { if (typeof M.geo === 'function') return M.geo('part:' + key, fn); } catch (e) { /* fall back */ }
@@ -399,6 +508,8 @@ function makeCtx(rig, part, colors, def, side, type) {
   const c = {
     rig, part, type, side, d, size, objs: [], C, mainHex, glowHex, accHex,
     q, qk, lo: q === 'low', hi: q === 'high' || q === 'ultra', ultra: q === 'ultra', P, body: HEADP[rig.body] ? rig.body : 'athletic',
+    /** scale of body-fitted (raw) pieces: never smaller than the body (no clipping), slightly larger for size > 1 */
+    fitK: 1 + Math.max(0, size - 1) * 0.35,
     /** segment count scaled by quality */
     n: (x, min = 3) => Math.max(min, Math.round(x * qk)),
     hex: (k) => hexOf(C, k),
@@ -413,7 +524,8 @@ function makeCtx(rig, part, colors, def, side, type) {
         case 'sec': m = stdMat(hexOf(C, 'secondary'), { metal: 0.3, rough: 0.45 }); break;
         case 'secD': m = stdMat(hexOf(C, 'secondary'), { metal: 0.3, rough: 0.45, side: 'double' }); break;
         case 'acc': m = stdMat(accHex, { metal: 0.7, rough: 0.3 }); break;
-        case 'glow': m = glowMatOf(glowHex, 2.2); break;
+        case 'glow': m = glowMatOf(glowHex, 1.7); break;              // thin emissive lines / trims (gentle bloom)
+        case 'core': m = glowMatOf(glowHex, 2.2); break;              // gem / reactor cores (true emissive highlight)
         case 'aglow': m = glowMatOf(accHex, 1.6); break;
         case 'dark': m = stdMat('#1c1f27', { metal: 0.4, rough: 0.5 }); break;
         case 'metal': m = stdMat('#aeb7c4', { metal: 0.85, rough: 0.3 }); break;
@@ -473,13 +585,15 @@ function makeCtx(rig, part, colors, def, side, type) {
       return null;
     },
     /** Attach obj to the bone for `where` inside a wrapper that adapts to body proportions & side. */
-    add(where, obj, sideOverride) {
+    add(where, obj, sideOverride, raw) {
       const S = sideOverride || side;
       const parent = where === 'root' ? (rig.scaler || rig.root) : c.bone(where, S);
       if (!parent) return null;
       const w = new THREE.Group(); w.name = 'part:' + type;
       let sx = 1, sy = 1, sz = 1;
-      switch (where) {
+      // raw: geometry already fitted in bone space (body probe) → no proportion scaling; part.size only grows it a little
+      if (raw) { sx = sy = sz = c.fitK / size; }
+      else switch (where) {
         case 'head': { const k = d.headR / REF.headR; sx = sy = sz = k; w.position.y = d.headCenter; break; }
         case 'neck': { const k = d.headR / REF.headR; sx = sy = sz = k; break; }
         case 'chest': sx = d.chestW / REF.chestW; sy = d.chest / REF.chest; sz = d.chestD / REF.chestD; break;
@@ -523,6 +637,113 @@ function makeCtx(rig, part, colors, def, side, type) {
     },
   };
   return c;
+}
+
+// ---------------------------------------------------------------- fitted surfaces (bone space; probe or REF fallback)
+const ellR = (a, b, az) => (a * b) / Math.max(1e-6, Math.hypot(b * Math.sin(az), a * Math.cos(az)));
+/**
+ * Chest surface (chest-bone space). pt(t, yr, off): t = angle on the nominal torso ellipse (0 front, +HALF = hero's left,
+ * same parametrisation as torsoPt), yr = height in REF chest units (× d.chest/REF.chest), off = outward offset (m).
+ * R(y, az) = body radius toward azimuth az at bone height y. back(yr) = z of the back surface.
+ */
+function chestSurf(c) {
+  if (c._cs) return c._cs;
+  const d = c.d, yk = d.chest / REF.chest, kx = d.chestW / REF.chestW, kz = d.chestD / REF.chestD;
+  const pr = probeOf(c.rig, 'chest', () => { const p = bodyCloud(c.rig, 'chest'); return p && radialProfile(p, 30, 40); });
+  const R = pr ? (y, az) => pr.at(y, az) : (y, az) => {
+    const yy = y / yk, rx = torsoR(yy) * kx, rz = torsoR(yy) * 0.667 * kz + 0.03 * Math.exp(-Math.pow((yy - 0.215) / 0.075, 2)) * Math.max(0, Math.cos(az)) * kz;
+    return ellR(rx, rz, az);
+  };
+  const az = (t) => Math.atan2(Math.sin(t), 0.667 * Math.cos(t));
+  const s = {
+    yk, probed: !!pr, sig: pr ? pr.sig : 'ref' + [kx, yk, kz].map(v => Math.round(v * 1000)).join(','), R, az,
+    pt(t, yr, off = 0.012) { const a = az(t), y = yr * yk, r = R(y, a) + off; return [r * Math.sin(a), y, r * Math.cos(a)]; },
+    back(yr, off = 0) { return -(R(yr * yk, PI) + off); },
+  };
+  return (c._cs = s);
+}
+/** Most-backward chest-surface z (chest-bone space, m) over yr ∈ [yr0, yr1] (REF chest units), pushed out by off. */
+function backZ(c, yr0, yr1, off = 0) { const S = chestSurf(c); let z = 0; for (let i = 0; i <= 8; i++) z = Math.min(z, S.back(lerp(yr0, yr1, i / 8), 0)); return z - off; }
+/** backZ in the reference units of a c.add('chest') wrapper (which scales z by chestD/REF.chestD × size). */
+const backRef = (c, yr0, yr1, off = 0) => backZ(c, yr0, yr1, off) / (c.d.chestD / REF.chestD * c.size);
+/** Back-anchor z for a part modelled at reference z `z0`: never inside the real body (keeps z0 when the body is thinner). */
+const backAt = (c, z0, yr0, yr1, off = 0.01) => Math.min(z0, backRef(c, yr0, yr1, off));
+/** Hips surface (hips-bone space): R(y, az), pt(az, y, off). */
+function hipsSurf(c) {
+  if (c._hs) return c._hs;
+  const d = c.d, kx = d.pelvisW / REF.pelvisW, kz = Math.max(d.waistD / REF.waistD, kx * 0.9);
+  const pr = probeOf(c.rig, 'hips', () => { const p = bodyCloud(c.rig, 'hips', false, (x, y) => y > -0.06); return p && radialProfile(p, 12, 36); });
+  const R = pr ? (y, a) => pr.at(y, a) : (y, a) => ellR(0.152 * kx, 0.122 * kz, a);
+  const s = { probed: !!pr, sig: pr ? pr.sig : 'ref' + Math.round(kx * 1000) + ',' + Math.round(kz * 1000), R, pt(a, y, off = 0.01) { const r = R(y, a) + off; return [r * Math.sin(a), y, r * Math.cos(a)]; } };
+  return (c._hs = s);
+}
+const LIMB_BONE = { fore: 'el', shin: 'kn', arm: 'arm', thigh: 'leg' };
+const LIMB_REF = { fore: ['foreR', 1.18], shin: ['shinR', 1.12], arm: ['armR', 1.12], thigh: ['legR', 1.04] };
+/** Limb surface for 'fore' | 'shin' | 'arm' | 'thigh' (bone space, left-side frame): R(y, az), pt(az, y, off). */
+function limbSurf(c, where, sideOverride) {
+  const S = sideOverride || c.side || 'L', key = where + S;
+  c._ls = c._ls || {};
+  if (c._ls[key]) return c._ls[key];
+  const bn = LIMB_BONE[where] + S;
+  const pr = probeOf(c.rig, 'limb:' + bn, () => { const p = bodyCloud(c.rig, bn, S === 'R'); return p && radialProfile(p, 20, 20); });
+  const [dk, f] = LIMB_REF[where], r0 = (c.d[dk] || REF[dk]) * f;
+  const R = pr ? (y, a) => pr.at(y, a) : () => r0;
+  const s = { probed: !!pr, sig: pr ? pr.sig : 'ref' + Math.round(r0 * 1e4), R, pr, pt(a, y, off = 0.006) { const r = R(y, a) + off; return [r * Math.sin(a), y, r * Math.cos(a)]; } };
+  return (c._ls[key] = s);
+}
+const LIMB_LEN = { fore: 'fa', shin: 'shin', arm: 'ua', thigh: 'thigh' };
+/** Fitted limb frame: surface s + k (bone units per REF unit along the limb) + cache signature for c.mk keys. */
+function limbFit(c, where, sideOverride) {
+  const s = limbSurf(c, where, sideOverride), dk = LIMB_LEN[where], k = fin((c.d[dk] || REF[dk]) / REF[dk], 1);
+  return { s, k, sig: where + ':' + s.sig + ':' + Math.round(k * 1000) };
+}
+/** Closed outline of a partial band (az0..az1 × yA..yB) as a trim tube on surface s. */
+function bandEdge(s, az0, az1, yA, yB, off, r, n = 8, radial = 3) {
+  const pts = [], m = Math.max(2, Math.round(n / 2));
+  for (let k = 0; k <= m; k++) pts.push([az0, lerp(yB, yA, k / m)]);
+  for (let k = 1; k <= n; k++) pts.push([lerp(az0, az1, k / n), yA]);
+  for (let k = 1; k <= m; k++) pts.push([az1, lerp(yA, yB, k / m)]);
+  for (let k = 1; k < n; k++) pts.push([lerp(az1, az0, k / n), yB]);
+  pts.push([az0, yB - (yB - yA) * 0.02]);
+  return bandLine(s, pts, off, r, n * 2 + m * 2, radial);
+}
+/** Conforming band on a surface s (R(y, az)): azimuth az0→az1 (u), height yA→yB (v); off(u, v) | number outward. */
+function band(s, nu, nv, az0, az1, yA, yB, off) {
+  const fo = typeof off === 'function' ? off : () => off;
+  const g = patch(nu, nv, (u, v) => { const a = lerp(az0, az1, u), y = lerp(yA, yB, v), r = s.R(y, a) + fo(u, v); return [Math.sin(a) * r, y, Math.cos(a) * r]; }, [0, (yA + yB) / 2, 0]);
+  return Math.abs(az1 - az0) >= TAU - 1e-3 ? smoothSeams(g) : g;
+}
+/** Polyline along a surface (list of [az, y]) as a tube of radius r at offset off. */
+function bandLine(s, pts, off, r, segs = 12, radial = 4) {
+  return sweep(pts.map(([a, y]) => { const R = s.R(y, a) + off; return [Math.sin(a) * R, y, Math.cos(a) * R]; }), segs, radial, typeof r === 'function' ? r : () => r);
+}
+/** Ring tube around a surface at height y (full or partial arc). */
+function bandRing(s, y, off, r, n = 24, az0 = -PI, az1 = PI, radial = 4) {
+  const pts = []; const full = Math.abs(az1 - az0) >= TAU - 1e-3, N = full ? n : n;
+  for (let k = 0; k <= N; k++) pts.push([lerp(az0, az1, k / N), y]);
+  if (full) pts[N] = [az0 + TAU - 1e-4, y];
+  return bandLine(s, pts, off, r, n, radial);
+}
+/**
+ * Deltoid fit for pauldrons (sh-bone space, left frame): ellipsoid { cx, cy, cz, rx, ry, rz } over the shoulder cap,
+ * measured from the shoulder + upper-arm body meshes; REF fallback scaled by dims.delt.
+ */
+function deltFit(c, sideOverride) {
+  const S = sideOverride || c.side || 'L';
+  const f = probeOf(c.rig, 'delt:' + S, () => {
+    const a = bodyCloud(c.rig, 'sh' + S, S === 'R'), b = bodyCloud(c.rig, 'arm' + S, S === 'R', (x, y) => y > -0.07);
+    const pts = (a || []).concat(b || []);
+    if (pts.length < 90) return null;
+    const bb = cloudBox(pts), top = bb[4];
+    const cap = []; for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > top - 0.075) cap.push(pts[i], pts[i + 1], pts[i + 2]);
+    const cb = cloudBox(cap);
+    const cx = (cb[0] + cb[3]) / 2, cz = (cb[2] + cb[5]) / 2, rx = (cb[3] - cb[0]) / 2, rz = (cb[5] - cb[2]) / 2;
+    const ry = Math.max(rx, rz) * 0.95, cy = top - ry;
+    return { cx, cy, cz, rx, ry, rz, sig: [cx, cy, cz, rx, ry, rz].map(v => Math.round(v * 1000)).join(',') };
+  });
+  if (f) return f;
+  const k = c.d.delt / REF.delt, r = 0.061 * k;
+  return { cx: 0.004 * k, cy: -0.012 * k, cz: 0, rx: r, ry: r * 0.98, rz: r, sig: 'ref' + Math.round(k * 1000) };
 }
 
 /** Smoothed root-local motion of the hips (for cloth & trails): { fwd, lat, up } in m/s (reference units). */
@@ -622,29 +843,71 @@ const B = {};
 
 // ===== head =====
 B.hood = (c) => {
-  c.add('head', c.mk('a', () => ({
-    mainD: [T(sph(1, 18, 12, HALF + 0.62, TAU - 1.24, 0.7, 1.45), [0, 0.012, -0.008], [0, 0, 0], [0.135, 0.15, 0.145]),
-      T(sph(1, 18, 4, 0, TAU, 0, 0.75), [0, 0.012, -0.008], [0, 0, 0], [0.135, 0.15, 0.145]),
-      T(cyl(0.16, 0.27, 0.22, 16, true, 0.75, TAU - 1.5), [0, -0.2, -0.02]),
-      T(cone(0.03, 0.08, 6), [0, 0.1, -0.14], [-2.0, 0, 0])],
-  })));
+  // cowl that follows the v2 skull: face opening with a folded hem, soft peak at the back, layered shoulder drape
+  const P = c.P;
+  c.add('head', c.mk('a:' + c.body, () => {
+    const n = c.n, FA = 0.98, FE = 0.7, FC = -0.06;
+    const face = (az, el) => (az / FA) ** 2 + ((el - FC) / FE) ** 2;
+    const back = (az) => Math.max(0, -Math.cos(az));
+    const off = (u, v) => { const az = lerp(-PI, PI, u), el = lerp(-0.95, HALF, v); return 0.02 + 0.016 * (1 - v) + 0.03 * back(az) ** 3 * sst(0.25, 1.05, el) * sst(HALF + 0.05, 0.9, el); };
+    const shell = headPatch(c.hi ? n(32, 16) : c.lo ? 16 : 20, c.hi ? n(16, 8) : c.lo ? 8 : 10, -PI, PI, -0.95, HALF, 0, P, true, (u, v) => face(lerp(-PI, PI, u), lerp(-0.95, HALF, v)) < 1, off);
+    const rim = []; for (let k = 0; k <= 20; k++) { const t = -PI * 0.5 + k / 20 * TAU; rim.push([Math.cos(t) * FA * 1.02, FC + Math.sin(t) * FE * 1.03]); }
+    const hem = headLine(rim.filter(([az, el]) => el > -0.9), 0.028, P, u => 0.0085 - 0.002 * Math.abs(2 * u - 1), n(24, 10), c.hi ? 5 : 3);
+    const cowl = T(lathe([[0.112, 0.0], [0.15, -0.07], [0.205, -0.14], [0.262, -0.205], [0.272, -0.225]], n(18, 8), 0.78, TAU - 1.56), [0, -0.1, -0.02]);
+    const L = c.hi ? { mainD: [shell, cowl], main2: [hem] } : { mainD: [shell, cowl, hem] };
+    if (c.hi) {
+      // second drape layer + seam piping down the back + a toggle clasp under the chin
+      L.main2.push(T(lathe([[0.2, -0.13], [0.24, -0.17], [0.275, -0.2]], n(18, 8), 1.0, TAU - 2.0), [0, -0.1, -0.035]));
+      L.trim = [headLine([[PI, 1.45], [PI, 0.9], [PI, 0.3], [PI, -0.4]], 0.05, P, 0.0028, 10, 3),
+        T(cyl(0.006, 0.006, 0.05, 6), [0, -0.17, 0.115], [0, 0, HALF]), T(tor(0.009, 0.0025, 3, 8), [0.03, -0.17, 0.113]), T(tor(0.009, 0.0025, 3, 8), [-0.03, -0.17, 0.113])];
+    }
+    return L;
+  }));
 };
+const CROWN_OLD = (c) => c.mk('a', () => {
+  const spikes = [];
+  for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.55; const h = i === 3 ? 0.075 : 0.05; spikes.push(spike([Math.sin(a) * 0.104, 0.075, Math.cos(a) * 0.113], [Math.sin(a) * 0.25, 1, Math.cos(a) * 0.25], 0.013, h, 4)); }
+  for (let i = 0; i < 5; i++) { const a = PI + (i - 2) * 0.5; spikes.push(spike([Math.sin(a) * 0.104, 0.075, Math.cos(a) * 0.113], [Math.sin(a) * 0.25, 1, Math.cos(a) * 0.25], 0.012, 0.04, 4)); }
+  return {
+    acc: [T(lathe([[0.1, 0.045], [0.108, 0.045], [0.11, 0.08], [0.102, 0.08], [0.1, 0.045]], 18), [0, 0, 0], [0, 0, 0], [1, 1, 1.09]), ...spikes],
+    glow: [T(octa(0.013), [0, 0.063, 0.119]), T(octa(0.01), [0.1, 0.063, 0.045]), T(octa(0.01), [-0.1, 0.063, 0.045])],
+  };
+});
 B.crown = (c) => {
-  c.add('head', c.mk('a', () => {
-    const spikes = [];
-    for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.55; const h = i === 3 ? 0.075 : 0.05; spikes.push(spike([Math.sin(a) * 0.104, 0.075, Math.cos(a) * 0.113], [Math.sin(a) * 0.25, 1, Math.cos(a) * 0.25], 0.013, h, 4)); }
-    for (let i = 0; i < 5; i++) { const a = PI + (i - 2) * 0.5; spikes.push(spike([Math.sin(a) * 0.104, 0.075, Math.cos(a) * 0.113], [Math.sin(a) * 0.25, 1, Math.cos(a) * 0.25], 0.012, 0.04, 4)); }
-    return {
-      acc: [T(lathe([[0.1, 0.045], [0.108, 0.045], [0.11, 0.08], [0.102, 0.08], [0.1, 0.045]], 18), [0, 0, 0], [0, 0, 0], [1, 1, 1.09]), ...spikes],
-      glow: [T(octa(0.013), [0, 0.063, 0.119]), T(octa(0.01), [0.1, 0.063, 0.045]), T(octa(0.01), [-0.1, 0.063, 0.045])],
-    };
+  if (!c.hi) { c.add('head', CROWN_OLD(c)); return; }
+  // high: skull-conforming circlet with rolled rims, bevelled fleur points, bezel-set gems, thin engraved glow line
+  const P = c.P;
+  c.add('head', c.mk('a:' + c.body, () => {
+    const n = c.n, E0 = 0.36, E1 = 0.56, NA = n(36, 18);
+    const band = headPatch(NA, 3, -PI, PI, E0, E1, 0, P, true, null, (u, v) => 0.009 + 0.005 * v);
+    smoothSeams(band);
+    const ring = (el, off, r) => { const pts = []; for (let k = 0; k <= NA; k++) pts.push([-PI + k / NA * TAU, el]); pts[NA] = [PI - 1e-4, el]; return headLine(pts, off, P, r, NA, 3); };
+    const pts = [], gems = [], bez = [];
+    const fleur = poly([[-0.018, 0], [0.018, 0], [0.012, 0.022], [0.004, 0.03], [0, 0.058], [-0.004, 0.03], [-0.012, 0.022]]);
+    const NP = 9;
+    for (let i = 0; i < NP; i++) {
+      const az = i / NP * TAU, d = dirAE(az, E1 - 0.02), p = headPt(d[0], d[1], d[2], 0.013, P, true), big = i === 0 ? 1.35 : (i % 2 ? 0.8 : 1);
+      pts.push(T(extQ(fleur, 0.006, 0.0018, c.q, 2), p, ya(-0.32, az), [big, big, 1]));
+      if (i % 2 === 0) { const dg = dirAE(az, (E0 + E1) / 2), pg = headPt(dg[0], dg[1], dg[2], 0.0175, P, true); gems.push(T(octa(i === 0 ? 0.012 : 0.0085), pg, ya(0, az), [1, 1.25, 0.55])); bez.push(T(tor(i === 0 ? 0.0125 : 0.009, 0.0022, 3, 10), pg, ya(0, az))); }
+    }
+    return { main: [band], acc: [ring(E0, 0.011, 0.0042), ring(E1, 0.0145, 0.0036), ...pts], trim: bez, glow: gems, panel: [ring((E0 + E1) / 2 + 0.05, 0.0152, 0.0013)] };
   }));
 };
 B.horns = (c) => {
-  c.add('head', c.mk('a', () => ({
-    main: [sweep([[0.055, 0.06, 0.02], [0.11, 0.1, 0.0], [0.15, 0.17, -0.04], [0.14, 0.25, -0.1]], 12, 7, u => 0.026 * (1 - u) + 0.003)],
-    main2: [T(tor(0.03, 0.005, 4, 10), [0.09, 0.077, 0.012], [0.4, 0.9, 0.4])],
-  })));
+  // ridged horns (growth rings), metal base collar and capped tip on high; low/medium keep the plain horn
+  c.add('head', c.mk('a', () => {
+    const path = [[0.055, 0.06, 0.02], [0.11, 0.1, 0.0], [0.15, 0.17, -0.04], [0.14, 0.25, -0.1]];
+    if (!c.hi) return { main: [sweep(path, 12, 7, u => 0.026 * (1 - u) + 0.003)], main2: [T(tor(0.03, 0.005, 4, 10), [0.09, 0.077, 0.012], [0.4, 0.9, 0.4])] };
+    const ridge = (u) => (0.026 * (1 - u) + 0.003) * (1 + 0.1 * Math.pow(Math.max(0, Math.sin(u * PI * 11)), 6) * (1 - u));
+    const curve = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(...p)), false, 'centripetal');
+    const tip = curve.getPointAt(1), tan = curve.getTangentAt(0.97);
+    return {
+      main: [sweep(curve, 30, 9, ridge)],
+      main2: [T(tor(0.03, 0.005, 4, 14), [0.09, 0.077, 0.012], [0.4, 0.9, 0.4])],
+      trim: [sweep([[0.05, 0.057, 0.022], [0.068, 0.07, 0.016], [0.083, 0.08, 0.011]], 6, 10, () => 0.03), spike([tip.x - tan.x * 0.02, tip.y - tan.y * 0.02, tip.z - tan.z * 0.02], [tan.x, tan.y, tan.z], 0.0055, 0.026, 6)],
+      panel: [sweep([[0.07, 0.08, 0.012], [0.12, 0.13, -0.015], [0.145, 0.2, -0.06]], 10, 3, u => 0.0014 * (1 - u) + 0.0006)],
+    };
+  }));
 };
 B.halo = (c) => {
   const grp = c.mk('a', () => ({ main: [T(tor(0.12, 0.009, 6, 32), [0, 0, 0], [HALF, 0, 0]), T(tor(0.098, 0.003, 4, 32), [0, 0, 0], [HALF, 0, 0])] }));
@@ -765,12 +1028,19 @@ B.crystal_head = (c) => {
 // ===== torso / back =====
 B.shoulder_rockets = (c) => {
   c.add('sh', c.mk('a', () => {
-    const tubes = [], tips = [];
-    for (const dx of [-1, 1]) for (const dy of [-1, 1]) { tubes.push(T(cyl(0.02, 0.02, 0.05, 10), [0.02 + dx * 0.024, 0.11 + dy * 0.019, 0.09], [HALF, 0, 0])); tips.push(T(cyl(0.014, 0.014, 0.004, 10), [0.02 + dx * 0.024, 0.11 + dy * 0.019, 0.116], [HALF, 0, 0])); }
-    return {
-      main: [T(box(0.1, 0.08, 0.18), [0.02, 0.11, -0.01])], dark: tubes, glow: tips,
-      acc: [T(box(0.005, 0.045, 0.06), [0.072, 0.13, -0.08]), T(box(0.005, 0.045, 0.06), [-0.032, 0.13, -0.08])], metal: [T(cyl(0.03, 0.04, 0.05, 8), [0.01, 0.055, 0])],
+    const tubes = [], tips = [], N = c.hi ? 14 : 10;
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]) { tubes.push(T(cyl(0.02, 0.02, 0.05, N), [0.02 + dx * 0.024, 0.11 + dy * 0.019, 0.09], [HALF, 0, 0])); tips.push(T(cyl(0.014, 0.014, 0.004, N), [0.02 + dx * 0.024, 0.11 + dy * 0.019, 0.116], [HALF, 0, 0])); }
+    const L = {
+      main: [c.hi ? T(extQ(rrect(0.1, 0.08, 0.016), 0.17, 0.006, c.q, 2), [0.02, 0.11, -0.01]) : T(box(0.1, 0.08, 0.18), [0.02, 0.11, -0.01])], dark: tubes, glow: tips,
+      acc: [T(box(0.005, 0.045, 0.06), [0.072, 0.13, -0.08]), T(box(0.005, 0.045, 0.06), [-0.032, 0.13, -0.08])], metal: [T(cyl(0.03, 0.04, 0.05, c.hi ? N : 8), [0.01, 0.055, 0])],
     };
+    if (c.hi) {
+      // launcher frame ring, side vents, warning stripe, rivets
+      L.acc.push(T(extQ(rrect(0.108, 0.088, 0.018), 0.012, 0.003, c.q, 2), [0.02, 0.11, 0.075]));
+      L.dark.push(...[0, 1, 2].map(i => T(box(0.004, 0.006, 0.07), [0.0715, 0.088 + i * 0.012, -0.02])), ...[0, 1, 2].map(i => T(box(0.004, 0.006, 0.07), [-0.0315, 0.088 + i * 0.012, -0.02])));
+      L.trim = [T(box(0.104, 0.008, 0.02), [0.02, 0.152, -0.06]), ...[[-0.022, 0.072], [0.062, 0.072], [-0.022, 0.148], [0.062, 0.148]].map(([x, y]) => T(sph(0.004, 6, 4), [x, y, 0.082]))];
+    }
+    return L;
   }));
 };
 /**
@@ -804,30 +1074,59 @@ function addCloth(c, where, at, opt, mats) {
 B.cape_holo = (c) => {
   const fill = c.own({ color: c.mainHex, additive: true, opacity: 0.26, side: 'double', intensity: 1.2 });
   const wire = c.own({ color: shadeHex(c.mainHex, 0.4), additive: true, opacity: 0.55, wire: true, intensity: 2 });
-  addCloth(c, 'chest', [0, 0.3, -0.135], { w: 0.42, h: 1.0, cols: 6, rows: 10, flare: f => 1 + 0.55 * f, wrap: 0.07, lift: 0.9, wave: 0.07 }, [fill, wire]);
+  addCloth(c, 'chest', [0, 0.3, backAt(c, -0.135, 0.12, 0.3, 0.012)], { w: 0.42, h: 1.0, cols: 6, rows: 10, flare: f => 1 + 0.55 * f, wrap: 0.07, lift: 0.9, wave: 0.07 }, [fill, wire]);
   c.add('chest', c.mk('top', () => ({ glow: [sweep([[0.165, 0.29, 0.06], [0.13, 0.31, -0.07], [0, 0.315, -0.13], [-0.13, 0.31, -0.07], [-0.165, 0.29, 0.06]], 14, 5, () => 0.009)] })));
   c.tick((dt, t) => { const gl = Math.sin(t * 23) > 0.96 ? 0.4 : 1; fill.opacity = (0.22 + 0.06 * Math.sin(t * 5)) * gl; wire.opacity = (0.45 + 0.15 * Math.sin(t * 3.3)) * gl; });
 };
 B.backpack = (c) => {
-  c.add('chest', c.mk('a', () => {
-    const strap = sweep([[0.1, 0.06, 0.15], [0.11, 0.24, 0.16], [0.11, 0.335, 0.02], [0.1, 0.27, -0.15]], 12, 5, () => 0.011);
-    return {
-      main: [T(box(0.22, 0.26, 0.1), [0, 0.17, -0.2])], sec: [T(cyl(0.045, 0.045, 0.22, 10), [0, 0.32, -0.2], [0, 0, HALF]), T(box(0.15, 0.09, 0.03), [0, 0.1, -0.262])],
-      dark: [strap, ...mirX([strap])], acc: [T(box(0.03, 0.03, 0.012), [0.1, 0.12, 0.162]), T(box(0.03, 0.03, 0.012), [-0.1, 0.12, 0.162])],
+  // satchel pack: bevelled leather body (high), bedroll with straps, front pocket with flap + buckle, shoulder straps
+  const grp = c.mk('a', () => {
+    const strap = sweep([[0.1, 0.06, 0.15], [0.11, 0.24, 0.16], [0.11, 0.335, 0.02], [0.1, 0.27, -0.15]], c.hi ? 12 : 8, c.hi ? 5 : 4, () => 0.011);
+    const L = {
+      main: [c.hi ? T(extQ(rrect(0.22, 0.26, 0.035), 0.085, 0.008, c.q, 2), [0, 0.17, -0.2]) : T(box(0.22, 0.26, 0.1), [0, 0.17, -0.2])],
+      sec: [T(cyl(0.045, 0.045, 0.22, c.hi ? 12 : 10), [0, 0.32, -0.2], [0, 0, HALF]), c.hi ? T(extQ(rrect(0.15, 0.09, 0.02), 0.022, 0.005, c.q, 2), [0, 0.1, -0.258]) : T(box(0.15, 0.09, 0.03), [0, 0.1, -0.262])],
+      dark: [strap, ...mirX([strap])],
+      acc: [T(box(0.03, 0.03, 0.012), [0.1, 0.12, 0.162]), T(box(0.03, 0.03, 0.012), [-0.1, 0.12, 0.162])],
     };
-  }));
+    if (c.hi) {
+      // flap over the pocket, bedroll ties, buckle and edge piping (leather vs metal contrast)
+      L.main.push(T(extQ(rrect(0.156, 0.05, 0.016), 0.008, 0.003, c.q, 2), [0, 0.135, -0.272], [-0.18, 0, 0]));
+      L.dark.push(T(tor(0.047, 0.005, 3, 14), [0.07, 0.32, -0.2], [0, HALF, 0]), T(tor(0.047, 0.005, 3, 14), [-0.07, 0.32, -0.2], [0, HALF, 0]),
+        T(box(0.016, 0.07, 0.004), [0, 0.11, -0.278]));
+      L.trim = [T(tor(0.009, 0.0022, 3, 8), [0, 0.085, -0.281]), T(box(0.012, 0.004, 0.006), [0, 0.087, -0.282])];
+      L.acc.push(sweep([[-0.108, 0.04, -0.243], [-0.108, 0.3, -0.243], [0.108, 0.3, -0.243], [0.108, 0.04, -0.243]], 12, 3, () => 0.0025, 0.05));
+    }
+    return L;
+  });
+  grp.position.z = backAt(c, -0.15, 0.05, 0.3, 0.006) + 0.15;
+  c.add('chest', grp);
 };
 B.jetpack = (c) => {
-  c.add('chest', c.mk('a', () => ({
-    metal: [T(box(0.2, 0.24, 0.04), [0, 0.18, -0.16])],
-    main: [T(cyl(0.05, 0.05, 0.3, 12), [0.07, 0.17, -0.215]), T(cyl(0.05, 0.05, 0.3, 12), [-0.07, 0.17, -0.215])],
-    acc: [T(sph(0.05, 12, 6, 0, TAU, 0, HALF), [0.07, 0.32, -0.215]), T(sph(0.05, 12, 6, 0, TAU, 0, HALF), [-0.07, 0.32, -0.215])],
-    dark: [T(cyl(0.032, 0.05, 0.06, 12, true), [0.07, -0.01, -0.215]), T(cyl(0.032, 0.05, 0.06, 12, true), [-0.07, -0.01, -0.215])],
-    glow: [T(tor(0.035, 0.006, 4, 12), [0.07, -0.035, -0.215], [HALF, 0, 0]), T(tor(0.035, 0.006, 4, 12), [-0.07, -0.035, -0.215], [HALF, 0, 0])],
-  })));
+  // twin-thruster pack: plate with panel lines, ribbed tanks, nozzle cones with heat rings, thin glow strips (no blobs)
+  const grp = c.mk('a', () => {
+    const N = c.hi ? 14 : 12, L = {
+      metal: [c.hi ? T(extQ(rrect(0.2, 0.24, 0.03), 0.032, 0.006, c.q, 2), [0, 0.18, -0.16]) : T(box(0.2, 0.24, 0.04), [0, 0.18, -0.16])],
+      main: [T(cyl(0.05, 0.05, 0.3, N), [0.07, 0.17, -0.215]), T(cyl(0.05, 0.05, 0.3, N), [-0.07, 0.17, -0.215])],
+      acc: [T(sph(0.05, N, 6, 0, TAU, 0, HALF), [0.07, 0.32, -0.215]), T(sph(0.05, N, 6, 0, TAU, 0, HALF), [-0.07, 0.32, -0.215])],
+      dark: [T(cyl(0.032, 0.05, 0.06, N, true), [0.07, -0.01, -0.215]), T(cyl(0.032, 0.05, 0.06, N, true), [-0.07, -0.01, -0.215])],
+      glow: [T(tor(0.035, 0.004, 3, N), [0.07, -0.035, -0.215], [HALF, 0, 0]), T(tor(0.035, 0.004, 3, N), [-0.07, -0.035, -0.215], [HALF, 0, 0])],
+    };
+    if (c.hi) {
+      for (const x of [0.07, -0.07]) {
+        L.acc.push(...[0.06, 0.17, 0.28].map(y => T(tor(0.051, 0.0035, 3, N), [x, y, -0.215], [HALF, 0, 0])));
+        L.glow.push(bar([x + Math.sign(x) * 0.0505, 0.08, -0.215], [x + Math.sign(x) * 0.0505, 0.26, -0.215], 0.0028, 0.004));
+        L.dark.push(T(cyl(0.052, 0.052, 0.012, N), [x, 0.022, -0.215]));
+      }
+      L.dark.push(bar([0, 0.07, -0.177], [0, 0.29, -0.177], 0.004, 0.003), bar([-0.085, 0.1, -0.177], [0.085, 0.1, -0.177], 0.003, 0.003));
+      L.trim = [0.08, -0.08].flatMap(x => [0.075, 0.285].map(y => T(sph(0.006, 6, 4), [x, y, -0.177])));
+    }
+    return L;
+  });
+  const dz = backAt(c, -0.14, 0.05, 0.3, 0.006) + 0.14;
+  grp.position.z = dz; c.add('chest', grp);
   const fg = G('jetpack:flame', () => { const a = cone(0.036, 0.24, 8); a.rotateX(PI); a.translate(0, -0.12, 0); return merge([T(a, [0.07, 0, 0]), T(a, [-0.07, 0, 0])]); });
   const fm = c.own({ color: c.glowHex, additive: true, opacity: 0.8, intensity: 2.4 });
-  const flame = c.mesh(fg, fm); flame.position.set(0, -0.04, -0.215);
+  const flame = c.mesh(fg, fm); flame.position.set(0, -0.04, -0.215 + dz);
   const h = new THREE.Group(); h.add(flame); c.add('chest', h);
   const track = tracker(c.rig);
   c.tick((dt, t) => { const m = track(dt); const boost = clamp(Math.abs(m.up) * 0.3 + Math.abs(m.fwd) * 0.06, 0, 1.2); flame.scale.set(1, 0.45 + boost + 0.2 * Math.sin(t * 37) + 0.1 * Math.sin(t * 23), 1); fm.opacity = 0.6 + 0.2 * Math.sin(t * 29); });
@@ -853,82 +1152,132 @@ B.tail = (c) => {
   c.tick((dt, t) => { const m = track(dt); const lift = clamp(m.fwd * 0.04, -0.2, 0.5); segs.forEach((s, i) => { s.rotation.y = Math.sin(t * 2.4 - i * 0.6) * 0.12 * (1 + i * 0.12); s.rotation.x = s.userData.bx + Math.sin(t * 1.7 - i * 0.5) * 0.04 + (i === 0 ? lift : 0); }); });
 };
 B.fur_collar = (c) => {
-  c.add('chest', c.mk('a', () => {
-    const R = rng(77), list = [];
-    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; const s = 0.04 + R() * 0.018; list.push(T(new THREE.DodecahedronGeometry(1, 0), [Math.sin(a) * 0.16, 0.3 + R() * 0.02, Math.cos(a) * 0.12 - 0.01], [R() * 3, R() * 3, 0], [s, s * 0.8, s])); }
-    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; const s = 0.042 + R() * 0.016; list.push(T(new THREE.DodecahedronGeometry(1, 0), [Math.sin(a) * 0.2, 0.27, Math.cos(a) * 0.145 - 0.01], [R() * 3, R() * 3, 0], [s, s * 0.75, s])); }
-    return { main: list };
-  }));
+  // fitted fur mantle: rolled leather base on the real shoulders (chest probe) + rows of tapered tufts pointing out/down
+  const S = chestSurf(c);
+  c.add('chest', c.mk('a:' + S.sig, () => {
+    const R = rng(77), hi = c.hi, lo = c.lo, YR = 0.3;
+    const rows = hi ? [[22, 0.0, 0.11, 1], [18, 0.5, 0.085, 0.8], [14, 0.25, 0.06, 0.62]] : lo ? [[12, 0, 0.1, 1], [9, 0.5, 0.07, 0.7]] : [[16, 0, 0.105, 1], [12, 0.5, 0.075, 0.72]];
+    const seg = hi ? 6 : 5, tufts = [], tips = [];
+    rows.forEach(([N, ph, len, w], ri) => {
+      for (let i = 0; i < N; i++) {
+        const t = (i + ph) / N * TAU - PI, yr = YR - ri * 0.012 + R() * 0.008;
+        const p = S.pt(t, yr, 0.004 + ri * 0.006), a = S.az(t), out = [Math.sin(a), 0, Math.cos(a)];
+        const L = len * (0.8 + R() * 0.45) * (Math.abs(t) > 2.4 ? 1.15 : 1), dir = [out[0] * (0.75 - ri * 0.18), -0.55 - ri * 0.18 + R() * 0.15, out[2] * (0.75 - ri * 0.18)];
+        const g = cone(0.03 * w, L, seg); g.translate(0, L / 2, 0);
+        const tq = qdir(...dir).multiply(new THREE.Quaternion().setFromAxisAngle(_Y, a + R() * 0.6));
+        (ri === rows.length - 1 && hi ? tips : tufts).push(T(g, p, tq, [1, 1, 0.45]));
+        g.dispose();
+      }
+    });
+    const base = [];
+    for (let k = 0; k <= (hi ? 24 : 12); k++) { const t = -PI + k / (hi ? 24 : 12) * TAU; base.push(S.pt(t, YR + 0.005, 0.006)); }
+    base[base.length - 1] = base[0].slice();
+    const ring = sweep(base, hi ? 28 : 12, hi ? 6 : 4, () => 0.016), L = hi ? { main: tufts, dark: [ring] } : { main: [...tufts, ring] };
+    if (hi) { L.main2 = tips; L.trim = [0.95, -0.95].map(t => T(tor(0.014, 0.004, 3, 10), S.pt(t, YR - 0.03, 0.03), ya(0, S.az(t)))); }
+    return L;
+  }), null, true);
 };
 B.spine_crystals = (c) => {
-  c.add('chest', c.mk('a', () => {
+  const z0 = torsoPt(PI, 0.15, 0)[2];
+  const sc = c.add('chest', c.mk('a', () => {
     const list = [];
     for (let i = 0; i < 6; i++) { const y = 0.3 - i * 0.075, z = torsoPt(PI, y, 0)[2]; const x = (i % 2 ? 0.02 : -0.02); list.push(crystal([x, y, z], [x * 4, 0.6, -0.8], 0.09 - i * 0.008, 0.026 - i * 0.002)); }
     return { crystal: list };
   }));
+  if (sc && sc.children[0]) sc.children[0].position.z = backAt(c, z0, 0.0, 0.3, 0.004) - z0;
 };
-const coatTorso = (gap) => patch(18, 6, (u, v) => torsoPt(gap + u * (TAU - gap * 2), lerp(-0.03, 0.335, v), 0.024 + 0.01 * (1 - v)), [0, 0.15, 0]);
+/** Coat/robe torso fitted to the real chest (chest probe, bone space): open at the front by `gap` (rad). */
+const coatTorso = (c, S, gap) => patch(c.hi ? c.n(26, 12) : 18, c.hi ? 8 : 6, (u, v) => S.pt(gap + u * (TAU - gap * 2), lerp(-0.03, 0.335, v), 0.016 + 0.01 * (1 - v)), [0, 0.15 * S.yk, 0]);
+/** Fitted sleeve (upper arm) and cuff (forearm) bands; flare = extra outward offset at the wrist (robe bell sleeves). */
+function sleeves(c, flare, cuffMat, ringR) {
+  for (const sd of ['L', 'R']) {
+    const A = limbFit(c, 'arm', sd), F = limbFit(c, 'fore', sd), NU = c.hi ? c.n(14, 8) : 10;
+    c.add('arm', c.mk('sleeve:' + A.sig, () => ({ mainD: [band(A.s, NU, c.hi ? 3 : 1, -PI, PI, -0.28 * A.k, -0.0 * A.k, 0.0095)] })), sd, true);
+    c.add('fore', c.mk('cuff:' + F.sig + ':' + flare, () => {
+      const yA = -0.25 * F.k, yB = -0.005 * F.k, off = (u, v) => 0.009 + flare * Math.pow(1 - v, 1.6);
+      return { mainD: [band(F.s, flare ? 12 : NU, c.hi ? 4 : 1, -PI, PI, yA, yB, off)], [cuffMat]: [bandRing(F.s, yA + 0.004, 0.009 + flare * 0.94, ringR, flare ? 14 : 12, -PI, PI, c.hi ? 4 : 3)] };
+    }), sd, true);
+  }
+}
 B.lab_coat = (c) => {
-  c.add('chest', c.mk('a', () => ({
-    mainD: [coatTorso(0.32)],
-    main2: [T(box(0.05, 0.15, 0.008), [0.055, 0.25, 0.152], [0.1, 0.3, 0.35]), T(box(0.05, 0.15, 0.008), [-0.055, 0.25, 0.152], [0.1, -0.3, -0.35])],
-  })));
+  const S = chestSurf(c);
+  c.add('chest', c.mk('a:' + S.sig, () => {
+    const lap = (sx) => T(box(0.05, 0.15, 0.008), S.pt(sx * 0.28, 0.25, 0.03), [0.1, sx * 0.3, sx * 0.35]);
+    const L = { mainD: [coatTorso(c, S, 0.32)], main2: [lap(1), lap(-1)] };
+    if (c.hi) L.sec = [0.2, 0.1, 0.0].map(yr => T(cyl(0.006, 0.006, 0.004, 8), S.pt(0.3, yr, 0.026), ya(HALF, S.az(0.3))));
+    return L;
+  }), null, true);
   const skirt = c.mk('skirt', () => ({
-    mainD: [T(lathe([[0.27, -0.62], [0.22, -0.3], [0.19, -0.05], [0.172, 0.2]], 16, 0.4, TAU - 0.8), [0, 0, 0], [0, 0, 0], [1, 1, 0.72])],
+    mainD: [T(lathe([[0.27, -0.62], [0.22, -0.3], [0.19, -0.05], [0.172, 0.2]], c.hi ? 24 : 16, 0.4, TAU - 0.8), [0, 0, 0], [0, 0, 0], [1, 1, 0.72])],
     main2: [T(box(0.07, 0.06, 0.01), [0.13, -0.15, 0.158], [0, 0.55, 0]), T(box(0.07, 0.06, 0.01), [-0.13, -0.15, 0.158], [0, -0.55, 0])],
   }));
   const sk = new THREE.Group(); sk.add(skirt); c.add('hips', sk);
-  for (const s of ['L', 'R']) {
-    c.add('arm', c.mk('sleeve', () => ({ mainD: [T(cyl(0.066, 0.062, 0.27, 10, true), [0, -0.14, 0])] })), s);
-    c.add('fore', c.mk('cuff', () => ({ mainD: [T(cyl(0.06, 0.056, 0.22, 10, true), [0, -0.12, 0])], main2: [T(tor(0.056, 0.008, 4, 12), [0, -0.23, 0], [HALF, 0, 0])] })), s);
-  }
+  sleeves(c, 0, 'main2', 0.007);
   const track = tracker(c.rig);
   c.tick((dt, t) => { const m = track(dt); skirt.rotation.x = clamp(-m.fwd * 0.04, -0.3, 0.1) + Math.sin(t * 2) * 0.01; });
 };
 B.robe = (c) => {
-  c.add('chest', c.mk('a', () => ({ mainD: [coatTorso(0)], acc: [T(box(0.03, 0.34, 0.01), [0, 0.15, torsoPt(0, 0.15, 0.03)[2]])] })));
+  const S = chestSurf(c);
+  c.add('chest', c.mk('a:' + S.sig, () => {
+    const L = { mainD: [coatTorso(c, S, 0)], acc: [T(box(0.03, 0.34 * S.yk, 0.01), S.pt(0, 0.15, 0.024))] };
+    if (c.hi) L.acc.push(bandLine(S, [[-1.05, 0.33 * S.yk], [-0.5, 0.25 * S.yk], [0, 0.2 * S.yk], [0.5, 0.25 * S.yk], [1.05, 0.33 * S.yk]], 0.027, 0.0045, 14, 4));
+    return L;
+  }), null, true);
   const skirt = c.mk('skirt', () => ({
-    mainD: [T(lathe([[0.3, -0.9], [0.25, -0.5], [0.2, -0.15], [0.175, 0.05], [0.165, 0.2]], 18), [0, 0, 0], [0, 0, 0], [1, 1, 0.75])],
-    acc: [T(tor(0.172, 0.018, 4, 18), [0, 0.08, 0], [HALF, 0, 0], [1, 0.76, 1])],
+    mainD: [T(lathe([[0.3, -0.9], [0.25, -0.5], [0.2, -0.15], [0.175, 0.05], [0.165, 0.2]], c.hi ? 26 : 18), [0, 0, 0], [0, 0, 0], [1, 1, 0.75])],
+    acc: [T(tor(0.172, 0.018, 4, c.hi ? 26 : 18), [0, 0.08, 0], [HALF, 0, 0], [1, 0.76, 1]), ...(c.hi ? [T(tor(0.3, 0.006, 3, 26), [0, -0.885, 0], [HALF, 0, 0], [1, 0.75, 1])] : [])],
     sec: [T(box(0.12, 0.8, 0.01), [0, -0.45, 0.192], [-0.09, 0, 0])],
   }));
   const sk = new THREE.Group(); sk.add(skirt); c.add('hips', sk);
-  for (const s of ['L', 'R']) {
-    c.add('arm', c.mk('sleeve', () => ({ mainD: [T(cyl(0.07, 0.068, 0.28, 10, true), [0, -0.14, 0])] })), s);
-    c.add('fore', c.mk('cuff', () => ({ mainD: [T(cyl(0.06, 0.105, 0.26, 12, true), [0, -0.13, 0])], acc: [T(tor(0.104, 0.007, 4, 14), [0, -0.26, 0], [HALF, 0, 0])] })), s);
-  }
+  sleeves(c, 0.045, 'acc', 0.007);
   const track = tracker(c.rig);
   c.tick((dt, t) => { const m = track(dt); skirt.rotation.x = clamp(-m.fwd * 0.035, -0.28, 0.1); skirt.rotation.z = Math.sin(t * 1.7) * 0.012 + clamp(m.lat * 0.02, -0.1, 0.1); });
 };
 B.samurai_armor = (c) => {
-  c.add('chest', c.mk('a', () => {
-    const bands = [], laces = [];
+  // dō: overlapping lacquered lames fitted to the real torso (chest probe), lacing cords at every lame edge (+ cross-lacing on high)
+  const S = chestSurf(c), yk = S.yk;
+  c.add('chest', c.mk('a:' + S.sig, () => {
+    const bands = [], laces = [], NU = c.hi ? c.n(22, 12) : c.lo ? 9 : 12;
     for (let i = 0; i < 4; i++) {
-      const y0 = 0.0 + i * 0.078, y1 = y0 + 0.074;
-      bands.push(T(lathe([[torsoR(y0) + 0.028, y0], [torsoR(y1) + 0.018, y1]], 18), [0, 0, 0], [0, 0, 0], [1, 1, 0.75]));
-      laces.push(T(tor(torsoR(y1) + 0.02, 0.004, 3, 24), [0, y1, 0], [HALF, 0, 0], [1, 0.75, 1]));
+      const y0 = (0.0 + i * 0.078) * yk, y1 = y0 + 0.074 * yk;
+      bands.push(band(S, NU, c.hi ? 3 : 1, -PI, PI, y0, y1, (u, v) => 0.016 + 0.012 * (1 - v) + 0.004 * (3 - i) / 3));
+      laces.push(bandRing(S, y0 + 0.003, 0.03 + 0.004 * (3 - i) / 3, 0.0042, NU, -PI, PI, 3));
+      if (c.hi) for (let k = 0; k < 6; k++) { const a = -PI + (k + 0.5) / 6 * TAU; laces.push(bandLine(S, [[a - 0.04, y0 + 0.006], [a, (y0 + y1) / 2], [a + 0.04, y1 - 0.006]], 0.024 + 0.004 * (3 - i) / 3, 0.0022, 4, 3)); }
     }
     return { mainD: bands, acc: laces };
-  }));
+  }), null, true);
   for (const s of ['L', 'R']) c.add('sh', c.mk('sode', () => ({
-    mainD: [0, 1, 2].map(i => T(cyl(0.112 + i * 0.008, 0.12 + i * 0.008, 0.07, 8, true, HALF - 0.75, 1.5), [-0.03, -0.01 - i * 0.062, 0])),
-    acc: [T(box(0.012, 0.012, 0.16), [0.085, 0.03, 0])],
+    mainD: [0, 1, 2].map(i => T(cyl(0.112 + i * 0.008, 0.12 + i * 0.008, 0.07, c.hi ? 14 : 8, true, HALF - 0.75, 1.5), [-0.03, -0.01 - i * 0.062, 0])),
+    acc: [T(box(0.012, 0.012, 0.16), [0.085, 0.03, 0]), ...(c.hi ? [0, 1, 2].map(i => T(tor(0.12 + i * 0.008, 0.0035, 3, 14, 1.5), [-0.03, -0.045 - i * 0.062, 0], [HALF, 0, HALF - 0.75])) : [])],
   })), s);
-  c.add('hips', c.mk('kusazuri', () => {
+  // kusazuri: tassets hung around the real hips (hips probe)
+  const H = hipsSurf(c);
+  c.add('hips', c.mk('kusazuri:' + H.sig, () => {
     const panels = [], laces = [];
     for (const a of [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5, 2.5, -2.5, PI]) {
-      const p = [Math.sin(a) * 0.175, -0.07, Math.cos(a) * 0.135];
+      const r = H.R(0.0, a) + 0.022, p = [Math.sin(a) * r, -0.07, Math.cos(a) * r];
       panels.push(T(box(0.11, 0.18, 0.014), p, ya(-0.16, a)));
-      laces.push(T(box(0.1, 0.01, 0.018), [p[0], 0.02, p[2]], [0, a, 0]));
+      laces.push(T(box(0.1, 0.01, 0.018), [Math.sin(a) * (r + 0.004), 0.02, Math.cos(a) * (r + 0.004)], [0, a, 0]));
+      if (c.hi) laces.push(T(box(0.1, 0.006, 0.016), [Math.sin(a) * (r + 0.006) + Math.sin(a) * 0.018, -0.06, Math.cos(a) * (r + 0.006) + Math.cos(a) * 0.018], ya(-0.16, a)));
     }
     return { main: panels, acc: laces };
-  }));
+  }), null, true);
 };
 B.plates_orbit = (c) => {
+  // orbiting shield shards: high = bevelled hex plates with a dark inset panel and a thin glow outline (no flat white discs)
   const grp = c.mk('a', () => {
-    const plates = [], cores = [];
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; const p = [Math.sin(a) * 0.5, Math.sin(a * 2) * 0.06, Math.cos(a) * 0.5]; plates.push(T(cyl(0.065, 0.065, 0.012, 6), p, ya(HALF, a), 1)); cores.push(T(cyl(0.018, 0.018, 0.004, 6), [Math.sin(a) * 0.508, p[1], Math.cos(a) * 0.508], ya(HALF, a))); }
-    return { main: plates, glow: cores };
+    const plates = [], cores = [], panels = [], lines = [];
+    const hex = (r) => poly(Array.from({ length: 6 }, (_, k) => [Math.cos(k / 6 * TAU + PI / 6) * r, Math.sin(k / 6 * TAU + PI / 6) * r * 1.12]));
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU, y = Math.sin(a * 2) * 0.06, at = (r) => [Math.sin(a) * r, y, Math.cos(a) * r];
+      if (!c.hi) { plates.push(T(cyl(0.065, 0.065, 0.012, 6), at(0.5), ya(HALF, a), 1)); cores.push(T(cyl(0.018, 0.018, 0.004, 6), at(0.508), ya(HALF, a))); continue; }
+      plates.push(T(extQ(hex(0.06), 0.008, 0.004, c.q, 1), at(0.5), [0, a, 0]));
+      panels.push(T(extQ(hex(0.04), 0.004, 0.0015, c.q, 1), at(0.5065), [0, a, 0]));
+      const ol = Array.from({ length: 7 }, (_, k) => { const t = k / 6 * TAU + PI / 6, r = 0.048; return [Math.cos(t) * r, Math.sin(t) * r * 1.12, 0]; });
+      lines.push(T(sweep(ol, 12, 3, () => 0.0014, 0), at(0.5095), [0, a, 0]));
+      cores.push(T(octa(0.009), at(0.51), [0, a, 0], [1, 1.3, 0.5]));
+    }
+    return c.hi ? { main: plates, panel: panels, glow: lines, core: cores } : { main: plates, glow: cores };
   });
   grp.position.y = 0.18;
   const h = new THREE.Group(); h.add(grp); c.add('chest', h);
@@ -957,10 +1306,19 @@ B.nebula_body = (c) => {
 
 // ===== arms / legs =====
 B.boxing_gloves = (c) => {
-  c.add('hand', c.mk('a', () => ({
-    main: [T(sph(0.07, 14, 10), [0, -0.06, 0.02], [0, 0, 0], [1, 1.15, 1.25]), T(sph(0.03, 10, 8), [-0.055, -0.045, 0.05], [0.3, 0, 0], [1, 1.4, 1])],
-    sec: [T(cyl(0.055, 0.058, 0.07, 12), [0, 0.0, 0])], acc: [T(tor(0.057, 0.008, 4, 14), [0, -0.015, 0], [HALF, 0, 0])],
-  })));
+  c.add('hand', c.mk('a', () => {
+    const L = {
+      main: [T(sph(0.07, c.hi ? 18 : 14, c.hi ? 12 : 10), [0, -0.06, 0.02], [0, 0, 0], [1, 1.15, 1.25]), T(sph(0.03, 10, 8), [-0.055, -0.045, 0.05], [0.3, 0, 0], [1, 1.4, 1])],
+      sec: [T(cyl(0.055, 0.058, 0.07, c.hi ? 16 : 12), [0, 0.0, 0])], acc: [T(tor(0.057, 0.008, 4, c.hi ? 18 : 14), [0, -0.015, 0], [HALF, 0, 0])],
+    };
+    if (c.hi) {
+      // knuckle padding seam, cuff lacing, wrist strap
+      L.main2 = [T(tor(0.06, 0.0035, 3, 18, PI), [0, -0.085, 0.03], [0.2, 0, HALF])];
+      L.white = [0, 1, 2, 3].map(i => T(box(0.024, 0.003, 0.004), [0, 0.022 - i * 0.012, 0.058], [0, 0, (i % 2 ? 1 : -1) * 0.5]));
+      L.acc.push(T(tor(0.057, 0.005, 3, 18), [0, 0.03, 0], [HALF, 0, 0]));
+    }
+    return L;
+  }));
 };
 B.arm_cannon = (c) => {
   const S = c.side || 'R';
@@ -993,7 +1351,19 @@ B.jet_boots = (c) => {
   c.tick((dt, t) => { const m = track(dt); const boost = clamp(Math.abs(m.up) * 0.4 + Math.abs(m.fwd) * 0.05, 0, 1.3); flame.scale.set(1, 0.3 + boost + 0.2 * Math.sin(t * 41 + ph), 1); fm.opacity = 0.55 + 0.2 * Math.sin(t * 31 + ph); });
 };
 B.knee_spikes = (c) => {
-  c.add('shin', c.mk('a', () => ({ metal: [T(sph(0.045, 10, 8), [0, 0, 0.045], [0, 0, 0], [1, 1, 0.6])], acc: [spike([0, 0.01, 0.06], [0, 0.3, 1], 0.025, 0.1, 6)] })));
+  // fitted knee cop: domed plate on the knee with a rolled rim, rivets and a forward spike (thin glow seam on high)
+  const F = limbFit(c, 'shin'), s = F.s;
+  c.add('shin', c.mk('a:' + F.sig, () => {
+    const rk = clamp(s.R(-0.04 * F.k, HALF) / 0.065, 0.7, 1.6), y0 = 0.0, z0 = s.R(-0.03 * F.k, 0) - 0.012 * rk, R0 = 0.046 * rk;
+    const dome = T(sph(1, c.hi ? 12 : 10, c.hi ? 7 : 6, 0, TAU, 0, HALF * 0.85), [0, y0, z0], [HALF, 0, 0], [R0, R0 * 0.62, R0 * 1.08]);
+    const L = { metal: [dome], acc: [spike([0, y0 + 0.006, z0 + R0 * 0.55], [0, 0.3, 1], 0.022 * rk, 0.09 * rk, c.hi ? 7 : 6)] };
+    if (c.hi) {
+      L.main2 = [T(tor(R0 * 0.93, 0.0042 * rk, 3, c.n(14, 8)), [0, y0, z0 + R0 * 0.36], [0, 0, 0], [1, 1.08, 1])];
+      L.dark = [0, 1, 2, 3].map(i => { const a = 0.6 + i * (PI - 1.2) / 3 + PI; return T(sph(0.004 * rk, 6, 4), [Math.cos(a) * R0 * 0.78, y0 + Math.sin(a) * R0 * 0.82, z0 + R0 * 0.4]); });
+      L.glow = [T(tor(R0 * 0.58, 0.0015 * rk, 3, 14, PI), [0, y0 - 0.004, z0 + R0 * 0.5], [0, 0, PI])];
+    }
+    return L;
+  }), undefined, true);
 };
 B.hoverboard = (c) => {
   const grp = c.mk('a', () => {
@@ -1023,36 +1393,82 @@ function weapon(c, grp, tilt = 0) {
   c.rig.weaponGroups = c.rig.weaponGroups || {}; c.rig.weaponGroups[S] = grp;
   return grp;
 }
-B.greatsword = (c) => weapon(c, c.mk('a', () => ({
-  steel: [along(ext(bladeShape(1.15, 0.07, 0.2, 0.065), 0.016, 0.006), 0.17)],
-  main: [T(box(0.06, 0.32, 0.06), [0, 0, 0.15]), spike([0, 0.16, 0.15], [0, 1, 0.3], 0.025, 0.08, 4), spike([0, -0.16, 0.15], [0, -1, 0.3], 0.025, 0.08, 4), T(octa(0.035), [0, 0, -0.16])],
-  dark: [rodZ(0.022, 0.024, 0.28, 0)], glow: [0.38, 0.58, 0.78].map(z => T(box(0.03, 0.008, 0.08), [0, 0, z])),
-})), -0.4);
+B.greatsword = (c) => weapon(c, c.mk('a', () => {
+  if (!c.hi) return {
+    steel: [along(ext(bladeShape(1.15, 0.07, 0.2, 0.065), 0.016, 0.006), 0.17)],
+    main: [T(box(0.06, 0.32, 0.06), [0, 0, 0.15]), spike([0, 0.16, 0.15], [0, 1, 0.3], 0.025, 0.08, 4), spike([0, -0.16, 0.15], [0, -1, 0.3], 0.025, 0.08, 4), T(octa(0.035), [0, 0, -0.16])],
+    dark: [rodZ(0.022, 0.024, 0.28, 0)], glow: [0.38, 0.58, 0.78].map(z => T(box(0.03, 0.008, 0.08), [0, 0, z])),
+  };
+  // high: bevelled blade with a dark fuller and thin rune seams, bevelled cross-guard, wrapped grip, lathe pommel
+  const guard = poly([[-0.03, -0.17], [0.03, -0.15], [0.034, 0], [0.03, 0.15], [-0.03, 0.17], [-0.02, 0]]);
+  return {
+    steel: [along(extQ(bladeShape(1.15, 0.07, 0.2, 0.065), 0.014, 0.006, c.q, 2), 0.17)],
+    main: [T(extQ(guard, 0.05, 0.006, c.q, 2), [0, 0, 0.15], [0, HALF, 0]), spike([0, 0.165, 0.15], [0, 1, 0.3], 0.022, 0.07, 6), spike([0, -0.165, 0.15], [0, -1, 0.3], 0.022, 0.07, 6),
+      T(lathe([[0, 0], [0.028, 0.006], [0.034, 0.024], [0.026, 0.044], [0, 0.05]], 12), [0, 0, -0.14], [-HALF, 0, 0])],
+    dark: [T(box(0.003, 0.03, 0.7), [0.0088, 0, 0.6]), T(box(0.003, 0.03, 0.7), [-0.0088, 0, 0.6])],
+    grip: [rodZ(0.021, 0.023, 0.28, 0, 10)], acc: [-0.1, -0.05, 0, 0.05, 0.1].map(z => T(tor(0.0235, 0.0032, 3, 10), [0, 0, z])),
+    glow: [0.4, 0.6, 0.8].map(z => T(box(0.0035, 0.004, 0.12), [0.0102, 0, z])).concat([0.4, 0.6, 0.8].map(z => T(box(0.0035, 0.004, 0.12), [-0.0102, 0, z]))),
+    aglow: [T(octa(0.016), [0, 0, 0.15], [0, 0, 0], [0.7, 1, 1])],
+  };
+}), -0.4);
 B.void_sword = (c) => {
   const shp = poly([[0, -0.03], [0.25, -0.04], [0.45, -0.028], [0.68, -0.046], [0.86, 0], [0.66, 0.036], [0.42, 0.026], [0.2, 0.04], [0, 0.03]]);
-  const grp = c.mk('a', () => ({
-    voidm: [along(ext(shp, 0.008, 0.004), 0.1), T(box(0.04, 0.05, 0.04), [0, 0, 0.08]), spike([0, 0.02, 0.08], [0, 1, 0.55], 0.018, 0.12, 5), spike([0, -0.02, 0.08], [0, -1, 0.55], 0.018, 0.12, 5)],
-    dark: [rodZ(0.017, 0.019, 0.15, 0)], glow: [T(octa(0.022), [0, 0, -0.09]), T(octa(0.018), [0, 0, 0.08], [0, 0, 0], [1.4, 1, 1])],
-  }));
+  const grp = c.mk('a', () => {
+    const L = {
+      voidm: [along(c.hi ? extQ(shp, 0.007, 0.0035, c.q, 2) : ext(shp, 0.008, 0.004), 0.1), T(box(0.04, 0.05, 0.04), [0, 0, 0.08]), spike([0, 0.02, 0.08], [0, 1, 0.55], 0.018, 0.12, 5), spike([0, -0.02, 0.08], [0, -1, 0.55], 0.018, 0.12, 5)],
+      dark: [rodZ(0.017, 0.019, 0.15, 0)], glow: [T(octa(0.022), [0, 0, -0.09]), T(octa(0.018), [0, 0, 0.08], [0, 0, 0], [1.4, 1, 1])],
+    };
+    if (c.hi) {
+      // grip wraps, dark fuller groove, guard rim
+      L.acc = [-0.05, -0.02, 0.01, 0.04].map(z => T(tor(0.0195, 0.0026, 3, 10), [0, 0, z]));
+      L.gun = [T(box(0.0025, 0.012, 0.5), [0.0052, 0, 0.42]), T(box(0.0025, 0.012, 0.5), [-0.0052, 0, 0.42]), T(box(0.046, 0.056, 0.008), [0, 0, 0.1])];
+    }
+    return L;
+  });
   const eg = G('void_sword:edge', () => along(T(ext(shp, 0.003, 0), [0, 0, 0], [0, 0, 0], [1.04, 1.4, 1]), 0.095));
-  const em = c.own({ color: c.mainHex === c.hex('primary') ? c.glowHex : c.mainHex, intensity: 2.2 });
+  const em = c.own({ color: c.mainHex === c.hex('primary') ? c.glowHex : c.mainHex, intensity: 1.7 });
   grp.add(c.mesh(eg, em));
   weapon(c, grp, -0.25);
-  c.tick((dt, t) => { if (!c.tinted()) em.emissiveIntensity = 2 + Math.sin(t * 5) * 0.8; });
+  c.tick((dt, t) => { if (!c.tinted()) em.emissiveIntensity = 1.5 + Math.sin(t * 5) * 0.5; });
 };
 B.axe = (c) => weapon(c, c.mk('a', () => {
   const s = new THREE.Shape(); s.moveTo(-0.06, 0.015); s.lineTo(0.06, 0.015); s.lineTo(0.09, -0.05); s.quadraticCurveTo(0.17, -0.15, 0.12, -0.25);
   s.quadraticCurveTo(0.0, -0.2, -0.13, -0.25); s.quadraticCurveTo(-0.15, -0.13, -0.08, -0.05); s.closePath();
-  return {
+  if (!c.hi) return {
     dark: [rodZ(0.018, 0.02, 0.78, 0.24)], steel: [along(ext(s, 0.014, 0.004, 8), 0.55), spike([0, 0.02, 0.55], [0, 1, 0.15], 0.018, 0.09, 4)],
     main: [rodZ(0.03, 0.03, 0.12, 0.55), rodZ(0.024, 0.024, 0.12, -0.05), T(sph(0.026, 8, 6), [0, 0, -0.16])],
+  };
+  // high: bevelled bit with a dark cheek plate, banded haft with leather wraps, socket collars and rivets, thin glow edge seam
+  const cheek = new THREE.Shape(); cheek.moveTo(-0.045, 0.0); cheek.lineTo(0.045, 0.0); cheek.lineTo(0.065, -0.05); cheek.quadraticCurveTo(0.0, -0.09, -0.065, -0.05); cheek.closePath();
+  const edge = []; for (let k = 0; k <= 10; k++) { const t = k / 10, x = lerp(0.118, -0.125, t), y = -0.243 + 0.05 * Math.sin(PI * t); edge.push([0, y, 0.55 + x]); }
+  return {
+    wood: [rodZ(0.018, 0.021, 0.78, 0.24, 10)],
+    steel: [along(extQ(s, 0.012, 0.005, c.q, 8), 0.55), spike([0, 0.02, 0.55], [0, 1, 0.15], 0.016, 0.09, 6)],
+    gun: [along(extQ(cheek, 0.02, 0.003, c.q, 4), 0.55)],
+    main: [rodZ(0.03, 0.03, 0.12, 0.55, 12), rodZ(0.024, 0.024, 0.05, -0.03, 10), T(lathe([[0, 0], [0.024, 0.01], [0.028, 0.025], [0.016, 0.04], [0, 0.045]], 10), [0, 0, -0.13], [-HALF, 0, 0])],
+    grip: [rodZ(0.0215, 0.0215, 0.16, 0.06, 10)],
+    acc: [0.49, 0.61].map(z => T(tor(0.031, 0.004, 3, 12), [0, 0, z])).concat([0.0, 0.12].map(z => T(tor(0.0225, 0.003, 3, 10), [0, 0, z]))),
+    trim: [T(sph(0.006, 6, 4), [0.017, -0.035, 0.55]), T(sph(0.006, 6, 4), [-0.017, -0.035, 0.55])],
+    glow: [sweep(edge, 12, 3, () => 0.0016)],
   };
 }), -0.2);
 B.glaive = (c) => weapon(c, c.mk('a', () => {
   const s = new THREE.Shape(); s.moveTo(0, -0.03); s.quadraticCurveTo(0.22, -0.06, 0.46, 0.07); s.quadraticCurveTo(0.24, 0.015, 0, 0.035); s.closePath();
-  return {
+  if (!c.hi) return {
     dark: [rodZ(0.017, 0.017, 1.55, 0.27)], steel: [along(ext(s, 0.008, 0.003, 8), 1.04), spike([0, 0, -0.5], [0, 0, -1], 0.02, 0.1, 5)],
     main: [rodZ(0.026, 0.026, 0.06, 1.03), T(tor(0.026, 0.006, 4, 10), [0, 0, 0.99])], glow: [T(tor(0.02, 0.005, 4, 10), [0, 0, 0.93])],
+  };
+  // high: bevelled curved blade with back spur, langets, ringed socket, grip wraps at the balance point, thin edge seam
+  const spur = poly([[0.05, 0.03], [0.11, 0.032], [0.15, 0.075], [0.1, 0.045]]);
+  const seam = []; for (let k = 0; k <= 10; k++) { const t = 0.08 + k / 10 * 0.84, a = 1 - t; seam.push([0, a * a * -0.03 + 2 * a * t * -0.06 + t * t * 0.07 + 0.004, 1.04 + 2 * a * t * 0.22 + t * t * 0.46]); }
+  return {
+    dark: [rodZ(0.017, 0.017, 1.55, 0.27, 10)],
+    steel: [along(extQ(s, 0.008, 0.0035, c.q, 10), 1.04), along(extQ(spur, 0.006, 0.002, c.q, 2), 1.04), spike([0, 0, -0.5], [0, 0, -1], 0.02, 0.1, 6)],
+    main: [rodZ(0.026, 0.026, 0.06, 1.03, 12), T(tor(0.026, 0.006, 4, 12), [0, 0, 0.99]), bar([0.019, 0, 0.9], [0.019, 0, 1.0], 0.006, 0.012), bar([-0.019, 0, 0.9], [-0.019, 0, 1.0], 0.006, 0.012),
+      rodZ(0.021, 0.019, 0.05, -0.47, 10)],
+    grip: [rodZ(0.0195, 0.0195, 0.2, 0.0, 10)],
+    acc: [-0.1, 0.1].map(z => T(tor(0.0205, 0.0032, 3, 10), [0, 0, z])).concat([T(tor(0.022, 0.0032, 3, 10), [0, 0, 1.06])]),
+    glow: [T(tor(0.02, 0.0035, 3, 12), [0, 0, 0.93]), sweep(seam.map(p => [0.0045, p[1], p[2]]), 10, 3, () => 0.0013), sweep(seam.map(p => [-0.0045, p[1], p[2]]), 10, 3, () => 0.0013)],
   };
 }), -0.15);
 B.banner_spear = (c) => {
@@ -1083,10 +1499,21 @@ B.time_staff = (c) => {
   weapon(c, grp, 0.05);
   c.tick((dt, t) => { ring.rotation.y = t * 1.2; ring.rotation.x = Math.sin(t * 0.9) * 0.6; });
 };
-B.daggers = (c) => weapon(c, c.mk('a', () => ({
-  steel: [along(ext(bladeShape(0.25, 0.019, 0.07, 0.02), 0.006, 0.003), 0.07)], main: [T(box(0.03, 0.07, 0.02), [0, 0, 0.06]), T(sph(0.017, 8, 6), [0, 0, -0.055])],
-  dark: [rodZ(0.014, 0.015, 0.1, 0)], glow: [T(box(0.014, 0.004, 0.17), [0, -0.012, 0.18])],
-})), -0.15);
+B.daggers = (c) => weapon(c, c.mk('a', () => {
+  if (!c.hi) return {
+    steel: [along(ext(bladeShape(0.25, 0.019, 0.07, 0.02), 0.006, 0.003), 0.07)], main: [T(box(0.03, 0.07, 0.02), [0, 0, 0.06]), T(sph(0.017, 8, 6), [0, 0, -0.055])],
+    dark: [rodZ(0.014, 0.015, 0.1, 0)], glow: [T(box(0.014, 0.004, 0.17), [0, -0.012, 0.18])],
+  };
+  // high: bevelled blade, swept quillons, wrapped grip, lathe pommel, thin fuller seams
+  const q = sweep([[0, -0.045, 0.072], [0, -0.025, 0.062], [0, 0, 0.058], [0, 0.025, 0.062], [0, 0.045, 0.072]], 10, 5, u => 0.004 + 0.005 * (1 - Math.abs(2 * u - 1)));
+  return {
+    steel: [along(extQ(bladeShape(0.25, 0.019, 0.07, 0.02), 0.0055, 0.0028, c.q, 2), 0.07)],
+    main: [q, T(lathe([[0, 0], [0.014, 0.004], [0.017, 0.014], [0.011, 0.024], [0, 0.026]], 10), [0, 0, -0.05], [-HALF, 0, 0])],
+    grip: [rodZ(0.0125, 0.014, 0.1, 0.005, 8)], acc: [-0.025, 0, 0.025].map(z => T(tor(0.0138, 0.0022, 3, 8), [0, 0, z])),
+    dark: [T(box(0.0016, 0.006, 0.14), [0.0034, 0, 0.17]), T(box(0.0016, 0.006, 0.14), [-0.0034, 0, 0.17])],
+    glow: [T(box(0.0018, 0.0022, 0.12), [0.0042, 0, 0.17]), T(box(0.0018, 0.0022, 0.12), [-0.0042, 0, 0.17])],
+  };
+}), -0.15);
 B.whip = (c) => {
   const grp = c.mk('a', () => ({ dark: [rodZ(0.018, 0.022, 0.2, 0.03)], acc: [T(sph(0.025, 8, 6), [0, 0, -0.075])] }));
   const lash = c.mk('lash', () => ({
@@ -1127,11 +1554,24 @@ B.yoyo = (c) => {
 B.disc_shield = (c) => {
   const S = c.side || 'R';
   const sh = c.mk('a', () => {
-    const disc = lathe([[0, -0.012], [0.24, -0.012], [0.235, 0.0], [0.19, 0.015], [0.1, 0.03], [0, 0.035]], 8);
-    const bars = [0, 1, 2].map(i => { const a = HALF + i / 3 * TAU; return T(box(0.028, 0.13, 0.012), [Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.032], [0, 0, a - HALF]); });
+    if (!c.hi) {
+      const disc = lathe([[0, -0.012], [0.24, -0.012], [0.235, 0.0], [0.19, 0.015], [0.1, 0.03], [0, 0.035]], 8);
+      const bars = [0, 1, 2].map(i => { const a = HALF + i / 3 * TAU; return T(box(0.028, 0.13, 0.012), [Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0.032], [0, 0, a - HALF]); });
+      return {
+        main: [T(disc, [0, 0, 0], [HALF, 0, 0])], acc: [T(tor(0.238, 0.016, 4, 8), [0, 0, 0], [0, 0, PI / 8 * 0]), ...bars],
+        glow: [T(octa(0.04), [0, 0, 0.04], [0, 0, 0], [1, 1, 0.5]), T(tor(0.175, 0.005, 4, 8), [0, 0, 0.021])],
+      };
+    }
+    // high: round domed shield with stepped rings, raised boss, rivets on the rim, back grip, thin glow inlay
+    const N = c.n(28, 16);
+    const disc = lathe([[0, -0.014], [0.236, -0.014], [0.242, -0.004], [0.238, 0.006], [0.2, 0.014], [0.192, 0.019], [0.13, 0.028], [0.122, 0.033], [0.06, 0.038], [0, 0.04]], N);
+    const boss = lathe([[0, 0.034], [0.05, 0.034], [0.052, 0.044], [0.042, 0.056], [0.02, 0.064], [0, 0.066]], N);
+    const bars = [0, 1, 2].map(i => { const a = HALF + i / 3 * TAU; return T(extQ(rrect(0.026, 0.11, 0.008), 0.008, 0.0025, c.q, 2), [Math.cos(a) * 0.125, Math.sin(a) * 0.125, 0.032], [0, 0, a - HALF]); });
+    const rivets = Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return T(sph(0.0065, 5, 3), [Math.cos(a) * 0.218, Math.sin(a) * 0.218, 0.012]); });
     return {
-      main: [T(disc, [0, 0, 0], [HALF, 0, 0])], acc: [T(tor(0.238, 0.016, 4, 8), [0, 0, 0], [0, 0, PI / 8 * 0]), ...bars],
-      glow: [T(octa(0.04), [0, 0, 0.04], [0, 0, 0], [1, 1, 0.5]), T(tor(0.175, 0.005, 4, 8), [0, 0, 0.021])],
+      main: [T(disc, [0, 0, 0], [HALF, 0, 0])], acc: [T(tor(0.24, 0.014, 4, N)), ...bars], trim: [T(boss, [0, 0, 0], [HALF, 0, 0]), ...rivets],
+      dark: [T(box(0.03, 0.16, 0.022), [0, 0, -0.026]), T(tor(0.16, 0.003, 3, N), [0, 0, 0.0265])],
+      glow: [T(tor(0.176, 0.0028, 3, N), [0, 0, 0.0215]), T(octa(0.02), [0, 0, 0.068], [0, 0, 0], [1, 1, 0.45])],
     };
   });
   sh.position.set(0.075, -0.15, 0.0); sh.rotation.y = HALF;
@@ -1157,54 +1597,89 @@ B.book = (c) => weapon(c, c.mk('a', () => ({
 })), 0);
 B.scythe = (c) => weapon(c, c.mk('a', () => {
   const s = new THREE.Shape(); s.moveTo(0, 0.035); s.quadraticCurveTo(0.32, 0.11, 0.68, -0.2); s.quadraticCurveTo(0.33, 0.0, 0, -0.035); s.closePath();
-  return {
+  if (!c.hi) return {
     dark: [T(cyl(0.019, 0.021, 1.7, 8), [0, 0.3, 0])], main: [T(cyl(0.03, 0.03, 0.06, 8), [0, 1.12, 0])],
     steel: [along(ext(s, 0.008, 0.003, 10), 0.0, 1.12), spike([0, 1.12, -0.02], [0, 0, -1], 0.015, 0.08, 4)], glow: [T(octa(0.02), [0, 1.12, 0.03])],
   };
+  // high: bevelled crescent blade with a thin glow seam, ringed collar, grip sections, butt spike
+  const seam = []; for (let k = 0; k <= 12; k++) { const t = 0.1 + k / 12 * 0.8, a = 1 - t; seam.push([2 * a * t * 0.325 + t * t * 0.68, a * a * 0.0 + 2 * a * t * 0.055 + t * t * -0.2]); }
+  return {
+    wood: [T(cyl(0.019, 0.021, 1.7, 10), [0, 0.3, 0])],
+    main: [T(cyl(0.03, 0.03, 0.06, 12), [0, 1.12, 0]), T(cyl(0.024, 0.02, 0.06, 10), [0, -0.53, 0]), T(cone(0.02, 0.07, 6), [0, -0.595, 0], [PI, 0, 0])],
+    steel: [along(extQ(s, 0.008, 0.0035, c.q, 12), 0.0, 1.12), spike([0, 1.12, -0.02], [0, 0, -1], 0.015, 0.08, 6)],
+    acc: [1.085, 1.155].map(y => T(tor(0.031, 0.004, 3, 12), [0, y, 0], [HALF, 0, 0])).concat([0.1, 0.4].map(y => T(tor(0.0215, 0.003, 3, 10), [0, y, 0], [HALF, 0, 0]))),
+    grip: [T(cyl(0.0215, 0.0215, 0.26, 10), [0, 0.25, 0])],
+    glow: [T(octa(0.016), [0, 1.12, 0.03], [0, 0, 0], [1, 1, 0.6])].concat([1, -1].map(sx => along(sweep(seam.map(([x, y]) => [x, y + 0.003, sx * 0.0047]), 12, 3, () => 0.0013), 0.0, 1.12))),
+  };
 }), 0.05);
-B.batons = (c) => weapon(c, c.mk('a', () => ({
-  main: [rodZ(0.016, 0.018, 0.52, 0.15)], dark: [rodZ(0.021, 0.021, 0.14, -0.01)],
-  acc: [T(tor(0.024, 0.006, 4, 10), [0, 0, 0.075]), T(sph(0.022, 8, 6), [0, 0, -0.11])], glow: [T(sph(0.02, 8, 6), [0, 0, 0.41])],
-})), -0.2);
+B.batons = (c) => weapon(c, c.mk('a', () => {
+  const L = {
+    main: [rodZ(0.016, 0.018, 0.52, 0.15, c.hi ? 12 : 8)], dark: [rodZ(0.021, 0.021, 0.14, -0.01, c.hi ? 12 : 8)],
+    acc: [T(tor(0.024, 0.006, 4, 10), [0, 0, 0.075]), T(sph(0.022, 8, 6), [0, 0, -0.11])], glow: [T(sph(0.02, 8, 6), [0, 0, 0.41])],
+  };
+  if (c.hi) {
+    // ribbed grip, emitter collar, thin glow seams along the shaft
+    L.acc.push(...[-0.06, -0.03, 0, 0.03].map(z => T(tor(0.0215, 0.0028, 3, 10), [0, 0, z])), T(tor(0.019, 0.004, 3, 12), [0, 0, 0.385]));
+    L.glow.push(T(box(0.0022, 0.0022, 0.26), [0.0168, 0, 0.23]), T(box(0.0022, 0.0022, 0.26), [-0.0168, 0, 0.23]));
+  }
+  return L;
+}), -0.2);
 
 // ===== fx =====
 B.eyes_glow = (c) => {
-  const g = c.mk('a', () => ({ main: [T(sph(1, 10, 8), [0.041, 0.006, 0.104], [0, 0, 0], [0.022, 0.013, 0.008]), T(sph(1, 10, 8), [-0.041, 0.006, 0.104], [0, 0, 0], [0.022, 0.013, 0.008])] }));
-  const hm = c.own({ color: c.mainHex, additive: true, opacity: 0.35, intensity: 1.5 });
-  const hg = G('eyes_glow:halo', () => merge([T(sph(1, 10, 8), [0.041, 0.006, 0.106], [0, 0, 0], [0.034, 0.022, 0.012]), T(sph(1, 10, 8), [-0.041, 0.006, 0.106], [0, 0, 0], [0.034, 0.022, 0.012])]));
+  // thin almond-shaped emissive slits on the face surface + a faint additive halo (no bloom-blowing blobs)
+  const P = c.P;
+  const slit = (az0, w, h, off) => (u, v) => { const az = az0 + (u - 0.5) * w, el = EYE_EL + 0.012 + (u - 0.5) * 0.05 + (v - 0.5) * h * Math.pow(Math.sin(PI * u), 0.8), d = dirAE(az, el); return headPt(d[0], d[1], d[2], off, P, false); };
+  const g = c.mk('a:' + c.body, () => {
+    const nu = c.hi ? 10 : 6, a = patch(nu, 1, slit(EYE_AZ, 0.34, 0.1, 0.0045), [0, 0, 0]);
+    return { main: [a, ...mirX([a])] };
+  });
+  const hm = c.own({ color: c.mainHex, additive: true, opacity: 0.3, intensity: 1.1 });
+  const hg = G('eyes_glow:halo:' + c.body, () => { const a = patch(8, 2, slit(EYE_AZ, 0.48, 0.2, 0.0062), [0, 0, 0]); return merge([a, ...mirX([a])]); });
   g.add(c.mesh(hg, hm));
   c.add('head', g);
-  c.tick((dt, t) => { hm.opacity = 0.28 + 0.1 * Math.sin(t * 3.1); });
+  c.tick((dt, t) => { hm.opacity = 0.22 + 0.08 * Math.sin(t * 3.1); });
 };
 B.glow_lines = (c) => {
-  c.add('chest', c.mk('chest', () => {
-    const l1 = sweep([torsoPt(-1.0, 0.29, 0.006), torsoPt(-0.5, 0.2, 0.008), torsoPt(0, 0.13, 0.008)], 10, 4, () => 0.0045);
-    return { main: [l1, ...mirX([l1]), sweep([torsoPt(0, 0.13, 0.008), torsoPt(0, 0.05, 0.006), torsoPt(0, -0.03, 0.004)], 6, 4, () => 0.0045)] };
-  }));
-  for (const s of ['L', 'R']) {
-    c.add('arm', c.mk('arm', () => ({ main: [T(box(0.007, 0.24, 0.007), [0.055, -0.15, 0])] })), s);
-    c.add('fore', c.mk('fore', () => ({ main: [T(box(0.007, 0.2, 0.007), [0.047, -0.13, 0])] })), s);
-    c.add('thigh', c.mk('thigh', () => ({ main: [T(box(0.007, 0.34, 0.007), [0, -0.22, 0.083], [0.06, 0, 0])] })), s);
-    c.add('shin', c.mk('shin', () => ({ main: [T(box(0.007, 0.3, 0.007), [0.03, -0.22, 0.055], [0.04, 0, 0])] })), s);
+  // thin tapered emissive seams that follow the real body surface (chest probe / limb probes); low/medium keep 12-tri lines
+  const segs = c.hi ? c.n(8, 6) : 2, taper = (r) => (u) => r * (0.35 + 0.65 * Math.sin(PI * clamp(u, 0, 1)));
+  const S = chestSurf(c);
+  c.add('chest', c.mk('chest:' + S.sig, () => {
+    const l1 = sweep([S.pt(-1.0, 0.29, 0.005), S.pt(-0.75, 0.245, 0.006), S.pt(-0.5, 0.2, 0.007), S.pt(-0.22, 0.16, 0.007), S.pt(0, 0.13, 0.007)], c.hi ? c.n(10, 6) : 4, 3, taper(0.0042));
+    const L = { main: [l1, ...mirX([l1]), sweep([S.pt(0, 0.13, 0.007), S.pt(0, 0.05, 0.006), S.pt(0, -0.03, 0.004)], c.hi ? c.n(8, 5) : 3, 3, taper(0.004))] };
+    return L;
+  }), null, true);
+  for (const sd of ['L', 'R']) {
+    const line = (where, az, y0, y1, r) => {
+      const F = limbFit(c, where, sd), s = F.s, k = F.k, pts = [];
+      for (let i = 0; i <= 4; i++) { const u = i / 4; pts.push([az + 0.05 * Math.sin(u * PI), lerp(y0, y1, u) * k]); }
+      c.add(where, c.mk(where + ':' + F.sig, () => ({ main: [bandLine(s, pts, 0.0035, taper(r), segs, 3)] })), sd, true);
+    };
+    line('arm', HALF, -0.04, -0.27, 0.0034);
+    line('fore', HALF, -0.03, -0.23, 0.0032);
+    line('thigh', 0.22, -0.05, -0.39, 0.0036);
+    line('shin', 0.3, -0.08, -0.37, 0.0034);
   }
 };
 function alphaCyl(rt, rb, h, seg, hs, fade) {
-  const g = cyl(rt, rb, h, seg, true); g.translate(0, h / 2, 0);
+  const g = new THREE.CylinderGeometry(rt, rb, h, seg, Math.max(1, hs | 0), true); g.translate(0, h / 2, 0);
   const P = g.attributes.position, col = new Float32Array(P.count * 4);
-  for (let i = 0; i < P.count; i++) { col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = fade(P.getY(i) / h); }
+  for (let i = 0; i < P.count; i++) { col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; const a = fade(clamp(P.getY(i) / h, 0, 1)); col[i * 4 + 3] = Number.isFinite(a) ? clamp(a, 0, 1) : 0; } // clamp: f>1 → NaN alpha → black bloom
   g.setAttribute('color', new THREE.BufferAttribute(col, 4));
   return g;
 }
 B.aura = (c) => {
-  const outerG = G('aura:outer', () => alphaCyl(0.55, 0.42, 2.1, 20, 4, f => 0.32 * Math.pow(1 - f, 1.3)));
-  const innerG = G('aura:inner', () => alphaCyl(0.42, 0.32, 1.7, 16, 3, f => 0.4 * Math.pow(1 - f, 1.5)));
+  // high: extra height rows so the column also fades in at the floor (no hard bright rim); every quality is softer than before
+  const hs = c.hi ? 5 : 1, soft = (f) => (c.hi ? sst(0, 0.12, f) : 1);
+  const outerG = G('aura:outer:' + hs, () => alphaCyl(0.55, 0.42, 2.1, 20, hs, f => 0.22 * soft(f) * Math.pow(Math.max(0, 1 - f), 1.4)));
+  const innerG = G('aura:inner:' + hs, () => alphaCyl(0.42, 0.32, 1.7, 16, Math.min(hs, 3), f => 0.26 * soft(f) * Math.pow(Math.max(0, 1 - f), 1.6)));
   const ringG = G('aura:ring', () => {
     const g = new THREE.RingGeometry(0.3, 0.75, 32, 1); g.rotateX(-HALF);
     const P = g.attributes.position, col = new Float32Array(P.count * 4);
-    for (let i = 0; i < P.count; i++) { const r = Math.hypot(P.getX(i), P.getZ(i)); col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = r < 0.4 ? 0.5 : 0; }
+    for (let i = 0; i < P.count; i++) { const r = Math.hypot(P.getX(i), P.getZ(i)); col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = 1; col[i * 4 + 3] = r < 0.4 ? 0.32 : 0; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 4)); return g;
   });
-  const m = c.own({ color: c.mainHex, dark: true, additive: true, opacity: 1, side: 'double', vertexColors: true, intensity: 1.8 });
+  const m = c.own({ color: c.mainHex, dark: true, additive: true, opacity: 1, side: 'double', vertexColors: true, intensity: 1.25 });
   const outer = c.mesh(outerG, m), inner = c.mesh(innerG, m), ring = c.mesh(ringG, m); ring.position.y = 0.02;
   const g = new THREE.Group(); g.add(outer, inner, ring);
   const wr = clamp(fin(c.rig.radius, 0.45) / 0.45, 0.8, 2.2); g.scale.set(wr, 1, wr);
@@ -1527,34 +2002,38 @@ B.mask_grin = (c) => {
 
 // ----- torso -----
 B.chest_plate = (c) => {
-  c.add('chest', c.mk('a', () => {
+  const S = chestSurf(c), tp = S.pt, yk = S.yk;
+  c.add('chest', c.mk('a:' + S.sig, () => {
     const yb = (ax) => -0.03 + 0.1 * Math.pow(ax, 1.2), yt = (xn) => 0.33 - 0.025 * Math.abs(xn) - 0.035 * Math.exp(-Math.pow(xn / 0.18, 2));
-    const front = patch(c.n(16, 8), c.n(9, 5), (u, v) => { const xn = u * 2 - 1; return torsoPt(xn * 1.15, lerp(yb(Math.abs(xn)), yt(xn), v), 0.016); }, [0, 0.15, 0]);
-    const back = patch(c.n(14, 7), c.n(7, 4), (u, v) => { const xn = u * 2 - 1, ax = Math.abs(xn); return torsoPt(PI + xn * 1.05, lerp(0.05 + 0.06 * ax, 0.31 - 0.02 * ax, v), 0.014); }, [0, 0.15, 0]);
-    const pec = (s) => patch(c.n(9, 4), c.n(6, 3), (u, v) => torsoPt(s * lerp(0.075, 1.02, u), lerp(0.155 + 0.035 * u, 0.312 - 0.03 * u * u, v), 0.025 + 0.004 * Math.sin(PI * v)), [0, 0.2, 0]);
+    const front = patch(c.n(16, 8), c.n(9, 5), (u, v) => { const xn = u * 2 - 1; return tp(xn * 1.15, lerp(yb(Math.abs(xn)), yt(xn), v), 0.016 + 0.004 * Math.sin(PI * v) * (1 - xn * xn)); }, [0, 0.15 * yk, 0]);
+    const back = patch(c.n(14, 7), c.n(7, 4), (u, v) => { const xn = u * 2 - 1, ax = Math.abs(xn); return tp(PI + xn * 1.05, lerp(0.05 + 0.06 * ax, 0.31 - 0.02 * ax, v), 0.014); }, [0, 0.15 * yk, 0]);
+    const pec = (s) => patch(c.n(9, 4), c.n(6, 3), (u, v) => tp(s * lerp(0.075, 1.02, u), lerp(0.155 + 0.035 * u, 0.312 - 0.03 * u * u, v), 0.027 + 0.006 * Math.sin(PI * v) * Math.sin(PI * u)), [0, 0.2 * yk, 0]);
     const abs = [];
     for (let r = 0; r < 3; r++) for (const s of [1, -1]) {
       const y0 = -0.015 + r * 0.05;
-      abs.push(patch(c.n(4, 2), 2, (u, v) => torsoPt(s * lerp(0.06, 0.5 - r * 0.04, u), lerp(y0, y0 + 0.04, v), 0.022), [0, 0.1, 0]));
+      abs.push(patch(c.n(4, 2), 2, (u, v) => tp(s * lerp(0.06, 0.5 - r * 0.04, u), lerp(y0, y0 + 0.04, v), 0.023 + 0.003 * Math.sin(PI * v)), [0, 0.1 * yk, 0]));
     }
-    const rimT = [], rimB = [];
-    for (let i = 0; i <= 12; i++) { const xn = i / 6 - 1; rimT.push(torsoPt(xn * 1.15, yt(xn) - 0.002, 0.02)); rimB.push(torsoPt(xn * 1.15, yb(Math.abs(xn)) + 0.002, 0.02)); }
-    const ridge = sweep([torsoPt(0, -0.02, 0.026), torsoPt(0, 0.08, 0.03), torsoPt(0, 0.17, 0.032), torsoPt(0, 0.27, 0.03)], c.n(10, 4), 4, () => 0.0055);
-    const groove = sweep([torsoPt(0.95, 0.06, 0.018), torsoPt(0.8, 0.1, 0.0185), torsoPt(0.62, 0.135, 0.019)], c.n(6, 3), 3, () => 0.0028);
-    const zc = torsoPt(0, 0.12, 0.03)[2];
+    const rimT = [], rimB = [], pecRim = [];
+    for (let i = 0; i <= 12; i++) { const xn = i / 6 - 1; rimT.push(tp(xn * 1.15, yt(xn) - 0.002, 0.021)); rimB.push(tp(xn * 1.15, yb(Math.abs(xn)) + 0.002, 0.021)); }
+    for (let i = 0; i <= 8; i++) { const u = i / 8; pecRim.push(tp(lerp(0.075, 1.02, u), 0.155 + 0.035 * u - 0.001, 0.029)); }
+    const ridge = sweep([tp(0, -0.02, 0.027), tp(0, 0.08, 0.031), tp(0, 0.17, 0.034), tp(0, 0.27, 0.031)], c.n(10, 4), 4, () => 0.0055);
+    const groove = sweep([tp(0.95, 0.06, 0.019), tp(0.8, 0.1, 0.0195), tp(0.62, 0.135, 0.02)], c.n(6, 3), 3, () => 0.0026);
+    const zc = tp(0, 0.12, 0.03)[2], yc = 0.12 * yk;
+    const rivets = [];
+    if (c.hi) for (const xn of [-0.85, -0.55, 0.55, 0.85]) { const p = tp(xn * 1.15, yt(xn) - 0.014, 0.024); rivets.push(T(sph(0.0055, 6, 4), p)); }
     const out = {
       mainD: [front, back],
       main: [pec(1), pec(-1)],
       main2: abs,
       acc: [sweep(rimT, c.n(18, 8), 4, () => 0.0065), sweep(rimB, c.n(18, 8), 4, () => 0.0055), ridge,
-        sweep([torsoPt(PI, 0.06, 0.02), torsoPt(PI, 0.18, 0.022), torsoPt(PI, 0.3, 0.02)], c.n(8, 4), 4, () => 0.007)],
-      metal: [T(cyl(0.03, 0.034, 0.012, 6), [0, 0.12, zc + 0.002], [HALF, 0, 0])],
-      glow: [T(octa(0.017), [0, 0.12, zc + 0.01], [0, 0, 0], [1, 1.25, 0.5])],
+        sweep([tp(PI, 0.06, 0.02), tp(PI, 0.18, 0.022), tp(PI, 0.3, 0.02)], c.n(8, 4), 4, () => 0.007)],
+      metal: [T(cyl(0.03, 0.034, 0.012, c.n(8, 6)), [0, yc, zc + 0.002], [HALF, 0, 0]), ...rivets],
+      core: [T(octa(0.017), [0, yc, zc + 0.01], [0, 0, 0], [1, 1.25, 0.5])],
       panel: [groove, ...mirX([groove])],
     };
-    if (!c.lo) out.glow.push(T(tor(0.036, 0.0028, 3, c.n(12, 6)), [0, 0.12, zc + 0.009], [0, 0, PI / 6]));
+    if (!c.lo) { out.core.push(T(tor(0.036, 0.0022, 3, c.n(12, 6)), [0, yc, zc + 0.009], [0, 0, PI / 6])); out.panel.push(sweep(pecRim, c.n(10, 5), 3, () => 0.0028), ...mirX([sweep(pecRim, c.n(10, 5), 3, () => 0.0028)])); }
     return out;
-  }));
+  }), null, true);
 };
 B.chest_gem = (c) => {
   const grp = c.mk('a', () => {
@@ -1575,36 +2054,74 @@ B.chest_gem = (c) => {
   c.add('chest', grp);
   c.tick((dt, t) => { const p = 0.5 + 0.5 * Math.sin(t * 2.6); hm.opacity = 0.18 + 0.22 * p; halo.scale.setScalar(0.85 + 0.3 * p); });
 };
-/** Layered pauldron in shoulder-bone coords (outward +X), tilted like v1. */
+/** Flip a geometry to face inward (index winding + normals). */
+function inward(g) {
+  if (g.index) { const ia = g.index.array; for (let k = 0; k < ia.length; k += 3) { const t = ia[k + 1]; ia[k + 1] = ia[k + 2]; ia[k + 2] = t; } }
+  else flipWinding(g);
+  const n = g.attributes.normal; if (n) { for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); n.needsUpdate = true; }
+  return g;
+}
+// Pauldron in NORMALISED deltoid space (unit sphere = the fitted deltoid cap, +X outward, +Z forward). The group is
+// scaled/positioned per rig by deltFit, so one cached geometry fits every body. Shell axis tilts outward by PAD_TILT.
+const PAD_TILT = 0.5, PAD_P0 = 1.18;
+const _pe1 = [Math.sin(PAD_TILT), Math.cos(PAD_TILT), 0], _pe2 = [Math.cos(PAD_TILT), -Math.sin(PAD_TILT), 0];
+/** Direction at polar p (from the tilted axis) and azimuth q (0 = outward/down side, +HALF = forward) × radius r. */
+function padPt(p, q, r) {
+  const cp = Math.cos(p), sp = Math.sin(p), cq = Math.cos(q), sq = Math.sin(q);
+  return [r * (cp * _pe1[0] + sp * cq * _pe2[0]), r * (cp * _pe1[1] + sp * cq * _pe2[1]), r * (sp * sq)];
+}
+function padShell(nu, nv, p0, p1, q0, q1, r, th) {
+  const f = (rr) => (u, v) => padPt(lerp(p0, p1, v), lerp(q0, q1, u), typeof rr === 'function' ? rr(u, v) : rr);
+  const outer = patch(nu, nv, f(r), [0, 0, 0]);
+  if (!th) return [outer];
+  return [outer, inward(patch(nu, nv, f(typeof r === 'function' ? (u, v) => r(u, v) - th : r - th), [0, 0, 0]))];
+}
 function padLayers(c, extra) {
-  return c.mk('pad', () => {
-    const n = c.n;
-    const dome = T(sph(0.095, n(20, 10), n(10, 6), 0, TAU, 0, 1.22), [0, 0, 0], [0, 0, 0], [1.1, 0.84, 1.06]);
+  return c.mk('pad3', () => {
+    const n = c.n, lo = c.lo;
+    const full = Math.abs(-PI - PI) >= TAU - 1e-3;
+    // dome: outer + inner face (no see-through from below), soft crest along the front-back ridge
+    const crest = (u, v) => 1.2 + 0.035 * Math.exp(-Math.pow(Math.sin(lerp(-PI, PI, u)) * 3, 2)) * (1 - v);
+    const dome = padShell(n(22, 10), n(9, 4), 0, PAD_P0, -PI, PI, crest, lo ? 0 : 0.04);
+    if (full) dome.forEach(smoothSeams);
+    // overlapping lames over the upper arm (outer half)
     const lames = [], trims = [], rivets = [];
-    for (let i = 0; i < (c.lo ? 1 : 2); i++) {
-      const r0 = 0.1 + i * 0.007, y = -0.035 - i * 0.034;
-      lames.push(T(cyl(r0, r0 + 0.012, 0.04, n(16, 8), true, HALF - 1.25, 2.5), [0.012 + i * 0.008, y, 0], [0, 0, -0.08 * i]));
-      const pts = []; for (let k = 0; k <= 10; k++) { const th = HALF - 1.25 + k / 10 * 2.5; pts.push([0.012 + i * 0.008 + Math.sin(th) * (r0 + 0.013), y - 0.02, Math.cos(th) * (r0 + 0.013)]); }
-      trims.push(sweep(pts, n(12, 6), 3, () => 0.0042));
+    const NL = lo ? 1 : 2;
+    for (let i = 0; i < NL; i++) {
+      const p0 = PAD_P0 - 0.14 + i * 0.22, p1 = p0 + 0.3, r = 1.235 + i * 0.05, q = 1.32 - i * 0.12;
+      lames.push(...padShell(n(14, 6), 2, p0, p1, -q, q, (u, v) => r + 0.02 * v, lo ? 0 : 0.035));
+      const pts = []; for (let k = 0; k <= 10; k++) pts.push(padPt(p1, lerp(-q, q, k / 10), r + 0.025));
+      trims.push(sweep(pts, n(12, 6), 3, () => 0.05));
     }
-    const rimPts = []; for (let k = 0; k <= 16; k++) { const a = k / 16 * TAU; rimPts.push([Math.cos(a) * 0.103, 0.024, Math.sin(a) * 0.099]); }
-    trims.push(sweep(rimPts, n(20, 10), 4, () => 0.0085));
-    for (let k = 0; k < (c.lo ? 0 : 6); k++) { const a = HALF - 1.1 + k / 5 * 2.2; rivets.push(T(sph(0.0065, 6, 4), [Math.sin(a) * 0.104 + 0.004, 0.03, Math.cos(a) * 0.1])); }
-    // emissive strip over the dome crown (front → back)
-    const strip = []; for (let k = 0; k <= 8; k++) { const zz = -0.07 + k / 8 * 0.14, yy = 0.0798 * Math.sqrt(Math.max(0, 1 - (0.045 / 0.1045) ** 2 - (zz / 0.1007) ** 2)); strip.push([0.045, yy + 0.003, zz]); }
-    const L = { main: [dome], main2: lames, acc: trims, metal: rivets, glow: [sweep(strip, n(10, 4), 3, () => 0.0035)] };
+    // rolled rim along the dome edge
+    const rim = []; for (let k = 0; k <= 24; k++) rim.push(padPt(PAD_P0, -PI + k / 24 * TAU, 1.19));
+    trims.push(sweep(rim, n(26, 12), 4, () => 0.075));
+    // raised ridge front → back over the crown
+    const ridge = []; for (let k = 0; k <= 10; k++) { const t = lerp(-1.05, 1.05, k / 10); ridge.push(padPt(Math.abs(t), t >= 0 ? HALF : -HALF, 1.245)); }
+    trims.push(sweep(ridge, n(12, 6), 4, (u) => 0.06 * (1 - 0.35 * Math.abs(2 * u - 1))));
+    if (!lo) for (let k = 0; k < 7; k++) rivets.push(T(sph(0.055, 6, 4), padPt(PAD_P0 - 0.13, lerp(-1.45, 1.45, k / 6), 1.205)));
+    // thin emissive inlay arc on the outer face
+    const arc = []; for (let k = 0; k <= 12; k++) arc.push(padPt(0.92, lerp(-1.15, 1.15, k / 12), 1.215));
+    const L = { main: dome, main2: lames, acc: trims, metal: rivets, glow: [sweep(arc, n(14, 6), 3, () => 0.026)] };
     if (extra) extra(L);
-    const Pp = [0.012, 0.016, 0], R = [0, 0, -0.42];
-    for (const k of Object.keys(L)) L[k] = xf(L[k], Pp, R);
     return L;
   });
 }
-B.shoulder_pads = (c) => { c.add('sh', padLayers(c)); };
+/** Attach a normalised pauldron group, fitted to this side's deltoid. */
+function addPad(c, grp, side) {
+  const f = deltFit(c, side);
+  grp.scale.set(f.rx, f.ry, f.rz);
+  grp.position.set(f.cx, f.cy, f.cz);
+  const h = new THREE.Group(); h.add(grp);
+  return c.add('sh', h, side, true);
+}
+B.shoulder_pads = (c) => { addPad(c, padLayers(c)); };
 B.shoulder_spikes = (c) => {
-  c.add('sh', padLayers(c, (L) => {
+  addPad(c, padLayers(c, (L) => {
     const s = c.n(6, 4);
-    L.steel = [spike([0.0, 0.07, 0], [0.3, 1, 0], 0.022, 0.12, s), spike([0.045, 0.055, 0.045], [0.6, 0.8, 0.3], 0.018, 0.09, s), spike([0.045, 0.055, -0.045], [0.6, 0.8, -0.3], 0.018, 0.09, s)];
-    L.metal.push(...[[0.0, 0.07, 0], [0.045, 0.055, 0.045], [0.045, 0.055, -0.045]].map(p => T(tor(0.019, 0.004, 3, c.n(10, 6)), p, [HALF, 0, 0])));
+    const spk = (p, q, len, r) => { const b = padPt(p, q, 1.2), d = padPt(p - 0.25, q, 1); return spike(b, d, r, len, s); };
+    L.steel = [spk(0.12, 0, 1.75, 0.28), spk(0.72, 0.75, 1.3, 0.22), spk(0.72, -0.75, 1.3, 0.22)];
+    L.metal.push(...[[0.12, 0], [0.72, 0.75], [0.72, -0.75]].map(([p, q]) => { const b = padPt(p, q, 1.215), nn = padPt(p, q, 1); return T(tor(0.26, 0.05, 3, c.n(10, 6)), b, qdir(nn[0], nn[1], nn[2]).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), HALF))); }));
   }));
 };
 
@@ -1627,13 +2144,13 @@ function capeTop(c, mantle) {
 }
 const capeOpt = (c, o) => ({ ...o, cols: c.n(o.cols, 4), rows: c.n(o.rows, 6) });
 B.cape = (c) => {
-  addCloth(c, 'chest', [0, 0.3, -0.135], capeOpt(c, { w: 0.44, h: 1.0, cols: 8, rows: 14, flare: f => 1 + 0.55 * f, wrap: 0.07, lift: 1, folds: 0.014, foldN: 3, trim: 1,
+  addCloth(c, 'chest', [0, 0.3, backAt(c, -0.135, 0.12, 0.3, 0.012)], capeOpt(c, { w: 0.44, h: 1.0, cols: 8, rows: 14, flare: f => 1 + 0.55 * f, wrap: 0.07, lift: 1, folds: 0.014, foldN: 3, trim: 1,
     sec: true, secFlare: 0.55, secCols: 9, secRows: 13, secMat: c.mat('mainD') }),
     [[c.mat('main'), c.mat('trim')], [c.mat('lining'), c.mat('lining')]]);
   c.add('chest', capeTop(c, !c.lo));
 };
 B.wing_cape = (c) => {
-  addCloth(c, 'chest', [0, 0.3, -0.135], capeOpt(c, {
+  addCloth(c, 'chest', [0, 0.3, backAt(c, -0.135, 0.12, 0.3, 0.012)], capeOpt(c, {
     w: 0.44, h: 1.1, cols: 14, rows: 12, flare: f => 1 + 1.5 * Math.pow(f, 0.85), wrap: 0.06, lift: 1.1, wave: 0.06, swayX: 0.3, folds: 0.008, foldN: 6, trim: 1,
     len: xn => (0.8 + 0.2 * Math.abs(Math.cos(xn * PI * 2))) * (1 - 0.32 * xn * xn),
   }), [[c.mat('main'), c.mat('trim')], [c.mat('lining'), c.mat('lining')]]);
@@ -1682,7 +2199,7 @@ B.wings_mech = (c) => {
     glow: [T(cyl(0.017, 0.017, 0.004, c.n(12, 6)), [0, -0.033, -0.055], [HALF + 0.5, 0, 0])],
   }));
   const up = blades(0, 2), lo = blades(2, c.lo ? 4 : 5);
-  const grp = new THREE.Group(); grp.add(up, lo, hub); grp.position.set(0.07, 0.24, -0.165);
+  const grp = new THREE.Group(); grp.add(up, lo, hub); grp.position.set(0.07, 0.24, backAt(c, -0.165, 0.18, 0.3, 0.03));
   const h = new THREE.Group(); h.add(grp); c.add('chest', h);
   const ph = c.side === 'R' ? 0.4 : 0, track = tracker(c.rig);
   let spread = 0;
@@ -1708,7 +2225,7 @@ B.wings_feather = (c) => {
     for (let i = 0; i < NC; i++) { const u = 0.08 + 0.85 * i / Math.max(1, NC - 1), p = curve.getPointAt(u); cov.push(T(feather(0.12 + 0.1 * u, 0.042), [p.x, p.y + 0.012, p.z + 0.008], [0, 0, -1.55 + 1.05 * u])); }
     return { main: [sweep(curve, c.n(14, 6), c.n(7, 4), u => 0.03 * (1 - u) + 0.01), ...prim, ...sec], main2: cov, white: shafts };
   });
-  grp.position.set(0.06, 0.25, -0.15); grp.scale.setScalar(0.85);
+  grp.position.set(0.06, 0.25, backAt(c, -0.15, 0.18, 0.3, 0.02)); grp.scale.setScalar(0.85);
   const h = new THREE.Group(); h.add(grp); c.add('chest', h);
   const track = tracker(c.rig); let air = 0, ph = 0;
   c.tick((dt, t) => {
@@ -1734,55 +2251,89 @@ B.wings_energy = (c) => {
   });
   const spines = c.mk('spine', () => ({ main: [sweep([[0, 0, 0], [0.35, 0.18, -0.12], [0.8, 0.42, -0.3]], c.n(10, 5), 4, u => 0.008 * (1 - u) + 0.002), sweep([[0, 0, 0], [0.4, 0.0, -0.16], [0.72, -0.08, -0.29]], c.n(10, 5), 4, u => 0.007 * (1 - u) + 0.002)],
     acc: [T(sph(0.026, c.n(10, 6), c.n(8, 5)))] }));
-  const grp = new THREE.Group(); grp.add(panel, edges, spines); grp.position.set(0.06, 0.24, -0.16);
+  const grp = new THREE.Group(); grp.add(panel, edges, spines); grp.position.set(0.06, 0.24, backAt(c, -0.16, 0.18, 0.3, 0.025));
   const h = new THREE.Group(); h.add(grp); c.add('chest', h);
   c.tick((dt, t) => { fm.opacity = 0.3 + 0.16 * Math.sin(t * 4); const s = 1 + 0.035 * Math.sin(t * 4); grp.scale.setScalar(s); grp.rotation.y = Math.sin(t * 1.6) * 0.08; });
 };
 
 // ----- arms / legs -----
 B.gauntlets = (c) => {
-  c.add('fore', c.mk('a', () => {
-    const n = c.n;
-    const plates = [0, 1, 2].slice(0, c.lo ? 1 : 3).map(i => T(cyl(0.063 + i * 0.002, 0.066 + i * 0.002, 0.045, n(12, 6), true, HALF - 1.05, 2.1), [0, -0.12 - i * 0.04, 0]));
-    const rivets = c.lo ? [] : [-0.12, -0.16, -0.2].map(y => T(sph(0.006, 6, 4), [0.069, y - 0.012, 0.03]));
-    return {
-      main: [lathe([[0.047, -0.262], [0.059, -0.25], [0.062, -0.2], [0.059, -0.14], [0.054, -0.1], [0.064, -0.088], [0.062, -0.076], [0.05, -0.076]], n(14, 8))],
-      main2: plates,
-      acc: [bar([0.067, -0.25, 0], [0.067, -0.1, 0], 0.012, 0.022), spike([0.066, -0.12, 0], [1, 0.7, 0], 0.011, 0.05, n(5, 4))],
-      metal: rivets,
-      glow: [T(tor(0.061, 0.0045, 3, n(16, 8)), [0, -0.214, 0], [HALF, 0, 0]), ...(c.lo ? [] : [bar([0.069, -0.235, -0.028], [0.069, -0.15, -0.028], 0.004, 0.006)])],
+  // forearm shell fitted to the real forearm (limb probe): flared cuff, overlapping lames, ridge + fin, rivets, thin glow seams
+  const F = limbFit(c, 'fore'), s = F.s, k = F.k;
+  c.add('fore', c.mk('a:' + F.sig, () => {
+    const n = c.n, hi = c.hi, lo = c.lo, yA = -0.258 * k, yB = -0.082 * k, NU = n(18, 8);
+    const L = {
+      main: [band(s, NU, hi ? 6 : lo ? 2 : 3, -PI, PI, yA, yB, (u, v) => 0.0075 + 0.0075 * sst(0.32, 0, v) + 0.0015 * sst(0.75, 1, v))],
+      main2: [], acc: [], metal: [], glow: [],
     };
-  }));
+    // overlapping lames over the outer half (each sits a hair higher than the one below)
+    const NLm = lo ? 1 : 3;
+    for (let i = 0; i < NLm; i++) {
+      const y1 = (-0.1 - i * 0.042) * k, y0 = y1 - 0.046 * k;
+      L.main2.push(band(s, n(12, 6), hi ? 3 : 2, HALF - 1.05, HALF + 1.05, y0, y1, (u, v) => 0.0102 + i * 0.0016 + 0.0035 * Math.sin(PI * u) * (0.4 + 0.6 * v)));
+      if (hi) L.acc.push(bandLine(s, Array.from({ length: 9 }, (_, j) => [HALF - 1.0 + 2.0 * j / 8, y0 + 0.002]), 0.0112 + i * 0.0016 + 0.0032 * 0.4, 0.0022, 12, 3));
+    }
+    L.acc.push(bandRing(s, yA + 0.005, 0.0158, 0.0048, NU, -PI, PI, 3));
+    if (!lo) L.acc.push(bandLine(s, [[HALF, yA + 0.02], [HALF, lerp(yA, yB, 0.5)], [HALF, yB - 0.01]], 0.0175, (u) => 0.0055 - 0.002 * u, hi ? 10 : 4, hi ? 5 : 4));
+    const sp = s.pt(HALF, -0.12 * k, 0.019);
+    L.acc.push(spike(sp, [1, 0.7, 0], 0.011, 0.05, n(5, 4)));
+    L.glow.push(bandRing(s, -0.214 * k, 0.0128, 0.0018, NU, -PI, PI, 3));
+    if (hi) L.glow.push(bandLine(s, [[HALF - 0.45, -0.235 * k], [HALF - 0.47, -0.2 * k], [HALF - 0.45, -0.155 * k]], 0.016, 0.0016, 6, 3));
+    if (hi) for (const y of [-0.12, -0.16, -0.2]) L.metal.push(T(sph(0.0045, 6, 4), s.pt(HALF + 0.62, (y - 0.012) * k, 0.0155)), T(sph(0.0045, 6, 4), s.pt(HALF - 0.62, (y - 0.012) * k, 0.0155)));
+    return L;
+  }), undefined, true);
   c.add('hand', c.mk('k', () => ({
     acc: [T(extQ(rrect(0.075, 0.064, 0.012), 0.018, 0.004, c.q, 3), [0, -0.095, 0.01], [HALF, 0, HALF])],
     main: [T(extQ(rrect(0.07, 0.065, 0.016), 0.012, 0.003, c.q, 3), [0.043, -0.05, 0.005], [0, HALF, 0])],
-    glow: c.lo ? [] : [T(sph(0.008, 6, 4), [0.05, -0.05, 0.005])],
+    glow: c.lo ? [] : [T(sph(0.006, 6, 4), [0.05, -0.05, 0.005])],
+    metal: c.hi ? [0, 1, 2, 3].map(i => T(sph(0.0042, 6, 4), [-0.026 + i * 0.0175, -0.118, 0.012])) : [],
   })));
 };
 B.bracers = (c) => {
-  c.add('fore', c.mk('a', () => {
-    const n = c.n, runes = [];
-    if (!c.lo) for (let k = 0; k < 5; k++) { const a = HALF - 0.8 + k * 0.4, r = 0.0575; runes.push(bar([Math.sin(a) * r, -0.15, Math.cos(a) * r], [Math.sin(a + 0.12) * r, -0.21 + (k % 2) * 0.02, Math.cos(a + 0.12) * r], 0.003, 0.003)); }
-    return {
-      main: [lathe([[0.044, -0.242], [0.055, -0.236], [0.057, -0.2], [0.056, -0.15], [0.058, -0.13], [0.049, -0.125]], n(14, 8))],
-      acc: [T(tor(0.0565, 0.0035, 3, n(16, 8)), [0, -0.234, 0], [HALF, 0, 0]), T(tor(0.0575, 0.0035, 3, n(16, 8)), [0, -0.132, 0], [HALF, 0, 0])],
-      glow: [T(tor(0.0572, 0.003, 3, n(16, 8)), [0, -0.18, 0], [HALF, 0, 0]), ...runes],
-      metal: [T(cyl(0.017, 0.019, 0.008, n(8, 6)), [0.058, -0.18, 0], [0, 0, HALF])],
-      aglow: [T(octa(0.012), [0.066, -0.18, 0], [0, 0, 0], [0.6, 1, 1])],
+  // fitted bracer: flared shell, rolled rims, embossed outer plate with medallion, thin rune seams
+  const F = limbFit(c, 'fore'), s = F.s, k = F.k;
+  c.add('fore', c.mk('a:' + F.sig, () => {
+    const n = c.n, hi = c.hi, yA = -0.236 * k, yB = -0.13 * k, NU = n(18, 8);
+    const L = {
+      main: [band(s, NU, hi ? 4 : 2, -PI, PI, yA, yB, (u, v) => 0.0065 + 0.0035 * (1 - v) * (1 - v))],
+      acc: [bandRing(s, yA + 0.004, 0.0098, 0.0042, NU, -PI, PI, 3), bandRing(s, yB - 0.003, 0.0072, 0.0036, NU, -PI, PI, 3)],
+      glow: [bandRing(s, lerp(yA, yB, 0.42), 0.0088, 0.0017, NU, -PI, PI, 3)],
+      metal: [], aglow: [], main2: [],
     };
-  }));
+    const pa0 = HALF - 0.7, pa1 = HALF + 0.7, py0 = lerp(yA, yB, 0.14), py1 = lerp(yA, yB, 0.9);
+    if (!c.lo) L[hi ? 'main2' : 'main'].push(band(s, n(10, 5), hi ? 4 : 2, pa0, pa1, py0, py1, (u, v) => 0.006 + 0.0055 * sst(0, 0.22, u) * sst(1, 0.78, u) * sst(0, 0.25, v) * sst(1, 0.75, v)));
+    const mp = s.pt(HALF, lerp(yA, yB, 0.52), 0.0118);
+    L.metal.push(T(cyl(0.015, 0.017, 0.006, n(10, 6)), mp, [0, 0, HALF]));
+    L.aglow.push(T(octa(0.009), [mp[0] + 0.004, mp[1], mp[2]], [0, 0, 0], [0.55, 1.1, 0.9]));
+    if (hi) {
+      for (const [a, y] of [[pa0 + 0.2, py0 + 0.009], [pa1 - 0.2, py0 + 0.009], [pa0 + 0.2, py1 - 0.009], [pa1 - 0.2, py1 - 0.009]]) L.metal.push(T(sph(0.0035, 6, 4), s.pt(a, y, 0.0113)));
+      for (const sg of [-1, 1]) L.glow.push(bandLine(s, [[HALF + sg * 0.34, py0 + 0.012], [HALF + sg * 0.44, lerp(py0, py1, 0.5)], [HALF + sg * 0.34, py1 - 0.012]], 0.0116, (u) => 0.0011 + 0.0008 * Math.sin(PI * u), 8, 3));
+    }
+    return L;
+  }), undefined, true);
 };
 B.greaves = (c) => {
-  c.add('shin', c.mk('a', () => {
-    const n = c.n;
-    return {
-      mainD: [lathe([[0.066, -0.04], [0.075, -0.1], [0.077, -0.2], [0.068, -0.3], [0.06, -0.37], [0.064, -0.395]], n(14, 7), -1.3, 2.6)],
-      main: [T(sph(0.056, n(12, 6), n(8, 4), 0, TAU, 0, HALF), [0, 0, 0.04], [HALF, 0, 0]), T(cyl(0.05, 0.055, 0.02, n(10, 6), true, -1.1, 2.2), [0, -0.05, 0.02], [0.4, 0, 0])],
-      acc: [bar([0, -0.06, 0.079], [0, -0.36, 0.064], 0.01, 0.012), T(tor(0.056, 0.0045, 3, n(14, 8), PI), [0, 0.0, 0.04], [0, 0, 0])],
-      glow: c.lo ? [] : [bar([0.05, -0.12, 0.058], [0.044, -0.3, 0.05], 0.004, 0.005)],
-      metal: c.lo ? [] : [-0.1, -0.2, -0.3].map(y => T(sph(0.0055, 6, 4), [-0.05, y, 0.054])),
+  // fitted shin guard: crested front plate with edge trim, knee cop, side straps (dark leather), thin glow seam
+  const F = limbFit(c, 'shin'), s = F.s, k = F.k;
+  c.add('shin', c.mk('a:' + F.sig, () => {
+    const n = c.n, hi = c.hi, lo = c.lo, yA = -0.395 * k, yB = -0.05 * k, A = 1.3;
+    const off = (u, v) => { const a = lerp(-A, A, u); return 0.0075 + 0.0055 * Math.exp(-Math.pow(a / 0.32, 2)) + 0.004 * sst(0.2, 0, v); };
+    const rk = clamp(s.R(-0.04 * k, HALF) / 0.065, 0.7, 1.6), z0 = s.R(-0.02 * k, 0) - 0.018 * rk;
+    const L = {
+      mainD: [band(s, n(14, 7), hi ? 8 : lo ? 3 : 4, -A, A, yA, yB, off)],
+      main: [T(sph(1, n(12, 6), n(8, 4), 0, TAU, 0, HALF), [0, -0.012 * k, z0], [HALF, 0, 0], [0.048 * rk, 0.024 * rk, 0.05 * rk])],
+      acc: [bandLine(s, [[0, yB - 0.01], [0, lerp(yA, yB, 0.5)], [0, yA + 0.012]], 0.0145, 0.0042, hi ? 10 : 4, 4),
+        T(tor(0.047 * rk, 0.0042, 3, n(14, 8), PI), [0, -0.012 * k, z0 + 0.004], [0, 0, 0], [1, 1.02, 1])],
+      glow: [], metal: [],
     };
-  }));
+    if (!lo) L.acc.push(bandEdge(s, -A, A, yA, yB, 0.0085, 0.0034, hi ? 12 : 6, 3));
+    if (hi) L.glow.push(bandLine(s, [[0.55, lerp(yA, yB, 0.82)], [0.58, lerp(yA, yB, 0.5)], [0.55, lerp(yA, yB, 0.16)]], 0.0108, 0.0016, 6, 3));
+    if (hi) {
+      L.dark = [0.3, 0.7].map(t => bandRing(s, lerp(yA, yB, t), 0.0055, 0.0045, n(14, 8), A - 0.05, TAU - A + 0.05, 3));
+      for (const t of [0.22, 0.5, 0.78]) L.metal.push(T(sph(0.0042, 6, 4), s.pt(-A + 0.16, lerp(yA, yB, t), 0.0102)), T(sph(0.0042, 6, 4), s.pt(A - 0.16, lerp(yA, yB, t), 0.0102)));
+    }
+    return L;
+  }), undefined, true);
 };
 function bootGeoms(q = 'high') {
   const k = QK[q] || 1, n = (x, m = 3) => Math.max(m, Math.round(x * k));
@@ -1797,13 +2348,22 @@ B.boots_armored = (c) => {
   c.add('foot', c.mk('a', () => {
     const g = bootGeoms(c.q);
     g.main2 = c.lo ? [] : [T(extQ(rrect(0.06, 0.09, 0.015), 0.01, 0.003, c.q, 3), [0, 0.008, 0.08], [HALF + 0.45, 0, 0])];
-    g.glow = c.lo ? [] : [bar([0.063, -0.045, -0.02], [0.063, -0.045, 0.12], 0.004, 0.006)];
+    g.glow = c.lo ? [] : [bar([0.063, -0.045, -0.02], [0.063, -0.045, 0.12], 0.003, 0.004)];
+    if (c.hi) g.metal = [T(sph(0.0045, 6, 4), [0.026, 0.016, 0.1]), T(sph(0.0045, 6, 4), [-0.026, 0.016, 0.1])];
     return g;
   }));
-  c.add('shin', c.mk('shaft', () => ({
-    main: [lathe([[0.062, -0.42], [0.066, -0.39], [0.07, -0.32], [0.076, -0.24], [0.078, -0.225]], c.n(14, 7), -1.35, 2.7)],
-    acc: [T(tor(0.06, 0.009, 4, c.n(16, 8)), [0, -0.415, 0], [HALF, 0, 0]), bar([0, -0.4, 0.075], [0, -0.24, 0.08], 0.012, 0.012), T(tor(0.077, 0.004, 3, c.n(16, 8), 2.7), [0, -0.23, 0], [HALF, 0, HALF - 1.35])],
-  })));
+  // fitted shaft: wraps the real ankle/shin (limb probe), folded cuff, front strap, buckle
+  const F = limbFit(c, 'shin'), s = F.s, k = F.k;
+  c.add('shin', c.mk('shaft:' + F.sig, () => {
+    const n = c.n, yA = -0.43 * k, yB = -0.235 * k, NU = n(16, 8);
+    const L = {
+      main: [band(s, NU, c.hi ? 4 : 2, -PI, PI, yA, yB, (u, v) => 0.0075 + 0.003 * (1 - v))],
+      acc: [bandRing(s, yA + 0.006, 0.0115, 0.006, NU, -PI, PI, 3), bandRing(s, yB - 0.004, 0.0105, 0.0055, NU, -PI, PI, 3),
+        bandLine(s, [[0, yA + 0.012], [0, lerp(yA, yB, 0.5)], [0, yB - 0.012]], 0.0115, 0.0055, c.hi ? 8 : 3, 4)],
+    };
+    if (c.hi) L.trim = [T(extQ(rrect(0.022, 0.016, 0.004), 0.004, 0.0015, c.q, 2), s.pt(0, lerp(yA, yB, 0.55), 0.0175))];
+    return L;
+  }), undefined, true);
 };
 B.belt = (c) => {
   c.add('hips', c.mk('a', () => {
@@ -2166,4 +2726,9 @@ export function _setPeersForTest({ parts2, loaded } = {}) {
   if (loaded !== undefined) p2Loaded = !!loaded;
   if (p2Loaded) flushPendingV2();
   return { parts2: P2, loaded: p2Loaded };
+}
+/** Test/dev hook: fitted surfaces of a rig (probe or REF fallback). */
+export function _surfacesForTest(rig) {
+  const c = makeCtx(rig, { type: 'probe' }, rig.colors || {}, { mo: 'armor' }, 'L', 'probe');
+  return { chest: chestSurf(c), hips: hipsSurf(c), fore: limbSurf(c, 'fore'), shin: limbSurf(c, 'shin'), delt: deltFit(c), ctx: c };
 }

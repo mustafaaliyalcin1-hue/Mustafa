@@ -542,7 +542,7 @@ export function costumePanel(container, heroId) {
   function row(c, hs, cur) {
     const st = costumeUnlockInfo(heroId, c);
     const worn = cur === c.id;
-    const card = h('div', { class: 'nl-card cx-row' + (worn ? ' worn' : '') + (previewing === c.id ? ' previewing' : '') + (st.owned ? ' owned' : ''), style: `--tc:${tierColor(tierOfCostume(c))}` });
+    const card = h('div', { class: 'nl-card cx-row' + (worn ? ' worn' : '') + (previewing === c.id ? ' previewing' : '') + (st.owned ? ' owned' : ''), style: `--tc:${tierColor(tierOfCostume(c))}`, 'data-t': tierOfCostume(c) });
     card.appendChild(portraitEl(heroId, c.id, 'cx-por'));
     const showHint = !st.owned && st.kind !== 'crystals' && st.kind !== 'base';
     card.appendChild(h('div', { class: 'cx-info' },
@@ -610,6 +610,8 @@ function mountGallery(container, params = {}) {
     const st = costumeUnlockInfo(f.heroId, c);
     const t = tierOfCostume(c);
     banner.setAttribute('style', `--tc:${tierColor(t)}`);
+    banner.setAttribute?.('data-t', t);
+    banner.appendChild(h('div', { class: 'cx-ban-fx', 'aria-hidden': 'true' }, h('i', { class: 'cx-ban-sweep' }), h('i', { class: 'cx-ban-lb t' }), h('i', { class: 'cx-ban-lb b' })));
     banner.appendChild(h('div', { class: 'cx-ban-tag' }, 'HAFTANIN KOSTÜMLERİ · ' + leftText(weekInfo().msLeft)));
     banner.appendChild(portraitEl(f.heroId, c.id, 'cx-ban-por'));
     banner.appendChild(h('div', { class: 'cx-ban-info' },
@@ -656,7 +658,7 @@ function mountGallery(container, params = {}) {
     acts.appendChild(h('button', { class: 'nl-btn small', onclick: () => { gal.sel = null; renderSel(); markSel(); followFeat(); } }, 'Kapat'));
     const prog = st.progress && Number.isFinite(+st.progress.have) && +st.progress.need > 0
       ? h('div', { class: 'nl-bar cx-prog' }, h('div', { class: 'fill', style: `width:${Math.min(100, Math.round(100 * st.progress.have / st.progress.need))}%` })) : null;
-    selBox.appendChild(h('div', { class: 'cx-sel nl-panel', style: `--tc:${tierColor(t)}` },
+    selBox.appendChild(h('div', { class: 'cx-sel nl-panel', style: `--tc:${tierColor(t)}`, 'data-t': t },
       h('div', { class: 'cx-sel-name' }, c.name, h('span', { class: 'cx-sel-hero' }, ' — ' + (hero.name || ''))),
       h('div', { class: 'cx-sel-meta' }, tierBadge(t), h('span', { class: 'cx-method' }, (KIND_ICON[st.kind] || '') + ' ' + st.label),
         c.animated || t === 'animasyonlu' ? h('span', { class: 'cx-extra' }, 'Hareketli efektler') : null),
@@ -777,7 +779,7 @@ function mountGallery(container, params = {}) {
     const t = TIER_IDS[ix.tier[e]];
     const isSel = gal.sel && gal.sel.heroId === hero.id && gal.sel.cid === cid;
     const node = h('div', { class: 'nl-card cx-cell' + (isSel ? ' sel' : '') + (worn ? ' worn' : '') + (st.owned ? ' owned' : ''), style: `--fc:${tierColor(t)};${cellPos(i)}`,
-      'data-e': e, onclick: () => select(hero.id, cid) });
+      'data-e': e, 'data-t': t, onclick: () => select(hero.id, cid) });
     const col = hero.model?.colors || {};
     const por = h('div', { class: 'cx-portrait cx-cell-por' + (hs.unlocked ? '' : ' lockedhero'), style: `background:radial-gradient(circle at 50% 35%, ${col.accent || '#22d3ee'}, ${col.primary || '#1e293b'} 62%, #05070f)` });
     gal.porQ.push([por, hero.id, cid]);
@@ -975,4 +977,89 @@ export const CSS = `
 .cx-acts .nl-btn{min-height:36px}
 .nl-btn.is-off{opacity:.5;filter:grayscale(.6)}
 @keyframes cxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ---- gfx v3 (gfx-gallery): premium tier cards, sheen on high tiers, cinematic featured banner */
+.cx-side{background:linear-gradient(180deg,rgba(12,18,38,.96),rgba(4,7,16,.97));box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.cx-head .nl-title{background:linear-gradient(180deg,#fff 30%,#a5f3fc);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(34,211,238,.35))}
+.cx-tier{padding:1px 8px;font-size:9.5px;letter-spacing:.7px;text-transform:uppercase;border-radius:0;color:#060912;
+  background:linear-gradient(180deg,color-mix(in srgb,#fff 45%,var(--tc)) 0,var(--tc) 52%,color-mix(in srgb,#000 22%,var(--tc)) 100%);
+  clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.cx-chip{background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.01));transition:background .15s,color .15s}
+.cx-chip.on{background:linear-gradient(180deg,color-mix(in srgb,#fff 35%,var(--fc)),var(--fc) 60%,color-mix(in srgb,#000 18%,var(--fc)))}
+.cx-filters .nl-tab.on{background:linear-gradient(180deg,#a5f3fc,#22d3ee 60%,#0891b2)}
+/* cards: tier-lit frame, bevelled corners, portrait vignette */
+.cx-cell{border:0;padding:5px;gap:1px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 26%,#0b1224) 0,#0a1122 48%,#05080f 100%);
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fc) 62%,transparent),inset 0 1px 0 1px color-mix(in srgb,#fff 18%,var(--fc)),inset 0 -30px 34px -24px color-mix(in srgb,var(--fc) 55%,transparent);
+  transition:transform .16s ease,filter .16s ease}
+.cx-cell:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.cx-cell.sel{box-shadow:inset 0 0 0 2px #67e8f9,inset 0 0 26px rgba(34,211,238,.5),inset 0 -30px 34px -24px color-mix(in srgb,var(--fc) 55%,transparent)}
+.cx-cell.worn{box-shadow:inset 0 0 0 2px var(--nl-gold,#fbbf24),inset 0 0 22px rgba(251,191,36,.3),inset 0 -30px 34px -24px color-mix(in srgb,var(--fc) 55%,transparent)}
+.cx-cell:before{content:'';position:absolute;right:0;top:0;width:17px;height:17px;background:linear-gradient(225deg,var(--fc) 0 50%,transparent 50%);opacity:.9;pointer-events:none;z-index:3}
+.cx-cell-por{border-radius:2px;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+.cx-porwrap:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:2px;
+  background:radial-gradient(ellipse 90% 60% at 50% 0,color-mix(in srgb,var(--fc) 30%,transparent),transparent 70%),linear-gradient(180deg,transparent 58%,rgba(5,8,15,.78));
+  box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--fc) 90%,#fff)}
+.cx-cell-tier,.cx-tick,.cx-lockhero{z-index:2}
+.cx-tick{top:auto;bottom:6px;right:6px;box-shadow:0 0 0 2px #05080f,0 0 8px #22c55e}
+.cx-cell-name{color:#f8fafc;letter-spacing:.2px;text-shadow:0 1px 2px #000}
+.cx-cell-hero{color:color-mix(in srgb,var(--fc) 45%,#94a3b8)}
+/* sheen sweep on legendary+ tiers (one composited transform per visible card) */
+.cx-cell[data-t=efsanevi]:after,.cx-cell[data-t=kozmik]:after,.cx-cell[data-t=animasyonlu]:after,.cx-cell[data-t=gizli]:after,
+.cx-row[data-t=efsanevi]:after,.cx-row[data-t=kozmik]:after,.cx-row[data-t=animasyonlu]:after,.cx-row[data-t=gizli]:after,
+.cx-banner[data-t=efsanevi] .cx-ban-por:after,.cx-banner[data-t=kozmik] .cx-ban-por:after,.cx-banner[data-t=gizli] .cx-ban-por:after,.cx-banner[data-t=animasyonlu] .cx-ban-por:after{
+  content:'';position:absolute;top:-20%;bottom:-20%;left:0;width:45%;pointer-events:none;z-index:4;
+  background:linear-gradient(100deg,transparent 0,rgba(255,255,255,.05) 30%,rgba(255,255,255,.42) 50%,rgba(255,255,255,.05) 70%,transparent 100%);
+  transform:translateX(-140%) skewX(-18deg);animation:cxSheen 3.8s cubic-bezier(.45,.05,.3,1) infinite;mix-blend-mode:screen}
+.cx-cell:nth-child(3n+1):after{animation-delay:-1.3s}.cx-cell:nth-child(3n+2):after{animation-delay:-2.5s}
+@keyframes cxSheen{0%,48%{transform:translateX(-140%) skewX(-18deg)}100%{transform:translateX(330%) skewX(-18deg)}}
+.cx-cell[data-t=efsanevi]{background:linear-gradient(180deg,color-mix(in srgb,#f59e0b 36%,#160d02) 0,#120c06 50%,#07050a 100%)}
+.cx-cell[data-t=kozmik],.cx-cell[data-t=gizli]{background:
+  radial-gradient(1px 1px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 78% 14%,#e9d5ff,transparent),radial-gradient(1.5px 1.5px at 62% 58%,#fff,transparent),
+  radial-gradient(1px 1px at 28% 74%,#c4b5fd,transparent),radial-gradient(1px 1px at 88% 82%,#fff,transparent),radial-gradient(1px 1px at 44% 40%,#a5f3fc,transparent),
+  radial-gradient(ellipse 120% 70% at 80% 100%,color-mix(in srgb,var(--fc) 42%,transparent),transparent 70%),
+  linear-gradient(180deg,color-mix(in srgb,var(--fc) 34%,#0a0618) 0,#0a0718 50%,#04030b 100%)}
+.cx-cell[data-t=animasyonlu]:after{background:linear-gradient(100deg,transparent 0,rgba(45,212,191,.1) 30%,rgba(236,254,255,.5) 50%,rgba(168,85,247,.15) 70%,transparent 100%)}
+.cx-cell[data-t=etkinlik]{background:linear-gradient(180deg,color-mix(in srgb,#ec4899 30%,#14061a) 0,#10081a 50%,#07040b 100%)}
+.cx-cell[data-t=efsanevi] .cx-cell-name{color:#fde68a}.cx-cell[data-t=kozmik] .cx-cell-name{color:#e9d5ff}.cx-cell[data-t=gizli] .cx-cell-name{color:#c7d2fe}
+.cx-cell-foot .nl-btn{clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+/* featured banner — cinematic */
+.cx-banner{max-width:470px;gap:12px;padding:18px 14px 14px;border:0;overflow:hidden;
+  background:radial-gradient(ellipse 60% 120% at 0 50%,color-mix(in srgb,var(--tc,#fbbf24) 50%,transparent),transparent 70%),
+    repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 10px),linear-gradient(100deg,rgba(10,14,30,.9),rgba(4,7,16,.86));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc,#fbbf24) 75%,transparent),inset 0 0 44px -14px var(--tc,#fbbf24),0 10px 30px rgba(0,0,0,.45);
+  animation:cxBanIn .75s cubic-bezier(.2,1.1,.3,1) both}
+@keyframes cxBanIn{0%{opacity:0;transform:translateX(-40px);filter:blur(6px) brightness(2)}60%{filter:blur(0) brightness(1.3)}100%{opacity:1;transform:none;filter:none}}
+.cx-ban-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.cx-ban-sweep{position:absolute;top:-30%;bottom:-30%;left:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent);transform:translateX(-150%) skewX(-22deg);animation:cxSweep 5.2s ease-in-out infinite}
+@keyframes cxSweep{0%,58%{transform:translateX(-150%) skewX(-22deg)}100%{transform:translateX(420%) skewX(-22deg)}}
+.cx-ban-lb{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--tc,#fbbf24),color-mix(in srgb,var(--tc,#fbbf24) 30%,transparent) 55%,transparent);box-shadow:0 0 10px var(--tc,#fbbf24)}
+.cx-ban-lb.t{top:0}.cx-ban-lb.b{bottom:0;transform:scaleX(-1)}
+.cx-banner>.cx-ban-por,.cx-banner>.cx-ban-info{position:relative;z-index:1}
+.cx-ban-tag,.cx-dots{z-index:2}
+.cx-ban-tag{top:0;right:18px;padding:2px 12px 3px;font-size:9px;letter-spacing:1.8px;color:#1a0d00;background:linear-gradient(180deg,#fff1b8,#fbbf24 60%,#d97706);clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,7px 100%)}
+.cx-ban-por{flex:0 0 82px;height:82px;border-radius:6px;border:2px solid color-mix(in srgb,var(--tc,#fbbf24) 80%,#fff);box-shadow:0 0 22px color-mix(in srgb,var(--tc,#fbbf24) 75%,transparent),0 0 0 4px rgba(5,8,15,.7);overflow:hidden}
+.cx-ban-name{font-size:19px;letter-spacing:.8px;background:linear-gradient(180deg,#fff 35%,color-mix(in srgb,var(--tc,#fbbf24) 70%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+.cx-ban-hero{display:flex;align-items:center;gap:6px;margin-top:2px;color:#cbd5e1}
+.cx-banner[data-t=kozmik],.cx-banner[data-t=gizli]{background:radial-gradient(1px 1px at 30% 20%,#fff,transparent),radial-gradient(1px 1px at 70% 70%,#fff,transparent),radial-gradient(1.5px 1.5px at 90% 30%,#e9d5ff,transparent),radial-gradient(1px 1px at 55% 45%,#a5f3fc,transparent),
+  radial-gradient(ellipse 60% 120% at 0 50%,color-mix(in srgb,var(--tc) 55%,transparent),transparent 70%),linear-gradient(100deg,rgba(14,8,32,.92),rgba(4,4,14,.88))}
+.cx-dots i{width:16px;height:4px;border-radius:0;transform:skewX(-20deg);transition:background .2s,width .2s}
+.cx-dots i.on{width:24px;background:linear-gradient(90deg,#fff1b8,#fbbf24);box-shadow:0 0 8px #fbbf24}
+/* selection detail */
+.cx-sel{border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#22d3ee) 22%,rgba(6,10,22,.94)),rgba(6,10,22,.94) 45%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tc,#22d3ee) 70%,transparent),inset 0 2px 0 color-mix(in srgb,var(--tc,#22d3ee) 90%,#fff),0 10px 30px rgba(0,0,0,.5);
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.cx-sel-name{font-size:18px;letter-spacing:.5px;text-shadow:0 0 14px color-mix(in srgb,var(--tc,#22d3ee) 60%,transparent)}
+/* hero detail "Kostüm" tab */
+.cx-tierhead{padding:4px 0 4px;border-bottom:0;background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 22%,transparent),transparent 70%);box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--tc) 55%,transparent);padding-left:6px}
+.cx-row{position:relative;overflow:hidden;border:0;border-left:0;padding:8px 8px 8px 12px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--tc,#94a3b8) 20%,#0a1122),#0a1122 45%,#060a14);
+  box-shadow:inset 3px 0 0 var(--tc,#94a3b8),inset 0 0 0 1px color-mix(in srgb,var(--tc,#94a3b8) 35%,transparent);
+  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%)}
+.cx-row.worn{box-shadow:inset 3px 0 0 var(--nl-gold,#fbbf24),inset 0 0 0 1px var(--nl-gold,#fbbf24),inset 0 0 22px rgba(251,191,36,.16)}
+.cx-row.previewing{box-shadow:inset 3px 0 0 #22d3ee,inset 0 0 0 1px #22d3ee,inset 0 0 22px rgba(34,211,238,.18)}
+.cx-row .cx-portrait{border-radius:4px;box-shadow:0 0 0 1px color-mix(in srgb,var(--tc,#94a3b8) 70%,transparent),0 0 14px -2px color-mix(in srgb,var(--tc,#94a3b8) 70%,transparent)}
+.cx-row>.cx-info,.cx-row>.cx-acts,.cx-row>.cx-portrait{position:relative;z-index:1}
+.cx-row[data-t=efsanevi] .cx-name{color:#fde68a}.cx-row[data-t=kozmik] .cx-name{color:#e9d5ff}
+@media (prefers-reduced-motion:reduce){.cx-cell:after,.cx-row:after,.cx-ban-por:after,.cx-ban-sweep{animation:none;display:none}.cx-banner{animation:none}}
 `;

@@ -27,6 +27,8 @@ import * as HR from '../data/heroes.js';
 import * as CM from '../data/classmap.js';
 import * as AU from '../audio/audio.js';
 import * as Render from '../core/render.js';
+import * as HM from '../models/humanoid.js';
+import * as AN from '../models/animator.js';
 
 // ================================================================ helpers
 const safe = (fn, fb) => { try { const v = fn(); return v === undefined ? fb : v; } catch (e) { return fb; } };
@@ -286,26 +288,67 @@ export const CSS = `
   grid-template-columns:repeat(5,minmax(0,clamp(58px,15vw,128px)))}
 .sm-cards.one{grid-template-columns:minmax(0,clamp(150px,34vw,220px))}
 @media (orientation:landscape){.sm-cards{grid-template-columns:repeat(5,minmax(0,clamp(58px,min(14vw,22vh),128px)))}.sm-cards.one{grid-template-columns:minmax(0,clamp(140px,34vh,220px))}}
-.sm-card{--rc:#9ca3af;position:relative;aspect-ratio:5/7;perspective:900px;cursor:pointer;animation:smdrop .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s)}
-.sm-ci2{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,1.3,.5,1)}
-.sm-card.flip .sm-ci2{transform:rotateY(180deg)}
+.sm-card{--rc:#9ca3af;position:relative;aspect-ratio:5/7;perspective:1000px;cursor:pointer;animation:smdrop .62s cubic-bezier(.2,1.25,.35,1) both;animation-delay:var(--d,0s)}
+.sm-ci2{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.35,.45,1)}
+.sm-card.flip .sm-ci2{transform:rotateY(180deg);animation:smflip .72s cubic-bezier(.3,.75,.35,1) both}
+.sm-card.hint:not(.flip) .sm-ci2{animation:smhover 1.6s ease-in-out infinite}
+.sm-card.hint.r5:not(.flip) .sm-ci2,.sm-card.hint.r6:not(.flip) .sm-ci2{animation:smhover 1.6s ease-in-out infinite,smshake .42s ease-in-out infinite}
 .sm-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
   clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
-.sm-back{background:repeating-linear-gradient(45deg,rgba(56,225,255,.08) 0 6px,transparent 6px 12px),linear-gradient(160deg,#10224a,#050a18);
-  box-shadow:inset 0 0 0 2px rgba(56,225,255,.55);display:flex;align-items:center;justify-content:center;color:var(--nl-cyan)}
-.sm-back i{width:46%;display:block;aspect-ratio:1;filter:drop-shadow(0 0 8px var(--nl-cyan))}
-.sm-card.hint .sm-back{box-shadow:inset 0 0 0 2px var(--rc),0 0 18px var(--rc);animation:smhint .7s ease-in-out infinite alternate}
-.sm-front{transform:rotateY(180deg);display:flex;flex-direction:column;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 35%,#070b16),#050810);
-  box-shadow:inset 0 0 0 2px var(--rc),0 0 22px color-mix(in srgb,var(--rc) 70%,transparent)}
-.sm-front img{width:100%;flex:1;min-height:0;object-fit:cover;display:block}
-.sm-front .sm-cn{padding:3px 4px 1px;font:700 clamp(10px,1.5vw,14px)/1.05 var(--nl-font);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sm-front .sm-cr{padding:0 4px 4px;font:800 clamp(9px,1.2vw,12px)/1 var(--nl-font);color:var(--rc);text-align:center;text-transform:uppercase;letter-spacing:.07em}
-.sm-front .sm-new{position:absolute;top:5px;left:5px;transform:rotate(-6deg) scale(0);transition:transform .3s .35s cubic-bezier(.3,1.8,.5,1)}
+.sm-back{background:radial-gradient(circle at 50% 44%,rgba(120,225,255,.38),transparent 46%),
+  repeating-conic-gradient(from 0deg at 50% 44%,rgba(56,225,255,.11) 0 5deg,transparent 5deg 15deg),
+  repeating-linear-gradient(45deg,rgba(56,225,255,.06) 0 5px,transparent 5px 11px),linear-gradient(160deg,#16306a,#070d22 62%,#04070f);
+  box-shadow:inset 0 0 0 2px rgba(56,225,255,.62),inset 0 0 0 5px rgba(4,8,20,.85),inset 0 0 0 6px rgba(56,225,255,.28),inset 0 0 28px rgba(56,225,255,.28);
+  display:flex;align-items:center;justify-content:center;color:var(--nl-cyan)}
+.sm-back i{position:relative;width:46%;display:block;aspect-ratio:1;filter:drop-shadow(0 0 8px var(--nl-cyan));animation:smspin 9s linear infinite}
+.sm-back .sm-bk{position:absolute;inset:-60%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.2) 50%,transparent 58%);animation:smsheen 3.2s ease-in-out infinite;pointer-events:none}
+.sm-card.hint .sm-back{color:var(--rc);background:radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--rc) 70%,#fff 10%),transparent 50%),
+  repeating-conic-gradient(from 0deg at 50% 44%,color-mix(in srgb,var(--rc) 30%,transparent) 0 5deg,transparent 5deg 15deg),linear-gradient(160deg,color-mix(in srgb,var(--rc) 45%,#0a1020),#05070f 70%);
+  box-shadow:inset 0 0 0 2px var(--rc),inset 0 0 0 5px rgba(4,8,20,.8),inset 0 0 34px var(--rc),0 0 22px var(--rc);animation:smhint .7s ease-in-out infinite alternate}
+.sm-card.hint .sm-back i{filter:drop-shadow(0 0 10px var(--rc));animation-duration:2.2s}
+.sm-front{transform:rotateY(180deg);display:flex;flex-direction:column;
+  background:radial-gradient(120% 75% at 50% 28%,color-mix(in srgb,var(--rc) 48%,#0b1326),#050810 78%);
+  box-shadow:inset 0 0 0 2px var(--rc),inset 0 0 18px color-mix(in srgb,var(--rc) 45%,transparent),0 0 22px color-mix(in srgb,var(--rc) 70%,transparent)}
+.sm-front::before{content:'';position:absolute;inset:0;z-index:3;pointer-events:none;padding:3px;
+  background:linear-gradient(155deg,rgba(255,255,255,.85),var(--rc) 22%,transparent 48%,transparent 60%,var(--rc) 82%,rgba(255,255,255,.7));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.sm-front::after{content:'';position:absolute;inset:-40% -60%;z-index:3;pointer-events:none;opacity:0;
+  background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.55) 49%,rgba(255,255,255,.1) 53%,transparent 60%)}
+.sm-card.flip .sm-front::after{animation:smshine .95s .5s ease-out both}
+.sm-front img{width:100%;flex:1;min-height:0;object-fit:cover;display:block;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}
+.sm-front .sm-cst{position:absolute;left:0;right:0;bottom:calc(clamp(10px,1.5vw,14px) + clamp(9px,1.2vw,12px) + 12px);text-align:center;color:#ffd257;
+  font:900 clamp(8px,1.1vw,12px)/1 var(--nl-font);letter-spacing:.06em;text-shadow:0 0 6px rgba(255,190,40,.9),0 1px 0 #000}
+.sm-front .sm-cn{position:relative;padding:3px 4px 1px;font:700 clamp(10px,1.5vw,14px)/1.05 var(--nl-font);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000}
+.sm-front .sm-cr{position:relative;padding:0 4px 5px;font:800 clamp(9px,1.2vw,12px)/1 var(--nl-font);color:var(--rc);text-align:center;text-transform:uppercase;letter-spacing:.09em;text-shadow:0 0 8px var(--rc)}
+.sm-front .sm-new{position:absolute;z-index:4;top:5px;left:5px;transform:rotate(-6deg) scale(0);transition:transform .3s .45s cubic-bezier(.3,1.8,.5,1)}
 .sm-card.flip .sm-front .sm-new{transform:rotate(-6deg) scale(1)}
-.sm-front .sm-sh{position:absolute;top:5px;right:5px;padding:2px 5px;font:800 11px/1 var(--nl-font);background:rgba(0,0,0,.65);color:#c4b5fd}
-.sm-front .sm-ft{position:absolute;top:24px;right:5px;width:16px;height:16px}
-.sm-card.r6.flip .sm-front{animation:smrainbow 2.4s linear infinite}
-.sm-card.flip.r5 .sm-ci2,.sm-card.flip.r6 .sm-ci2{animation:smpop .6s .45s}
+.sm-front .sm-sh{position:absolute;z-index:4;top:5px;right:5px;padding:2px 5px;font:800 11px/1 var(--nl-font);background:rgba(0,0,0,.65);color:#c4b5fd}
+.sm-front .sm-ft{position:absolute;z-index:4;top:24px;right:5px;width:16px;height:16px}
+.sm-card.r6 .sm-front::before{background:conic-gradient(from var(--ra,0deg),#f43f5e,#f59e0b,#fde047,#22c55e,#38e1ff,#a855f7,#f43f5e);animation:smrainbow 2.4s linear infinite}
+.sm-card.flip.r5 .sm-ci2,.sm-card.flip.r6 .sm-ci2{animation:smflip .8s cubic-bezier(.3,.75,.35,1) both,smpop .6s .55s}
+.sm-card.flip.r4::after,.sm-card.flip.r5::after,.sm-card.flip.r6::after{content:'';position:absolute;inset:-45%;z-index:-1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--rc) 75%,#fff) 0,color-mix(in srgb,var(--rc) 40%,transparent) 28%,transparent 62%),
+  repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 55%,transparent) 0 4deg,transparent 4deg 18deg);
+  -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:smburst 1.1s .4s ease-out both}
+.sm-card.flip.r5::after,.sm-card.flip.r6::after{animation:smburst 1.1s .4s ease-out both,smspin 7s linear infinite;animation-fill-mode:both,none}
+.sm-card.flip.r4::after{animation:smburst 1s .4s ease-out forwards}
+.sm-root.sm-revealing>.sm-head,.sm-root.sm-revealing>.sm-body{visibility:hidden}
+.sm-rstage{transition:opacity .35s,transform .35s}
+.sm-rstage.sm-dim{opacity:0;transform:scale(.92);pointer-events:none}
+.sm-hero{--rc:#a855f7;position:absolute;inset:0;z-index:3;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;
+  padding-bottom:calc(5vh + var(--nl-sb,0px));animation:smfade .4s;
+  background:radial-gradient(70% 50% at 50% 100%,color-mix(in srgb,var(--rc) 22%,transparent),transparent 70%),linear-gradient(transparent 62%,rgba(2,4,10,.7))}
+.sm-hplate{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 34px 12px;min-width:min(86vw,360px);
+  background:linear-gradient(90deg,transparent,rgba(3,6,16,.82) 18%,rgba(3,6,16,.82) 82%,transparent);animation:smplate .7s .25s cubic-bezier(.2,1.3,.4,1) both}
+.sm-hplate::before,.sm-hplate::after{content:'';position:absolute;left:8%;right:8%;height:2px;background:linear-gradient(90deg,transparent,var(--rc),#fff,var(--rc),transparent);box-shadow:0 0 12px var(--rc)}
+.sm-hplate::before{top:0}.sm-hplate::after{bottom:0}
+.sm-hrar{font:900 clamp(13px,2vw,18px)/1 var(--nl-font);letter-spacing:.42em;text-transform:uppercase;color:var(--rc);text-shadow:0 0 14px var(--rc);animation:smtrack .9s .3s ease-out both}
+.sm-hst{font:900 clamp(16px,2.6vw,24px)/1 var(--nl-font);letter-spacing:.12em;color:#ffd257;text-shadow:0 0 10px rgba(255,190,40,.95),0 2px 0 #7a4a00}
+.sm-hname{margin:2px 0 0;font:900 clamp(26px,5.2vw,54px)/1 var(--nl-font);letter-spacing:.06em;text-transform:uppercase;color:#fff;text-align:center;
+  text-shadow:0 0 22px var(--rc),0 3px 0 rgba(0,0,0,.6);animation:smname .8s .4s cubic-bezier(.2,1.2,.4,1) both}
+.sm-hsub{font:700 clamp(12px,1.7vw,15px)/1.2 var(--nl-font);letter-spacing:.14em;text-transform:uppercase;color:#cfe3ff}
+.sm-hhint{margin-top:4px;font:700 11px/1 var(--nl-font);letter-spacing:.2em;text-transform:uppercase;color:var(--nl-dim);animation:smpulse 1.1s ease-in-out infinite alternate}
+.sm-hero.r6 .sm-hrar,.sm-hero.r6 .sm-hname{animation:smrainbow 2.4s linear infinite}
 .sm-rfoot{position:relative;z-index:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .sm-skip{position:absolute;z-index:4;top:calc(10px + var(--nl-st,0px));right:calc(12px + var(--nl-sr,0px))}
 .sm-sum{position:relative;z-index:2;width:min(980px,100%);max-height:calc(100% - 120px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;
@@ -325,18 +368,37 @@ export const CSS = `
 @keyframes smpulse{from{transform:scale(.92);opacity:.75}to{transform:scale(1.06);opacity:1}}
 @keyframes smflash{0%{opacity:.95}100%{opacity:0}}
 @keyframes smfade{from{opacity:0}to{opacity:1}}
-@keyframes smdrop{from{transform:translateY(-40px) scale(.7);opacity:0}to{transform:none;opacity:1}}
+@keyframes smdrop{0%{transform:translateY(-60px) scale(.35) rotateX(50deg);opacity:0;filter:blur(6px) brightness(2.5)}60%{opacity:1;filter:none}100%{transform:none;opacity:1}}
 @keyframes smhint{from{filter:brightness(1)}to{filter:brightness(1.5)}}
 @keyframes smpop{0%,100%{scale:1}50%{scale:1.12}}
 @keyframes smrainbow{to{filter:hue-rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.sm-portal::before,.sm-banner::before{animation:none}}
+@keyframes smflip{0%{transform:rotateY(0) translateZ(0) scale(1)}42%{transform:rotateY(105deg) translateZ(70px) scale(1.14)}72%{transform:rotateY(196deg) translateZ(20px) scale(1.05)}100%{transform:rotateY(180deg) translateZ(0) scale(1)}}
+@keyframes smhover{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes smshake{0%,100%{rotate:0deg}25%{rotate:-1.6deg}75%{rotate:1.6deg}}
+@keyframes smsheen{0%,55%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+@keyframes smshine{0%{opacity:0;transform:translateX(-55%)}20%{opacity:1}100%{opacity:0;transform:translateX(55%)}}
+@keyframes smburst{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:.0;transform:scale(1.25)}}
+@keyframes smplate{from{opacity:0;transform:translateY(30px) scaleX(.6)}to{opacity:1;transform:none}}
+@keyframes smname{from{opacity:0;letter-spacing:.5em;filter:blur(6px)}to{opacity:1;letter-spacing:.06em;filter:none}}
+@keyframes smtrack{from{opacity:0;letter-spacing:1em}to{opacity:1;letter-spacing:.42em}}
+@media (prefers-reduced-motion:reduce){.sm-portal::before,.sm-banner::before,.sm-back i,.sm-back .sm-bk,.sm-card.hint .sm-ci2{animation:none}}
 `;
 
 // ================================================================ 3D portal (own small three.js scene, shown via render.show)
+// v3 look: a gate with real depth — a shader "tunnel" disc (layered swirling fbm in polar coords, depth rings rushing
+// inward, white-hot core), rarity-coloured god rays fanning out behind it, an energy ring, a 3D particle funnel that
+// sinks into the tunnel, a light pillar with scrolling streaks and, for rarity ≥4, the actual 3D hero stepping out of
+// the gate under its own spotlight + rim lights before its card flips.
+// Budgets: 'low'/'medium' draw the same 7 objects as v2 (tunnel, ring, arc, rays, pillar, vortex, stars; the rays
+// plane replaces the old glow sprite and the swirl disc); 'high'/'ultra' add a metal gate frame with rune studs,
+// orbiting crystal shards, a parallax wisp layer, a reflective floor + glow, pillar sparks and spot-light shadows.
+// The hero model (only while it is on stage) is built at the current quality's LOD and disposed right after.
+const FLOOR = -1.32;            // floor height (portal centre is at y = 1.2)
+const PC = new THREE.Vector3(0, 1.2, 0);
 const P3 = {
   built: false, active: false, scene: null, camera: null, ring: null, ring2: null, disc: null, glow: null, pillar: null,
   pts: null, ang: null, rad: null, spd: null, zof: null, N: 0, cur: null, target: null, e: 0, eT: 0, flash: 0, pil: 0, pilT: 0,
-  rainbow: false, t: 0, unsub: null, aspect: 0,
+  rainbow: false, t: 0, unsub: null, aspect: 0, rich: false, U: null, hk: 0, hero: null, heroG: null, lights: null, extra: null,
 };
 function can3D() {
   const R = Render.R;
@@ -351,66 +413,218 @@ function canvasTex(size, draw) {
 function add3(params) {
   return new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, ...params });
 }
+// --- shaders (GLSL ES 1/3 compatible; periodic value noise so the angle seam never shows)
+const GL_NOISE = /* glsl */`
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnp(vec2 p, float per){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float x0 = mod(i.x, per), x1 = mod(i.x + 1.0, per);
+  return mix(mix(h21(vec2(x0, i.y)), h21(vec2(x1, i.y)), f.x), mix(h21(vec2(x0, i.y + 1.0)), h21(vec2(x1, i.y + 1.0)), f.x), f.y);
+}
+float fbmp(vec2 p, float per){
+  float a = 0.5, s = 0.0;
+  for (int i = 0; i < OCT; i++) { s += a * vnp(p, per); p = p * 2.0 + vec2(0.0, 7.31); per *= 2.0; a *= 0.5; }
+  return s;
+}`;
+const SH = {
+  vert: /* glsl */`
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  // tunnel: polar fbm, depth = 1/r so the pattern rushes toward an infinitely deep centre
+  tunnel: /* glsl */`
+uniform float uTime, uEnergy, uFlash, uSeed, uAlpha, uWisp;
+uniform vec3 uColor;
+varying vec2 vUv;
+${GL_NOISE}
+void main(){
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  if (r > 1.0) discard;
+  float a = atan(p.y, p.x) / 6.2831853 + 0.5;
+  float sp = 0.3 + uEnergy * 1.5;
+  float depth = 0.3 / (r + 0.05);
+  float tw = a + depth * 0.16 - uTime * 0.04 * sp + uSeed;
+  float n1 = fbmp(vec2(tw * 8.0, depth * 1.3 - uTime * sp * 0.8), 8.0);
+  float n2 = fbmp(vec2(tw * 16.0 + n1 * 1.5, depth * 2.6 - uTime * sp * 1.5 + 3.7), 16.0);
+  float arms = pow(0.5 + 0.5 * sin((a * 5.0 + depth * 0.55 - uTime * sp * 0.35) * 6.2831853), 3.0);
+  float rings = smoothstep(0.7, 1.0, fract(depth * 0.8 - uTime * sp * 0.6)) * smoothstep(0.05, 0.4, r);
+  float v = n1 * 0.8 + n2 * 0.5 + arms * (0.25 + uEnergy * 0.45) + rings * 0.35;
+  float shade = mix(0.12, 1.0, smoothstep(0.0, 0.85, r));
+  float core = exp(-r * r * 16.0) * (1.0 + uEnergy * 1.8 + uFlash * 3.5);
+  vec3 col = mix(uColor * 0.10, uColor * 1.9, smoothstep(0.35, 1.25, v) * shade) + vec3(1.0) * pow(max(v - 0.55, 0.0), 2.0) * 1.6 * shade;
+  col += mix(uColor, vec3(1.0), 0.55) * core;
+  col += uColor * smoothstep(0.8, 0.97, r) * smoothstep(1.0, 0.95, r) * (1.4 + uEnergy);
+  float alpha = smoothstep(1.0, 0.9, r) * uAlpha;
+  if (uWisp > 0.5) { float w = smoothstep(0.6, 1.1, n2 + arms * 0.4) * smoothstep(0.15, 0.5, r); col = uColor * 1.6 * w + vec3(w * w) * 0.5; alpha *= w * 0.8; }
+  gl_FragColor = vec4(col, alpha);
+}`,
+  // god rays: angular noise spokes fanning out of the gate + a soft halo (additive full-screen-ish plane)
+  rays: /* glsl */`
+uniform float uTime, uInt, uBurst;
+uniform vec3 uColor;
+varying vec2 vUv;
+${GL_NOISE}
+void main(){
+  vec2 p = (vUv - 0.5) * 18.0;
+  float r = length(p);
+  float a = atan(p.y, p.x) / 6.2831853 + 0.5;
+  float n = fbmp(vec2(a * 22.0, uTime * 0.18), 22.0);
+  float n2 = vnp(vec2(a * 64.0, uTime * 0.45 + 2.0), 64.0);
+  float rays = pow(smoothstep(0.38, 1.0, n), 2.0) * 1.2 + pow(n2, 7.0) * (0.6 + uBurst * 1.5);
+  float fall = smoothstep(9.0, 2.6, r - uBurst * 2.0) * smoothstep(2.0, 2.6, r);
+  float halo = exp(-max(0.0, r - 2.2) * 1.1) * 0.55 + exp(-r * r * 0.05) * 0.12;
+  vec3 col = uColor * (rays * fall * (0.8 + uBurst * 1.6) + halo) * uInt;
+  gl_FragColor = vec4(col, 1.0);
+}`,
+  pillarV: /* glsl */`
+varying vec2 vUv; varying float vFres;
+void main(){
+  vUv = uv;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vFres = abs(dot(normalize(normalMatrix * normal), normalize(-mv.xyz)));
+  gl_Position = projectionMatrix * mv;
+}`,
+  pillar: /* glsl */`
+uniform float uTime, uInt;
+uniform vec3 uColor;
+varying vec2 vUv; varying float vFres;
+${GL_NOISE}
+void main(){
+  float s1 = vnp(vec2(vUv.x * 24.0, vUv.y * 3.0 - uTime * 2.4), 24.0);
+  float s2 = vnp(vec2(vUv.x * 48.0 + 7.0, vUv.y * 7.0 - uTime * 4.0), 48.0);
+  float core = pow(vFres, 2.2);
+  float edge = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.5, vUv.y);
+  float v = (core * 1.3 + pow(s1, 3.0) * 0.9 * core + pow(s2, 5.0) * 0.8) * edge * uInt;
+  gl_FragColor = vec4(mix(uColor, vec3(1.0), core * 0.5) * v * 1.6, 1.0);
+}`,
+};
+function shaderMat(frag, uniforms, o = {}) {
+  return new THREE.ShaderMaterial({
+    vertexShader: o.vert || SH.vert, fragmentShader: frag, uniforms, defines: { OCT: o.oct || 3 },
+    transparent: true, depthWrite: false, blending: o.blending ?? THREE.AdditiveBlending, side: o.side ?? THREE.FrontSide, toneMapped: false,
+  });
+}
 function build3D() {
   if (P3.built) return;
-  const low = (Render.R?.preset || Render.R?.quality) === 'low';
+  const preset = Render.R?.preset || Render.R?.quality || 'high';
+  const low = preset === 'low', rich = preset === 'high' || preset === 'ultra';
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x02040a);
+  scene.userData.envIntensity = 0.35;
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 120);
-  camera.position.set(0, 1.2, 7.2); camera.lookAt(0, 1.2, 0);
+  camera.position.set(0, 1.2, 7.2); camera.lookAt(PC);
   const glowTex = canvasTex(128, (g, s) => {
     const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, s, s);
   });
-  const swirlTex = canvasTex(256, (g, s) => {
-    g.translate(s / 2, s / 2);
-    for (let arm = 0; arm < 5; arm++) {
-      g.beginPath();
-      for (let k = 0; k <= 90; k++) { const f = k / 90, a = arm * Math.PI * 2 / 5 + f * 5.2, rr = f * s * 0.48; k ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(0, 0); }
-      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 9; g.stroke();
-    }
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, s / 2);
-    r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.3, 'rgba(255,255,255,.25)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = r; g.fillRect(-s / 2, -s / 2, s, s);
-  });
-  const pillarTex = canvasTex(64, (g, s) => {
-    const r = g.createLinearGradient(0, 0, s, 0);
-    r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.5, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = r; g.fillRect(0, 0, s, s);
-  });
   const C = new THREE.Color('#38e1ff');
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.075, 10, low ? 64 : 120), add3({ color: C.clone(), opacity: 1 }));
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.03, 6, low ? 48 : 96, Math.PI * 1.6), add3({ color: C.clone(), opacity: 0.8 }));
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(2.15, 64), add3({ color: C.clone(), map: swirlTex, opacity: 0.85 }));
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.clone(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.5 }));
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.6, 16, 32, 1, true), add3({ color: C.clone(), map: pillarTex, opacity: 0, side: THREE.DoubleSide }));
-  for (const m of [ring, ring2, disc, glow]) m.position.set(0, 1.2, 0);
-  glow.position.z = -0.2; glow.scale.setScalar(6);
-  pillar.position.set(0, 1.2, -0.4);
+  const oct = low ? 2 : rich ? 4 : 3;
+  const U = {
+    tunnel: { uTime: { value: 0 }, uEnergy: { value: 0.2 }, uFlash: { value: 0 }, uSeed: { value: 0 }, uAlpha: { value: 1 }, uWisp: { value: 0 }, uColor: { value: C.clone() } },
+    rays: { uTime: { value: 0 }, uInt: { value: 0.4 }, uBurst: { value: 0 }, uColor: { value: C.clone() } },
+    pillar: { uTime: { value: 0 }, uInt: { value: 0 }, uColor: { value: C.clone() } },
+  };
+  // energy rim + broken outer arc (same tri budget as v2)
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.06, 10, low ? 64 : 120), add3({ color: C.clone(), opacity: 1 }));
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.58, 0.028, 6, low ? 48 : 96, Math.PI * 1.6), add3({ color: C.clone(), opacity: 0.8 }));
+  // tunnel disc (normal blend: its dark depth hides the stars/rays behind it → reads as a hole, not a sticker)
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(2.2, 64), shaderMat(SH.tunnel, U.tunnel, { oct, blending: THREE.NormalBlending }));
+  // god rays (replace the old glow sprite)
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), shaderMat(SH.rays, U.rays, { oct: low ? 2 : 3 }));
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.5, 16, low ? 20 : 32, 1, true), shaderMat(SH.pillar, U.pillar, { vert: SH.pillarV, side: THREE.DoubleSide }));
+  for (const m of [ring, ring2, disc]) m.position.copy(PC);
+  glow.position.set(0, 1.2, -0.6); pillar.position.set(0, 1.2 + 4, -0.3);
+  glow.renderOrder = -2; disc.renderOrder = -1; pillar.renderOrder = 2; ring.renderOrder = 1; ring2.renderOrder = 1;
   scene.add(glow, disc, ring, ring2, pillar);
-  // particle vortex (positions rewritten every frame from 4 typed arrays — no allocations)
+  // particle funnel (positions/colours rewritten every frame from typed arrays — no allocations)
   const N = low ? 140 : 360;
-  const pos = new Float32Array(N * 3);
+  const pos = new Float32Array(N * 3), colA = new Float32Array(N * 3);
   P3.ang = new Float32Array(N); P3.rad = new Float32Array(N); P3.spd = new Float32Array(N); P3.zof = new Float32Array(N);
   for (let i = 0; i < N; i++) { P3.ang[i] = Math.random() * Math.PI * 2; P3.rad[i] = 0.3 + Math.random() * 4.2; P3.spd[i] = 0.4 + Math.random() * 1.2; P3.zof[i] = (Math.random() - 0.5) * 2.4; }
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.09, map: glowTex, color: C.clone(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  pts.frustumCulled = false; scene.add(pts);
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(colA, 3));
+  const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.09, map: glowTex, vertexColors: true, color: C.clone(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts);
   // static star field
   const SN = low ? 200 : 500, sp = new Float32Array(SN * 3);
   for (let i = 0; i < SN; i++) { const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 30; sp[i * 3] = Math.cos(a) * r; sp[i * 3 + 1] = (Math.random() - 0.35) * 30; sp[i * 3 + 2] = -10 - Math.random() * 40; }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.12, color: 0x9fd8ff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false })));
-  Object.assign(P3, { built: true, scene, camera, ring, ring2, disc, glow, pillar, pts, N, cur: C.clone(), target: C.clone() });
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.12, color: 0x9fd8ff, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }));
+  stars.renderOrder = -3; scene.add(stars);
+  // lights (fixed set, intensities animated → no shader recompiles); only the hero / frame / floor use them
+  const hemi = new THREE.HemisphereLight(0x9cc4ff, 0x120c1c, 0.25);
+  const key = new THREE.SpotLight(0xfff3e2, 0, 22, 0.42, 0.7, 2);
+  key.position.set(2.4, 6.2, 6.4);
+  const rimA = new THREE.PointLight(0x38e1ff, 0, 9, 2), rimB = new THREE.PointLight(0x38e1ff, 0, 9, 2);
+  rimA.position.set(-1.9, 1.6, -0.2); rimB.position.set(2.0, 0.4, -0.1);
+  const gateL = new THREE.PointLight(0x38e1ff, 6, 14, 2); gateL.position.set(0, 1.2, 0.9);
+  const heroG = new THREE.Group(); heroG.position.set(0, FLOOR, 1.0); key.target = heroG;
+  if (rich) { key.castShadow = true; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02; key.shadow.camera.near = 2; key.shadow.camera.far = 16; }
+  scene.add(hemi, key, rimA, rimB, gateL, heroG);
+  // contact shadow + floor glow under the hero / gate (all presets; the shadow only shows while a hero stands there)
+  const blobTex = canvasTex(128, (g, s) => {
+    const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.45, 'rgba(0,0,0,.45)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = r; g.fillRect(0, 0, s, s);
+  });
+  const contact = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+  contact.rotation.x = -Math.PI / 2; contact.position.set(0, FLOOR + 0.012, 1.0); contact.renderOrder = 4; contact.visible = false;
+  const fglow = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), add3({ map: glowTex, color: C.clone(), opacity: 0 }));
+  fglow.rotation.x = -Math.PI / 2; fglow.position.set(0, FLOOR + 0.01, 0.6); fglow.renderOrder = 3; fglow.visible = rich;
+  scene.add(contact, fglow);
+  const extra = { contact, fglow, frame: null, runes: null, shards: null, wisp: null, floor: null, sparks: null, dummy: new THREE.Object3D() };
+  if (rich) {
+    // metal gate frame (lit by the gate light → metal/emissive contrast) + glowing rune studs (instanced, 1 draw)
+    const frame = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.17, 18, 120), new THREE.MeshStandardMaterial({ color: 0x232b3d, metalness: 0.92, roughness: 0.3 }));
+    frame.position.copy(PC); frame.castShadow = true;
+    const RN = 36, runes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.2, 0.05), add3({ color: C.clone(), opacity: 0.95 }), RN);
+    for (let i = 0; i < RN; i++) {
+      const a = (i / RN) * Math.PI * 2, d = extra.dummy;
+      d.position.set(PC.x + Math.cos(a) * 2.42, PC.y + Math.sin(a) * 2.42, 0.16); d.rotation.set(0, 0, a + Math.PI / 2);
+      d.scale.set(1, i % 3 === 0 ? 1.5 : 0.8, 1); d.updateMatrix(); runes.setMatrixAt(i, d.matrix);
+    }
+    runes.renderOrder = 1;
+    // orbiting crystal shards
+    const SHN = 14, shards = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.13, 0),
+      new THREE.MeshStandardMaterial({ color: 0x9fdfff, emissive: C.clone(), emissiveIntensity: 1.4, metalness: 0.2, roughness: 0.15 }), SHN);
+    shards.userData.seed = Array.from({ length: SHN }, (_, i) => ({ a: (i / SHN) * Math.PI * 2, r: 2.95 + (i % 3) * 0.32, y: (i % 4) * 0.1, s: 0.6 + (i % 5) * 0.22, w: 0.25 + (i % 4) * 0.08 }));
+    shards.frustumCulled = false;
+    // parallax wisp layer in front of the tunnel
+    const wisp = new THREE.Mesh(new THREE.CircleGeometry(2.05, 48), shaderMat(SH.tunnel, { ...U.tunnel, uSeed: { value: 0.37 }, uWisp: { value: 1 }, uAlpha: { value: 1 } }, { oct: 3 }));
+    wisp.position.set(PC.x, PC.y, 0.45); wisp.renderOrder = 2;
+    // reflective floor with a faint hex grid in the emissive map
+    const gridTex = canvasTex(512, (g, s) => {
+      g.fillStyle = '#000'; g.fillRect(0, 0, s, s);
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.4;
+      const r = 22, dx = r * 1.5, dy = r * Math.sqrt(3);
+      for (let x = 0, i = 0; x < s + r; x += dx, i++) for (let y = (i % 2) * dy / 2; y < s + r; y += dy) {
+        const fall = 1 - Math.min(1, Math.hypot(x - s / 2, y - s / 2) / (s / 2));
+        g.globalAlpha = fall * fall; g.beginPath();
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9); }
+        g.closePath(); g.stroke();
+      }
+    });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: 0x070b15, metalness: 0.55, roughness: 0.34, emissive: C.clone(), emissiveMap: gridTex, emissiveIntensity: 0.22 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true; floor.renderOrder = -1;
+    // pillar sparks
+    const SPN = 90, spp = new Float32Array(SPN * 3);
+    const sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(spp, 3)),
+      new THREE.PointsMaterial({ size: 0.07, map: glowTex, color: C.clone(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    sparks.userData.v = Float32Array.from({ length: SPN }, () => Math.random());
+    sparks.frustumCulled = false; sparks.renderOrder = 3;
+    scene.add(frame, runes, shards, wisp, floor, sparks);
+    Object.assign(extra, { frame, runes, shards, wisp, floor, sparks });
+  }
+  Object.assign(P3, { built: true, scene, camera, ring, ring2, disc, glow, pillar, pts, N, rich, U, heroG, extra,
+    lights: { hemi, key, rimA, rimB, gateL }, cur: C.clone(), target: C.clone() });
 }
 function start3D() {
   if (!can3D()) return false;
   try {
     build3D();
-    P3.e = 0; P3.eT = 0.2; P3.flash = 0; P3.pil = 0; P3.pilT = 0; P3.rainbow = false; P3.t = 0;
+    P3.e = 0; P3.eT = 0.2; P3.flash = 0; P3.pil = 0; P3.pilT = 0; P3.rainbow = false; P3.t = 0; P3.hk = 0;
     P3.cur.set('#38e1ff'); P3.target.set('#38e1ff');
-    Render.show(P3.scene, P3.camera, { bloom: { strength: 1.15, radius: 0.6, threshold: 0.15 }, ao: false });
+    Render.show(P3.scene, P3.camera, { bloom: { strength: 1.0, radius: 0.62, threshold: 0.95, knee: 0.45, hdr: true }, ao: false });
     P3.unsub?.(); P3.unsub = Render.onFrame(tick3D);
     P3.active = true;
     return true;
@@ -418,6 +632,7 @@ function start3D() {
 }
 function stop3D() {
   if (P3.unsub) { safe(() => P3.unsub()); P3.unsub = null; }
+  hero3Clear();
   if (!P3.active) return;
   P3.active = false;
   // hand the canvas back to the shared menu background
@@ -432,44 +647,141 @@ function fx3(o = {}) {
   if (o.pillar != null) P3.pilT = o.pillar;
   if (o.rainbow != null) P3.rainbow = !!o.rainbow;
 }
+/** put the real 3D hero on stage in front of the gate (rarity ≥4 reveal). false if it can't be built. */
+function hero3(def, color) {
+  if (!P3.active || !def || !P3.heroG) return false;
+  hero3Clear();
+  try {
+    const q = Render.R?.quality || 'high';
+    const rig = HM.buildHero(def, 'base', { quality: q === 'ultra' ? 'high' : q });
+    if (!rig?.root) return false;
+    const H = rig.height || 1.8, want = Math.min(2.7, 2.15 * Math.pow(H / 1.8, 0.3));
+    rig.root.scale.setScalar(want / H);
+    rig.root.rotation.y = -0.22;
+    rig.root.traverse(o => { if (o.isMesh) { o.castShadow = P3.rich; o.frustumCulled = false; } });
+    P3.heroG.add(rig.root);
+    let an = null;
+    try { an = AN.createAnimator(rig, def.anim || 'brawler'); an?.play?.('intro'); } catch (e) { an = null; }
+    safe(() => rig.setTint?.(color));
+    P3.hero = { rig, an, t: 0, tinted: true, pose: false, h: want };
+    if (P3.extra?.contact) P3.extra.contact.visible = true;
+    return true;
+  } catch (e) { console.warn('[summon] hero', e); hero3Clear(); return false; }
+}
+function hero3Clear() {
+  const hh = P3.hero; P3.hero = null;
+  if (!hh) return;
+  safe(() => hh.an?.dispose?.());
+  safe(() => hh.rig.dispose?.());
+  safe(() => hh.rig.root.parent?.remove(hh.rig.root));
+}
+const _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
+const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 function tick3D(dt) {
   if (!P3.active) return;
-  dt = Math.min(0.05, dt || 0.016);
+  const rawDt = dt || 0.016;
+  dt = Math.min(0.05, rawDt);
   const t = (P3.t += dt);
   P3.e += (P3.eT - P3.e) * Math.min(1, dt * 2.5);
   P3.pil += (P3.pilT - P3.pil) * Math.min(1, dt * 4);
   P3.flash = Math.max(0, P3.flash - dt * 1.6);
+  P3.hk += ((P3.hero ? 1 : 0) - P3.hk) * Math.min(1, dt * (P3.hero ? 2.6 : 4));
   if (P3.rainbow) P3.target.setHSL((t * 0.25) % 1, 0.9, 0.62);
   P3.cur.lerp(P3.target, Math.min(1, dt * 4));
-  const e = P3.e, f = P3.flash, c = P3.cur;
-  P3.ring.material.color.copy(c); P3.ring2.material.color.copy(c); P3.disc.material.color.copy(c);
-  P3.glow.material.color.copy(c); P3.pts.material.color.copy(c); P3.pillar.material.color.copy(c);
-  P3.ring.rotation.z += dt * (0.4 + e * 4.5); P3.ring2.rotation.z -= dt * (0.3 + e * 3.2); P3.disc.rotation.z -= dt * (0.7 + e * 5);
-  P3.ring.rotation.x = Math.sin(t * 0.7) * 0.08; P3.ring2.rotation.y = Math.sin(t * 0.5) * 0.25;
-  const s = 0.85 + e * 0.25 + f * 0.3 + Math.sin(t * 3) * 0.015;
-  P3.ring.scale.setScalar(s); P3.ring2.scale.setScalar(s * 1.02); P3.disc.scale.setScalar(s * (0.9 + Math.sin(t * 5) * 0.03));
-  P3.disc.material.opacity = 0.45 + e * 0.45;
-  P3.glow.scale.setScalar(4.5 + e * 4.5 + f * 10);
-  P3.glow.material.opacity = Math.min(1, 0.3 + e * 0.4 + f * 0.6);
-  P3.pillar.material.opacity = P3.pil * (0.55 + 0.25 * Math.sin(t * 9));
-  P3.pillar.scale.set(0.4 + P3.pil * 0.8, 1, 0.4 + P3.pil * 0.8);
-  const pos = P3.pts.geometry.attributes.position, arr = pos.array, inward = 0.5 + e * 3.2;
+  const e = P3.e, f = P3.flash, c = P3.cur, hk = P3.hk, U = P3.U, X = P3.extra;
+  // colours
+  P3.ring.material.color.copy(c); P3.ring2.material.color.copy(c); P3.pts.material.color.copy(c);
+  U.tunnel.uColor.value.copy(c); U.rays.uColor.value.copy(c); U.pillar.uColor.value.copy(c);
+  // shader uniforms
+  U.tunnel.uTime.value = t; U.tunnel.uEnergy.value = e; U.tunnel.uFlash.value = f;
+  U.rays.uTime.value = t; U.rays.uInt.value = 0.3 + e * 0.55 + f * 1.1 + hk * 0.35; U.rays.uBurst.value = Math.min(1.5, f * 1.2 + hk * 0.25);
+  U.pillar.uTime.value = t; U.pillar.uInt.value = P3.pil * (0.8 + 0.2 * Math.sin(t * 9));
+  // gate motion
+  P3.ring.rotation.z += dt * (0.4 + e * 4.5); P3.ring2.rotation.z -= dt * (0.3 + e * 3.2); P3.disc.rotation.z -= dt * (0.2 + e * 0.6);
+  P3.ring.rotation.x = Math.sin(t * 0.7) * 0.06; P3.ring2.rotation.y = Math.sin(t * 0.5) * 0.25;
+  const s = 0.9 + e * 0.16 + f * 0.18 + Math.sin(t * 3) * 0.012;
+  P3.ring.scale.setScalar(s); P3.ring2.scale.setScalar(s * 1.02); P3.disc.scale.setScalar(s * (0.98 + Math.sin(t * 5) * 0.012));
+  P3.ring.material.opacity = 0.75 + e * 0.25;
+  P3.glow.scale.setScalar(1 + f * 0.15);
+  P3.pillar.scale.set(0.35 + P3.pil * 0.75, 1, 0.35 + P3.pil * 0.75);
+  P3.pillar.visible = P3.pil > 0.01;
+  // particle funnel: spirals in and sinks into the tunnel; hot white near the throat, gate colour outside
+  const pos = P3.pts.geometry.attributes.position, arr = pos.array, ca = P3.pts.geometry.attributes.color.array, inward = 0.5 + e * 3.2;
   for (let i = 0; i < P3.N; i++) {
     let r = P3.rad[i] - dt * P3.spd[i] * inward;
-    if (r < 0.15) r = 2.4 + Math.random() * 2.2;
+    if (r < 0.12) r = 2.4 + Math.random() * 2.2;
     P3.rad[i] = r;
     const a = (P3.ang[i] += dt * (0.6 + e * 2.4) * P3.spd[i] / Math.max(0.35, r * 0.5));
-    arr[i * 3] = Math.cos(a) * r; arr[i * 3 + 1] = 1.2 + Math.sin(a) * r; arr[i * 3 + 2] = P3.zof[i] * Math.min(1, r / 3);
+    const k = Math.min(1, r / 2.2), sink = (1 - k) * (1 - k) * (1.2 + e * 2.2);
+    arr[i * 3] = Math.cos(a) * r; arr[i * 3 + 1] = 1.2 + Math.sin(a) * r; arr[i * 3 + 2] = P3.zof[i] * Math.min(1, r / 3) - sink;
+    const w = 0.35 + 0.65 * (1 - k) * (1 - k * 0.5), b = k < 0.1 ? k * 10 : 1; // fade right at the throat
+    ca[i * 3] = ca[i * 3 + 1] = ca[i * 3 + 2] = b * (0.55 + w);
   }
-  pos.needsUpdate = true;
+  pos.needsUpdate = true; P3.pts.geometry.attributes.color.needsUpdate = true;
   P3.pts.material.size = 0.07 + e * 0.06;
-  const cam = P3.camera;
-  cam.position.z = 7.2 - e * 1.1 + f * 0.4;
-  cam.position.x = Math.sin(t * 0.4) * 0.25 + (f > 0.2 ? (Math.random() - 0.5) * f * 0.12 : 0);
-  cam.lookAt(0, 1.2, 0);
+  // lights
+  const L = P3.lights;
+  L.gateL.color.copy(c); L.rimA.color.copy(c); L.rimB.color.copy(c);
+  L.gateL.intensity = 4 + e * 6 + f * 14;
+  L.key.intensity = hk * 75; L.rimA.intensity = hk * (24 + f * 30); L.rimB.intensity = hk * 16; L.hemi.intensity = 0.2 + hk * 0.45;
+  // hero on stage: steps out of the gate, energy-tint fades to its real materials, then strikes a pose
+  const H = P3.hero;
+  if (H) {
+    H.t += Math.min(0.1, rawDt); // timeline survives slow frames (the vortex/camera keep the 0.05 cap)
+    const k = ease(H.t / 0.9);
+    P3.heroG.position.set(0, FLOOR + (1 - k) * 0.35, -0.35 + k * 1.35);
+    P3.heroG.scale.setScalar(0.7 + 0.3 * k);
+    P3.heroG.rotation.y = Math.sin(t * 0.45) * 0.12;
+    if (H.tinted && H.t > 0.55) { safe(() => H.rig.setTint(null)); H.tinted = false; }
+    if (!H.pose && H.t > 1.35) { safe(() => H.an?.play?.('victory')); H.pose = true; }
+    if (H.an?.update) safe(() => H.an.update(dt));
+    else if (H.rig.updaters) for (const u of H.rig.updaters) safe(() => u(dt, t));
+  }
+  if (X) {
+    X.contact.material.opacity = hk * 0.75 * (H ? ease(H.t / 0.9) : 1);
+    X.contact.visible = hk > 0.01;
+    X.fglow.material.color.copy(c);
+    X.fglow.material.opacity = (P3.rich ? 0.22 + e * 0.25 : 0) + hk * 0.35 + f * 0.3;
+    X.fglow.visible = X.fglow.material.opacity > 0.01;
+    if (X.runes) {
+      X.runes.material.color.copy(c); X.runes.material.opacity = 0.55 + e * 0.45;
+      X.wisp.rotation.z += dt * (0.3 + e * 1.4);
+      X.wisp.scale.setScalar(s * 0.97);
+      X.shards.material.emissive.copy(c);
+      const sd = X.shards.userData.seed, d = X.dummy;
+      for (let i = 0; i < sd.length; i++) {
+        const q = sd[i], a = q.a + t * q.w * (1 + e * 2), rr = q.r - e * 0.25 + f * 0.6;
+        d.position.set(Math.cos(a) * rr, 1.2 + Math.sin(a) * rr * 0.92 + Math.sin(t * 1.3 + i) * 0.08, -0.15 + Math.sin(a * 2) * 0.3);
+        d.rotation.set(t * q.s, t * q.s * 0.7, 0); d.scale.setScalar(0.8 + q.y * 3 + e * 0.3); d.updateMatrix();
+        X.shards.setMatrixAt(i, d.matrix);
+      }
+      X.shards.instanceMatrix.needsUpdate = true;
+      X.floor.material.emissive.copy(c); X.floor.material.emissiveIntensity = 0.12 + e * 0.18 + f * 0.3;
+      const sv = X.sparks.userData.v, sa = X.sparks.geometry.attributes.position.array;
+      for (let i = 0; i < sv.length; i++) {
+        sv[i] = (sv[i] + dt * (0.25 + (i % 7) * 0.05) * (0.5 + P3.pil)) % 1;
+        const a = i * 2.39996 + t * 0.6, rr = 0.25 + (i % 5) * 0.16 * (1 - sv[i] * 0.4);
+        sa[i * 3] = Math.cos(a) * rr; sa[i * 3 + 1] = FLOOR + sv[i] * 9; sa[i * 3 + 2] = Math.sin(a) * rr - 0.3;
+      }
+      X.sparks.geometry.attributes.position.needsUpdate = true;
+      X.sparks.material.color.copy(c); X.sparks.material.opacity = P3.pil * 0.9;
+      X.sparks.visible = P3.pil > 0.01;
+    }
+  }
+  // camera: idle drift on the gate → low heroic angle on the hero while one is on stage
+  const cam = P3.camera, hke = hk * hk * (3 - 2 * hk);
+  _cp.set(Math.sin(t * 0.4) * 0.25, 1.2, 7.2 - e * 1.1 + f * 0.4);
+  _cl.copy(PC);
+  if (hke > 0.001) {
+    const hx = 0.55 + Math.sin(t * 0.3) * 0.35;
+    _cp.x += (hx - _cp.x) * hke; _cp.y += (-0.05 - _cp.y) * hke; _cp.z += (5.0 - _cp.z) * hke;
+    _cl.x += (0 - _cl.x) * hke; _cl.y += (0.05 - _cl.y) * hke; _cl.z += (0.9 - _cl.z) * hke;
+  }
+  if (f > 0.2) _cp.x += (Math.random() - 0.5) * f * 0.12;
+  cam.position.copy(_cp); cam.lookAt(_cl);
   if (typeof window !== 'undefined') {
     const a = window.innerWidth / Math.max(1, window.innerHeight);
-    if (Math.abs(a - P3.aspect) > 1e-3) { P3.aspect = a; cam.aspect = a; cam.updateProjectionMatrix(); }
+    if (Math.abs(a - P3.aspect) > 1e-3) { P3.aspect = a; cam.aspect = a; cam.fov = a < 1 ? 68 : 55; cam.updateProjectionMatrix(); }
   }
 }
 
@@ -693,7 +1005,7 @@ function startReveal(results, info) {
   safe(() => { const a = au(); if (a?.current !== 'summon') a?.music?.('summon'); a?.intensity?.(0.3, { snap: true }); });
   sfx('charge');
   rv.gl = start3D();
-  if (rv.gl) el.classList.add('gl');
+  if (rv.gl) { el.classList.add('gl'); safe(() => st.root?.classList.add('sm-revealing')); }
   fx3({ energy: 0.2, color: '#38e1ff' });
   const CH = 2100;
   later(() => { portal.classList.add('charge'); safe(() => au()?.intensity?.(1)); fx3({ energy: 1 }); }, 60, rv);
@@ -720,13 +1032,14 @@ function enterCards(rv) {
     const d = heroOf(r.heroId), rar = r.rarity | 0;
     const front = h('div', { class: 'sm-face sm-front' },
       h('img', { src: portraitURL(r.heroId), alt: d?.name || r.heroId, draggable: 'false' }),
+      h('div', { class: 'sm-cst' }, '★'.repeat(Math.max(1, Math.min(6, rar)))),
       h('div', { class: 'sm-cn' }, d?.name || r.heroId),
       h('div', { class: 'sm-cr' }, rName(rar)),
       r.isNew ? h('span', { class: 'sm-new' }, 'YENİ!') : h('span', { class: 'sm-sh' }, `+${r.shards} parça`),
       r.featured ? h('span', { class: 'sm-ft', title: 'Öne çıkan', html: ICO.star }) : null);
     const card = h('div', { class: `sm-card r${rar}` + (rar >= 4 ? ' hint' : ''), 'data-i': String(i), 'data-hero': r.heroId, style: `--rc:${rColor(rar)};--d:${(i * 0.05).toFixed(2)}s`,
       onclick: () => { if (rv.phase === 'cards') flipCard(rv, i, true); } },
-      h('div', { class: 'sm-ci2' }, h('div', { class: 'sm-face sm-back' }, h('i', { html: ICO.portal })), front));
+      h('div', { class: 'sm-ci2' }, h('div', { class: 'sm-face sm-back' }, h('span', { class: 'sm-bk' }), h('i', { html: ICO.portal })), front));
     grid.appendChild(card);
     return { card, r, flipped: false };
   });
@@ -734,19 +1047,19 @@ function enterCards(rv) {
   later(() => flipNext(rv), rv.results.length === 1 ? 350 : 700, rv);
 }
 
-function flipCard(rv, i, byUser) {
+function flipCard(rv, i, byUser, quiet) {
   const c = rv.cards[i];
-  if (!c || c.flipped || st.rev !== rv) return;
+  if (!c || c.flipped || st.rev !== rv || rv.phase !== 'cards') return;
+  const rar = c.r.rarity | 0;
+  if (rar >= 4 && rv.gl && !c.hero && st.speed > 0) { c.hero = true; if (heroIntro(rv, i)) return; }
   c.flipped = true; rv.flipped++;
   c.card.classList.add('flip'); c.card.classList.remove('hint');
-  const rar = c.r.rarity | 0;
   if (rar >= PITY_R()) {
-    sfx('summon_rare');
-    flashFx(rv, rColor(rar), 1);
-    fx3({ flash: 1, pillar: 1, color: rColor(rar), rainbow: rar >= 6, energy: 1 });
+    if (!quiet) { sfx('summon_rare'); flashFx(rv, rColor(rar), 1); }
+    fx3({ flash: quiet ? 0.5 : 1, pillar: 1, color: rColor(rar), rainbow: rar >= 6, energy: 1 });
     rv.msg.textContent = `${rName(rar)}! ${heroName(c.r.heroId)}`;
     later(() => fx3({ pillar: 0 }), 1500, rv);
-  } else if (rar >= 4) { sfx('magic'); flashFx(rv, rColor(rar), 0.5); fx3({ flash: 0.5, color: rColor(rar), rainbow: false }); }
+  } else if (rar >= 4) { if (!quiet) { sfx('magic'); flashFx(rv, rColor(rar), 0.5); } fx3({ flash: 0.5, color: rColor(rar), rainbow: false }); }
   else { sfx(rar >= 3 ? 'crystal' : 'whoosh'); fx3({ flash: 0.2 }); }
   if (c.r.isNew) later(() => sfx('unlock'), 380, rv);
   if (rv.flipped >= rv.cards.length) later(() => showSummary(rv), rv.cards.length === 1 ? 1700 : 1300, rv);
@@ -757,7 +1070,47 @@ function flipNext(rv) {
   const i = rv.cards.findIndex(c => !c.flipped);
   if (i < 0) return;
   flipCard(rv, i, false);
-  if (rv.flipped < rv.cards.length) rv.next = later(() => flipNext(rv), (rv.cards[i].r.rarity | 0) >= PITY_R() ? 1250 : 380, rv);
+  if (rv.phase === 'cards' && rv.flipped < rv.cards.length) rv.next = later(() => flipNext(rv), (rv.cards[i].r.rarity | 0) >= PITY_R() ? 1250 : 380, rv);
+}
+/** rarity ≥4 in 3D: the hero itself steps out of the gate (spotlight, rim lights, name plate) before its card flips */
+function heroIntro(rv, i) {
+  const c = rv.cards[i], r = c.r, rar = r.rarity | 0, def = heroOf(r.heroId), col = rColor(rar);
+  if (!def || !hero3(def, col)) return false;
+  rv.phase = 'hero';
+  if (rv.next) { clearTimeout(rv.next); rv.timers.delete(rv.next); rv.next = null; }
+  rv.stage.classList.add('sm-dim');
+  rv.msg.textContent = '';
+  const cls = CM.CLASS_NAMES?.[def.cls] || '';
+  const plate = h('div', { class: `sm-hero r${rar}`, style: `--rc:${col}`, onclick: () => { sfx('ui_click'); endHero(rv); } },
+    h('div', { class: 'sm-hplate' },
+      h('div', { class: 'sm-hrar' }, rName(rar)),
+      h('div', { class: 'sm-hst' }, '★'.repeat(Math.max(1, Math.min(6, rar)))),
+      h('h2', { class: 'sm-hname' }, def.name || r.heroId),
+      h('div', { class: 'sm-hsub' }, [cls, r.isNew ? 'Yeni kahraman!' : `+${r.shards} parça`].filter(Boolean).join(' · ')),
+      h('div', { class: 'sm-hhint' }, 'Devam etmek için dokun')));
+  rv.el.appendChild(plate);
+  rv.heroEl = plate; rv.heroI = i;
+  sfx(rar >= PITY_R() ? 'summon_rare' : 'magic');
+  if (r.isNew) later(() => sfx('unlock'), 900, rv);
+  flashFx(rv, col, 1);
+  fx3({ flash: 1, pillar: 1, color: col, rainbow: rar >= 6, energy: 1 });
+  rv.heroT = later(() => endHero(rv), rar >= 6 ? 3800 : rar >= 5 ? 3400 : 2700, rv);
+  return true;
+}
+function hideHero(rv) {
+  if (rv.heroT) { clearTimeout(rv.heroT); rv.timers.delete(rv.heroT); rv.heroT = null; }
+  if (rv.heroEl) { safe(() => rv.heroEl.remove()); rv.heroEl = null; }
+  safe(() => rv.stage.classList.remove('sm-dim'));
+  hero3Clear();
+}
+function endHero(rv) {
+  if (st.rev !== rv || rv.phase !== 'hero') return;
+  hideHero(rv);
+  rv.phase = 'cards';
+  fx3({ pillar: 0, energy: 0.65 });
+  const i = rv.heroI;
+  flipCard(rv, i, false, true);
+  if (rv.phase === 'cards' && rv.flipped < rv.cards.length) rv.next = later(() => flipNext(rv), 700, rv);
 }
 function flashFx(rv, color, k) {
   const f = rv.flash; if (!f) return;
@@ -771,6 +1124,8 @@ function skipReveal() {
   if (rv.phase === 'summary') { closeReveal(); return; }
   for (const id of rv.timers) clearTimeout(id);
   rv.timers.clear();
+  hideHero(rv);
+  if (rv.phase === 'hero') rv.phase = 'cards';
   if (rv.phase === 'charge') enterCards(rv);
   for (const id of rv.timers) clearTimeout(id);
   rv.timers.clear();
@@ -783,6 +1138,7 @@ function showSummary(rv) {
   if (st.rev !== rv || rv.phase === 'summary') return;
   for (const id of rv.timers) clearTimeout(id);
   rv.timers.clear();
+  hideHero(rv);
   rv.phase = 'summary';
   rv.skip.textContent = 'Kapat ✕';
   rv.msg.textContent = '';
@@ -819,6 +1175,7 @@ function closeReveal(silent) {
   for (const id of rv.timers) clearTimeout(id);
   rv.timers.clear();
   safe(() => rv.el.remove());
+  safe(() => st.root?.classList.remove('sm-revealing'));
   stop3D();
   if (!silent) { safe(() => au()?.intensity?.(0.35)); render(); }
 }

@@ -14,6 +14,7 @@
 //  - scene.userData.grade = { exposure, contrast, saturation, tint, vignette, bloom } is an optional colour-grading hint
 //    for render.js; scene.userData.arena = id.
 import * as THREE from 'three';
+import { getGroundMaps, TEXTURE_INFO } from './textures.js';
 
 const TAU = Math.PI * 2;
 
@@ -119,10 +120,170 @@ function shaderMat(k, { uniforms = {}, vertex, fragment, fog = false, transparen
   u.uTime = k.T;
   return new THREE.ShaderMaterial({
     uniforms: u, vertexShader: vertex, fragmentShader: fragment, fog,
-    defines: k.quality === 'low' ? { FBM_OCT: 2 } : {}, // cheaper noise on weak devices
+    defines: k.quality === 'low' ? { FBM_OCT: 2, QL: 0 } : { QL: k.quality === 'medium' ? 1 : 2 }, // cheaper noise on weak devices
     transparent: transparent || additive, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     depthWrite: additive ? false : depthWrite, side, toneMapped: false,
   });
+}
+
+// Crisp, anti-aliased procedural runes (SDF strokes on a 3×3 lattice, glyph chosen by id). p in [-1,1]² glyph box.
+const GLSL_RUNE = /* glsl */`
+float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * hh); }
+vec2 runePt(float v){ return vec2(floor(v * 3.0) * 0.5 - 0.5, floor(fract(v * 7.31) * 3.0) * 0.85 - 0.85); }
+float runeSD(vec2 p, float id){
+  float d = 1e3;
+  float hs = h21(vec2(id, 3.7));
+  if (hs < 0.72) d = sdSeg(p, vec2(0.0, -0.85), vec2(0.0, 0.85));
+  for (int i = 0; i < 3; i++) {
+    vec2 A = runePt(h21(vec2(id, float(i) * 7.13 + 1.0))), B = runePt(h21(vec2(id, float(i) * 3.31 + 9.0)));
+    if (dot(A - B, A - B) > 0.01) d = min(d, sdSeg(p, A, B));
+  }
+  if (hs > 0.78) d = min(d, abs(length(p - vec2(0.0, 0.25)) - 0.32));
+  return d;
+}
+// Polar rune band on the ground: radius rr (m), n glyphs, glyph half-height gh (m), stroke half-width w (m). Returns coverage + soft glow in .y
+vec2 runeRing(vec2 P, float rr, float n, float gh, float w, float spin){
+  float r = length(P); float a = atan(P.x, P.y) / 6.2831853 + 0.5 + spin;
+  float cell = floor(a * n); float fx = fract(a * n) - 0.5;
+  float arc = 6.2831853 * rr / n;
+  vec2 q = vec2(fx * arc / (gh * 0.62), (r - rr) / gh);
+  if (abs(q.y) > 1.6 || abs(q.x) > 1.6) return vec2(0.0);
+  float d = runeSD(q, cell + floor(rr * 3.0)) * gh;
+  float aa = max(fwidth(d), 1e-4);
+  return vec2(smoothstep(w + aa, w - aa, d), exp(-d / (w * 4.0)) * 0.35);
+}
+`;
+
+// Smooth normals for non-indexed geometry (e.g. displaced icospheres): average face normals per shared position.
+function smoothNormals(g) {
+  g.computeVertexNormals();
+  const p = g.attributes.position, nr = g.attributes.normal, n = p.count;
+  const map = new Map(), ids = new Int32Array(n), acc = [];
+  for (let i = 0; i < n; i++) {
+    const key = Math.round(p.getX(i) * 1e3) + ',' + Math.round(p.getY(i) * 1e3) + ',' + Math.round(p.getZ(i) * 1e3);
+    let id = map.get(key);
+    if (id === undefined) { id = acc.length / 3; map.set(key, id); acc.push(0, 0, 0); }
+    ids[i] = id; acc[id * 3] += nr.getX(i); acc[id * 3 + 1] += nr.getY(i); acc[id * 3 + 2] += nr.getZ(i);
+  }
+  for (let i = 0; i < n; i++) {
+    const id = ids[i], x = acc[id * 3], y = acc[id * 3 + 1], z = acc[id * 3 + 2], l = Math.hypot(x, y, z) || 1;
+    nr.setXYZ(i, x / l, y / l, z / l);
+  }
+  nr.needsUpdate = true;
+  return g;
+}
+
+// Surface detail for MeshStandardMaterial (no textures): 3D-noise albedo/roughness variation, derivative bump, optional
+// strata bands and glowing veins, fresnel edge light. o.obj → noise in object space (sticks to moving instances).
+// Low quality: albedo + rim only (no bump, one noise), so phones pay ~nothing extra.
+function surf(k, mat, o = {}) {
+  const Q = k.quality === 'low' ? 0 : k.quality === 'medium' ? 1 : 2;
+  const U = {
+    uSScale: { value: o.scale ?? 0.5 }, uSAmp: { value: o.amp ?? 0.4 }, uSBump: { value: o.bump ?? 0.12 },
+    uSRough: { value: o.roughVar ?? 0.25 }, uSTint: { value: col(o.tint ?? '#ffffff') },
+    uSRim: { value: col(o.rim ?? '#000000') }, uSRimP: { value: o.rimPow ?? 3.0 },
+    uSStrata: { value: o.strata ?? 0 }, uSVein: { value: col(o.vein ?? '#000000') }, uSVeinW: { value: o.veinW ?? 0.03 },
+    uSPanel: { value: o.panel ?? 0 }, uSPulse: { value: o.pulse ?? 0 },
+  };
+  const obj = !!o.obj;
+  mat.userData.surf = U;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U); sh.uniforms.uTime = k.T;
+    // obj mode on high: rotation-only basis object → view space, so the analytic bump gradient can be brought to view space
+    const objBasis = obj && Q > 1;
+    sh.vertexShader = 'varying vec3 vSP;\n' + (objBasis ? 'varying vec3 vSB0, vSB1, vSB2;\n' : '') + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      ${obj ? `vSP = position;
+      ${objBasis ? `mat3 sBm = mat3(modelViewMatrix);
+      #ifdef USE_INSTANCING
+        sBm = sBm * mat3(instanceMatrix);
+      #endif
+      vSB0 = normalize(sBm[0]); vSB1 = normalize(sBm[1]); vSB2 = normalize(sBm[2]);` : ''}` : `vec4 sWp = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        sWp = instanceMatrix * sWp;
+      #endif
+      vSP = (modelMatrix * sWp).xyz;`}`);
+    sh.fragmentShader = `#define SURF_Q ${Q}
+      ${obj ? '#define SURF_OBJ 1' : ''}
+      varying vec3 vSP;
+      ${objBasis ? 'varying vec3 vSB0, vSB1, vSB2;' : ''}
+      uniform float uSScale, uSAmp, uSBump, uSRough, uSRimP, uSStrata, uSVeinW, uSPanel, uSPulse, uTime;
+      uniform vec3 uSTint, uSRim, uSVein;
+      float sH(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float sN(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(sH(i), sH(i + vec3(1.,0.,0.)), f.x), mix(sH(i + vec3(0.,1.,0.)), sH(i + vec3(1.,1.,0.)), f.x), f.y),
+                   mix(mix(sH(i + vec3(0.,0.,1.)), sH(i + vec3(1.,0.,1.)), f.x), mix(sH(i + vec3(0.,1.,1.)), sH(i + vec3(1.,1.,1.)), f.x), f.y), f.z); }
+      float sF(vec3 p){
+        #if SURF_Q > 0
+          return (sN(p) * 0.6 + sN(p * 2.13 + 1.7) * 0.28 + sN(p * 4.37 + 3.1) * 0.12);
+        #else
+          return sN(p);
+        #endif
+      }
+      ` + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 sp0 = vSP * uSScale;
+        float sn = sF(sp0);
+        float sMix = smoothstep(0.3, 0.75, sn);
+        diffuseColor.rgb *= mix(vec3(1.0), uSTint, sMix) * (1.0 - uSAmp * 0.5 + uSAmp * sn);
+        float sPan = 0.0;
+        if (uSPanel > 0.0) {
+          vec3 pg = abs(fract(vSP * uSPanel + 0.5) - 0.5);
+          float seam = min(min(pg.x, pg.y), pg.z);
+          sPan = 1.0 - smoothstep(0.0, 0.035, seam);
+          diffuseColor.rgb *= 1.0 - sPan * 0.45;
+        }
+        if (uSStrata > 0.0) {
+          float st = 0.5 + 0.5 * sin(vSP.y * uSStrata * 6.2831853 + sn * 5.0);
+          diffuseColor.rgb *= 1.0 - 0.22 * smoothstep(0.72, 0.98, st) + 0.08 * smoothstep(0.2, 0.0, st);
+        }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + (sn - 0.5) * uSRough * 2.0 + sPan * 0.2, 0.04, 1.0);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #if SURF_Q > 1
+        if (uSBump > 0.0) {
+          // analytic (finite-difference) gradient of the height field: smooth per pixel, no 2x2-quad blocks on glossy
+          // surfaces; both layers fade out by pixel footprint before they can alias (grazing floors, far rocks).
+          float fpS = length(fwidth(sp0));
+          float hiW = 0.35 * (1.0 - smoothstep(0.2, 0.55, fpS * 5.3));
+          float loW = 1.0 - smoothstep(0.35, 0.9, fpS);
+          const float sE = 0.07;
+          vec3 hp = sp0 * 5.3 + 7.0;
+          float h0 = sN(sp0) + sN(hp) * hiW;
+          vec3 G = vec3(sN(sp0 + vec3(sE, 0.0, 0.0)) + sN(hp + vec3(sE * 5.3, 0.0, 0.0)) * hiW,
+                        sN(sp0 + vec3(0.0, sE, 0.0)) + sN(hp + vec3(0.0, sE * 5.3, 0.0)) * hiW,
+                        sN(sp0 + vec3(0.0, 0.0, sE)) + sN(hp + vec3(0.0, 0.0, sE * 5.3)) * hiW) - h0;
+          G *= uSScale / sE * uSBump * loW;
+          #ifdef SURF_OBJ
+            vec3 Gv = vSB0 * G.x + vSB1 * G.y + vSB2 * G.z;
+          #else
+            vec3 Gv = mat3(viewMatrix) * G;
+          #endif
+          normal = normalize(normal - (Gv - normal * dot(Gv, normal)));
+        }
+        #elif SURF_Q > 0
+        if (uSBump > 0.0) {
+          // medium: derivative bump of the smooth layer only (cheap; fine layer would block-alias)
+          float fpS = length(fwidth(sp0));
+          vec3 spv = -vViewPosition; vec3 dpx = dFdx(spv), dpy = dFdy(spv);
+          float bw = uSBump * (1.0 - smoothstep(0.3, 0.8, fpS));
+          float dhx = dFdx(sn) * bw, dhy = dFdy(sn) * bw;
+          vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
+          normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));
+        }
+        #endif`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float sFr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), uSRimP);
+        totalEmissiveRadiance += uSRim * sFr;
+        if (uSVeinW > 0.0 && dot(uSVein, uSVein) > 0.0) {
+          float vn = sN(sp0 * 0.55 + 11.0) * 0.7 + sn * 0.3;
+          float vd = abs(vn - 0.5);
+          float vein = 1.0 - smoothstep(uSVeinW * 0.4, uSVeinW, vd);
+          totalEmissiveRadiance += uSVein * vein * (1.0 + uSPulse * sin(uTime * 2.0 + vSP.x * 0.3 + vSP.z * 0.2));
+        }`);
+  };
+  mat.customProgramCacheKey = () => 'a3surf' + (obj ? 'o' : 'w') + Q;
+  mat.needsUpdate = true;
+  return mat;
 }
 
 // ───────────────────────────────────────────── kit ─────────────────────────────────────────────
@@ -237,8 +398,7 @@ function rockGeo(detail = 1, amp = 0.28, sx = 1, sy = 1, sz = 1, ph = 0) {
     const f = 1 + amp * n * 0.5;
     a.setXYZ(i, x * f * sx, y * f * sy, z * f * sz);
   }
-  g.computeVertexNormals();
-  return g;
+  return smoothNormals(g);
 }
 
 // Inverted rock cone hanging under a floating platform (position-based jitter → no seams).
@@ -280,27 +440,58 @@ function makeSky(k, s) {
       ${s.decl || ''}
       varying vec3 vDir;
       ${GLSL_NOISE}
+      // one star layer: cells of size 1/sc on the sky, density dens, core radius sz (cell units); spikes > 0 adds glow + cross
+      vec3 starL(vec3 d, float sc, float dens, float sz, float seed, float spikes){
+        vec3 sp = d * sc + seed; vec3 cell = floor(sp);
+        float r = h31(cell);
+        if (r < 1.0 - dens) return vec3(0.0);
+        float rk = (r - (1.0 - dens)) / max(dens, 1e-4);
+        vec3 off = vec3(h31(cell + 11.1), h31(cell + 23.7), h31(cell + 37.3)) - 0.5;
+        vec3 f = fract(sp) - 0.5 - off * mix(0.6, 0.25, spikes);
+        float dist = length(f);
+        float tw = 0.6 + 0.4 * sin(uTime * (1.0 + r * 3.0) + r * 60.0);
+        float tcol = fract(r * 7.0);
+        vec3 tc = tcol < 0.3 ? vec3(1.0, 0.78, 0.6) : tcol < 0.75 ? vec3(0.92, 0.95, 1.0) : vec3(0.65, 0.78, 1.0);
+        float s = smoothstep(sz, 0.0, dist) * (0.3 + rk * rk * 1.5);
+        if (spikes > 0.0) {
+          vec3 t1 = normalize(cross(d, vec3(0.0, 1.0, 0.0001))); vec3 t2 = cross(d, t1);
+          float fx = abs(dot(f, t1)), fy = abs(dot(f, t2));
+          float sp4 = (exp(-fx * 90.0) * exp(-fy * 9.0) + exp(-fy * 90.0) * exp(-fx * 9.0)) * smoothstep(0.48, 0.1, dist);
+          s += (exp(-dist * 22.0) * 0.35 + sp4 * 0.55) * (0.4 + rk);
+        }
+        return tc * s * tw;
+      }
       void main(){
         vec3 d = normalize(vDir);
         ${s.pre || ''}
         float h = d.y;
         vec3 c = h > 0.0 ? mix(uHor, uTop, pow(clamp(h, 0.0, 1.0), uExp)) : mix(uHor, uBot, pow(clamp(-h * 3.0, 0.0, 1.0), 0.6));
         float up = mix(uBelow, 1.0, smoothstep(-0.12, 0.25, h));
+        float dust = 0.0;
         if (uNeb > 0.0) {
           float n = fbm3(d * uNebScale + vec3(uTime * 0.004, 0.0, 0.0));
           float n2 = fbm3(d * uNebScale * 1.9 + 3.1);
           float m = smoothstep(0.42, 0.86, n) * uNeb;
-          c += mix(uNebA, uNebB, clamp(n2 * 1.5 - 0.25, 0.0, 1.0)) * m * up;
+          vec3 nc = mix(uNebA, uNebB, clamp(n2 * 1.5 - 0.25, 0.0, 1.0));
+          #if QL > 0
+            float n3 = fbm3(d * uNebScale * 4.3 + vec3(7.0, uTime * 0.006, 2.0));
+            float fil = pow(1.0 - abs(n3 * 2.0 - 1.0), 5.0);
+            dust = smoothstep(0.52, 0.74, fbm3(d * uNebScale * 2.6 + 11.0)) * smoothstep(0.25, 0.6, n) * min(uNeb, 1.0);
+            m *= 1.0 - dust * 0.75;
+            c += nc * m * up * (0.65 + 0.9 * fil);
+            c += mix(nc, vec3(1.0), 0.4) * fil * smoothstep(0.48, 0.8, n) * 0.4 * uNeb * up * (1.0 - dust);
+            c += nc * smoothstep(0.2, 0.7, n) * 0.06 * uNeb * up;
+          #else
+            c += nc * m * up;
+          #endif
         }
         if (uStars > 0.0) {
-          vec3 sp = d * uStarScale;
-          vec3 cell = floor(sp);
-          float r = h31(cell);
-          vec3 off = vec3(h31(cell + 11.1), h31(cell + 23.7), h31(cell + 37.3)) - 0.5;
-          float dist = length(fract(sp) - 0.5 - off * 0.6);
-          float star = smoothstep(0.13, 0.0, dist) * step(1.0 - uStars, r);
-          float tw = 0.55 + 0.45 * sin(uTime * (1.0 + r * 3.0) + r * 60.0);
-          c += mix(vec3(1.0, 0.85, 0.7), vec3(0.75, 0.85, 1.0), fract(r * 7.0)) * star * tw * (0.45 + r) * up;
+          vec3 sc = starL(d, uStarScale, uStars, 0.13, 0.0, 0.0);
+          #if QL > 0
+            sc += starL(d, uStarScale * 0.42, uStars * 0.8, 0.15, 5.3, 0.0) * 1.4;
+          #endif
+          sc += starL(d, uStarScale * 0.13, uStars * 0.55, 0.06, 17.7, 1.0) * 2.2;
+          c += sc * up * (1.0 - dust * 0.85);
         }
         float sd = dot(d, normalize(uSunDir));
         c += uSunCol * (smoothstep(1.0 - uSunSize, 1.0 - uSunSize * 0.5, sd) + pow(max(sd, 0.0), 24.0) * uGlow);
@@ -327,8 +518,8 @@ function makeLights(k, L) {
     sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 1; sc.far = 140;
     sc.updateProjectionMatrix();
     key.shadow.mapSize.set(2048, 2048);
-    key.shadow.bias = -0.0004;
-    key.shadow.normalBias = 0.03;
+    key.shadow.bias = -0.0005;
+    key.shadow.normalBias = 0.05;
   }
   const rim = new THREE.DirectionalLight(L.rim[0], L.rim[1]);
   rim.position.set(...L.rim[2]).normalize().multiplyScalar(50);
@@ -339,7 +530,7 @@ function makeLights(k, L) {
 // Ground disc with a canvas texture that maps 1:1 to world XZ (canvas x→world x, canvas y→world z).
 function makeGround(k, cfg) {
   const GR = cfg.GR;
-  const S = k.q(512, 1024, 1024);
+  const S = k.q(512, 1024, 2048);
   let map = null, emi = null;
   if (cfg.base) map = k.tex(canvasTex(S, S, (g) => cfg.base(drawCtx(g, S, GR, k))));
   if (cfg.glow) emi = k.tex(canvasTex(S, S, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); cfg.glow(drawCtx(g, S, GR, k)); }));
@@ -347,9 +538,25 @@ function makeGround(k, cfg) {
     rough: cfg.rough ?? 0.85, metal: cfg.metal ?? 0.05, map, emissiveMap: emi,
     emissive: emi ? '#ffffff' : (cfg.emissive ?? '#000000'), ei: cfg.ei ?? 1,
   });
+  if (cfg.nrm) tileNormals(k, mat, cfg.nrm, 2 * GR);
   const g = new THREE.CircleGeometry(GR, k.q(48, 72, 96));
   g.rotateX(-Math.PI / 2);
   return k.mesh(g, mat, { receive: true, name: 'ground' });
+}
+
+// Mip-mapped tiling normal map (textures.js ground kinds) on a planar-UV surface whose uv 0..1 spans `span` metres.
+// medium+ only (low keeps one texture fetch). nrm = { kind, scale (normalScale), tile (metres per repeat) }.
+function tileNormals(k, mat, nrm, span) {
+  if (k.quality === 'low') return mat;
+  const tile = nrm.tile ?? (TEXTURE_INFO[nrm.kind]?.tile || 2);
+  const maps = getGroundMaps(nrm.kind, { quality: k.quality === 'high' ? 'high' : 'medium', repeat: span / tile });
+  if (!maps || !maps.normalMap) return mat;
+  mat.normalMap = k.tex(maps.normalMap);
+  mat.normalScale.set(nrm.scale ?? 0.5, nrm.scale ?? 0.5);
+  if (nrm.rough && maps.roughnessMap) mat.roughnessMap = k.tex(maps.roughnessMap);
+  for (const t of [maps.map, nrm.rough ? null : maps.roughnessMap]) if (t && t !== mat.normalMap) t.dispose?.();
+  mat.needsUpdate = true;
+  return mat;
 }
 
 function drawCtx(g, S, GR, k) {
@@ -499,16 +706,32 @@ function makeEdge(k, color, { wall = true, height = 2.2, y = 0.03, markers = tru
     g.translate(0, height / 2, 0);
     const m = shaderMat(k, {
       uniforms: { uColor: { value: col(color) }, uOp: { value: op } }, additive: true, side: THREE.DoubleSide,
-      vertex: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragment: /* glsl */`uniform vec3 uColor; uniform float uTime; uniform float uOp; varying vec2 vUv;
+      vertex: /* glsl */`varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
+        void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; vWN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragment: /* glsl */`uniform vec3 uColor; uniform float uTime; uniform float uOp; varying vec2 vUv; varying vec3 vWN; varying vec3 vWP;
         ${GLSL_NOISE}
         void main(){
-          float f = pow(1.0 - vUv.y, 3.0);
-          float s = 0.55 + 0.45 * step(0.5, fract(vUv.x * 140.0 + uTime * 0.25));
-          float pulse = 0.7 + 0.3 * sin(uTime * 2.0 + vUv.x * 6.2831 * 3.0);
+          // force-field curtain: faint face-on (never hides the fight), bright where seen edge-on; anti-aliased filaments
+          float fall = pow(1.0 - vUv.y, 2.2);
+          vec3 V = normalize(cameraPosition - vWP);
+          float eo = 1.0 - abs(dot(normalize(vWN), V));
+          float fres = 0.22 + 0.78 * eo * eo;
+          float u = vUv.x * 220.0 + sin(vUv.y * 4.0 + uTime * 0.5 + vUv.x * 6.2831853 * 6.0) * 0.35;
+          float fw = fwidth(u);
+          float du = abs(fract(u) - 0.5) * 2.0;
+          float line = 1.0 - smoothstep(0.1, 0.1 + fw * 2.0 + 1e-3, du);
+          line = mix(line, 0.12, smoothstep(0.2, 0.6, fw));
+          float band = pow(0.5 + 0.5 * sin(vUv.y * 16.0 - uTime * 2.0 + vUv.x * 6.2831853 * 3.0), 10.0) * fall;
+          float flow = 1.0;
+          #if QL > 0
+            flow = 0.45 + 1.1 * fbm3(vec3(vWP.x * 0.5, vUv.y * 2.5 - uTime * 0.35, vWP.z * 0.5));
+          #endif
+          float base = exp(-vUv.y * 24.0);
+          float pulse = 0.75 + 0.25 * sin(uTime * 1.6 + vUv.x * 6.2831853 * 3.0);
           vec3 c = uColor;
           ${wallBody || ''}
-          gl_FragColor = vec4(c, f * s * pulse * uOp);
+          float a = (fall * flow * (0.3 + 0.7 * line) * 0.8 + band * 0.55 + base * 1.1) * fres * pulse * uOp;
+          gl_FragColor = vec4(c, a);
           #include <colorspace_fragment>
         }`,
     });
@@ -579,8 +802,8 @@ function groundOverlay(k, radius, body, { uniforms = {}, decl = '', y = 0.02, op
     vertex: /* glsl */`varying vec2 vP; varying vec3 vW; varying float vDepth;
       void main(){ vP = position.xz; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
     fragment: /* glsl */`uniform float uTime; uniform float uOp; uniform float uFogDen; varying vec2 vP; varying vec3 vW; varying float vDepth;
-      ${decl}
       ${GLSL_NOISE}
+      ${decl}
       void main(){
         vec3 c = vec3(0.0);
         ${body}
@@ -625,6 +848,15 @@ const BB_FRAG = {
     float ring = smoothstep(0.06, 0.0, abs(r - t * 1.05)) * (1.0 - t) * 0.8;
     c += uColor * ring;
     gl_FragColor = vec4(c * act * vFog * uOp, 1.0);`,
+  nebula: /* glsl */`
+    vec2 p = vUv - 0.5; float r = length(p) * 2.0;
+    float n = fbm3(vec3(vUv * 2.1 + vSeed * 9.0, uTime * 0.008 + vSeed * 3.0));
+    float n2 = fbm3(vec3(vUv * 5.2 - vSeed * 4.0, uTime * 0.012 + 1.0));
+    float body = smoothstep(0.36, 0.86, n * 0.78 + n2 * 0.38) * smoothstep(1.0, 0.15, r);
+    float fil = pow(1.0 - abs(n2 * 2.0 - 1.0), 6.0) * smoothstep(1.0, 0.35, r);
+    vec3 c = mix(uColor, uColor2, smoothstep(0.2, 0.8, fract(vSeed * 3.7) * 0.6 + n * 0.5));
+    c = c * body * (0.75 + fil * 1.4) + mix(c, vec3(1.0), 0.5) * fil * body * 0.5;
+    gl_FragColor = vec4(c * vFog * uOp, 1.0);`,
   glow: /* glsl */`
     vec2 p = vUv - 0.5; float r = length(p) * 2.0;
     float a = pow(smoothstep(1.0, 0.0, r), 2.2);
@@ -729,20 +961,35 @@ function crystalMat(k, o = {}) {
       #include <fog_pars_fragment>
       ${GLSL_NOISE}
       void main(){
-        vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+        vec3 n0 = normalize(vN); vec3 fn = normalize(cross(dFdx(vW), dFdy(vW)));
+        if (dot(fn, n0) < 0.0) fn = -fn;
+        vec3 n = normalize(mix(n0, fn, 0.8)); vec3 v = normalize(cameraPosition - vW);
         float nv = clamp(abs(dot(n, v)), 0.0, 1.0);
-        float fres = pow(1.0 - nv, 2.5);
+        float fres = 0.05 + 0.95 * pow(1.0 - nv, 3.5);
         vec3 l = normalize(uLight);
         float dif = clamp(dot(n, l) * 0.5 + 0.5, 0.0, 1.0);
-        vec3 rf = reflect(-l, n); float spec = pow(clamp(dot(rf, v), 0.0, 1.0), 48.0);
         vec3 tint = vCol * uTint;
-        float inner = fbm3(vW * 0.35 + vec3(0.0, uTime * 0.12, 0.0) + vO * 2.0);
+        // refracted interior: noise sampled along the refracted view ray → parallax depth, saturated absorption,
+        // glowing cores and thin fracture planes inside the stone
+        vec3 rd = refract(-v, n, 0.67);
+        vec3 p1 = vO * 2.0 + rd * 0.7;
+        float i1 = fbm3(vW * 0.3 + p1 + vec3(0.0, uTime * 0.1, 0.0));
+        float i2 = i1;
+        #if QL > 0
+          i2 = fbm3(vW * 0.3 + (vO * 2.0 + rd * 1.6) * 1.3 + 5.0);
+        #endif
+        float crk = smoothstep(0.035, 0.0, abs(i2 - 0.5)) * smoothstep(0.2, 0.6, nv);
+        vec3 deep = tint * tint * (0.16 + 0.55 * i2 * i2);
+        vec3 inner = deep * (uAmb * 1.4 + uLightCol * dif * 0.55) + tint * pow(i1, 3.0) * 1.5 * uGlow + mix(tint, vec3(1.0), 0.6) * crk * 0.55 * uGlow;
+        // faked environment reflection (sky above, dark below, bright horizon glint) + prismatic dispersion at the rim
+        vec3 r = reflect(-v, n);
+        vec3 env = mix(uAmb * 0.45, uLightCol * 0.85, smoothstep(-0.2, 0.75, r.y)) + uLightCol * exp(-abs(r.y - 0.06) * 40.0) * 0.5;
         vec3 disp = hue3(vO.y * 0.6 + nv * 1.6 + dot(vW.xz, vec2(0.013, 0.017)) + uTime * 0.04);
-        vec3 c = tint * (uAmb + uLightCol * dif * 0.75) * (0.45 + 0.7 * inner);
-        c += disp * fres * 0.85 * uDisp;
-        c += tint * pow(inner, 3.0) * 1.4 * uGlow;
-        c += tint * smoothstep(0.55, 1.0, vO.y) * 0.6 * uGlow;
-        c += uLightCol * spec * 1.4;
+        vec3 c = inner * (1.0 - fres) + env * tint * fres * 0.55 + env * fres * 0.35 + disp * fres * 0.7 * uDisp;
+        c += uLightCol * pow(clamp(dot(reflect(-l, n), v), 0.0, 1.0), 90.0) * 2.2;
+        c += tint * smoothstep(0.6, 1.0, vO.y) * 0.45 * uGlow;
+        float edgeF = clamp(length(fwidth(n)) * 2.5, 0.0, 1.0);
+        c += mix(tint, vec3(1.0), 0.5) * edgeF * 0.4 * uGlow;
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -839,6 +1086,192 @@ function skyQuad(k, size, dir, dist, body, { uniforms = {}, order = -900, decl =
   return q;
 }
 
+// Ray-traced planet impostor on one sky-layer quad (2 triangles): perfectly round lit sphere with banded/stormy surface,
+// slow spin, terminator scattering, atmosphere rim + outer halo, optional ring with gaps, planet shadow on the ring and
+// ring shadow on the planet. Premultiplied alpha so it hides the stars/nebula behind it.
+// o: { dir, dist, radius, a, b, c, atm, light:[x,y,z] world, band, spin, seed, halo, ring:{inner,outer,a,b,opacity,rx,ry}, order, name }
+function planetImpostor(k, o) {
+  const ring = o.ring || null;
+  const ext = ring ? (ring.outer / o.radius) * 1.04 : 1.45;
+  const mat = shaderMat(k, {
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: {
+      uA: { value: col(o.a) }, uB: { value: col(o.b) }, uC: { value: col(o.c) }, uAtm: { value: col(o.atm) },
+      uL: { value: new THREE.Vector3() }, uRN: { value: new THREE.Vector3(0, 1, 0) }, uExt: { value: ext },
+      uBand: { value: o.band ?? 9 }, uSpin: { value: o.spin ?? 0.01 }, uSeed: { value: o.seed ?? 1 }, uHalo: { value: o.halo ?? 9 },
+      uRin: { value: ring ? ring.inner / o.radius : 0 }, uRout: { value: ring ? ring.outer / o.radius : 0 }, uROp: { value: ring?.opacity ?? 0.8 },
+      uRA: { value: col(ring?.a ?? '#ffffff') }, uRB: { value: col(ring?.b ?? '#ffffff') }, uNight: { value: col(o.night ?? '#000000') },
+    },
+    vertex: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition; ${GLSL_SKYDEPTH} }`,
+    fragment: /* glsl */`uniform float uTime, uExt, uBand, uSpin, uSeed, uHalo, uRin, uRout, uROp;
+      uniform vec3 uA, uB, uC, uAtm, uL, uRN, uRA, uRB, uNight;
+      varying vec2 vUv;
+      ${GLSL_NOISE}
+      vec3 rotAx(vec3 v, vec3 ax, float an){ float ca = cos(an), sa = sin(an); return v * ca + cross(ax, v) * sa + ax * dot(ax, v) * (1.0 - ca); }
+      void main(){
+        vec2 p = (vUv - 0.5) * 2.0 * uExt;
+        float r2 = dot(p, p); float r = sqrt(r2);
+        vec3 L = normalize(uL); vec3 N = normalize(uRN);
+        float aa = max(fwidth(r) * 1.2, 1e-4);
+        float disc = smoothstep(1.0 + aa, 1.0 - aa, r);
+        vec3 col = vec3(0.0); float alpha = 0.0; float zs = -2.0;
+        if (r < 1.0 + aa) {
+          vec3 n = vec3(p / max(r, 1.0), sqrt(max(1.0 - r2, 0.0)));
+          zs = n.z;
+          vec3 s = rotAx(n, N, uTime * uSpin + uSeed);
+          float lat = dot(s, N);
+          float w = fbm3(s * 2.4 + uSeed);
+          float band = sin(lat * uBand + w * 4.5 + fbm3(s * 6.0 - uSeed) * 1.5);
+          vec3 c = mix(uA, uB, band * 0.5 + 0.5);
+          float storm = fbm3(s * 4.6 + uSeed * 2.0 + vec3(0.0, uTime * 0.004, 0.0));
+          c = mix(c, uC, smoothstep(0.56, 0.78, storm));
+          #if QL > 1
+            c *= 0.88 + 0.24 * fbm3(s * 14.0 + uSeed);
+          #endif
+          float ndl = dot(n, L);
+          float lit = smoothstep(-0.1, 0.55, ndl);
+          float rsh = 1.0;
+          if (uRout > 0.0) {
+            float dn = dot(L, N);
+            if (abs(dn) > 1e-3) { float t = -dot(n, N) / dn; if (t > 0.0) { float rr = length(n + L * t); rsh = 1.0 - 0.65 * smoothstep(uRin, uRin + 0.08, rr) * smoothstep(uRout, uRout - 0.12, rr); } }
+          }
+          c = c * (0.02 + lit * rsh * 1.1) + uAtm * exp(-pow(ndl / 0.2, 2.0)) * 0.22 + uNight * (1.0 - lit) * smoothstep(0.6, 0.75, storm);
+          float fres = pow(1.0 - n.z, 2.2);
+          c += uAtm * fres * (0.08 + 1.25 * smoothstep(-0.35, 0.6, ndl));
+          col = c * disc; alpha = disc;
+        }
+        if (r > 1.0 - aa) {
+          float hz = exp(-(r - 1.0) * uHalo);
+          vec2 Ls = L.xy + vec2(1e-4);
+          float side = clamp(dot(p / max(r, 1e-3), normalize(Ls)) * length(Ls) + L.z * 0.6 + 0.25, 0.0, 1.0);
+          col += uAtm * hz * (0.1 + 0.9 * side) * 0.85 * (1.0 - disc);
+        }
+        if (uRout > 0.0 && abs(N.z) > 1e-3) {
+          float zr = -(p.x * N.x + p.y * N.y) / N.z;
+          vec3 P = vec3(p, zr);
+          float rr = length(P);
+          float x = (rr - uRin) / (uRout - uRin);
+          if (x > 0.0 && x < 1.0 && !(r < 1.0 && zr < zs)) {
+            float b = 0.5 + 0.5 * sin(x * 58.0 + sin(x * 13.0) * 3.0);
+            float b2 = 0.5 + 0.5 * sin(x * 190.0 + uSeed * 3.0);
+            float gap = smoothstep(0.015, 0.04, abs(x - 0.62)) * (1.0 - 0.6 * smoothstep(0.03, 0.0, abs(x - 0.3)));
+            float ra = smoothstep(0.0, 0.05, x) * smoothstep(1.0, 0.88, x) * (0.28 + 0.52 * b + 0.2 * b2) * gap * uROp;
+            float tl = dot(P, L); float d2 = dot(P, P) - tl * tl;
+            float sh = (tl < 0.0 && d2 < 1.0) ? 0.1 : 1.0;
+            vec3 rc = mix(uRA, uRB, x) * (0.2 + 0.95 * sh) * (0.85 + 0.3 * h21(vec2(floor(x * 400.0), uSeed)));
+            col = rc * ra + col * (1.0 - ra);
+            alpha = ra + alpha * (1.0 - ra);
+          }
+        }
+        gl_FragColor = vec4(col, alpha);
+        #include <colorspace_fragment>
+      }`,
+  });
+  mat.premultipliedAlpha = true;
+  const size = 2 * ext * o.radius;
+  const q = k.mesh(new THREE.PlaneGeometry(size, size), mat, { noCull: true, order: o.order ?? -880, name: o.name || 'planet' });
+  q.position.copy(o.dir).normalize().multiplyScalar(o.dist);
+  q.lookAt(0, 0, 0);
+  q.updateMatrixWorld();
+  const inv = q.quaternion.clone().invert();
+  mat.uniforms.uL.value.set(...o.light).normalize().applyQuaternion(inv);
+  if (ring) mat.uniforms.uRN.value.set(0, 0, 1).applyEuler(new THREE.Euler(ring.rx ?? 1.2, ring.ry ?? 0.3, 0));
+  else mat.uniforms.uRN.value.set(Math.sin(o.tilt ?? 0.3), Math.cos(o.tilt ?? 0.3), 0.15).normalize();
+  return q;
+}
+
+// GPU comets (head glow + widening striated tail), sky-dome radius dist, zero CPU per frame. defs: [{az, el, sp, ph, len, w}] (deg).
+function comets(k, defs, o = {}) {
+  const n = defs.length;
+  const plane = new THREE.PlaneGeometry(2, 1, 1, 6); plane.translate(0, 0.5, 0);
+  const g = new THREE.InstancedBufferGeometry();
+  g.index = plane.index; g.setAttribute('position', plane.attributes.position); g.setAttribute('uv', plane.attributes.uv);
+  const aC = new Float32Array(n * 4), aL = new Float32Array(n * 4);
+  defs.forEach((C, i) => { aC.set([C.az, C.el, C.sp, C.ph], i * 4); aL.set([C.len, C.w ?? 1.4, C.b ?? 1, k.rnd()], i * 4); });
+  g.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 4)); g.setAttribute('aL', new THREE.InstancedBufferAttribute(aL, 4));
+  // aBase: mid-arc sky position per comet (unused by the shader; lets generic tools locate the instances)
+  const aBase = new Float32Array(n * 3), D = o.dist ?? 220;
+  defs.forEach((C, i) => aBase.set(dirAE(C.az, C.el).multiplyScalar(D).toArray(), i * 3));
+  g.setAttribute('aBase', new THREE.InstancedBufferAttribute(aBase, 3));
+  g.instanceCount = n;
+  const m = shaderMat(k, {
+    additive: true, side: THREE.DoubleSide,
+    uniforms: { uDist: { value: o.dist ?? 220 }, uHead: { value: col(o.head ?? '#eaf4ff') }, uTail: { value: col(o.tail ?? '#6aa8ff') }, uTail2: { value: col(o.tail2 ?? '#c08aff') }, uSweep: { value: o.sweep ?? 70 } },
+    vertex: /* glsl */`attribute vec4 aC; attribute vec4 aL; uniform float uTime; uniform float uDist; uniform float uSweep;
+      varying vec2 vQ; varying float vS; varying float vVis; varying float vSeed; varying float vW;
+      vec3 sph(float az, float el){ return vec3(sin(az) * cos(el), sin(el), cos(az) * cos(el)); }
+      void main(){
+        float f = fract(uTime * aC.z + aC.w);
+        float az = radians(aC.x + (f - 0.5) * uSweep), el = radians(aC.y - f * 10.0);
+        float az2 = radians(aC.x + (f - 0.49) * uSweep), el2 = radians(aC.y - (f + 0.01) * 10.0);
+        vec3 P = sph(az, el) * uDist, P2 = sph(az2, el2) * uDist;
+        vec3 T = normalize(P2 - P);
+        vec3 V = normalize(cameraPosition - P);
+        vec3 S = normalize(cross(T, V));
+        float vis = sin(f * 3.14159265);
+        float len = aL.x * uDist * 0.12 * (0.3 + 0.7 * vis);
+        float w = aL.y * mix(1.0, 3.2, uv.y);
+        float along = uv.y * (len + aL.y * 3.0) - aL.y * 3.0;
+        vec3 wp = P - T * along + S * position.x * w;
+        vQ = vec2(position.x * w, along) / aL.y; vS = clamp(along / len, 0.0, 1.0); vVis = vis * aL.z; vSeed = aL.w; vW = w / aL.y;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }`,
+    fragment: /* glsl */`uniform float uTime; uniform vec3 uHead, uTail, uTail2;
+      varying vec2 vQ; varying float vS; varying float vVis; varying float vSeed; varying float vW;
+      ${GLSL_NOISE}
+      void main(){
+        float dh = length(vQ);
+        vec3 c = uHead * (exp(-dh * dh * 1.6) * 2.2 + exp(-dh * 0.9) * 0.35);
+        float x = vQ.x / max(vW, 1e-3);
+        float tail = exp(-x * x * 7.0) * pow(1.0 - vS, 1.6) * smoothstep(-0.02, 0.06, vS);
+        float str = 0.6 + 0.4 * sin(x * 22.0 + vSeed * 30.0 + vS * 4.0) * (0.5 + 0.5 * sin(vS * 9.0 - uTime * 1.5));
+        c += mix(uTail, uTail2, vS) * tail * str * 1.1;
+        float ion = exp(-pow((x + 0.35 * vS) * 9.0, 2.0)) * (1.0 - vS) * smoothstep(0.0, 0.1, vS);
+        c += uTail * ion * 0.8;
+        gl_FragColor = vec4(c * vVis, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.frustumCulled = false; mesh.renderOrder = o.order ?? -800; mesh.name = o.name || 'comets';
+  k.scene.add(mesh); plane.dispose();
+  return mesh;
+}
+
+// Instanced rune plates (crisp SDF glyphs per instance, glow halo). Plane geometry, glyph id from instance position.
+function runePlateMat(k, o = {}) {
+  return shaderMat(k, {
+    additive: true, side: THREE.DoubleSide,
+    uniforms: { uOp: { value: o.opacity ?? 1 }, uPulse: { value: o.pulse ?? 1 } },
+    vertex: /* glsl */`varying vec2 vUv; varying vec3 vCol; varying float vId;
+      void main(){
+        vUv = uv; vCol = vec3(1.0); vec4 lp = vec4(position, 1.0); vId = 0.0;
+        #ifdef USE_INSTANCING
+          lp = instanceMatrix * lp; vId = dot(instanceMatrix[3].xyz, vec3(1.37, 2.11, 0.73));
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          vCol = instanceColor;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * lp;
+      }`,
+    fragment: /* glsl */`uniform float uTime; uniform float uOp; uniform float uPulse; varying vec2 vUv; varying vec3 vCol; varying float vId;
+      ${GLSL_NOISE}
+      ${GLSL_RUNE}
+      void main(){
+        vec2 p = (vUv - 0.5) * vec2(2.2, 2.3);
+        float d = runeSD(p, floor(vId * 3.0));
+        float aa = max(fwidth(d), 1e-4);
+        float core = smoothstep(0.09 + aa, 0.09 - aa, d);
+        float halo = exp(-d * 9.0) * 0.45;
+        float pl = 1.0 - uPulse * 0.35 * (0.5 + 0.5 * sin(uTime * 1.6 + vId * 5.0));
+        float edge = smoothstep(1.0, 0.85, max(abs(p.x) / 1.1, abs(p.y) / 1.15));
+        vec3 c = vCol * (core * 1.6 + halo) * pl + mix(vCol, vec3(1.0), 0.6) * core * 0.6;
+        gl_FragColor = vec4(c * edge * uOp, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 // Floating rocks / debris with per-instance bob + spin (CPU, allocation-free).
 function bobbers(k, geo, mat, list, o = {}) {
   const im = k.inst(geo, mat, list.length, (i) => list[i].color ?? null, { dynamic: true, cast: o.cast });
@@ -882,45 +1315,58 @@ const BUILDERS = {};
 // ── Kozmik Bölge: floating star-chart platform inside a nebula, giant spiral galaxy on the horizon ──
 BUILDERS.kozmos = {
   R: 24, seed: 3101,
-  grade: { exposure: 1.05, contrast: 1.08, saturation: 1.2, tint: '#ece6ff', vignette: 0.35, bloom: 1.1 },
+  grade: { exposure: 1.05, contrast: 1.1, saturation: 1.2, tint: '#ece6ff', vignette: 0.38, bloom: 1.0 },
   build(k) {
     const R = k.R, GR = R + 2.6;
-    makeSky(k, { top: '#04030f', horizon: '#1a1040', bottom: '#0b0620', exp: 0.55, stars: 0.12, starScale: 210, neb: 1.15, nebScale: 2.2,
+    const keyDir = [0.35, 1, -0.45];
+    makeSky(k, { top: '#04030f', horizon: '#1a1040', bottom: '#0b0620', exp: 0.55, stars: 0.12, starScale: 210, neb: 1.2, nebScale: 2.2,
       nebA: '#5a1890', nebB: '#1a60c0', below: 0.9, sunDir: [-0.5, 0.25, 0.6], sunColor: '#a0b8ff', sunSize: 0.0, sunGlow: 0.15,
       decl: 'uniform vec3 uNebC;',
       uniforms: { uNebC: { value: col('#ff4aa0') } },
-      post: `float pk = smoothstep(0.55, 0.9, fbm3(d * 3.7 + vec3(5.0, uTime * 0.003, 1.0))); c += uNebC * pk * 0.35 * up;` });
+      post: `float pk = smoothstep(0.55, 0.9, fbm3(d * 3.7 + vec3(5.0, uTime * 0.003, 1.0))); c += uNebC * pk * 0.32 * up * (1.0 - dust * 0.6);` });
     k.fog('#0c0822', 0.0055);
-    makeLights(k, { hemi: ['#7d8cff', '#1a0f2a', 0.75], key: ['#ebe6ff', 1.45, [0.35, 1, -0.45]], rim: ['#ff6ad8', 1.05, [-0.6, 0.35, 0.75]] });
+    makeLights(k, { hemi: ['#7d8cff', '#1a0f2a', 0.7], key: ['#ebe6ff', 1.5, keyDir], rim: ['#ff6ad8', 1.15, [-0.6, 0.35, 0.75]] });
 
-    // ── ground: dark star-marble with gold inlay and constellations
-    makeGround(k, {
-      GR, color: '#22243c', rough: 0.4, metal: 0.35,
+    // ── ground: polished star-marble with gold inlay; constellations glow (canvas), runes & rings are analytic (crisp)
+    const ground = makeGround(k, {
+      GR, color: '#22243c', rough: 0.38, metal: 0.35, nrm: { kind: 'stone', scale: 0.32, tile: 3.2 },
       base: (D) => {
-        fillBase(D, '#1f2138');
-        blotches(D, 60, ['#141629', '#2c2f50', '#33285a', '#1a2a4a'], 1, 7, 0.55);
+        fillBase(D, '#1d1f36');
+        blotches(D, 70, ['#121427', '#2c2f50', '#33285a', '#1a2a4a', '#3a2a5e'], 1, 7, 0.55);
         speckle(D, D.S * 10, ['#121426', '#3a3d62', '#4a3f70'], 1, 3, 0.06, 0.3);
+        cracks(D, 22, 'rgba(150,140,210,0.16)', 0.04, 5, 2); // pale marble veins
         cracks(D, 16, 'rgba(10,8,20,0.7)', 0.06, 4, 1);
         circleLine(D, R * 0.33, 0.22, '#b08a3a'); circleLine(D, R * 0.62, 0.18, '#b08a3a'); circleLine(D, R * 0.9, 0.3, '#b08a3a');
+        circleLine(D, R * 0.33 + 0.4, 0.05, '#7a5e28'); circleLine(D, R * 0.62 - 0.35, 0.05, '#7a5e28');
         radialTicks(D, 72, R * 0.9 - 0.6, R * 0.9 - 0.15, 0.08, '#8a6a2a');
+        radialTicks(D, 16, R * 0.33, R * 0.62, 0.05, 'rgba(176,138,58,0.55)', Math.PI / 16);
         starPoly(D, 8, R * 0.33, R * 0.14, 0.12, '#b08a3a', 0.2);
         circleLine(D, GR - 0.4, 0.5, '#2c2a40');
       },
       glow: (D) => {
         glowOn(D, '#8fb0ff', 10);
         constellations(D, 18, 'rgba(160,190,255,0.75)', R * 0.95);
-        glowOn(D, '#ffcf6a', 8);
-        circleLine(D, R * 0.9 + 0.35, 0.06, 'rgba(255,207,106,0.8)');
-        glyphRing(D, R * 0.76, 40, 0.8, 'rgba(255,214,140,0.7)', 0.06);
         glowOff(D);
       },
     });
+    surf(k, ground.material, { scale: 0.9, amp: 0.12, bump: 0.02, roughVar: 0.3 });
     groundOverlay(k, GR, `
       float r = length(vP); float a = atan(vP.x, vP.y) / 6.2831853;
-      float r1 = smoothstep(0.09, 0.0, abs(r - uR * 0.33)) * step(0.5, fract(a * 6.0 + uTime * 0.03));
-      float r2 = smoothstep(0.07, 0.0, abs(r - uR * 0.62)) * step(0.4, fract(a * 14.0 - uTime * 0.02));
-      float r3 = smoothstep(0.06, 0.0, abs(r - uR * 0.9)) * (0.5 + 0.5 * sin(a * 6.2831853 * 24.0 + uTime * 0.7));
-      c += uC1 * (r1 * 0.8 + r2 * 0.6) + uC2 * r3 * 0.7;
+      float fw = max(fwidth(r), 1e-3);
+      float l1 = smoothstep(0.05 + fw, 0.05 - fw, abs(r - uR * 0.33));
+      float l2 = smoothstep(0.04 + fw, 0.04 - fw, abs(r - uR * 0.62));
+      float l3 = smoothstep(0.035 + fw, 0.035 - fw, abs(r - uR * 0.9 - 0.35));
+      float r1 = l1 * (0.35 + 0.65 * step(0.5, fract(a * 6.0 + uTime * 0.03)));
+      float r2 = l2 * (0.3 + 0.7 * step(0.4, fract(a * 14.0 - uTime * 0.02)));
+      float r3 = l3 * (0.55 + 0.45 * sin(a * 6.2831853 * 24.0 + uTime * 0.7));
+      c += uC1 * (r1 * 0.9 + r2 * 0.6) + uGold * r3 * 0.8;
+      vec2 rn = runeRing(vP, uR * 0.76, 40.0, 0.42, 0.045, uTime * 0.004);
+      float rp = 0.65 + 0.35 * sin(a * 6.2831853 * 3.0 - uTime * 0.8);
+      c += uGold * (rn.x * 1.25 + rn.y * 0.5) * rp;
+      #if QL > 0
+        vec2 rn2 = runeRing(vP, uR * 0.475, 24.0, 0.3, 0.035, -uTime * 0.006);
+        c += uC1 * (rn2.x * 0.9 + rn2.y * 0.4);
+      #endif
       float pa = fract(uTime * 0.025); vec2 pp = vec2(sin(pa * 6.2831853), cos(pa * 6.2831853)) * uR * 0.62;
       c += uC2 * smoothstep(0.7, 0.0, length(vP - pp)) * 1.2;
       vec2 g = vP * 0.85; vec2 cell = floor(g); float hs = h21(cell);
@@ -929,74 +1375,82 @@ BUILDERS.kozmos = {
       float nb = fbm3(vec3(vP * 0.07, uTime * 0.02));
       c += mix(uC1, uC2, nb) * smoothstep(0.5, 0.85, nb) * 0.14;
       c *= smoothstep(uR + 2.4, uR + 1.0, r);`,
-    { uniforms: { uR: { value: R }, uC1: { value: col('#6f8cff') }, uC2: { value: col('#ff9ae0') } }, decl: 'uniform float uR; uniform vec3 uC1, uC2;', opacity: 0.8 });
+    { uniforms: { uR: { value: R }, uC1: { value: col('#6f8cff') }, uC2: { value: col('#ff9ae0') }, uGold: { value: col('#ffc870') } }, decl: 'uniform float uR; uniform vec3 uC1, uC2, uGold;\n' + GLSL_RUNE, opacity: 0.8 });
     makeEdge(k, '#9ab4ff', { height: 2.6, wallBody: 'c = mix(uColor, vec3(1.0, 0.6, 0.9), 0.5 + 0.5 * sin(vUv.x * 6.2831 * 4.0 + uTime * 0.6));' });
 
-    // ── platform body: rim wall, underside rock, hanging crystals
-    const stone = std('#2b2c46', { rough: 0.75, metal: 0.15, flat: true });
-    const gold = std('#c09040', { rough: 0.35, metal: 0.9 });
-    k.mesh(new THREE.CylinderGeometry(GR, GR - 0.4, 1.2, k.q(32, 48, 64), 1, true), stone, { pos: [0, -0.6, 0] });
-    k.mesh(new THREE.TorusGeometry(GR - 0.05, 0.12, 6, k.q(48, 72, 96)), gold, { rot: [Math.PI / 2, 0, 0], pos: [0, 0.02, 0] });
-    k.mesh(undersideGeo(k, GR - 0.3, 30, k.q(12, 16, 22)), std('#24223a', { rough: 0.92, flat: true }), { pos: [0, -1.1, 0] });
+    // ── platform body: carved rim wall, veined underside rock, hanging prism crystals
+    const stone = surf(k, std('#2b2c48', { rough: 0.72, metal: 0.15 }), { scale: 0.7, amp: 0.45, bump: 0.1, tint: '#3a2c5a', rim: '#3a4aa0', rimPow: 3.5, strata: 0.0 });
+    const rimStone = surf(k, std('#2b2c48', { rough: 0.75, metal: 0.12 }), { scale: 0.6, amp: 0.5, bump: 0.14, tint: '#3c2e5e', rim: '#4a5ac0', rimPow: 3, strata: 1.3, vein: '#6a8cff', veinW: 0.025, pulse: 0.4 });
+    const gold = surf(k, std('#c49444', { rough: 0.32, metal: 0.92 }), { scale: 2.5, amp: 0.18, bump: 0.02, roughVar: 0.35, rim: '#5a3a10', rimPow: 2.5 });
+    k.mesh(new THREE.CylinderGeometry(GR, GR - 0.4, 1.2, k.q(32, 48, 64), 1, true), rimStone, { pos: [0, -0.6, 0] });
+    k.mesh(new THREE.TorusGeometry(GR - 0.05, 0.12, k.q(6, 8, 10), k.q(48, 72, 96)), gold, { rot: [Math.PI / 2, 0, 0], pos: [0, 0.02, 0] });
+    const under = surf(k, std('#26233e', { rough: 0.9 }), { scale: 0.22, amp: 0.55, bump: 0.35, tint: '#3a2448', rim: '#2a3a90', rimPow: 2.5, strata: 0.35, vein: '#5a7aff', veinW: 0.03, pulse: 0.6 });
+    k.mesh(undersideGeo(k, GR - 0.3, 30, k.q(12, 18, 28)), under, { pos: [0, -1.1, 0] });
+    const crystal = crystalMat(k, { light: keyDir, lightCol: '#e8e4ff', amb: '#3a3060', glow: 1.15, disp: 1.2 });
     const hangN = k.q(10, 18, 26);
-    k.inst(new THREE.OctahedronGeometry(1, 0), glowInstMat({ ei: 1.2 }), hangN, (i, d) => {
+    k.inst(spireGeo(6), crystal, hangN, (i, d) => {
       const a = (i / hangN) * TAU + k.r(-0.1, 0.1), r = k.r(GR * 0.25, GR * 0.85), [x, z] = ringXZ(r, a), s = k.r(0.6, 1.8);
-      d.position.set(x, -2 - (1 - r / GR) * 20 * k.r(0.4, 1), z); d.scale.set(s * 0.45, s * 2.2, s * 0.45); d.rotation.set(Math.PI, k.r(0, 3), 0);
+      d.position.set(x, -1.6 - (1 - r / GR) * 20 * k.r(0.4, 1), z); d.scale.set(s * 0.8, s * 4.2, s * 0.8); d.rotation.set(Math.PI + k.r(-0.15, 0.15), k.r(0, 3), k.r(-0.15, 0.15));
       return i % 3 ? '#7a9cff' : '#ff7ad8';
     });
 
-    // ── edge decor: pedestals with gold caps, bobbing star lanterns, rune obelisks
+    // ── edge decor: pedestals with gold caps, bobbing star lanterns, tapered rune obelisks
     const pedN = k.q(12, 16, 20);
-    k.inst(new THREE.CylinderGeometry(0.55, 0.7, 1.3, 8), stone, pedN, (i, d) => {
+    k.inst(new THREE.CylinderGeometry(0.55, 0.7, 1.3, k.q(8, 10, 12)), stone, pedN, (i, d) => {
       const a = (i / pedN) * TAU + Math.PI / pedN, [x, z] = ringXZ(R + 1.25, a); d.position.set(x, 0.65, z);
     }, { cast: true, receive: true });
-    k.inst(new THREE.CylinderGeometry(0.66, 0.6, 0.14, 8), gold, pedN, (i, d) => {
+    k.inst(new THREE.CylinderGeometry(0.66, 0.6, 0.14, k.q(8, 10, 12)), gold, pedN, (i, d) => {
       const a = (i / pedN) * TAU + Math.PI / pedN, [x, z] = ringXZ(R + 1.25, a); d.position.set(x, 1.36, z);
     });
     const lanterns = Array.from({ length: pedN }, (_, i) => {
       const a = (i / pedN) * TAU + Math.PI / pedN, [x, z] = ringXZ(R + 1.25, a);
       return { x, z, y: 2.3, s: 0.38, sx: 1, sy: 1.8, sz: 1, ph: i * 0.9, sp: 0.35, rx: 0, ry: a, amp: 0.25, spin: 1.6, color: i % 2 ? '#9ab4ff' : '#ffb0ea' };
     });
-    bobbers(k, new THREE.OctahedronGeometry(1, 0), glowInstMat({ ei: 1.6 }), lanterns, { cast: false });
-    billboards(k, { kind: 'glow', count: pedN, color: '#ffffff', color2: '#7a9cff', opacity: 0.55, place: (i) => { const L = lanterns[i]; return { x: L.x, y: 2.3, z: L.z, s: 2.2 }; } });
+    bobbers(k, new THREE.OctahedronGeometry(1, 0), glowInstMat({ ei: 1.5 }), lanterns, { cast: false });
+    billboards(k, { kind: 'glow', count: pedN, color: '#ffffff', color2: '#7a9cff', opacity: 0.5, place: (i) => { const L = lanterns[i]; return { x: L.x, y: 2.3, z: L.z, s: 2.2 }; } });
     const obN = k.q(6, 8, 10);
     const obs = [];
-    k.inst(new THREE.BoxGeometry(1, 1, 1), stone, obN, (i, d) => {
+    const obGeo = new THREE.CylinderGeometry(0.707 * 0.74, 0.707, 1, 4, 1); obGeo.rotateY(Math.PI / 4); obGeo.translate(0, 0.5, 0);
+    k.inst(obGeo, rimStone, obN, (i, d) => {
       const a = (i / obN) * TAU, [x, z] = ringXZ(R + 3.2 + (i % 2) * 1.5, a), h = 6 + (i % 3) * 1.8;
-      d.position.set(x, h / 2 - 0.2, z); d.rotation.set(k.r(-0.04, 0.04), a, k.r(-0.05, 0.05)); d.scale.set(1.3, h, 0.8);
+      d.position.set(x, -0.2, z); d.rotation.set(0, a, 0); d.scale.set(1.3, h, 0.8);
       obs.push({ x, z, h, a });
     }, { cast: true });
-    k.inst(new THREE.BoxGeometry(1, 1, 1), glowInstMat({ ei: 1.4 }), obN * 3, (i, d) => {
-      const O = obs[(i / 3) | 0], j = i % 3; const [ox, oz] = ringXZ(-0.42, O.a);
-      d.position.set(O.x + ox, 1.4 + j * (O.h - 2) / 3, O.z + oz); d.rotation.y = O.a; d.scale.set(0.5, 0.9, 0.05);
-      return j === 1 ? '#ff9ae0' : '#8fb0ff';
-    });
-    k.inst(new THREE.OctahedronGeometry(1, 0), gold, obN, (i, d) => { const O = obs[i]; d.position.set(O.x, O.h + 0.4, O.z); d.scale.set(0.5, 0.9, 0.5); });
+    const glyPer = k.q(3, 4, 4);
+    k.inst(new THREE.PlaneGeometry(0.62, 0.95), runePlateMat(k, { pulse: 1 }), obN * glyPer, (i, d) => {
+      const O = obs[(i / glyPer) | 0], j = i % glyPer, y = 1.0 + j * (O.h - 2.2) / glyPer, t = (y + 0.2) / O.h;
+      const half = 0.4 * (1 - 0.26 * t) + 0.03, [ox, oz] = ringXZ(-half, O.a);
+      d.position.set(O.x + ox, y, O.z + oz); d.rotation.set(0, O.a + Math.PI, 0); d.rotateX(-0.016); d.scale.setScalar(1 - t * 0.2);
+      return j % 2 ? '#ff9ae0' : '#8fb0ff';
+    }, { name: 'obeliskRunes' });
+    k.inst(new THREE.OctahedronGeometry(1, 0), gold, obN, (i, d) => { const O = obs[i]; d.position.set(O.x, O.h - 0.2 + 0.55, O.z); d.rotation.y = O.a + Math.PI / 4; d.scale.set(0.5, 0.75, 0.5); });
 
-    // ── moonlets on tilted orbits + faint orbit paths
+    // ── moonlets on tilted orbits (smooth, cratered, rim-lit) + faint orbit paths
     const orbitDefs = [{ r: R + 9, incl: 0.32, node: 0.4 }, { r: R + 16, incl: -0.22, node: 2.1 }, { r: R + 26, incl: 0.12, node: 4.0 }];
-    const pathMat = basic('#8fa8ff', { additive: true, opacity: 0.22 });
+    const pathMat = basic('#8fa8ff', { additive: true, opacity: 0.2 });
     for (const O of orbitDefs) {
       const ring = k.mesh(new THREE.TorusGeometry(O.r, 0.05, 3, k.q(64, 96, 128)), pathMat, { rot: [Math.PI / 2, 0, 0], pos: [0, 2, 0] });
       ring.rotation.set(Math.PI / 2 - O.incl, 0, 0); ring.rotateOnWorldAxis(_v.set(0, 1, 0), -O.node);
     }
     const moonN = k.q(9, 15, 21);
-    const moonCols = ['#c7b8ff', '#ffb38a', '#8ae0ff', '#ff8ac8', '#e8e0c8'];
+    const moonCols = ['#c7b8ff', '#ffc8a8', '#a8e8ff', '#ffaad8', '#ece4d0'];
     const moons = Array.from({ length: moonN }, (_, i) => {
       const O = orbitDefs[i % 3];
-      return { r: O.r, incl: O.incl, node: O.node, y: 2, a: (i / moonN) * TAU * 3 + k.r(0, 0.4), sp: (0.05 + 0.02 * (2 - (i % 3))) * (i % 2 ? 1 : 1), s: k.r(0.5, 1.5) * (1 + (i % 3) * 0.4), spin: k.r(0.1, 0.4), rx: k.rnd() * 3, color: k.pick(moonCols) };
+      return { r: O.r, incl: O.incl, node: O.node, y: 2, a: (i / moonN) * TAU * 3 + k.r(0, 0.4), sp: 0.05 + 0.02 * (2 - (i % 3)), s: k.r(0.5, 1.5) * (1 + (i % 3) * 0.4), spin: k.r(0.1, 0.4), rx: k.rnd() * 3, color: k.pick(moonCols) };
     });
-    orbiters(k, rockGeo(1, 0.22), std('#ffffff', { rough: 0.85, flat: true }), moons, { cast: true });
+    const moonMat = surf(k, std('#ffffff', { rough: 0.88, metal: 0.02 }), { obj: true, scale: 2.2, amp: 0.7, bump: 0.25, tint: '#8a80a8', rim: '#7a9aff', rimPow: 2.2, roughVar: 0.1 });
+    orbiters(k, rockGeo(k.q(1, 1, 3), 0.12), moonMat, moons, { cast: true });
 
-    // ── distant floating rocks with crystal tips
+    // ── distant floating rocks (smooth, rim-lit by the nebula)
     const fN = k.q(20, 36, 56);
     const rocks = Array.from({ length: fN }, (_, i) => {
       const a = k.rnd() * TAU, r = R + k.r(12, 90), [x, z] = ringXZ(r, a);
       return { x, z, y: k.r(-30, 18), s: k.r(0.6, 2.4) * (1 + (r - R) / 35), ph: k.rnd() * 6, sp: k.r(0.05, 0.2), rx: k.rnd() * 3, ry: k.rnd() * 3 };
     });
-    bobbers(k, rockGeo(0, 0.3, 1, 0.8, 1, 1.3), std('#2e2a48', { rough: 0.9, flat: true }), rocks);
+    const rockMat = surf(k, std('#2e2a48', { rough: 0.9 }), { obj: true, scale: 1.6, amp: 0.55, bump: 0.3, tint: '#4a3460', rim: '#8a5ad0', rimPow: 2.6 });
+    bobbers(k, rockGeo(k.q(0, 0, 1), 0.3, 1, 0.8, 1, 1.3), rockMat, rocks);
 
-    // ── sky layers: galaxy, nebula wisps, ringed planet, comets
+    // ── sky layers: galaxy, parallax nebula clouds, ray-traced ringed planet + small moon, comets
     skyQuad(k, 400, dirAE(6, -5), 330, `
       vec2 p = (vUv - 0.5) * 2.0;
       vec2 q = vec2(p.x, p.y / 0.58);
@@ -1016,36 +1470,17 @@ BUILDERS.kozmos = {
       c += uArmA * exp(-r * 1.4) * 0.12 * smoothstep(1.0, 0.6, r);
       c *= smoothstep(1.0, 0.82, r);`,
     { uniforms: { uCore: { value: col('#fff0d0') }, uArmA: { value: col('#7aa8ff') }, uArmB: { value: col('#c070ff') } }, decl: 'uniform vec3 uCore, uArmA, uArmB;', roll: 0.22, order: -920 });
-    const wisp = (az, el, size, a, b, seed) => skyQuad(k, size, dirAE(az, el), 260, `
-      vec2 p = (vUv - 0.5) * 2.0; float r = length(p);
-      float n = fbm3(vec3(p * 2.2 + vec2(uTime * 0.008, 0.0), uSeed));
-      float n2 = fbm3(vec3(p * 5.0, uSeed + 4.0 + uTime * 0.015));
-      float m = smoothstep(0.38, 0.8, n * 0.8 + n2 * 0.35) * smoothstep(1.0, 0.25, r);
-      c = mix(uA, uB, n2) * m * 0.55;`, { uniforms: { uA: { value: col(a) }, uB: { value: col(b) }, uSeed: { value: seed } }, decl: 'uniform vec3 uA, uB; uniform float uSeed;', order: -940 });
-    wisp(-62, 4, 220, '#4a2aa0', '#ff5ab0', 3.0);
-    wisp(64, -2, 240, '#1a5ac0', '#7affe0', 7.0);
-    if (k.quality !== 'low') wisp(170, 8, 260, '#7a1a90', '#3a6aff', 11.0);
-    const pDir = dirAE(-36, 8);
-    const planet = k.mesh(new THREE.SphereGeometry(42, 40, 24), planetMat(k, { a: '#6a4ac0', b: '#2a3a8a', c: '#c08aff', atm: '#9ab4ff', light: [0.6, 0.3, -0.6], band: 0.12 }), { noCull: true, order: -880 });
-    planet.position.copy(pDir).multiplyScalar(300);
-    const pring = k.mesh(new THREE.RingGeometry(55, 92, 96, 1), planetRingMat(k, { a: '#c8b0ff', b: '#6a80c0', inner: 55, outer: 92, opacity: 0.7 }), { noCull: true, order: -870 });
-    pring.position.copy(planet.position); pring.lookAt(0, 0, 0); pring.rotateX(1.15); pring.rotateY(0.3);
+    // nebula clouds at 70-200 m: real depth, they slide against the sky as the camera moves
+    const puffN = k.q(4, 7, 12);
+    const puffAz = [-62, 64, 170, -120, 115, -25, 30, -160, 145, -85, 90, 0];
+    billboards(k, { kind: 'nebula', count: puffN, color: '#4a2aa0', color2: '#ff5ab0', opacity: k.q(0.55, 0.5, 0.42), spin: 0.02, fogDen: 0.0018,
+      place: (i) => { const az = (puffAz[i] + k.r(-12, 12)) * Math.PI / 180, d = k.r(90, 190), el = k.r(-0.12, 0.3); return { x: Math.sin(az) * d, y: Math.sin(el) * d + 4, z: Math.cos(az) * d, s: k.r(70, 120), seed: (i * 0.137 + 0.05) % 1 }; },
+      name: 'nebulaClouds', order: -600 });
+    planetImpostor(k, { dir: dirAE(-36, 8), dist: 300, radius: 42, a: '#6a4ac0', b: '#2a3a8a', c: '#d8a8ff', atm: '#9ab4ff', light: [0.6, 0.3, -0.6], band: 10, spin: 0.006, seed: 2.0, halo: 7,
+      ring: { inner: 55, outer: 92, a: '#d8c4ff', b: '#6a80c0', opacity: 0.85, rx: 1.15, ry: 0.3 }, name: 'planet' });
+    planetImpostor(k, { dir: dirAE(48, 24), dist: 310, radius: 11, a: '#ffb48a', b: '#a0506a', c: '#ffe0c0', atm: '#ffa0c0', light: [0.6, 0.3, -0.6], band: 4, spin: 0.01, seed: 7.0, halo: 10, tilt: 0.5, order: -881, name: 'moonFar' });
     const cometN = k.q(2, 3, 4);
-    const cometGeo = new THREE.ConeGeometry(0.6, 22, 8, 1, true); cometGeo.rotateX(-Math.PI / 2); cometGeo.translate(0, 0, -11);
-    const comets = k.inst(cometGeo, basic('#cfe0ff', { additive: true, opacity: 0.55, fog: false, side: THREE.DoubleSide }), cometN, () => null, { dynamic: true, order: -800 });
-    const cometDefs = Array.from({ length: cometN }, (_, i) => ({ az: k.r(-80, 80), el: k.r(6, 30), sp: k.r(0.012, 0.025), ph: k.rnd(), len: k.r(0.5, 1) }));
-    k.on((dt, t) => {
-      for (let i = 0; i < cometN; i++) {
-        const C = cometDefs[i], f = fract(t * C.sp + C.ph);
-        const az = ((C.az + (f - 0.5) * 70) * Math.PI) / 180, el = ((C.el - f * 10) * Math.PI) / 180;
-        _d.position.set(Math.sin(az) * Math.cos(el) * 220, Math.sin(el) * 220, Math.cos(az) * Math.cos(el) * 220);
-        _d.lookAt(Math.sin(az + 0.1) * Math.cos(el + 0.012) * 220, Math.sin(el + 0.012) * 220, Math.cos(az + 0.1) * Math.cos(el + 0.012) * 220);
-        _d.scale.setScalar(Math.sin(f * Math.PI) * C.len + 0.001);
-        _d.updateMatrix(); comets.setMatrixAt(i, _d.matrix);
-      }
-      comets.instanceMatrix.needsUpdate = true;
-      _d.rotation.set(0, 0, 0);
-    });
+    comets(k, Array.from({ length: cometN }, () => ({ az: k.r(-80, 80), el: k.r(8, 30), sp: k.r(0.012, 0.025), ph: k.rnd(), len: k.r(0.6, 1.1), w: k.r(1.0, 1.8) })), { dist: 220 });
     particles(k, { count: k.q(120, 240, 380), half: [R + 10, 9, R + 10], vel: [0.1, 0.25, 0.08], sway: 1.2, size: 0.06, color: '#b0c4ff', color2: '#ffb0ea', opacity: 0.8, y0: -4 });
     particles(k, { count: k.q(40, 80, 120), half: [R + 2, 3, R + 2], vel: [0, 0.15, 0], sway: 0.5, size: 0.09, color: '#ffe0a0', color2: '#ffffff', opacity: 0.6 });
   },
@@ -1122,14 +1557,24 @@ BUILDERS.kapi = {
     const R = k.R, GR = R + 2.4;
     makeSky(k, { top: '#04020c', horizon: '#2c0b40', bottom: '#041620', exp: 0.5, stars: 0.08, starScale: 190, neb: 0.9, nebScale: 2.4,
       nebA: '#8a1a9a', nebB: '#0a7a9a', below: 0.85, sunDir: [0, -0.03, 1], sunColor: '#ff5ae0', sunSize: 0.0, sunGlow: 0.6,
-      post: `float lat = smoothstep(0.985, 1.0, abs(sin(atan(d.x, d.z) * 36.0))) + smoothstep(0.985, 1.0, abs(sin(d.y * 40.0)));
-             c += vec3(0.25, 0.9, 1.0) * lat * 0.05 * (0.5 + 0.5 * sin(uTime * 0.7 + d.y * 9.0));` });
+      // fractured reality: a faint Voronoi crack web across the sky (chromatic split, glitch-flicker), strongest near the gate
+      post: `vec2 sq = vec2(atan(d.x, d.z) * 2.2, d.y * 4.5);
+             vec2 sc = floor(sq), sf = fract(sq); float m1 = 8.0, m2 = 8.0;
+             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+               vec2 o = vec2(float(i), float(j)); vec2 rr = o + h22(sc + o) - sf; float dd = dot(rr, rr);
+               if (dd < m1) { m2 = m1; m1 = dd; } else if (dd < m2) { m2 = dd; } }
+             float ce = sqrt(m2) - sqrt(m1);
+             float cw = fwidth(ce) + 0.004;
+             float crk = smoothstep(cw * 2.0, 0.0, ce) * smoothstep(0.35, 0.7, fbm3(d * 3.0 + 4.0));
+             float near = 0.35 + 0.65 * smoothstep(0.2, 0.95, d.z);
+             float gfl = 0.75 + 0.25 * step(0.8, h21(vec2(floor(uTime * 6.0), sc.x)));
+             c += vec3(0.95, 0.3, 1.0) * crk * 0.16 * near * gfl + vec3(0.2, 0.9, 1.0) * smoothstep(cw * 5.0, 0.0, ce) * crk * 0.05 * near;` });
     k.fog('#120626', 0.0048);
     makeLights(k, { hemi: ['#9a7aff', '#0a1a24', 0.7], key: ['#d8f4ff', 1.35, [-0.4, 1, -0.5]], rim: ['#ff4ae0', 1.3, [0.1, 0.3, 1]] });
 
     // ── ground: mirror-glass hex tiles
-    makeGround(k, {
-      GR, color: '#1a1430', rough: 0.22, metal: 0.65,
+    const kGround = makeGround(k, {
+      GR, color: '#1a1430', rough: 0.22, metal: 0.65, nrm: { kind: 'crystal', scale: 0.22, tile: 4.5 },
       base: (D) => {
         fillBase(D, '#16112a');
         blotches(D, 40, ['#0e0a1c', '#241c44', '#102a3a'], 1, 6, 0.5);
@@ -1140,7 +1585,6 @@ BUILDERS.kapi = {
       glow: (D) => {
         glowOn(D, '#ff4ae0', 12);
         circleLine(D, R * 0.55, 0.09, '#ff4ae0');
-        glyphRing(D, R * 0.66, 30, 1.1, 'rgba(255,120,240,0.8)', 0.07);
         glowOn(D, '#4ae8ff', 12);
         circleLine(D, R * 0.25, 0.12, '#4ae8ff');
         starPoly(D, 6, R * 0.25, R * 0.12, 0.07, 'rgba(74,232,255,0.8)', 0);
@@ -1157,19 +1601,24 @@ BUILDERS.kapi = {
       c += uC1 * (ringA * 0.75 + ringB * 0.45) + ch * 0.6;
       float tq = floor(uTime * 7.0);
       float bandId = floor(vP.y * 0.9 + tq * 3.1);
-      float gb = step(0.9, h21(vec2(bandId, tq)));
-      c += mix(uC1, uC2, h21(vec2(bandId, 1.7))) * gb * 0.3 * smoothstep(uR + 1.0, uR - 2.0, r);
-      vec2 px = floor(vP * 1.2); float pf = step(0.985, h21(px + tq * 0.37));
-      c += mix(uC2, uC1, h21(px)) * pf * 0.8;
+      float gb = step(0.965, h21(vec2(bandId, tq)));
+      float bfw = fwidth(vP.y) * 2.0 + 0.02; float bandEdge = smoothstep(0.0, bfw, fract(vP.y * 0.9 + tq * 3.1)) * smoothstep(1.0, 1.0 - bfw, fract(vP.y * 0.9 + tq * 3.1));
+      c += mix(uC1, uC2, h21(vec2(bandId, 1.7))) * gb * bandEdge * 0.1 * smoothstep(uR + 1.0, uR - 2.0, r);
+      vec2 px = floor(vP * 2.4); vec2 pq = fract(vP * 2.4) - 0.5; float pf = step(0.996, h21(px + tq * 0.37));
+      c += mix(uC2, uC1, h21(px)) * pf * smoothstep(0.42, 0.3, max(abs(pq.x), abs(pq.y))) * 0.5;
       c += uC1 * smoothstep(-uR, uR * 1.3, vP.y) * 0.06;
+      vec2 rn = runeRing(vP, uR * 0.66, 30.0, 0.55, 0.05, uTime * 0.005);
+      float gk = step(0.93, h21(vec2(floor(a * 30.0), floor(uTime * 6.0))));
+      c += mix(uC1, uC2, gk) * (rn.x * 1.2 + rn.y * 0.5) * (0.75 + 0.25 * sin(uTime * 3.0 + a * 40.0));
       c *= smoothstep(uR + 2.3, uR + 1.0, r);`,
-    { uniforms: { uR: { value: R }, uC1: { value: col('#ff4ae0') }, uC2: { value: col('#4ae8ff') } }, decl: 'uniform float uR; uniform vec3 uC1, uC2;', opacity: 0.75 });
+    { uniforms: { uR: { value: R }, uC1: { value: col('#ff4ae0') }, uC2: { value: col('#4ae8ff') } }, decl: 'uniform float uR; uniform vec3 uC1, uC2;\n' + GLSL_RUNE, opacity: 0.75 });
+    surf(k, kGround.material, { scale: 0.8, amp: 0.1, bump: 0.03, roughVar: 0.3 });
     makeEdge(k, '#4ae8ff', { height: 2.6, wallBody: 'float gl = step(0.9, h21(vec2(floor(vUv.x * 80.0), floor(uTime * 10.0)))); c = mix(uColor, vec3(1.0, 0.3, 0.9), gl);' });
 
     // ── platform body + broken rim pieces drifting off toward the gate
-    const glassRock = std('#1e1834', { rough: 0.6, metal: 0.4, flat: true });
+    const glassRock = surf(k, std('#1e1834', { rough: 0.5, metal: 0.45, flat: true }), { scale: 0.9, amp: 0.4, bump: 0.08, tint: '#2a1a40', rim: '#7a3aa0', rimPow: 2.6, vein: '#4ae8ff', veinW: 0.02, pulse: 0.5 });
     k.mesh(new THREE.CylinderGeometry(GR, GR - 0.5, 1.4, k.q(32, 48, 64), 1, true), glassRock, { pos: [0, -0.7, 0] });
-    k.mesh(undersideGeo(k, GR - 0.4, 26, k.q(12, 16, 20)), std('#191428', { rough: 0.9, flat: true }), { pos: [0, -1.3, 0] });
+    k.mesh(undersideGeo(k, GR - 0.4, 26, k.q(12, 16, 20)), surf(k, std('#191428', { rough: 0.85 }), { scale: 0.25, amp: 0.55, bump: 0.3, tint: '#2a1438', rim: '#5a2a90', rimPow: 2.4, strata: 0.4, vein: '#ff4ae0', veinW: 0.025, pulse: 0.7 }), { pos: [0, -1.3, 0] });
     k.mesh(new THREE.TorusGeometry(GR - 0.05, 0.1, 6, k.q(48, 72, 96)), basic('#ff4ae0'), { rot: [Math.PI / 2, 0, 0], pos: [0, 0.03, 0] });
     const chunkN = k.q(14, 22, 32);
     const chunks = Array.from({ length: chunkN }, (_, i) => {
@@ -1180,7 +1629,7 @@ BUILDERS.kapi = {
 
     // ── pylons that anchor the platform to the gate, with energy tethers
     const pyl = [[-0.62, R + 2.2], [0.62, R + 2.2], [2.3, R + 2.0], [-2.3, R + 2.0]].map(([a, r]) => { const [x, z] = ringXZ(r, a); return { x, z }; });
-    k.inst(new THREE.CylinderGeometry(0.35, 0.9, 7, 6), std('#2a2440', { rough: 0.35, metal: 0.85 }), pyl.length, (i, d) => d.position.set(pyl[i].x, 3.5, pyl[i].z), { cast: true });
+    k.inst(new THREE.CylinderGeometry(0.35, 0.9, 7, k.q(6, 6, 10)), surf(k, std('#2a2440', { rough: 0.35, metal: 0.85 }), { scale: 1.2, amp: 0.2, bump: 0.03, panel: 0.9, rim: '#ff4ae0', rimPow: 3.5, roughVar: 0.3 }), pyl.length, (i, d) => d.position.set(pyl[i].x, 3.5, pyl[i].z), { cast: true });
     const pylGlow = k.inst(new THREE.OctahedronGeometry(0.8, 0), glowInstMat({ ei: 1.6 }), pyl.length, (i, d) => { d.position.set(pyl[i].x, 7.6, pyl[i].z); return i < 2 ? '#ff4ae0' : '#4ae8ff'; }, { dynamic: true });
     const gateC = new THREE.Vector3(0, -2, 80), gateR = 38;
     const tetherMat = basic('#ff7af0', { additive: true, opacity: 0.35, side: THREE.DoubleSide });
@@ -1196,7 +1645,7 @@ BUILDERS.kapi = {
     const ring1 = new THREE.Group(), ring2 = new THREE.Group(), gyro = new THREE.Group();
     gate.add(ring1, ring2, gyro);
     const segN = k.q(28, 40, 52);
-    const darkMetal = std('#2a2238', { rough: 0.32, metal: 0.9 });
+    const darkMetal = surf(k, std('#2a2238', { rough: 0.32, metal: 0.9 }), { scale: 0.6, amp: 0.25, bump: 0.03, panel: 0.42, rim: '#6a3aa0', rimPow: 3, roughVar: 0.3 });
     k.inst(new THREE.BoxGeometry(1, 1, 1), darkMetal, segN, (i, d) => {
       const a = (i / segN) * TAU; d.position.set(Math.cos(a) * gateR, Math.sin(a) * gateR, 0); d.rotation.z = a;
       d.scale.set(i % 4 === 0 ? 4.6 : 3.2, (TAU * gateR) / segN * 0.86, i % 4 === 0 ? 4.2 : 3);
@@ -1206,10 +1655,10 @@ BUILDERS.kapi = {
       d.scale.set(0.35, (TAU * gateR) / segN * 0.6, 0.2);
       return i % 2 ? '#ff4ae0' : '#4ae8ff';
     }, { parent: ring1 });
-    k.mesh(new THREE.TorusGeometry(gateR - 4.2, 1.0, 10, k.q(64, 96, 128)), std('#3a3050', { rough: 0.25, metal: 0.95 }), { parent: ring2 });
+    k.mesh(new THREE.TorusGeometry(gateR - 4.2, 1.0, 10, k.q(64, 96, 128)), surf(k, std('#3a3050', { rough: 0.25, metal: 0.95 }), { obj: true, scale: 0.8, amp: 0.2, bump: 0.02, panel: 0.35, rim: '#4ae8ff', rimPow: 4, roughVar: 0.25 }), { parent: ring2 });
     const glowTorus = k.mesh(new THREE.TorusGeometry(gateR - 5.4, 0.28, 6, k.q(64, 96, 128)), basic('#ff9af5', { additive: true, opacity: 0.9 }), { parent: ring2 });
     const glyN = k.q(18, 24, 36);
-    k.inst(new THREE.PlaneGeometry(1.6, 2.4), glowInstMat({ ei: 1.5, transparent: true, opacity: 0.9 }), glyN, (i, d) => {
+    k.inst(new THREE.PlaneGeometry(1.9, 2.6), runePlateMat(k, { pulse: 1 }), glyN, (i, d) => {
       const a = (i / glyN) * TAU; d.position.set(Math.cos(a) * (gateR - 6.8), Math.sin(a) * (gateR - 6.8), 0.4); d.rotation.z = a - Math.PI / 2;
       return i % 3 ? '#4ae8ff' : '#ffffff';
     }, { parent: ring2 });
@@ -1270,7 +1719,7 @@ BUILDERS.kapi = {
     }
     const cMat = cityMat(k, { base: '#2a2446', winA: '#ffd0f0', winB: '#8af0ff', edge: '#ff4ae0' });
     const cities = k.inst(cGeo, cMat, islands.length, () => null, { dynamic: true });
-    const iRock = k.inst(undersideGeo(k, 15.5, 18, 12), std('#1f1a30', { rough: 0.92, flat: true }), islands.length, () => null, { dynamic: true });
+    const iRock = k.inst(undersideGeo(k, 15.5, 18, 12), surf(k, std('#1a1626', { rough: 0.92 }), { obj: true, scale: 0.45, amp: 0.6, bump: 0.35, tint: '#30223a', rim: '#7a2a70', rimPow: 4.5, strata: 0.5, vein: '#ff4ae0', veinW: 0.02, pulse: 0.6 }), islands.length, () => null, { dynamic: true });
     k.on((dt, t) => {
       for (let i = 0; i < islands.length; i++) {
         const I = islands[i], yaw = I.ry + t * 0.01, bob = Math.sin(t * 0.25 + i) * 0.8 * (I.flip ? -1 : 1);
@@ -1428,14 +1877,15 @@ BUILDERS.savas = {
     for (let i = 0; i < k.q(3, 5, 6); i++) { const [x, z] = ringXZ(R + k.r(2.2, 6), k.rnd() * TAU); fires.push([x, 0.1, z, k.r(0.8, 1.4)]); }
 
     // ── ground: churned mud, tracks, craters, scorch; overlay: ember cracks + fire light pools
-    makeGround(k, {
-      GR, color: '#4a3a2c', rough: 0.95,
+    const sGround = makeGround(k, {
+      GR, color: '#4a3a2c', rough: 0.95, nrm: { kind: 'sand', scale: 0.9, tile: 2.6 },
       base: (D) => {
         fillBase(D, '#4b3b2d');
-        blotches(D, 120, ['#3a2c20', '#5a4634', '#2e2620', '#5c5040'], 1, 6, 0.5);
+        blotches(D, 120, ['#3a2c20', '#5a4634', '#2e2620', '#5c5040'], 1, 6, 0.3);
+        blotches(D, 260, ['#43352a', '#54443a', '#3e3226'], 0.3, 1.4, 0.35);
         speckle(D, D.S * 14, ['#2a2018', '#6a5640', '#3c3024'], 1, 4, 0.08, 0.3);
         const { g } = D;
-        g.strokeStyle = 'rgba(30,22,16,0.55)';
+        g.strokeStyle = 'rgba(30,22,16,0.38)';
         for (let i = 0; i < 9; i++) { // tank tracks: paired dashed arcs
           const cx = D.X(D.rnd() * 60 - 30), cy = D.X(D.rnd() * 60 - 30), rr = D.m(10 + D.rnd() * 30), a0 = D.rnd() * TAU;
           for (const off of [0, D.m(2.6)]) {
@@ -1455,6 +1905,7 @@ BUILDERS.savas = {
       },
       glow: (D) => { glowOn(D, '#ff6a1a', 8); cracks(D, 10, 'rgba(255,110,30,0.55)', 0.04, 3, 1); glowOff(D); },
     });
+    surf(k, sGround.material, { scale: 1.1, amp: 0.25, bump: 0.05, tint: '#6a5038', roughVar: 0.1 });
     const fireU = [];
     for (let i = 0; i < 8; i++) { const f = fires[i % fires.length]; fireU.push(new THREE.Vector3(f[0], f[3], f[2])); }
     groundOverlay(k, GR, `
@@ -1488,11 +1939,11 @@ BUILDERS.savas = {
       }
       g.setAttribute('color', new THREE.BufferAttribute(cl, 3));
       g.computeVertexNormals();
-      k.mesh(g, std('#ffffff', { rough: 0.97, vc: true }), { receive: true, name: 'terrain' });
+      k.mesh(g, tileNormals(k, surf(k, std('#ffffff', { rough: 0.97, vc: true }), { scale: 0.18, amp: 0.45, bump: 0.5, tint: '#5a4030', roughVar: 0.05 }), { kind: 'sand', scale: 0.8, tile: 4 }, 540), { receive: true, name: 'terrain' });
     }
 
     // ── wrecks
-    const wreckMat = std('#ffffff', { rough: 0.72, metal: 0.45, vc: true, flat: true });
+    const wreckMat = surf(k, std('#ffffff', { rough: 0.7, metal: 0.45, vc: true, flat: true }), { scale: 1.3, amp: 0.55, bump: 0.05, tint: '#6a4026', roughVar: 0.35, rim: '#5a3018', rimPow: 3.5, vein: '#ff5a14', veinW: 0.012, pulse: 0.8 });
     k.inst(mergeGeos(tankParts()), wreckMat, tankN, (i, d) => {
       const T = tanks[i]; d.position.set(T.x, -0.15, T.z); d.rotation.set(T.pitch, T.yaw, T.roll);
       return T.burn ? '#4a4038' : '#9a9a88';
@@ -1510,7 +1961,7 @@ BUILDERS.savas = {
     const eyeM = new THREE.Matrix4(), eyeL = new THREE.Matrix4().makeTranslation(0, 8.3, 1.74);
 
     // ── edge clutter: hedgehogs, sandbag walls, wire coils, crater rims, debris, broken walls, horizon ruins
-    const steelDark = std('#3a3832', { rough: 0.6, metal: 0.7 });
+    const steelDark = surf(k, std('#3a3832', { rough: 0.6, metal: 0.7 }), { scale: 2.0, amp: 0.45, tint: '#6a3a20', roughVar: 0.3, bump: 0.03 });
     const hhN = k.q(14, 20, 28);
     k.inst(hedgehogGeo(), steelDark, hhN, (i, d) => {
       const a = (i / hhN) * TAU + k.r(-0.05, 0.05), [x, z] = ringXZ(R + k.r(1.3, 2.6), a);
@@ -1525,7 +1976,7 @@ BUILDERS.savas = {
         bags.push([x, 0.2 + row * 0.36, z, a]);
       }
     }
-    k.inst(bagGeo, std('#7a6a4c', { rough: 0.98 }), bags.length, (i, d) => {
+    k.inst(bagGeo, surf(k, std('#7a6a4c', { rough: 0.98 }), { scale: 3.5, amp: 0.35, bump: 0.04, tint: '#5a4a34' }), bags.length, (i, d) => {
       const b = bags[i]; d.position.set(b[0], b[1], b[2]); d.rotation.set(0, b[3] + Math.PI / 2 + k.r(-0.1, 0.1), k.r(-0.05, 0.05));
     }, { cast: true, receive: true });
     const coilN = k.q(30, 50, 70);
@@ -1534,25 +1985,36 @@ BUILDERS.savas = {
       d.position.set(x, 0.42, z); d.rotation.set(0, a + k.r(-0.2, 0.2), 0);
     });
     const craterN = k.q(6, 9, 12);
-    k.inst(new THREE.TorusGeometry(1, 0.35, 5, 16), std('#3e3024', { rough: 1, flat: true }), craterN, (i, d) => {
+    k.inst(new THREE.TorusGeometry(1, 0.35, 5, 16), surf(k, std('#3e3024', { rough: 1 }), { scale: 0.9, amp: 0.4, bump: 0.15, tint: '#2a2018' }), craterN, (i, d) => {
       const a = k.rnd() * TAU, [x, z] = ringXZ(R + k.r(6, 26), a), s = k.r(1.6, 3.6);
       d.position.set(x, 0, z); d.rotation.set(Math.PI / 2, 0, 0); d.scale.set(s, s, 0.6);
     }, { receive: true });
     const debN = k.q(30, 50, 80);
-    k.inst(new THREE.BoxGeometry(1, 1, 1), std('#45403a', { rough: 0.8, metal: 0.4, flat: true }), debN, (i, d) => {
+    k.inst(new THREE.BoxGeometry(1, 1, 1), surf(k, std('#45403a', { rough: 0.8, metal: 0.4, flat: true }), { scale: 2.2, amp: 0.45, tint: '#6a3a20', roughVar: 0.3 }), debN, (i, d) => {
       const a = k.rnd() * TAU, [x, z] = ringXZ(R + k.r(1, 22), a);
       d.position.set(x, 0.05, z); d.rotation.set(k.r(-0.5, 0.5), k.r(0, TAU), k.r(-0.5, 0.5)); d.scale.set(k.r(0.3, 1.6), k.r(0.06, 0.3), k.r(0.3, 1.2));
     }, { cast: true });
     const wallN = k.q(5, 7, 9);
-    k.inst(new THREE.BoxGeometry(1, 1, 1), std('#77706a', { rough: 0.95, flat: true }), wallN, (i, d) => {
+    k.inst(new THREE.BoxGeometry(1, 1, 1), surf(k, std('#77706a', { rough: 0.95, flat: true }), { scale: 0.9, amp: 0.5, bump: 0.08, tint: '#4a3e34', strata: 2.2, roughVar: 0.1 }), wallN, (i, d) => {
       const a = (i / wallN) * TAU + 0.15, [x, z] = ringXZ(R + k.r(11, 16), a), h = k.r(2, 5.5);
       d.position.set(x, h / 2 - 0.3, z); d.rotation.set(0, a + Math.PI / 2 + k.r(-0.4, 0.4), k.r(-0.12, 0.12)); d.scale.set(k.r(3, 7), h, 0.5);
     }, { cast: true });
     const ruinN = k.q(16, 26, 36);
-    k.inst(new THREE.BoxGeometry(1, 1, 1), std('#3a2e28', { rough: 1 }), ruinN, (i, d) => {
+    // gutted city blocks: stepped, broken skylines with jutting girders; world-space panel seams read as floors/windows
+    const ruinGeo = mergeGeos([
+      { geo: new THREE.BoxGeometry(1, 1, 1), pos: [0, 0.5, 0], color: '#ffffff' },
+    ].concat(k.quality !== 'high' ? [] : [
+      { geo: new THREE.BoxGeometry(0.55, 0.22, 0.9), pos: [-0.22, 1.1, 0.02], rot: [0, 0, 0.06], color: '#d8d0c8' },
+      { geo: new THREE.BoxGeometry(0.3, 0.12, 0.5), pos: [0.25, 1.05, -0.2], rot: [0.1, 0, -0.12], color: '#c8c0b8' },
+      { geo: new THREE.BoxGeometry(0.02, 0.25, 0.02), pos: [0.45, 1.1, 0.3], rot: [0, 0, -0.4], color: '#5a5048' },
+      { geo: new THREE.BoxGeometry(0.02, 0.18, 0.02), pos: [-0.05, 1.28, -0.4], rot: [0.5, 0, 0.2], color: '#5a5048' },
+      { geo: new THREE.BoxGeometry(0.02, 0.3, 0.02), pos: [-0.4, 1.3, 0.35], rot: [-0.3, 0, 0.5], color: '#5a5048' },
+    ]));
+    k.inst(ruinGeo, surf(k, std('#ffffff', { rough: 1, vc: true }), { scale: 0.12, amp: 0.5, tint: '#2a201c', strata: 0.25, panel: k.q(0, 0.3, 0.3) }), ruinN, (i, d) => {
       const a = k.rnd() * TAU, [x, z] = ringXZ(k.r(120, 230), a), h = k.r(10, 45);
-      d.position.set(x, h / 2 - 2, z); d.rotation.set(k.r(-0.1, 0.1), k.r(0, 3), k.r(-0.15, 0.15)); d.scale.set(k.r(8, 20), h, k.r(8, 18));
-    });
+      d.position.set(x, -2, z); d.rotation.set(k.r(-0.06, 0.06), k.r(0, 3), k.r(-0.1, 0.1)); d.scale.set(k.r(8, 20), h, k.r(8, 18));
+      return hashJS(i) > 0.5 ? '#3a2e28' : '#302824';
+    }, { name: 'ruins' });
 
     // ── fire, smoke, distant explosions & horizon smoke columns (GPU billboards)
     const flames = [];
@@ -1607,7 +2069,7 @@ BUILDERS.savas = {
 };
 
 // Vertex-coloured terrain ring from the arena edge to the horizon, hills rising with distance.
-function outerTerrain(k, inner, outer, cA, cB, cC, { hill = 0.07, flatTo = 70, rough = 0.95, metal = 0.05, name = 'terrain' } = {}) {
+function outerTerrain(k, inner, outer, cA, cB, cC, { hill = 0.07, flatTo = 70, rough = 0.95, metal = 0.05, name = 'terrain', nrm = null } = {}) {
   const g = new THREE.RingGeometry(inner, outer, k.q(48, 72, 96), k.q(10, 14, 18)); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position, cl = new Float32Array(p.count * 3);
   const A = col(cA), B = col(cB), C = col(cC);
@@ -1620,31 +2082,33 @@ function outerTerrain(k, inner, outer, cA, cB, cC, { hill = 0.07, flatTo = 70, r
   }
   g.setAttribute('color', new THREE.BufferAttribute(cl, 3));
   g.computeVertexNormals();
-  return k.mesh(g, std('#ffffff', { rough, metal, vc: true }), { receive: true, name });
+  const m = surf(k, std('#ffffff', { rough, metal, vc: true }), { scale: 0.16, amp: 0.4, bump: 0.45, roughVar: 0.15 });
+  if (nrm) tileNormals(k, m, nrm, 2 * outer);
+  return k.mesh(g, m, { receive: true, name });
 }
 
 // ── Kristal Gezegen: crystal spires refracting light into rainbows over a prismatic plain ──
 BUILDERS.kristalg = {
   R: 23, seed: 3404,
-  grade: { exposure: 1.08, contrast: 1.05, saturation: 1.25, tint: '#fff4fb', vignette: 0.3, bloom: 1.25 },
+  grade: { exposure: 0.96, contrast: 1.16, saturation: 1.2, tint: '#fff4fb', vignette: 0.36, bloom: 1.15 },
   build(k) {
     const R = k.R, GR = R + 4;
     const sun = dirAE(-24, 11);
-    makeSky(k, { top: '#1c2256', horizon: '#dcaae6', bottom: '#6a5a90', exp: 0.48, stars: 0.035, starScale: 160, neb: 0.35, nebScale: 1.6,
+    makeSky(k, { top: '#101848', horizon: '#c094d8', bottom: '#4a3a70', exp: 0.42, stars: 0.05, starScale: 160, neb: 0.35, nebScale: 1.6,
       nebA: '#7af0ff', nebB: '#ff9ef6', sunDir: sun.toArray(), sunColor: '#fff0f8', sunSize: 0.0022, sunGlow: 0.7,
       post: `float sa = acos(clamp(dot(d, normalize(uSunDir)), -1.0, 1.0));
              c += hue3(sa * 2.6 + 0.1) * exp(-pow((sa - 0.38) / 0.028, 2.0)) * 0.3;
              float au = smoothstep(0.55, 0.9, fbm3(vec3(atan(d.x, d.z) * 2.0, d.y * 4.0 + uTime * 0.02, 3.0))) * smoothstep(0.1, 0.5, h);
              c += hue3(atan(d.x, d.z) * 0.3 + uTime * 0.01) * au * 0.18;` });
-    k.fog('#9a88c0', 0.0062);
-    makeLights(k, { hemi: ['#d8c8ff', '#4a3a6a', 0.9], key: ['#fff4fa', 1.9, [sun.x, 0.8, sun.z]], rim: ['#7af0ff', 0.85, [0.6, 0.4, 0.7]] });
+    k.fog('#8270b0', 0.0048);
+    makeLights(k, { hemi: ['#c8b8ff', '#2a2048', 0.7], key: ['#fff4fa', 1.9, [sun.x, 0.8, sun.z]], rim: ['#7af0ff', 0.85, [0.6, 0.4, 0.7]] });
 
-    makeGround(k, {
-      GR, color: '#a894c8', rough: 0.3, metal: 0.25,
+    const cGround = makeGround(k, {
+      GR, color: '#a894c8', rough: 0.3, metal: 0.25, nrm: { kind: 'crystal', scale: 0.55, tile: 3.4 },
       base: (D) => {
-        fillBase(D, '#a490c4');
+        fillBase(D, '#6c5a9c');
         const { g, S, rnd } = D;
-        const pal = ['#c8b8ec', '#8a78b4', '#b0e0ec', '#e8c8f0', '#9a88c8', '#f0e8ff'];
+        const pal = ['#9a88cc', '#5a4a8a', '#7ab0c8', '#b890d0', '#6a5aa0', '#c8b8f0'];
         for (let i = 0; i < 900; i++) {
           const x = rnd() * S, y = rnd() * S, s = D.m(0.6 + rnd() * 2.6);
           g.globalAlpha = 0.12 + rnd() * 0.22; g.fillStyle = pal[(rnd() * pal.length) | 0];
@@ -1661,6 +2125,7 @@ BUILDERS.kristalg = {
         glowOff(D);
       },
     });
+    surf(k, cGround.material, { scale: 1.4, amp: 0.12, bump: 0.04, roughVar: 0.25 });
     groundOverlay(k, GR, `
       vec3 V = normalize(cameraPosition - vW);
       vec2 q = vP * 0.45;
@@ -1688,7 +2153,7 @@ BUILDERS.kristalg = {
       c *= smoothstep(uGR, uGR - 2.0, r);`,
     { uniforms: { uR: { value: R }, uGR: { value: GR } }, decl: 'uniform float uR; uniform float uGR;', opacity: 0.85 });
     makeEdge(k, '#c8f4ff', { height: 2.4, op: 0.4, wallBody: 'c = hue3(vUv.x * 3.0 + uTime * 0.05) * 0.8 + 0.2;' });
-    outerTerrain(k, GR - 0.6, 270, '#a08cc4', '#c8b4e8', '#7ac0cc', { hill: 0.09, rough: 0.55, metal: 0.2 });
+    outerTerrain(k, GR - 0.6, 270, '#6a5a98', '#8a76b8', '#4a8aa0', { hill: 0.09, rough: 0.55, metal: 0.2, nrm: { kind: 'crystal', scale: 0.5, tile: 5 } });
 
     // ── crystal spires: clusters at the edge + giants on the horizon (one instanced draw)
     const pal = ['#ff9ef6', '#9ef6ff', '#c8a8ff', '#fff0a0', '#a0ffd0', '#ffc0e0'];
@@ -1753,12 +2218,9 @@ BUILDERS.kristalg = {
     billboards(k, { kind: 'glow', count: beamN, color: '#ffffff', color2: '#ff9ef6', opacity: 0.35, place: (i) => ({ x: spots[i][0], y: 0.6, z: spots[i][1], s: 7 }), name: 'shaftSpots' });
 
     // ── sky bodies: ringed moon + small moon
-    const moon = k.mesh(new THREE.SphereGeometry(30, 40, 24), planetMat(k, { a: '#e8d0ff', b: '#a0c8ff', c: '#ffffff', atm: '#ffd0f0', light: [sun.x, sun.y, sun.z], band: 0.2 }), { noCull: true, order: -880 });
-    moon.position.copy(dirAE(38, 15)).multiplyScalar(300);
-    const mring = k.mesh(new THREE.RingGeometry(40, 66, 96, 1), planetRingMat(k, { a: '#fff0ff', b: '#a0f0ff', inner: 40, outer: 66, opacity: 0.65 }), { noCull: true, order: -870 });
-    mring.position.copy(moon.position); mring.lookAt(0, 0, 0); mring.rotateX(1.25); mring.rotateY(-0.35);
-    const moon2 = k.mesh(new THREE.SphereGeometry(9, 24, 16), planetMat(k, { a: '#a0f0e0', b: '#6ab0c0', c: '#e0fff8', atm: '#c0ffff', light: [sun.x, sun.y, sun.z], band: 0.4 }), { noCull: true, order: -880 });
-    moon2.position.copy(dirAE(-62, 22)).multiplyScalar(300);
+    planetImpostor(k, { dir: dirAE(38, 15), dist: 300, radius: 30, a: '#e8d0ff', b: '#a0c8ff', c: '#ffffff', atm: '#ffd0f0', light: [sun.x, sun.y, sun.z], band: 14, spin: 0.008, seed: 3.0, halo: 8,
+      ring: { inner: 40, outer: 66, a: '#fff0ff', b: '#a0f0ff', opacity: 0.75, rx: 1.25, ry: -0.35 }, name: 'moon' });
+    planetImpostor(k, { dir: dirAE(-62, 22), dist: 300, radius: 9, a: '#a0f0e0', b: '#6ab0c0', c: '#e0fff8', atm: '#c0ffff', light: [sun.x, sun.y, sun.z], band: 6, spin: 0.015, seed: 5.0, halo: 11, tilt: -0.4, order: -881, name: 'moon2' });
     const pls = [];
     if (k.quality !== 'low') {
       for (const [a, c] of [[0.7, '#ff7ae8'], [-0.9, '#7ae8ff']]) { const [x, z] = ringXZ(R + 4, a); const l = new THREE.PointLight(c, 40, 22, 2); l.position.set(x, 3, z); k.scene.add(l); pls.push(l); }
@@ -1772,18 +2234,34 @@ BUILDERS.kristalg = {
   },
 };
 
-// Wrecked frigate hull drifting in orbit (merged, vertex-coloured), ~22 m long.
-function hulkGeo() {
-  const hullC = '#3a3a44', dark = '#1c1c22', rust = '#5a3a2a';
-  return mergeGeos([
-    { geo: new THREE.BoxGeometry(4, 3, 16), pos: [0, 0, 0], color: hullC },
-    { geo: new THREE.BoxGeometry(3, 2.2, 5), pos: [0.4, -0.2, 10], rot: [0.2, 0.3, 0.1], color: rust },
-    { geo: new THREE.BoxGeometry(10, 0.6, 5), pos: [0, 0, -3], color: dark },
-    { geo: new THREE.BoxGeometry(2, 2, 3), pos: [0, 2.2, -2], color: hullC },
-    { geo: new THREE.CylinderGeometry(1.2, 1.5, 4, 10), pos: [-1.3, 0, -9.5], rot: [Math.PI / 2, 0, 0], color: dark },
-    { geo: new THREE.CylinderGeometry(1.2, 1.5, 4, 10), pos: [1.3, 0, -9.5], rot: [Math.PI / 2, 0, 0], color: dark },
-    { geo: new THREE.BoxGeometry(0.4, 4, 0.4), pos: [3.5, 1, 2], rot: [0, 0, 0.6], color: rust },
-  ]);
+// Wrecked frigate drifting in orbit (merged, vertex-coloured), ~26 m long: flattened hex hull with a pointed prow,
+// bridge tower, armour skirts, an exposed rib cage where the stern broke off, engine pods (one torn away) and masts.
+function hulkGeo(lite = false) {
+  const hullC = '#4a4a54', plate = '#5c5a62', dark = '#18181e', rust = '#6a3e2a', burnt = '#2a2220';
+  const P = [
+    { geo: new THREE.CylinderGeometry(2.3, 2.7, 15, 6), pos: [0, 0, 1.5], rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.62], color: hullC },
+    { geo: new THREE.ConeGeometry(2.3, 7, 6), pos: [0, 0, 12.5], rot: [Math.PI / 2, 0, 0], scale: [1, 1, 0.62], color: plate },
+    { geo: new THREE.BoxGeometry(0.35, 1.5, 11), pos: [2.45, -0.15, 2], rot: [0, 0.03, 0], color: plate },
+    { geo: new THREE.BoxGeometry(0.35, 1.5, 8), pos: [-2.45, -0.15, 3.5], rot: [0, -0.03, 0.1], color: rust },
+    { geo: new THREE.BoxGeometry(1.8, 1.6, 4), pos: [0, 1.9, 2.5], color: plate },
+    { geo: new THREE.BoxGeometry(3.2, 0.45, 1.6), pos: [0, 2.9, 3.2], color: hullC },
+    { geo: new THREE.BoxGeometry(2.6, 0.18, 0.5), pos: [0, 2.55, 4.1], color: '#8aa0b0' }, // bridge glass strip
+    { geo: new THREE.BoxGeometry(0.12, 4.5, 0.12), pos: [0.5, 5, 2], rot: [0.15, 0, -0.2], color: dark },
+    { geo: new THREE.BoxGeometry(0.1, 3, 0.1), pos: [-0.6, 4.2, 1.2], rot: [-0.3, 0, 0.35], color: dark },
+    { geo: new THREE.BoxGeometry(5.5, 0.3, 2.4), pos: [0, -0.2, -3], rot: [0, 0, 0.05], color: dark },
+    { geo: new THREE.BoxGeometry(0.5, 0.5, 14), pos: [0, -1.5, 0], color: dark }, // keel
+    { geo: new THREE.CylinderGeometry(1.0, 1.3, 3.6, 10), pos: [2.6, -0.2, -5.5], rot: [Math.PI / 2, 0, 0], color: burnt },
+    { geo: new THREE.CylinderGeometry(0.7, 1.0, 0.6, 10, 1, true), pos: [2.6, -0.2, -7.6], rot: [Math.PI / 2, 0, 0], color: dark },
+    { geo: new THREE.CylinderGeometry(1.0, 1.3, 2.2, 10), pos: [-2.6, -0.2, -4.8], rot: [Math.PI / 2 + 0.3, 0.2, 0], color: rust },
+  ];
+  if (lite) return mergeGeos(P.filter((_, i) => i < 6 || i === 10 || i === 11).map((q) => (q.geo.type === 'CylinderGeometry' && q.geo.parameters.radialSegments === 10 ? { ...q, geo: (q.geo.dispose(), new THREE.CylinderGeometry(1.0, 1.3, 3.6, 6)) } : q)));
+  // exposed rib cage + spine where the stern tore off
+  for (let i = 0; i < 4; i++) {
+    P.push({ geo: new THREE.TorusGeometry(2.25 - i * 0.12, 0.12, 4, 10, Math.PI * (1.25 - i * 0.18)), pos: [0, 0, -6.4 - i * 1.5], rot: [0, 0, -0.3 + i * 0.5], scale: [1, 0.66, 1], color: i % 2 ? rust : dark });
+  }
+  P.push({ geo: new THREE.BoxGeometry(0.4, 0.4, 6), pos: [0.6, 1.1, -8.5], rot: [0.08, 0, 0], color: dark });
+  P.push({ geo: new THREE.BoxGeometry(2.2, 0.15, 2.6), pos: [-0.8, -0.9, -10.8], rot: [0.4, 0.5, 0.2], color: burnt }); // hanging plate
+  return mergeGeos(P);
 }
 
 // ── Kara Delik Ufku: obsidian rock at the edge of an event horizon, accretion disk, orbiting debris, bent space ──
@@ -1803,7 +2281,7 @@ BUILDERS.karadelik = {
             vec3 ax = cross(uBh, d); float axl = length(ax);
             if (axl > 1e-4) { ax /= axl; float al = min(uLens / max(th, 0.03), 1.4); d = normalize(d * cos(al) + cross(ax, d) * sin(al)); }`,
       post: `float th0 = acos(clamp(dot(d0, uBh), -1.0, 1.0));
-             c += uGlowCol * (exp(-th0 * 2.4) * 0.3 + exp(-pow((th0 - uRingA) / 0.012, 2.0)) * 0.45);
+             c += uGlowCol * (exp(-th0 * 3.2) * 0.13 + exp(-pow((th0 - uRingA) / 0.012, 2.0)) * 0.4);
              c += vec3(0.5, 0.3, 1.0) * exp(-th0 * 7.0) * 0.12;` });
     k.fog('#0a0610', 0.0045);
     const L = makeLights(k, { hemi: ['#5a4a8a', '#08060c', 0.55], key: ['#ffd0a0', 1.75, [bh.x, 0.55, bh.z]], rim: ['#8a6aff', 0.95, [-0.3, 0.5, -1]] });
@@ -1834,7 +2312,7 @@ BUILDERS.karadelik = {
           float rd = length(q);
           float inDisk = smoothstep(RIN, RIN + 0.04, rd) * smoothstep(ROUT, ROUT - 0.3, rd);
           float dopp = 1.0 + 0.65 * (-q.x / max(rd, 0.001));
-          vec3 dc = diskCol(rd) * diskTex(rd, atan(q.y, q.x)) * dopp * inDisk * 1.8;
+          vec3 dc = diskCol(rd) * diskTex(rd, atan(q.y, q.x)) * dopp * inDisk * 1.4 * (0.35 + 0.65 * smoothstep(0.95, 0.3, rd));
           float front = step(p.y, 0.0);
           float shadow = 1.0 - smoothstep(RS * 0.98, RS * 1.02, r);
           float lr = (r - RS * 1.05) / 0.22;
@@ -1858,8 +2336,8 @@ BUILDERS.karadelik = {
     bhQ.position.copy(bh).multiplyScalar(330); bhQ.lookAt(0, 0, 0); bhQ.rotateZ(0.18);
 
     // ── ground: obsidian with disk-lit cracks; overlay: inward gravity ripples + faint spiral
-    makeGround(k, {
-      GR, color: '#141018', rough: 0.25, metal: 0.5,
+    const bGround = makeGround(k, {
+      GR, color: '#141018', rough: 0.25, metal: 0.5, nrm: { kind: 'stone', scale: 0.4, tile: 2.8 },
       base: (D) => {
         fillBase(D, '#120e16');
         blotches(D, 60, ['#08060a', '#221a28', '#1a1420', '#2a1e1a'], 1, 6, 0.6);
@@ -1873,6 +2351,7 @@ BUILDERS.karadelik = {
         glowOff(D);
       },
     });
+    surf(k, bGround.material, { scale: 0.9, amp: 0.15, bump: 0.05, roughVar: 0.3, rim: '#3a1a10', rimPow: 4 });
     groundOverlay(k, GR, `
       float r = length(vP); float a = atan(vP.x, vP.y);
       float rip = pow(0.5 + 0.5 * sin(r * 1.5 + uTime * 2.2), 14.0) * smoothstep(1.5, 5.0, r);
@@ -1888,9 +2367,9 @@ BUILDERS.karadelik = {
     makeEdge(k, '#b088ff', { height: 3, op: 0.5, wallBody: 'float wv = sin(vUv.x * 6.2831 * 12.0 + uTime * 1.5 + sin(vUv.y * 10.0 - uTime * 3.0) * 2.0); c = mix(uColor, vec3(1.0, 0.55, 0.25), 0.5 + 0.5 * wv);' });
 
     // ── platform body
-    const obsid = std('#17121c', { rough: 0.35, metal: 0.45, flat: true });
+    const obsid = surf(k, std('#17121c', { rough: 0.3, metal: 0.45, flat: true }), { scale: 0.8, amp: 0.4, bump: 0.06, tint: '#2a1a24', roughVar: 0.35, rim: '#ff7a2a', rimPow: 4.5, vein: '#ff6a1a', veinW: 0.018, pulse: 0.9 });
     k.mesh(new THREE.CylinderGeometry(GR, GR - 0.6, 1.6, k.q(24, 36, 48), 1, true), obsid, { pos: [0, -0.8, 0] });
-    k.mesh(undersideGeo(k, GR - 0.5, 32, k.q(12, 16, 22)), std('#110d14', { rough: 0.9, flat: true }), { pos: [0, -1.5, 0] });
+    k.mesh(undersideGeo(k, GR - 0.5, 32, k.q(12, 16, 22)), surf(k, std('#110d14', { rough: 0.85 }), { scale: 0.22, amp: 0.5, bump: 0.35, tint: '#241418', rim: '#ff6a2a', rimPow: 3, strata: 0.3, vein: '#ff7a2a', veinW: 0.025, pulse: 0.8 }), { pos: [0, -1.5, 0] });
     const spikeN = k.q(14, 22, 30);
     k.inst(new THREE.ConeGeometry(0.6, 1, 5), obsid, spikeN, (i, d) => {
       const a = (i / spikeN) * TAU + k.r(-0.08, 0.08), [x, z] = ringXZ(GR - 0.4 + k.r(0, 1.2), a), h = k.r(1.5, 5);
@@ -1904,17 +2383,17 @@ BUILDERS.karadelik = {
     // ── orbiting debris (rocks + hull plates), drifting frigate hulks
     const rockN = k.q(24, 40, 56), plateN = k.q(12, 20, 30);
     const rocks = Array.from({ length: rockN }, (_, i) => ({ r: R + k.r(5, 40), a: k.rnd() * TAU, sp: k.r(0.02, 0.07) * (1 - i / rockN * 0.4), incl: k.r(-0.35, 0.35), node: k.rnd() * TAU, y: k.r(-3, 6), s: k.r(0.4, 2.2), spin: k.r(0.1, 0.5), rx: k.rnd() * 3 }));
-    orbiters(k, rockGeo(0, 0.3), std('#2a2228', { rough: 0.85, flat: true }), rocks, { cast: true });
+    orbiters(k, rockGeo(k.q(0, 0, 2), 0.32), surf(k, std('#2a2228', { rough: 0.85 }), { obj: true, scale: 1.8, amp: 0.55, bump: 0.3, tint: '#3a2820', rim: '#ff8a3a', rimPow: 3.6 }), rocks, { cast: true });
     const plates = Array.from({ length: plateN }, () => ({ r: R + k.r(6, 30), a: k.rnd() * TAU, sp: k.r(0.03, 0.08), incl: k.r(-0.4, 0.4), node: k.rnd() * TAU, y: k.r(-2, 8), s: k.r(0.8, 2.2), sx: 1.6, sy: 0.08, sz: 1, spin: k.r(0.2, 0.7), rx: k.rnd() * 3 }));
-    orbiters(k, new THREE.BoxGeometry(1, 1, 1), std('#4a4a52', { rough: 0.45, metal: 0.8, flat: true }), plates);
+    orbiters(k, new THREE.BoxGeometry(1, 1, 1), surf(k, std('#4a4a52', { rough: 0.45, metal: 0.8, flat: true }), { obj: true, scale: 3, amp: 0.4, panel: 2.0, tint: '#6a4a3a', roughVar: 0.3, rim: '#ff9a50', rimPow: 3 }), plates);
     const hulks = Array.from({ length: k.q(2, 3, 3) }, (_, i) => ({ r: 80 + i * 22, a: i * 2.1 + 0.5, sp: 0.008 + i * 0.002, incl: 0.15 - i * 0.12, node: i * 1.3, y: -6 + i * 8, s: 1 + i * 0.25, spin: 0.02, rx: 0.4, color: i === 1 ? '#8a7a70' : '#ffffff' }));
-    orbiters(k, hulkGeo(), std('#ffffff', { rough: 0.6, metal: 0.6, vc: true, flat: true }), hulks);
+    orbiters(k, hulkGeo(k.quality !== 'high'), surf(k, std('#ffffff', { rough: 0.6, metal: 0.6, vc: true, flat: true }), { obj: true, scale: 0.8, amp: 0.45, panel: 0.6, tint: '#6a4030', roughVar: 0.3, rim: '#ff8a3a', rimPow: 3 }), hulks);
 
     // ── spaghettified stream: rock fragments torn off the rim, spiralling toward the hole
     const bhFar = bh.clone().multiplyScalar(170);
     const strN = k.q(16, 28, 40);
     const strDefs = Array.from({ length: strN }, (_, i) => { const a = k.r(-0.7, 0.7), [x, z] = ringXZ(GR + k.r(0.5, 3), a); return { x, z, ph: i / strN, sp: k.r(0.025, 0.045), s: k.r(0.3, 0.9), sw: k.r(4, 9), rot: k.rnd() * TAU }; });
-    const stream = k.inst(rockGeo(0, 0.3, 1, 1, 1, 2.0), std('#3a2a26', { rough: 0.8, flat: true, emissive: '#ff5a1a', ei: 0.25 }), strN, () => null, { dynamic: true });
+    const stream = k.inst(rockGeo(0, 0.3, 1, 1, 1, 2.0), surf(k, std('#3a2a26', { rough: 0.8, emissive: '#ff5a1a', ei: 0.25 }), { obj: true, scale: 2.5, amp: 0.5, rim: '#ffb070', rimPow: 2 }), strN, () => null, { dynamic: true });
     // ── warp streaks: light bent and pulled toward the horizon
     const wN = k.q(24, 40, 60);
     const wDefs = Array.from({ length: wN }, () => { const a = k.rnd() * TAU, e = k.r(-0.4, 0.6), r = k.r(70, 150); return { x: Math.sin(a) * Math.cos(e) * r, y: Math.sin(e) * r, z: Math.cos(a) * Math.cos(e) * r, ph: k.rnd(), sp: k.r(0.04, 0.09) }; });

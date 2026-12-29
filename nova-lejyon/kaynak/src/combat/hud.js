@@ -330,6 +330,166 @@ export const CSS = `
   .nlh-obj{max-width:min(60vw,300px)}
   .nlh-sub,.nlh.hasboss .nlh-sub{top:37%;max-width:84vw}
 }
+/* ================= v3 premium skin (overrides the rules above; same selectors, later wins) ================= */
+.nlh,.nlc{font-variant-numeric:tabular-nums}
+/* ---- player panel: framed portrait + glass plate */
+.nlh-panel{gap:0}
+.nlh-panel>.nlh-por{z-index:2;border:2px solid #c8f8ff;
+  box-shadow:0 0 0 2px rgba(4,10,22,.92),0 0 0 3.5px rgba(62,240,255,.85),0 4px 14px rgba(0,0,0,.6),0 0 18px rgba(62,240,255,.38)}
+.nlh-por img,.nlh-por svg{border-radius:50%}
+.nlh-info{margin-left:-12px;padding:5px 18px 8px 20px;width:min(36vw,310px);border-left:0;
+  background:linear-gradient(90deg,rgba(62,240,255,.85),rgba(62,240,255,0) 75%) 0 0/100% 1px no-repeat,
+    linear-gradient(180deg,rgba(20,38,68,.9),rgba(6,12,26,.82) 60%,rgba(6,12,26,.62));
+  clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.nlh-name{font-weight:800;letter-spacing:.08em;color:#f2fbff;text-shadow:0 1px 0 #000,0 0 10px rgba(62,240,255,.35)}
+.nlh-lv{padding:0 5px;border-radius:3px;line-height:1.25;font-size:clamp(10px,1.7vmin,13px);color:#ffd977;background:rgba(255,197,61,.12);box-shadow:inset 0 0 0 1px rgba(255,197,61,.55)}
+.nlh-hpn{color:#d6f3ff;text-shadow:0 1px 0 #000}
+/* hp bar: recessed track, glossy fill with leading edge, white damage trail, 10% ticks */
+.nlh-bar{height:clamp(10px,1.9vmin,15px);margin-top:5px;background:linear-gradient(#03070f,#0b1524);
+  clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);box-shadow:inset 0 0 0 1px rgba(140,225,255,.2),inset 0 2px 4px rgba(0,0,0,.85)}
+.nlh-bar .tr{background:linear-gradient(#fff,#ffe2b0 45%,#ff8a4a);opacity:.9;transition:opacity .3s,filter .3s}
+.nlh-bar.drain .tr{opacity:1;filter:brightness(1.25)}
+.nlh-bar .fl{background:linear-gradient(180deg,#dcffd0 0,#6cf496 28%,#22c466 60%,#0d7a3c);box-shadow:inset -2px 0 0 rgba(235,255,240,.85)}
+.nlh-bar.low .fl{background:linear-gradient(180deg,#ffd6d6 0,#ff5468 30%,#d0163a 62%,#6e0016);box-shadow:inset -2px 0 0 rgba(255,230,230,.9);animation:nlhLow .75s ease-in-out infinite alternate}
+@keyframes nlhLow{to{filter:brightness(1.35)}}
+.nlh-bar .sh{background:linear-gradient(rgba(225,250,255,.9),rgba(110,205,255,.7));opacity:.8;mix-blend-mode:normal}
+.nlh-bar::after{background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.05) 46%,rgba(0,0,0,0) 54%,rgba(0,0,0,.28)),
+  repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 calc(var(--seg,10%) - 1px),rgba(2,6,14,.75) calc(var(--seg,10%) - 1px) var(--seg,10%))}
+.nlh-info.low .nlh-hpn{color:#ff8f9c;text-shadow:0 1px 0 #000,0 0 8px rgba(255,40,70,.6)}
+.nlh-sts{left:20px;top:calc(100% + 4px)}
+.nlh-si{border-radius:4px;background:linear-gradient(rgba(14,22,40,.92),rgba(2,5,12,.92));box-shadow:inset 0 0 0 1px var(--c),0 1px 3px rgba(0,0,0,.6);text-shadow:0 0 6px var(--c)}
+/* ---- bench portraits: compact rings, cooldown sweep with bright hand, ready glow */
+.nlh-team{gap:12px;left:calc(var(--sl) + 14px);top:calc(var(--st) + 8px + var(--u)*1.12 + 14px)}
+.nlh-tm{--tu:calc(var(--u)*.8);width:var(--tu);height:calc(var(--tu) + 9px)}
+.nlh-tm .nlh-por{width:var(--tu);height:var(--tu);border:2px solid rgba(170,230,255,.6);box-shadow:0 0 0 2px rgba(4,10,22,.88),0 3px 10px rgba(0,0,0,.55)}
+.nlh-tm .cd,.nlh-tm .sec{width:var(--tu);height:var(--tu)}
+.nlh-tm .cd{background:conic-gradient(from calc((1 - var(--p))*1turn - 1.5deg),rgba(190,245,255,.95) 0 3deg,rgba(0,0,0,0) 0),
+  conic-gradient(rgba(2,6,16,0) 0 calc((1 - var(--p))*1turn),rgba(2,6,16,.8) 0)}
+.nlh-tm .sec{font-size:calc(var(--tu)*.42);color:#fff;text-shadow:0 0 3px #000,0 1px 0 #000,0 0 10px rgba(62,240,255,.7)}
+.nlh-tm .mini{left:10%;right:10%;height:5px;border-radius:3px;background:#03070f;box-shadow:0 0 0 1px rgba(0,0,0,.85),inset 0 1px 2px rgba(0,0,0,.8)}
+.nlh-tm .mini>i{background:linear-gradient(#c8ffc0,#3ee07a 50%,#14984a)}
+.nlh-tm.ast .nlh-por{border-color:#9dffbc;box-shadow:0 0 0 2px rgba(4,10,22,.88),0 0 0 3.5px rgba(93,255,138,.75),0 0 14px rgba(93,255,138,.55)}
+.nlh-tm.dead .nlh-por{box-shadow:0 0 0 2px rgba(4,10,22,.88)}
+.nlh-tm .nlc-key{right:-5px;top:-5px}
+.nlh-tm .sw{right:-8px;bottom:8px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,197,61,.6);color:#ffe08a}
+/* key hints: dark chip instead of a bright block */
+.nlc-key{border-radius:4px;color:#d8fbff;background:linear-gradient(#18304f,#07101f);box-shadow:inset 0 0 0 1px rgba(62,240,255,.6),0 1px 3px rgba(0,0,0,.6);text-shadow:0 0 4px rgba(62,240,255,.6)}
+/* ---- wave / timer chips + pause */
+.nlh-chip{padding:4px 16px;color:#a6f3ff;text-shadow:0 0 8px rgba(62,240,255,.5),0 1px 0 #000;
+  background:linear-gradient(90deg,rgba(62,240,255,0),rgba(62,240,255,.7),rgba(62,240,255,0)) 50% 100%/80% 1px no-repeat,linear-gradient(rgba(18,34,62,.9),rgba(4,9,20,.82))}
+.nlh-chip.tm{color:#fff}
+.nlh-chip.tm.warn{color:#ff6b80;text-shadow:0 0 10px rgba(255,40,70,.8),0 1px 0 #000}
+.nlh-pause{background:linear-gradient(rgba(20,38,68,.92),rgba(4,9,20,.88));border:1.5px solid rgba(140,235,255,.65)}
+.nlh-pause i{width:5px;border-radius:2px;background:#c8f8ff;box-shadow:0 0 8px rgba(62,240,255,.9)}
+/* ---- boss: cinematic name plate, gold-framed bar, footer (title · statuses · phase · %) */
+.nlh-boss{width:min(60vw,660px);transform:translate(-50%,-14px) scaleX(.86)}
+.nlh-boss.on{transform:translate(-50%,0) scaleX(1)}
+.nlh-bhead{position:relative;gap:14px;align-items:center}
+.nlh-bhead::before,.nlh-bhead::after{content:'';flex:1;height:1px;max-width:30%;background:linear-gradient(90deg,rgba(255,197,61,0),rgba(255,214,120,.9))}
+.nlh-bhead::after{background:linear-gradient(270deg,rgba(255,197,61,0),rgba(255,214,120,.9))}
+.nlh-bname{font-size:clamp(15px,3vmin,25px);letter-spacing:.24em;color:#fff2d6;text-shadow:0 2px 0 #2a0400,0 0 14px rgba(255,80,40,.7),0 0 2px #000}
+.nlh-bwrap{position:relative;margin-top:4px;padding:2px;overflow:hidden;
+  background:linear-gradient(90deg,#4a2604,#e9b54e 18%,#fff0b8 50%,#e9b54e 82%,#4a2604);
+  clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,12px 100%,0 50%)}
+.nlh-bwrap::after{content:'';position:absolute;top:0;bottom:0;left:-30%;width:24%;opacity:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));transform:skewX(-20deg)}
+.nlh-boss.on .nlh-bwrap::after{animation:nlhSweep 1.3s .25s ease-out 1}
+@keyframes nlhSweep{0%{opacity:1;transform:translateX(0) skewX(-20deg)}100%{opacity:.2;transform:translateX(600%) skewX(-20deg)}}
+.nlh-bbar{height:clamp(11px,2.3vmin,18px);margin-top:0;background:linear-gradient(#070205,#1e070d);
+  clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 50%,calc(100% - 11px) 100%,11px 100%,0 50%)}
+.nlh-bbar .fl{background:linear-gradient(180deg,#ffc0b0 0,#ff4558 26%,#c80f30 60%,#5a0010);box-shadow:inset -2px 0 0 rgba(255,235,220,.9)}
+.nlh-bbar .tr{background:linear-gradient(#fff,#ffe6b0 45%,#ff9a3c)}
+.nlh-bbar .sh{background:linear-gradient(rgba(225,250,255,.9),rgba(110,205,255,.7));opacity:.8}
+.nlh-bbar .seg{background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,.04) 46%,rgba(0,0,0,0) 54%,rgba(0,0,0,.3)),
+  repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 calc(var(--seg,5%) - 1px),rgba(3,0,2,.6) calc(var(--seg,5%) - 1px) var(--seg,5%))}
+.nlh-ph{top:0;bottom:0;width:3px;margin-left:-1.5px;background:linear-gradient(#fff,#ffd36b);box-shadow:0 0 6px #ffb020,0 0 0 1px rgba(0,0,0,.6)}
+.nlh-ph.past{background:rgba(70,40,40,.9);box-shadow:none;opacity:.7}
+.nlh-bfoot{display:flex;align-items:center;gap:8px;margin-top:3px;padding:0 14px;white-space:nowrap}
+.nlh-bfoot .nlh-btitle{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;letter-spacing:.14em;color:#ffc0b0;text-shadow:0 1px 0 #000}
+.nlh-bfoot .nlh-bst{flex:none;margin-top:0;justify-content:center}
+.nlh-bph{padding:0 6px;border-radius:3px;color:#ffe08a;background:rgba(255,197,61,.1);box-shadow:inset 0 0 0 1px rgba(255,197,61,.5);text-shadow:0 1px 0 #000}
+.nlh-bpct{margin-left:0;min-width:3.2em;text-align:right;color:#fff;text-shadow:0 1px 0 #000,0 0 8px rgba(255,60,80,.7)}
+/* ---- combo: heavy italic numeral with outline, grade badge, decay line */
+.nlh-combo b{font-size:clamp(38px,8.6vmin,70px);letter-spacing:-.01em;-webkit-text-stroke:1px rgba(70,24,0,.75);
+  background:linear-gradient(#ffffff 0,#fff3b8 30%,#ffc23a 58%,#ff7a00 100%);-webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 2px 0 #3a1200) drop-shadow(0 0 10px rgba(255,130,0,.55))}
+.nlh-combo .g{display:inline-flex;align-items:center;justify-content:center;width:1.2em;height:1.05em;margin-right:10px;vertical-align:.15em;
+  font-size:clamp(20px,4.4vmin,36px);font-style:normal;color:#061018;text-shadow:0 1px 0 rgba(255,255,255,.45);
+  background:linear-gradient(160deg,#fff 0,var(--gc,#9fe8ff) 45%,var(--gc,#9fe8ff));clip-path:polygon(18% 0,100% 0,82% 100%,0 100%);
+  filter:drop-shadow(0 0 8px var(--gc,#9fe8ff))}
+.nlh-combo span{letter-spacing:.42em;font-size:clamp(10px,2vmin,15px);color:#fff;text-shadow:0 0 8px var(--gc,#3ef0ff),0 1px 0 #000}
+.nlh-combo .gl{color:var(--gc,#9fe8ff);text-shadow:0 1px 0 #000}
+.nlh-combo .dc{height:3px;border-radius:2px;background:rgba(255,255,255,.12)}
+.nlh-combo .dc>i{background:linear-gradient(90deg,rgba(255,255,255,.2),var(--gc,#9fe8ff));box-shadow:0 0 6px var(--gc,#9fe8ff)}
+/* ---- floating enemy bars: slim, framed, with a delayed damage trail */
+.nlh-eb{height:7px;width:54px;border-radius:2px;background:rgba(5,3,8,.85);box-shadow:0 0 0 1px rgba(0,0,0,.9),0 0 0 2px rgba(255,90,110,.25)}
+.nlh-eb>i{inset:1px;border-radius:1px}
+.nlh-eb>i.t{background:linear-gradient(#fff6e0,#ffb070);transition:transform .42s ease-in .32s}
+.nlh-eb>i.f{background:linear-gradient(#ffc2c2,#ff3f58 50%,#a80c26);box-shadow:inset -1px 0 0 rgba(255,235,235,.9);transition:transform .1s}
+.nlh-eb.snap>i{transition:none}
+.nlh-eb.hero{width:64px;box-shadow:0 0 0 1px rgba(0,0,0,.9),0 0 0 2px rgba(255,197,61,.55)}
+.nlh-eb.hero>i.f{background:linear-gradient(#ffe2a0,#ff8a1a 50%,#b04a00)}
+.nlh-eb.elite{width:72px;height:8px;box-shadow:0 0 0 1px rgba(0,0,0,.9),0 0 0 2px rgba(255,197,61,.7),0 0 8px rgba(255,170,40,.45)}
+.nlh-eb.full>i.f{opacity:.6}
+.nlh-eb::after{content:'';position:absolute;inset:1px;pointer-events:none;border-radius:1px;
+  background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 50%,rgba(0,0,0,.25)),repeating-linear-gradient(90deg,rgba(0,0,0,0) 0 calc(25% - 1px),rgba(0,0,0,.6) calc(25% - 1px) 25%)}
+/* ---- touch buttons: beveled glass faces, colored rim per skill, clockwise cooldown reveal with a bright hand */
+.nlc-face{border:2px solid rgba(150,232,255,.72);background:radial-gradient(circle at 50% 26%,rgba(54,88,132,.96),rgba(8,16,34,.97) 68%);
+  box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 10px rgba(62,240,255,.25),inset 0 2px 0 rgba(255,255,255,.16),inset 0 -6px 12px rgba(0,0,0,.5)}
+.nlc-face::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;background:linear-gradient(168deg,rgba(255,255,255,.26),rgba(255,255,255,0) 40%)}
+.nlc-skill .nlc-face,.nlc-ult .nlc-face{border-color:var(--kc,#3ef0ff)}
+.nlc-skill .nlc-face{box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 10px var(--kc,#3ef0ff),inset 0 2px 0 rgba(255,255,255,.16),inset 0 -6px 12px rgba(0,0,0,.5)}
+.nlc-skill .nlc-ic,.nlc-ult .nlc-ic{inset:7%}
+.nlc-btn.cool .nlc-face{border-color:rgba(130,160,190,.55);box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 -6px 12px rgba(0,0,0,.5)}
+.nlc-btn.cool .nlc-ic{filter:grayscale(.8) brightness(.62)}
+.nlc-cd{background:conic-gradient(from calc((1 - var(--p))*1turn - 1.5deg),rgba(200,248,255,.95) 0 3deg,rgba(0,0,0,0) 0),
+  conic-gradient(rgba(2,6,16,0) 0 calc((1 - var(--p))*1turn),rgba(2,6,16,.78) 0)}
+.nlc-sec{font-size:calc(var(--u)*var(--s)*.38);-webkit-text-stroke:.6px rgba(0,0,0,.8);text-shadow:0 1px 0 #000,0 0 10px rgba(62,240,255,.75)}
+.nlc-ring{position:absolute;inset:-6%;border-radius:50%;pointer-events:none;opacity:0;will-change:transform,opacity;
+  box-shadow:0 0 0 2px var(--kc,#3ef0ff),0 0 16px var(--kc,#3ef0ff),inset 0 0 10px var(--kc,#3ef0ff)}
+.nlc-atk .nlc-face{border:3px solid rgba(235,252,255,.9);background:radial-gradient(circle at 50% 26%,rgba(104,164,226,.96),rgba(12,28,60,.97) 62%);
+  box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 20px rgba(62,240,255,.45),inset 0 3px 0 rgba(255,255,255,.22),inset 0 -10px 18px rgba(0,0,0,.45)}
+.nlc-ult .nlc-face{border-width:3px;background:radial-gradient(circle at 50% 26%,rgba(130,88,24,.96),rgba(26,13,4,.97) 70%)}
+.nlc-ult.ready .nlc-face{border-color:#fff3b8;box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 18px rgba(255,197,61,.85),inset 0 0 14px rgba(255,197,61,.45)}
+.nlc-ult .nlc-glow{inset:-16%;background:conic-gradient(rgba(255,214,110,0),rgba(255,236,160,.95) 12%,rgba(255,170,40,0) 30%,rgba(255,214,110,0) 50%,rgba(255,236,160,.95) 62%,rgba(255,170,40,0) 80%);
+  -webkit-mask:radial-gradient(circle,transparent 60%,#000 63%,#000 69%,transparent 72%);mask:radial-gradient(circle,transparent 60%,#000 63%,#000 69%,transparent 72%)}
+.nlc-ult.ready .nlc-glow{opacity:1;animation:nlhSpin 2.4s linear infinite}
+.nlc-sm .nlc-face{background:radial-gradient(circle at 50% 26%,rgba(34,58,92,.94),rgba(6,12,28,.94) 70%)}
+.nlc-sm .nlc-ic{inset:20%}
+.nlc-btn.down .nlc-face{transform:scale(.9);filter:brightness(1.4)}
+/* skill icons: the square tile art goes full-bleed inside the round face (tile frame + corner badge hidden, rim colour carries the element) */
+.nlc-skill .nlc-ic svg,.nlc-ult .nlc-ic svg{transform:scale(1.1)}
+.nlc-skill .nlc-ic svg>rect[fill="none"],.nlc-ult .nlc-ic svg>rect[fill="none"],.nlc-skill .nlc-ic svg>circle[cx="51"],.nlc-skill .nlc-ic svg>circle[cx="51"]+g{display:none}
+.nlc-skill .nlc-ic::after,.nlc-ult .nlc-ic::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.65),inset 0 -5px 10px rgba(0,0,0,.45)}
+.nlc-btn.cool .nlc-face{transform:scale(.96)}
+.nlc-btn.cool.down .nlc-face{transform:scale(.88)}
+/* team-ult percentage: a small pill under the button instead of text over the icon */
+.nlc-pct{bottom:auto;top:100%;left:50%;right:auto;transform:translate(-50%,-55%);padding:1px 5px;border-radius:7px;white-space:nowrap;
+  font-size:max(9px,calc(var(--u)*var(--s)*.17));color:#ffe4f7;background:linear-gradient(#3a0e38,#16051a);box-shadow:inset 0 0 0 1px rgba(255,120,220,.7),0 1px 3px rgba(0,0,0,.6)}
+.nlc-tult.ready .nlc-pct{color:#160514;background:linear-gradient(#fff,#ff9be6)}
+/* translucent utility buttons: the arena stays readable behind them */
+.nlc-sm .nlc-face{background:radial-gradient(circle at 50% 26%,rgba(34,58,92,.72),rgba(6,12,28,.62) 70%)}
+/* ---- banners, toasts, reactions */
+.nlh-big .t{-webkit-text-stroke:1px rgba(0,20,40,.55)}
+.nlh-toast{background:linear-gradient(rgba(20,38,68,.94),rgba(5,12,28,.92));text-shadow:0 1px 0 #000}
+.nlh-rx{-webkit-text-stroke:.8px rgba(0,0,0,.65)}
+/* ---- phones: keep the action visible */
+@media (orientation:portrait){
+  .nlh-info{position:relative;width:min(56vw,240px);min-width:120px;padding:4px 14px 6px 18px}
+  .nlh-info .nlh-bar{height:13px}
+  .nlh-info .nlh-hpn{position:absolute;right:22px;bottom:6px;z-index:2;font-size:10.5px;font-weight:800;line-height:13px;color:#fff;letter-spacing:.02em;
+    text-shadow:1px 0 0 #02140a,-1px 0 0 #02140a,0 1px 0 #02140a,0 -1px 0 #02140a,1px 1px 0 #02140a,-1px 1px 0 #02140a,0 0 4px rgba(0,0,0,.9)}
+  .nlh-info.low .nlh-hpn{color:#ffe0e4;text-shadow:1px 0 0 #3a0010,-1px 0 0 #3a0010,0 1px 0 #3a0010,0 -1px 0 #3a0010,0 0 6px rgba(255,40,70,.8)}
+  .nlh-boss{width:min(92vw,560px)}
+  .nlh-bname{letter-spacing:.16em}
+  .nlh-bhead::before,.nlh-bhead::after{max-width:18%}
+  .nlh-team{gap:10px}
+  .nlh-tm{--tu:calc(var(--u)*.78)}
+}
+@media (max-height:480px){
+  .nlh-tm{--tu:calc(var(--u)*.7)}
+  .nlh-boss{top:calc(var(--st) + 8px)}
+}
 `;
 
 // ---------------------------------------------------------------------------------------------- CONTROLS
@@ -505,9 +665,9 @@ export function createControls(opts = {}) {
     const b = BUTTONS[n];
     const el = mk('div', 'nlc-btn ' + b.c);
     el.dataset.n = n; el.style.setProperty('--s', b.s);
-    const glow = n === 'ult' || n === 'teamult' ? '<div class="nlc-glow"></div>' : '';
-    const extra = n === 'attack' ? '<div class="nlc-chg"></div>' : n === 'teamult' ? '<div class="nlc-gauge"></div><div class="nlc-pct"></div>' : '';
-    el.innerHTML = `${glow}<div class="nlc-face">${n === 'teamult' ? extra : ''}<div class="nlc-ic"></div><div class="nlc-cd"></div><div class="nlc-sec"></div></div>${n === 'attack' ? extra : ''}${HINT[n] ? `<div class="nlc-key">${HINT[n]}</div>` : ''}<div class="nlc-nm"></div>`;
+    const glow = (n === 'ult' || n === 'teamult' ? '<div class="nlc-glow"></div>' : '') + (/^skill|^ult$/.test(n) ? '<div class="nlc-ring"></div>' : '');
+    const extra = n === 'attack' ? '<div class="nlc-chg"></div>' : n === 'teamult' ? '<div class="nlc-gauge"></div>' : '';
+    el.innerHTML = `${glow}<div class="nlc-face">${n === 'teamult' ? extra : ''}<div class="nlc-ic"></div><div class="nlc-cd"></div><div class="nlc-sec"></div></div>${n === 'attack' ? extra : ''}${n === 'teamult' ? '<div class="nlc-pct"></div>' : ''}${HINT[n] ? `<div class="nlc-key">${HINT[n]}</div>` : ''}<div class="nlc-nm"></div>`;
     const ic = el.querySelector('.nlc-ic');
     if (ICON[n]) ic.innerHTML = ICON[n];
     else if (n === 'ult') ic.innerHTML = '<span class="nlc-glyph" style="color:#ffc53d">★</span>';
@@ -681,6 +841,12 @@ function skillIconHTML(skill) {
   return `<div style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 40%, ${esc(c)}55, ${esc(c)}11 70%)"></div><span class="nlc-glyph" style="position:relative;color:${esc(c)}">${esc(g)}</span>`;
 }
 
+/** hp-chunk tick spacing (% of the bar) so a bar shows 5..maxN readable segments: 100/200/250/500/1000… hp per tick */
+export function segPct(maxHp, maxN = 20) {
+  const m = Math.max(1, +maxHp || 1);
+  for (let base = 100; base < 1e9; base *= 10) for (const k of [1, 2, 2.5, 5]) { const c = base * k; if (m / c <= maxN) return Math.max(100 / maxN, Math.min(25, c / m * 100)); }
+  return 100 / maxN;
+}
 /** hp bar with delayed damage trail + shield overlay */
 function makeBar(el) {
   const tr = mk('i', 'tr'), fl = mk('i', 'fl'), sh = mk('i', 'sh');
@@ -695,7 +861,7 @@ function makeBar(el) {
       b.v = r;
       if (b.hold > 0) b.hold -= dt; else if (b.t > b.v) b.t = Math.max(b.v, b.t - dt * (0.35 + (b.t - b.v) * 2.5));
       setX(fl, b.v); setX(tr, b.t); setX(sh, clamp(shieldR || 0, 0, 1));
-      cls(el, 'low', b.v < 0.3);
+      cls(el, 'low', b.v < 0.3); cls(el, 'drain', b.hold > 0 || b.t - b.v > 0.004);
     } };
   return b;
 }
@@ -782,7 +948,7 @@ export function createHUD(ctx) {
     <div class="nlh-team"></div>
     <div class="nlh-obj"><span class="k">HEDEF</span><span class="v"></span><span class="p"></span></div>
     <div class="nlh-chips"><div class="nlh-chip wv"></div><div class="nlh-chip tm"></div></div>
-    <div class="nlh-boss"><div class="nlh-bhead"><span class="nlh-bname"></span><span class="nlh-btitle"></span><span class="nlh-bph"></span><span class="nlh-bpct"></span></div><div class="nlh-bbar"></div><div class="nlh-bst"></div></div>
+    <div class="nlh-boss"><div class="nlh-bhead"><span class="nlh-bname"></span></div><div class="nlh-bwrap"><div class="nlh-bbar"></div></div><div class="nlh-bfoot"><span class="nlh-btitle"></span><div class="nlh-bst"></div><span class="nlh-bph"></span><span class="nlh-bpct"></span></div></div>
     <div class="nlh-combo"><div class="r"><em class="g"></em><b>0</b></div><span>KOMBO</span><em class="gl"></em><div class="dc"><i></i></div></div>
     <div class="nlh-alt"><div class="tk"></div><div class="mk"></div><div class="v"></div></div>
     <div class="nlh-pause nlh-int" role="button" aria-label="Duraklat"><i></i><i></i><div class="nlc-key">Esc</div></div>
@@ -795,14 +961,15 @@ export function createHUD(ctx) {
   uiRoot().appendChild(root);
   const q = (s) => root.querySelector(s);
   const E = {
-    vig: q('.nlh-vig'), hitv: q('.nlh-hitv'), ebars: q('.nlh-ebars'), por: q('.nlh-panel .nlh-por'), name: q('.nlh-name'), lv: q('.nlh-lv'), hpn: q('.nlh-hpn'),
+    vig: q('.nlh-vig'), hitv: q('.nlh-hitv'), ebars: q('.nlh-ebars'), por: q('.nlh-panel .nlh-por'), info: q('.nlh-info'), name: q('.nlh-name'), lv: q('.nlh-lv'), hpn: q('.nlh-hpn'),
     team: q('.nlh-team'), wv: q('.nlh-chip.wv'), tm: q('.nlh-chip.tm'), boss: q('.nlh-boss'), bname: q('.nlh-bname'), btitle: q('.nlh-btitle'), bpct: q('.nlh-bpct'),
     combo: q('.nlh-combo'), comboN: q('.nlh-combo b'), pause: q('.nlh-pause'), big: q('.nlh-big'), bigT: q('.nlh-big .t'), bigS: q('.nlh-big .s'), toasts: q('.nlh-toasts'),
     sts: q('.nlh-sts'), bst: q('.nlh-bst'), bph: q('.nlh-bph'), grade: q('.nlh-combo .g'), gradeL: q('.nlh-combo .gl'), decay: q('.nlh-combo .dc>i'),
     lock: q('.nlh-lock'), obj: q('.nlh-obj'), objV: q('.nlh-obj .v'), objP: q('.nlh-obj .p'), objK: q('.nlh-obj .k'), hint: q('.nlh-hint'),
     alt: q('.nlh-alt'), altMk: q('.nlh-alt .mk'), altV: q('.nlh-alt .v'), rxs: q('.nlh-rxs'), sub: q('.nlh-sub'),
   };
-  const pBar = makeBar(q('.nlh-bar'));
+  const pBarEl = q('.nlh-bar');
+  const pBar = makeBar(pBarEl);
   const bBar = makeBar(q('.nlh-bbar'));
   const bbarEl = q('.nlh-bbar');
   let phaseEls = [];
@@ -855,12 +1022,16 @@ export function createHUD(ctx) {
     const defs = u?.skillDefs || u?.heroDef?.skills || [];
     for (let i = 0; i < 4; i++) {
       const s = sk[i]; const el = ctl?.buttons?.[SB[i]]; if (!el) continue;
-      if (s.el !== el) { s.el = el; s.key = null; s.ic = el.querySelector('.nlc-ic'); s.cd = el.querySelector('.nlc-cd'); s.sec = el.querySelector('.nlc-sec'); s.nm = el.querySelector('.nlc-nm'); s.ready = null; }
+      if (s.el !== el) { s.el = el; s.key = null; s.ic = el.querySelector('.nlc-ic'); s.cd = el.querySelector('.nlc-cd'); s.sec = el.querySelector('.nlc-sec'); s.nm = el.querySelector('.nlc-nm'); s.ring = el.querySelector('.nlc-ring'); s.ready = null; }
       const def = defs[i];
       const key = (u?.uid ?? u?.id ?? '') + ':' + (def ? (def.id || def.name) + (def.color || '') : 'none');
       if (s.key !== key) {
         s.key = key; s.ready = null;
-        if (def) { s.ic.innerHTML = skillIconHTML(def); txt(s.nm, def.name || ''); el.title = (def.name || '') + (def.desc ? ' — ' + def.desc : ''); el.style.visibility = ''; }
+        if (def) {
+          s.ic.innerHTML = skillIconHTML(def); txt(s.nm, def.name || ''); el.title = (def.name || '') + (def.desc ? ' — ' + def.desc : ''); el.style.visibility = '';
+          const kc = String(def.color || FX_COLOR[def.fx] || (i === 3 ? '#ffc53d' : '#3ef0ff'));
+          el.style.setProperty('--kc', /^#[0-9a-f]{3,8}$/i.test(kc) ? kc : '#3ef0ff');
+        }
         else el.style.visibility = 'hidden';
       }
       if (!def) continue;
@@ -870,7 +1041,10 @@ export function createHUD(ctx) {
       cls(el, 'cool', cool);
       if (cool) { setVar(s.cd, '--p', clamp(left / total, 0, 1)); txt(s.sec, left >= 10 ? String(Math.ceil(left)) : left.toFixed(left < 1 ? 1 : 0)); }
       if (i === 3) cls(el, 'ready', !cool && u?.alive !== false);
-      if (s.ready === false && !cool) pop(el.querySelector('.nlc-face'), 1.18, 260);
+      if (s.ready === false && !cool) {
+        pop(el.querySelector('.nlc-face'), 1.18, 260);
+        try { s.ring?.animate?.([{ opacity: 1, transform: 'scale(.92)' }, { opacity: 0.85, transform: 'scale(1.12)', offset: 0.35 }, { opacity: 0, transform: 'scale(1.42)' }], { duration: 520, easing: 'ease-out' }); } catch { /* old browsers */ }
+      }
       s.ready = !cool;
     }
   }
@@ -939,8 +1113,8 @@ export function createHUD(ctx) {
     let b = used.get(uid);
     if (!b) {
       b = pool.pop();
-      if (!b) { const el = mk('div', 'nlh-eb'); const f = mk('i'); const st = mk('span', 'st'); el.append(f, st); E.ebars.appendChild(el); b = { el, f, st, sig: null }; }
-      used.set(uid, b); b.seen = true; b.el._x = undefined; b.sig = null; b.st.innerHTML = '';
+      if (!b) { const el = mk('div', 'nlh-eb'); const t = mk('i', 't'); const f = mk('i', 'f'); const st = mk('span', 'st'); el.append(t, f, st); E.ebars.appendChild(el); b = { el, t, f, st, sig: null }; }
+      used.set(uid, b); b.seen = true; b.f._x = b.t._x = undefined; b.sig = null; b.st.innerHTML = ''; b.snap = 2; cls(b.el, 'snap', true);
     }
     return b;
   }
@@ -972,7 +1146,8 @@ export function createHUD(ctx) {
         const half = u.kind === 'hero' ? 32 : u.kind === 'elite' ? 36 : 27;
         const x = (vec.x + 1) * 0.5 * W - half, y = (1 - vec.y) * 0.5 * H - 6;
         b.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-        setOp(b.el, 1); setX(b.f, u.hp / u.maxHp);
+        setOp(b.el, 1); setX(b.f, u.hp / u.maxHp); setX(b.t, u.hp / u.maxHp);
+        if (b.snap > 0 && --b.snap === 0) cls(b.el, 'snap', false);
         const sig = stSig(eBuf, ns);
         if (sig !== b.sig) { b.sig = sig; b.st.innerHTML = ns ? enemyStatusHTML(eBuf, ns) : ''; }
       }
@@ -1172,11 +1347,20 @@ export function createHUD(ctx) {
       txt(E.lv, 'Sv. ' + (u.level ?? 1));
       const mh = Math.max(1, u.maxHp || 1), hpR = clamp((u.hp || 0) / mh, 0, 1);
       pBar.set(hpR, (u.shield || 0) / mh, dt, u.uid ?? u.id);
+      if (pBarEl._mh !== mh) { pBarEl._mh = mh; pBarEl.style.setProperty('--seg', segPct(mh, 20).toFixed(3) + '%'); }
+      cls(E.info, 'low', hpR < 0.3);
       txt(E.hpn, fmtN(u.hp || 0) + ' / ' + fmtN(mh) + (u.shield > 0 ? '  +' + fmtN(u.shield) : ''));
       // vignette
       setOp(E.vig, hpR < 0.35 && u.alive !== false ? +(0.35 + (0.35 - hpR) / 0.35 * 0.65).toFixed(2) : 0);
       hitCool -= dt;
-      if (hpR < lastHpR - 0.015 && hitCool <= 0) { hitCool = 0.25; try { E.hitv.animate?.([{ opacity: Math.min(0.9, 0.35 + (lastHpR - hpR) * 4) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' }); } catch { /* */ } }
+      if (hpR < lastHpR - 0.015 && hitCool <= 0) {
+        hitCool = 0.25;
+        try {
+          E.hitv.animate?.([{ opacity: Math.min(0.9, 0.35 + (lastHpR - hpR) * 4) }, { opacity: 0 }], { duration: 380, easing: 'ease-out' });
+          E.por.animate?.([{ transform: 'translateX(0)', filter: 'brightness(1.8) saturate(.4)' }, { transform: 'translateX(-3px)', offset: 0.2 }, { transform: 'translateX(3px)', offset: 0.45 },
+            { transform: 'translateX(-1px)', offset: 0.7 }, { transform: 'translateX(0)', filter: 'none' }], { duration: 260, easing: 'ease-out' });
+        } catch { /* */ }
+      }
       lastHpR = hpR;
       chipRow(E.sts, pBuf, readStatuses(u, pBuf));
     }
@@ -1250,6 +1434,7 @@ export function createHUD(ctx) {
     if (b) {
       const mh = Math.max(1, b.maxHp || 1), r = clamp(b.hp / mh, 0, 1);
       bBar.set(r, (b.shield || 0) / mh, dt, b.uid ?? b.id);
+      if (bbarEl._mh !== mh) { bbarEl._mh = mh; bbarEl.style.setProperty('--seg', segPct(mh, 30).toFixed(3) + '%'); }
       txt(E.bpct, Math.ceil(r * 100) + '%');
       let passed = 0;
       for (const p of phaseEls) { if (r <= p._f) passed++; if (!p._past && r <= p._f) { p._past = true; cls(p, 'past', true); pop(bbarEl, 1.06, 220); } }

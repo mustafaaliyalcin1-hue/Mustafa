@@ -467,7 +467,7 @@ function botControls(opts = {}) {
         const wx = dx / d, wz = dz / d;
         move.x = wx * _camR.x + wz * _camR.z; move.y = wx * _camF.x + wz * _camF.z;
       } else holdAtk = true;
-      press.add('attack');
+      if (d <= reach + 0.6) press.add('attack'); // swinging out of reach roots the hero and lets kiting enemies stall the bot
       think -= dt; if (think > 0) return; think = 0.4;
       for (let i = 3; i >= 0; i--) if (p.skillDefs[i] && !(p.cds[i] > 0) && d < 9 && Math.random() < 0.6) { press.add(SKILL_KEYS[i]); break; }
       if (d < 3 && Math.random() < 0.08) press.add('dodge');

@@ -135,87 +135,162 @@ function crouch(P, d, s) { // lower hips by d (meters, before scale) with the kn
 }
 
 // ---------- locomotion ----------
+// Cyclic Catmull-Rom through N evenly spaced keys over one cycle (u in cycles, any range). No allocation.
+function cyc(u, k) {
+  const N = k.length, f = (u - Math.floor(u)) * N, i = f | 0, t = f - i;
+  const p0 = k[(i + N - 1) % N], p1 = k[i], p2 = k[(i + 1) % N], p3 = k[(i + 2) % N];
+  return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+}
+// damped spring after an impact at fraction S: overshoot past the strike pose, then settle (0 before S)
+function spring(p, S, tau = 0.07, per = 0.2) { if (p <= S) return 0; const x = p - S; return Math.exp(-x / tau) * Math.sin((x / per) * TAU); }
+// contrapposto amount per style (floating styles dangle their legs instead)
+const CONTRA = { brawler: 0.35, swords: 0.7, gunner: 1, mage: 0, acrobat: 0.3, heavy: 0.55, flyer: 0 };
+// one arm: forward swing x, abduction z (left-side sign; mirrored for the right), elbow bend
+function arm(P, side, x, z, el) { if (side === 'L') { P.r('armL', x, 0, z); P.r('elL', el); } else { P.r('armR', x, 0, -z); P.r('elR', el); } }
+// hand (fist) resting on the hip: the shoulder lifts the elbow out to the side, the upper arm twists inward so the
+// elbow bend brings the hand back to the hip (a plain abduct + bend would point the forearm forward like a zombie)
+function onHip(P, side, k = 1) {
+  if (side === 'L') { P.r('shL', 0, 0, 0.72 * k); P.r('armL', -0.12 * k, 1.5 * k, 0); P.r('elL', 1.8 * k); P.r('handL', 0.25 * k); }
+  else { P.r('shR', 0, 0, -0.72 * k); P.r('armR', -0.12 * k, -1.5 * k, 0); P.r('elR', 1.8 * k); P.r('handR', 0.25 * k); }
+}
+// arms folded across the chest (inward twist so the forearms lie horizontally, one above the other)
+function armsCrossed(P, k = 1) {
+  P.r('armL', 0.25 * k, 1.45 * k, 0.15 * k); P.r('elL', 1.9 * k); P.r('armR', 0.33 * k, -1.45 * k, -0.15 * k); P.r('elR', 1.85 * k);
+}
 function idleClip(P, p, T, st, c) {
-  const s = c.s, ph = c.ph, am = st.iamp;
-  // breathing (~0.3 Hz), slow weight shift between the feet (~0.09 Hz), wandering glance, a small fidget every ~7 s
-  const br = Math.sin(T * 1.9 * st.ts + ph), ws = Math.sin(T * 0.55 * st.ts + ph * 1.7);
+  const s = c.s, ph = c.ph, am = st.iamp, n = st.name;
+  // breathing (~0.3 Hz), slow weight drift between the feet (~0.09 Hz), wandering glance, a small fidget every ~7 s
+  const br = Math.sin(T * 1.9 * st.ts * (n === 'heavy' ? 0.8 : 1) + ph), ws = Math.sin(T * 0.55 * st.ts + ph * 1.7);
   const gl = Math.sin(T * 0.37 + ph) * 0.6 + Math.sin(T * 0.83 + ph * 2.3) * 0.4;
   const fid = arc(((T * st.ts + ph * 3) * 0.14) % 1, 0, 0.12);
   P.r('spine', 0.015 * br * am); P.r('chest', 0.032 * br * am + st.slean, 0.08 * fid, -0.022 * ws * am); P.r('neck', -0.012 * br);
   P.r('head', -0.02 * br - 0.07 * fid, 0.11 * gl * am, 0.025 * ws);
-  P.r('hips', 0, 0.03 * ws * am, 0.035 * ws * am); // pelvis rolls toward the loaded leg…
+  P.r('hips', 0, 0.03 * ws * am, 0.035 * ws * am); // pelvis rolls with the weight drift…
   P.r('legL', 0, 0, -0.035 * ws * am); P.r('legR', 0, 0, -0.035 * ws * am); // …feet stay planted
-  P.r('knL', -0.07 * Math.max(0, ws) * am); P.r('knR', -0.07 * Math.max(0, -ws) * am); // unloaded knee softens
-  P.r('armL', 0.03 * br, 0, 0.1 + 0.025 * br); P.r('armR', 0.03 * br + 0.12 * fid, 0, -(0.1 + 0.025 * br));
-  P.r('elL', 0.15); P.r('elR', 0.15 + 0.2 * fid); P.r('handR', -0.25 * fid);
+  // contrapposto: the weight rests mostly on one leg (side per hero), the free hip drops, its knee softens and the
+  // shoulders tilt against the pelvis — the single biggest "not a mannequin" cue in a still frame
+  const ka = CONTRA[n] ?? 0.5;
+  if (ka > 0) {
+    const w = (c.wside * 0.7 + 0.3 * ws) * ka, fL = Math.max(0, w), fR = Math.max(0, -w); // w > 0: weight on the right leg
+    P.r('hips', 0, 0.07 * w, -0.065 * w * am);
+    P.r('legL', 0.13 * fL, -0.07 * w, 0.065 * w * am + 0.05 * fL); P.r('legR', 0.13 * fR, -0.07 * w, 0.065 * w * am - 0.05 * fR);
+    P.r('knL', -0.32 * fL * am); P.r('knR', -0.32 * fR * am); P.r('footL', 0.1 * fL); P.r('footR', 0.1 * fR);
+    P.r('spine', 0, -0.035 * w, 0.045 * w); P.r('chest', 0, -0.04 * w, 0.05 * w * am); P.r('head', 0, 0, -0.05 * w);
+  } else {
+    P.r('knL', -0.07 * Math.max(0, ws) * am); P.r('knR', -0.07 * Math.max(0, -ws) * am);
+  }
+  if (n !== 'mage' && n !== 'flyer') { // grounded: toes turned slightly out (knees track over them), never locked knees
+    P.r('legL', 0, 0.13, 0); P.r('legR', 0, -0.13, 0); P.r('footL', 0, 0.05, 0); P.r('footR', 0, -0.05, 0);
+    P.r('knL', -0.07); P.r('knR', -0.07);
+  }
+  // relaxed arms hang a little away from the body with soft elbows (never stiff at the sides)
+  const ab = 0.03 * br;
+  P.r('armL', 0.03 * br, 0, ab); P.r('armR', 0.03 * br + 0.12 * fid, 0, -ab); P.r('elR', 0.2 * fid); P.r('handR', -0.25 * fid);
   P.hy += 0.004 * s * br;
-  switch (st.name) {
-    case 'brawler': {
-      P.r('armL', 0.6, 0, 0.05); P.r('elL', 1.85); P.r('armR', 0.35, 0, 0.0); P.r('elR', 2.0);
-      P.r('chest', 0.06, -0.25); P.r('head', 0, 0.22);
-      stance(P, st, 1.2); P.hy += -0.03 * s + 0.014 * s * Math.sin(T * 5.2 * st.ts);
+  switch (n) {
+    case 'brawler': { // boxer's guard, lead shoulder forward, chin tucked, bouncing on the balls of the feet
+      const bo = Math.sin(T * 5.2 * st.ts + ph), bo2 = Math.sin(T * 2.6 * st.ts + ph);
+      arm(P, 'L', 0.78 + 0.05 * bo2, 0.14, 2.0 - 0.06 * bo2); arm(P, 'R', 0.5 - 0.04 * bo2, 0.12, 2.2);
+      P.r('handL', -0.15); P.r('handR', -0.2);
+      P.r('chest', 0.1, -0.3, 0); P.r('spine', 0.04); P.r('hips', 0, -0.12, 0); P.r('head', 0.06, 0.34, 0);
+      P.r('legL', 0.22, 0.12, 0); P.r('legR', -0.16, 0.12, 0); P.r('knL', -0.12);
+      stance(P, st, 1.3); P.hy += -0.03 * s + 0.012 * s * bo;
       break;
     }
-    case 'swords': {
-      P.r('armR', 0.45, 0, -0.1); P.r('elR', 0.55); P.r('armL', 0.2, 0, 0.2); P.r('elL', 0.45);
-      P.r('weaponR', 0.5); P.r('chest', 0.04, -0.15); stance(P, st, 1.1); P.hy -= 0.025 * s;
+    case 'swords': { // ready stance: blade low and out to the side, off hand forward in guard
+      arm(P, 'R', 0.28 + 0.03 * br, 0.32, 0.5); P.r('handR', 0.1); P.r('weaponR', 0.55);
+      arm(P, 'L', 0.55 + 0.03 * br, 0.2, 1.05); P.r('handL', -0.25);
+      P.r('chest', 0.06, -0.22); P.r('hips', 0, -0.08, 0); P.r('head', 0.02, 0.24);
+      P.r('legL', 0.16, 0.08, 0); P.r('legR', -0.12, 0.1, 0);
+      stance(P, st, 1.2); P.hy -= 0.025 * s;
       break;
     }
-    case 'gunner': {
-      P.r('armR', 0.35, 0, -0.05); P.r('elR', 0.7); P.r('armL', 0.1, 0, 0.12); P.r('elL', 0.4);
-      P.r('head', 0, 0.05 * Math.sin(T * 0.9)); stance(P, st, 0.9);
+    case 'gunner': { // weapon at low ready in both hands (or free hand on the hip), bladed stance, eyes downrange
+      const sw = 0.03 * Math.sin(T * 0.9 + ph);
+      arm(P, 'R', 0.32 + sw, 0.06, 0.98); P.r('armR', 0, -0.2, 0); P.r('handR', -0.15);
+      if (c.cocky) onHip(P, 'L'); else { arm(P, 'L', 0.36 + sw, 0.02, 1.05); P.r('armL', 0, 0.72, 0); P.r('handL', -0.2); }
+      P.r('chest', 0.03, -0.2); P.r('spine', 0, -0.06); P.r('hips', 0, -0.06, 0);
+      P.r('head', 0.02, 0.26 + 0.05 * Math.sin(T * 0.9), 0.03);
+      P.r('legL', 0, 0.06, 0.02); P.r('legR', -0.1, 0.06, -0.02); P.r('knL', -0.06);
+      stance(P, st, 0.9);
       break;
     }
-    case 'mage': {
-      P.r('armL', 0.25 + 0.05 * Math.sin(T * 1.3), 0, 0.4); P.r('armR', 0.25 + 0.05 * Math.sin(T * 1.3 + 1), 0, -0.4);
-      P.r('elL', 0.55); P.r('elR', 0.55); P.r('handL', -0.3); P.r('handR', -0.3);
-      P.r('legL', 0.12); P.r('knL', -0.25); P.r('legR', -0.02); P.r('knR', -0.12); P.r('footL', 0.25); P.r('footR', 0.2);
+    case 'mage': { // floating, palms open at the waist, one hand higher, toes pointed
+      const d1 = Math.sin(T * 1.3 + ph), d2 = Math.sin(T * 1.3 + ph + 1.3);
+      arm(P, 'L', 0.48 + 0.06 * d1, 0.46, 1.1 + 0.08 * d2); arm(P, 'R', 0.3 + 0.06 * d2, 0.52, 0.7 + 0.08 * d1);
+      P.r('handL', -0.5); P.r('handR', -0.4);
+      P.r('chest', -0.06, 0.08, 0); P.r('head', -0.04, -0.06, 0.06);
+      P.r('legL', 0.16, 0, 0.03); P.r('knL', -0.42); P.r('legR', -0.04, 0, -0.03); P.r('knR', -0.14);
+      P.r('footL', -0.3); P.r('footR', -0.32);
       break;
     }
-    case 'acrobat': {
-      crouch(P, 0.06, s); P.r('armL', 0.45, 0, 0.15); P.r('elL', 1.3); P.r('armR', 0.4, 0, -0.15); P.r('elR', 1.3);
-      P.r('chest', 0.12, 0.12 * Math.sin(T * 1.1)); stance(P, st, 1);
-      P.hy += 0.02 * s * Math.abs(Math.sin(T * 4.4 * st.ts));
+    case 'acrobat': { // light ready crouch, springy, hands loose in front
+      crouch(P, 0.07, s);
+      arm(P, 'L', 0.55, 0.2, 1.3); arm(P, 'R', 0.32, 0.26, 1.0); P.r('handL', -0.2); P.r('handR', -0.15);
+      P.r('chest', 0.14, 0.14 + 0.1 * Math.sin(T * 1.1)); P.r('head', -0.06, -0.12);
+      P.r('legL', 0.12); P.r('legR', -0.08);
+      stance(P, st, 1);
+      P.hy += 0.018 * s * Math.abs(Math.sin(T * 4.4 * st.ts));
       break;
     }
-    case 'heavy': {
-      P.r('chest', 0.1 + 0.03 * br); P.r('spine', 0.05); P.r('head', -0.08);
-      P.r('armL', 0.12, 0, 0.22); P.r('armR', 0.12, 0, -0.22); P.r('elL', 0.45); P.r('elR', 0.45);
-      stance(P, st, 1.3); P.hy -= 0.04 * s;
+    case 'heavy': { // power stance: wide, arms carried off the lats, chest out, head forward
+      P.r('chest', 0.06 + 0.035 * br); P.r('spine', 0.04); P.r('neck', 0.06); P.r('head', -0.1);
+      arm(P, 'L', 0.2 + 0.02 * br, 0.36 + 0.03 * br, 0.62); arm(P, 'R', 0.16 + 0.02 * br, 0.38 + 0.03 * br, 0.7);
+      P.r('handL', -0.12); P.r('handR', -0.12);
+      stance(P, st, 1.35); P.hy -= 0.045 * s;
       break;
     }
-    case 'flyer': {
-      P.r('legL', 0.1); P.r('knL', -0.3); P.r('legR', -0.05); P.r('knR', -0.15); P.r('footL', 0.35); P.r('footR', 0.3);
-      P.r('armL', 0.1, 0, 0.22); P.r('armR', 0.1, 0, -0.22); P.r('elL', 0.35); P.r('elR', 0.35);
-      P.r('chest', 0, 0, 0.03 * Math.sin(T * 0.8));
+    case 'flyer': { // power hover: chest out, chin up, fists clenched and held off the body (or on the hips), one knee drawn up
+      const hv = Math.sin(T * 1.6 + ph);
+      if (c.cocky) onHip(P, 'L'); else { arm(P, 'L', 0.2 + 0.03 * hv, 0.36, 0.95); P.r('handL', -0.2); }
+      arm(P, 'R', 0.26 + 0.03 * hv, 0.34, 1.0); P.r('handR', -0.2); P.r('shL', 0, 0, 0.05); P.r('shR', 0, 0, -0.05);
+      P.r('chest', -0.12, 0.06, 0.03 * Math.sin(T * 0.8)); P.r('spine', -0.04); P.r('head', -0.1, -0.1, 0);
+      P.r('legL', 0.42 + 0.04 * hv, 0.1, 0.05); P.r('knL', -1.0 - 0.06 * hv); P.r('footL', -0.35);
+      P.r('legR', -0.08, -0.06, -0.04); P.r('knR', -0.3 + 0.05 * hv); P.r('footR', -0.5);
       break;
     }
+    default: arm(P, 'L', 0.06, 0.16, 0.32); arm(P, 'R', 0.06, 0.16, 0.36);
   }
 }
 
+// run cycle keys (8 per stride, Catmull-Rom): 0 contact (leg forward) → loading → mid-stance → push → toe-off →
+// heel kick → knee drive → reach. thigh: +X forward, knee: −X bend, foot: absolute pitch of the sole (− = toes pointed)
+// heel recovery folds the shin up under the hip (thigh near vertical) instead of flinging the foot out behind
+const RUN_TH = [0.46, 0.22, -0.04, -0.38, -0.6, -0.16, 0.42, 0.74];
+const RUN_KN = [-0.22, -0.55, -0.42, -0.24, -0.45, -1.72, -1.8, -0.9];
+const RUN_FT = [0.12, 0, 0, -0.3, -0.72, -0.55, -0.28, 0.05];
+const RUN_TH0 = RUN_TH.reduce((a, b) => a + b, 0) / RUN_TH.length;
 function runClip(P, p, T, st, c) {
-  const ph = (T / (st.runPeriod / st.ts)) * TAU, sn = Math.sin(ph), cs = Math.cos(ph), s = c.s, la = st.lamp;
+  const u = T / (st.runPeriod / st.ts), s = c.s, la = st.lamp, n = st.name;
   let legA = 0.85, armA = 0.7, el = 1.3;
-  if (st.name === 'heavy') { legA = 0.7; armA = 0.5; el = 0.9; }
-  if (st.name === 'mage') { legA = 0.3; armA = 0.15; el = 0.5; }
-  if (st.name === 'acrobat') { legA = 0.95; armA = 0.8; }
+  if (n === 'heavy') { legA = 0.7; armA = 0.5; el = 0.9; }
+  if (n === 'mage') { legA = 0.3; armA = 0.15; el = 0.5; }
+  if (n === 'acrobat') { legA = 0.95; armA = 0.8; }
   legA *= la; armA *= la;
-  P.r('legL', sn * legA); P.r('legR', -sn * legA);
-  P.r('knL', -0.2 - 1.05 * Math.max(0, cs) * legA); P.r('knR', -0.2 - 1.05 * Math.max(0, -cs) * legA);
-  P.r('footL', 0.25 * Math.max(0, cs)); P.r('footR', 0.25 * Math.max(0, -cs));
-  // pelvis yaws with the forward leg, the chest counter-rotates (arm swing drives it), head stays stable
-  P.r('hips', 0, -0.13 * sn * la, 0.035 * sn);
-  P.r('chest', st.lean + st.slean + 0.03 * Math.abs(cs), 0.24 * sn * la, -0.03 * sn + c.bank * 0.25); P.r('spine', 0.08);
-  P.r('head', -st.lean * 0.6, -0.12 * sn * la, 0.03 * sn - c.bank * 0.1);
-  P.r('armL', -sn * armA, 0, 0.12); P.r('armR', sn * armA, 0, -0.12);
-  P.r('elL', el + 0.35 * Math.max(0, -sn) * la); P.r('elR', el + 0.35 * Math.max(0, sn) * la); // elbows pump on the forward swing
-  P.hy += (-0.03 + 0.06 * Math.abs(cs)) * s * (st.name === 'mage' ? 0.3 : 1);
-  switch (st.name) {
-    case 'brawler': P.r('elL', 0.4); P.r('elR', 0.4); break;
+  const kl = legA / 0.85, kk = Math.min(1.15, 0.35 + 0.65 * kl);
+  const tL = cyc(u, RUN_TH) - RUN_TH0, tR = cyc(u + 0.5, RUN_TH) - RUN_TH0;
+  const nL = cyc(u, RUN_KN), nR = cyc(u + 0.5, RUN_KN);
+  P.r('legL', tL * kl); P.r('legR', tR * kl);
+  P.r('knL', nL * kk); P.r('knR', nR * kk);
+  P.r('footL', (cyc(u, RUN_FT) - tL * kl - nL * kk) * 0.85 * kk); P.r('footR', (cyc(u + 0.5, RUN_FT) - tR * kl - nR * kk) * 0.85 * kk);
+  const sn = Math.max(-1, Math.min(1, (tL - tR) / 1.25)); // +1: left leg forward
+  const cs = Math.cos(u * TAU * 2 - 0.4 * TAU); // 2× per stride: +1 at mid-stance (body lowest)
+  // pelvis yaws with the forward leg and drops on the swing side, the chest counter-rotates, head stays stable
+  P.r('hips', 0, -0.14 * sn * la, 0.04 * sn);
+  P.r('chest', st.lean + st.slean + 0.025 * cs, 0.26 * sn * la, -0.035 * sn + c.bank * 0.25); P.r('spine', 0.12);
+  P.r('head', -st.lean * 0.6 - 0.02 * cs, -0.13 * sn * la, 0.03 * sn - c.bank * 0.1);
+  // arms swing against the legs, slightly out from the body, elbows pump harder on the forward swing, loose hands
+  P.r('armL', -sn * armA - 0.05, 0, 0.14); P.r('armR', sn * armA - 0.05, 0, -0.14);
+  P.r('elL', el + 0.4 * Math.max(0, -sn) * la); P.r('elR', el + 0.4 * Math.max(0, sn) * la);
+  P.r('handL', -0.15); P.r('handR', -0.15);
+  P.hy += (-0.03 - 0.03 * cs) * s * (n === 'mage' ? 0.3 : 1);
+  switch (n) {
+    case 'brawler': P.r('elL', 0.4); P.r('elR', 0.4); P.r('chest', 0.04); break;
     case 'swords': P.r('armR', -sn * armA * 0.5 - 0.3, 0, -0.2); P.r('elR', -0.6); P.r('weaponR', 0.4); break; // blade trailing
     case 'gunner': P.r('armR', 0.9 - sn * armA, 0, 0.05); P.r('elR', -0.6); P.r('head', 0, 0.1 * sn); break; // gun half-raised
-    case 'mage': P.r('armL', -0.5, 0, 0.35); P.r('armR', -0.5, 0, -0.35); P.r('elL', -0.2); P.r('elR', -0.2); break; // arms trailing, glide
+    case 'mage': P.r('armL', -0.5, 0, 0.35); P.r('armR', -0.5, 0, -0.35); P.r('elL', -0.2); P.r('elR', -0.2); P.r('handL', -0.2); P.r('handR', -0.2); break; // arms trailing, glide
     case 'heavy': P.r('armL', 0, 0, 0.15); P.r('armR', 0, 0, -0.15); P.r('chest', 0, 0, 0.06 * sn); break;
+    case 'acrobat': P.r('chest', 0.06); P.r('armL', -0.1); P.r('armR', -0.1); break; // ninja lean
   }
 }
 
@@ -227,7 +302,7 @@ function hoverClip(P, p, T, st, c) {
   P.r('chest', 0.04 + 0.02 * b, 0, 0.03 * w); P.r('spine', 0.02); P.r('head', -0.04, 0.09 * Math.sin(T * 0.5 + c.ph), 0);
   P.r('hips', 0, 0, 0.025 * w);
   if (st.name === 'mage') { P.r('armL', 0.3, 0, 0.55 + 0.04 * b); P.r('armR', 0.3, 0, -0.55 - 0.04 * b); P.r('elL', 0.3); P.r('elR', 0.3); P.r('handL', -0.4); P.r('handR', -0.4); }
-  else if (st.name === 'flyer' || c.cocky) { P.r('armL', 0.1, 0, 0.75); P.r('armR', 0.1, 0, -0.75); P.r('elL', 1.7); P.r('elR', 1.7); } // fists on hips
+  else if (st.name === 'flyer' || c.cocky) { onHip(P, 'L'); onHip(P, 'R'); } // fists on hips
   else if (st.name === 'brawler' || st.name === 'heavy') { P.r('armL', 0.5, 0, 0.12); P.r('elL', 1.7); P.r('armR', 0.4, 0, -0.12); P.r('elR', 1.8); }
   else { P.r('armL', 0.15 + 0.04 * b, 0, 0.32); P.r('armR', 0.15 + 0.04 * b, 0, -0.32); P.r('elL', 0.4); P.r('elR', 0.4); }
   P.hy += 0.05 * s * b;
@@ -261,30 +336,37 @@ function flyClip(P, p, T, st, c) {
 
 // ---------- attacks (anticipation → strike → follow-through) ----------
 function punch(P, p, T, st, c) {
-  const A = st.amp, W = 0.28, S = 0.4, H = 0.62;
+  const A = st.amp, W = 0.28, S = 0.4, H = 0.62, sp = spring(p, S);
   stance(P, st, 1.1); guardL(P, 1);
-  P.r('armR', K(p, 0, 0.35, W, -0.5 * A, S, 1.55, H, 1.5, 1, 0.8), 0, K(p, 0, 0, W, -0.2, S, 0.12, 1, 0));
-  P.r('elR', K(p, 0, 2.0, W, 2.1, S, 0.08, H, 0.15, 1, 1.2));
-  P.r('chest', K(p, 0, 0, W, -0.05, S, 0.18 * A, 1, 0.05), K(p, 0, 0, W, -0.45 * A, S, 0.55 * A, H, 0.5 * A, 1, 0.1), 0);
-  P.r('hips', 0, K(p, 0, 0, W, -0.15, S, 0.2, 1, 0), 0);
-  P.r('legR', K(p, 0, 0, W, -0.1, S, -0.35, 1, -0.1)); P.r('legL', K(p, 0, 0, S, 0.3, 1, 0.1)); P.r('knL', K(p, 0, 0, S, -0.35, 1, -0.1));
-  P.hy += K(p, 0, 0, W, -0.03, S, -0.06, 1, -0.02) * c.s;
-  P.r('head', 0, K(p, 0, 0, W, 0.3, S, -0.35, 1, 0), 0);
+  // coil (shoulder back, hips loaded, dip) → hip-first snap → fist overshoots and springs back, lead hand chambers
+  P.r('armR', K(p, 0, 0.35, W, -0.55 * A, S, 1.6, H, 1.5, 1, 0.8) + 0.22 * A * sp, 0, K(p, 0, 0, W, -0.22, S, 0.12, 1, 0));
+  P.r('elR', K(p, 0, 2.0, W, 2.15, S, 0.06, H, 0.15, 1, 1.2) - 0.1 * sp);
+  P.r('armL', K(p, 0, 0, W, 0.2, S, -0.5, H, -0.4, 1, 0)); P.r('elL', K(p, 0, 0, S, 0.15, 1, 0));
+  P.r('chest', K(p, 0, 0, W, -0.06, S, 0.22 * A, H, 0.16, 1, 0.05), K(p, 0, 0, W, -0.55 * A, S, 0.62 * A, H, 0.52 * A, 1, 0.1) + 0.14 * A * sp, K(p, 0, 0, W, 0.05, S, -0.06, 1, 0));
+  P.r('hips', 0, K(p, 0, 0, W, -0.2, S, 0.28, H, 0.22, 1, 0), 0);
+  P.r('legR', K(p, 0, 0, W, -0.1, S, -0.4, 1, -0.1), K(p, 0, 0, W, 0.1, S, -0.25, 1, 0), 0); P.r('footR', K(p, 0, 0, S, -0.25, 1, 0));
+  P.r('legL', K(p, 0, 0, S, 0.34, 1, 0.1)); P.r('knL', K(p, 0, 0, W, -0.15, S, -0.45, 1, -0.1));
+  P.hy += K(p, 0, 0, W, -0.045, S, -0.07, 1, -0.02) * c.s;
+  P.r('head', K(p, 0, 0, W, 0.06, S, 0.04, 1, 0), K(p, 0, 0, W, 0.32, S, -0.38, 1, 0), 0);
 }
 function kick(P, p, T, st, c) {
-  const A = st.amp, W = 0.3, S = 0.45, H = 0.65;
-  P.r('legR', K(p, 0, 0, W, -0.5, S, 1.65 * A, H, 1.5, 1, 0.2), 0, K(p, 0, 0, S, -0.1, 1, 0));
-  P.r('knR', K(p, 0, -0.2, W, -1.8, S, -0.05, H, -0.2, 1, -0.4));
-  P.r('footR', K(p, 0, 0, S, -0.5, 1, 0));
-  P.r('legL', K(p, 0, 0.05, W, 0.15, S, -0.1)); P.r('knL', K(p, 0, -0.15, W, -0.35, S, -0.12, 1, -0.2));
-  P.r('chest', K(p, 0, 0, W, 0.15, S, -0.3, H, -0.25, 1, 0), K(p, 0, 0, W, 0.25, S, -0.2, 1, 0), 0);
-  P.r('armL', K(p, 0, 0.4, S, -0.4, 1, 0.3), 0, K(p, 0, 0.2, S, 0.9, 1, 0.3)); P.r('elL', K(p, 0, 1.5, S, 0.4, 1, 1.2));
-  P.r('armR', K(p, 0, 0.4, S, 0.6, 1, 0.3), 0, K(p, 0, -0.2, S, -0.8, 1, -0.2)); P.r('elR', K(p, 0, 1.5, S, 0.6, 1, 1.2));
+  const A = st.amp, W = 0.3, S = 0.45, H = 0.65, sp = spring(p, S);
+  // knee chambers high, hips turn over, torso leans away as the leg snaps out (overshoot) and recoils
+  P.r('legR', K(p, 0, 0, W, 0.95, S, 1.65 * A, H, 1.45, 1, 0.2) + 0.2 * A * sp, 0, K(p, 0, 0, S, -0.12, 1, 0));
+  P.r('knR', K(p, 0, -0.2, W, -2.0, S, -0.05, H, -0.25, 1, -0.4));
+  P.r('footR', K(p, 0, 0, S, -0.55, 1, 0));
+  P.r('hips', 0, K(p, 0, 0, W, -0.15, S, 0.32, H, 0.25, 1, 0), K(p, 0, 0, S, 0.08, 1, 0));
+  P.r('legL', K(p, 0, 0.05, W, 0.15, S, -0.1), K(p, 0, 0, W, -0.2, S, 0.4, H, 0.3, 1, 0), 0); P.r('knL', K(p, 0, -0.15, W, -0.38, S, -0.14, 1, -0.2));
+  P.r('chest', K(p, 0, 0, W, 0.12, S, -0.34, H, -0.28, 1, 0), K(p, 0, 0, W, 0.25, S, -0.1, 1, 0), K(p, 0, 0, S, -0.12, 1, 0));
+  P.r('head', K(p, 0, 0, S, 0.22, 1, 0), K(p, 0, 0, W, -0.2, S, 0.35, 1, 0), 0);
+  P.r('armL', K(p, 0, 0.4, S, -0.35, 1, 0.3), 0, K(p, 0, 0.2, S, 0.95, 1, 0.3)); P.r('elL', K(p, 0, 1.5, S, 0.45, 1, 1.2));
+  P.r('armR', K(p, 0, 0.4, W, 0.75, S, 0.55, 1, 0.3), 0, K(p, 0, -0.2, S, -0.75, 1, -0.2)); P.r('elR', K(p, 0, 1.5, W, 1.9, S, 1.4, 1, 1.2));
   P.hy += K(p, 0, 0, W, -0.05, S, 0.04, 1, 0) * c.s;
 }
 function slash(P, p, T, st, c) {
-  const A = st.amp, W = 0.32, S = 0.44, H = 0.66, back = c.alt < 0; // alternate fore/backhand
+  const A = st.amp, W = 0.32, S = 0.44, H = 0.66, back = c.alt < 0, sp = spring(p, S); // alternate fore/backhand
   stance(P, st, 1.1);
+  P.r('chest', 0, (back ? -0.15 : 0.15) * A * sp, 0); P.r('weaponR', 0.35 * sp);
   if (!back) {
     P.r('armR', K(p, 0, 0.6, W, 2.5 * Math.min(A, 1.1), S, 0.7, H, 0.45, 1, 0.5), 0, K(p, 0, 0, W, -0.7, S, 0.45, H, 0.6, 1, 0.1));
     P.r('chest', K(p, 0, 0, W, -0.12, S, 0.2, 1, 0.05), K(p, 0, 0, W, -0.55 * A, S, 0.6 * A, H, 0.55, 1, 0), 0);
@@ -300,8 +382,8 @@ function slash(P, p, T, st, c) {
   P.hy += K(p, 0, 0, W, 0.01, S, -0.07, 1, -0.02) * c.s;
 }
 function thrust(P, p, T, st, c) {
-  const A = st.amp, W = 0.3, S = 0.42, H = 0.66;
-  P.r('armR', K(p, 0, 0.4, W, -0.35, S, 1.55, H, 1.5, 1, 0.7), 0, K(p, 0, 0, W, -0.2, S, 0.05, 1, 0));
+  const A = st.amp, W = 0.3, S = 0.42, H = 0.66, sp = spring(p, S);
+  P.r('armR', K(p, 0, 0.4, W, -0.35, S, 1.55, H, 1.5, 1, 0.7) + 0.15 * sp, 0, K(p, 0, 0, W, -0.2, S, 0.05, 1, 0));
   P.r('elR', K(p, 0, 1, W, 1.9, S, 0.0, H, 0.05, 1, 0.8));
   P.r('weaponR', K(p, 0, 0, W, 0.2, S, -0.2, 1, 0));
   P.r('armL', K(p, 0, 0.3, S, -0.6, 1, 0.2), 0, K(p, 0, 0.2, S, 0.5, 1, 0.2)); P.r('elL', K(p, 0, 1, S, 0.3, 1, 1));
@@ -311,14 +393,15 @@ function thrust(P, p, T, st, c) {
   P.hy += K(p, 0, 0, W, -0.02, S, -0.12 * A, H, -0.1, 1, 0) * c.s;
 }
 function smash(P, p, T, st, c) {
-  const A = st.amp, W = 0.38, S = 0.52, H = 0.72;
-  const up = K(p, 0, 0.4, W, 2.85, S, 0.95, H, 0.9, 1, 0.5);
+  const A = st.amp, W = 0.38, S = 0.52, H = 0.72, sp = spring(p, S, 0.08, 0.24);
+  const up = K(p, 0, 0.4, W, 2.85, S, 0.95, H, 0.9, 1, 0.5) - 0.25 * A * sp;
+  P.r('spine', 0.12 * A * sp);
   P.r('armL', up, 0, K(p, 0, 0.1, W, 0.25, S, 0.1)); P.r('armR', up, 0, K(p, 0, -0.1, W, -0.25, S, -0.1));
   const el = K(p, 0, 1, W, 0.7, S, 0.15, 1, 0.6); P.r('elL', el); P.r('elR', el);
   P.r('chest', K(p, 0, 0, W, -0.35 * A, S, 0.55 * A, H, 0.5, 1, 0.1)); P.r('spine', K(p, 0, 0, W, -0.15, S, 0.25, 1, 0));
   P.r('head', K(p, 0, 0, W, -0.2, S, -0.15, 1, 0));
   P.hy += K(p, 0, 0, W, 0.06, S, -0.04, 1, 0) * c.s;
-  const cr = K(p, 0, 0.02, W, 0.0, S, 0.2 * A, H, 0.2, 1, 0.04); crouch(P, cr, c.s);
+  const cr = K(p, 0, 0.02, W, 0.0, S, 0.15 * A, H, 0.15, 1, 0.04); crouch(P, cr, c.s);
   stance(P, st, 1.2);
 }
 function shoot(P, p, T, st, c) {
@@ -348,15 +431,20 @@ function spinA(P, p, T, st, c) {
   const A = st.amp, W = 0.22, E = 0.72;
   const ang = p < W ? K(p, 0, 0, W, -0.5) : p < E ? -0.5 + (TAU + 0.5) * smooth((p - W) / (E - W)) : TAU;
   P.r('hips', 0, wrap(ang), 0);
-  const out = K(p, 0, 0.3, W, 0.9, 0.35, 1.45, E, 1.4, 1, 0.3);
-  P.r('armL', K(p, 0, 0.2, W, 0.4, 0.35, 0.25), 0, out); P.r('armR', K(p, 0, 0.2, W, 0.4, 0.35, 0.25), 0, -out);
-  P.r('elL', K(p, 0, 1, 0.35, 0.1, 1, 0.5)); P.r('elR', K(p, 0, 1, 0.35, 0.1, 1, 0.5));
-  P.r('chest', K(p, 0, 0, W, 0.15, 0.4, -0.05, 1, 0)); P.r('weaponR', K(p, 0, 0, 0.35, 0.8, 1, 0));
-  crouch(P, K(p, 0, 0.05, W, 0.15 * A, 0.4, 0.06, 1, 0.03), c.s);
-  if (st.name === 'acrobat') P.lift += arc(p, 0.28, 0.75) * 0.5 * c.s;
+  // the lead arm sweeps out and trails the turn, the other arm tucks in to the chest (no T-pose), body leans into the spin
+  const out = K(p, 0, 0.3, W, 0.6, 0.35, 1.3, E, 1.25, 1, 0.3), sw = K(p, 0, 0.2, W, 0.9, 0.4, 0.5, E, 0.7, 1, 0.2);
+  P.r('armR', sw, 0, -out); P.r('elR', K(p, 0, 1, 0.35, 0.15, E, 0.25, 1, 0.6));
+  P.r('armL', K(p, 0, 0.3, W, 0.6, 0.35, 0.95, 1, 0.3), 0, K(p, 0, 0.1, 0.35, 0.35, E, 0.4, 1, 0.1)); P.r('elL', K(p, 0, 0.8, 0.35, 1.75, E, 1.6, 1, 0.6));
+  P.r('chest', K(p, 0, 0, W, 0.2, 0.4, 0.22, E, 0.15, 1, 0), K(p, 0, 0, W, 0.35, 0.4, -0.25, E, -0.15, 1, 0), K(p, 0, 0, 0.35, -0.18, E, -0.12, 1, 0));
+  P.r('head', K(p, 0, 0, 0.35, -0.1, 1, 0), K(p, 0, 0, W, -0.3, 0.4, 0.3, 1, 0), 0);
+  P.r('weaponR', K(p, 0, 0, 0.35, 0.8, 1, 0));
+  P.r('legL', K(p, 0.25, 0, 0.45, 0.15, E, 0.1, 1, 0), 0, K(p, 0.25, 0, 0.45, 0.32, E, 0.25, 1, 0)); P.r('knL', K(p, 0.25, 0, 0.45, -0.35, 1, 0));
+  crouch(P, K(p, 0, 0.05, W, 0.16 * A, 0.4, 0.1, 1, 0.03), c.s);
+  if (st.name === 'acrobat') {
+    P.lift += arc(p, 0.28, 0.75) * 0.5 * c.s;
+    const tk = arc(p, 0.3, 0.75); P.r('legR', 0.9 * tk); P.r('knR', -1.6 * tk); P.r('legL', 0.4 * tk); P.r('knL', -0.6 * tk);
+  }
 }
-
-// ---------- skills ----------
 function sCast(P, p, T, st, c) {
   const A = st.amp, W = 0.45, S = 0.62, H = 0.85, s = c.s;
   const gather = K(p, 0, 0.3, 0.25, 2.2, W, 2.6, S, 1.6, H, 1.55, 1, 0.6);
@@ -534,7 +622,7 @@ function victoryC(P, p, T, st, c) {
     }
     case 'flyer': {
       P.lift += K(p, 0, 0, 0.4, 0.45) * s + 0.04 * b * s;
-      P.r('armL', 0.1, 0, 0.75); P.r('armR', 0.1, 0, -0.75); P.r('elL', 1.7); P.r('elR', 1.7); // fists on hips
+      onHip(P, 'L'); onHip(P, 'R'); // fists on hips
       P.r('chest', -0.1); P.r('legL', 0.05); P.r('knL', -0.25); P.r('legR', -0.05);
       break;
     }
@@ -553,19 +641,34 @@ function victoryC(P, p, T, st, c) {
       stance(P, st, 1.6); crouch(P, 0.06, s);
       break;
     }
-    default: { // brawler / swords / gunner: one arm raised high, other on hip
+    default: { // brawler / swords / gunner: proud chest, hop, then one of three hero poses (per hero)
       P.lift += hop * 0.35 * s;
-      const up = K(p, 0, 0, 0.3, 1);
-      const armX = st.name === 'gunner' ? 2.6 : 2.9, elX = st.name === 'gunner' ? 0.9 : 0.15;
-      P.r('armR', armX * up, 0, -0.2 * up); P.r('elR', elX * up);
-      P.r('weaponR', st.name === 'swords' ? -0.3 * up : 0);
-      P.r('armL', 0.1, 0, 0.7 * up); P.r('elL', 1.6 * up);
-      P.r('chest', 0, -0.15 * up); P.r('head', 0, 0.15 * up);
-      stance(P, st, 1.2);
+      const up = K(p, 0, 0, 0.3, 1), w = c.wside;
+      P.r('chest', -0.06 * up, 0, 0.05 * w * up); P.r('hips', 0, 0.06 * w * up, -0.06 * w * up);
+      P.r('legL', 0.14 * Math.max(0, w) * up, 0, 0.06 * w * up); P.r('legR', 0.14 * Math.max(0, -w) * up, 0, 0.06 * w * up);
+      P.r('knL', -0.3 * Math.max(0, w) * up); P.r('knR', -0.3 * Math.max(0, -w) * up);
+      const v = st.name === 'swords' && c.poseV === 1 ? 0 : c.poseV;
+      if (v === 1 && st.name === 'gunner') { // weapon rested on the shoulder, other hand on the hip
+        P.r('armR', 1.9 * up, 0, -0.35 * up); P.r('elR', 2.35 * up); P.r('handR', 0.3 * up); onHip(P, 'L', up);
+        P.r('chest', 0, 0.12 * up); P.r('head', 0.05 * up, -0.2 * up, -0.08 * up);
+      } else if (v === 1) { // arms crossed, chin up
+        armsCrossed(P, up);
+        P.r('head', -0.06 * up, 0.12 * up, 0.06 * w * up);
+      } else if (v === 2) { // weapon / fist thrust toward the camera, other hand on the hip
+        P.r('armR', 1.45 * up, 0, -0.18 * up); P.r('elR', 0.12 * up); P.r('weaponR', st.name === 'swords' ? -0.4 * up : 0);
+        onHip(P, 'L', up); P.r('chest', 0, 0.28 * up); P.r('head', 0, -0.18 * up);
+      } else { // fist / blade raised to the sky, other hand on the hip
+        const armX = st.name === 'gunner' ? 2.6 : 2.85, elX = st.name === 'gunner' ? 0.9 : 0.22;
+        P.r('armR', armX * up, 0, -0.25 * up); P.r('elR', elX * up);
+        P.r('weaponR', st.name === 'swords' ? -0.3 * up : 0);
+        onHip(P, 'L', up);
+        P.r('chest', 0, -0.15 * up); P.r('head', 0, 0.15 * up);
+      }
+      stance(P, st, 1.25);
     }
   }
 }
-function landingPose(P, p, land, crouchEnd, rise, st, c) { // superhero landing then rising
+function landingPose(P, p, land, crouchEnd, rise, st, c) { // superhero drop → three-point landing → rise into a power stance
   const s = c.s;
   const kneel = K(p, 0, 0.15, land, 0.15, land + 0.06, 1, crouchEnd, 0.92, rise, 0.0);
   P.r('legR', 1.45 * kneel); P.r('knR', -2.2 * kneel); P.r('footR', 0.75 * kneel); // front shin vertical, foot flat
@@ -574,10 +677,18 @@ function landingPose(P, p, land, crouchEnd, rise, st, c) { // superhero landing 
   P.r('chest', 0.55 * kneel); P.r('spine', 0.2 * kneel); P.r('head', -0.45 * kneel);
   P.r('armR', 0.55 * kneel, 0, -0.15 * kneel); P.r('elR', 0.2 * kneel); // knuckles to the ground
   P.r('armL', -0.5 * kneel, 0, 0.75 * kneel); P.r('elL', 0.25 * kneel);
-  const fall = K(p, 0, 1, land, 0); // airborne tuck before touchdown
-  P.r('legL', 0.5 * fall); P.r('knL', -0.6 * fall); P.r('armL', 0, 0, 0.6 * fall); P.r('armR', 0, 0, -0.6 * fall);
-  const proud = K(p, rise, 0, 1, 1);
-  P.r('chest', -0.12 * proud); P.r('head', -0.1 * proud);
+  // airborne: one knee drawn up, the other leg reaching down, arms flared up and out, eyes on the landing spot
+  const fall = K(p, 0, 1, land * 0.85, 1, land, 0);
+  P.r('legR', 0.55 * fall); P.r('knR', -1.1 * fall); P.r('footR', -0.2 * fall);
+  P.r('legL', 0.12 * fall, 0, 0.08 * fall); P.r('knL', -0.35 * fall); P.r('footL', -0.35 * fall);
+  P.r('armL', 0.35 * fall, 0, 1.0 * fall); P.r('armR', 0.35 * fall, 0, -1.0 * fall); P.r('elL', 0.55 * fall); P.r('elR', 0.55 * fall);
+  P.r('chest', -0.08 * fall); P.r('head', 0.25 * fall);
+  // rise: chest up, chin up, fists clenched and held off the body, feet planted apart (never a limp rest pose)
+  const proud = K(p, crouchEnd, 0, rise, 1);
+  P.r('chest', -0.12 * proud); P.r('head', -0.1 * proud); P.r('spine', -0.03 * proud);
+  P.r('armL', 0.12 * proud, 0, 0.3 * proud); P.r('armR', 0.12 * proud, 0, -0.3 * proud); P.r('elL', 0.55 * proud); P.r('elR', 0.55 * proud);
+  P.r('legL', 0.06 * proud, 0.12 * proud, 0.09 * proud); P.r('legR', -0.04 * proud, -0.12 * proud, -0.09 * proud);
+  P.r('knL', -0.12 * proud); P.r('knR', -0.12 * proud);
 }
 function introC(P, p, T, st, c) {
   const land = 0.28;
@@ -610,7 +721,8 @@ const heavyKind = (st) => (st.name === 'swords' ? 'blade' : st.name === 'heavy' 
 
 // charged heavy attack: long anticipation with a trembling hold, explosive strike, step-in, big follow-through
 function heavyA(P, p, T, st, c) {
-  const A = st.amp, W = 0.5, S = 0.62, H = 0.8, s = c.s;
+  const A = st.amp, W = 0.5, S = 0.62, H = 0.8, s = c.s, sp = spring(p, S, 0.07, 0.22);
+  P.r('chest', 0.06 * A * sp, 0.16 * A * sp, 0); P.r('armR', 0.18 * A * sp); P.r('armL', 0.12 * A * sp);
   const trem = p > 0.25 && p < W ? 0.03 * A * ((p - 0.25) / (W - 0.25)) : 0;
   const t1 = shakeN(T, 52, 1) * trem, t2 = shakeN(T, 47, 3) * trem;
   crouch(P, K(p, 0, 0.02, 0.3, 0.11 * A, W, 0.13 * A, S, 0.05, H, 0.08, 1, 0.02), s);
@@ -767,9 +879,9 @@ function teamPoseC(P, p, T, st, c) { // heroic line-up pose (variant per hero)
   P.r('chest', -0.1 * up, 0.15 * up); P.r('head', -0.12 * up);
   switch (c.poseV) {
     case 0: // point at the enemy, other fist on hip
-      P.r('armR', K(p, 0, 0.3, 0.32, 1.55, 1, 1.5), 0, -0.05); P.r('elR', 0.05); P.r('armL', 0.1 * up, 0, 0.75 * up); P.r('elL', 1.7 * up); break;
+      P.r('armR', K(p, 0, 0.3, 0.32, 1.55, 1, 1.5), 0, -0.05); P.r('elR', 0.05); onHip(P, 'L', up); break;
     case 1: // arms crossed
-      P.r('armL', 0.95 * up, 0, -0.5 * up); P.r('elL', 2.2 * up); P.r('armR', 1.05 * up, 0, 0.5 * up); P.r('elR', 2.1 * up); P.r('chest', -0.06 * up); break;
+      armsCrossed(P, up); P.r('chest', -0.06 * up); break;
     default: // fist raised high
       P.r('armR', 2.9 * up, 0, -0.15 * up); P.r('elR', 0.15 * up); P.r('armL', 0.3 * up, 0, 0.3 * up); P.r('elL', 0.6 * up);
   }
@@ -780,7 +892,7 @@ function tauntC(P, p, T, st, c) { // beckon / shrug / chest thump (variant per h
   if (v === 0) {
     const fl = Math.sin(T * 10);
     P.r('armR', 1.3 * on, 0, -0.25 * on); P.r('elR', (0.75 + 0.25 * fl) * on); P.r('handR', (-0.6 + 0.5 * fl) * on);
-    P.r('armL', 0.1 * on, 0, 0.75 * on); P.r('elL', 1.7 * on);
+    onHip(P, 'L', on);
   } else if (v === 1) {
     P.r('armL', 0.6 * on, 0, 0.9 * on); P.r('armR', 0.6 * on, 0, -0.9 * on); P.r('elL', 0.9 * on); P.r('elR', 0.9 * on);
     P.r('handL', 0.5 * on); P.r('handR', 0.5 * on); P.r('head', 0, 0.25 * Math.sin(T * 6) * on, 0);
@@ -1061,7 +1173,7 @@ export function createAnimator(rig, style = 'brawler', opts) {
   const hipH = hipsRestY > 0.2 * s ? hipsRestY : height * 0.52;
   const ctxC = { s, alt: 1, hipsDrop: Math.max(0, hipH - 0.14 * s), rollDrop: Math.max(0, hipH * 0.45),
     ph: (((seed >>> 22) & 1023) / 1023) * TAU, bank: 0, hitF: 1, hitS: 0, hitK: 1,
-    flyArms: (seed >>> 3) % 3, poseV: (seed >>> 7) % 3, tauntV: (seed >>> 11) % 3, cocky: (seed >>> 15) & 1, serious: (seed >>> 17) & 1 };
+    flyArms: (seed >>> 3) % 3, poseV: (seed >>> 7) % 3, tauntV: (seed >>> 11) % 3, cocky: (seed >>> 15) & 1, serious: (seed >>> 17) & 1, wside: (seed >>> 19) & 1 ? 1 : -1 };
 
   // foot planting: on rigs with real leg lengths (knee/ankle pivot offsets) the hips are moved so the lowest foot stays
   // on the ground (fixes floating feet on lunges and sinking on deep crouches). Off for air clips, jumps (lift) and rolls.
@@ -1419,5 +1531,8 @@ export function createAnimator(rig, style = 'brawler', opts) {
       A.rootOffset.y = 0; A.lookTarget = null;
     },
   };
+  // show the first idle frame right away, so a rig that is on screen before its first update() (menus, line-ups,
+  // battle intro waits) never flashes the stiff arms-down rest pose
+  try { evalTarget(); out.copy(target); apply(); } catch (e) { out.zero(); }
   return A;
 }

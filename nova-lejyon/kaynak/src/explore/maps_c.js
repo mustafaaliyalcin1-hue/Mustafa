@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as Heroes from '../data/heroes.js';
+import * as TX from '../models/textures.js';   // ground detail maps (canvas: browser only, null in Node)
 
 const TAU = Math.PI * 2;
 export const VOID_Y = -1000;
@@ -164,9 +165,12 @@ void main() {
   gl_Position.z = (0.9997 + nzc * 0.0001) * gl_Position.w;
 }`;
 const SKY_FS = /* glsl */`
+#ifndef NL_OCT
+#define NL_OCT 4
+#endif
 uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uBot; uniform vec3 uSunDir; uniform vec3 uSunCol;
 uniform vec3 uPlanetDir; uniform vec3 uPlanetCol; uniform float uTime; uniform float uNebula; uniform float uPlanet; uniform float uStars;
-uniform vec3 uNebA; uniform vec3 uNebB;
+uniform vec3 uNebA; uniform vec3 uNebB; uniform float uClouds; uniform vec3 uCloudCol; uniform vec3 uCloudShade;
 varying vec3 vDir;
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) {
@@ -174,21 +178,52 @@ float n3(vec3 x) {
   return mix(mix(mix(h3(i), h3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 0.0)), h3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
              mix(mix(h3(i + vec3(0.0, 0.0, 1.0)), h3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(h3(i + vec3(0.0, 1.0, 1.0)), h3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
-float fbm3(vec3 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { v += a * n3(p); p = p * 2.02 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return v; }
+float fbm3(vec3 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < NL_OCT; i++) { v += a * n3(p); p = p * 2.02 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return v * (1.0 + 0.5 / float(NL_OCT)); }
+// round point stars: one candidate per cell, soft disc, twinkle
+float starL(vec3 d, float k, float thr, float sz) {
+  vec3 p = d * k; vec3 c = floor(p); float h = h3(c);
+  if (h < thr) return 0.0;
+  vec3 o = vec3(h3(c + 11.3), h3(c + 27.1), h3(c + 41.7)) * 0.7 + 0.15;
+  float r = length(p - c - o);
+  float tw = 0.75 + 0.25 * sin(uTime * (1.5 + h * 4.0) + h * 40.0);
+  return smoothstep(sz, 0.0, r) * (h - thr) / (1.0 - thr) * tw;
+}
 void main() {
   vec3 d = normalize(vDir);
   float y = d.y;
   vec3 col = y > 0.0 ? mix(uHor, uTop, pow(clamp(y, 0.0, 1.0), 0.55)) : mix(uHor, uBot, pow(clamp(-y, 0.0, 1.0), 0.5));
-  if (uNebula > 0.0) {
-    float n = fbm3(d * 2.6 + vec3(0.0, uTime * 0.004, 0.0));
-    float n2 = fbm3(d * 5.5 - 4.0);
-    vec3 neb = mix(uNebA, uNebB, n2) * smoothstep(0.38, 0.85, n) * uNebula;
-    col += neb;
-  }
-  vec3 sp = floor(d * 240.0);
-  float st = h3(sp);
-  col += vec3(smoothstep(0.988, 1.0, st)) * clamp(y + 0.35, 0.0, 1.0) * uStars;
   float sd = max(dot(d, normalize(uSunDir)), 0.0);
+  // horizon haze brightens toward the sun
+  col += uSunCol * pow(sd, 3.0) * 0.12 * (1.0 - abs(y));
+  float band = exp(-pow(dot(d, normalize(vec3(0.35, 1.0, 0.25))) * 2.3, 2.0));
+  if (uNebula > 0.0) {
+    float w = n3(d * 3.1 + vec3(0.0, uTime * 0.003, 0.0));
+    float n = fbm3(d * 2.3 + vec3(w * 0.9, -w * 0.6, w * 0.5));
+    float n2 = fbm3(d * 5.2 - 4.0 + n * 1.7);
+    float gas = smoothstep(0.34, 0.86, n);
+    vec3 neb = mix(uNebA, uNebB, smoothstep(0.32, 0.72, n2)) * gas;
+    neb += mix(uNebB, vec3(1.0, 0.75, 0.95), 0.35) * pow(gas, 3.0) * smoothstep(0.45, 0.8, n2) * 1.3;
+#ifdef NL_HQ
+    float dust = fbm3(d * 8.5 + 11.0 + n * 0.8);
+    float far = fbm3(d * 1.2 + 21.0);
+    neb *= 1.0 - smoothstep(0.42, 0.7, dust) * 0.8;
+    col += mix(uNebA, uNebB, far) * smoothstep(0.4, 0.9, far) * 0.18 * uNebula;
+#else
+    neb *= 1.0 - smoothstep(0.55, 0.8, n2 * 0.6 + w * 0.5) * 0.6;
+#endif
+    col += neb * uNebula * (0.35 + 0.95 * band);
+  }
+  if (uClouds > 0.0 && y > -0.02) {
+    vec2 cp = d.xz / (y + 0.16) * 1.3 + vec2(uTime * 0.006, uTime * 0.002);
+    float c1 = fbm3(vec3(cp, 0.5));
+    float cov = smoothstep(0.5, 0.78, c1) * smoothstep(-0.02, 0.18, y) * uClouds;
+    float lit = clamp(0.55 + (n3(vec3(cp * 2.0 + normalize(uSunDir).xz * 0.6, 3.0)) - c1) * 2.2, 0.0, 1.0);
+    vec3 cc = mix(uCloudShade, uCloudCol, lit) + uSunCol * pow(sd, 6.0) * 0.5 * cov;
+    col = mix(col, cc, cov * 0.85);
+  }
+  float sv = clamp(y + 0.35, 0.0, 1.0) * uStars;
+  vec3 sCol = mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.85, 0.7), h3(floor(d * 180.0) + 5.0));
+  col += sCol * (starL(d, 180.0, 0.985, 0.3) * 2.6 + starL(d, 420.0, 0.96 - band * 0.06, 0.32) * (0.6 + band)) * sv;
   col += uSunCol * (pow(sd, 700.0) * 5.0 + pow(sd, 10.0) * 0.22);
   if (uPlanet > 0.0) {
     vec3 pd = normalize(uPlanetDir);
@@ -199,11 +234,14 @@ void main() {
     float disc = (c > 0.0) ? smoothstep(0.125, 0.12, r) : 0.0;
     vec3 nrm = normalize(vec3(u, v, sqrt(max(0.0144 - r * r, 0.0))));
     float lit = clamp(dot(nrm, normalize(vec3(-0.6, 0.5, 0.6))), 0.0, 1.0);
-    float bands = 0.75 + 0.25 * sin(v * 160.0 + sin(u * 60.0) * 2.0);
-    vec3 pcol = uPlanetCol * (0.12 + 0.95 * lit) * bands;
+    float bands = 0.75 + 0.25 * sin(v * 160.0 + sin(u * 60.0) * 2.0 + n3(vec3(u, v, 0.0) * 40.0) * 2.0);
+    float atm = smoothstep(0.09, 0.125, r) * disc;
+    vec3 pcol = uPlanetCol * (0.1 + 0.95 * lit) * bands + uPlanetCol * atm * 0.6 * (0.3 + lit);
     float rr = length(vec2(u * 0.9 + v * 0.35, (v - u * 0.35) * 3.2));
-    float ring = (c > 0.0) ? smoothstep(0.16, 0.175, rr) * smoothstep(0.26, 0.235, rr) : 0.0;
+    float ring = (c > 0.0) ? smoothstep(0.16, 0.175, rr) * smoothstep(0.26, 0.235, rr) * (0.7 + 0.3 * sin(rr * 260.0)) : 0.0;
     float front = (v * 3.2 - u * 1.1 < 0.0 || r > 0.12) ? 1.0 : 0.0;
+    float glowR = (c > 0.0) ? smoothstep(0.2, 0.12, r) * (1.0 - disc) : 0.0;
+    col += uPlanetCol * glowR * 0.12 * uPlanet;
     col = mix(col, pcol, disc * uPlanet);
     col += uPlanetCol * ring * front * 0.55 * uPlanet;
   }
@@ -271,6 +309,249 @@ void main() {
   gl_FragColor = vec4(c, fade);
 }`;
 
+// ───────────────────────────────────────── surface detail (v3 graphics) ─────────────────────────────────────────
+// Lit materials on medium/high get a small onBeforeCompile patch: world-space procedural albedo variation, a height field
+// turned into a normal perturbation with screen-space derivatives (three's perturbNormalArb, no textures, no extra
+// geometry), roughness variation and optional emissive (glowing veins / gills). Low keeps the plain Lambert materials.
+// Kinds: terrain · stone (masonry blocks, moss, carved friezes) · rock (strata) · cap (mushroom caps: spots + glowing gills)
+//        · sway (vertex wind for grass / tendrils, no fragment work).
+const NL_NOISE = /* glsl */`
+float nlH3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float nlN3(vec3 x) {
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(nlH3(i), nlH3(i + vec3(1.0, 0.0, 0.0)), f.x), mix(nlH3(i + vec3(0.0, 1.0, 0.0)), nlH3(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(nlH3(i + vec3(0.0, 0.0, 1.0)), nlH3(i + vec3(1.0, 0.0, 1.0)), f.x), mix(nlH3(i + vec3(0.0, 1.0, 1.0)), nlH3(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+float nlF3(vec3 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < NL_OCT; i++) { v += a * nlN3(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return v * 1.07; }
+float nlH2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+`;
+const hexV = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
+const fl = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
+// GLSL body (runs right after color_fragment): may change diffuseColor, set nlH (height, metres), nlRough, nlEmis.
+function surfBody(s) {
+  const S = fl(s.scale ?? 1);
+  if (s.kind === 'terrain') return `
+    float nlA = nlF3(nlW * 0.07 * ${S});
+    float nlB = nlN3(nlW * 0.85 * ${S});
+    float nlSl = 1.0 - clamp(nlNw.y, 0.0, 1.0);
+    vec3 nlC = diffuseColor.rgb * (0.76 + 0.48 * nlA) * (0.9 + 0.2 * nlB);
+    float nlSt = smoothstep(0.18, 0.42, nlSl);
+    float nlBand = 0.5 + 0.5 * sin(nlW.y * 2.4 + nlA * 7.0);
+    nlC = mix(nlC, ${hexV(s.rock ?? 0x6a5a60)} * (0.62 + 0.55 * nlBand) * (0.85 + 0.3 * nlB), nlSt * 0.8);
+    ${s.moss != null ? `float nlM = smoothstep(0.52, 0.7, nlA + (1.0 - nlSl) * 0.15) * (1.0 - nlSt); nlC = mix(nlC, ${hexV(s.moss)} * (0.75 + 0.5 * nlB), nlM * 0.55);` : ''}
+    diffuseColor.rgb = nlC;
+    nlH = (nlB * 0.06 + nlA * 0.12) + nlSt * nlBand * 0.08;
+    nlRough = (0.5 - nlB) * 0.18 - nlSt * 0.08;
+    ${s.veins != null ? `
+    float nlV = 1.0 - abs(nlN3(nlW * vec3(0.16, 0.5, 0.16)) * 2.0 - 1.0);
+    float nlVw = fwidth(nlV) * 1.2;
+    nlV = smoothstep(0.972 - nlVw, 0.994, nlV) * (1.0 - nlSt) * smoothstep(${fl(s.veinTop ?? 5)}, ${fl((s.veinTop ?? 5) - 4)}, nlW.y);
+    nlV *= 0.55 + 0.45 * nlN3(nlW * 0.6);
+    nlEmis += ${hexV(s.veins)} * nlV * ${fl(s.veinI ?? 0.45)} * (0.75 + 0.4 * sin(uNlTime * 1.3 + nlW.x * 0.11 + nlW.z * 0.07));
+    diffuseColor.rgb = mix(diffuseColor.rgb, ${hexV(s.veins)} * 0.3, nlV * 0.8);` : ''}`;
+  if (s.kind === 'stone') return `
+    vec3 nlAn = abs(nlNw);
+    bool nlTop = nlAn.y > 0.62;
+    vec2 nlU = nlTop ? nlW.xz : (nlAn.x > nlAn.z ? nlW.zy : nlW.xy);
+    float nlBW = ${fl(s.bw ?? 1.3)}, nlBHt = nlTop ? ${fl(s.bw ?? 1.3)} : ${fl(s.bh ?? 0.55)};
+    float nlRow = floor(nlU.y / nlBHt);
+    float nlOff = nlTop ? 0.0 : 0.5 * mod(nlRow, 2.0);
+    vec2 nlCell = vec2(floor(nlU.x / nlBW + nlOff), nlRow);
+    vec2 nlF = vec2(fract(nlU.x / nlBW + nlOff), fract(nlU.y / nlBHt));
+    vec2 nlJd = min(nlF, 1.0 - nlF) * vec2(nlBW, nlBHt);
+    float nlJ = 1.0 - smoothstep(0.012, 0.045, min(nlJd.x, nlJd.y));
+    float nlBh = nlH2(nlCell + (nlTop ? vec2(31.0, 7.0) : (nlAn.x > nlAn.z ? vec2(13.0, 0.0) : vec2(0.0))));
+    float nlA = nlF3(nlW * 0.45 * ${S});
+    float nlB = nlN3(nlW * 3.1);
+    vec3 nlC = diffuseColor.rgb * (0.8 + 0.32 * nlBh) * (0.8 + 0.4 * nlA) * (0.93 + 0.14 * nlB);
+    nlC *= 1.0 - nlJ * 0.55;
+    // worn arrises: grime toward each block's edges, a soft bevel in the height, hairline cracks on some blocks
+    float nlEd = min(nlJd.x, nlJd.y);
+    nlC *= 0.8 + 0.2 * smoothstep(0.02, 0.3, nlEd);
+    float nlCk = 1.0 - abs(nlN3(nlW * 1.15 + nlBh * 17.0) * 2.0 - 1.0);
+    nlCk = smoothstep(0.965, 0.992, nlCk) * step(0.55, fract(nlBh * 7.31));
+    nlC *= 1.0 - nlCk * 0.45;
+    nlH = (1.0 - nlJ) * 0.03 + nlB * 0.012 + nlBh * 0.01 + smoothstep(0.0, 0.12, nlEd) * 0.012 - nlCk * 0.012;
+    ${s.carve ? `
+    if (!nlTop) {
+      float nlFy = fract((nlW.y + ${fl(s.carveOff ?? 0)}) / ${fl(s.carveStep ?? 3.0)});
+      float nlInB = step(0.30, nlFy) * step(nlFy, 0.52);
+      float nlBorder = (1.0 - smoothstep(0.0, 0.012, abs(nlFy - 0.30))) + (1.0 - smoothstep(0.0, 0.012, abs(nlFy - 0.52)));
+      vec2 nlG = vec2(nlU.x / 0.42, (nlFy - 0.30) / 0.22 * 2.0);
+      vec2 nlGi = floor(nlG); vec2 nlGf = fract(nlG);
+      float nlGh = nlH2(nlGi + 3.7);
+      vec2 nlGd = abs(nlGf - 0.5);
+      float nlGlyph = nlGh > 0.55 ? step(max(nlGd.x, nlGd.y), 0.32) * step(0.12, max(nlGd.x, nlGd.y))
+                    : (nlGh > 0.25 ? step(length(nlGf - 0.5), 0.33) * step(0.16, length(nlGf - 0.5)) : step(nlGd.x, 0.08) + step(nlGd.y, 0.08) * step(nlGd.x, 0.3));
+      nlGlyph = clamp(nlGlyph, 0.0, 1.0) * nlInB;
+      nlC *= 1.0 - 0.38 * nlGlyph - 0.3 * nlBorder;
+      nlH -= 0.02 * nlGlyph + 0.015 * nlBorder;
+    }` : ''}
+    ${s.moss != null ? `
+    float nlM = smoothstep(0.5, 0.78, nlA * 0.9 + clamp(nlNw.y, 0.0, 1.0) * 0.28 + (1.0 - smoothstep(0.0, 2.2, nlW.y - ${fl(s.base ?? 0)})) * 0.3);
+    nlM = max(nlM, nlJ * smoothstep(0.35, 0.6, nlA) * 0.8) * ${fl(s.mossAmt ?? 1)};
+    nlC = mix(nlC, ${hexV(s.moss)} * (0.7 + 0.6 * nlB), clamp(nlM, 0.0, 1.0));
+    nlH += nlM * 0.015; nlRough += nlM * 0.12;` : ''}
+    diffuseColor.rgb = nlC;
+    nlRough += (nlB - 0.5) * 0.14 + nlJ * 0.1;`;
+  if (s.kind === 'rock') return `
+    float nlA = nlF3(nlW * 0.22 * ${S});
+    float nlB = nlN3(nlW * 1.9 * ${S});
+    float nlBand = 0.5 + 0.5 * sin(nlW.y * ${fl(s.strata ?? 1.6)} + nlA * 6.0);
+    vec3 nlC = diffuseColor.rgb * (0.7 + 0.5 * nlA) * (0.86 + 0.28 * nlB) * (0.82 + 0.3 * nlBand);
+    ${s.tint != null ? `nlC = mix(nlC, ${hexV(s.tint)} * (0.6 + 0.5 * nlB), smoothstep(0.55, 0.8, nlA) * ${fl(s.tintAmt ?? 0.5)});` : ''}
+    ${s.moss != null ? `nlC = mix(nlC, ${hexV(s.moss)} * (0.7 + 0.5 * nlB), smoothstep(0.35, 0.8, nlNw.y + nlA * 0.4 - 0.25) * ${fl(s.mossAmt ?? 0.7)});` : ''}
+    diffuseColor.rgb = nlC;
+    nlH = nlA * 0.25 + nlB * 0.05 + nlBand * 0.04;
+    nlRough = (nlB - 0.5) * 0.15;
+    ${s.glow != null ? `nlEmis += ${hexV(s.glow)} * smoothstep(0.93, 0.99, 1.0 - abs(nlN3(nlW * 0.3) * 2.0 - 1.0)) * ${fl(s.glowAmt ?? 1)};` : ''}`;
+  if (s.kind === 'cap') return `
+    vec3 nlO = normalize(vNlO + vec3(0.0, 0.0001, 0.0));
+    float nlGill = smoothstep(0.1, -0.35, vNlON.y);
+    float nlAng = atan(vNlO.z, vNlO.x);
+    float nlStr = 0.55 + 0.45 * sin(nlAng * 46.0);
+    float nlSp = nlN3(nlO * 5.5 + vNlI * 0.37);
+    float nlSpot = smoothstep(0.66, 0.72, nlSp) * (1.0 - nlGill) * step(0.05, vNlO.y);
+    vec3 nlC = diffuseColor.rgb;
+    nlC = mix(nlC, nlC * 0.6 + vec3(0.55, 0.5, 0.48), nlSpot * 0.8);
+    nlC *= (0.85 + 0.3 * nlN3(nlO * 14.0)) * mix(1.0, 0.55 + 0.35 * nlStr, nlGill);
+    diffuseColor.rgb = nlC;
+    nlH = nlSpot * 0.02 + nlGill * nlStr * 0.01;
+    float nlPulse = 0.85 + 0.25 * sin(uNlTime * 1.7 + vNlI.x * 0.3 + vNlI.z * 0.2);
+    nlEmis += diffuseColor.rgb * (nlGill * nlStr * ${fl(s.gill ?? 1.4)} + nlSpot * 0.35) * nlPulse;`;
+  return '';
+}
+
+// Applies the patch to a MeshStandardMaterial. s.kind as above; s.sway (number) adds vertex wind.
+function patchSurface(m, s, q, T) {
+  const hq = q === 'high';
+  const body = s.kind ? surfBody(s) : '';
+  const key = 'nlmc:' + q + ':' + JSON.stringify(s);
+  m.customProgramCacheKey = () => key;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uNlTime = T;
+    const head = `#define NL_OCT ${hq ? 4 : 2}\nuniform float uNlTime;\nvarying vec3 vNlW;\nvarying vec3 vNlN;\nvarying vec3 vNlO;\nvarying vec3 vNlON;\nvarying vec3 vNlI;\n`;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + head)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vNlO = transformed; vNlON = objectNormal;
+        #ifdef USE_INSTANCING
+          vNlI = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+        #else
+          vNlI = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        #endif
+        ${s.sway ? `{ float nlSw = max(transformed.y, 0.0) * ${fl(s.sway)};
+          transformed.x += sin(uNlTime * 1.7 + vNlI.x * 0.35 + vNlI.z * 0.21) * nlSw;
+          transformed.z += cos(uNlTime * 1.3 + vNlI.z * 0.31 - vNlI.x * 0.17) * nlSw * 0.7; }` : ''}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        { vec4 nlP = vec4(transformed, 1.0); vec3 nlNn = objectNormal;
+          #ifdef USE_INSTANCING
+            nlP = instanceMatrix * nlP; nlNn = mat3(instanceMatrix) * nlNn;
+          #endif
+          vNlW = (modelMatrix * nlP).xyz; vNlN = normalize(mat3(modelMatrix) * nlNn); }`);
+    if (!body) return;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + head + NL_NOISE)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 nlW = vNlW; vec3 nlNw = normalize(vNlN);
+        float nlH = 0.0; float nlRough = 0.0; vec3 nlEmis = vec3(0.0);
+        ${body}
+        nlH *= ${fl(s.bump ?? 1)} * (1.0 - smoothstep(30.0, 70.0, length(vViewPosition)));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + nlRough, 0.04, 1.0);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        { vec3 nlSp = -vViewPosition; vec3 nlSx = dFdx(nlSp); vec3 nlSy = dFdy(nlSp);
+          vec2 nlD = vec2(dFdx(nlH), dFdy(nlH));
+          vec3 nlR1 = cross(nlSy, normal); vec3 nlR2 = cross(normal, nlSx);
+          float nlDet = dot(nlSx, nlR1) * faceDirection;
+          vec3 nlGr = sign(nlDet) * (nlD.x * nlR1 + nlD.y * nlR2);
+          normal = normalize(abs(nlDet) * normal - nlGr); }`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += nlEmis;');
+  };
+  return m;
+}
+
+// Water: fresnel sky reflection, sun glint, depth tint from the shore attribute (aEdge 0 centre → 1 shore), foam, manual fog.
+// (No cameraPosition / normalMatrix: the camera position is rebuilt from viewMatrix, so the shader compiles stand-alone.)
+const WATER_VS = /* glsl */`
+attribute float aEdge;
+varying vec3 vW; varying vec3 vCam; varying float vEdge; varying float vDist;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz; vEdge = aEdge;
+  vCam = -(transpose(mat3(viewMatrix)) * viewMatrix[3].xyz);
+  vec4 mv = viewMatrix * w; vDist = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}`;
+const WATER_FS = /* glsl */`
+uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSkyHor; uniform vec3 uSkyTop; uniform vec3 uSunDir; uniform vec3 uSunCol;
+uniform vec3 uFogCol; uniform vec3 uFoam; uniform vec3 uGlow; uniform float uFogNear; uniform float uFogFar; uniform float uTime; uniform float uOpacity;
+varying vec3 vW; varying vec3 vCam; varying float vEdge; varying float vDist;
+vec2 wave(vec2 p, vec2 d, float f, float a, float s) { float ph = dot(p, d) * f + uTime * s; return d * (a * f * cos(ph)); }
+float wh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main() {
+  vec2 p = vW.xz;
+  vec2 g = wave(p, vec2(0.8, 0.6), 0.55, 0.05, 1.1) + wave(p, vec2(-0.5, 0.86), 0.9, 0.03, 1.6)
+         + wave(p, vec2(0.17, -0.98), 1.7, 0.012, 2.3) + wave(p, vec2(-0.93, -0.36), 2.9, 0.006, 3.1);
+#ifdef NL_HQ
+  g += wave(p, vec2(0.6, -0.8), 5.3, 0.0035, 4.2) + wave(p, vec2(-0.2, 0.98), 8.1, 0.002, 5.0);
+#endif
+  vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
+  vec3 V = normalize(vCam - vW);
+  float nv = max(dot(N, V), 0.0);
+  float fr = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+  vec3 R = reflect(-V, N);
+  vec3 sky = mix(uSkyHor, uSkyTop, pow(clamp(R.y, 0.0, 1.0), 0.55));
+  vec3 L = normalize(uSunDir);
+  float rl = max(dot(R, L), 0.0);
+  float spec = pow(rl, 260.0) * 7.0 + pow(rl, 24.0) * 0.18;
+  float depth = smoothstep(1.0, 0.2, vEdge);
+  float caus = wn(p * 1.3 + vec2(uTime * 0.3, -uTime * 0.2)) * wn(p * 1.9 - vec2(uTime * 0.25, uTime * 0.31));
+  vec3 body = mix(uShallow, uDeep, depth) * (0.85 + 0.5 * caus * (1.0 - depth * 0.6)) + uGlow * (0.6 + 0.4 * caus) * depth;
+  vec3 c = mix(body, sky, fr * 0.85) + uSunCol * spec;
+  float foamN = wn(p * 2.2 + uTime * 0.15) * 0.6 + wn(p * 5.0 - uTime * 0.2) * 0.4;
+  float foam = smoothstep(0.86, 0.98, vEdge + foamN * 0.08) * (0.55 + 0.45 * sin(vEdge * 40.0 - uTime * 1.8));
+  c = mix(c, uFoam, clamp(foam, 0.0, 1.0) * 0.7);
+  float a = clamp(mix(uOpacity, 1.0, fr) + foam * 0.3, 0.0, 1.0) * smoothstep(1.0, 0.985, vEdge);
+  c = mix(c, uFogCol, smoothstep(uFogNear, uFogFar, vDist));
+  gl_FragColor = vec4(c, a);
+}`;
+
+// Light bridges: energy deck (crisp anti-aliased edge lines, cross bars, travelling pulses) + rail cores (aRail = 1).
+const BRIDGE_VS = /* glsl */`
+attribute vec2 aB; attribute float aRail;
+uniform float uFogNear; uniform float uFogFar;
+varying vec2 vB; varying float vRail; varying float vFog;
+void main() {
+  vB = aB; vRail = aRail;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vFog = smoothstep(uFogNear, uFogFar, -mv.z);
+  gl_Position = projectionMatrix * mv;
+}`;
+const BRIDGE_FS = /* glsl */`
+uniform vec3 uCol; uniform vec3 uEdge; uniform float uAlpha; uniform float uTime;
+varying vec2 vB; varying float vRail; varying float vFog;
+void main() {
+  vec3 c;
+  if (vRail > 0.5) {
+    c = uEdge * (1.25 + 0.25 * sin(vB.y * 0.6 - uTime * 3.0));
+  } else {
+    float u = abs(vB.x);
+    float au = fwidth(u) * 1.5 + 0.004;
+    float edge = smoothstep(0.93 - au, 0.93 + au, u);
+    float line2 = 1.0 - smoothstep(0.0, au + 0.012, abs(u - 0.7));
+    float bv = vB.y / 1.25; float bw = fwidth(bv) * 1.5 + 0.01;
+    float fb = fract(bv);
+    float bar = (1.0 - smoothstep(0.0, bw + 0.035, min(fb, 1.0 - fb))) * step(u, 0.7);
+    float chev = fract(vB.y * 0.18 - u * 0.25 - uTime * 0.45);
+    float pulse = smoothstep(0.0, 0.08, chev) * smoothstep(0.32, 0.08, chev) * step(u, 0.68);
+    float shimmer = 0.5 + 0.5 * sin(vB.y * 1.7 + uTime * 1.3 + u * 4.0);
+    c = uCol * (0.16 + 0.08 * shimmer + bar * 0.32 + pulse * 0.55) * (1.0 - edge) + uEdge * (edge * 1.1 + line2 * 0.35);
+  }
+  c *= uAlpha * (1.0 - vFog);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
 // ───────────────────────────────────────── build kit ─────────────────────────────────────────
 function normQ(q) { return q === 'low' ? 'low' : q === 'medium' ? 'medium' : 'high'; }
 
@@ -296,6 +577,7 @@ function makeKit(quality, seed) {
     if (q === 'low' && !o.keepStd) m = new THREE.MeshLambertMaterial(base);
     else m = new THREE.MeshStandardMaterial({ ...base, roughness: o.rough ?? 0.85, metalness: o.metal ?? 0 });
     if (o.transparent) m.depthWrite = o.depthWrite ?? false;
+    if (o.surf && q !== 'low') patchSurface(m, o.surf, q, k.T);
     cache.set(key, m); k.mats.push(m); return m;
   };
   // Unlit glow material (bloom picks it up)
@@ -337,6 +619,7 @@ function makeKit(quality, seed) {
       uniforms: { uTime: k.T, ...o.uniforms }, vertexShader: o.vs, fragmentShader: o.fs,
       transparent: !!(o.transparent || o.additive), blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       depthWrite: o.depthWrite ?? !(o.transparent || o.additive), side: o.side ?? THREE.FrontSide, toneMapped: false,
+      defines: { ...(o.defines || {}), ...(q === 'high' ? { NL_HQ: 1 } : {}) },
     });
     k.mats.push(m); return m;
   };
@@ -357,13 +640,14 @@ function makeKit(quality, seed) {
 function addSky(k, o) {
   const geo = k.geo(new THREE.SphereGeometry(390, 32, 16));
   const mat = k.shader({
-    vs: SKY_VS, fs: SKY_FS, side: THREE.BackSide, depthWrite: false,
+    vs: SKY_VS, fs: SKY_FS, side: THREE.BackSide, depthWrite: false, defines: { NL_OCT: k.ql(3, 4, 5) },
     uniforms: {
       uTop: { value: new THREE.Color(o.top) }, uHor: { value: new THREE.Color(o.hor) }, uBot: { value: new THREE.Color(o.bot) },
       uSunDir: { value: new THREE.Vector3(...(o.sunDir || [0.4, 0.5, -0.6])) }, uSunCol: { value: new THREE.Color(o.sunCol ?? 0xffffff) },
       uPlanetDir: { value: new THREE.Vector3(...(o.planetDir || [-0.5, 0.35, -0.8])) }, uPlanetCol: { value: new THREE.Color(o.planetCol ?? 0x88aaff) },
       uNebula: { value: o.nebula ?? 0 }, uPlanet: { value: o.planet ?? 0 }, uStars: { value: o.stars ?? 0 },
       uNebA: { value: new THREE.Color(o.nebA ?? 0x5a1690) }, uNebB: { value: new THREE.Color(o.nebB ?? 0x0b8cb0) },
+      uClouds: { value: o.clouds ?? 0 }, uCloudCol: { value: new THREE.Color(o.cloudCol ?? 0xffffff) }, uCloudShade: { value: new THREE.Color(o.cloudShade ?? 0x8890a0) },
     },
   });
   const sky = new THREE.Mesh(geo, mat);
@@ -398,13 +682,13 @@ function addLights(k, o) {
 }
 
 // Terrain mesh from a grid; colorFn(x, z, h, slope) → THREE.Color-compatible hex/number written to `out` Color
-function terrainMesh(k, grid, colorFn, mat) {
+function terrainMesh(k, grid, colorFn, mat, tile = 3) {
   const { n, s, half, h, seg } = grid;
-  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3);
+  const pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
   const c = new THREE.Color();
   for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) {
     const i = iz * n + ix, x = -half + ix * s, z = -half + iz * s, y = h[i];
-    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; uv[i * 2] = x / tile; uv[i * 2 + 1] = z / tile;
     const hx = h[iz * n + Math.min(ix + 1, seg)] - h[iz * n + Math.max(ix - 1, 0)];
     const hz = h[Math.min(iz + 1, seg) * n + ix] - h[Math.max(iz - 1, 0) * n + ix];
     const slope = Math.hypot(hx, hz) / (2 * s);
@@ -421,10 +705,90 @@ function terrainMesh(k, grid, colorFn, mat) {
   const g = k.geo(new THREE.BufferGeometry());
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));   // world metres / tile → ground detail maps (groundDetail)
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return k.mesh(g, mat, { recv: true });
+}
+
+// ───────────────────────────────────────── v3 geometry / material helpers ─────────────────────────────────────────
+// Ground detail maps from models/textures.js (normal + optional roughness; albedo stays the vertex colours + shader patch).
+// Medium 256 px, high 512 px, shared cached textures (never disposed here). Low and Node (no canvas) keep the plain material.
+function groundDetail(k, mat, kind, ns, rough = false) {
+  if (k.q === 'low' || !mat || !mat.isMeshStandardMaterial) return mat;
+  let maps = null;
+  try { maps = TX.getGroundMaps(kind, { quality: k.q }); } catch (e) { maps = null; }
+  if (maps) TX.applyMaps(mat, maps, { color: false, rough, normalScale: ns });
+  return mat;
+}
+// Water surfaces: parts = [{circle:{x,y,z,r}} | {rect:{x,y,z,hx,hz}}] merged into one mesh; aEdge 0 (deep centre) → 1 (shore).
+function waterMesh(k, parts, o) {
+  const pos = [], edge = [], idx = [];
+  for (const pt of parts) {
+    const base = pos.length / 3;
+    if (pt.circle) {
+      const { x, y, z, r } = pt.circle, rings = k.ql(2, 8, 14), segs = k.ql(20, 40, 64);
+      pos.push(x, y, z); edge.push(0);
+      for (let i = 1; i <= rings; i++) for (let j = 0; j < segs; j++) {
+        const f = i / rings, rr = r * f, a = j / segs * TAU; pos.push(x + Math.cos(a) * rr, y, z + Math.sin(a) * rr); edge.push(f);
+      }
+      for (let j = 0; j < segs; j++) idx.push(base, base + 1 + (j + 1) % segs, base + 1 + j);
+      for (let i = 1; i < rings; i++) for (let j = 0; j < segs; j++) {
+        const a0 = base + 1 + (i - 1) * segs + j, a1 = base + 1 + (i - 1) * segs + (j + 1) % segs, b0 = a0 + segs, b1 = a1 + segs;
+        idx.push(a0, a1, b0, a1, b1, b0);
+      }
+    } else if (pt.rect) {
+      const { x, y, z, hx, hz } = pt.rect, n = k.ql(2, 12, 16);
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
+        const u = i / n * 2 - 1, v = j / n * 2 - 1; pos.push(x + u * hx, y, z + v * hz); edge.push(Math.max(Math.abs(u), Math.abs(v)));
+      }
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = base + i * (n + 1) + j, b = a + n + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    }
+  }
+  const g = k.geo(new THREE.BufferGeometry());
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
+  g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  const fog = k.scene.fog;
+  const C = (h) => ({ value: new THREE.Color(h) });
+  const mat = k.shader({ vs: WATER_VS, fs: WATER_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: {
+    uDeep: C(o.deep), uShallow: C(o.shallow), uSkyHor: C(o.skyHor), uSkyTop: C(o.skyTop), uSunDir: { value: new THREE.Vector3(...o.sunDir).normalize() },
+    uSunCol: C(o.sunCol ?? 0xffffff), uFoam: C(o.foam ?? 0xffffff), uGlow: C(o.glow ?? 0x000000), uOpacity: { value: o.opacity ?? 0.8 },
+    uFogCol: { value: fog ? fog.color : new THREE.Color(0) }, uFogNear: { value: fog ? fog.near : 1e4 }, uFogFar: { value: fog ? fog.far : 2e4 } } });
+  const m = k.mesh(g, mat); m.renderOrder = 2;
+  return m;
+}
+// Lumpy rock: displaced icosahedron (flat facets). Low keeps the 36-tri dodecahedron.
+function rockGeo(k, seed, detail = 1) {
+  if (k.q === 'low') return k.P.dode;
+  const g = new THREE.IcosahedronGeometry(0.5, detail), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = vnoise(v.x * 3 + seed, v.z * 3 + v.y * 2, seed) * 0.55 + vnoise(v.x * 7, v.y * 7 + v.z * 3, seed + 9) * 0.25;
+    v.multiplyScalar(0.78 + n * 0.5); v.y *= v.y < 0 ? 0.55 : 1; p.setXYZ(i, v.x, v.y, v.z);
+  }
+  const ng = g.index ? g.toNonIndexed() : g; if (ng !== g) g.dispose(); ng.computeVertexNormals();
+  return k.geo(ng);
+}
+// Grass tuft from thin tapered blades (1 triangle each, normals bent up so it lights like a lawn, not like paper).
+function bladeTuft(k, n, h, w, lean = 0.35) {
+  const pos = [], nrm = [], rr = mulberry(n * 31 + 7);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + rr() * 0.6, r = 0.05 + rr() * 0.12, x = Math.cos(a) * r, z = Math.sin(a) * r, hh = h * (0.7 + rr() * 0.5);
+    const pa = a + Math.PI / 2, dx = Math.cos(pa) * w, dz = Math.sin(pa) * w, tl = lean * (0.5 + rr());
+    pos.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + Math.cos(a) * tl, hh, z + Math.sin(a) * tl);
+    for (let j = 0; j < 3; j++) nrm.push(Math.cos(a) * 0.3, 0.95, Math.sin(a) * 0.3);
+  }
+  const g = k.geo(new THREE.BufferGeometry());
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  return g;
+}
+// Mushroom cap (lathe): dome, rolled lip and a gill underside whose normals face down (the cap patch makes them glow).
+function capGeo(k, segs) {
+  const pts = [[0.001, 0.5], [0.22, 0.47], [0.38, 0.37], [0.48, 0.2], [0.53, 0.04], [0.49, -0.02], [0.3, 0.02], [0.08, 0.1], [0.001, 0.12]]
+    .reverse().map(([x, y]) => new THREE.Vector2(x, y));   // bottom → top so the faces point outward
+  return k.geo(new THREE.LatheGeometry(pts, segs));
 }
 
 // ───────────────────────────────────────── POI visuals ─────────────────────────────────────────
@@ -1034,24 +1398,26 @@ const GX = (() => {
     k.scene.background = new THREE.Color(0x8a4a7a);
     k.scene.fog = new THREE.Fog(0xa86688, 70, q === 'low' ? 230 : 300);
     addSky(k, { top: 0x1c0a3e, hor: 0xd8789a, bot: 0x2a1030, sunDir: [0.55, 0.32, -0.6], sunCol: 0xffd0a0, planet: 1,
-      planetDir: [-0.55, 0.42, -0.72], planetCol: 0x9ab8ff, stars: 0.5 });
+      planetDir: [-0.55, 0.42, -0.72], planetCol: 0x9ab8ff, stars: 0.5, clouds: k.ql(0, 0.75, 1), cloudCol: 0xffd6e6, cloudShade: 0x8a4a7a });
+    k.scene.userData.grade = { saturation: 1.12, contrast: 1.07, haze: { color: 0xb87098, density: 0.006, start: 35 } };
     addLights(k, { sky: 0xffb8d8, ground: 0x3a2a4a, sun: 0xffe0c0, sunI: 1.7, hemiI: 0.85, sunPos: [70, 80, -60], amb: 0x30203a });
 
     // terrain
-    const cA = new THREE.Color(0x4a3460), cB = new THREE.Color(0x2f8a78), cC = new THREE.Color(0xb86a5a), cR = new THREE.Color(0x5a4652), cS = new THREE.Color(0x8a6a50);
+    const cA = new THREE.Color(0x4a3460), cB = new THREE.Color(0x2f8a78), cC = new THREE.Color(0xb86a5a), cR = new THREE.Color(0x5a4652), cS = new THREE.Color(0x8a6a50), cWet = new THREE.Color(0x1e3a40);
     terrainMesh(k, L.grid, (x, z, y, slope, out) => {
       const n = vnoise(x * 0.08, z * 0.08, 3);
       out.copy(cA).lerp(cB, clamp(1 - (y + 1) / 4, 0, 1) * 0.85);
       out.lerp(cC, clamp((y - 6) / 10, 0, 1) * 0.8);
       if (segDist(x, z, ...L.shipAt(-30), ...L.shipAt(26)).d < 9) out.lerp(cS, 0.55);
       out.lerp(cR, clamp((slope - 0.45) * 1.6, 0, 0.9));
+      // wet dark shore band around the lakes
+      for (const l of L.LAKES) { const d = dist2(x, z, l.x, l.z) - l.r; if (d < 6) out.lerp(cWet, sstep(6, 0, d) * 0.6); }
       out.multiplyScalar(0.85 + n * 0.3);
-    }, k.std(0xffffff, { vc: true, rough: 0.95 }));
+    }, groundDetail(k, k.std(0xffffff, { vc: true, rough: 0.95, surf: { kind: 'terrain', rock: 0x5e4858, moss: 0x2a9a86, veins: 0x4affd8, bump: 1.2 } }), 'sand', 0.38, true), 5.5);
 
-    // lakes (one merged water mesh)
-    const water = k.merged(L.LAKES.map((l) => ({ g: new THREE.CircleGeometry(l.r + 0.6, 48), p: [l.x, l.lv, l.z], r: [-Math.PI / 2, 0, 0], c: 0xffffff })),
-      k.std(0x2ad6c8, { transparent: true, opacity: 0.78, emissive: 0x0a5a5a, ei: 0.6, rough: 0.08, metal: 0.35, keepStd: true }));
-    if (water) water.renderOrder = 2;
+    // lakes (one merged water mesh: fresnel sky reflection, glint, glowing alien depths, foam at the shore)
+    const water = waterMesh(k, L.LAKES.map((l) => ({ circle: { x: l.x, y: l.lv, z: l.z, r: l.r + 0.6 } })), {
+      deep: 0x06343c, shallow: 0x2ab8a8, glow: 0x0a6a62, skyHor: 0xe08aa8, skyTop: 0x3a1a5e, sunDir: [0.55, 0.32, -0.6], sunCol: 0xffd0a0, foam: 0xd8fff4, opacity: 0.82 });
 
     // giant mushroom (unique landmark)
     const G = L.GIANT, gy = L.heightAt(G.x, G.z);
@@ -1059,7 +1425,7 @@ const GX = (() => {
       { g: P.cyl, p: [G.x, gy + 7, G.z], s: [4.2, 14.5, 4.2], c: 0xe8d8c8 },
       { g: P.cyl, p: [G.x, gy + 0.8, G.z], s: [6.2, 1.6, 6.2], c: 0xc8b0a0 },
       { g: P.hemi, p: [G.x, gy + 13.6, G.z], s: [22, 9, 22], c: 0xb040c8 },
-      { g: P.cyl, p: [G.x, gy + 13.6, G.z], s: [21.5, 0.4, 21.5], c: 0x6a1a8a },
+      { g: P.cyl, p: [G.x, gy + 13.45, G.z], s: [21.5, 0.4, 21.5], c: 0x6a1a8a },
       ...Array.from({ length: 9 }, (_, i) => ({ g: P.sph, p: [G.x + Math.cos(i * 0.7) * 7, gy + 17 + Math.sin(i) * 1.5, G.z + Math.sin(i * 0.7) * 7], s: 1.4, c: 0xffe8ff })),
     ], k.std(0xffffff, { vc: true, rough: 0.7, emissive: 0x1a0626 }), { cast: true });
 
@@ -1067,11 +1433,15 @@ const GX = (() => {
     const rr = mulberry(9001);
     const smallMush = scatter(rr, k.ql(50, 110, 170), 3000, -128, 128, -128, 128, (x, z) => L.free(x, z, -1), (x, z) => ({ x, z, y: L.heightAt(x, z), s: 0.5 + rr() * 0.7, hue: rr(), rot: rr() * TAU, tilt: (rr() - 0.5) * 0.4 }));
     const mush = [...L.bigMush, ...smallMush];
-    const stemGeo = k.geo(new THREE.CylinderGeometry(0.28, 0.45, 1, 8));
+    const stemGeo = k.geo(new THREE.CylinderGeometry(0.26, 0.48, 1, 8, k.ql(1, 1, 3)));
     const capCols = [0xff5ab8, 0x5affd2, 0xffa84a, 0x8a7aff, 0xff4a6a];
-    k.inst(stemGeo, k.std(0xffffff, { rough: 0.8 }), mush.map((m) => ({ p: [m.x, m.y + 2.4 * m.s, m.z], r: [m.tilt, m.rot, 0], s: [m.s, 5 * m.s, m.s], c: 0xe8dccc })), { cast: true });
-    k.inst(P.hemi, k.std(0xffffff, { rough: 0.6, emissive: 0x220a2a }), mush.map((m) => ({ p: [m.x + Math.sin(m.tilt) * 0, m.y + 4.8 * m.s, m.z], r: [m.tilt, m.rot, 0],
-      s: [3.6 * m.s, 1.6 * m.s, 3.6 * m.s], c: capCols[Math.floor(m.hue * capCols.length)] })), { cast: true });
+    const jit = (hex, a) => _col.set(hex).offsetHSL((rr() - 0.5) * 0.04, (rr() - 0.5) * 0.1, (rr() - 0.5) * a).getHex();
+    k.inst(stemGeo, k.std(0xffffff, { rough: 0.8, surf: { kind: 'rock', scale: 2.5, strata: 9, bump: 0.5 } }),
+      mush.map((m) => ({ p: [m.x, m.y + 2.4 * m.s, m.z], r: [m.tilt, m.rot, 0], s: [m.s, 5 * m.s, m.s], c: jit(0xe8dccc, 0.12) })), { cast: true });
+    // caps: lathe dome + lip + gill underside; spots and glowing gills come from the cap shader patch (medium/high)
+    k.inst(k.q === 'low' ? P.hemi : capGeo(k, k.ql(10, 10, 14)), k.std(0xffffff, { rough: 0.55, emissive: 0x1a0820, surf: { kind: 'cap', gill: 1.5 } }),
+      mush.map((m) => ({ p: [m.x, m.y + 4.8 * m.s - (k.q === 'low' ? 0 : 0.35 * m.s), m.z], r: [m.tilt, m.rot, 0],
+        s: k.q === 'low' ? [3.6 * m.s, 1.6 * m.s, 3.6 * m.s] : [3.5 * m.s, 2.2 * m.s, 3.5 * m.s], c: jit(capCols[Math.floor(m.hue * capCols.length)], 0.14) })), { cast: true });
     // glowing bulbs under caps + pods on the ground
     const bulbs = [];
     for (const m of mush) for (let i = 0; i < 3; i++) { const a = m.rot + i * 2.1; bulbs.push({ p: [m.x + Math.cos(a) * 1.1 * m.s, m.y + 4.5 * m.s, m.z + Math.sin(a) * 1.1 * m.s], s: 0.22 * m.s, c: capCols[(Math.floor(m.hue * 5) + 1) % 5] }); }
@@ -1080,18 +1450,19 @@ const GX = (() => {
     // tendril spires
     const tendrils = scatter(rr, k.ql(70, 140, 220), 4000, -128, 128, -128, 128, (x, z) => L.free(x, z, -1.5), (x, z) => ({
       p: [x, L.heightAt(x, z) + 1.0, z], r: [(rr() - 0.5) * 0.5, rr() * TAU, (rr() - 0.5) * 0.5], s: [0.35 + rr() * 0.2, 2 + rr() * 2.5, 0.35], c: rr() < 0.5 ? 0x2ab89a : 0xc0408a }));
-    k.inst(P.cone5, k.std(0xffffff, { rough: 0.7, flat: true }), tendrils);
+    k.inst(P.cone5, k.std(0xffffff, { rough: 0.7, flat: true, surf: { sway: 0.05 } }), tendrils);
     // grass tufts
     if (q !== 'low') {
-      const tuft = k.geo(mergeParts([0, 1, 2].map((i) => ({ g: P.cone5, p: [Math.cos(i * 2.1) * 0.12, 0.3, Math.sin(i * 2.1) * 0.12], r: [Math.cos(i * 2.1) * 0.3, 0, Math.sin(i * 2.1) * 0.3], s: [0.08, 0.6, 0.08] }))));
-      const grass = scatter(rr, k.ql(0, 900, 2000), 7000, -130, 130, -130, 130, (x, z) => L.free(x, z, -3.5), (x, z) => {
-        const y = L.heightAt(x, z); return { p: [x, y, z], r: [0, rr() * TAU, 0], s: 0.8 + rr() * 0.8, c: y < 1 ? 0x3ac0a0 : 0x8a5ab0 }; });
-      k.inst(tuft, k.std(0xffffff, { rough: 0.9 }), grass);
+      const tuft = bladeTuft(k, k.ql(0, 5, 7), 0.75, 0.035);
+      const grass = scatter(rr, k.ql(0, 1400, 4200), 12000, -130, 130, -130, 130, (x, z) => L.free(x, z, -3.5), (x, z) => {
+        const y = L.heightAt(x, z), lowG = y < 1; return { p: [x, y - 0.05, z], r: [0, rr() * TAU, 0], s: 0.8 + rr() * 0.9, c: jit(lowG ? 0x3ac0a0 : (rr() < 0.3 ? 0xc06ab0 : 0x8a5ab0), 0.18) }; });
+      k.inst(tuft, k.std(0xffffff, { rough: 0.9, side: THREE.DoubleSide, surf: { sway: 0.09 } }), grass);
     }
     // rocks
-    const smallRocks = scatter(rr, k.ql(40, 80, 120), 3000, -130, 130, -130, 130, (x, z) => L.free(x, z, -2), (x, z) => {
+    const smallRocks = scatter(rr, k.ql(38, 80, 120), 3000, -130, 130, -130, 130, (x, z) => L.free(x, z, -2), (x, z) => {
       const s = 0.4 + rr() * 1.2; return { x, z, y: L.heightAt(x, z), s, rot: [rr() * 3, rr() * 3, rr() * 3] }; });
-    k.inst(P.dode, k.std(0xffffff, { flat: true, rough: 0.95 }), [...L.bigRocks, ...smallRocks].map((r) => ({ p: [r.x, r.y + 0.15 * r.s, r.z], r: r.rot, s: [r.s, r.s * 0.75, r.s * 0.9], c: 0x6a5468 })), { cast: true, recv: true });
+    k.inst(rockGeo(k, 3), k.std(0xffffff, { flat: true, rough: 0.95, surf: { kind: 'rock', moss: 0x2a8a78, mossAmt: 0.55, tint: 0x8a5a4a, bump: 1.4 } }),
+      [...L.bigRocks, ...smallRocks].map((r) => ({ p: [r.x, r.y + 0.15 * r.s, r.z], r: r.rot, s: [r.s, r.s * 0.75, r.s * 0.9], c: jit(0x6a5468, 0.12) })), { cast: true, recv: true });
 
     // crystal caves: boulder walls + roof arches (merged) + crystals (instanced) + floor glow
     const caveParts = [];
@@ -1103,7 +1474,7 @@ const GX = (() => {
       for (let i = 0; i < 7; i++) { const a = c.gap + Math.PI + (i - 3) * 0.42; caveParts.push({ g: P.dode, p: [c.x + Math.cos(a) * 9, cy + 8.5, c.z + Math.sin(a) * 9], r: [i, i * 0.7, 0], s: [7, 3.2, 7], c: 0x3e3046 }); }
       caveParts.push({ g: P.dode, p: [c.x - Math.cos(c.gap) * 3, cy + 10, c.z - Math.sin(c.gap) * 3], r: [0.3, 1, 0], s: [9, 3, 9], c: 0x3a2c42 });
     }
-    k.merged(caveParts, k.std(0xffffff, { vc: true, flat: true, rough: 0.95 }), { cast: true, recv: true });
+    k.merged(caveParts, k.std(0xffffff, { vc: true, flat: true, rough: 0.95, surf: { kind: 'rock', strata: 2.2, tint: 0x6a4a8a, glow: 0x9a6aff, glowAmt: 0.8, bump: 1.6 } }), { cast: true, recv: true });
     const crystals = [], floor = [];
     for (const [ci, c] of L.CAVES.entries()) {
       const cr = mulberry(1200 + ci), cy = L.heightAt(c.x, c.z);
@@ -1134,7 +1505,7 @@ const GX = (() => {
       { g: P.box, p: sp(-17, 0, 6.8), r: [0.12, A, 0, 'YXZ'], s: [0.6, 5, 7], c: 0xa04040 },
       { g: P.box, p: sp(12, 0, 5.6), r: [0.12, A, 0.08, 'YXZ'], s: [3, 1.2, 8], c: 0x2a3040 },
     ];
-    k.merged(hull, k.std(0xffffff, { vc: true, rough: 0.4, metal: 0.75 }), { cast: true, recv: true });
+    k.merged(hull, k.std(0xffffff, { vc: true, rough: 0.4, metal: 0.75, surf: { kind: 'stone', bw: 2.4, bh: 1.1, moss: 0x2a2018, mossAmt: 0.7, base: 0.5, bump: 0.7 } }), { cast: true, recv: true });
     const shipGlow = [
       { g: P.cyl, p: sp(-24.6, -3, 5.0), r: [Math.PI / 2 + 0.12, A, 0, 'YXZ'], s: [2.6, 0.3, 2.6], c: 0xff7a3a },
       { g: P.cyl, p: sp(-24.6, 3, 5.0), r: [Math.PI / 2 + 0.12, A, 0, 'YXZ'], s: [2.6, 0.3, 2.6], c: 0x3a8aff },
@@ -1169,7 +1540,7 @@ const GX = (() => {
       { g: P.box, p: [M.x, my + 0.6, M.z], s: [6, 1.2, 6], c: 0x3a3442 },
       { g: P.box, p: [M.x, my + 9.5, M.z], r: [0, 0.4, 0], s: [3.2, 18, 3.2], c: 0x24202c },
       { g: P.oct, p: [M.x, my + 19.6, M.z], r: [0, 0.4, 0], s: [3.4, 3.4, 3.4], c: 0x24202c },
-    ], k.std(0xffffff, { vc: true, rough: 0.35, metal: 0.5 }), { cast: true });
+    ], k.std(0xffffff, { vc: true, rough: 0.35, metal: 0.5, surf: { kind: 'stone', bw: 1.6, bh: 0.95, carve: true, carveStep: 1.9, carveOff: 0.4 } }), { cast: true });
     const runeParts = [];
     for (let i = 0; i < 8; i++) for (const f of [0, 1, 2, 3]) {
       const a = 0.4 + f * Math.PI / 2, nx = Math.sin(a), nz = Math.cos(a);
@@ -1209,7 +1580,7 @@ const GX = (() => {
         jm.instanceMatrix.needsUpdate = true;
       }
       spores.rotation.y = t * 0.004; spores.position.y = Math.sin(t * 0.3) * 0.6;
-      if (water) water.material.emissiveIntensity = 0.5 + Math.sin(t * 0.8) * 0.15;
+      void water;
       if (beaconGlow) beaconGlow.rotation.y = 0;
     };
   }
@@ -1491,7 +1862,11 @@ const TK = (() => {
     const P = k.P, q = k.q;
     k.scene.background = new THREE.Color(0xd8b890);
     k.scene.fog = new THREE.Fog(0xd8bc94, 60, q === 'low' ? 200 : 260);
-    addSky(k, { top: 0x2f62a8, hor: 0xf2cc92, bot: 0x7a6448, sunDir: [-0.5, 0.22, -0.75], sunCol: 0xffd890, stars: 0 });
+    addSky(k, { top: 0x2f62a8, hor: 0xf2cc92, bot: 0x7a6448, sunDir: [-0.5, 0.22, -0.75], sunCol: 0xffd890, stars: 0,
+      clouds: k.ql(0, 0.8, 1), cloudCol: 0xfff4e4, cloudShade: 0xb09a8a });
+    k.scene.userData.grade = { saturation: 1.1, contrast: 1.08, haze: { color: 0xe0c49c, density: 0.005, start: 40 } };
+    const jr = mulberry(4711);
+    const jit = (hex, a) => _col.set(hex).offsetHSL((jr() - 0.5) * 0.03, (jr() - 0.5) * 0.08, (jr() - 0.5) * a).getHex();
     addLights(k, { sky: 0xfff0d8, ground: 0x6a5a3a, sun: 0xffe2b0, sunI: 1.9, hemiI: 0.8, sunPos: [-60, 55, -80], amb: 0x3a3020 });
 
     const cSand = new THREE.Color(0xc8b080), cGreen = new THREE.Color(0x4a7a30), cDark = new THREE.Color(0x2f5a22), cRock = new THREE.Color(0x7a6a58);
@@ -1501,7 +1876,7 @@ const TK = (() => {
       if (inC) out.copy(cSand).lerp(cGreen, clamp((n - 0.55) * 1.8, 0, 0.6));
       out.lerp(cRock, clamp((slope - 0.5) * 1.5, 0, 0.9));
       out.multiplyScalar(0.88 + n * 0.24);
-    }, k.std(0xffffff, { vc: true, rough: 0.95 }));
+    }, groundDetail(k, k.std(0xffffff, { vc: true, rough: 0.95, surf: { kind: 'terrain', rock: 0x7a6a58, moss: 0x35602a, bump: 1.1 } }), 'grass', 0.7), 2.4);
 
     // paving tiles (courtyard + avenue + road)
     const tr = mulberry(55), tiles = [];
@@ -1516,7 +1891,7 @@ const TK = (() => {
       }
     };
     pave(-30, 30, -8, 30, 2); pave(-6, 6, 30, 64, 2); pave(-6, 6, 64, 98, k.ql(4, 3, 2));
-    k.merged(tiles, k.std(0xffffff, { vc: true, rough: 0.9 }), { recv: true });
+    k.merged(tiles, k.std(0xffffff, { vc: true, rough: 0.9, surf: { kind: 'stone', bw: 2, bh: 0.3, moss: 0x4a6a2a, mossAmt: 0.42, base: -2.5, bump: 0.8 } }), { recv: true });
 
     // pool: basin + curb + water
     const PL = L.POOL;
@@ -1526,10 +1901,9 @@ const TK = (() => {
       { g: P.box, p: [(PL.x0 + PL.x1) / 2, 0.05, PL.z1 + 0.25], s: [PL.x1 - PL.x0 + 1, 0.5, 0.5], c: 0xb8a888 },
       { g: P.box, p: [PL.x0 - 0.25, 0.05, (PL.z0 + PL.z1) / 2], s: [0.5, 0.5, PL.z1 - PL.z0], c: 0xb8a888 },
       { g: P.box, p: [PL.x1 + 0.25, 0.05, (PL.z0 + PL.z1) / 2], s: [0.5, 0.5, PL.z1 - PL.z0], c: 0xb8a888 },
-    ], k.std(0xffffff, { vc: true, rough: 0.8 }));
-    const pool = k.mesh(k.geo(new THREE.PlaneGeometry(PL.x1 - PL.x0, PL.z1 - PL.z0)), k.std(0x3ab8c8, { transparent: true, opacity: 0.72, emissive: 0x0a3a4a, ei: 0.5, rough: 0.05, metal: 0.4, keepStd: true }),
-      { p: [(PL.x0 + PL.x1) / 2, -0.15, (PL.z0 + PL.z1) / 2], r: [-Math.PI / 2, 0, 0] });
-    pool.renderOrder = 2;
+    ], k.std(0xffffff, { vc: true, rough: 0.8, surf: { kind: 'stone', bw: 1.1, bh: 0.5, moss: 0x2e5a3a, mossAmt: 0.9, base: 0.4 } }));
+    const pool = waterMesh(k, [{ rect: { x: (PL.x0 + PL.x1) / 2, y: -0.15, z: (PL.z0 + PL.z1) / 2, hx: (PL.x1 - PL.x0) / 2, hz: (PL.z1 - PL.z0) / 2 } }], {
+      deep: 0x0a4a5a, shallow: 0x3aa8a8, glow: 0x000000, skyHor: 0xf2d8b0, skyTop: 0x3a72b8, sunDir: [-0.5, 0.22, -0.75], sunCol: 0xffe0a0, foam: 0xeaf6f0, opacity: 0.7 });
 
     // ziggurat + summit shrine
     const ST = 0xc8a878, ST2 = 0xa88a5a, ZP = [];
@@ -1545,11 +1919,11 @@ const TK = (() => {
       { g: P.box, p: [0, 16.6, -43.8], s: [2.4, 1.2, 1.2], c: 0xe0d0b0 });
     // stair balustrade cheeks
     { const phi = Math.atan2(16, 25); for (const sd of [-1, 1]) ZP.push({ g: P.box, p: [sd * (L.STAIR.hw + 0.3), L.ramp(-13) + 0.1, -13], r: [phi, 0, 0], s: [0.6, 1.4, 10 / Math.cos(phi)], c: ST2 }); }
-    k.merged(ZP, k.std(0xffffff, { vc: true, rough: 0.85, flat: true }), { cast: true, recv: true });
+    k.merged(ZP, k.std(0xffffff, { vc: true, rough: 0.85, flat: true, surf: { kind: 'stone', bw: 1.5, bh: 0.62, carve: true, carveStep: 4, moss: 0x3e6a2a, mossAmt: 0.9, bump: 1.2 } }), { cast: true, recv: true });
     // stairs (instanced steps)
     const steps = [];
     for (let i = 0; i < 40; i++) { const top = 0.4 * (i + 1), z = L.STAIR.z0 - (i + 0.5) * 0.625; steps.push({ p: [0, top / 2, z], s: [L.STAIR.hw * 2, top, 0.625], c: i % 2 ? 0xd8bc88 : 0xc8ac78 }); }
-    k.inst(P.box, k.std(0xffffff, { rough: 0.85 }), steps, { recv: true });
+    k.inst(P.box, k.std(0xffffff, { rough: 0.85, surf: { kind: 'stone', bw: 1.25, bh: 0.4, moss: 0x3e6a2a, mossAmt: 0.6 } }), steps, { recv: true });
     // gold trims + sun emblem (glow)
     const ZG = [{ g: P.torus, p: [0, 19.6, -37.0], s: [2.2, 2.2, 4], c: 0xffc24a }, { g: P.sph, p: [0, 19.6, -36.95], s: [1.1, 1.1, 0.2], c: 0xffe08a },
       ...[[-4.2, -44.7], [4.2, -44.7], [-4.2, -37.3], [4.2, -37.3]].map(([x, z]) => ({ g: P.oct, p: [x, 22.9, z], s: [0.8, 1.4, 0.8], c: 0xffd060 })),
@@ -1576,19 +1950,20 @@ const TK = (() => {
       const [ix, iz] = L.tl(T, 0, -5.7);
       TG.push({ g: P.oct, p: [ix, 2.5, iz], s: [0.45, 0.8, 0.45], c: gc });
     }
-    k.merged(TS, k.std(0xffffff, { vc: true, rough: 0.85 }), { cast: true, recv: true });
-    k.merged(TR, k.std(0xffffff, { vc: true, rough: 0.7, flat: true }), { cast: true });
+    // colonnade architrave beams share the temple stone material (one draw call less)
+    TS.push({ g: P.box, p: [-27, 6.85, 20], s: [1.3, 0.5, 13], c: 0xd8c8a8 }, { g: P.box, p: [27, 6.85, 5], s: [1.3, 0.5, 19], c: 0xd8c8a8 });
+    k.merged(TS, k.std(0xffffff, { vc: true, rough: 0.85, surf: { kind: 'stone', bw: 1.2, bh: 0.5, carve: true, carveStep: 2.6, carveOff: 0.9, moss: 0x3e6a2a, mossAmt: 0.85, bump: 1.1 } }), { cast: true, recv: true });
+    k.merged(TR, k.std(0xffffff, { vc: true, rough: 0.7, flat: true, surf: { kind: 'stone', bw: 0.45, bh: 0.28, moss: 0x4a6a2a, mossAmt: 0.7, bump: 1.3 } }), { cast: true });
     k.merged(TG, k.glow(0xffffff, { vc: true }));
 
     // pillars (colonnade + temple porches), with capitals
     const pil = [], cap = [];
     for (const [x, z, f] of L.COLS) { const h = 6.4 * f; pil.push({ p: [x, h / 2, z], s: [0.9, h, 0.9], c: 0xd0c0a0 }); if (f === 1) cap.push({ p: [x, h + 0.2, z], s: [1.4, 0.4, 1.4], c: 0xe0d0b0 }); }
     for (const T of L.TEMPLES) for (const lx of [-4.3, -2.4, 2.4, 4.3]) { const [x, z] = L.tl(T, lx, 5.8); pil.push({ p: [x, 0.9 + 2.45, z], s: [0.8, 4.9, 0.8], c: 0xd8c8a8 }); cap.push({ p: [x, 5.65, z], s: [1.2, 0.35, 1.2], c: 0xe8d8b8 }); }
-    k.inst(P.cyl, k.std(0xffffff, { rough: 0.8 }), pil, { cast: true });
-    k.inst(P.box, k.std(0xffffff, { rough: 0.8 }), cap, { cast: true });
-    // colonnade architrave beams
-    k.merged([{ g: P.box, p: [-27, 6.85, 20], s: [1.3, 0.5, 13], c: 0xd8c8a8 }, { g: P.box, p: [27, 6.85, 5], s: [1.3, 0.5, 19], c: 0xd8c8a8 }],
-      k.std(0xffffff, { vc: true, rough: 0.85 }), { cast: true });
+    for (const p of pil) p.c = jit(p.c, 0.1);
+    const pilGeo = k.q === 'low' ? P.cyl : k.geo(new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1));
+    k.inst(pilGeo, k.std(0xffffff, { rough: 0.8, surf: { kind: 'stone', bw: 60, bh: 1.05, moss: 0x3e6a2a, mossAmt: 0.8 } }), pil, { cast: true });
+    k.inst(P.box, k.std(0xffffff, { rough: 0.8, surf: { kind: 'stone', bw: 0.6, bh: 0.2, moss: 0x3e6a2a, mossAmt: 0.7 } }), cap, { cast: true });
 
     // statues
     const sStone = [], sGlow = [];
@@ -1596,7 +1971,7 @@ const TK = (() => {
       const G = statueGeos(P, s.deity, s.sc), M = matOf([s.x, 0, s.z], [0, s.rot, 0], 1).clone();
       G.stone.applyMatrix4(M); G.glow.applyMatrix4(M); sStone.push(G.stone); sGlow.push(G.glow);
     }
-    k.mesh(k.geo(mergeGeos(sStone)), k.std(0xffffff, { vc: true, rough: 0.9, flat: true }), { cast: true });
+    k.mesh(k.geo(mergeGeos(sStone)), k.std(0xffffff, { vc: true, rough: 0.9, flat: true, surf: { kind: 'rock', scale: 1.6, strata: 3, moss: 0x3e6a2a, mossAmt: 0.75, bump: 0.8 } }), { cast: true });
     k.mesh(k.geo(mergeGeos(sGlow)), k.glow(0xffffff, { vc: true }));
 
     // enclosure walls with merlons, gate
@@ -1609,7 +1984,7 @@ const TK = (() => {
     }
     for (const sd of [-1, 1]) WP.push({ g: P.box, p: [sd * 9.5, 5.5, 64], s: [5, 11, 5], c: 0xb89a70 }, { g: P.cone, p: [sd * 9.5, 12.5, 64], r: [0, Math.PI / 4, 0], s: [6.4, 3, 6.4], c: 0x8a4a3a });
     WP.push({ g: P.box, p: [0, 9.6, 64], s: [14, 2, 3], c: 0xc8aa80 });
-    k.merged(WP, k.std(0xffffff, { vc: true, rough: 0.9 }), { cast: true, recv: true });
+    k.merged(WP, k.std(0xffffff, { vc: true, rough: 0.9, surf: { kind: 'stone', bw: 1.7, bh: 0.7, moss: 0x3e6a2a, mossAmt: 1.1, bump: 1.2 } }), { cast: true, recv: true });
 
     // crypt (sunken) + sealed room
     const K = L.CRYPT, R = L.ROOM, CP = [];
@@ -1625,15 +2000,15 @@ const TK = (() => {
     const rw = (x0, x1, z0, z1) => CP.push({ g: P.box, p: [(x0 + x1) / 2, R.h / 2 - 0.5, (z0 + z1) / 2], s: [x1 - x0, R.h + 1, z1 - z0], c: 0x9a8a6a });
     rw(R.x0, R.x1, R.z0, R.z0 + R.t); rw(R.x0, R.x1, R.z1 - R.t, R.z1); rw(R.x1 - R.t, R.x1, R.z0, R.z1); rw(R.x0, R.x0 + R.t, R.z0, R.gz0); rw(R.x0, R.x0 + R.t, R.gz1, R.z1);
     for (const z of [-43, -40, -37]) CP.push({ g: P.box, p: [(R.x0 + R.x1) / 2, R.h + 0.2, z], r: [0, 0, (z + 40) * 0.05], s: [R.x1 - R.x0 + 0.6, 0.5, 0.6], c: 0x7a6a50 });
-    k.merged(CP, k.std(0xffffff, { vc: true, rough: 0.95, flat: true }), { cast: true, recv: true });
+    k.merged(CP, k.std(0xffffff, { vc: true, rough: 0.95, flat: true, surf: { kind: 'stone', bw: 1.1, bh: 0.5, moss: 0x2e4a26, mossAmt: 1.0, base: -5 } }), { cast: true, recv: true });
     k.merged([{ g: P.oct, p: [-58, K.floor + 1.2, -40], s: [0.5, 0.8, 0.5], c: 0x7af0ff }, { g: P.oct, p: [R.x1 - 1.6, 2.2, -40], s: [0.4, 0.7, 0.4], c: 0xff9a4a },
       ...[[-63, -45], [-53, -45], [-63, -35], [-53, -35]].map(([x, z]) => ({ g: P.sph, p: [x, -0.8, z], s: 0.35, c: 0x7af0ff }))], k.glow(0xffffff, { vc: true }));
 
     // obelisks, braziers + flames
     k.merged(L.OBELISKS.flatMap(([x, z]) => [{ g: P.box, p: [x, 0.4, z], s: [1.8, 0.8, 1.8], c: 0x8a7a68 }, { g: P.box, p: [x, 4.6, z], s: [1.0, 7.6, 1.0], c: 0x6a5e52 },
-      { g: P.cone5, p: [x, 9.0, z], r: [0, Math.PI / 4, 0], s: [1.3, 1.2, 1.3], c: 0xd8b060 }]), k.std(0xffffff, { vc: true, rough: 0.6, metal: 0.2 }), { cast: true });
-    k.merged(L.BRAZIERS.flatMap(([x, z]) => [{ g: P.cyl6, p: [x, 0.6, z], s: [0.35, 1.2, 0.35], c: 0x5a4a3a }, { g: P.cone, p: [x, 1.35, z], r: [Math.PI, 0, 0], s: [1.1, 0.5, 1.1], c: 0x8a6a3a }]),
-      k.std(0xffffff, { vc: true, rough: 0.5, metal: 0.5 }));
+      { g: P.cone5, p: [x, 9.0, z], r: [0, Math.PI / 4, 0], s: [1.3, 1.2, 1.3], c: 0xd8b060 }]).concat(
+      L.BRAZIERS.flatMap(([x, z]) => [{ g: P.cyl6, p: [x, 0.6, z], s: [0.35, 1.2, 0.35], c: 0x5a4a3a }, { g: P.cone, p: [x, 1.35, z], r: [Math.PI, 0, 0], s: [1.1, 0.5, 1.1], c: 0x8a6a3a }])),
+      k.std(0xffffff, { vc: true, rough: 0.55, metal: 0.3, surf: { kind: 'stone', bw: 0.55, bh: 0.5, carve: true, carveStep: 1.5, carveOff: 0.2, moss: 0x3e6a2a, mossAmt: 0.5 } }), { cast: true });
     const flames = k.inst(P.cone, k.glow(0xffffff, { additive: true }), L.BRAZIERS.map(([x, z]) => ({ p: [x, 1.9, z], s: [0.7, 1.2, 0.7], c: 0xff9a3a })));
     if (q === 'high') { const fl = new THREE.PointLight(0xffa050, 40, 30, 2); fl.position.set(0, 3, -10); k.add(fl); }
 
@@ -1643,16 +2018,18 @@ const TK = (() => {
       .concat([{ g: P.ico, p: [0, 0, 0], s: 1.6 }])));
     const smallT = scatter(rr, k.ql(40, 80, 130), 3000, -104, 104, -104, 104, (x, z) => L.free(x, z, -1.5) && !L.bigTrees.some((t) => dist2(x, z, t.x, t.z) < 4), (x, z) => ({ x, z, y: L.heightAt(x, z), s: 0.55 + rr() * 0.4, rot: rr() * TAU, lean: (rr() - 0.5) * 0.3 }));
     const trees = [...L.bigTrees, ...smallT];
-    k.inst(P.cyl6, k.std(0xffffff, { rough: 0.9 }), trees.map((t) => ({ p: [t.x + Math.sin(t.lean) * 4.5 * t.s, t.y + 4.5 * t.s, t.z], r: [0, 0, -t.lean], s: [0.55 * t.s, 9 * t.s, 0.55 * t.s], c: 0x6a4a30 })), { cast: true });
-    k.inst(crown, k.std(0xffffff, { rough: 0.8, flat: true }), trees.map((t) => ({ p: [t.x + Math.sin(t.lean) * 9 * t.s, t.y + 9 * t.s, t.z], r: [0, t.rot, 0], s: 1.2 * t.s, c: rr() < 0.5 ? 0x3a7a2a : 0x4a8a34 })), { cast: true });
-    const bushes = scatter(rr, k.ql(80, 160, 260), 4000, -106, 106, -106, 106, (x, z) => L.free(x, z, -2.5), (x, z) => ({ p: [x, L.heightAt(x, z) + 0.3, z], s: [1 + rr() * 1.6, 0.8 + rr() * 0.8, 1 + rr() * 1.6], r: [0, rr() * 3, 0], c: rr() < 0.5 ? 0x3a6a28 : 0x507a30 }));
+    const trunkGeo = k.q === 'low' ? P.cyl6 : k.geo(new THREE.CylinderGeometry(0.4, 0.6, 1, 8, 2));
+    k.inst(trunkGeo, k.std(0xffffff, { rough: 0.9, surf: { kind: 'rock', scale: 3, strata: 0.01, moss: 0x3a6a2a, mossAmt: 0.5, bump: 1.5 } }),
+      trees.map((t) => ({ p: [t.x + Math.sin(t.lean) * 4.5 * t.s, t.y + 4.5 * t.s, t.z], r: [0, 0, -t.lean], s: [0.55 * t.s, 9 * t.s, 0.55 * t.s], c: jit(0x6a4a30, 0.1) })), { cast: true });
+    k.inst(crown, k.std(0xffffff, { rough: 0.8, flat: true, surf: { sway: 0.025 } }), trees.map((t) => ({ p: [t.x + Math.sin(t.lean) * 9 * t.s, t.y + 9 * t.s, t.z], r: [0, t.rot, 0], s: 1.2 * t.s, c: jit(rr() < 0.5 ? 0x3a7a2a : 0x4a8a34, 0.14) })), { cast: true });
+    const bushes = scatter(rr, k.ql(79, 160, 260), 4000, -106, 106, -106, 106, (x, z) => L.free(x, z, -2.5), (x, z) => ({ p: [x, L.heightAt(x, z) + 0.3, z], s: [1 + rr() * 1.6, 0.8 + rr() * 0.8, 1 + rr() * 1.6], r: [0, rr() * 3, 0], c: jit(rr() < 0.5 ? 0x3a6a28 : 0x507a30, 0.14) }));
     // hide the crypt ramp and sealed-room gap with bushes (they are only visual)
     for (const [x, z] of [[-61.6, -24], [-54.4, -24], [-61.8, -28], [-54.2, -29], [56, -37.2], [56, -43]]) bushes.push({ p: [x, 0.4, z], s: [1.8, 1.4, 1.8], r: [0, 0, 0], c: 0x3a6a28 });
-    k.inst(P.ico1, k.std(0xffffff, { rough: 0.9, flat: true }), bushes, { cast: true });
+    k.inst(P.ico1, k.std(0xffffff, { rough: 0.9, flat: true, surf: { sway: 0.05 } }), bushes, { cast: true });
     if (q !== 'low') {
-      const tuft = k.geo(mergeParts([0, 1, 2, 3].map((i) => ({ g: P.cone5, p: [Math.cos(i * 1.6) * 0.15, 0.35, Math.sin(i * 1.6) * 0.15], r: [Math.cos(i * 1.6) * 0.35, 0, Math.sin(i * 1.6) * 0.35], s: [0.07, 0.7, 0.07] }))));
-      const grass = scatter(rr, k.ql(0, 900, 1800), 6000, -106, 106, -106, 106, (x, z) => L.free(x, z, -3) && !L.inComplex(x, z) || (L.inComplex(x, z) && L.free(x, z, -2) && rr() < 0.25), (x, z) => ({ p: [x, L.heightAt(x, z), z], r: [0, rr() * TAU, 0], s: 0.8 + rr() * 0.6, c: rr() < 0.5 ? 0x5a8a3a : 0x7a9a48 }));
-      k.inst(tuft, k.std(0xffffff, { rough: 0.95 }), grass);
+      const tuft = bladeTuft(k, k.ql(0, 5, 7), 0.8, 0.04);
+      const grass = scatter(rr, k.ql(0, 1300, 3800), 12000, -106, 106, -106, 106, (x, z) => L.free(x, z, -3) && !L.inComplex(x, z) || (L.inComplex(x, z) && L.free(x, z, -2) && rr() < 0.25), (x, z) => ({ p: [x, L.heightAt(x, z) - 0.04, z], r: [0, rr() * TAU, 0], s: 0.8 + rr() * 0.7, c: jit(rr() < 0.5 ? 0x5a8a3a : 0x7a9a48, 0.16) }));
+      k.inst(tuft, k.std(0xffffff, { rough: 0.95, side: THREE.DoubleSide, surf: { sway: 0.08 } }), grass);
     }
     // dust motes in sunlight
     const nD = k.ql(200, 350, 550), dp = new Float32Array(nD * 3), dr = mulberry(91);
@@ -1669,7 +2046,7 @@ const TK = (() => {
         flames.instanceMatrix.needsUpdate = true;
       }
       dust.rotation.y = t * 0.006;
-      pool.material.emissiveIntensity = 0.45 + Math.sin(t * 1.1) * 0.12;
+      void pool;
     };
   }
   return { layout, decorate };
@@ -1819,11 +2196,17 @@ const KB = (() => {
   }
 
   // Island top (polar grid) + underside (jagged cone) with vertex colours, non-indexed for merging.
-  function islandGeos(I, H, segs, tint) {
+  function islandGeos(I, H, segs, tint, K = 6) {
     const nr = Math.max(4, Math.ceil(I.r / 1.6)), pos = [], col = [], c = new THREE.Color(), base = new THREE.Color(I.col);
     const V = (rr, a) => { const x = I.x + Math.cos(a) * rr, z = I.z + Math.sin(a) * rr; return [x, H(x, z), z]; };
     const pushV = (v, cc) => { pos.push(v[0], v[1], v[2]); col.push(cc.r, cc.g, cc.b); };
-    const colAt = (v, rr) => { const n = vnoise(v[0] * 0.2, v[2] * 0.2, I.seed); c.copy(base).lerp(tint, clamp(n * 0.6 + (rr / I.r) * 0.25, 0, 1)).multiplyScalar(0.8 + n * 0.4); return c; };
+    // height/radius colouring: dark slate rock, glowing-moss patches (tint), pale crystal dust toward the rim, fine mottling
+    const cRock = new THREE.Color(0x2a2644), cRim = new THREE.Color(0x8ab4d8);
+    const colAt = (v, rr) => {
+      const n = vnoise(v[0] * 0.2, v[2] * 0.2, I.seed), n2 = vnoise(v[0] * 0.75, v[2] * 0.75, I.seed + 5), e = rr / I.r;
+      c.copy(base).lerp(cRock, 0.4).lerp(tint, sstep(0.42, 0.72, n) * 0.6).lerp(cRim, sstep(0.72, 1, e) * 0.45 + sstep(0.75, 0.95, n2) * 0.15);
+      return c.multiplyScalar(0.78 + n * 0.3 + n2 * 0.16);
+    };
     for (let k = 0; k < nr; k++) {
       const r0 = I.r * k / nr, r1 = I.r * (k + 1) / nr;
       for (let j = 0; j < segs; j++) {
@@ -1834,22 +2217,26 @@ const KB = (() => {
         pushV(A, colAt(A, r0)); pushV(D, colAt(D, r0)); pushV(Cc, colAt(Cc, r1));
       }
     }
-    const top = new THREE.BufferGeometry();
-    top.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); top.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); top.computeVertexNormals();
+    const top = new THREE.BufferGeometry(), uvs = [];
+    for (let i = 0; i < pos.length; i += 3) uvs.push(pos[i] / 3, pos[i + 2] / 3);
+    top.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); top.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    top.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); top.computeVertexNormals();
     // underside
-    const K = 6, depth = I.r * 1.1 + 6, up = [], uc = [], rk = mulberry(I.seed), ring = [];
+    const depth = I.r * 1.1 + 6, up = [], uc = [], rk = mulberry(I.seed), ring = [];
     const cTop = new THREE.Color(0x3a2e4a), cTip = new THREE.Color(I.col).lerp(new THREE.Color(0xff7af2), 0.5);
     for (let k = 0; k <= K; k++) {
       const f = k / K, rr = k === K ? 0 : I.r * (1 - Math.pow(f, 1.25)), y = I.top - 0.2 - depth * Math.pow(f, 0.85), row = [];
       for (let j = 0; j < segs; j++) {
         const a = j / segs * TAU, jit = k === 0 ? 1 : 0.8 + rk() * 0.4, rrr = k === 0 ? I.r : rr * jit;
-        row.push([I.x + Math.cos(a) * rrr, k === 0 ? H(I.x + Math.cos(a) * I.r * 0.999, I.z + Math.sin(a) * I.r * 0.999) - 0.05 : y + (rk() - 0.5) * 1.5, I.z + Math.sin(a) * rrr]);
+        // ledges: every other ring juts out a little so the underside reads as layered rock, not a smooth cone
+        const ledge = k > 0 && k < K ? (k % 2 ? 1.06 : 0.94) + (vnoise(a * 3, k * 1.7, I.seed) - 0.5) * 0.25 : 1;
+        row.push([I.x + Math.cos(a) * rrr * ledge, k === 0 ? H(I.x + Math.cos(a) * I.r * 0.999, I.z + Math.sin(a) * I.r * 0.999) - 0.05 : y + (rk() - 0.5) * (6 / K) * 1.5, I.z + Math.sin(a) * rrr * ledge]);
       }
       ring.push(row);
     }
     for (let k = 0; k < K; k++) for (let j = 0; j < segs; j++) {
       const j1 = (j + 1) % segs, A = ring[k][j], B = ring[k][j1], Cc = ring[k + 1][j], D = ring[k + 1][j1];
-      const ca = cTop.clone().lerp(cTip, k / K), cb = cTop.clone().lerp(cTip, (k + 1) / K);
+      const ca = cTop.clone().lerp(cTip, k / K).multiplyScalar(k % 2 ? 0.82 : 1.08), cb = cTop.clone().lerp(cTip, (k + 1) / K).multiplyScalar((k + 1) % 2 ? 0.82 : 1.08);
       for (const [v, cc] of [[A, ca], [B, ca], [Cc, cb], [B, ca], [D, cb], [Cc, cb]]) { up.push(v[0], v[1], v[2]); uc.push(cc.r, cc.g, cc.b); }
     }
     const under = new THREE.BufferGeometry();
@@ -1862,17 +2249,19 @@ const KB = (() => {
     k.scene.background = new THREE.Color(0x0a0618);
     k.scene.fog = new THREE.Fog(0x140a26, 90, q === 'low' ? 280 : 340);
     addSky(k, { top: 0x05030e, hor: 0x2a1240, bot: 0x0a0418, sunDir: [0.3, 0.6, -0.7], sunCol: 0xd8c8ff, nebula: 1, stars: 1, nebA: 0x6a1aa0, nebB: 0x0a90b8 });
-    addLights(k, { sky: 0x9a8aff, ground: 0x2a0a3a, sun: 0xe0d0ff, sunI: 1.4, hemiI: 0.9, sunPos: [40, 120, -50], amb: 0x2a1a4a, ambI: 0.5 });
+    addLights(k, { sky: 0x8a7aff, ground: 0x2a0a3a, sun: 0xe8d8ff, sunI: 1.5, hemiI: 0.55, sunPos: [40, 120, -50], amb: 0x2a1a4a, ambI: 0.3 });
+    k.scene.userData.grade = { exposure: 0.92, saturation: 1.15, contrast: 1.1, haze: { color: 0x2a1446, density: 0.004, start: 60 } };
 
-    const segs = k.ql(28, 40, 52), tint = new THREE.Color(0x8af0ff), tops = [], unders = [], tips = [];
+    const segs = k.ql(28, 40, 52), tint = new THREE.Color(0x1f7a86), tops = [], unders = [], tips = [];
     for (const I of L.ISL) {
-      const G = islandGeos(I, (x, z) => L.islandH(I, x, z), segs, tint);
+      const G = islandGeos(I, (x, z) => L.islandH(I, x, z), segs, tint, k.ql(6, 6, 10));
       tops.push(G.top); unders.push(G.under);
       tips.push({ g: P.oct, p: [I.x, G.tipY - 1.5, I.z], s: [2.4, 5, 2.4], c: 0xff7af2 });
       for (let j = 0; j < 4; j++) { const a = I.seed + j * 1.7; tips.push({ g: P.oct, p: [I.x + Math.cos(a) * I.r * 0.45, I.top - I.r * 0.55, I.z + Math.sin(a) * I.r * 0.45], s: [1.2, 3, 1.2], c: 0x8af0ff }); }
     }
-    k.mesh(k.geo(mergeGeos(tops)), k.std(0xffffff, { vc: true, rough: 0.85 }), { recv: true });
-    k.mesh(k.geo(mergeGeos(unders)), k.std(0xffffff, { vc: true, rough: 0.9, flat: true, emissive: 0x1a0a2a }), { cast: false });
+    k.mesh(k.geo(mergeGeos(tops)), groundDetail(k, k.std(0xffffff, { vc: true, rough: 0.85, surf: { kind: 'terrain', scale: 1.4, rock: 0x4a3c5e, moss: 0x1f6a7a, veins: 0x7ae8ff, veinTop: 60, bump: 1.1 } }), 'crystal', 0.35), { recv: true });
+    k.mesh(k.geo(mergeGeos(unders)), k.std(0xffffff, { vc: true, rough: 0.9, flat: true, emissive: 0x140820,
+      surf: { kind: 'rock', strata: 1.1, tint: 0x6a3a8a, tintAmt: 0.6, glow: 0xb07aff, glowAmt: 1.2, bump: 2 } }), { cast: false });
 
     // light bridges: deck + bright edges (additive), hidden bridge separate & faint; pylons at the ends
     const deck = [], hidden = [], pyl = [], pylG = [];
@@ -1880,8 +2269,7 @@ const KB = (() => {
       const dx = b.bx - b.ax, dz = b.bz - b.az, dy = b.by - b.ay, Lh = Math.hypot(dx, dz), len = Math.hypot(Lh, dy);
       const yaw = Math.atan2(dx, dz), pitch = Math.asin(dy / len), mid = [(b.ax + b.bx) / 2, (b.ay + b.by) / 2 - 0.12, (b.az + b.bz) / 2];
       const arr = b.hidden ? hidden : deck, px = Math.cos(yaw), pz = -Math.sin(yaw);
-      arr.push({ g: P.box, p: mid, r: [-pitch, yaw, 0, 'YXZ'], s: [L.HW * 2, 0.18, len], c: b.hidden ? 0x0e3a4a : 0x1a5a80 });
-      for (const sd of [-1, 1]) arr.push({ g: P.box, p: [mid[0] + px * sd * L.HW, mid[1] + 0.2, mid[2] + pz * sd * L.HW], r: [-pitch, yaw, 0, 'YXZ'], s: [0.12, 0.12, len], c: b.hidden ? 0x2a8aa0 : 0x9af8ff });
+      void arr; void mid; void pitch;
       if (!b.hidden) {
         for (const [x, y, z] of [[b.ax, b.ay, b.az], [b.bx, b.by, b.bz]]) for (const sd of [-1, 1]) {
           const X = x + px * sd * (L.HW + 0.5), Z = z + pz * sd * (L.HW + 0.5);
@@ -1889,9 +2277,37 @@ const KB = (() => {
         }
       }
     }
-    const deckMesh = k.merged(deck, k.glow(0xffffff, { vc: true, additive: true, side: THREE.DoubleSide }));
-    const hidMesh = k.merged(hidden, k.glow(0xffffff, { vc: true, additive: true, side: THREE.DoubleSide, opacity: 0.6 }));
-    k.merged(pyl, k.std(0xffffff, { vc: true, metal: 0.6, rough: 0.35 }));
+    // decks: one shader mesh for the visible bridges, one for the hidden one (deck quad + rail cores, aB = across/along metres)
+    const fog = k.scene.fog;
+    const bridgeMesh = (list, o) => {
+      if (!list.length) return null;
+      const pos = [], ab = [], rail = [];
+      for (const b of list) {
+        const dx = b.bx - b.ax, dz = b.bz - b.az, dy = b.by - b.ay, Lh = Math.hypot(dx, dz), len = Math.hypot(Lh, dy);
+        const px = dz / Lh, pz = -dx / Lh, HW = L.HW, y0 = -0.05;
+        const V = (t, u, up = 0) => [b.ax + dx * t + px * u * HW, b.ay + dy * t + y0 + up, b.az + dz * t + pz * u * HW];
+        const quad = (A, B, C, D, ua, ub, uc, ud, isR) => {
+          for (const [P, uv] of [[A, ua], [B, ub], [C, uc], [A, ua], [C, uc], [D, ud]]) { pos.push(...P); ab.push(...uv); rail.push(isR); }
+        };
+        quad(V(0, -1), V(0, 1), V(1, 1), V(1, -1), [-1, 0], [1, 0], [1, len], [-1, len], 0);
+        for (const sd of [-1, 1]) {   // rail core: thin square tube at the deck edges
+          const w = 0.055 / HW, h0 = 0.14, h1 = 0.25;
+          const c = [[sd - w, h0], [sd + w, h0], [sd + w, h1], [sd - w, h1]];
+          for (let i = 0; i < 4; i++) { const [u0, a0] = c[i], [u1, a1] = c[(i + 1) % 4]; quad(V(0, u0, a0), V(0, u1, a1), V(1, u1, a1), V(1, u0, a0), [sd, 0], [sd, 0], [sd, len], [sd, len], 1); }
+        }
+      }
+      const g = k.geo(new THREE.BufferGeometry());
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(ab, 2)); g.setAttribute('aRail', new THREE.Float32BufferAttribute(rail, 1));
+      g.computeBoundingSphere();
+      const m = k.shader({ vs: BRIDGE_VS, fs: BRIDGE_FS, additive: true, side: THREE.DoubleSide, uniforms: {
+        uCol: { value: new THREE.Color(o.col) }, uEdge: { value: new THREE.Color(o.edge) }, uAlpha: { value: o.alpha ?? 1 },
+        uFogNear: { value: fog.near }, uFogFar: { value: fog.far * 1.3 } } });
+      const mesh = k.mesh(g, m); mesh.renderOrder = 3; return mesh;
+    };
+    const deckMesh = bridgeMesh(L.bridges.filter((b) => !b.hidden), { col: 0x2a9ad8, edge: 0x8af4ff });
+    const hidMesh = bridgeMesh(L.bridges.filter((b) => b.hidden), { col: 0x1a6a8a, edge: 0x4ac8e0, alpha: 0.5 });
+    void deck; void hidden;
+    k.merged(pyl, k.std(0xffffff, { vc: true, metal: 0.6, rough: 0.35, surf: { kind: 'stone', bw: 0.5, bh: 0.45, bump: 0.8 } }));
 
     // crystal spires (Kristal Tepe) + small crystals everywhere
     const cr = mulberry(313), cry = L.spires.map((s) => ({ p: [s.x, s.y + s.h / 2 - 0.3, s.z], r: [(cr() - 0.5) * 0.2, cr() * 3, (cr() - 0.5) * 0.2], s: [1.8, s.h + 0.6, 1.8], c: cr() < 0.5 ? 0x7ab8ff : 0xc08aff }));
@@ -1903,6 +2319,46 @@ const KB = (() => {
     }
     k.inst(P.oct, k.glow(0xffffff), [...cry, ...pylG.map((g) => ({ p: g.p, s: g.s, c: g.c }))]);
 
+    // island flora (medium/high): glowing star-grass, bulb pods and mossy boulders, kept off POIs, bridges, structures
+    if (q !== 'low') {
+      const fr0 = mulberry(2626);
+      const clear = (I, x, z, pad) => {
+        const d = dist2(x, z, I.x, I.z);
+        if (d > I.r - 1.2 - pad * 0.3) return false;
+        if (I.i === 3 && d < 5.5) return false;
+        if (I.i === 7 && d < 6.2) return false;
+        if (I.i === 9 && d < 3.6) return false;
+        if (I.i === 0 && dist2(x, z, I.x, I.z + 5) < (pad > 0 ? 10 : 3.5)) return false;
+        if (L.pois.some((p) => dist2(x, z, p.x, p.z) < 2.6 + pad)) return false;
+        if (L.bridges.some((b) => segDist(x, z, b.ax, b.az, b.bx, b.bz).d < L.HW + 1.2)) return false;
+        for (const c of L.colliders) {
+          const mn = c.min, mx = c.max, x0 = mn.x ?? mn[0], x1 = mx.x ?? mx[0], z0 = mn.z ?? mn[2], z1 = mx.z ?? mx[2];
+          if (x1 - x0 > 60) continue;
+          if (x > x0 - 0.6 - pad && x < x1 + 0.6 + pad && z > z0 - 0.6 - pad && z < z1 + 0.6 + pad) return false;
+        }
+        return true;
+      };
+      const isl = L.ISL, pick = () => { let a = fr0() * isl.reduce((t, I) => t + I.r * I.r, 0); for (const I of isl) { a -= I.r * I.r; if (a <= 0) return I; } return isl[0]; };
+      const grassL = [], podL = [], rockL = [];
+      const fCols = [0x1fb0b0, 0x2a8ad8, 0x7a4ad8, 0x18c890];
+      for (let i = 0, n = k.ql(0, 900, 2600); i < n * 3 && grassL.length < n; i++) {
+        const I = pick(), a = fr0() * TAU, R = Math.sqrt(fr0()) * I.r, x = I.x + Math.cos(a) * R, z = I.z + Math.sin(a) * R;
+        if (!clear(I, x, z, 0)) continue;
+        // clumps: grass grows thicker on the moss patches (same noise as the island colour)
+        if (vnoise(x * 0.2, z * 0.2, I.seed) < 0.38 && fr0() < 0.7) continue;
+        grassL.push({ p: [x, L.heightAt(x, z) - 0.04, z], r: [0, fr0() * TAU, 0], s: 0.5 + fr0() * 0.6, c: _col.set(fCols[(I.i + (fr0() < 0.3 ? 1 : 0)) % 4]).multiplyScalar(0.28 + fr0() * 0.3).getHex() });
+        if (fr0() < 0.06) podL.push({ p: [x + 0.15, L.heightAt(x, z) + 0.5 + fr0() * 0.4, z], s: 0.09 + fr0() * 0.08, c: fr0() < 0.5 ? 0xaafcff : 0xff9af4 });
+      }
+      for (let i = 0, n = k.ql(0, 26, 46); i < n * 6 && rockL.length < n; i++) {
+        const I = pick(), a = fr0() * TAU, R = Math.sqrt(fr0()) * I.r, x = I.x + Math.cos(a) * R, z = I.z + Math.sin(a) * R;
+        if (!clear(I, x, z, 0.8)) continue;
+        const sc = 0.35 + fr0() * 0.7;
+        rockL.push({ p: [x, L.heightAt(x, z) + 0.08 * sc, z], r: [fr0() * 3, fr0() * 3, fr0() * 3], s: [sc, sc * 0.7, sc * 0.9], c: _col.set(0x4a4262).offsetHSL(0, 0, (fr0() - 0.5) * 0.08).getHex() });
+      }
+      if (grassL.length) k.inst(bladeTuft(k, k.ql(0, 5, 7), 0.7, 0.032, 0.25), k.glow(0xffffff, { side: THREE.DoubleSide }), grassL);
+      if (podL.length) k.inst(P.sphLo, k.glow(0xffffff), podL);
+      if (rockL.length) k.inst(rockGeo(k, 17), k.std(0xffffff, { flat: true, rough: 0.9, surf: { kind: 'rock', strata: 2.5, moss: 0x1f6a7a, mossAmt: 0.6, glow: 0x7ae8ff, glowAmt: 0.5, bump: 1.2 } }), rockL, { cast: true, recv: true });
+    }
     // observatory (open rib dome), star forge, garden, broken ring, altar, well, beacon
     const O = L.OBS, ST = [], GL = [];
     for (const s of L.obsSegs) ST.push({ g: P.box, p: [s.x, O.y + 2.2, s.z], r: [0, -s.a + Math.PI / 2, 0], s: [3.4, 4.4, 0.8], c: 0x8a86a0 });
@@ -1923,8 +2379,8 @@ const KB = (() => {
     { const I9 = L.ISL[9], y = L.heightAt(I9.x, I9.z); ST.push({ g: P.cyl6, p: [I9.x, y + 5, I9.z], s: [2.2, 10, 2.2], c: 0x8a8aa8 }, { g: P.cyl6, p: [I9.x, y + 0.4, I9.z], s: [5, 0.8, 5], c: 0x5a5a78 });
       GL.push({ g: P.oct, p: [I9.x, y + 12.2, I9.z], s: [2.2, 3.6, 2.2], c: 0xffffff }); }
     // arrival platform ring
-    { const I0 = L.ISL[0]; GL.push({ g: P.torus, p: [I0.x, L.heightAt(I0.x, I0.z + 5) + 0.15, I0.z + 5], r: [Math.PI / 2, 0, 0], s: [9, 9, 5], c: 0x9af8ff }); }
-    k.merged(ST, k.std(0xffffff, { vc: true, rough: 0.6, metal: 0.35 }), { cast: true, recv: true });
+    { const I0 = L.ISL[0]; GL.push({ g: P.torus, p: [I0.x, L.heightAt(I0.x, I0.z + 5) + 0.15, I0.z + 5], r: [Math.PI / 2, 0, 0], s: [9, 9, 2.2], c: 0x5ab8d0 }); }
+    k.merged(ST, k.std(0xffffff, { vc: true, rough: 0.6, metal: 0.35, surf: { kind: 'stone', bw: 1.1, bh: 0.55, carve: true, carveStep: 2.2, carveOff: 0.3, moss: 0x2a5a7a, mossAmt: 0.55, base: 14 } }), { cast: true, recv: true });
     k.merged([...GL, ...tips], k.glow(0xffffff, { vc: true }));
     k.inst(P.ico1, k.glow(0xffffff, { additive: true }), L.gTrees.map((t) => ({ p: [t.x, t.y + 5.6 * t.s, t.z], s: 3.2 * t.s, c: [0x8a4aff, 0x4af0d8, 0xff6ad8][Math.floor(t.ph) % 3] })));
     // forge core + rotating rings
@@ -1940,7 +2396,8 @@ const KB = (() => {
     const fr = mulberry(1717);
     const rocks = scatter(fr, k.ql(30, 55, 80), 3000, -150, 140, -160, 140, (x, z) => !L.ISL.some((I) => dist2(x, z, I.x, I.z) < I.r + 6) && !L.bridges.some((b) => segDist(x, z, b.ax, b.az, b.bx, b.bz).d < 8),
       (x, z) => ({ p: [x, -25 + fr() * 70, z], r: [fr() * 3, fr() * 3, fr() * 3], s: 1 + fr() * 4, c: fr() < 0.6 ? 0x4a3a5a : 0x6a4a7a }));
-    k.inst(P.dode, k.std(0xffffff, { flat: true, rough: 0.9 }), rocks);
+    const fRock = rockGeo(k, 11, k.ql(0, 0, 1));
+    k.inst(fRock, k.std(0xffffff, { flat: true, rough: 0.9, surf: { kind: 'rock', strata: 2, tint: 0x7a4a9a, glow: 0x9a7aff, glowAmt: 0.7 } }), rocks);
     const ringGroup = new THREE.Group(); k.add(ringGroup);
     const deb = [];
     for (let i = 0; i < k.ql(40, 70, 110); i++) { const a = fr() * TAU, R = 190 + fr() * 40; deb.push({ p: [Math.cos(a) * R, -10 + (fr() - 0.5) * 30, Math.sin(a) * R], r: [fr() * 3, fr() * 3, 0], s: 2 + fr() * 6, c: 0x5a4a6a }); }
@@ -1965,7 +2422,7 @@ const KB = (() => {
       rings[0].rotation.set(t * 0.6, t * 0.3, 0); rings[1].rotation.set(-t * 0.4, 0, t * 0.5); rings[2].rotation.set(Math.PI / 2, t * 0.7, t * 0.2);
       ringGroup.rotation.y = t * 0.01;
       stars.rotation.y = t * 0.002; motes.rotation.y = -t * 0.004;
-      if (deckMesh) deckMesh.material.color.setScalar(0.85 + Math.sin(t * 1.5) * 0.15);
+      if (deckMesh) deckMesh.material.uniforms.uAlpha.value = 0.9 + Math.sin(t * 1.5) * 0.1;
       if (hidMesh) {
         // the hidden bridge only shimmers into view when the player is close to it
         let near = 0;
@@ -1973,7 +2430,7 @@ const KB = (() => {
           const b = hidB, dx = b.bx - b.ax, dz = b.bz - b.az, tt = clamp(((player.x - b.ax) * dx + (player.z - b.az) * dz) / (dx * dx + dz * dz), 0, 1);
           const d = Math.hypot(player.x - (b.ax + dx * tt), player.z - (b.az + dz * tt)); near = clamp(1 - (d - 4) / 22, 0, 1);
         }
-        hidMesh.material.opacity = 0.12 + near * 0.6 + Math.sin(t * 3) * 0.05;
+        hidMesh.material.uniforms.uAlpha.value = 0.12 + near * 0.6 + Math.sin(t * 3) * 0.05;
       }
       void well; void sea;
     };

@@ -28,22 +28,168 @@ function shade(hex, amt) { _sc.set(hex); _sc.multiplyScalar(1 + amt); _sc.r = Ma
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Procedural textures (DataTexture: works in Node and browser)
-function panelTexture() {
-  const S = 64, d = new Uint8Array(S * S * 4);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    let v = 236;
-    const ex = Math.min(x, S - 1 - x), ey = Math.min(y, S - 1 - y);
-    if (ex < 2 || ey < 2) v = 120; else if (ex < 3 || ey < 3) v = 255;
-    if ((x === 32 || y === 32) && ex > 6 && ey > 6) v = 200;
-    const bx = Math.min(ex, 64), by = Math.min(ey, 64);
-    if (bx >= 5 && bx <= 7 && by >= 5 && by <= 7) v = 150;
-    v += ((x * 7 + y * 13) % 9) - 4;
-    const i = (y * S + x) * 4; d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, v)); d[i + 3] = 255;
-  }
+// Material maps are generated from a height field H (0..1), an albedo field A (0..1) and a roughness field Rg (0..1):
+//   map (sRGB grey, tinted by vertex colours), normalMap (from H, Sobel) and roughnessMap (green channel).
+function hash2(x, y, s) { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+const _nt = new Map();
+function noiseTable(per, s) { const k = per * 1024 + s; let t = _nt.get(k); if (!t) { t = new Float32Array(per * per); for (let y = 0; y < per; y++) for (let x = 0; x < per; x++) t[y * per + x] = hash2(x, y, s); _nt.set(k, t); } return t; }
+function vnoise(x, y, s, per) { // tileable value noise (integer period per)
+  per = Math.max(1, Math.round(per));
+  const t = noiseTable(per, s), xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const x0 = ((xi % per) + per) % per, y0 = ((yi % per) + per) % per, x1 = (x0 + 1) % per, y1 = (y0 + 1) % per;
+  const a = t[y0 * per + x0], b = t[y0 * per + x1], c = t[y1 * per + x0], d = t[y1 * per + x1];
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const FBN = [0, 2, 4 / 3, 8 / 7, 16 / 15, 32 / 31];
+function fbm2(x, y, s, per, oct = 4) { let f = 0, amp = 0.5, p = per; for (let o = 0; o < oct; o++) { f += amp * vnoise(x, y, s + o * 17, p); x *= 2; y *= 2; p *= 2; amp *= 0.5; } return f * FBN[oct]; }
+// generated pixel data is cached per (kind, size); each build wraps it in fresh textures (they are disposed with the map)
+const _texData = new Map();
+function cachedData(key, fn) { let d = _texData.get(key); if (!d) { d = fn(); _texData.set(key, d); } return d; }
+function dataTex(d, S, srgb, rep = true) {
   const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   return t;
+}
+function bakeMaps(S, H, A, Rg, strength) {
+  const map = new Uint8Array(S * S * 4), nrm = new Uint8Array(S * S * 4), rgh = new Uint8Array(S * S * 4);
+  const at = (x, y) => H[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, k = i * 4;
+    const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+    const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+    let nx = -dx * strength, ny = -dy * strength, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    // DataTexture row 0 is v=0 (bottom), so +y in the array is +v: green channel = +v slope
+    nrm[k] = Math.round((nx * 0.5 + 0.5) * 255); nrm[k + 1] = Math.round((ny * 0.5 + 0.5) * 255); nrm[k + 2] = Math.round((nz * 0.5 + 0.5) * 255); nrm[k + 3] = 255;
+    const a = Math.max(0, Math.min(255, Math.round(A[i] * 255))); map[k] = map[k + 1] = map[k + 2] = a; map[k + 3] = 255;
+    const r = Math.max(0, Math.min(255, Math.round(Rg[i] * 255))); rgh[k] = rgh[k + 1] = rgh[k + 2] = r; rgh[k + 3] = 255;
+  }
+  return { S, map, nrm, rgh };
+}
+function mapsFrom(D) { return { map: dataTex(D.map, D.S, true), normalMap: dataTex(D.nrm, D.S, false), roughnessMap: dataTex(D.rgh, D.S, false) }; }
+const smooth01 = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+// Deck plates: one texture tile = 4 m × 4 m (2×2 plates of 2 m), bevelled seams, bolts, one tread plate, scuffs and grime.
+function floorMaps(S) {
+  const H = new Float32Array(S * S), A = new Float32Array(S * S), Rg = new Float32Array(S * S), q = S / 256;
+  const hb = S / 2 / q, bolts = [7, 7, hb - 8, 7, 7, hb - 8, hb - 8, hb - 8];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, px = x % (S / 2), py = y % (S / 2), half = S / 2, qx = x < half ? 0 : 1, qy = y < half ? 0 : 1;
+    const ex = Math.min(px, half - 1 - px), ey = Math.min(py, half - 1 - py), e = Math.min(ex, ey) / q;
+    let h = 0.55 + 0.45 * smooth01(1, 4.5, e), a = 0.80, rg = 0.58;
+    if (e < 1.6) { a = 0.30; rg = 0.92; }
+    else if (e < 4.5) a = 0.66 + 0.04 * e;
+    const n = fbm2(x / (24 * q), y / (24 * q), 3, S / (24 * q), 4), n2 = fbm2(x / (5 * q), y / (5 * q), 9, S / (5 * q), 3);
+    a *= 0.9 + 0.16 * n + 0.05 * (n2 - 0.5); rg += 0.12 * (n - 0.5);
+    // inner inset line + corner bolts
+    const ix = Math.min(ex, ey) / q;
+    if (Math.abs(ix - 11) < 0.9) { h -= 0.18; a *= 0.84; }
+    for (let bi = 0; bi < 8; bi += 2) {
+      const d = Math.hypot(px / q - bolts[bi], py / q - bolts[bi + 1]); if (d >= 2.6) continue;
+      if (d < 2.6) { h += 0.25 * smooth01(2.6, 1.2, d); a = d < 1.0 ? 0.55 : a * 1.08; rg = 0.35; }
+    }
+    if (qx === 0 && qy === 1 && ix > 14) { // diamond tread plate
+      const u = (px / q) / 6, v = (py / q) / 6, fu = u - Math.floor(u) - 0.5, fv = v - Math.floor(v) - 0.5;
+      const dia = ((Math.floor(u) + Math.floor(v)) & 1) ? Math.abs(fu * 0.9 + fv * 0.4) : Math.abs(fu * 0.4 - fv * 0.9);
+      if (dia < 0.12) { h += 0.12; a *= 1.06; rg -= 0.12; }
+    } else if (qx === 1 && qy === 0 && ix > 14 && ix < 34 && (px / q) > 20 && (px / q) < half / q - 20) { // vent slots
+      const sl = (py / q) % 5; if (ix > 16 && ix < 32 && sl < 2.2) { h -= 0.35; a *= 0.35; rg = 0.95; }
+    }
+    // scuffs (walk wear): long faint streaks, smoother + lighter
+    const sc = fbm2(x / (40 * q), y / (3 * q), 21, S / (40 * q), 3);
+    if (sc > 0.62) { a *= 1.08; rg -= 0.18 * (sc - 0.62) / 0.38; }
+    H[i] = h; A[i] = Math.min(1, a); Rg[i] = Math.max(0.2, Math.min(1, rg));
+  }
+  return bakeMaps(S, H, A, Rg, 2.2);
+}
+// Hull / wall plating: tile = 4 m × 4 m; 2 m wide panels, horizontal seams, inset sub-panels, vents, rivet rows, streaky grime.
+function hullMaps(S) {
+  const H = new Float32Array(S * S), A = new Float32Array(S * S), Rg = new Float32Array(S * S), q = S / 256;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, X = x / q, Y = y / q;
+    const px = X % 128, ex = Math.min(px, 128 - px);
+    const rows = [0, 96, 160, 256], ri = Y < 96 ? 0 : Y < 160 ? 1 : 2, ey = Math.min(Y - rows[ri], rows[ri + 1] - Y), e = Math.min(ex, ey);
+    let h = 0.5 + 0.5 * smooth01(0.8, 3.5, e), a = 0.82, rg = 0.42;
+    if (e < 1.2) { a = 0.28; rg = 0.9; }
+    const n = fbm2(x / (30 * q), y / (30 * q), 5, S / (30 * q), 4);
+    const streak = fbm2(x / (3 * q), y / (60 * q), 13, S / (3 * q), 3);
+    a *= 0.9 + 0.12 * n - 0.1 * Math.max(0, streak - 0.55); rg += 0.15 * (n - 0.5) + 0.1 * Math.max(0, streak - 0.55);
+    const inX = ex > 12, inY = ey > 10;
+    if (ri === 1 && inX && inY) { // middle band: inset panel with a slotted vent on every other panel
+      const d = Math.min(ex - 12, ey - 10);
+      h -= 0.22 * smooth01(0, 2, d); a *= 0.93;
+      if (Math.floor(X / 128) % 2 === 0 && d > 6 && ex > 30) { const sl = (Y - rows[1]) % 6; if (sl < 2.6) { h -= 0.4; a *= 0.32; rg = 0.95; } }
+    } else if (ri === 2 && inX && ey > 16) { // tall panel: raised plate
+      const d = Math.min(ex - 12, ey - 16);
+      h += 0.12 * smooth01(0, 2.5, d);
+      if (d > 2.5 && d < 4) a *= 0.9;
+    } else if (ri === 0 && inX && inY) { // kick plate: horizontal ribs
+      if (((Y - 10) % 14) < 2.2 && ey > 12) { h += 0.15; rg -= 0.1; }
+    }
+    // rivet rows along vertical seams
+    if (ex > 3.5 && ex < 7.5) { const ry = Y % 16; const d = Math.hypot(ex - 5.5, ry - 8); if (d < 1.6) { h += 0.3 * smooth01(1.6, 0.6, d); a *= 1.1; rg = 0.3; } }
+    H[i] = h; A[i] = Math.min(1, a); Rg[i] = Math.max(0.18, Math.min(1, rg));
+  }
+  return bakeMaps(S, H, A, Rg, 2.0);
+}
+// Fine grain for matte surfaces (rubber, fabric, painted composite) — tile 2 m.
+function matteMaps(S) {
+  const H = new Float32Array(S * S), A = new Float32Array(S * S), Rg = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, n = fbm2(x / 3, y / 3, 31, S / 3, 3), m = fbm2(x / 20, y / 20, 37, S / 20, 3);
+    H[i] = n * 0.6 + m * 0.4; A[i] = 0.86 + 0.1 * m + 0.04 * (n - 0.5); Rg[i] = 0.8 + 0.15 * (m - 0.5);
+  }
+  return bakeMaps(S, H, A, Rg, 0.9);
+}
+// Floor grating: tile = 1.2 m; square cells with dark voids beneath and a frame bar every tile.
+function grateMaps(S) {
+  const H = new Float32Array(S * S), A = new Float32Array(S * S), Rg = new Float32Array(S * S), cells = 10, c = S / cells;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, fx = x % c, fy = y % c, bar = Math.min(fx, c - fx, fy, c - fy);
+    const frame = Math.min(x, S - 1 - x, y, S - 1 - y);
+    let h, a, rg;
+    if (frame < 3) { h = 1; a = 0.75; rg = 0.4; }
+    else if (bar < 1.6) { h = 0.85 + 0.1 * smooth01(0, 1.6, 1.6 - bar); a = 0.8; rg = 0.38; }
+    else { const d = Math.min(1, (bar - 1.6) / 2.5); h = 0.1; a = 0.06 + 0.05 * (1 - d); rg = 0.95; }
+    A[i] = a * (0.92 + 0.08 * hash2(x, y, 3)); H[i] = h; Rg[i] = rg;
+  }
+  return bakeMaps(S, H, A, Rg, 3.0);
+}
+// Holographic UI panel (additive): frame, header, line graphs, bars, text rows, radar ring, scanlines. White → tinted per vertex.
+function holoTexture(S) {
+  const d = new Uint8Array(S * S * 4), q = S / 256;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const X = x / q, Y = 255 - y / q; let v = 0.06;
+    const e = Math.min(X, 255 - X, Y, 255 - Y);
+    if (e < 2.5) v = 0.95; else if (e < 6) v = 0.12;
+    if (Y > 10 && Y < 30 && X > 10 && X < 246) v = Math.max(v, (X < 90 || (X > 100 && X < 140)) ? 0.75 : 0.18); // header
+    if (X > 12 && X < 150 && Y > 42 && Y < 140) { // graph box
+      const g1 = 92 + Math.sin(X * 0.09) * 22 + Math.sin(X * 0.31) * 8, g2 = 118 + Math.sin(X * 0.05 + 1.7) * 14;
+      if (Math.abs(Y - g1) < 1.6) v = 1; else if (Math.abs(Y - g2) < 1.2) v = Math.max(v, 0.6);
+      if ((X - 12) % 23 < 0.9 || (Y - 42) % 20 < 0.9) v = Math.max(v, 0.2);
+    }
+    if (X > 160 && X < 246 && Y > 42 && Y < 140) { const cx = X - 203, cy = Y - 91, r = Math.hypot(cx, cy); if (Math.abs(r - 40) < 1.5 || Math.abs(r - 24) < 1) v = Math.max(v, 0.8); if (r < 40 && Math.abs(Math.atan2(cy, cx) - 0.7) < 0.35) v = Math.max(v, 0.35 * (1 - r / 40) + 0.2); if (Math.abs(cx) < 0.7 || Math.abs(cy) < 0.7) v = Math.max(v, r < 40 ? 0.3 : v); }
+    if (Y > 152 && Y < 245 && X > 12 && X < 120) { // bars
+      const b = Math.floor((X - 12) / 12), bx = (X - 12) % 12, hgt = 20 + hash2(b, 1, 5) * 70;
+      if (bx > 2 && bx < 10 && (245 - Y) < hgt) v = Math.max(v, 0.55 + 0.4 * ((245 - Y) / hgt));
+    }
+    if (Y > 152 && Y < 245 && X > 132 && X < 246) { // text rows
+      const row = Math.floor((Y - 152) / 9), ry = (Y - 152) % 9, len = 40 + hash2(row, 2, 7) * 70;
+      if (ry > 2 && ry < 6 && X - 132 < len && hash2(Math.floor((X - 132) / 5), row, 11) > 0.25) v = Math.max(v, 0.7);
+    }
+    v *= (y % 3 === 0) ? 0.55 : 1;
+    const k = (y * S + x) * 4, c = Math.round(Math.min(1, v) * 255); d[k] = d[k + 1] = d[k + 2] = c; d[k + 3] = 255;
+  }
+  return d;
+}
+// Soft round sprite (steam / glow halos), alpha falloff.
+function softTexture(S = 64) {
+  const d = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = (x + 0.5) / S * 2 - 1, v = (y + 0.5) / S * 2 - 1, r = Math.hypot(u, v), a = Math.max(0, 1 - r);
+    const k = (y * S + x) * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = Math.round(a * a * (3 - 2 * a) * 255);
+  }
+  const t = new THREE.DataTexture(d, S, S, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 function swirlTexture() {
   const S = 64, d = new Uint8Array(S * S * 4);
@@ -70,6 +216,7 @@ function makeKit(quality, bounds) {
     box: own(new THREE.BoxGeometry(1, 1, 1)),
     cyl: own(new THREE.CylinderGeometry(0.5, 0.5, 1, seg, 1)),
     cone: own(new THREE.CylinderGeometry(0, 0.5, 1, seg, 1)),
+    tube: own(new THREE.CylinderGeometry(0.5, 0.5, 1, lo ? 6 : hi ? 10 : 8, 1, true)),
     sph: own(new THREE.SphereGeometry(0.5, seg, Math.max(6, Math.round(seg * 0.7)))),
     plane: own(new THREE.PlaneGeometry(1, 1)),
     oct: own(new THREE.OctahedronGeometry(0.5, 0)),
@@ -81,36 +228,96 @@ function makeKit(quality, bounds) {
     if (!g) { g = own(new THREE.TorusGeometry(1, Math.max(0.005, k), lo ? 4 : 6, seg * 2)); torusCache.set(k, g); }
     return g;
   };
-  const panelTex = own(panelTexture(), 'texs');
+  const TS = lo ? 128 : 256;
+  const FM = mapsFrom(cachedData('floor' + TS, () => floorMaps(TS))), HM = mapsFrom(cachedData('hull' + TS, () => hullMaps(TS))), MM = mapsFrom(cachedData('matte', () => matteMaps(128)));
+  for (const o of [FM, HM, MM]) for (const k in o) own(o[k], 'texs');
   const swirlTex = own(swirlTexture(), 'texs');
+  const softTex = own(softTexture(), 'texs');
   const std = (o) => own(new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), 'mats');
   const basic = (o) => own(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, ...o }), 'mats');
+  const nS = new THREE.Vector2(1, 1);
   const mats = {
-    metal: std({ metalness: 0.45, roughness: 0.42 }),
-    matte: std({ metalness: 0.05, roughness: 0.85 }),
-    floor: std({ metalness: 0.3, roughness: 0.55, map: panelTex }),
+    metal: std({ metalness: lo ? 0.25 : 0.55, roughness: 0.55, map: HM.map, normalMap: HM.normalMap, normalScale: nS.clone().multiplyScalar(0.9), roughnessMap: HM.roughnessMap }),
+    matte: std({ metalness: 0.04, roughness: 0.92, map: MM.map, normalMap: MM.normalMap, normalScale: nS.clone().multiplyScalar(0.6), roughnessMap: MM.roughnessMap }),
+    floor: std({ metalness: lo ? 0.2 : 0.45, roughness: 0.7, map: FM.map, normalMap: FM.normalMap, normalScale: nS.clone(), roughnessMap: FM.roughnessMap }),
     glow: basic({}),
     pulse: basic({}),
     flick: basic({}),
-    glass: std({ metalness: 0.2, roughness: 0.06, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }),
+    glass: std({ metalness: 0.1, roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.6 }),
     field: basic({ transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
   };
+  // extra detail materials (not on 'low': remapped to their cheap stand-ins, so low keeps its draw-call count)
+  const remap = {};
+  if (lo) { remap.grate = 'floor'; remap.holo = 'glow'; }
+  else {
+    const GM = mapsFrom(cachedData('grate', () => grateMaps(128))); for (const k in GM) own(GM[k], 'texs');
+    mats.grate = std({ metalness: 0.6, roughness: 0.5, map: GM.map, normalMap: GM.normalMap, normalScale: nS.clone().multiplyScalar(1.2), roughnessMap: GM.roughnessMap });
+    mats.holo = basic({ map: own(dataTex(cachedData('holo', () => holoTexture(256)), 256, true, false), 'texs'), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  }
 
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+  // glow intensities above 1 are soft-clipped so true emissive strips bloom a little instead of blowing out
+  const glowK = (k) => (k <= 1 ? k : 1 + (k - 1) * 0.38);
   function addTo(store, tpl, mk, color, x, y, z, sx, sy, sz, o) {
+    mk = remap[mk] || mk;
     const g = tpl.clone();
     if (o && o.q) _q.copy(o.q); else _q.setFromEuler(_e.set(o?.rx || 0, o?.ry || 0, o?.rz || 0, o?.order || 'XYZ'));
     _m.compose(_p.set(x, y, z), _q, _s.set(sx, sy, sz));
+    const lp = g.attributes.position, nV = lp.count;
+    // local template y (−0.5..0.5) before the transform, for vertical shading gradients
+    let ly = null; if (o && o.ao) { ly = new Float32Array(nV); for (let i = 0; i < nV; i++) ly[i] = lp.getY(i); }
     g.applyMatrix4(_m);
-    if (!g.index) { const n = g.attributes.position.count, idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i; g.setIndex(new THREE.BufferAttribute(idx, 1)); }
-    const n = g.attributes.position.count, col = new Float32Array(n * 3);
-    _c.set(color); const k = o?.inten ?? 1;
-    for (let i = 0; i < n; i++) { col[i * 3] = _c.r * k; col[i * 3 + 1] = _c.g * k; col[i * 3 + 2] = _c.b * k; }
+    if (!g.index) { const idx = new Uint32Array(nV); for (let i = 0; i < nV; i++) idx[i] = i; g.setIndex(new THREE.BufferAttribute(idx, 1)); }
+    const n = nV, col = new Float32Array(n * 3), pos = g.attributes.position;
+    _c.set(color); let k = o?.inten ?? 1;
+    if (mk === 'glow' || mk === 'pulse' || mk === 'flick') k = glowK(k);
+    const lit = mk === 'metal' || mk === 'matte' || mk === 'floor' || mk === 'grate';
+    // cheap baked AO: things standing on the floor get darker towards their base
+    let minY = Infinity, maxY = -Infinity; if (lit) for (let i = 0; i < n; i++) { const yy = pos.getY(i); if (yy < minY) minY = yy; if (yy > maxY) maxY = yy; }
+    const grounded = lit && mk !== 'floor' && mk !== 'grate' && minY < 0.08 && minY > -1.2 && maxY - minY > 0.35;
+    for (let i = 0; i < n; i++) {
+      let f = k;
+      if (ly) f *= o.ao[0] + (o.ao[1] - o.ao[0]) * (ly[i] + 0.5);
+      else if (grounded && pos.getY(i) < minY + 0.01) f *= 0.62;
+      col[i * 3] = _c.r * f; col[i * 3 + 1] = _c.g * f; col[i * 3 + 2] = _c.b * f;
+    }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    if (mk === 'floor') { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < n; i++) uv.setXY(i, p.getX(i) / 4, p.getZ(i) / 4); }
+    const uv = g.attributes.uv;
+    if (uv && (mk === 'floor' || mk === 'grate')) { const sc = mk === 'grate' ? 1 / 1.2 : 1 / 4; for (let i = 0; i < n; i++) uv.setXY(i, pos.getX(i) * sc, pos.getZ(i) * sc); }
+    else if (uv && (mk === 'metal' || mk === 'matte')) {
+      const sc = mk === 'matte' ? 1 / 2 : 1 / 4;
+      if (tpl === T.box || tpl === T.plane || tpl === T.oct) { // planar by dominant normal, in metres
+        const nr = g.attributes.normal;
+        for (let i = 0; i < n; i++) {
+          const ax = Math.abs(nr.getX(i)), ay = Math.abs(nr.getY(i)), az = Math.abs(nr.getZ(i));
+          if (ay >= ax && ay >= az) uv.setXY(i, pos.getX(i) * sc, pos.getZ(i) * sc);
+          else if (ax >= az) uv.setXY(i, pos.getZ(i) * sc, pos.getY(i) * sc);
+          else uv.setXY(i, pos.getX(i) * sc, pos.getY(i) * sc);
+        }
+      } else { // curved templates: keep their own parameterisation, scaled to metres
+        let su = 1, sv = 1;
+        if (tpl === T.sph) { su = PI * Math.max(sx, sz); sv = PI * sy * 0.5; }
+        else if (tpl.parameters && tpl.parameters.tube !== undefined) { su = 2 * PI * sx; sv = 2 * PI * tpl.parameters.tube * sx; }
+        else { su = PI * Math.max(sx, sz); sv = sy; }
+        if (tpl === T.tube) for (let i = 0; i < n; i++) { const u0 = uv.getX(i); uv.setXY(i, uv.getY(i) * sv * sc, u0 * su * sc); } // seams across the pipe
+        else for (let i = 0; i < n; i++) uv.setXY(i, uv.getX(i) * su * sc, uv.getY(i) * sv * sc);
+      }
+    }
     for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv' && name !== 'color') g.deleteAttribute(name);
     g.clearGroups();
     store(mk, x, z).push(g);
+  }
+  // raw quad on the floor with per-corner colour multipliers (baked contact shadow / AO strips). Uses the floor material, so the
+  // world-space texture continues seamlessly; corners: [x0z0, x1z0, x1z1, x0z1]
+  function quadTo(store, mk, x0, z0, x1, z1, y, color, m4) {
+    mk = remap[mk] || mk; _c.set(color);
+    const g = new THREE.BufferGeometry(), P = [x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1];
+    const C = new Float32Array(12), U = new Float32Array(8), N = new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), sc = mk === 'grate' ? 1 / 1.2 : 1 / 4;
+    for (let i = 0; i < 4; i++) { C[i * 3] = _c.r * m4[i]; C[i * 3 + 1] = _c.g * m4[i]; C[i * 3 + 2] = _c.b * m4[i]; U[i * 2] = P[i * 3] * sc; U[i * 2 + 1] = P[i * 3 + 2] * sc; }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array([0, 3, 2, 0, 2, 1]), 1));
+    store(mk, (x0 + x1) / 2, (z0 + z1) / 2).push(g);
   }
   const _up = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _pq = new THREE.Quaternion();
   function shapes(store) {
@@ -123,10 +330,11 @@ function makeKit(quality, bounds) {
       oct(x, y, z, r, mk, color, o) { addTo(store, T.oct, mk, color, x, y, z, r * 2, r * 2 * (o?.sy ?? 1), r * 2, o); return api; },
       torus(x, y, z, R, tube, mk, color, o) { addTo(store, torusT(tube / R), mk, color, x, y, z, R, R, R, o); return api; },
       plane(x, y, z, w, d, mk, color, o) { addTo(store, T.plane, mk, color, x, y, z, w, d, 1, o); return api; },
+      quad(x0, z0, x1, z1, y, mk, color, m4) { quadTo(store, mk, Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), y, color, m4); return api; },
       pipe(ax, ay, az, bx, by, bz, r, mk, color, o) {
         _d.set(bx - ax, by - ay, bz - az); const len = _d.length(); if (len < 1e-4) return api;
         _pq.setFromUnitVectors(_up, _d.multiplyScalar(1 / len));
-        addTo(store, T.cyl, mk, color, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, r * 2, len, r * 2, { ...o, q: _pq });
+        addTo(store, o?.capped ? T.cyl : T.tube, mk, color, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2, r * 2, len, r * 2, { ...o, q: _pq });
         return api;
       },
     };
@@ -134,7 +342,7 @@ function makeKit(quality, bounds) {
   }
 
   // world buckets (chunked for frustum culling)
-  const chunkN = lo ? 2 : 3;
+  const chunkN = hi ? 3 : 2; // medium uses 2×2 chunks too: it pays for the extra detail materials without more draw calls
   const bw = (bounds.maxX - bounds.minX) / chunkN, bd = (bounds.maxZ - bounds.minZ) / chunkN;
   const buckets = new Map();
   const worldStore = (mk, x, z) => {
@@ -161,20 +369,40 @@ function makeKit(quality, bounds) {
 
   const K = shapes(worldStore);
   Object.assign(K, {
-    q, lo, hi, seg, T, mats, own, owned, swirlTex,
-    colliders: [], heights: [], gzones: [], zones: [], landmarks: [], lights: [], doors: [], ups: [],
+    q, lo, hi, seg, T, mats, own, owned, swirlTex, softTex, has: (mk) => !remap[mk],
+    colliders: [], heights: [], gzones: [], zones: [], landmarks: [], lights: [], doors: [], ups: [], rooms: [],
+    floorAt(x, z) { for (let i = K.rooms.length - 1; i >= 0; i--) { const r = K.rooms[i]; if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return r.floor; } return null; },
+    raisedAt(x, z) { for (const r of K.heights) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1 && Math.max(r.h0, r.h1) > 0.05) return true; return false; },
+    /** baked contact shadow: a darkened frame of floor around a footprint standing on the y=0 floor */
+    contact(x0, z0, x1, z1, pad = 0.9, dark = 0.42, col) {
+      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, fc = col || K.floorAt(cx, cz);
+      if (!fc || K.raisedAt(cx, cz)) return K;
+      K._ly = ((K._ly || 0) + 1) % 6;
+      const y = 0.007 + K._ly * 0.0016, o = 1, d = dark, X0 = x0 - pad, Z0 = z0 - pad, X1 = x1 + pad, Z1 = z1 + pad;
+      // four bands around the footprint (inner edge dark → outer edge plain floor colour)
+      K.quad(X0, Z0, X1, z0, y, 'floor', fc, [o, o, d, d]);
+      K.quad(X0, z1, X1, Z1, y, 'floor', fc, [d, d, o, o]);
+      K.quad(X0, z0, x0, z1, y, 'floor', fc, [o, d, d, o]);
+      K.quad(x1, z0, X1, z1, y, 'floor', fc, [d, o, o, d]);
+      return K;
+    },
     collide(x0, y0, z0, x1, y1, z1) {
       K.colliders.push({ min: new THREE.Vector3(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)), max: new THREE.Vector3(Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)) });
     },
-    solid(x0, z0, x1, z1, y0, y1, mk, color, o) { K.span(x0, y0, z0, x1, y1, z1, mk, color, o); K.collide(x0, y0 - 1, z0, x1, y1, z1); return K; },
+    solid(x0, z0, x1, z1, y0, y1, mk, color, o) {
+      K.span(x0, y0, z0, x1, y1, z1, mk, color, o); K.collide(x0, y0 - 1, z0, x1, y1, z1);
+      const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0);
+      if (y0 <= 0.05 && y1 > 0.3 && w * d < 900 && !(o && o.noContact)) K.contact(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), Math.min(1.3, 0.35 + 0.12 * Math.min(w, d) + 0.08 * y1), 0.45);
+      return K;
+    },
     floorRect(x0, z0, x1, z1, y, color) { K.plane((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, z1 - z0, 'floor', color, { rx: -PI / 2 }); },
-    ceilRect(x0, z0, x1, z1, y, color) { K.plane((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, z1 - z0, 'matte', color, { rx: PI / 2 }); },
+    ceilRect(x0, z0, x1, z1, y, color) { K.plane((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, z1 - z0, 'metal', color, { rx: PI / 2 }); },
     flat(x0, z0, x1, z1, h) { K.heights.push({ x0, z0, x1, z1, h0: h, h1: h, axis: null }); },
     ramp(x0, z0, x1, z1, hMin, hMax, axis) { K.heights.push({ x0, z0, x1, z1, h0: hMin, h1: hMax, axis }); },
     lowG(spec) { K.gzones.push(spec); },
     zone(name, x0, z0, x1, z1, prio = 0) { K.zones.push({ name, x0, z0, x1, z1, prio }); },
     landmark(name, x, z) { K.landmarks.push({ name, x, z }); },
-    light(x, y, z, color, intensity, dist) { K.lights.push({ x, y, z, color, intensity, dist }); },
+    light(x, y, z, color, intensity, dist, prio = 0) { K.lights.push({ x, y, z, color, intensity, dist, prio }); },
     part() {
       const m = new Map();
       const store = (mk) => { let l = m.get(mk); if (!l) { l = []; m.set(mk, l); } return l; };
@@ -215,24 +443,79 @@ function sideCollide(K, si, a, b, y0, y1, th = CT) {
   if (si.ax === 'x') K.collide(a, y0, si.f - th / 2, b, y1, si.f + th / 2);
   else K.collide(si.f - th / 2, y0, a, si.f + th / 2, y1, b);
 }
+// floor AO strip along the base of a wall (inner side), using the floor material so the plating continues under it
+function wallAO(K, si, a, b, fc, w = 1.5, d = 0.4) {
+  const off = WT / 2, o = 1;
+  if (si.s === 'N') K.quad(a, si.f - off - w, b, si.f - off, 0.006, 'floor', fc, [o, o, d, d]);
+  else if (si.s === 'S') K.quad(a, si.f + off, b, si.f + off + w, 0.006, 'floor', fc, [d, d, o, o]);
+  else if (si.s === 'E') K.quad(si.f - off - w, a, si.f - off, b, 0.006, 'floor', fc, [o, d, d, o]);
+  else K.quad(si.f + off, a, si.f + off + w, b, 0.006, 'floor', fc, [d, o, o, d]);
+}
 function wallSeg(K, si, a, b, h, r, style) {
-  sideBox(K, si, a, b, 0, h, WT, 0, 'metal', r.wall);
-  const len = b - a, step = (style === 'shaft' ? 3 : (r.ribs || 6)) * (K.lo ? 2 : 1);
-  sideBox(K, si, a, b, 0.22, 0.3, 0.06, WT / 2 + 0.03, 'glow', r.trim, { inten: 1.8 });
-  if (style !== 'shaft' && h > 5.5) { const y = Math.min(h - 0.8, 4.6); sideBox(K, si, a, b, y, y + 0.08, 0.06, WT / 2 + 0.03, 'glow', r.trim, { inten: 1.4 }); }
-  const n = Math.max(1, Math.floor(len / step));
-  const rib = r.rib || shade(r.wall, -0.22);
-  for (let i = 1; i < n; i++) { const u = a + i * (len / n); sideBox(K, si, u - 0.18, u + 0.18, 0, h, 0.45, WT / 2 + 0.2, 'metal', rib); }
-  if (!K.lo && style !== 'shaft') {
-    for (let i = 0; i < n; i++) {
-      const u0 = a + i * (len / n) + 0.6, u1 = a + (i + 1) * (len / n) - 0.6; if (u1 - u0 < 1) continue;
-      sideBox(K, si, u0, u1, 1.0, Math.min(h - 1.2, 3.6), 0.08, WT / 2 + 0.04, 'matte', r.panel || shade(r.wall, -0.12));
+  const shaft = style === 'shaft', len = b - a;
+  // slab: lower 3 m carry the AO gradient, the rest is plain
+  const yb = K.lo ? h : Math.min(h, 3.2);
+  sideBox(K, si, a, b, 0, yb, WT, 0, 'metal', r.wall, { ao: [K.lo ? 0.7 : 0.55, 1] });
+  if (h > yb + 0.01) sideBox(K, si, a, b, yb, h, WT, 0, 'metal', r.wall, { ao: [1, 0.82] });
+  const kick = r.kick || shade(r.wall, -0.42);
+  if (!K.lo) sideBox(K, si, a, b, 0, 0.85, 0.12, WT / 2 + 0.06, 'metal', kick, { ao: [0.55, 1] });
+  if (!K.lo) sideBox(K, si, a, b, 0.86, 0.94, 0.06, WT / 2 + 0.1, 'metal', shade(r.wall, -0.2));
+  sideBox(K, si, a, b, 0.3, 0.36, 0.04, WT / 2 + (K.lo ? 0.03 : 0.13), 'glow', r.trim, { inten: 1.6 });
+  if (!shaft && h > 5.5) {
+    const y = Math.min(h - 0.8, 4.6);
+    sideBox(K, si, a, b, y - 0.12, y + 0.2, 0.14, WT / 2 + 0.07, 'metal', shade(r.wall, -0.3));
+    sideBox(K, si, a, b, y, y + 0.07, 0.05, WT / 2 + 0.15, 'glow', r.trim, { inten: 1.3 });
+  }
+  if (!shaft && !K.lo) { // ceiling cornice + cove light
+    sideBox(K, si, a, b, h - 0.55, h, 0.6, WT / 2 + 0.3, 'metal', shade(r.wall, -0.35));
+    sideBox(K, si, a, b, h - 0.62, h - 0.55, 0.3, WT / 2 + 0.45, 'glow', r.light || '#e8f4ff', { inten: 1.0 });
+  }
+  const step = (shaft ? 3 : (r.ribs || 6)) * (K.lo ? 2 : 1);
+  const nb = Math.max(1, Math.floor(len / step));
+  const rib = r.rib || shade(r.wall, -0.22), rnd = rng(Math.round(a * 13 + si.f * 7 + h * 3) + 99);
+  for (let i = 1; i < nb; i++) {
+    const u = a + i * (len / nb);
+    sideBox(K, si, u - 0.18, u + 0.18, 0, h, 0.45, WT / 2 + 0.2, 'metal', rib, { ao: [0.7, 1] });
+    if (K.hi && !shaft) {
+      sideBox(K, si, u - 0.3, u + 0.3, 0, 1.1, 0.6, WT / 2 + 0.28, 'metal', shade(rib, -0.25), { ao: [0.55, 1] }); // rib foot
+      sideBox(K, si, u - 0.035, u + 0.035, 1.4, h - 1.4, 0.03, WT / 2 + 0.44, 'glow', r.trim, { inten: 1.1 });   // vertical light seam
     }
   }
-  if (style === 'shaft') { // pipes along the shaft wall
+  if (!shaft && !K.lo) {
+    // conduit pipes running along the upper wall, with brackets at the ribs
+    const py = Math.max(2.8, Math.min(h - 1.3, 6.2));
+    const [ax, az] = sidePt(si, a + 0.2, WT / 2 + 0.34), [bx, bz] = sidePt(si, b - 0.2, WT / 2 + 0.34);
+    K.pipe(ax, py, az, bx, py, bz, 0.11, 'metal', '#7b8492');
+    const [cx, cz] = sidePt(si, a + 0.2, WT / 2 + 0.6), [dx, dz] = sidePt(si, b - 0.2, WT / 2 + 0.6);
+    K.pipe(cx, py - 0.05, cz, dx, py - 0.05, dz, 0.07, 'metal', r.pipe || '#a0743a');
+    if (K.hi) for (let i = 0; i <= nb; i++) { const u = Math.min(b - 0.3, Math.max(a + 0.3, a + i * (len / nb))); sideBox(K, si, u - 0.08, u + 0.08, py - 0.2, py + 0.16, 0.7, WT / 2 + 0.35, 'metal', '#3a414c'); }
+    // bay greebles between ribs
+    for (let i = 0; i < nb; i++) {
+      const u0 = a + i * (len / nb) + 0.6, u1 = a + (i + 1) * (len / nb) - 0.6; if (u1 - u0 < 1.4) continue;
+      const um = (u0 + u1) / 2, kind = rnd(), top = Math.min(py - 0.45, 3.6);
+      sideBox(K, si, u0, u1, 1.15, top, 0.08, WT / 2 + 0.04, 'matte', r.panel || shade(r.wall, -0.12));
+      if (kind < 0.22 && K.has('holo') && u1 - u0 > 2.2) { // wall screen
+        sideBox(K, si, um - 1.05, um + 1.05, 1.55, 2.85, 0.1, WT / 2 + 0.12, 'metal', '#262b33');
+        sideBox(K, si, um - 0.95, um + 0.95, 1.62, 2.78, 0.02, WT / 2 + 0.18, 'holo', r.holo || r.trim, { inten: 0.85 });
+      } else if (kind < 0.45 && K.hi) { // vent grille
+        sideBox(K, si, um - 0.8, um + 0.8, 1.5, 2.6, 0.12, WT / 2 + 0.1, 'metal', '#2a2f37');
+        for (let k = 0; k < 6; k++) sideBox(K, si, um - 0.72, um + 0.72, 1.6 + k * 0.17, 1.66 + k * 0.17, 0.08, WT / 2 + 0.19, 'metal', '#59616d');
+      } else if (kind < 0.7 && K.hi) { // junction box with status LEDs + vertical conduit
+        sideBox(K, si, um - 0.45, um + 0.45, 1.6, 2.5, 0.3, WT / 2 + 0.18, 'metal', '#4a525e');
+        sideBox(K, si, um - 0.3, um - 0.2, 2.3, 2.38, 0.04, WT / 2 + 0.34, 'glow', rnd() > 0.5 ? '#55ff9a' : '#ffb347', { inten: 2 });
+        sideBox(K, si, um - 0.1, um, 2.3, 2.38, 0.04, WT / 2 + 0.34, 'glow', r.trim, { inten: 2 });
+        const [px, pz] = sidePt(si, um + 0.25, WT / 2 + 0.28); K.cyl(px, (2.5 + py) / 2, pz, 0.05, py - 2.5, 'metal', '#8c96a3');
+      } else if (K.hi) { // stencilled hazard plate
+        sideBox(K, si, um - 0.6, um + 0.6, 1.25, 1.5, 0.03, WT / 2 + 0.1, 'matte', '#d8a630');
+      }
+    }
+  }
+  if (shaft) { // pipes along the shaft wall
     sideBox(K, si, a, b, 2.65, 2.85, 0.2, WT / 2 + 0.25, 'metal', '#6b5a44');
     sideBox(K, si, a, b, 3.0, 3.15, 0.15, WT / 2 + 0.55, 'metal', '#4c5562');
+    if (!K.lo) { const [ax, az] = sidePt(si, a + 0.1, WT / 2 + 0.3), [bx, bz] = sidePt(si, b - 0.1, WT / 2 + 0.3); K.pipe(ax, 2.35, az, bx, 2.35, bz, 0.09, 'metal', '#8a5a3a'); }
   }
+  if (r.floor && style !== 'exterior') wallAO(K, si, a, b, r.floor, shaft ? 0.9 : 1.6, shaft ? 0.5 : 0.42);
 }
 function windowSeg(K, si, a, b, h, r) {
   const top = Math.max(2.4, h - 0.9);
@@ -242,6 +525,9 @@ function windowSeg(K, si, a, b, h, r) {
   const n = Math.max(1, Math.round((b - a) / 5));
   for (let i = 0; i <= n; i++) { const u = a + i * (b - a) / n; sideBox(K, si, u - 0.2, u + 0.2, 1.1, top, WT + 0.1, 0, 'metal', shade(r.wall, -0.15)); }
   sideBox(K, si, a, b, 1.05, 1.15, 0.1, WT / 2 + 0.05, 'glow', r.trim, { inten: 1.5 });
+  if (!K.lo) sideBox(K, si, a, b, 0.95, 1.08, 0.5, WT / 2 + 0.2, 'metal', shade(r.wall, -0.3));   // sill
+  if (!K.lo) sideBox(K, si, a, b, top - 0.12, top, 0.4, WT / 2 + 0.15, 'metal', shade(r.wall, -0.35)); // head
+  wallAO(K, si, a, b, r.floor, 1.2, 0.5);
 }
 function railSeg(K, si, a, b, r) {
   const n = Math.max(1, Math.round((b - a) / 3));
@@ -263,6 +549,7 @@ function doorFrame(K, si, a, b, dh, trim) {
 function buildRoom(K, r) {
   const style = r.style || 'room', h = r.h || 8, dh = Math.min(r.dh ?? (style === 'shaft' ? 2.9 : 5), h - 0.6);
   K.zone(r.name, r.x0, r.z0, r.x1, r.z1, style === 'corridor' || style === 'shaft' ? 0 : 1);
+  K.rooms.push({ x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, floor: r.floor });
   K.floorRect(r.x0, r.z0, r.x1, r.z1, 0, r.floor);
   if (style !== 'exterior' && r.ceil !== false) K.ceilRect(r.x0, r.z0, r.x1, r.z1, h, r.ceilColor || shade(r.wall, -0.4));
   for (const s of ['N', 'S', 'E', 'W']) {
@@ -304,35 +591,69 @@ function hangarBay(K, si, r) {
 function roomDeco(K, r, h) {
   const w = r.x1 - r.x0, d = r.z1 - r.z0, sp = K.lo ? 16 : 10;
   const nx = Math.max(1, Math.round(w / sp)), nz = Math.max(1, Math.round(d / sp));
-  const lc = r.light || '#e8f4ff';
+  const lc = r.light || '#e8f4ff', beam = shade(r.wall, -0.45);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    K.box(r.x0 + (i + 0.5) * w / nx, h - 0.08, r.z0 + (j + 0.5) * d / nz, 2.6, 0.1, 0.9, 'glow', lc, { inten: 1.3 });
+    const x = r.x0 + (i + 0.5) * w / nx, z = r.z0 + (j + 0.5) * d / nz;
+    if (!K.lo) K.box(x, h - 0.12, z, 3.1, 0.16, 1.3, 'metal', '#2c323b');   // light housing
+    K.box(x, h - 0.2, z, 2.6, 0.06, 0.9, 'glow', lc, { inten: 1.15 });
   }
-  if (!K.lo) for (let i = 1; i < nx; i++) K.box(r.x0 + i * w / nx, h - 0.35, (r.z0 + r.z1) / 2, 0.5, 0.6, d - 1, 'metal', shade(r.wall, -0.35));
-  // floor border band
+  if (!K.lo) {
+    for (let i = 1; i < nx; i++) K.box(r.x0 + i * w / nx, h - 0.35, (r.z0 + r.z1) / 2, 0.5, 0.6, d - 1, 'metal', beam);
+    for (let j = 1; j < nz; j++) K.box((r.x0 + r.x1) / 2, h - 0.25, r.z0 + j * d / nz, w - 1, 0.4, 0.35, 'metal', beam);
+  }
+  // floor border band + inner hazard-free walkway inlay
   const bc = r.band || shade(r.floor, -0.35);
-  K.box((r.x0 + r.x1) / 2, 0.01, r.z0 + 1.2, w - 1.6, 0.02, 0.5, 'matte', bc);
-  K.box((r.x0 + r.x1) / 2, 0.01, r.z1 - 1.2, w - 1.6, 0.02, 0.5, 'matte', bc);
-  K.box(r.x0 + 1.2, 0.01, (r.z0 + r.z1) / 2, 0.5, 0.02, d - 1.6, 'matte', bc);
-  K.box(r.x1 - 1.2, 0.01, (r.z0 + r.z1) / 2, 0.5, 0.02, d - 1.6, 'matte', bc);
+  K.box((r.x0 + r.x1) / 2, 0.012, r.z0 + 1.9, w - 3.0, 0.02, 0.5, 'matte', bc);
+  K.box((r.x0 + r.x1) / 2, 0.012, r.z1 - 1.9, w - 3.0, 0.02, 0.5, 'matte', bc);
+  K.box(r.x0 + 1.9, 0.012, (r.z0 + r.z1) / 2, 0.5, 0.02, d - 3.0, 'matte', bc);
+  K.box(r.x1 - 1.9, 0.012, (r.z0 + r.z1) / 2, 0.5, 0.02, d - 3.0, 'matte', bc);
+  if (!K.lo) { // thin emissive inlay just inside the band
+    K.box((r.x0 + r.x1) / 2, 0.013, r.z0 + 2.3, w - 3.8, 0.02, 0.06, 'glow', r.trim, { inten: 0.9 });
+    K.box((r.x0 + r.x1) / 2, 0.013, r.z1 - 2.3, w - 3.8, 0.02, 0.06, 'glow', r.trim, { inten: 0.9 });
+  }
 }
 function corridorDeco(K, r, h, style) {
   const alongX = (r.x1 - r.x0) >= (r.z1 - r.z0);
   const a0 = alongX ? r.x0 : r.z0, a1 = alongX ? r.x1 : r.z1, c0 = alongX ? r.z0 : r.x0, c1 = alongX ? r.z1 : r.x1;
   const step = (style === 'shaft' ? 4 : 5) * (K.lo ? 2 : 1), cm = (c0 + c1) / 2, wid = c1 - c0;
   const doorsA = (alongX ? [...((r.doors && r.doors.N) || []), ...((r.doors && r.doors.S) || [])] : [...((r.doors && r.doors.E) || []), ...((r.doors && r.doors.W) || [])]);
-  const arch = shade(r.wall, -0.25);
+  const arch = shade(r.wall, -0.25), shaft = style === 'shaft';
+  const P = (u, c, y, sx, sy, sc, mk, col, o) => alongX ? K.box(u, y, c, sx, sy, sc, mk, col, o) : K.box(c, y, u, sc, sy, sx, mk, col, o);
+  const Pp = (ua, ca, ya, ub, cb, yb, rad, mk, col) => alongX ? K.pipe(ua, ya, ca, ub, yb, cb, rad, mk, col) : K.pipe(ca, ya, ua, cb, yb, ub, rad, mk, col);
+  const Q = (u0, cA, u1, cB, mk, col, m4) => alongX ? K.quad(u0, cA, u1, cB, 0.008, mk, col, m4) : K.quad(cA, u0, cB, u1, 0.008, mk, col, m4);
   for (let u = a0 + step / 2; u < a1 - 0.5; u += step) {
     if (doorsA.some(([a, b]) => u > a - 1.2 && u < b + 1.2)) continue;
-    const P = (c, y, sx, sy, sc, mk, col, o) => alongX ? K.box(u, y, c, sx, sy, sc, mk, col, o) : K.box(c, y, u, sc, sy, sx, mk, col, o);
-    P(c0 + 0.55, h / 2, 0.5, h, 0.35, 'metal', arch); P(c1 - 0.55, h / 2, 0.5, h, 0.35, 'metal', arch);
-    P(cm, h - 0.3, 0.5, 0.6, wid - 0.8, 'metal', arch);
-    P(c0 + 0.62, 0.9, 0.08, 0.6, 0.06, 'glow', r.trim, { inten: 2 }); P(c1 - 0.62, 0.9, 0.08, 0.6, 0.06, 'glow', r.trim, { inten: 2 });
+    P(u, c0 + 0.55, h / 2, 0.5, h, 0.35, 'metal', arch, { ao: [0.6, 1] }); P(u, c1 - 0.55, h / 2, 0.5, h, 0.35, 'metal', arch, { ao: [0.6, 1] });
+    P(u, cm, h - 0.3, 0.5, 0.6, wid - 0.8, 'metal', arch);
+    P(u, c0 + 0.62, 0.9, 0.08, 0.6, 0.06, 'glow', r.trim, { inten: 1.8 }); P(u, c1 - 0.62, 0.9, 0.08, 0.6, 0.06, 'glow', r.trim, { inten: 1.8 });
+    if (K.hi) { // arch shoulders (angled braces) + a light in the arch
+      const sw = Math.min(1.2, wid * 0.18);
+      P(u, c0 + 0.6 + sw / 2, h - 0.6 - sw / 2, 0.42, 0.25, sw * 1.5, 'metal', arch, alongX ? { rx: -PI / 4 } : { rz: PI / 4 });
+      P(u, c1 - 0.6 - sw / 2, h - 0.6 - sw / 2, 0.42, 0.25, sw * 1.5, 'metal', arch, alongX ? { rx: PI / 4 } : { rz: -PI / 4 });
+      P(u, cm, h - 0.62, 0.3, 0.04, Math.min(2.4, wid - 2), 'glow', r.light || '#dff3ff', { inten: 1.1 });
+    }
   }
-  // ceiling light line + floor guide line
   const L = a1 - a0, M = (a0 + a1) / 2;
-  if (alongX) { K.box(M, h - 0.06, cm, L - 0.4, 0.06, 0.35, style === 'shaft' ? 'flick' : 'glow', r.light || '#dff3ff', { inten: 1.4 }); K.box(M, 0.015, cm, L - 0.4, 0.02, 0.12, 'glow', r.trim, { inten: 1.2 }); }
-  else { K.box(cm, h - 0.06, M, 0.35, 0.06, L - 0.4, style === 'shaft' ? 'flick' : 'glow', r.light || '#dff3ff', { inten: 1.4 }); K.box(cm, 0.015, M, 0.12, 0.02, L - 0.4, 'glow', r.trim, { inten: 1.2 }); }
+  // ceiling light line
+  P(M, cm, h - 0.06, L - 0.4, 0.06, 0.35, shaft ? 'flick' : 'glow', r.light || '#dff3ff', { inten: 1.25 });
+  if (!shaft && K.has('grate') && wid >= 5) { // central floor grating with lit edges
+    const gw = Math.min(2.6, wid - 3.2);
+    Q(a0 + 0.2, cm - gw / 2, a1 - 0.2, cm + gw / 2, 'grate', '#9aa5b3', [1, 1, 1, 1]);
+    P(M, cm - gw / 2 - 0.05, 0.013, L - 0.4, 0.02, 0.08, 'glow', r.trim, { inten: 1.1 });
+    P(M, cm + gw / 2 + 0.05, 0.013, L - 0.4, 0.02, 0.08, 'glow', r.trim, { inten: 1.1 });
+  } else P(M, cm, 0.015, L - 0.4, 0.02, 0.12, 'glow', r.trim, { inten: 1.1 });
+  if (!K.lo) { // pipe bundle + cable tray along one upper corner
+    const cc = c1 - 0.95, y0 = h - 0.95;
+    Pp(a0 + 0.1, cc, y0, a1 - 0.1, cc, y0, 0.14, 'metal', '#7b8492');
+    Pp(a0 + 0.1, cc - 0.34, y0 + 0.05, a1 - 0.1, cc - 0.34, y0 + 0.05, 0.1, 'metal', r.pipe || '#a0743a');
+    Pp(a0 + 0.1, cc + 0.02, y0 - 0.3, a1 - 0.1, cc + 0.02, y0 - 0.3, 0.07, 'metal', '#3f6a8a');
+    P(M, c0 + 1.0, h - 0.9, L - 0.2, 0.08, 0.6, 'metal', '#3a414c');
+    if (K.hi) for (let u = a0 + 2; u < a1 - 2; u += 7) { // sagging cables between tray hangers
+      const yy = h - 0.95, sag = 0.35;
+      Pp(u, c0 + 1.0, yy, u + 1.75, c0 + 1.05, yy - sag, 0.035, 'matte', '#22262c');
+      Pp(u + 1.75, c0 + 1.05, yy - sag, u + 3.5, c0 + 1.0, yy, 0.035, 'matte', '#22262c');
+    }
+  }
 }
 function exteriorDeco(K, r) {
   // deck plating seams + hazard edge + beacons
@@ -412,46 +733,108 @@ function addSpace(K, scene, o = {}) {
   stars.renderOrder = -9; stars.name = 'mb_stars'; scene.add(stars);
   return { sky, stars };
 }
+// 3D value noise (planet surface; not tileable, sampled on the unit sphere so the equirect map has no seam)
+let _n3 = null; // 64³ lattice, built once
+function vnoise3(x, y, z, s) {
+  if (!_n3) { _n3 = new Float32Array(64 * 64 * 64); for (let i = 0; i < _n3.length; i++) _n3[i] = hash2(i & 4095, i >> 12, 77); }
+  x += s * 17.31; y += s * 7.77; z += s * 3.19;
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), fx = x - xi, fy = y - yi, fz = z - zi;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz);
+  const X0 = xi & 63, Y0 = (yi & 63) << 6, Z0 = (zi & 63) << 12, X1 = (xi + 1) & 63, Y1 = ((yi + 1) & 63) << 6, Z1 = ((zi + 1) & 63) << 12, T = _n3;
+  const a = T[X0 + Y0 + Z0], b = T[X1 + Y0 + Z0], c = T[X0 + Y1 + Z0], d = T[X1 + Y1 + Z0], e = T[X0 + Y0 + Z1], f = T[X1 + Y0 + Z1], g = T[X0 + Y1 + Z1], h = T[X1 + Y1 + Z1];
+  const x00 = a + (b - a) * u, x10 = c + (d - c) * u, x01 = e + (f - e) * u, x11 = g + (h - g) * u;
+  const y0 = x00 + (x10 - x00) * v, y1 = x01 + (x11 - x01) * v;
+  return y0 + (y1 - y0) * w;
+}
+function fbm3(x, y, z, s, oct) { let f = 0, a = 0.5, n = 0; for (let o = 0; o < oct; o++) { f += a * vnoise3(x, y, z, s + o * 13); n += a; x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5; } return f / n; }
+// Equirect planet maps: day RGB + city lights (A); aux: R clouds, G ocean mask.
+function planetData(W, o) {
+  const Hh = W / 2, day = new Uint8Array(W * Hh * 4), aux = new Uint8Array(W * Hh * 4);
+  const deep = new THREE.Color('#0b2a55'), shallow = new THREE.Color('#1f6f9a'), sand = new THREE.Color(o.sand || '#c9a66a'), land = new THREE.Color(o.land || '#4f7a3a'),
+    dry = new THREE.Color(o.dry || '#9a6a3a'), rock = new THREE.Color('#6d625a'), ice = new THREE.Color('#eef4ff'), c = new THREE.Color();
+  for (let j = 0; j < Hh; j++) {
+    const lat = ((j + 0.5) / Hh - 0.5) * PI, cl = Math.cos(lat), sy = Math.sin(lat);
+    for (let i = 0; i < W; i++) {
+      const lon = ((i + 0.5) / W) * PI * 2, x = Math.cos(lon) * cl, z = Math.sin(lon) * cl, y = sy;
+      const warp = fbm3(x * 1.6 + 7, y * 1.6, z * 1.6, 3, 3) - 0.5;
+      const e = fbm3(x * 2.2 + warp * 1.5, y * 2.2 + warp, z * 2.2 - warp, 11, 6);
+      const k = (j * W + i) * 4, sea = o.sea ?? 0.52;
+      let lights = 0, ocean = 0;
+      if (e < sea) { c.copy(deep).lerp(shallow, smooth01(sea - 0.12, sea, e)); ocean = 1; }
+      else {
+        const t = (e - sea) / (1 - sea), moist = fbm3(x * 4 + 3, y * 4, z * 4, 23, 4);
+        if (t < 0.04) c.copy(sand); else c.copy(land).lerp(dry, smooth01(0.42, 0.62, moist + Math.abs(y) * -0.3 + 0.1)).lerp(rock, smooth01(0.35, 0.7, t));
+        const city = fbm3(x * 18, y * 18, z * 18, 41, 3);
+        if (t > 0.02 && t < 0.4 && city > 0.62) lights = Math.min(1, (city - 0.62) * 4.5);
+      }
+      const pol = Math.abs(y) > 0.75 ? Math.abs(y) + (fbm3(x * 6, y * 6, z * 6, 51, 3) - 0.5) * 0.12 : 0;
+      if (pol > 0.88) { c.lerp(ice, smooth01(0.88, 0.93, pol)); lights = 0; }
+      day[k] = Math.round(Math.pow(c.r, 1 / 2.2) * 255); day[k + 1] = Math.round(Math.pow(c.g, 1 / 2.2) * 255); day[k + 2] = Math.round(Math.pow(c.b, 1 / 2.2) * 255); day[k + 3] = Math.round(lights * 255);
+      const cw = fbm3(x * 3 + 20, y * 7, z * 3, 61, 5), cloud = smooth01(0.5, 0.72, cw + 0.05 * Math.sin(y * 18));
+      aux[k] = Math.round(cloud * 255); aux[k + 1] = ocean * 255; aux[k + 2] = 0; aux[k + 3] = 255;
+    }
+  }
+  return { W, H: Hh, day, aux };
+}
+const PLANET_VS = `varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const PLANET_FS = `uniform sampler2D tDay; uniform sampler2D tAux; uniform vec3 sunDir; uniform vec3 atm; uniform float time; uniform float lightsK;
+varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main() {
+  vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+  float ndl = dot(n, sunDir); float dayK = smoothstep(-0.12, 0.22, ndl);
+  vec4 d = texture2D(tDay, vUv); vec3 alb = d.rgb * d.rgb; // stored ~gamma 2 → linear
+  float cloud = texture2D(tAux, vUv + vec2(time * 0.0015, 0.0)).r; float ocean = texture2D(tAux, vUv).g;
+  float shade = max(ndl, 0.0);
+  vec3 col = alb * (0.015 + 1.35 * shade);
+  col = mix(col, vec3(0.92, 0.95, 1.0) * (0.02 + 1.3 * shade), cloud * 0.92);
+  vec3 h = normalize(sunDir + v); col += vec3(1.0, 0.93, 0.8) * pow(max(dot(n, h), 0.0), 70.0) * ocean * (1.0 - cloud) * dayK * 1.4;
+  col += vec3(1.0, 0.68, 0.32) * d.a * (1.0 - dayK) * (1.0 - cloud * 0.85) * lightsK;
+  float fr = pow(1.0 - max(dot(n, v), 0.0), 2.6);
+  col += atm * fr * (0.08 + 1.3 * smoothstep(-0.35, 0.5, ndl));
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+const ATM_FS = `uniform vec3 sunDir; uniform vec3 atm; varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main() {
+  vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+  float rim = 1.0 - abs(dot(n, v)); float a = pow(rim, 5.0) * 1.6 + pow(rim, 1.6) * 0.06;
+  float lit = 0.12 + 1.1 * smoothstep(-0.4, 0.6, dot(n, sunDir));
+  gl_FragColor = vec4(atm * a * lit, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+const _planetCache = new Map();
 function buildPlanet(K, o) {
   const g = new THREE.Group(); g.name = 'mb_planet';
-  const lo = K.lo;
-  const geo = K.own(new THREE.SphereGeometry(o.r, lo ? 28 : 64, lo ? 18 : 40));
-  const pos = geo.attributes.position, n = pos.count, col = new Float32Array(n * 3);
-  const A = new THREE.Color(o.a), B = new THREE.Color(o.b), Cc = new THREE.Color(o.c), ice = new THREE.Color('#e9f2ff'), c = new THREE.Color();
-  for (let i = 0; i < n; i++) {
-    const x = pos.getX(i) / o.r, y = pos.getY(i) / o.r, z = pos.getZ(i) / o.r;
-    const nz = Math.sin(x * 7 + Math.sin(z * 5) * 1.5) * 0.5 + Math.sin(y * 13 + x * 4) * 0.3 + Math.sin(z * 9 - y * 6) * 0.2;
-    const band = 0.5 + 0.5 * Math.sin(y * 9 + nz * 1.6);
-    c.copy(A).lerp(B, band); if (nz > 0.35) c.lerp(Cc, Math.min(1, (nz - 0.35) * 2.2));
-    if (Math.abs(y) > 0.86) c.lerp(ice, Math.min(1, (Math.abs(y) - 0.86) * 9));
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const body = new THREE.Mesh(geo, K.own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, fog: false, emissive: new THREE.Color(o.night || '#0a1020'), emissiveIntensity: 0.6 }), 'mats'));
-  g.add(body);
-  let clouds = null;
-  if (!lo) {
-    const cg = K.own(new THREE.SphereGeometry(o.r * 1.018, 48, 28)), cp = cg.attributes.position, cn = cp.count, ca = new Float32Array(cn * 4);
-    for (let i = 0; i < cn; i++) {
-      const x = cp.getX(i) / o.r, y = cp.getY(i) / o.r, z = cp.getZ(i) / o.r;
-      const v = Math.sin(x * 11 + Math.sin(y * 8) * 2) * Math.cos(z * 9 + x * 3) + Math.sin(y * 17 + z * 5) * 0.4;
-      ca[i * 4] = ca[i * 4 + 1] = ca[i * 4 + 2] = 1; ca[i * 4 + 3] = Math.max(0, Math.min(0.85, (v - 0.15) * 1.4));
-    }
-    cg.setAttribute('color', new THREE.BufferAttribute(ca, 4));
-    clouds = new THREE.Mesh(cg, K.own(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, roughness: 1 }), 'mats'));
-    g.add(clouds);
-  }
-  const atm = new THREE.Mesh(K.own(new THREE.SphereGeometry(o.r * 1.07, 40, 24)), K.own(new THREE.MeshBasicMaterial({ color: o.atm || '#58a8ff', side: THREE.BackSide, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), 'mats'));
-  g.add(atm);
+  const lo = K.lo, W = lo ? 256 : K.hi ? 512 : 384;
+  const key = W + '|' + (o.land || '') + (o.sea ?? '');
+  let D = _planetCache.get(key); if (!D) { D = planetData(W, o); _planetCache.set(key, D); }
+  const mkT = (arr) => { const t = new THREE.DataTexture(arr, D.W, D.H, THREE.RGBAFormat); t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return K.own(t, 'texs'); };
+  const sunDir = new THREE.Vector3(...(o.sun || [-0.75, 0.3, -0.6])).normalize(), atm = new THREE.Color(o.atm || '#58a8ff');
+  const uni = { tDay: { value: mkT(D.day) }, tAux: { value: mkT(D.aux) }, sunDir: { value: sunDir }, atm: { value: atm }, time: { value: 0 }, lightsK: { value: 1.6 } };
+  const geo = K.own(new THREE.SphereGeometry(o.r, lo ? 40 : 72, lo ? 24 : 44));
+  const body = new THREE.Mesh(geo, K.own(new THREE.ShaderMaterial({ uniforms: uni, vertexShader: PLANET_VS, fragmentShader: PLANET_FS, fog: false }), 'mats'));
+  body.name = 'mb_planet_body'; g.add(body);
+  const atmM = new THREE.Mesh(K.own(new THREE.SphereGeometry(o.r * 1.035, lo ? 32 : 56, lo ? 20 : 32)), K.own(new THREE.ShaderMaterial({ uniforms: { sunDir: uni.sunDir, atm: uni.atm }, vertexShader: PLANET_VS, fragmentShader: ATM_FS, fog: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 'mats'));
+  atmM.name = 'mb_planet_atm'; g.add(atmM);
   if (o.ring && !lo) {
-    const rg = K.own(new THREE.RingGeometry(o.r * 1.35, o.r * 2.05, 96, 3)), rp = rg.attributes.position, rc = new Float32Array(rp.count * 3);
-    for (let i = 0; i < rp.count; i++) { const d = Math.hypot(rp.getX(i), rp.getY(i)) / o.r; const v = 0.45 + 0.35 * Math.sin(d * 23) + 0.2 * Math.sin(d * 61); rc[i * 3] = 0.85 * v; rc[i * 3 + 1] = 0.75 * v; rc[i * 3 + 2] = 0.62 * v; }
-    rg.setAttribute('color', new THREE.BufferAttribute(rc, 3));
-    const ring = new THREE.Mesh(rg, K.own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthWrite: false, fog: false }), 'mats'));
-    ring.rotation.x = PI / 2 - 0.32; ring.rotation.y = 0.2; g.add(ring);
+    const rg = K.own(new THREE.RingGeometry(o.r * 1.35, o.r * 2.05, 128, 3)), rp = rg.attributes.position, rc = new Float32Array(rp.count * 4);
+    for (let i = 0; i < rp.count; i++) {
+      const dd = Math.hypot(rp.getX(i), rp.getY(i)) / o.r;
+      const v = 0.45 + 0.3 * Math.sin(dd * 23) + 0.2 * Math.sin(dd * 61) + 0.1 * Math.sin(dd * 140), gap = Math.abs(dd - 1.72) < 0.03 ? 0.1 : 1;
+      rc[i * 4] = 0.9 * v; rc[i * 4 + 1] = 0.8 * v; rc[i * 4 + 2] = 0.68 * v; rc[i * 4 + 3] = Math.max(0, Math.min(1, v * gap * smooth01(1.35, 1.45, dd) * smooth01(2.05, 1.9, dd)));
+    }
+    rg.setAttribute('color', new THREE.BufferAttribute(rc, 4));
+    const ring = new THREE.Mesh(rg, K.own(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.7, depthWrite: false, fog: false }), 'mats'));
+    ring.rotation.x = PI / 2 - 0.32; ring.rotation.y = 0.2; ring.name = 'mb_planet_ring'; g.add(ring);
   }
-  g.position.set(o.x, o.y, o.z); g.rotation.z = 0.35;
-  return { group: g, body, clouds };
+  g.position.set(o.x, o.y, o.z); body.rotation.z = 0.35;
+  // the planet's own sun: a glare sprite far behind the viewer's left shoulder of the planet
+  const glare = new THREE.Sprite(K.own(new THREE.SpriteMaterial({ map: K.softTex, color: '#fff2d8', blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0.9 }), 'mats'));
+  glare.scale.setScalar(60); glare.position.copy(sunDir).multiplyScalar(380).add(new THREE.Vector3(0, 40, 0)); glare.name = 'mb_sun_glare';
+  return { group: g, body, clouds: null, uni, glare };
 }
 // Original ship designs (merged per material). Nose points +Z.
 function shipSerce(P, c) { // light interceptor
@@ -548,6 +931,27 @@ function buildPortal(K, color, faceYaw) {
   return { group: g, disc, mat };
 }
 
+// rising steam puffs (soft sprites, per-particle alpha fade); vents: [[x, y, z, height]]
+function addSteam(K, scene, vents, o = {}) {
+  const PER = K.lo ? 6 : K.hi ? 16 : 12, N = vents.length * PER, sp = new Float32Array(N * 3), col = new Float32Array(N * 4), life = new Float32Array(N), sg = K.own(new THREE.BufferGeometry());
+  const c = new THREE.Color(o.color || '#cfd8e2');
+  for (let i = 0; i < N; i++) { life[i] = ((i % PER) + hash2(i, 3, 5) * 0.6) / PER; col[i * 4] = c.r; col[i * 4 + 1] = c.g; col[i * 4 + 2] = c.b; }
+  sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  const steam = new THREE.Points(sg, K.own(new THREE.PointsMaterial({ map: K.softTex, vertexColors: true, size: o.size || 1.5, transparent: true, depthWrite: false, sizeAttenuation: true }), 'mats'));
+  steam.frustumCulled = false; steam.name = 'mb_steam'; steam.renderOrder = 2; scene.add(steam);
+  const peak = o.alpha || 0.3, speed = o.speed || 0.42;
+  K.ups.push((dt, t) => {
+    for (let i = 0; i < N; i++) {
+      let l = life[i] + dt * speed; if (l > 1) l -= 1; life[i] = l;
+      const v = vents[(i / PER) | 0], ph = i * 2.39996, sway = Math.sin(t * 0.9 + ph) * 0.25 * l;
+      sp[i * 3] = v[0] + Math.sin(ph) * (0.2 + l * 0.9) + sway; sp[i * 3 + 1] = v[1] + l * v[3]; sp[i * 3 + 2] = v[2] + Math.cos(ph) * (0.2 + l * 0.9);
+      col[i * 4 + 3] = peak * Math.min(1, l * 6) * (1 - l) * (1 - l);
+    }
+    sg.attributes.position.needsUpdate = true; sg.attributes.color.needsUpdate = true;
+  });
+  return steam;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // POI system: chests (instanced, opening lids), secrets (instanced crystals), lore tablets (instanced holo panels),
 // NPCs (figure groups + instanced quest markers), portals (groups).
@@ -621,8 +1025,8 @@ function buildPois(K, scene, defs, prefix) {
     K.cyl(l.x, y + 0.03, l.z, 0.6, 0.06, 'glow', '#ffb547', { inten: 1.4 });
     return mk('lore', i, l.x, l.z, { title: l.title, text: l.text });
   });
-  const lg = K.part(); lg.box(0, 0, 0, 0.9, 0.6, 0.02, 'glow', '#ffffff', { inten: 1.2 }); lg.box(0, 0.33, 0, 0.9, 0.03, 0.03, 'glow', '#ffffff', { inten: 2.2 });
-  const lMesh = new THREE.InstancedMesh(lg.geom('glow'), K.mats.glow, Math.max(1, lore.length)); lMesh.name = 'mb_lore'; lMesh.frustumCulled = false;
+  const lk = K.has('holo') ? 'holo' : 'glow', lg = K.part(); lg.box(0, 0, 0, 0.9, 0.6, 0.02, lk, '#ffffff', { inten: 1.1 }); lg.box(0, 0.33, 0, 0.9, 0.03, 0.03, lk, '#ffffff', { inten: 1.6 });
+  const lMesh = new THREE.InstancedMesh(lg.geom(lk), K.mats[lk], Math.max(1, lore.length)); lMesh.name = 'mb_lore'; lMesh.frustumCulled = false;
   lore.forEach((p, i) => { lMesh.setColorAt(i, tmpC.set('#ffb547')); p.collect = () => { if (p.collected) return false; p.collected = true; lMesh.setColorAt(i, tmpC.set('#7a6a52')); lMesh.instanceColor.needsUpdate = true; return true; }; });
   scene.add(lMesh);
 
@@ -695,6 +1099,10 @@ function buildDoors(K, scene) {
   const list = K.doors; if (!list.length) return null;
   const dg = K.part(); dg.box(0, 0.5, 0, 1, 1, 1, 'metal', '#ffffff'); dg.box(0, 0.5, 0, 0.08, 0.96, 1.08, 'metal', '#3a3f48');
   const mesh = new THREE.InstancedMesh(dg.geom('metal'), K.mats.metal, list.length * 2); mesh.name = 'mb_doors'; mesh.frustumCulled = false;
+  // lit band across each leaf + a bright edge where the leaves meet (shares the leaf matrices)
+  const bg = K.part(); bg.box(0, 0.62, 0, 1.03, 0.025, 1.06, 'glow', '#ffffff', { inten: 1.3 }); bg.box(0, 0.3, 0, 1.03, 0.012, 1.06, 'glow', '#ffffff', { inten: 0.8 });
+  const bandGeo = bg.geom('glow');
+  const band = new THREE.InstancedMesh(bandGeo, K.mats.glow, list.length * 2); band.name = 'mb_door_bands'; band.frustumCulled = false;
   const dummy = new THREE.Object3D(), c = new THREE.Color();
   function place(i) {
     const d = list[i], w = (d.b - d.a) / 2, slide = d.open * (w - 0.15);
@@ -702,11 +1110,11 @@ function buildDoors(K, scene) {
       const s = k ? 1 : -1, mid = (d.a + d.b) / 2, u = mid + s * (w / 2 + slide);
       if (d.si.ax === 'x') { dummy.position.set(u, 0, d.si.f); dummy.scale.set(w, d.dh, 0.3); }
       else { dummy.position.set(d.si.f, 0, u); dummy.scale.set(0.3, d.dh, w); }
-      dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); mesh.setMatrixAt(i * 2 + k, dummy.matrix);
+      dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); mesh.setMatrixAt(i * 2 + k, dummy.matrix); band.setMatrixAt(i * 2 + k, dummy.matrix);
     }
   }
-  list.forEach((d, i) => { c.set(d.color); mesh.setColorAt(i * 2, c); mesh.setColorAt(i * 2 + 1, c); d.cx = d.si.ax === 'x' ? (d.a + d.b) / 2 : d.si.f; d.cz = d.si.ax === 'x' ? d.si.f : (d.a + d.b) / 2; place(i); });
-  scene.add(mesh);
+  list.forEach((d, i) => { c.set(d.color); mesh.setColorAt(i * 2, c); mesh.setColorAt(i * 2 + 1, c); c.set(d.trim || '#3fe0ff'); band.setColorAt(i * 2, c); band.setColorAt(i * 2 + 1, c); d.cx = d.si.ax === 'x' ? (d.a + d.b) / 2 : d.si.f; d.cz = d.si.ax === 'x' ? d.si.f : (d.a + d.b) / 2; place(i); });
+  scene.add(mesh); if (!K.lo) scene.add(band);
   return {
     mesh,
     update(dt, fx, fz, hasF) {
@@ -716,7 +1124,7 @@ function buildDoors(K, scene) {
         const target = hasF ? (((fx - d.cx) ** 2 + (fz - d.cz) ** 2) < 81 ? 1 : 0) : 1;
         if (d.open !== target) { d.open = target > d.open ? Math.min(1, d.open + dt * 2.2) : Math.max(0, d.open - dt * 1.4); place(i); dirty = true; }
       }
-      if (dirty) mesh.instanceMatrix.needsUpdate = true;
+      if (dirty) { mesh.instanceMatrix.needsUpdate = true; band.instanceMatrix.needsUpdate = true; }
     },
   };
 }
@@ -753,9 +1161,9 @@ function assemble(K, scene, defs, prefix, extra) {
   const doors = buildDoors(K, scene);
 
   // lights by quality budget (first = most important)
-  const maxL = K.lo ? 1 : K.hi ? 6 : 3;
+  const maxL = K.lo ? 1 : K.hi ? 7 : 3;
   const lights = [];
-  K.lights.slice(0, maxL).forEach((l) => { const pl = new THREE.PointLight(l.color, l.intensity, l.dist, 2); pl.position.set(l.x, l.y, l.z); scene.add(pl); lights.push(pl); });
+  K.lights.slice().sort((a, b) => b.prio - a.prio).slice(0, maxL).forEach((l) => { const pl = new THREE.PointLight(l.color, l.intensity, l.dist, 2); pl.position.set(l.x, l.y, l.z); scene.add(pl); lights.push(pl); });
 
   let time = 0;
   const focus = { x: 0, z: 0 };
@@ -898,40 +1306,54 @@ const ISTASYON_DEFS = {
 function buildIstasyon(quality) {
   const bounds = { minX: -120, maxX: 120, minZ: -120, maxZ: 120 };
   const K = makeKit(quality, bounds);
-  const scene = baseScene('#02040a', '#0a1220', 90, 300);
-  scene.add(new THREE.HemisphereLight('#c4dcff', '#2b2f38', 1.25));
-  const sun = new THREE.DirectionalLight('#fff0dc', 1.5); sun.position.set(-120, 160, 220); scene.add(sun);
+  const scene = baseScene('#02040a', '#08101c', 70, 280);
+  scene.add(new THREE.HemisphereLight('#a9c4ec', '#161a22', K.lo ? 1.05 : 0.62));
+  const sun = new THREE.DirectionalLight('#fff0dc', K.lo ? 1.2 : 0.95); sun.position.set(-120, 160, 220); scene.add(sun);
+  const fill = new THREE.DirectionalLight('#6a8cc8', 0.35); fill.position.set(140, 60, -180); scene.add(fill);
+  scene.userData.grade = { exposure: 1.0, contrast: 1.1, saturation: 1.1, vignette: 0.32 }; scene.userData.envIntensity = 0.42;
   addSpace(K, scene, { seed: 91, neb1: '#2a1650', neb2: '#0b3a55' });
 
   for (const r of ISTASYON_ROOMS) buildRoom(K, { wall: ST.wall, floor: ST.floor, trim: ST.trim, ...r });
   const r = rng(4242);
 
   // ---- Merkez Halka
+  // central dais: stepped plinth, dark emitter plate with concentric light rings, hologram projector
   K.solid(-4.5, -4.5, 4.5, 4.5, 0, 1.2, 'metal', '#3d4552');
-  K.cyl(0, 1.22, 0, 4.0, 0.04, 'glow', '#3fe0ff', { inten: 1.6 });
-  K.torus(0, 1.2, 0, 4.4, 0.12, 'glow', '#3fe0ff', { rx: PI / 2, inten: 2.2 });
+  K.box(0, 0.25, 0, 10.2, 0.5, 10.2, 'metal', '#2f3640');
+  K.cyl(0, 1.22, 0, 4.1, 0.05, 'metal', '#1f252d');
+  for (const [rr, k] of [[3.9, 1.2], [2.9, 0.8], [1.8, 1.0]]) K.torus(0, 1.26, 0, rr, 0.035, 'glow', '#3fe0ff', { rx: PI / 2, inten: k });
+  K.cyl(0, 1.5, 0, 0.9, 0.5, 'metal', '#59616d'); K.cyl(0, 1.78, 0, 0.55, 0.08, 'glow', '#9ff7ff', { inten: 1.4 });
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; K.box(Math.cos(a) * 4.6, 0.62, Math.sin(a) * 4.6, 0.5, 0.06, 0.5, 'pulse', '#3fe0ff', { ry: a, inten: 1.6 }); }
   K.torus(0, 13.2, 0, 15, 0.5, 'metal', '#8792a0', { rx: PI / 2 });
-  K.torus(0, 12.9, 0, 15, 0.12, 'glow', '#3fe0ff', { rx: PI / 2, inten: 2 });
+  K.torus(0, 12.9, 0, 15, 0.1, 'glow', '#3fe0ff', { rx: PI / 2, inten: 1.5 });
+  if (!K.lo) for (let i = 0; i < 16; i++) { const a = i * PI / 8; K.box(Math.cos(a) * 15, 12.55, Math.sin(a) * 15, 0.5, 0.5, 1.4, 'metal', '#5a6472', { ry: -a }); }
   for (let i = 0; i < 8; i++) { const a = i * PI / 4; K.pipe(Math.cos(a) * 15, 13.2, Math.sin(a) * 15, Math.cos(a) * 21.4, 13.8, Math.sin(a) * 21.4, 0.3, 'metal', '#7c8796'); }
-  for (const [x, z] of [[-13, -9], [13, -9], [-13, 9], [13, 9]]) { K.solid(x - 2, z - 0.6, x + 2, z + 0.6, 0, 0.5, 'matte', '#46505e'); K.box(x, 0.85, z + (z > 0 ? 0.5 : -0.5), 4, 0.7, 0.15, 'matte', '#46505e'); }
+  for (const [x, z] of [[-13, -9], [13, -9], [-13, 9], [13, 9]]) { K.solid(x - 2, z - 0.6, x + 2, z + 0.6, 0, 0.5, 'matte', '#46505e'); K.box(x, 0.85, z + (z > 0 ? 0.5 : -0.5), 4, 0.7, 0.15, 'matte', '#46505e'); K.box(x, 0.52, z, 3.8, 0.06, 1.1, 'matte', '#2b4a6a'); }
   for (const [x, z] of [[-17, -17], [17, -17], [-17, 17], [17, 17]]) {
     K.solid(x - 1.6, z - 1.6, x + 1.6, z + 1.6, 0, 0.9, 'metal', '#5a6472'); K.box(x, 0.95, z, 2.9, 0.1, 2.9, 'matte', '#3e2f22');
-    K.cone(x, 2.2, z, 1.0, 2.6, 'matte', '#3f8a4a'); K.sph(x + 0.5, 1.5, z - 0.4, 0.6, 'matte', '#4fa35a');
+    K.box(x, 0.86, z - 1.62, 3.0, 0.05, 0.04, 'glow', '#7dffb0', { inten: 1.2 });
+    K.cone(x, 2.2, z, 1.0, 2.6, 'matte', '#3f8a4a'); K.sph(x + 0.5, 1.5, z - 0.4, 0.6, 'matte', '#4fa35a'); K.sph(x - 0.6, 1.35, z + 0.5, 0.45, 'matte', '#5aa84a');
   }
-  for (const [x, z, ry] of [[0, 21.2, 0], [0, -21.2, 0], [21.2, 0, PI / 2], [-21.2, 0, PI / 2]]) K.box(x, 7.2, z, 5, 1.0, 0.2, 'glow', '#3fe0ff', { ry, inten: 1.3 });
+  // wayfinding screens over the four gates
+  for (const [x, z, ry] of [[0, 21.2, 0], [0, -21.2, 0], [21.2, 0, PI / 2], [-21.2, 0, PI / 2]]) { K.box(x, 7.2, z, 5.4, 1.4, 0.3, 'metal', '#262b33', { ry }); K.box(x, 7.2, z, 5, 1.0, 0.36, 'holo', '#3fe0ff', { ry, inten: 0.9 }); }
   K.landmark('Merkez Halka', 0, 0);
-  K.light(0, 9, 0, '#bfefff', 260, 55);
-  // hub hologram (dynamic)
+  K.light(0, 9, 0, '#bfefff', 260, 55, 10);
+  // hub hologram (dynamic): wire globe of the station, orbit rings and orbiting data panels
   {
     const P = K.part();
-    P.sph(0, 0, 0, 2.4, 'glow', '#3fe0ff', { inten: 0.9 });
-    P.torus(0, 0, 0, 3.4, 0.05, 'glow', '#9ff7ff', { rx: PI / 2 - 0.3, inten: 2 });
-    P.torus(0, 0, 0, 4.0, 0.04, 'glow', '#3fe0ff', { rx: PI / 2 + 0.4, inten: 1.6 });
-    for (let i = 0; i < 6; i++) { const a = i * PI / 3; P.box(Math.cos(a) * 3.0, Math.sin(a * 2) * 0.6, Math.sin(a) * 3.0, 0.5, 0.5, 0.5, 'glow', '#ffffff', { ry: a, inten: 1.8 }); }
-    const holo = P.build('mb_holo'); holo.position.set(0, 5.5, 0);
-    holo.traverse((o) => { if (o.isMesh) { o.material = K.own(o.material.clone(), 'mats'); o.material.transparent = true; o.material.opacity = 0.55; o.material.blending = THREE.AdditiveBlending; o.material.depthWrite = false; } });
+    P.sph(0, 0, 0, 0.55, 'glow', '#bff8ff', { inten: 1.2 });
+    for (let i = 0; i < 3; i++) P.torus(0, 0, 0, 1.9, 0.025, 'glow', '#7feeff', { ry: i * PI / 3, inten: 1.1 });
+    P.torus(0, 0, 0, 1.9, 0.025, 'glow', '#7feeff', { rx: PI / 2, inten: 1.1 });
+    P.torus(0, 0, 0, 3.4, 0.04, 'glow', '#9ff7ff', { rx: PI / 2 - 0.3, inten: 1.3 });
+    P.torus(0, 0, 0, 4.0, 0.03, 'glow', '#3fe0ff', { rx: PI / 2 + 0.4, inten: 1.0 });
+    for (let i = 0; i < 6; i++) { const a = i * PI / 3; P.box(Math.cos(a) * 3.0, Math.sin(a * 2) * 0.5, Math.sin(a) * 3.0, 1.3, 0.8, 0.02, 'holo', '#9ff7ff', { ry: PI / 2 - a, inten: 1 }); }
+    const holo = P.build('mb_holo'); holo.position.set(0, 5.0, 0);
+    holo.traverse((o) => { if (o.isMesh && o.material === K.mats.glow) { o.material = K.own(o.material.clone(), 'mats'); o.material.transparent = true; o.material.opacity = 0.7; o.material.blending = THREE.AdditiveBlending; o.material.depthWrite = false; } });
     scene.add(holo);
-    K.ups.push((dt, t) => { holo.rotation.y = t * 0.35; holo.position.y = 5.5 + Math.sin(t * 0.8) * 0.25; });
+    // projector cone of light
+    const cone = new THREE.Mesh(K.own(new THREE.CylinderGeometry(3.6, 0.5, 3.3, K.lo ? 12 : 24, 1, true)), K.own(new THREE.MeshBasicMaterial({ color: '#3fbfff', transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), 'mats'));
+    cone.position.set(0, 3.45, 0); cone.name = 'mb_holo_cone'; cone.visible = !K.lo; scene.add(cone);
+    K.ups.push((dt, t) => { holo.rotation.y = t * 0.35; holo.position.y = 5.0 + Math.sin(t * 0.8) * 0.2; cone.material.opacity = 0.07 + 0.02 * Math.sin(t * 6.3); });
   }
 
   // ---- Gözlem Güvertesi
@@ -943,9 +1365,9 @@ function buildIstasyon(quality) {
   K.solid(-2, 63, 2, 67, 0, 1.0, 'metal', '#3a414d'); K.box(0, 1.04, 65, 3.6, 0.04, 3.6, 'glow', '#7fd8ff', { inten: 1.2 });
   K.sph(0, 2.0, 65, 0.8, 'glow', '#5fb0ff', { inten: 1.2 }); K.torus(0, 2.0, 65, 1.3, 0.03, 'glow', '#ffffff', { rx: PI / 2 - 0.3, inten: 1.5 });
   K.landmark('Gözlem Güvertesi', 0, 85);
-  K.light(0, 9, 80, '#cfe6ff', 160, 50);
-  const planet = buildPlanet(K, { x: 30, y: -10, z: 280, r: 115, a: '#2f6fa8', b: '#c88a4a', c: '#e9d7b0', atm: '#6ab8ff', night: '#081428', ring: true });
-  scene.add(planet.group);
+  K.light(0, 9, 80, '#cfe6ff', 160, 50, 8);
+  const planet = buildPlanet(K, { x: 30, y: -10, z: 280, r: 115, atm: '#5aa8ff', ring: true, sun: [-0.8, 0.32, -0.5] });
+  scene.add(planet.group); scene.add(planet.glare);
   const moonG = new THREE.Group(); moonG.position.copy(planet.group.position);
   const moon = new THREE.Mesh(K.own(new THREE.IcosahedronGeometry(16, K.lo ? 1 : 3)), K.own(new THREE.MeshStandardMaterial({ color: '#a7a39c', roughness: 0.95, fog: false, flatShading: true }), 'mats'));
   moon.position.set(190, 50, 0); moonG.add(moon); scene.add(moonG);
@@ -954,20 +1376,20 @@ function buildIstasyon(quality) {
   const freighter = fr.build('mb_freighter'); freighter.scale.setScalar(2.2); freighter.rotation.y = PI / 2; freighter.position.set(-300, 25, 170); freighter.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   scene.add(freighter);
   K.ups.push((dt, t) => {
-    planet.body.rotation.y = t * 0.01; if (planet.clouds) planet.clouds.rotation.y = t * 0.016;
+    planet.body.rotation.y = t * 0.01; planet.uni.time.value = t;
     moonG.rotation.y = t * 0.02;
     freighter.position.x = -300 + ((t * 6) % 600); freighter.position.y = 25 + Math.sin(t * 0.2) * 3;
   });
 
   // ---- Biyo-Laboratuvar
   for (const x of [65, 75, 85, 95]) {
-    K.collide(x - 2.2, -1, 103.3, x + 2.2, 6, 107.7);
+    K.collide(x - 2.2, -1, 103.3, x + 2.2, 6, 107.7); K.contact(x - 2.2, 103.3, x + 2.2, 107.7, 1.0, 0.45);
     K.cyl(x, 0.3, 105.5, 2.2, 0.6, 'metal', '#5e6876'); K.cyl(x, 5.6, 105.5, 2.2, 0.6, 'metal', '#5e6876');
     if (x !== 95) { K.cyl(x, 3.0, 105.5, 2.0, 4.6, 'glass', '#a8f0ff'); K.cyl(x, 2.4, 105.5, 1.8, 3.6, 'pulse', '#6a3aff', { inten: 0.9 }); K.sph(x, 3, 105.5, 0.7, 'matte', '#3a5a2a'); }
     else { K.cyl(x, 1.0, 105.5, 2.0, 1.4, 'glass', '#a8f0ff'); for (let i = 0; i < 6; i++) K.box(x - 2 + r() * 4, 0.1, 102.5 - r() * 3, 0.4 + r() * 0.5, 0.05, 0.3, 'glass', '#cdf6ff', { ry: r() * 3 }); K.box(x, 0.02, 101, 3, 0.02, 2, 'glow', '#6a3aff', { inten: 0.8 }); }
   }
   K.solid(62, 85, 72, 88, 0, 1.0, 'metal', '#c9d1db'); K.solid(92, 85, 102, 88, 0, 1.0, 'metal', '#c9d1db'); K.solid(76, 90, 90, 94, 0, 1.0, 'metal', '#c9d1db');
-  for (const [x, z] of [[66, 86.5], [97, 86.5], [83, 92]]) { K.box(x, 1.5, z, 1.4, 0.9, 0.06, 'glow', '#b78cff', { inten: 1.4, rx: -0.3 }); K.cyl(x + 2.5, 1.25, z, 0.25, 0.5, 'glass', '#c8ffd8'); }
+  for (const [x, z] of [[66, 86.5], [97, 86.5], [83, 92]]) { K.box(x, 1.5, z - 0.03, 1.55, 1.05, 0.05, 'metal', '#2a2f37', { rx: -0.3 }); K.box(x, 1.5, z, 1.4, 0.9, 0.06, 'holo', '#c9a8ff', { inten: 1.0, rx: -0.3 }); K.cyl(x + 2.5, 1.25, z, 0.25, 0.5, 'glass', '#c8ffd8'); }
   K.solid(105, 60, 108.6, 75, 0, 3.4, 'metal', '#2f3540');
   for (let z = 61; z < 75; z += 2) K.box(104.95, 1.7, z, 0.04, 2.6, 0.12, 'flick', '#55ff9a', { inten: 2 });
   K.landmark('Biyo-Laboratuvar', 82, 82);
@@ -982,7 +1404,7 @@ function buildIstasyon(quality) {
   K.torus(83, 15.6, 0, 22, 0.4, 'metal', '#58637a', { rx: PI / 2 }); K.torus(83, 15.3, 0, 22, 0.1, 'glow', '#66b3ff', { rx: PI / 2, inten: 2 });
   K.cyl(83, 0.02, 0, 26.5, 0.02, 'glow', '#1d3a66', { inten: 1 });
   K.landmark('Sıfır-G Kubbesi', 83, 0);
-  K.light(83, 12, 0, '#9fd0ff', 160, 50);
+  K.light(83, 12, 0, '#9fd0ff', 160, 50, 7);
   {
     const P = K.part();
     P.torus(0, 0, 0, 2.4, 0.18, 'metal', '#8592aa'); P.torus(0, 0, 0, 2.4, 0.05, 'glow', '#66b3ff', { inten: 2.6 });
@@ -1049,7 +1471,7 @@ function buildIstasyon(quality) {
   K.box(0, 19.5, -82.5, 118, 1.2, 1.4, 'metal', '#4c5562');
   for (let i = 0; i < 4; i++) K.cyl(-56 + i * 3.2, 3, -78, 1.3, 6, 'metal', i % 2 ? '#b5523a' : '#c9d1db');
   K.landmark('Ana Hangar', 0, -82);
-  K.light(0, 16, -82, '#ffe8c8', 300, 70);
+  K.light(0, 16, -82, '#ffe8c8', 300, 70, 9);
   {
     const ships = [];
     const spec = [
@@ -1085,14 +1507,17 @@ function buildIstasyon(quality) {
 
   // ---- Enerji Modülü
   for (const [x, z] of [[-100, 70], [-100, 85], [-100, 100], [-90, 100], [-66, 100], [-66, 88]]) {
-    K.collide(x - 1.8, -1, z - 1.8, x + 1.8, 11, z + 1.8);
+    K.collide(x - 1.8, -1, z - 1.8, x + 1.8, 11, z + 1.8); K.contact(x - 1.8, z - 1.8, x + 1.8, z + 1.8, 1.2, 0.4);
     K.cyl(x, 0.4, z, 1.8, 0.8, 'metal', '#2e333c'); K.cyl(x, 5.5, z, 1.2, 10, 'metal', '#5a606b');
+    if (!K.lo) for (let i = 0; i < 6; i++) { const a = i * PI / 3; K.box(x + Math.cos(a) * 1.25, 5.5, z + Math.sin(a) * 1.25, 0.16, 9.4, 0.16, 'metal', '#3a404b', { ry: -a }); }
     for (let i = 0; i < 4; i++) K.cyl(x, 2 + i * 2.2, z, 1.32, 0.3, 'pulse', '#ff7a2f', { inten: 2.4 });
     K.cyl(x, 11.4, z, 1.6, 0.6, 'metal', '#2e333c');
   }
   K.solid(-84, 84, -76, 88, 0, 1.1, 'metal', '#3a404b');
-  for (let i = 0; i < 4; i++) K.box(-82.5 + i * 2, 1.5, 85.2, 1.6, 0.8, 0.05, 'glow', i % 2 ? '#ff7a2f' : '#ffd84a', { rx: -0.35, inten: 1.5 });
+  for (let i = 0; i < 4; i++) K.box(-82.5 + i * 2, 1.5, 85.2, 1.6, 0.8, 0.05, 'holo', i % 2 ? '#ff9a4f' : '#ffd84a', { rx: -0.35, inten: 1.0 });
   for (const z of [62, 92]) { K.pipe(-108, 0.4, z, -57, 0.4, z, 0.35, 'metal', '#7a5a3a'); K.box(-82.5, 0.8, z, 51, 0.05, 0.08, 'pulse', '#ff7a2f', { inten: 2 }); }
+  addSteam(K, scene, [[-97.2, 0.1, 70], [-97.2, 0.1, 85], [-68.8, 0.1, 88], [-92, 0.1, 97.2]], { size: 1.3, alpha: 0.22 });
+  for (const [x, z] of [[-97.2, 70], [-97.2, 85], [-68.8, 88], [-92, 97.2]]) { K.box(x, 0.02, z, 1.2, 0.04, 1.2, 'metal', '#2a2e35'); for (let i = -1; i <= 1; i++) K.box(x + i * 0.32, 0.045, z, 0.1, 0.02, 1.0, 'matte', '#15181c'); }
   K.landmark('Enerji Modülü', -82, 82);
   K.light(-82, 9, 82, '#ffb070', 140, 45);
 
@@ -1202,9 +1627,11 @@ const GEMI_DEFS = {
 function buildGemiIc(quality) {
   const bounds = { minX: -110, maxX: 110, minZ: -122, maxZ: 122 };
   const K = makeKit(quality, bounds);
-  const scene = baseScene('#04030a', '#0c0a14', 80, 280);
-  scene.add(new THREE.HemisphereLight('#d0d8ff', '#2a262a', 1.15));
-  const key = new THREE.DirectionalLight('#ffe8d0', 1.0); key.position.set(60, 140, 40); scene.add(key);
+  const scene = baseScene('#04030a', '#0b0910', 60, 260);
+  scene.add(new THREE.HemisphereLight('#b8c4ec', '#1c1816', K.lo ? 1.0 : 0.58));
+  const key = new THREE.DirectionalLight('#ffe2c4', K.lo ? 1.0 : 0.8); key.position.set(60, 140, 40); scene.add(key);
+  const fill = new THREE.DirectionalLight('#7a8cff', 0.3); fill.position.set(-120, 50, -60); scene.add(fill);
+  scene.userData.grade = { exposure: 1.0, contrast: 1.12, saturation: 1.08, vignette: 0.34 }; scene.userData.envIntensity = 0.4;
   addSpace(K, scene, { seed: 17, neb1: '#4a1648', neb2: '#123a66', base: '#05030c' });
   for (const rr of GEMI_ROOMS) buildRoom(K, { wall: SH.wall, floor: SH.floor, trim: SH.trim, ...rr });
   const r = rng(777);
@@ -1216,12 +1643,12 @@ function buildGemiIc(quality) {
   for (const s of [-1, 1]) K.box(s * 0.8, 2.0, 107, 0.2, 0.2, 1.4, 'glow', '#4fd8ff', { inten: 2 });
   for (const [x0, z0, x1, z1] of [[-30, 96, -20, 98], [20, 96, 30, 98], [-36, 104, -32, 112], [32, 104, 36, 112]]) {
     K.solid(x0, z0, x1, z1, 0, 1.0, 'metal', '#2a313c');
-    if (x1 - x0 > z1 - z0) K.box((x0 + x1) / 2, 1.35, z1 - 0.3, x1 - x0 - 0.4, 0.6, 0.05, 'glow', '#4fd8ff', { rx: 0.4, inten: 1.5 });
+    if (x1 - x0 > z1 - z0) K.box((x0 + x1) / 2, 1.35, z1 - 0.3, x1 - x0 - 0.4, 0.6, 0.05, 'holo', '#6fe0ff', { rx: 0.4, inten: 1.0 });
     else K.box(x0 < 0 ? x1 - 0.3 : x0 + 0.3, 1.35, (z0 + z1) / 2, 0.05, 0.6, z1 - z0 - 0.4, 'glow', '#ffb02e', { inten: 1.5 });
   }
-  K.solid(19, 105, 25, 111, 0, 1.0, 'metal', '#2a313c'); K.box(22, 1.03, 108, 5.6, 0.04, 5.6, 'glow', '#1a5a8a', { inten: 1 });
+  K.solid(19, 105, 25, 111, 0, 1.0, 'metal', '#2a313c'); K.box(22, 1.03, 108, 5.6, 0.04, 5.6, 'holo', '#2a7aba', { inten: 0.8 });
   K.landmark('Köprü', 0, 105);
-  K.light(0, 8, 104, '#a8dcff', 160, 50);
+  K.light(0, 8, 104, '#a8dcff', 160, 50, 10);
   {
     const P = K.part(); P.sph(0, 0, 0, 1.4, 'glow', '#4fd8ff', { inten: 0.8 }); P.torus(0, 0, 0, 2.0, 0.03, 'glow', '#ffffff', { rx: PI / 2, inten: 1.8 }); P.sph(1.9, 0.2, 0, 0.18, 'glow', '#ff6a3a', { inten: 2.5 });
     const tac = P.build('mb_tactical'); tac.position.set(22, 2.6, 108);
@@ -1233,6 +1660,17 @@ function buildGemiIc(quality) {
     const lg = K.own(new THREE.BufferGeometry()); lg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); lg.setAttribute('color', new THREE.BufferAttribute(colA, 3));
     const streaks = new THREE.LineSegments(lg, K.own(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85, fog: false, toneMapped: false, depthWrite: false }), 'mats'));
     streaks.frustumCulled = false; streaks.name = 'mb_warp'; scene.add(streaks);
+    { // warp tunnel glow + vanishing point
+      const tg = K.own(new THREE.CylinderGeometry(150, 45, 320, K.lo ? 16 : 32, 6, true)); tg.rotateX(PI / 2);
+      const tp = tg.attributes.position, tc = new Float32Array(tp.count * 3), c1 = new THREE.Color('#2a3a9a'), c2 = new THREE.Color('#7a4ad8'), cc = new THREE.Color();
+      for (let i = 0; i < tp.count; i++) { const f = (tp.getZ(i) + 160) / 320, ang = Math.atan2(tp.getY(i), tp.getX(i)); cc.copy(c1).lerp(c2, 0.5 + 0.5 * Math.sin(ang * 3)); const k = 0.12 + 0.55 * f * f; tc[i * 3] = cc.r * k; tc[i * 3 + 1] = cc.g * k; tc[i * 3 + 2] = cc.b * k; }
+      tg.setAttribute('color', new THREE.BufferAttribute(tc, 3));
+      const tun = new THREE.Mesh(tg, K.own(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide, fog: false, toneMapped: false }), 'mats'));
+      tun.position.set(0, 10, 290); tun.name = 'mb_warp_tunnel'; scene.add(tun);
+      const vp = new THREE.Sprite(K.own(new THREE.SpriteMaterial({ map: K.softTex, color: '#cfe0ff', blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0.9, toneMapped: false }), 'mats'));
+      vp.scale.setScalar(70); vp.position.set(0, 10, 440); vp.name = 'mb_warp_core'; scene.add(vp);
+      K.ups.push((dt, t) => { tun.rotation.z = t * 0.15; vp.material.opacity = 0.75 + 0.15 * Math.sin(t * 2.1); });
+    }
     K.ups.push((dt, t) => {
       tac.rotation.y = t * 0.5;
       for (let i = 0; i < N; i++) {
@@ -1266,7 +1704,7 @@ function buildGemiIc(quality) {
     const inner = z0 > 60 ? z0 - 0.05 : z1 + 0.05;
     for (let x = x0 + 1; x < x1 - 0.5; x += 1.5) { K.box(x, 1.6, inner, 0.18, 1.6, 0.12, 'metal', '#8c96a3'); K.box(x, 2.0, inner, 0.12, 0.5, 0.14, 'glow', '#ff4a3a', { inten: 1.8 }); }
   }
-  K.solid(52, 59, 58, 65, 0, 1.0, 'metal', '#2e2a30'); K.box(55, 1.03, 62, 5.4, 0.04, 5.4, 'glow', '#5a1a1a', { inten: 1 });
+  K.solid(52, 59, 58, 65, 0, 1.0, 'metal', '#2e2a30'); K.box(55, 1.03, 62, 5.4, 0.04, 5.4, 'holo', '#8a2a2a', { inten: 0.8 });
   for (const [z0, z1] of [[44, 47], [50, 53], [70, 73], [76, 79]]) { K.solid(90, z0, 92, z1, 0, 2.2, 'metal', '#6a5a4a'); K.cyl(89.95, 1.4, (z0 + z1) / 2, 0.8, 0.06, 'glow', '#ff4a3a', { rz: PI / 2, inten: 2 }); K.cyl(89.9, 1.4, (z0 + z1) / 2, 0.4, 0.07, 'glow', '#ffffff', { rz: PI / 2, inten: 2 }); }
   for (const z of [48.5, 74.5]) K.box(80, 0.02, z, 18, 0.02, 0.2, 'glow', '#ff4a3a', { inten: 1.4 });
   K.landmark('Cephanelik', 55, 62);
@@ -1280,7 +1718,7 @@ function buildGemiIc(quality) {
   // ---- Kargo Bölmeleri
   const contColors = ['#a0522d', '#2a6aa8', '#5a8a3a', '#c9a23a', '#7a3a6a', '#3a7a7a'];
   const containerStack = (x0, z0, x1, z1, layers) => {
-    K.collide(x0, -1, z0, x1, layers * 2.7, z1);
+    K.collide(x0, -1, z0, x1, layers * 2.7, z1); K.contact(x0, z0, x1, z1, 1.3, 0.38);
     for (let l = 0; l < layers; l++) {
       for (let x = x0; x < x1 - 0.5; x += 6) {
         const xe = Math.min(x1, x + 6), col = contColors[Math.floor(r() * contColors.length)];
@@ -1298,7 +1736,7 @@ function buildGemiIc(quality) {
   K.solid(53, -2, 57, 2, 0, 1.2, 'metal', '#2e3a38'); K.cyl(55, 1.3, 0, 1.6, 0.2, 'flick', '#5affd8', { inten: 2.4 });
   for (let i = 0; i < 6; i++) K.box(55 + Math.cos(i) * 2.2, 0.7, Math.sin(i) * 2.2, 0.6, 0.05, 0.1, 'glow', '#ff4a3a', { ry: i, inten: 2 });
   K.landmark('Kargo Bölmesi A', -55, 0); K.landmark('Kargo Bölmesi B', 55, 0);
-  K.light(-55, 12, 0, '#fff0d0', 170, 55); K.light(55, 12, 0, '#c8fff0', 150, 55);
+  K.light(-55, 12, 0, '#fff0d0', 170, 55, 8); K.light(55, 12, 0, '#c8fff0', 150, 55, 7);
   {
     // gantry crane (cargo A)
     const P = K.part();
@@ -1324,8 +1762,8 @@ function buildGemiIc(quality) {
   }
 
   // ---- Revir
-  for (const x of [-86, -76, -66, -56]) { K.solid(x - 2, -46, x + 2, -41, 0, 0.8, 'matte', '#e8eef2'); K.box(x, 0.85, -42, 3.6, 0.15, 1.2, 'matte', '#ffffff'); K.box(x, 2.4, -40.75, 1.4, 0.8, 0.05, 'glow', '#5aff8a', { inten: 1.4 }); }
-  for (const x of [-85, -75, -65]) { K.collide(x - 1.6, -1, -72.6, x + 1.6, 4, -69.4); K.cyl(x, 0.3, -71, 1.6, 0.6, 'metal', '#8c96a3'); K.cyl(x, 2.4, -71, 1.4, 3.6, 'glass', '#c8ffe0'); K.cyl(x, 2.0, -71, 1.25, 2.8, 'pulse', '#2aff8a', { inten: 0.8 }); K.cyl(x, 4.4, -71, 1.6, 0.5, 'metal', '#8c96a3'); }
+  for (const x of [-86, -76, -66, -56]) { K.solid(x - 2, -46, x + 2, -41, 0, 0.8, 'matte', '#e8eef2'); K.box(x, 0.85, -42, 3.6, 0.15, 1.2, 'matte', '#ffffff'); K.box(x, 2.4, -40.78, 1.6, 1.0, 0.04, 'metal', '#3a414c'); K.box(x, 2.4, -40.75, 1.4, 0.8, 0.05, 'holo', '#7aff9a', { inten: 1.0 }); }
+  for (const x of [-85, -75, -65]) { K.collide(x - 1.6, -1, -72.6, x + 1.6, 4, -69.4); K.contact(x - 1.6, -72.6, x + 1.6, -69.4, 0.9, 0.5); K.cyl(x, 0.3, -71, 1.6, 0.6, 'metal', '#8c96a3'); K.cyl(x, 2.4, -71, 1.4, 3.6, 'glass', '#c8ffe0'); K.cyl(x, 2.0, -71, 1.25, 2.8, 'pulse', '#2aff8a', { inten: 0.8 }); K.cyl(x, 4.4, -71, 1.6, 0.5, 'metal', '#8c96a3'); }
   for (const z of [-63.5, -52.5]) K.solid(-35.5, z - 0.5, -34.5, z + 0.5, 0, 4.4, 'metal', '#c9d1db');
   K.box(-35, 4.6, -58, 1.2, 0.4, 12, 'metal', '#c9d1db'); K.box(-35, 4.35, -58, 0.3, 0.06, 10, 'flick', '#5aff8a', { inten: 2.5 });
   K.landmark('Revir', -55, -58);
@@ -1342,7 +1780,7 @@ function buildGemiIc(quality) {
 
   // ---- Makine Dairesi
   platform(K, -36, -119.3, 36, -110, 3, { floor: '#3a3f46', side: '#2a2e35', trim: '#ff6a2a', ramps: [{ side: 'W', a: -119.3, b: -112, len: 8 }, { side: 'E', a: -119.3, b: -112, len: 8 }], rails: 'NEW' });
-  K.collide(-7, -1, -107, 7, 18, -93);
+  K.collide(-7, -1, -107, 7, 18, -93); K.contact(-6.5, -106.5, 6.5, -93.5, 1.6, 0.35);
   K.cyl(0, 1.0, -100, 6.5, 2.0, 'metal', '#2a2e35'); K.torus(0, 2.05, -100, 6.0, 0.15, 'glow', '#ff6a2a', { rx: PI / 2, inten: 2.4 });
   for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, px = Math.cos(a) * 5.4, pz = -100 + Math.sin(a) * 5.4; K.cyl(px, 7.5, pz, 0.6, 11, 'metal', '#4a4f58'); K.sph(px, 13.2, pz, 0.8, 'pulse', '#ffb02e', { inten: 2.4 }); }
   K.cyl(0, 16.5, -100, 3.2, 1.6, 'metal', '#2a2e35'); K.cyl(0, 15.6, -100, 2.6, 0.3, 'glow', '#ff6a2a', { inten: 2 });
@@ -1357,10 +1795,17 @@ function buildGemiIc(quality) {
     K.pipe(s * 45, 6, -88, s * 8, 14, -100, 0.5, 'metal', '#6b5a44');
   }
   K.landmark('Makine Dairesi', 0, -100);
-  K.light(0, 10, -100, '#ff9a5a', 320, 60);
+  K.light(0, 10, -100, '#ff9a5a', 320, 60, 9);
   {
     const P = K.part(); P.sph(0, 0, 0, 2.6, 'glow', '#ffd08a', { inten: 2.6 }); P.sph(0, 0, 0, 3.2, 'field', '#ff6a2a', { inten: 0.8 });
     const core = P.build('mb_reactor_core'); core.position.set(0, 7.5, -100); scene.add(core);
+    // containment: glass cylinder with metal hoops, plus a soft halo sprite that breathes with the core
+    K.cyl(0, 7.5, -100, 3.7, 10.6, 'glass', '#ffd0a0');
+    for (const y of [2.4, 5.0, 10.0, 12.6]) K.torus(0, y, -100, 3.75, 0.12, 'metal', '#5a606b', { rx: PI / 2 });
+    for (let i = 0; i < 8; i++) { const a = i * PI / 4; K.box(Math.cos(a) * 3.75, 7.5, -100 + Math.sin(a) * 3.75, 0.22, 10.4, 0.22, 'metal', '#4a4f58', { ry: -a }); }
+    const halo = new THREE.Sprite(K.own(new THREE.SpriteMaterial({ map: K.softTex, color: '#ff8a3a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55, toneMapped: false }), 'mats'));
+    halo.scale.setScalar(16); halo.position.set(0, 7.5, -100); halo.name = 'mb_reactor_halo'; scene.add(halo);
+    K.ups.push((dt, t) => { halo.material.opacity = 0.42 + 0.12 * Math.sin(t * 3.2) + 0.05 * Math.sin(t * 7.7); });
     const rings = [];
     for (let i = 0; i < 3; i++) { const R = K.part(); R.torus(0, 0, 0, 4.2 + i * 0.9, 0.18, 'metal', '#8c96a3'); R.torus(0, 0, 0, 4.2 + i * 0.9, 0.07, 'glow', i === 1 ? '#ffb02e' : '#ff6a2a', { inten: 2.4 }); const g = R.build('mb_reactor_ring'); g.position.set(0, 7.5, -100); scene.add(g); rings.push(g); }
     const beamM = new THREE.Mesh(K.own(new THREE.CylinderGeometry(0.9, 0.9, 13, K.seg, 1, true)), K.own(new THREE.MeshBasicMaterial({ color: '#ff8a3a', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), 'mats'));
@@ -1394,21 +1839,9 @@ function buildGemiIc(quality) {
 
   // ---- Bakım tünelleri: steam vents
   {
-    const vents = [[-102, -40], [-102, 40], [102, -30], [102, 50], [-75, -100], [75, -100], [-102, -80], [102, -80]];
+    const vents = [[-102, -40], [-102, 40], [102, -30], [102, 50], [-75, -100], [75, -100], [-102, -80], [102, -80], [-9.5, -93], [9.5, -93], [-12, -86], [12, -86]];
     for (const [x, z] of vents) { K.box(x, 0.02, z, 1.6, 0.04, 1.6, 'metal', '#2a2e35'); for (let i = -2; i <= 2; i++) K.box(x + i * 0.3, 0.05, z, 0.08, 0.02, 1.4, 'matte', '#15181c'); }
-    const PER = K.lo ? 6 : 14, N = vents.length * PER, sp = new Float32Array(N * 3), life = new Float32Array(N), sg = K.own(new THREE.BufferGeometry());
-    for (let i = 0; i < N; i++) life[i] = (i % PER) / PER;
-    sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    const steam = new THREE.Points(sg, K.own(new THREE.PointsMaterial({ color: '#cfd8e2', size: 0.7, transparent: true, opacity: 0.32, depthWrite: false }), 'mats'));
-    steam.frustumCulled = false; steam.name = 'mb_steam'; scene.add(steam);
-    K.ups.push((dt) => {
-      for (let i = 0; i < N; i++) {
-        let l = life[i] + dt * 0.45; if (l > 1) l -= 1; life[i] = l;
-        const v = vents[(i / PER) | 0], ph = i * 2.39996;
-        sp[i * 3] = v[0] + Math.sin(ph) * (0.3 + l * 0.8); sp[i * 3 + 1] = 0.1 + l * 3.2; sp[i * 3 + 2] = v[1] + Math.cos(ph) * (0.3 + l * 0.8);
-      }
-      sg.attributes.position.needsUpdate = true;
-    });
+    addSteam(K, scene, vents.map(([x, z]) => [x, 0.1, z, 3.4]));
     K.landmark('Batı Bakım Tüneli', -102, 0); K.landmark('Doğu Bakım Tüneli', 102, 0);
   }
   return assemble(K, scene, GEMI_DEFS, 'gic', { spawn: new THREE.Vector3(0, 0, 75), spawnYaw: 0, bounds, farHint: 500, outside: 'Gemi Gövdesi' });

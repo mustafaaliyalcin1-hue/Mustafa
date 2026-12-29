@@ -40,7 +40,7 @@ const THEME = {
 };
 const COSMIC_PAL = ['#c37bff', '#7af0ff', '#ff7ad9', '#ffe27a'];
 const RING_STYLE = { shock: 0, hex: 1, clock: 2, rune: 3, frost: 4, ripple: 5 };
-const SHAPE = { soft: 0, ember: 0, drop: 0, spark: 1, shard: 2, star: 3, smoke: 4, ring: 5 };
+const SHAPE = { soft: 0, ember: 0, drop: 0, spark: 1, shard: 2, star: 3, smoke: 4, ring: 5, flame: 6, leaf: 7 };
 
 // ---------------------------------------------------------------- shaders
 const NOISE = /* glsl */`
@@ -49,7 +49,20 @@ float fxNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(fxHash(i), fxHash(i+vec2(1.0,0.0)), f.x), mix(fxHash(i+vec2(0.0,1.0)), fxHash(i+vec2(1.0,1.0)), f.x), f.y); }
 float fxFbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * fxNoise(p); p *= 2.03; a *= 0.5; } return s; }
 `;
-const OUT = '#include <colorspace_fragment>';
+// FX_GAIN (additive materials only, set by newMat / the additive particle pool): one shared, per-frame adaptive gain that
+// dims additive light when many effects stack on screen, so overlapping hits stay coloured instead of clipping to white.
+// They also blend premultiplied with partial occlusion (src One, dst OneMinusSrcAlpha, alpha scaled by uFxOcc): a glow
+// still ADDS its light, but also hides a little of what is behind it, so on bright daylight arenas the element colour
+// reads (pure additive over sand turns every colour pastel/white) and N stacked layers converge instead of summing to white.
+const OUT = '#ifdef FX_GAIN\n  gl_FragColor.rgb *= gl_FragColor.a * uFxGain;\n  gl_FragColor.a *= uFxOcc;\n#endif\n#include <colorspace_fragment>';
+const GAIN_DECL = '#ifdef FX_GAIN\nuniform float uFxGain; uniform float uFxOcc;\n#endif\n';
+function glowBlend(m) {
+  m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation;
+  m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
+  m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  m.premultipliedAlpha = true;
+  return m;
+}
 
 const PVS = /* glsl */`
 uniform float uScale; uniform float uAspect;
@@ -69,35 +82,69 @@ void main(){
     vStretch = clamp(length(d) * 14.0, 0.0, 1.0);
   }
 }`;
-const PFS = /* glsl */`
+// Particle sprite shader. Shapes: 0 soft glow, 1 spark (teardrop streak, head along velocity), 2 shard, 3 star, 4 smoke (noise billow),
+// 5 ring, 6 flame tongue, 7 leaf. FX_HQ (high/ultra) adds fbm detail to smoke/flame; low/medium use one noise octave.
+const PFS = GAIN_DECL + /* glsl */`
 float fxSq(float x){ return x * x; }
+float pHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(pHash(i), pHash(i+vec2(1.0,0.0)), f.x), mix(pHash(i+vec2(0.0,1.0)), pHash(i+vec2(1.0,1.0)), f.x), f.y); }
+float pFbm(vec2 p){
+#ifdef FX_HQ
+  return pNoise(p) * 0.55 + pNoise(p * 2.13 + 7.1) * 0.3 + pNoise(p * 4.37 + 3.3) * 0.15;
+#else
+  return pNoise(p) * 0.7 + pNoise(p * 2.3 + 7.1) * 0.3;
+#endif
+}
 varying vec3 vColor; varying float vAlpha; varying float vRot; varying float vShape; varying float vStretch;
 void main(){
-  vec2 p = vec2(gl_PointCoord.x * 2.0 - 1.0, 1.0 - gl_PointCoord.y * 2.0);
+  vec2 p0 = vec2(gl_PointCoord.x * 2.0 - 1.0, 1.0 - gl_PointCoord.y * 2.0);
   float c = cos(vRot), s = sin(vRot);
-  p = vec2(c*p.x + s*p.y, -s*p.x + c*p.y);
-  float r2 = dot(p, p); float a = 0.0; float core = 0.0; float shade = 1.0;
-  if (vShape < 0.5) {            // soft glow / ember / droplet
-    a = exp(-r2 * 5.0); core = exp(-r2 * 24.0);
-  } else if (vShape < 1.5) {     // spark streak
-    float k = 2.5 + vStretch * 7.0; vec2 q = vec2(p.x, p.y * k); float l = dot(q, q);
-    a = exp(-l * 3.0) * (1.0 - smoothstep(0.7, 1.0, abs(p.x))); core = exp(-l * 10.0);
-  } else if (vShape < 2.5) {     // shard (faceted diamond)
+  vec2 p = vec2(c*p0.x + s*p0.y, -s*p0.x + c*p0.y);
+  float r2 = dot(p, p); float a = 0.0; float core = 0.0; float shade = 1.0; float whiten = 0.7;
+  if (vShape < 0.5) {            // soft glow / ember / droplet: tight hot core, gentle halo, no hard sprite edge
+    a = exp(-r2 * 4.5) * (1.0 - smoothstep(0.55, 1.0, r2)); core = exp(-r2 * 30.0) * 0.8;
+  } else if (vShape < 1.5) {     // spark: teardrop — bright round head (+x = velocity), tapered tail
+    float st = vStretch;
+    float hx = p.x - 0.45 * st;
+    float w = mix(0.5, mix(0.05, 0.2, smoothstep(-1.0, 0.5, p.x)), st);
+    float tail = mix(1.0, smoothstep(-1.0, -0.1, p.x) * 0.8 + 0.2 * step(-0.1, p.x), st);
+    a = exp(-fxSq(p.y / w) * 1.6) * exp(-fxSq(hx / mix(0.5, 0.75, st)) * 1.4) * tail * (1.0 - smoothstep(0.75, 1.0, abs(p.x)));
+    core = exp(-fxSq(p.y / (w * 0.45))) * exp(-fxSq((p.x - 0.5 * st) / 0.28)); whiten = 0.85;
+  } else if (vShape < 2.5) {     // shard (faceted diamond with a lit edge)
     float dd = abs(p.x) * 1.8 + abs(p.y) * 0.95;
-    a = 1.0 - smoothstep(0.78, 0.96, dd); shade = p.x > 0.0 ? 1.0 : 0.55; core = (1.0 - smoothstep(0.0, 0.5, dd)) * 0.55;
-  } else if (vShape < 3.5) {     // 4-point star
-    float ray = exp(-abs(p.x) * 14.0) * (1.0 - abs(p.y)) + exp(-abs(p.y) * 14.0) * (1.0 - abs(p.x));
-    a = clamp(exp(-r2 * 9.0) + ray, 0.0, 1.0); core = exp(-r2 * 40.0);
-  } else if (vShape < 4.5) {     // smoke puff
-    float l = sqrt(r2); float wob = 0.12 * sin(atan(p.y, p.x + 1e-4) * 3.0 + vRot * 5.0);
-    a = (1.0 - smoothstep(0.15, 0.92 + wob, l)) * 0.85; shade = 0.7 + 0.3 * (p.y * 0.5 + 0.5);
-  } else {                       // ring
-    float l = sqrt(r2); a = exp(-fxSq((l - 0.72) * 7.0)); core = a * 0.4;
+    a = 1.0 - smoothstep(0.78, 0.96, dd); shade = p.x > 0.0 ? (p.y > 0.0 ? 1.0 : 0.75) : (p.y > 0.0 ? 0.6 : 0.42);
+    core = (1.0 - smoothstep(0.0, 0.08, abs(dd - 0.82))) * 0.6 + (1.0 - smoothstep(0.0, 0.35, dd)) * 0.3;
+  } else if (vShape < 3.5) {     // 4-point star glint
+    float ray = exp(-abs(p.x) * 16.0) * (1.0 - abs(p.y)) + exp(-abs(p.y) * 16.0) * (1.0 - abs(p.x));
+    a = clamp(exp(-r2 * 10.0) * 0.8 + ray, 0.0, 1.0); core = exp(-r2 * 45.0);
+  } else if (vShape < 4.5) {     // smoke billow: noise-eroded puff, lit from above, darker self-shadowed underside
+    float l = sqrt(r2);
+    vec2 q = p0 * 1.7 + vec2(vRot * 1.3, vRot * 0.7 + 5.0);
+    float n = pFbm(q);
+    float dens = 1.0 - smoothstep(0.22, 0.95, l + (n - 0.5) * 0.7);
+    a = dens * (0.55 + 0.45 * n) * 0.9;
+    shade = 0.5 + 0.38 * (p0.y * 0.5 + 0.5) + (n - 0.5) * 0.45; whiten = 0.0;
+  } else if (vShape < 5.5) {     // ring
+    float l = sqrt(r2); a = exp(-fxSq((l - 0.72) * 8.0)) + exp(-fxSq((l - 0.6) * 4.0)) * 0.25; core = exp(-fxSq((l - 0.72) * 16.0)) * 0.5;
+  } else if (vShape < 6.5) {     // flame tongue: upright teardrop, noise-licked edge, hot base
+    vec2 q = p0; q.x += 0.12 * sin(vRot * 2.0 + q.y * 3.0) * (q.y + 1.0) * 0.5;
+    float n = pFbm(vec2(q.x * 2.3 + vRot, q.y * 1.6 - vRot * 2.0));
+    float wid = mix(0.62, 0.08, smoothstep(-0.7, 0.95, q.y)) * (0.8 + 0.45 * n);
+    float body = (1.0 - smoothstep(wid * 0.55, wid, abs(q.x))) * smoothstep(-0.95, -0.55, q.y) * (1.0 - smoothstep(0.55, 1.0, q.y + (n - 0.5) * 0.5));
+    a = body * (0.6 + 0.4 * n);
+    core = body * (1.0 - smoothstep(-0.7, 0.2, q.y)) * (1.0 - smoothstep(0.0, wid * 0.6, abs(q.x))); whiten = 0.75;
+  } else {                       // leaf: pointed ellipse with midrib, two-tone
+    float lx = p.x, ly = p.y * 1.9;
+    float e = lx * lx + ly * ly * (1.0 + 0.6 * lx);
+    a = 1.0 - smoothstep(0.62, 0.8, e);
+    float rib = 1.0 - smoothstep(0.0, 0.06, abs(p.y + 0.06 * lx * lx));
+    shade = (p.y > 0.0 ? 1.0 : 0.62) * (0.75 + 0.25 * lx) + rib * 0.35; core = rib * 0.12; whiten = 0.4;
   }
   a *= vAlpha;
   if (a < 0.004) discard;
-  vec3 col = mix(vColor * shade, vec3(1.0), clamp(core, 0.0, 1.0) * 0.85);
-  gl_FragColor = vec4(col, a);
+  vec3 col = mix(vColor * shade, vec3(1.0, 0.98, 0.94), clamp(core, 0.0, 1.0) * whiten);
+  gl_FragColor = vec4(col, min(a, 1.0));
   ${OUT}
 }`;
 
@@ -106,27 +153,38 @@ const GROUND_VS = /* glsl */`varying vec2 vP; void main(){ vP = position.xz; gl_
 const SH = {
   slash: {
     uniforms: { uColor: { value: new THREE.Color() }, uArc: { value: 2.6 }, uInner: { value: 0.8 }, uOuter: { value: 1.8 },
-      uHead: { value: 0 }, uTail: { value: 0.7 }, uAlpha: { value: 1 }, uTime: { value: 0 } },
+      uHead: { value: 0 }, uTail: { value: 0.7 }, uAlpha: { value: 1 }, uTime: { value: 0 }, uLift: { value: 0 } },
+    // curved crescent ribbon: bright cutting rim on the outer edge, noisy energy body, tapers toward the tail
     vs: /* glsl */`
-uniform float uArc; uniform float uInner; uniform float uOuter; varying vec2 vUv;
+uniform float uArc; uniform float uInner; uniform float uOuter; uniform float uLift; varying vec2 vUv;
 void main(){
-  vUv = uv; float a = (uv.x - 0.5) * uArc; float r = mix(uInner, uOuter, uv.y);
-  vec3 p = vec3(sin(a) * r, position.z * 0.0, cos(a) * r);
+  // driven by the plane's own position (PlaneGeometry(1,1): xy in [-0.5, 0.5]); a shader that never reads position
+  // lets the compiler drop attribute 0, and some GL backends (SwiftShader/ANGLE) then draw nothing at all
+  vec2 q = position.xy + 0.5; vUv = q;
+  float a = (q.x - 0.5) * uArc; float r = mix(uInner, uOuter, q.y);
+  float lift = uLift * r * sin((q.x - 0.5) * 3.1416) + uLift * 0.25 * (q.y - 0.5) * r;
+  vec3 p = vec3(sin(a) * r, lift, cos(a) * r);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`,
     fs: /* glsl */`
 uniform vec3 uColor; uniform float uHead; uniform float uTail; uniform float uAlpha; uniform float uTime; varying vec2 vUv;
+${NOISE}
+float fxSq(float x){ return x * x; }
 void main(){
   float x = vUv.x; float behind = uHead - x;
   if (behind < 0.0) discard;
   float tail = 1.0 - clamp(behind / uTail, 0.0, 1.0);
-  float edge = pow(vUv.y, 3.0);
-  float body = smoothstep(0.0, 0.3, vUv.y) * (1.0 - smoothstep(0.9, 1.0, vUv.y));
-  float streak = 0.75 + 0.25 * sin(vUv.y * 38.0 + x * 14.0 - uTime * 24.0);
-  float a = (edge * 1.3 + body * 0.35) * tail * tail * streak;
-  a *= smoothstep(0.0, 0.05, x) * (1.0 - smoothstep(0.95, 1.0, x));
-  vec3 col = mix(uColor, vec3(1.0), clamp(edge * tail * 1.3 - 0.2, 0.0, 1.0));
-  gl_FragColor = vec4(col * 1.6, clamp(a * uAlpha, 0.0, 1.0));
+  float ends = smoothstep(0.0, 0.06, x) * (1.0 - smoothstep(0.94, 1.0, x));
+  float inside = 1.0 - vUv.y;                                   // 0 at the cutting edge, 1 at the inner radius
+  float width = mix(0.12, 0.95, tail * tail) * ends;
+  float band = 1.0 - smoothstep(width * 0.45, width + 0.001, inside);
+  float rim = exp(-fxSq(inside / (0.035 + 0.06 * tail)));
+  float n = fxNoise(vec2(x * 22.0 - uTime * 3.0, vUv.y * 5.0));
+  float streak = 0.55 + 0.45 * smoothstep(0.25, 0.85, n);
+  float head = exp(-fxSq(behind / 0.05)) * band;
+  float a = (rim * 1.05 * ends + band * (0.18 + 0.4 * vUv.y) * streak) * pow(tail, 1.4) + head * 0.6;
+  vec3 col = mix(uColor, vec3(1.0, 0.98, 0.94), clamp(rim * tail * 0.75 + head * 0.5, 0.0, 1.0));
+  gl_FragColor = vec4(col * 1.15, clamp(a * uAlpha, 0.0, 1.0));
   ${OUT}
 }` },
   ground: {
@@ -179,8 +237,8 @@ void main(){
   }
   a *= (1.0 - smoothstep(0.96, 1.0, d)) * uAlpha;
   if (a < 0.003) discard;
-  vec3 col = mix(uColor, uColor2, clamp(w, 0.0, 1.0));
-  gl_FragColor = vec4(col * 1.5, clamp(a, 0.0, 1.0));
+  vec3 col = mix(uColor, uColor2, clamp(w * 0.75, 0.0, 1.0));
+  gl_FragColor = vec4(col * 1.25, clamp(a * 0.85, 0.0, 1.0));
   ${OUT}
 }` },
   tele: {
@@ -252,9 +310,12 @@ void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 n = normalize
 uniform vec3 uColor; uniform float uAlpha; uniform float uDark; varying float vFres;
 void main(){
   if (uDark < 0.5) {
-    float a = pow(1.0 - vFres, 1.5) * 0.9 + pow(vFres, 3.0) * 0.35;
-    vec3 col = mix(uColor, vec3(1.0), pow(1.0 - vFres, 3.0));
-    gl_FragColor = vec4(col * 1.8, clamp(a * uAlpha, 0.0, 1.0));
+    // soft volumetric energy ball: dense toward the centre, a faint band just inside the silhouette, and NO hard edge
+    // (the old bright fresnel rim read as a glass dome)
+    float c = 1.0 - vFres;
+    float a = pow(c, 2.2) * 0.62 + vFres * vFres * c * 0.55;
+    vec3 col = mix(uColor, vec3(1.0, 0.98, 0.95), pow(c, 7.0) * 0.5);
+    gl_FragColor = vec4(col * 1.1, clamp(a * uAlpha, 0.0, 1.0));
   } else {
     float a = mix(0.92, 1.0, vFres);
     vec3 col = mix(vec3(0.015, 0.0, 0.03), uColor * 1.6, pow(vFres, 2.5));
@@ -269,10 +330,10 @@ void main(){ vUv = uv; vFade = aFade; gl_Position = projectionMatrix * modelView
     fs: /* glsl */`
 uniform vec3 uColor; uniform float uAlpha; varying vec2 vUv; varying float vFade;
 void main(){
-  float x = vUv.y * 2.0 - 1.0; float core = exp(-x * x * 14.0); float glow = exp(-x * x * 2.5) * 0.45;
+  float x = vUv.y * 2.0 - 1.0; float core = exp(-x * x * 18.0); float glow = exp(-x * x * 3.0) * 0.5 * (1.0 - smoothstep(0.7, 1.0, abs(x)));
   float a = (core + glow) * vFade * uAlpha;
   if (a < 0.003) discard;
-  gl_FragColor = vec4(mix(uColor, vec3(1.0), core * 0.9) * 1.6, clamp(a, 0.0, 1.0));
+  gl_FragColor = vec4(mix(uColor, vec3(1.0, 0.99, 0.96), core * 0.85) * 1.3, clamp(a, 0.0, 1.0));
   ${OUT}
 }` },
 };
@@ -295,6 +356,55 @@ void main(){ vPos = position; vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vFres = clamp(1.0 - abs(dot(n, normalize(-mv.xyz))), 0.0, 1.0); gl_Position = projectionMatrix * mv; }`;
 
 Object.assign(SH, {
+  // energy beam layer (open cylinder, many length segments): uLayer 0 = outer haze, 1 = glow body, 2 = white-hot core.
+  // Vertex noise makes the body writhe (scaled by world length so long beams don't stretch the pattern); travelling pulses.
+  beam: {
+    uniforms: { uColor: { value: new THREE.Color() }, uColor2: { value: new THREE.Color(1, 1, 1) }, uTime: { value: 0 }, uAlpha: { value: 1 },
+      uLen: { value: 5 }, uLayer: { value: 1 }, uWob: { value: 0.35 }, uSeed: { value: 0 } },
+    vs: /* glsl */`
+uniform float uTime; uniform float uLen; uniform float uWob; uniform float uSeed; uniform float uLayer;
+varying vec2 vUv; varying float vFres; varying float vN;
+${NOISE}
+void main(){
+  vUv = uv; float y = uv.y * uLen;
+  float n = fxNoise(vec2(y * 0.9 - uTime * 9.0, uSeed)) - 0.5;
+  float n2 = fxNoise(vec2(y * 2.3 + uTime * 5.0, uSeed + 3.7)) - 0.5;
+  vN = n;
+  float pinch = smoothstep(0.0, min(0.5, 0.35 / max(uLen, 0.1)), uv.y);
+  float wob = uWob * (uLayer < 1.5 ? 1.0 : 0.35);
+  vec3 p = position;
+  p.xz *= max(0.05, (1.0 + wob * (n * 1.4 + n2 * 0.6)) * (0.55 + 0.45 * pinch));
+  p.x += wob * 0.35 * sin(y * 1.7 - uTime * 23.0 + uSeed) * (uLayer < 1.5 ? 1.0 : 0.3);
+  vec4 mv = modelViewMatrix * vec4(p, 1.0); vec3 nn = normalize(normalMatrix * normal);
+  vFres = clamp(1.0 - abs(dot(nn, normalize(-mv.xyz))), 0.0, 1.0); gl_Position = projectionMatrix * mv;
+}`,
+    fs: /* glsl */`
+uniform vec3 uColor; uniform vec3 uColor2; uniform float uTime; uniform float uAlpha; uniform float uLen; uniform float uLayer; uniform float uSeed;
+varying vec2 vUv; varying float vFres; varying float vN;
+${NOISE}
+void main(){
+  float y = vUv.y * uLen;
+  float ends = smoothstep(0.0, min(0.3, 0.12 / max(uLen, 0.1)), vUv.y) * (1.0 - smoothstep(1.0 - min(0.3, 0.2 / max(uLen, 0.1)), 1.0, vUv.y));
+  float body = pow(1.0 - vFres, 1.4);                       // brightest along the axis, soft toward the silhouette
+  float streak = fxFbm(vec2(vUv.x * 5.0 + uSeed, y * 1.2 - uTime * 14.0));
+  float pulse = pow(0.5 + 0.5 * sin(y * 1.6 - uTime * 32.0), 6.0);
+  float a; vec3 col;
+  if (uLayer < 0.5) {        // haze
+    a = body * 0.22 * (0.6 + 0.6 * streak);
+    col = uColor;
+  } else if (uLayer < 1.5) { // glow body: colored, noisy, pulses
+    float edge = smoothstep(0.25, 0.75, streak + vN * 0.6);
+    a = (body * 0.55 + pow(vFres, 2.5) * 0.12) * (0.45 + 0.75 * edge) + pulse * body * 0.35;
+    col = mix(uColor, uColor2, clamp(body * body * 0.55 + pulse * 0.4, 0.0, 1.0));
+  } else {                   // core
+    a = (0.75 + 0.25 * body) * (0.85 + 0.15 * sin(uTime * 60.0 + y));
+    col = mix(uColor2, vec3(1.0), 0.6 + 0.4 * body);
+  }
+  a *= ends * uAlpha;
+  if (a < 0.003) discard;
+  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
+  ${OUT}
+}` },
   // noise-displaced, self-dissolving fireball core (additive)
   fireball: {
     side: THREE.FrontSide,
@@ -317,13 +427,18 @@ void main(){
 uniform vec3 uColor; uniform float uProg; uniform float uAlpha; uniform float uTime;
 varying float vN; varying float vFres;
 void main(){
-  float heat = clamp(vN * 1.35 + (1.0 - vFres) * 0.45 - uProg * 0.9, 0.0, 1.0);
-  float cut = vN + (1.0 - vFres) * 0.25 - uProg * 0.95;
+  // temperature ramp: ember-dark rim → element colour → hot yellow-white pockets; the silhouette is feathered so the ball
+  // reads as a turbulent flame volume instead of an opaque plastic blob; it burns out from the edges (uProg)
+  float c = 1.0 - vFres;
+  float heat = clamp(vN * 1.5 + c * 0.5 - 0.25 - uProg * 1.05, 0.0, 1.0);
+  float cut = vN + c * 0.3 - uProg * 0.95;
   if (cut < 0.02) discard;
-  float edge = smoothstep(0.02, 0.18, cut);
-  vec3 col = mix(uColor * 0.25, uColor * 1.4, smoothstep(0.15, 0.5, heat));
-  col = mix(col, vec3(1.0, 0.92, 0.6) * 2.2, smoothstep(0.55, 0.95, heat));
-  float a = edge * (0.35 + 0.65 * heat) * uAlpha;
+  float edge = smoothstep(0.02, 0.22, cut) * smoothstep(0.0, 0.45, c);
+  vec3 hot = mix(uColor, vec3(1.0, 0.86, 0.5), 0.55);
+  vec3 col = mix(uColor * vec3(0.32, 0.16, 0.1), uColor * 0.95, smoothstep(0.08, 0.42, heat));
+  col = mix(col, hot * 1.35, smoothstep(0.42, 0.72, heat));
+  col = mix(col, vec3(1.0, 0.95, 0.82) * 1.8, smoothstep(0.82, 1.0, heat));
+  float a = edge * (0.12 + 0.88 * heat * heat) * uAlpha;
   gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
   ${OUT}
 }` },
@@ -358,8 +473,9 @@ void main(){
     vs: /* glsl */`
 uniform float uArc; uniform float uR; uniform float uH; varying vec2 vUv;
 void main(){
-  vUv = uv; float sx = abs(uv.x - 0.5) * 2.0; float a = (uv.x - 0.5) * uArc;
-  float h = (uv.y - 0.5) * uH * (1.0 - 0.55 * sx * sx);
+  vec2 q = position.xy + 0.5; vUv = q;   // see slash: read position, not only uv
+  float sx = abs(q.x - 0.5) * 2.0; float a = (q.x - 0.5) * uArc;
+  float h = (q.y - 0.5) * uH * (1.0 - 0.55 * sx * sx);
   vec3 p = vec3(sin(a) * uR, h, cos(a) * uR - uR);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`,
@@ -637,6 +753,13 @@ export function createFX(scene, camera, opts = {}) {
   const weatherG = new THREE.Group(); weatherG.name = 'fx-weather';
   root.add(decalG, statusG, ghostG, weatherG);
   const time = { t: 0 };
+  const GAIN = { value: 1 };   // shared by every additive material of this instance (see FX_GAIN)
+  const OCC = { value: 0.42 };  // how much of the background a glow hides (0 = pure additive)
+  const LOAD_W = { sphere: 1.0, fireball: 0.9, shock: 0.45, flare: 0.7, beam: 1.1, tube: 0.55, ring: 0.2, slash: 0.3, bolt: 0.25,
+    wave: 0.6, portal: 0.7, aura: 0.25, trail: 0.15 };
+  let liveAdd = 0;
+  const HQ = qName === 'high' || qName === 'ultra';
+  const PDEF = HQ ? { FX_HQ: 1 } : {};
 
   // scratch (never escape)
   const _cA = new THREE.Color(), _cB = new THREE.Color(), _cC = new THREE.Color();
@@ -666,9 +789,11 @@ export function createFX(scene, camera, opts = {}) {
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     P.geo = geo;
     P.mat = new THREE.ShaderMaterial({
-      uniforms: { uScale: { value: 600 }, uAspect: { value: 1.6 } }, vertexShader: PVS, fragmentShader: PFS,
+      uniforms: { uScale: { value: 600 }, uAspect: { value: 1.6 }, uFxGain: GAIN, uFxOcc: OCC }, vertexShader: PVS, fragmentShader: PFS,
+      defines: additive ? { ...PDEF, FX_GAIN: 1 } : { ...PDEF },
       transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false,
     });
+    if (additive) glowBlend(P.mat);
     P.points = new THREE.Points(geo, P.mat);
     P.points.frustumCulled = false; P.points.renderOrder = additive ? 30 : 26; P.points.name = additive ? 'fx-add' : 'fx-alpha';
     root.add(P.points);
@@ -691,14 +816,15 @@ export function createFX(scene, camera, opts = {}) {
   }
 
   function updatePool(P, dt) {
-    if (!P.live) return;
-    const n = P.n, t = time.t; let lo = -1, hi = -1;
+    if (!P.live) { if (P === PA) liveAdd = 0; return; }
+    const n = P.n, t = time.t; let lo = -1, hi = -1, live = 0;
     const pos = P.pos, vel = P.vel, life = P.life, age = P.age;
     for (let i = 0; i < n; i++) {
       const L = life[i]; if (L <= 0) continue;
       if (lo < 0) lo = i; hi = i;
       const a = age[i] + dt; age[i] = a; const k = a / L;
       if (k >= 1) { life[i] = 0; P.alpha[i] = 0; P.size[i] = 0; continue; }
+      live++;
       const i3 = i * 3;
       let vx = vel[i3], vy = vel[i3 + 1] - P.grav[i] * dt, vz = vel[i3 + 2];
       const tb = P.turb[i];
@@ -718,6 +844,7 @@ export function createFX(scene, camera, opts = {}) {
       col[i3 + 2] = c0[i3 + 2] + (c1[i3 + 2] - c0[i3 + 2]) * k;
       P.rot[i] += P.spin[i] * dt;
     }
+    if (P === PA) liveAdd = live;
     if (hi < 0) { P.live = false; return; }
     for (let j = 0; j < P.attrs.length; j++) {
       const at = P.attrs[j]; at.clearUpdateRanges(); at.addUpdateRange(lo * at.itemSize, (hi - lo + 1) * at.itemSize); at.needsUpdate = true;
@@ -758,6 +885,8 @@ export function createFX(scene, camera, opts = {}) {
       case 'soft': speed = 2; size = 0.5; life = 0.5; grav = 0; drag = 3; s1m = 1.4; a0 = 0.8; break;
       case 'ring': speed = 0.5; size = 1.0; life = 0.5; grav = 0; drag = 2; s1m = 2.5; a0 = 0.8; break;
       case 'drop': speed = 6; size = 0.2; life = 0.8; grav = 14; drag = 0.5; s1m = 0.6; break;
+      case 'flame': speed = 1.6; size = 0.75; life = 0.5; grav = -4; drag = 3; s1m = 0.35; a0 = 0.85; turb = 2.5; break;
+      case 'leaf': speed = 3.5; size = 0.3; life = 1.4; grav = 1.4; drag = 2.6; s1m = 0.85; turb = 3; spin = 7; break;
       default: break; // spark
     }
     speed = o.speed ?? speed; size = o.size ?? size; life = o.life ?? life; grav = o.gravity ?? grav;
@@ -791,6 +920,7 @@ export function createFX(scene, camera, opts = {}) {
     quad: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2),
     line: new THREE.PlaneGeometry(2, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5),
     tube: new THREE.CylinderGeometry(1, 1, 1, Q.seg, 1, true).translate(0, 0.5, 0),
+    beam: new THREE.CylinderGeometry(1, 1, 1, Math.max(8, Q.seg >> 1), Math.round(Q.seg * 1.5), true).translate(0, 0.5, 0),
     sphere: new THREE.SphereGeometry(1, Q.seg, Math.round(Q.seg * 0.66)),
     bb: new THREE.PlaneGeometry(2, 2),                       // billboards / vertical discs (XY)
     wave: new THREE.PlaneGeometry(1, 1, Q.seg, 4),
@@ -800,11 +930,14 @@ export function createFX(scene, camera, opts = {}) {
   const ownGeos = []; // dynamic geometries created per pooled rec
   const allMats = [];
   function newMat(def, extra) {
+    const blend = (extra && extra.blending) ?? def.blending ?? THREE.AdditiveBlending;
+    const add = blend === THREE.AdditiveBlending;
     const m = new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.clone(def.uniforms), vertexShader: def.vs, fragmentShader: def.fs,
+      uniforms: THREE.UniformsUtils.clone(def.uniforms), vertexShader: def.vs, fragmentShader: GAIN_DECL + def.fs,
       transparent: true, depthWrite: false, blending: def.blending ?? THREE.AdditiveBlending, side: def.side ?? THREE.DoubleSide,
       toneMapped: false, ...extra,
     });
+    if (add) { m.defines = { ...(m.defines || {}), FX_GAIN: 1 }; m.uniforms.uFxGain = GAIN; m.uniforms.uFxOcc = OCC; glowBlend(m); }
     allMats.push(m);
     return m;
   }
@@ -834,11 +967,14 @@ export function createFX(scene, camera, opts = {}) {
       case 'sphere': rec.mat = newMat(SH.sphere); rec.mesh = mesh(G.sphere, rec.mat, 29); break;
       case 'dark': rec.mat = newMat(SH.sphere, { blending: THREE.NormalBlending }); rec.mat.uniforms.uDark.value = 1; rec.mesh = mesh(G.sphere, rec.mat, 25); break;
       case 'beam': {
-        rec.mat = newMat(SH.tube); rec.mat2 = newMat(SH.tube);
-        rec.mat.uniforms.uFadeTop.value = 0; rec.mat2.uniforms.uFadeTop.value = 0; rec.mat2.uniforms.uCore.value = 1;
-        rec.mat.uniforms.uScroll.value = 6; rec.mat2.uniforms.uScroll.value = 9;
-        rec.mesh = new THREE.Group(); rec.glow = mesh(G.tube, rec.mat, 28); rec.core = mesh(G.tube, rec.mat2, 29);
-        rec.mesh.add(rec.glow, rec.core); rec.from = new THREE.Vector3(); rec.to = new THREE.Vector3(); break;
+        // glow body + white core (+ outer haze on high/ultra) + muzzle/impact flare caps
+        rec.mat = newMat(SH.beam); rec.mat2 = newMat(SH.beam); rec.mat.uniforms.uLayer.value = 1; rec.mat2.uniforms.uLayer.value = 2;
+        rec.mesh = new THREE.Group(); rec.glow = mesh(G.beam, rec.mat, 28); rec.core = mesh(G.beam, rec.mat2, 29);
+        rec.mesh.add(rec.glow, rec.core);
+        if (HQ) { rec.matH = newMat(SH.beam); rec.matH.uniforms.uLayer.value = 0; rec.haze = mesh(G.beam, rec.matH, 27); rec.mesh.add(rec.haze); }
+        rec.matC = newMat(SH.flare, { depthTest: false }); rec.cap0 = mesh(G.bb, rec.matC, 34); rec.cap1 = mesh(G.bb, rec.matC, 34);
+        rec.mesh.add(rec.cap0, rec.cap1);
+        rec.from = new THREE.Vector3(); rec.to = new THREE.Vector3(); rec.q = new THREE.Quaternion(); break;
       }
       case 'bolt': {
         const g = ribbonGeo(BOLT_SEG * 4, BOLT_SEG);
@@ -911,7 +1047,8 @@ export function createFX(scene, camera, opts = {}) {
     let best = lights[0];
     for (let i = 1; i < lights.length; i++) if (lights[i].L.intensity < best.L.intensity) best = lights[i];
     best.L.position.set(pos.x, pos.y + 0.5, pos.z); setCol(best.L.color, color, '#ffffff');
-    best.peak = 40 * strength; best.t = 0; best.life = life; best.L.intensity = best.peak;
+    // gentle: a point light 0.5 m off the floor at 40+ cd washed the arena floor to white; colour, not wattage, sells the hit
+    best.peak = Math.min(30, 13 * strength); best.t = 0; best.life = life; best.L.intensity = best.peak;
   }
 
   // ------------------------------------------------------------ timers (delayed sub-effects)
@@ -966,15 +1103,34 @@ export function createFX(scene, camera, opts = {}) {
     dark(r) { return STEP.sphere(r); },
     beam(r, dt) {
       const k = Math.min(1, r.t / r.life), t = time.t;
-      const fl = 0.82 + 0.18 * Math.sin(t * 73 + r.gen) * Math.sin(t * 31);
-      const a = Math.min(1, r.t / 0.06) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1) * fl;
-      r.u.uAlpha.value = a; r.mat2.uniforms.uAlpha.value = a; r.u.uTime.value = t; r.mat2.uniforms.uTime.value = t;
-      const w = r.w * (1 + 0.12 * Math.sin(t * 40));
-      r.glow.scale.set(w, r.len, w); r.core.scale.set(r.w * 0.32, r.len, r.w * 0.32);
+      const fl = 0.86 + 0.14 * Math.sin(t * 73 + r.gen) * Math.sin(t * 31);
+      const a = Math.min(1, r.t / 0.05) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1) * fl;
+      // width: snaps open thick, settles, thins out as it ends
+      const open = r.t < 0.08 ? 1.35 - 0.35 * (r.t / 0.08) : 1, close = k > 0.7 ? 1 - 0.6 * (k - 0.7) / 0.3 : 1;
+      const w = r.w * open * close * (1 + 0.06 * Math.sin(t * 40));
+      const u1 = r.u, u2 = r.mat2.uniforms;
+      u1.uAlpha.value = a; u2.uAlpha.value = a; u1.uTime.value = u2.uTime.value = t; u1.uLen.value = u2.uLen.value = r.len;
+      r.glow.scale.set(w, r.len, w); r.core.scale.set(w * 0.3, r.len, w * 0.3);
+      if (r.haze) { const uh = r.matH.uniforms; uh.uAlpha.value = a; uh.uTime.value = t; uh.uLen.value = r.len; r.haze.scale.set(w * 2.3, r.len, w * 2.3); }
+      // caps: camera-facing flares at both ends (local frame of the oriented group)
+      r.q.copy(r.mesh.quaternion).invert().multiply(_camQ);
+      r.cap0.quaternion.copy(r.q); r.cap1.quaternion.copy(r.q);
+      r.cap0.position.set(0, 0, 0); r.cap1.position.set(0, r.len, 0);
+      const cs = (0.45 + w * 1.7) * (1 + 0.12 * Math.sin(t * 50 + r.gen)), ce = (0.55 + w * 2.1) * (1 + 0.18 * Math.sin(t * 37));
+      r.cap0.scale.set(cs * 1.3, cs, cs); r.cap1.scale.set(ce * 1.3, ce, ce); r.cap0.visible = r.caps; r.cap1.visible = r.caps;
+      r.matC.uniforms.uAlpha.value = a * 0.6;
       r.acc += dt * 40 * Q.mult;
       while (r.acc >= 1) {
         r.acc -= 1; randDir('sphere'); const sp = 3 + Math.random() * 5;
         emit(PA, r.to.x, r.to.y, r.to.z, _d.x * sp, _d.y * sp, _d.z * sp, 0.3 + Math.random() * 0.2, 0.16, 0.04, r.cB, r.cA, 1, 2, 6, 1, 0, 0);
+      }
+      if (r.caps) { // energy motes shed along the beam
+        r.acc2 = (r.acc2 || 0) + dt * Math.min(40, 5 * r.len) * Q.mult;
+        while (r.acc2 >= 1) {
+          r.acc2 -= 1; const f = Math.random(); randDir('sphere'); const sp = 0.6 + Math.random() * 1.2;
+          emit(PA, r.from.x + (r.to.x - r.from.x) * f + _d.x * w * 0.4, r.from.y + (r.to.y - r.from.y) * f + _d.y * w * 0.4, r.from.z + (r.to.z - r.from.z) * f + _d.z * w * 0.4,
+            _d.x * sp, _d.y * sp + 0.4, _d.z * sp, 0.35 + Math.random() * 0.3, w * 0.55, 0.02, r.cB, r.cA, 0, 1.5, 0, 0.8, 1, 0);
+        }
       }
       return r.t < r.life;
     },
@@ -1180,6 +1336,7 @@ export function createFX(scene, camera, opts = {}) {
     const r = acquire('slash'), u = r.u, rad = o.radius ?? 1.8, arc = THREE.MathUtils.degToRad(o.arc ?? 150);
     setCol(u.uColor.value, o.color, '#bff6ff');
     u.uArc.value = arc; u.uOuter.value = rad; u.uInner.value = rad * (o.inner ?? 0.45); u.uTail.value = 0.75; u.uHead.value = 0;
+    u.uLift.value = o.lift ?? rr(0.22);
     r.mesh.position.set(pos.x, pos.y < 0.3 ? pos.y + 1.0 : pos.y, pos.z);
     r.mesh.rotation.set(rr(0.25) + (o.tilt ?? 0), facing, rr(0.6) + (o.roll ?? 0));
     r.flip = o.flip ?? (Math.random() < 0.5 ? -1 : 1);
@@ -1241,12 +1398,20 @@ export function createFX(scene, camera, opts = {}) {
   function beam(from, to, o = {}) {
     if (!from || !to) return { stop() {}, set() {} };
     const r = acquire('beam');
-    setCol(r.u.uColor.value, o.color, '#7ff3ff'); setCol(r.mat2.uniforms.uColor.value, '#ffffff');
-    r.u.uSeed.value = Math.random() * 10;
-    r.from.copy(from); r.to.copy(to); r.w = o.width ?? 0.35; r.life = o.life ?? 0.4; r.acc = 0;
+    setCol(r.u.uColor.value, o.color, '#7ff3ff');
+    // secondary (hot) tint: toward white but keeps a hint of the element color so the core doesn't read as flat white
+    r.u.uColor2.value.copy(r.u.uColor.value).lerp(_cA.set(1, 1, 1), 0.65);
+    r.mat2.uniforms.uColor.value.copy(r.u.uColor.value); r.mat2.uniforms.uColor2.value.copy(r.u.uColor2.value);
+    r.u.uSeed.value = Math.random() * 10; r.mat2.uniforms.uSeed.value = r.u.uSeed.value + 1.3;
+    r.w = o.width ?? 0.35; r.u.uWob.value = Math.min(0.5, 0.18 + r.w * 0.5) * (o.wobble ?? 1); r.mat2.uniforms.uWob.value = r.u.uWob.value;
+    if (r.haze) { r.matH.uniforms.uColor.value.copy(r.u.uColor.value); r.matH.uniforms.uSeed.value = r.u.uSeed.value + 5; r.matH.uniforms.uWob.value = r.u.uWob.value; }
+    setCol(r.matC.uniforms.uColor.value, o.color, '#7ff3ff'); r.matC.uniforms.uSeed.value = Math.random() * 6;
+    r.caps = o.caps !== false && r.w >= 0.12;
+    r.from.copy(from); r.to.copy(to); r.life = o.life ?? 0.4; r.acc = 0;
     r.cA = setCol(r.cA || new THREE.Color(), o.color, '#7ff3ff'); r.cB = setCol(r.cB || new THREE.Color(), '#ffffff');
     r.len = orientTube(r.mesh, r.from, r.to);
-    r.glow.scale.set(r.w, r.len, r.w); r.core.scale.set(r.w * 0.32, r.len, r.w * 0.32);
+    r.glow.scale.set(r.w, r.len, r.w); r.core.scale.set(r.w * 0.3, r.len, r.w * 0.3);
+    if (r.haze) r.haze.scale.set(r.w * 2.3, r.len, r.w * 2.3);
     const gen = r.gen;
     return {
       stop() { if (r.gen === gen && !r.dead) r.life = Math.min(r.life, r.t + 0.12); },
@@ -1395,10 +1560,13 @@ export function createFX(scene, camera, opts = {}) {
   }
 
   // ============================================================ themed composite effects
-  function impactFlash(C, color, s) { // short star flash at impact point (shared by all keys)
+  function impactFlash(C, color, s) { // crisp, short impact flash (shared by all keys): glint + tinted bloom + expanding ring
     setCol(_cA, '#ffffff'); setCol(_cB, color, '#ffffff');
-    emit(PA, C.x, C.y, C.z, 0, 0, 0, 0.13, 1.3 * s, 2.0 * s, _cA, _cB, 3, 0, 0, 1, 0, 0);
-    emit(PA, C.x, C.y, C.z, 0, 0, 0, 0.2, 1.8 * s, 2.6 * s, _cB, _cB, 0, 0, 0, 0.6, 0, 0);
+    _cC.copy(_cB).lerp(_cA, 0.35);
+    // small white-hot glint, a wider element-tinted bloom (that's what reads at a distance) and a thin expanding ring
+    emit(PA, C.x, C.y, C.z, 0, 0, 0, 0.09, 0.6 * s, 0.95 * s, _cA, _cC, 3, 0, 0, 0.85, 0, 0);
+    emit(PA, C.x, C.y, C.z, 0, 0, 0, 0.18, 1.1 * s, 1.7 * s, _cC, _cB, 0, 0, 0, 0.34, 0, 0);
+    emit(PA, C.x, C.y, C.z, 0, 0, 0, 0.22, 0.5 * s, 2.3 * s, _cB, _cB, 5, 0, 0, 0.6, 0, 0);
   }
 
   /**
@@ -1432,6 +1600,7 @@ export function createFX(scene, camera, opts = {}) {
       case 'fire': {
         if (small) burst(C, { kind: 'spark', color: '#ffe0a0', color2: c, count: 16, speed: 6, size: 0.15 });
         else explosion(C, { color: c, radius: Rr * 0.85, big });
+        burst(C, { kind: 'flame', color: '#ffc46b', color2: '#ff2a00', count: (small ? 7 : 14) * s, speed: 2 * s, size: 0.75 * Math.max(0.7, s), life: 0.5, spread: 'up', radius: 0.4 * s });
         burst(C, { kind: 'ember', color: c2, color2: '#ff2a00', count: 22 * s, speed: 3 * s, size: 0.18, life: 1.2, spread: 'up' });
         if (small) burst(C, { kind: 'smoke', color: '#3a2a22', count: 3, speed: 1, size: 0.8, life: 0.9, alpha: 0.4 });
         break;
@@ -1469,7 +1638,8 @@ export function createFX(scene, camera, opts = {}) {
         break;
       }
       case 'nature': {
-        burst(C, { kind: 'shard', color: '#58ff7a', color2: '#1f7a2a', count: 18 * s, speed: 4 * s, gravity: 3, drag: 2, spin: 10, size: 0.3, life: 1.1, spread: 'up' });
+        burst(C, { kind: 'leaf', color: '#8dff6a', color2: '#2f9a34', count: 18 * s, speed: 4.5 * s, size: 0.32, life: 1.4, spread: 'up', blend: 'normal' });
+        burst(C, { kind: 'leaf', color: '#d8ff7a', color2: '#58c83a', count: 6 * s, speed: 3 * s, size: 0.26, life: 1.2, spread: 'up' });
         burst(C, { kind: 'ember', color: '#d4ff8a', color2: '#58ff7a', count: 14 * s, speed: 2, gravity: -1.5, size: 0.14 });
         if (!small) ring(P, { color: c, color2: '#e8ffb0', radius: Rr * 1.2, style: 'rune', life: 0.7, thickness: 0.15 });
         break;
@@ -1615,8 +1785,12 @@ export function createFX(scene, camera, opts = {}) {
     _kc.copy(pos); const C = _kc;
     const ground = pos.y < Math.max(4, rad + 1.5);
     fireball(C, c, rad * 0.95, { life: big ? 0.95 : 0.75 });
-    sphere(C, { color: '#ffffff', s0: rad * 0.2, s1: rad * 0.6, life: 0.14, alpha: 1 });
-    sphere(C, { color: c, s0: rad * 0.3, s1: rad * 1.25, life: 0.3, alpha: 0.6 });
+    sphere(C, { color: '#fff4dc', s0: rad * 0.2, s1: rad * 0.5, life: 0.11, alpha: 0.6 });
+    // light bloom of the blast as soft sprites (no geometric dome)
+    setCol(_cA, c); _cC.copy(_cA).lerp(_cB.setRGB(1, 0.95, 0.85), 0.45);
+    emit(PA, C.x, C.y, C.z, 0, 0, 0, 0.3, rad * 2.0, rad * 3.4, _cC, _cA, 0, 0, 0, 0.42, 0, 0);
+    emit(PA, C.x, C.y + rad * 0.1, C.z, 0, rad * 0.4, 0, 0.55, rad * 1.4, rad * 2.6, _cA, _cA, 0, 1, 0, 0.22, 0, 0);
+    burst(C, { kind: 'flame', color: '#ffd27a', color2: '#ff3000', count: 16, speed: rad * 1.6, size: rad * 0.55, life: 0.55, radius: rad * 0.3 });
     shock(C, { color: c, radius: rad * 2.4, life: 0.42, thickness: rad * 0.12 });
     if (ground) {
       _kp.set(pos.x, 0, pos.z);
@@ -2145,7 +2319,7 @@ export function createFX(scene, camera, opts = {}) {
       P.attrs = [mk('position', P.pos, 3, true), mk('aColor', P.col, 3), mk('aVel', P.vel, 3), mk('aSize', P.size, 1), mk('aAlpha', P.alpha, 1, true), mk('aRot', P.rot, 1, true), mk('aShape', P.shape, 1)];
       geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
       P.geo = geo; ownGeos.push(geo);
-      P.mat = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 600 }, uAspect: { value: 1.6 } }, vertexShader: PVS, fragmentShader: PFS,
+      P.mat = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 600 }, uAspect: { value: 1.6 } }, vertexShader: PVS, fragmentShader: PFS, defines: { ...PDEF },
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
       allMats.push(P.mat);
       P.points = new THREE.Points(geo, P.mat); P.points.frustumCulled = false; P.points.renderOrder = 24; P.points.name = 'fx-weather-points';
@@ -2225,6 +2399,11 @@ export function createFX(scene, camera, opts = {}) {
       if (alive) active[w++] = r; else release(r);
     }
     active.length = w;
+    // adaptive additive gain: the more glowing layers are alive at once, the less each adds (fast attack, slow release)
+    let load = liveAdd / 260;
+    for (let i = 0; i < w; i++) load += LOAD_W[active[i].type] || 0;
+    const gT = Math.max(0.42, Math.min(1, 1 / (1 + 0.085 * Math.max(0, load - 3.5))));
+    GAIN.value += (gT - GAIN.value) * Math.min(1, dt * (gT < GAIN.value ? 18 : 2.5));
     updateStatuses(dt); updateDecals(dt); updateGhosts(dt); updateWeather(dt);
     // lights
     for (let i = 0; i < lights.length; i++) {
@@ -2267,7 +2446,7 @@ export function createFX(scene, camera, opts = {}) {
     if (WX.kind) { const k = WX.kind; WX.kind = null; weather(k); }
   }
 
-  return {
+  const api = {
     root, burst, slash, ring, pillar, beam, lightning, explosion, trail, aura, number, text, telegraph, flash, byKey,
     update, clear, dispose, setQuality,
     // v2
@@ -2282,7 +2461,13 @@ export function createFX(scene, camera, opts = {}) {
       for (let i = 0; i < statusRecs.length; i++) if (statusRecs[i].on) st++;
       for (let i = 0; i < decals.length; i++) if (decals[i].on) dc++;
       for (let i = 0; i < ghostCopies.length; i++) if (ghostCopies[i].on) gh++;
-      return { active: active.length, particles: PA.live || PN.live, statuses: st, decals: dc, ghosts: gh, weather: WX.kind, weatherCount: WX.kind ? WX.n : 0 };
+      return { active: active.length, particles: PA.live || PN.live, statuses: st, decals: dc, ghosts: gh, weather: WX.kind, weatherCount: WX.kind ? WX.n : 0,
+        gain: Math.round(GAIN.value * 100) / 100, liveAdd };
     },
   };
+  // dev harness hook (?dev screenshots): the most recently created FX instance
+  if (globalThis.__nlDev) globalThis.__nlDev.fx = api;
+  return api;
 }
+// dev harness (?dev screenshots only): lets a screenshot expr build an FX instance on any scene
+if (typeof location !== 'undefined' && /[?&]dev\b/.test(location.search || '')) globalThis.__NL_createFX = createFX;

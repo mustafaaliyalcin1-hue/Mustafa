@@ -81,82 +81,263 @@ function detectPreset() {
   return MAX_BY_PRESET[q] ? q : 'high';
 }
 
+// ---------------------------------------------------------------- scene building helpers (gfx-showcase v3)
+const Q_RANK = { low: 0, medium: 1, high: 2, ultra: 3 };
+const qRank = () => Q_RANK[st.preset] ?? 2;
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// sky: deep space gradient, drifting two-tone nebula, ringed planet, city-glow horizon, twinkling stars (uDetail = fbm octaves by preset)
+const SKY_FRAG = `varying vec3 vP; uniform float uTime; uniform float uDetail;
+  float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
+  float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+    return mix(mix(h2(i), h2(i+vec2(1.0,0.0)), f.x), mix(h2(i+vec2(0.0,1.0)), h2(i+vec2(1.0,1.0)), f.x), f.y); }
+  float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ if (float(i) >= uDetail) break; s += a*n2(p); p = p*2.03 + vec2(1.7,9.2); a *= 0.5; } return s; }
+  void main(){
+    vec3 d = normalize(vP); float y = d.y; float az = atan(d.z, d.x);
+    vec3 top = vec3(0.004,0.008,0.03), mid = vec3(0.016,0.03,0.085), hor = vec3(0.06,0.19,0.32);
+    vec3 c = mix(mid, top, smoothstep(0.0, 0.75, y));
+    vec2 uv = vec2(az*1.7, y*3.4);
+    float n = fbm(uv*1.25 + vec2(uTime*0.004, 0.0));
+    float band = smoothstep(0.02, 0.3, y) * (1.0 - smoothstep(0.55, 0.95, y));
+    float neb = smoothstep(0.42, 0.88, n) * band;
+    vec3 nebC = mix(vec3(0.42,0.12,0.62), vec3(0.05,0.5,0.78), smoothstep(0.35, 0.75, fbm(uv*0.6 + 3.1)));
+    c += nebC * neb * 0.42 + nebC * pow(neb, 3.0) * 0.5;
+    c = mix(c, hor, exp(-abs(y - 0.01) * (y < 0.01 ? 40.0 : 9.0)) * 0.85); // glow sits on the horizon, gone below it (seen through the floor)
+    c += vec3(0.4,0.17,0.04) * exp(-abs(y + 0.015) * 20.0) * 0.4;
+    c *= mix(0.25, 1.0, smoothstep(-0.12, 0.0, y));
+    // planet (lit crescent + atmosphere) and a thin ring
+    vec3 pd = normalize(vec3(-0.42, 0.25, -0.87)); float pa = acos(clamp(dot(d, pd), -1.0, 1.0)); float PR = 0.13;
+    vec3 L = normalize(vec3(0.85, 0.35, 0.2));
+    float lit = smoothstep(-0.05, 0.11, dot(d - pd, L));
+    float disk = 1.0 - smoothstep(PR - 0.003, PR, pa);
+    vec3 pc = mix(vec3(0.01,0.012,0.03), vec3(0.18,0.42,0.62), lit) * (0.6 + 0.4 * n2(vec2(az, y) * 60.0));
+    c = mix(c, pc, disk);
+    c += vec3(0.2,0.6,1.0) * exp(-max(pa - PR, 0.0) * 38.0) * (1.0 - disk) * (0.25 + 0.75 * lit) * 0.6;
+    vec3 rq = d - pd; float rr = length(vec2(dot(rq, normalize(vec3(1.0, -0.25, -0.45))), dot(rq, vec3(0.0, 1.0, 0.0)) * 3.2));
+    float ring = smoothstep(0.012, 0.0, abs(rr - PR * 1.75)) * (1.0 - disk * step(0.0, dot(rq, vec3(0.0,1.0,0.0))));
+    c += vec3(0.55,0.75,0.9) * ring * 0.35;
+    vec3 q = floor(d * 190.0); float hs = hash(q); float s = step(0.9965, hs) * smoothstep(0.04, 0.45, y) * (1.0 - disk);
+    c += s * (0.45 + 0.55 * sin(uTime * 1.7 + hs * 40.0)) * (0.6 + 1.4 * step(0.9993, hs));
+    gl_FragColor = vec4(c, 1.0);
+  }`;
+
+// procedural skyline strip (canvas), pre-blurred so the far city reads as out of focus (cheap depth-of-field)
+function skylineTex(w, h, o) {
+  return canvasTex(w, h, (g) => {
+    const r = rng(o.seed);
+    const off = document.createElement('canvas'); off.width = w; off.height = h; const c = off.getContext('2d');
+    const glow = c.createLinearGradient(0, h * 0.35, 0, h);
+    glow.addColorStop(0, 'rgba(0,0,0,0)'); glow.addColorStop(1, o.glow);
+    c.fillStyle = glow; c.fillRect(0, 0, w, h);
+    const drawB = (x, bw, bh, col) => {
+      for (const ox of [0, -w, w]) {
+        const X = x + ox; if (X > w || X + bw < 0) continue;
+        c.fillStyle = col; c.fillRect(X, h - bh, bw, bh);
+        if (bh > h * 0.32 && r() < 0.5) { const sw = bw * (0.35 + r() * 0.3); c.fillRect(X + (bw - sw) / 2, h - bh - bh * 0.12, sw, bh * 0.12 + 1); }
+      }
+    };
+    for (const L of o.layers) {
+      let x = -20;
+      while (x < w) {
+        const bw = L.wMin + r() * (L.wMax - L.wMin), bh = h * (L.hMin + Math.pow(r(), 1.6) * (L.hMax - L.hMin));
+        drawB(x, bw, bh, L.color);
+        // windows
+        const ww = Math.max(1, Math.round(bw / 14)), wh = Math.max(1, Math.round(ww * 1.4));
+        for (let wy = h - bh + 6; wy < h - 4; wy += wh * 2.2) for (let wx = x + 3; wx < x + bw - 3; wx += ww * 2.4) {
+          if (r() > L.win) continue;
+          c.fillStyle = r() < 0.18 ? L.winB : L.winA; c.globalAlpha = 0.35 + r() * 0.65;
+          c.fillRect(wx, wy, ww, wh); if (wx + w < w * 2) c.fillRect(wx - w, wy, ww, wh);
+        }
+        c.globalAlpha = 1;
+        // spires + beacons on the tall ones
+        if (bh > h * L.hMax * 0.75 && r() < 0.7) {
+          const sx = x + bw * (0.3 + r() * 0.4); c.fillStyle = L.color; c.fillRect(sx, h - bh - h * 0.08, Math.max(1, bw * 0.04), h * 0.08);
+          c.fillStyle = r() < 0.5 ? '#ff4a5a' : '#7ff3ff'; c.beginPath(); c.arc(sx, h - bh - h * 0.08, Math.max(1.5, bw * 0.03), 0, Math.PI * 2); c.fill();
+        }
+        x += bw + (r() < 0.3 ? r() * L.gap : 0) - 1;
+      }
+    }
+    g.clearRect(0, 0, w, h);
+    try { g.filter = `blur(${o.blur}px)`; } catch { /* */ }
+    g.drawImage(off, 0, 0);
+    try { g.filter = 'none'; } catch { /* */ }
+  });
+}
+
 function init() {
   if (st.ready) return showcase;
   st.ready = true;
   if (!st.presetSet) st.preset = detectPreset();
+  const hiTex = qRank() >= 2;
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x050a18, 0.045);
+  scene.fog = new THREE.FogExp2(0x061026, 0.04);
+  // render.js reads these: grade (post on medium+), env intensity, shadow focus for the key light (high/ultra)
+  st.shadowFocus = new THREE.Vector3(0, 0, 0);
+  scene.userData.grade = { saturation: 1.12, contrast: 1.14, vignette: 0.4 };
+  scene.userData.envIntensity = 0.36;
+  scene.userData.shadowFocus = st.shadowFocus; scene.userData.shadowExtent = 4;
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
   camera.position.set(0, 1.4, 6);
   showcase.scene = scene; showcase.camera = camera;
 
-  // --- sky dome (vertical gradient + soft cyan horizon glow + faint stars)
+  // --- sky dome
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uTime: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uDetail: { value: 4 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: `varying vec3 vP; uniform float uTime;
-      float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719)))*43758.5453); }
-      void main(){
-        float y = vP.y;
-        vec3 top = vec3(0.012,0.02,0.06), mid = vec3(0.02,0.06,0.14), hor = vec3(0.05,0.22,0.36);
-        vec3 c = mix(mid, top, smoothstep(0.0, 0.7, y));
-        c = mix(c, hor, exp(-abs(y - 0.02) * 9.0) * 0.85);
-        c += vec3(0.25,0.12,0.02) * exp(-abs(y + 0.05) * 14.0) * 0.25 * (0.6 + 0.4 * sin(atan(vP.z, vP.x) * 3.0));
-        vec3 q = floor(vP * 180.0); float s = step(0.996, hash(q)) * smoothstep(0.05, 0.5, y);
-        c += s * (0.5 + 0.5 * sin(uTime * 2.0 + hash(q) * 30.0)) * 0.8;
-        gl_FragColor = vec4(c, 1.0);
-      }`,
+    fragmentShader: SKY_FRAG,
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 32, 16), skyMat);
-  scene.add(sky); st.skyMat = skyMat;
+  sky.renderOrder = -10; scene.add(sky); st.skyMat = skyMat; st.skyMesh = sky;
 
-  // --- lights
-  scene.add(new THREE.HemisphereLight(0x8fb8ff, 0x0b0f1e, 0.9));
-  const key = new THREE.DirectionalLight(0xfff1dd, 2.2); key.position.set(3, 6, 5); scene.add(key);
-  const rimC = new THREE.DirectionalLight(0x38e1ff, 2.4); rimC.position.set(-4, 3, -4); scene.add(rimC);
-  const rimG = new THREE.DirectionalLight(0xffb347, 1.4); rimG.position.set(5, 2, -3); scene.add(rimG);
-  const under = new THREE.PointLight(0x38e1ff, 6, 6, 2); under.position.set(0, 0.4, 0.6); scene.add(under);
+  // --- lights: warm key (casts the hero shadow on high/ultra), cyan + gold coloured rims, camera fill for faces, platform up-light, focus spot
+  const hemi = new THREE.HemisphereLight(0x6f94ff, 0x05070f, 0.36); scene.add(hemi); st.hemi = hemi;
+  const key = new THREE.DirectionalLight(0xffe7cc, 2.6); key.position.set(4, 7, 5); scene.add(key); scene.add(key.target);
+  key.castShadow = true; // only rendered when the preset enables shadow maps (render.js)
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.025; key.shadow.camera.near = 0.5; key.shadow.camera.far = 40;
+  key.shadow.camera.left = -4; key.shadow.camera.right = 4; key.shadow.camera.top = 4; key.shadow.camera.bottom = -4;
+  st.key = key;
+  const rimC = new THREE.DirectionalLight(0x38e1ff, 3.4); rimC.position.set(-5, 3.5, -4.5); scene.add(rimC); scene.add(rimC.target); st.rimC = rimC;
+  const rimG = new THREE.DirectionalLight(0xffa83a, 2.2); rimG.position.set(5, 2.5, -3.5); scene.add(rimG); scene.add(rimG.target); st.rimG = rimG;
+  const fill = new THREE.DirectionalLight(0xcfe2ff, 0.75); fill.position.set(0, 2, 8); scene.add(fill); scene.add(fill.target); st.fill = fill;
+  const under = new THREE.PointLight(0x38e1ff, 6, 6, 2); under.position.set(0, 0.95, 1.5); scene.add(under); // low front up-light (kept off the platform top: no hot spot)
   st.underLight = under;
-  // one moving spotlight follows the lineup focus (always in the scene so shaders never recompile)
-  const spot = new THREE.SpotLight(0xdff6ff, 0, 18, 0.42, 0.65, 2);
+  // one moving spotlight follows the lineup focus / lights the detail turntable (always in the scene so shaders never recompile)
+  const spot = new THREE.SpotLight(0xe6f6ff, 0, 20, 0.36, 0.75, 1.6);
   spot.position.set(0, 8, 2); scene.add(spot); scene.add(spot.target); st.spot = spot;
 
   const stage = new THREE.Group(); scene.add(stage); st.stage = stage;
 
-  // --- floor: big disc with radial glow + hex grid texture
-  const floorTex = canvasTex(512, 512, (g, w, h) => {
-    const grd = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
-    grd.addColorStop(0, 'rgba(40,120,170,0.9)'); grd.addColorStop(0.35, 'rgba(10,40,70,0.7)'); grd.addColorStop(1, 'rgba(3,6,14,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(80,200,255,0.25)'; g.lineWidth = 1.2;
-    const r = 16, dx = r * 1.5, dy = r * Math.sqrt(3);
-    for (let x = 0, i = 0; x < w + r; x += dx, i++) for (let y = (i % 2) * dy / 2; y < h + r; y += dy) {
-      const fall = 1 - Math.min(1, Math.hypot(x - w / 2, y - h / 2) / (w / 2));
-      g.globalAlpha = fall * fall; g.beginPath();
-      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92); }
-      g.closePath(); g.stroke();
+  // --- backdrop: far + near skyline bands (pre-blurred canvas strips), mid-ground towers (instanced), haze curtain
+  const farTex = skylineTex(hiTex ? 2048 : 1024, hiTex ? 512 : 256, { seed: 7, blur: hiTex ? 3.2 : 1.6, glow: 'rgba(40,120,190,0.55)',
+    layers: [
+      { color: '#14294a', wMin: 30, wMax: 90, hMin: 0.18, hMax: 0.5, win: 0.18, winA: '#6fc8ff', winB: '#ffd27a', gap: 30 },
+      { color: '#0e1d38', wMin: 40, wMax: 110, hMin: 0.12, hMax: 0.34, win: 0.25, winA: '#7fd8ff', winB: '#ffc46a', gap: 10 },
+    ] });
+  const nearTex = skylineTex(hiTex ? 2048 : 1024, hiTex ? 512 : 256, { seed: 23, blur: hiTex ? 1.4 : 0.8, glow: 'rgba(20,70,130,0.45)',
+    layers: [
+      { color: '#0a1428', wMin: 60, wMax: 160, hMin: 0.2, hMax: 0.72, win: 0.3, winA: '#58c6ff', winB: '#ffb85a', gap: 60 },
+      { color: '#060c1a', wMin: 70, wMax: 180, hMin: 0.1, hMax: 0.36, win: 0.35, winA: '#4fb8f0', winB: '#ffcf7a', gap: 20 },
+    ] });
+  const bandGeo = (r, hh, y0) => { const gg = new THREE.CylinderGeometry(r, r, hh, 72, 1, true); gg.translate(0, y0 + hh / 2, 0); return gg; };
+  const mkBand = (tex, r, hh, y0, rep, tint) => {
+    if (tex) { tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(rep, 1); }
+    const m = new THREE.Mesh(bandGeo(r, hh, y0), new THREE.MeshBasicMaterial({ map: tex, color: tint, transparent: true, depthWrite: false, side: THREE.BackSide, fog: false }));
+    m.visible = !!tex; m.renderOrder = -9; stage.add(m); return m;
+  };
+  st.farBand = mkBand(farTex, 60, 26, -2, 3, 0xbfd6ff);
+  st.nearBand = mkBand(nearTex, 40, 19, -1.5, 2, 0xffffff); st.nearBand.renderOrder = -8;
+  // haze curtain in front of the skyline: atmospheric perspective + softens the backdrop behind the heroes
+  const hazeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+    uniforms: { uColor: { value: new THREE.Color(0x0e2b4c) }, uStrength: { value: 0.85 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform vec3 uColor; uniform float uStrength;
+      void main(){ float a = (1.0 - smoothstep(0.0, 0.55, vUv.y)) * 0.75 + (1.0 - smoothstep(0.0, 0.12, vUv.y)) * 0.25; a *= uStrength;
+        gl_FragColor = vec4(uColor, a); }`,
+  });
+  const haze = new THREE.Mesh(bandGeo(17.5, 14, -0.5), hazeMat); // in front of the towers: their bases sink into haze haze.renderOrder = -7; stage.add(haze); st.haze = haze; st.hazeMat = hazeMat;
+
+  // mid-ground towers (one instanced draw + one for their light strips): read as a city block around the arena, fade in the fog
+  const winTex = canvasTex(64, 256, (g, w, h) => { // window grid (emissive) — stretched per tower, reads as lit floors far away
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h); const r = rng(57);
+    for (let y = 6; y < h - 4; y += 7) for (let x = 4; x < w - 4; x += 10) {
+      if (r() > 0.42) continue; const warm = r() < 0.22; g.globalAlpha = 0.25 + r() * 0.75;
+      g.fillStyle = warm ? '#ffcf86' : '#7fd4ff'; g.fillRect(x, y, 6, 3);
     }
     g.globalAlpha = 1;
   });
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 64),
-    new THREE.MeshBasicMaterial({ map: floorTex, color: floorTex ? 0xffffff : 0x0a1a2e, transparent: true, depthWrite: false }));
-  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.02; stage.add(floor); st.floor = floor;
+  const towerMat = new THREE.MeshStandardMaterial({ color: 0x0b1424, metalness: 0.35, roughness: 0.55, emissive: winTex ? 0xffffff : 0x030812,
+    emissiveMap: winTex, emissiveIntensity: winTex ? 0.4 : 1 });
+  const stripMat = new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+  const TN = 26, tower = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), towerMat, TN), strip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.05, 1, 1.02), stripMat, TN);
+  const tr = rng(91), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s4 = new THREE.Vector3(), p4 = new THREE.Vector3(), e4 = new THREE.Euler();
+  const stripCol = new THREE.Color();
+  for (let i = 0; i < TN; i++) {
+    const a = -Math.PI * 0.98 + (i / (TN - 1)) * Math.PI * 0.96 + (tr() - 0.5) * 0.06;
+    const r = 18 + tr() * 10 + (i % 2) * 2.5, hgt = 3 + Math.pow(tr(), 1.3) * 8.5, wd = 1.3 + tr() * 2.4;
+    p4.set(Math.cos(a) * r, hgt / 2 - 0.05, Math.sin(a) * r); e4.set(0, Math.atan2(-p4.x, -p4.z), 0); q4.setFromEuler(e4);
+    s4.set(wd, hgt, 0.9 + tr() * 1.4); m4.compose(p4, q4, s4); tower.setMatrixAt(i, m4);
+    p4.y = hgt * 0.46; s4.set(1, hgt * 0.82, s4.z); m4.compose(p4, q4, s4); strip.setMatrixAt(i, m4);
+    strip.setColorAt(i, stripCol.set(tr() < 0.25 ? 0xffc94a : tr() < 0.5 ? 0x7f8bff : 0x38e1ff));
+  }
+  tower.instanceMatrix.needsUpdate = true; strip.instanceMatrix.needsUpdate = true; if (strip.instanceColor) strip.instanceColor.needsUpdate = true;
+  stage.add(tower, strip); st.towers = tower; st.towerStrips = strip;
 
-  // --- hex platform
+  // --- floor: glossy dark stage (lit on medium+, so spot pools + shadows land on it), glowing hex grid + light lanes in the emissive map
+  const FS = hiTex ? 1024 : 512;
+  const floorTex = canvasTex(FS, FS, (g, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    const grd = g.createRadialGradient(cx, cy, 4, cx, cy, w / 2);
+    grd.addColorStop(0, 'rgba(30,44,64,1)'); grd.addColorStop(0.3, 'rgba(14,22,36,1)'); grd.addColorStop(0.75, 'rgba(7,11,20,0.94)'); grd.addColorStop(1, 'rgba(4,7,14,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    // concentric panel seams + radial seams
+    g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = Math.max(1, w / 512);
+    for (let k = 1; k <= 7; k++) { g.beginPath(); g.arc(cx, cy, (w / 2) * k / 7.4, 0, Math.PI * 2); g.stroke(); }
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, r0 = w * 0.07; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * w / 2, cy + Math.sin(a) * w / 2); g.stroke(); }
+    const r = rng(5); g.globalAlpha = 0.06;
+    for (let k = 0; k < 900; k++) { g.fillStyle = r() < 0.5 ? '#fff' : '#000'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+    g.globalAlpha = 1;
+  });
+  const glowTex = canvasTex(FS, FS, (g, w, h) => {
+    const cx = w / 2, cy = h / 2; g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    const rad = g.createRadialGradient(cx, cy, 0, cx, cy, w * 0.22);
+    rad.addColorStop(0, 'rgba(40,150,210,0.55)'); rad.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rad; g.fillRect(0, 0, w, h);
+    const r = w / 32, dx = r * 1.5, dy = r * Math.sqrt(3);
+    g.strokeStyle = 'rgba(80,200,255,1)'; g.lineWidth = Math.max(1, w / 420);
+    for (let x = 0, i = 0; x < w + r; x += dx, i++) for (let y = (i % 2) * dy / 2; y < h + r; y += dy) {
+      const fall = 1 - Math.min(1, Math.hypot(x - cx, y - cy) / (w * 0.42));
+      if (fall <= 0) continue;
+      g.globalAlpha = fall * fall * 0.55; g.beginPath();
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineTo(x + Math.cos(a) * r * 0.92, y + Math.sin(a) * r * 0.92); }
+      g.closePath(); g.stroke();
+    }
+    // light lanes toward the pads + thin gold/cyan circles
+    g.globalAlpha = 1; g.lineWidth = Math.max(1, w / 300);
+    const sc = w / 28; // floor is 28 m across
+    for (const [px, pz] of LINE_POS.slice(1)) {
+      const lg = g.createLinearGradient(cx, cy, cx + px * sc, cy + pz * sc);
+      lg.addColorStop(0, 'rgba(56,225,255,0.0)'); lg.addColorStop(0.5, 'rgba(56,225,255,0.35)'); lg.addColorStop(1, 'rgba(56,225,255,0.0)');
+      g.strokeStyle = lg; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + px * sc, cy + pz * sc); g.stroke();
+    }
+    for (const [rr, col] of [[4.4, 'rgba(255,201,74,0.35)'], [6.2, 'rgba(56,225,255,0.25)'], [9.5, 'rgba(79,124,255,0.18)']]) {
+      g.strokeStyle = col; g.beginPath(); g.arc(cx, cy, rr * sc, 0, Math.PI * 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+  });
+  st.floorBasic = new THREE.MeshBasicMaterial({ map: floorTex, color: floorTex ? 0xffffff : 0x0a1a2e, transparent: true, depthWrite: false });
+  st.floorLit = new THREE.MeshStandardMaterial({ map: floorTex, color: floorTex ? 0xffffff : 0x0a1a2e, emissiveMap: glowTex, emissive: glowTex ? 0xffffff : 0x000000,
+    emissiveIntensity: 0.85, metalness: 0.12, roughness: 0.32, transparent: true, depthWrite: false });
+  // the floor's own env reflection: a dark navy gradient instead of the bright shared studio env (which turned the lacquer
+  // into a milky grey sheet at grazing angles); the planar Reflector supplies the real mirror image on high/ultra
+  if (hasDOM()) {
+    const ed = new Uint8Array([3, 6, 14, 255, 3, 6, 14, 255, 10, 22, 40, 255, 10, 22, 40, 255, 2, 4, 9, 255, 2, 4, 9, 255]);
+    const env = new THREE.DataTexture(ed, 2, 3); env.mapping = THREE.EquirectangularReflectionMapping; env.colorSpace = THREE.SRGBColorSpace;
+    env.magFilter = THREE.LinearFilter; env.needsUpdate = true; st.floorLit.envMap = env; st.floorLit.envMapIntensity = 1; st.darkEnv = env;
+  }
+  st.floorGlowBasic = glowTex ? new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) : null;
+  const floorGeo = new THREE.CircleGeometry(14, 64);
+  const floor = new THREE.Mesh(floorGeo, st.floorLit);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -0.02; floor.receiveShadow = true; stage.add(floor); st.floor = floor;
+  // low preset: unlit floor + its glow as a cheap additive overlay
+  if (st.floorGlowBasic) { const fg = new THREE.Mesh(floorGeo, st.floorGlowBasic); fg.rotation.x = -Math.PI / 2; fg.position.y = -0.018; fg.visible = false; stage.add(fg); st.floorGlow = fg; }
+
+  // --- hex platform (two tiers, glossy metal, glowing trim)
   const plat = new THREE.Group(); stage.add(plat); st.platform = plat;
-  const metal = new THREE.MeshStandardMaterial({ color: 0x111a2c, metalness: 0.85, roughness: 0.35, emissive: 0x020812 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.26, 6, 1), metal);
-  body.position.y = 0.13; body.rotation.y = Math.PI / 6; plat.add(body);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.02, 6, 1),
-    new THREE.MeshStandardMaterial({ color: 0x1a2a44, metalness: 0.6, roughness: 0.25, emissive: 0x06223a, emissiveIntensity: 0.8 }));
-  top.position.y = 0.27; top.rotation.y = Math.PI / 6; plat.add(top);
+  const metal = new THREE.MeshStandardMaterial({ color: 0x141e32, metalness: 0.9, roughness: 0.28, emissive: 0x020812 });
+  st.metal = metal;
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.78, 0.26, 6, 1), metal);
+  body.position.y = 0.13; body.rotation.y = Math.PI / 6; body.receiveShadow = true; plat.add(body);
+  const topMat = new THREE.MeshStandardMaterial({ color: 0x0e1830, metalness: 0.6, roughness: 0.28, emissive: 0x05203a, emissiveIntensity: 0.6 });
+  if (st.darkEnv) { topMat.envMap = st.darkEnv; topMat.envMapIntensity = 1.6; } // dark glossy deck: the spot pool reads, no grey slab
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.42, 0.02, 6, 1), topMat);
+  top.position.y = 0.27; top.rotation.y = Math.PI / 6; top.receiveShadow = true; plat.add(top);
   const edgeMat = new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
-  const edge = new THREE.Mesh(new THREE.RingGeometry(1.44, 1.53, 6, 1), edgeMat);
+  const edge = new THREE.Mesh(new THREE.RingGeometry(1.44, 1.52, 6, 1), edgeMat);
   edge.rotation.x = -Math.PI / 2; edge.rotation.z = Math.PI / 6; edge.position.y = 0.285; plat.add(edge); st.edgeMat = edgeMat;
-  const sideGlow = new THREE.Mesh(new THREE.CylinderGeometry(1.76, 1.76, 0.05, 6, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  const sideGlow = new THREE.Mesh(new THREE.CylinderGeometry(1.79, 1.79, 0.04, 6, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   sideGlow.position.y = 0.03; sideGlow.rotation.y = Math.PI / 6; plat.add(sideGlow);
 
   // --- rotating rings (cyan solid, gold dashed, thin outer)
@@ -166,10 +347,10 @@ function init() {
   });
   if (dashTex) { dashTex.wrapS = THREE.RepeatWrapping; dashTex.repeat.set(4, 1); }
   const ringDefs = [
-    { r0: 1.9, r1: 1.96, color: 0x38e1ff, speed: 0.25, y: 0.05, op: 0.8 },
-    { r0: 2.15, r1: 2.25, color: 0xffc94a, speed: -0.15, y: 0.04, op: 0.85, dash: true },
-    { r0: 2.7, r1: 2.72, color: 0x38e1ff, speed: 0.08, y: 0.03, op: 0.45 },
-    { r0: 3.4, r1: 3.45, color: 0x4f7cff, speed: -0.05, y: 0.02, op: 0.3, dash: true },
+    { r0: 1.9, r1: 1.95, color: 0x38e1ff, speed: 0.25, y: 0.05, op: 0.7 },
+    { r0: 2.15, r1: 2.24, color: 0xffc94a, speed: -0.15, y: 0.04, op: 0.75, dash: true },
+    { r0: 2.7, r1: 2.72, color: 0x38e1ff, speed: 0.08, y: 0.03, op: 0.4 },
+    { r0: 3.4, r1: 3.44, color: 0x4f7cff, speed: -0.05, y: 0.02, op: 0.28, dash: true },
   ];
   for (const d of ringDefs) {
     const m = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: d.op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
@@ -183,30 +364,32 @@ function init() {
     stage.add(ring); st.rings.push({ mesh: ring, speed: d.speed });
   }
   // floating tilted orbit ring around the hero
-  const orbit = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.012, 6, 96),
-    new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const orbit = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.01, 6, 96),
+    new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
   orbit.position.y = 1.0; orbit.rotation.x = Math.PI / 2 - 0.25; stage.add(orbit); st.orbit = orbit;
 
-  // --- volumetric-looking light cone from above (fresnel-ish fade shader)
+  // --- soft volumetric spot cone: brightest near the lamp, thick through the middle, soft silhouette, drifting dust bands
   const coneMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
-    uniforms: { uColor: { value: new THREE.Color(0x5fd8ff) }, uTime: { value: 0 }, uStrength: { value: 0.55 } },
-    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-      void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; uniform vec3 uColor; uniform float uTime; uniform float uStrength;
-      void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float edge = pow(f, 2.2);
-        float h = vUv.y; float a = edge * (1.0 - h) * smoothstep(0.0, 0.25, h + 0.05) * uStrength;
-        a *= 0.85 + 0.15 * sin(uTime * 1.7 + h * 12.0);
+    uniforms: { uColor: { value: new THREE.Color(0x5fd8ff) }, uTime: { value: 0 }, uStrength: { value: 0.3 } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vW;
+      void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; vec4 mv = viewMatrix * wp; vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vW; uniform vec3 uColor; uniform float uTime; uniform float uStrength;
+      void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float body = pow(f, 2.4);
+        float h = vUv.y;
+        float vert = (0.12 + 0.88 * h * h * h) * smoothstep(0.0, 0.25, h) * (1.0 - smoothstep(0.86, 1.0, h));
+        float dust = 0.78 + 0.22 * sin(vW.y * 2.6 - uTime * 0.7 + vW.x * 1.7) * sin(vW.y * 1.1 + uTime * 0.37 + vW.z * 2.3);
+        float a = body * vert * dust * uStrength;
         gl_FragColor = vec4(uColor * a, a); }`,
   });
-  const coneGeo = new THREE.CylinderGeometry(0.35, 2.1, 7, 40, 1, true);
+  const coneGeo = new THREE.CylinderGeometry(0.3, 1.9, 7, 40, 1, true);
   coneGeo.translate(0, 3.5, 0);
   const cone = new THREE.Mesh(coneGeo, coneMat); cone.position.y = 0.1; stage.add(cone);
   st.cone = cone; st.coneMat = coneMat; st.coneGeo = coneGeo;
 
-  // --- rising motes (spread over the whole lineup area; cyan + some gold)
+  // --- rising motes (spread over the whole lineup area; cyan + some gold embers)
   const N = 420, mp = new Float32Array(N * 3), mc = new Float32Array(N * 3), seeds = new Float32Array(N);
-  const cA = new THREE.Color(0x9be8ff), cB = new THREE.Color(0xffd27a);
+  const cA = new THREE.Color(0x9be8ff), cB = new THREE.Color(0xffc56a);
   for (let i = 0; i < N; i++) {
     const inner = i < 200;
     const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * 4.5;
@@ -214,7 +397,7 @@ function init() {
     mp[i * 3 + 1] = Math.random() * 6.5;
     mp[i * 3 + 2] = inner ? Math.sin(a) * r : -7 + Math.random() * 11;
     seeds[i] = Math.random();
-    const c = (i % 5 === 0) ? cB : cA; mc[i * 3] = c.r; mc[i * 3 + 1] = c.g; mc[i * 3 + 2] = c.b;
+    const c = (i % 4 === 0) ? cB : cA; const k = 0.55 + Math.random() * 0.45; mc[i * 3] = c.r * k; mc[i * 3 + 1] = c.g * k; mc[i * 3 + 2] = c.b * k;
   }
   const mg = new THREE.BufferGeometry();
   mg.setAttribute('position', new THREE.BufferAttribute(mp, 3)); mg.setAttribute('color', new THREE.BufferAttribute(mc, 3));
@@ -224,23 +407,72 @@ function init() {
     g.fillStyle = grd; g.fillRect(0, 0, w, w);
   });
   st.dotTex = dotTex;
-  const motes = new THREE.Points(mg, new THREE.PointsMaterial({ size: 0.07, map: dotTex, color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.85,
+  // backlight halo: a soft cyan/violet glow just behind the framed hero (detail turntable + focused lineup hero) — separates the
+  // silhouette from the backdrop like a studio back light. One sprite, high/ultra only.
+  const haloTex = canvasTex(128, 128, (g, w) => {
+    const grd = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    grd.addColorStop(0, 'rgba(150,230,255,0.9)'); grd.addColorStop(0.35, 'rgba(70,150,255,0.38)'); grd.addColorStop(0.7, 'rgba(90,60,200,0.1)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, w, w);
+  });
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  halo.scale.set(3.4, 4.2, 1); halo.visible = !!haloTex; halo.renderOrder = -1; scene.add(halo); st.halo = halo; st.haloK = 0;
+  const motes = new THREE.Points(mg, new THREE.PointsMaterial({ size: 0.06, map: dotTex, color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.8,
     blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
   motes.frustumCulled = false; stage.add(motes); st.motes = { pts: motes, seeds, n: N };
 
-  // --- distant backdrop silhouettes (angular pylons) for depth
-  const pylonMat = new THREE.MeshStandardMaterial({ color: 0x0b1324, metalness: 0.7, roughness: 0.5, emissive: 0x020610 });
-  const stripMat = new THREE.MeshBasicMaterial({ color: 0x38e1ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
-  const pylonGeo = new THREE.BoxGeometry(0.8, 1, 0.8), stripGeo = new THREE.BoxGeometry(0.06, 1, 0.82);
-  for (let i = 0; i < 14; i++) {
-    const a = -Math.PI * 0.95 + (i / 13) * Math.PI * 0.9 + (i % 2) * 0.05, r = 12 + (i % 3) * 2.5, hgt = 3 + ((i * 7) % 5) * 1.3;
-    const p = new THREE.Mesh(pylonGeo, pylonMat); p.scale.set(1 + (i % 2) * 0.6, hgt, 1); p.position.set(Math.cos(a) * r, hgt / 2, Math.sin(a) * r);
-    p.lookAt(0, hgt / 2, 0); stage.add(p);
-    const s = new THREE.Mesh(stripGeo, stripMat); s.scale.y = hgt * 0.8; s.position.copy(p.position); s.position.y = hgt * 0.45; s.quaternion.copy(p.quaternion);
-    s.translateZ(0.02); stage.add(s);
+  // --- bokeh: big soft out-of-focus discs far behind (and a few low in front) — sells a shallow depth of field
+  const BN = 46, bp = new Float32Array(BN * 3), bs = new Float32Array(BN), bc = new Float32Array(BN * 3), bseed = new Float32Array(BN);
+  const br = rng(33), bcols = [new THREE.Color(0x38e1ff), new THREE.Color(0xffb347), new THREE.Color(0x7f8bff), new THREE.Color(0xff5fa8)];
+  for (let i = 0; i < BN; i++) {
+    const front = i < 6;
+    const a = -Math.PI * 0.95 + br() * Math.PI * 0.9, r = front ? 0 : 11 + br() * 12;
+    bp[i * 3] = front ? (br() < 0.5 ? -1 : 1) * (3 + br() * 4) : Math.cos(a) * r;
+    bp[i * 3 + 1] = front ? 0.1 + br() * 0.5 : 0.8 + br() * 9;
+    bp[i * 3 + 2] = front ? 4 + br() * 3 : Math.sin(a) * r;
+    bs[i] = front ? 0.5 + br() * 0.4 : 0.35 + br() * 0.9; bseed[i] = br();
+    const c = bcols[i % 4]; bc[i * 3] = c.r; bc[i * 3 + 1] = c.g; bc[i * 3 + 2] = c.b;
+  }
+  const bg = new THREE.BufferGeometry();
+  bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.setAttribute('aSize', new THREE.BufferAttribute(bs, 1));
+  bg.setAttribute('aColor', new THREE.BufferAttribute(bc, 3)); bg.setAttribute('aSeed', new THREE.BufferAttribute(bseed, 1));
+  const bokehMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uTime: { value: 0 }, uPx: { value: 600 }, uStrength: { value: 0.5 } },
+    vertexShader: `attribute float aSize; attribute vec3 aColor; attribute float aSeed; uniform float uTime; uniform float uPx; varying vec3 vC; varying float vA;
+      void main(){ vec3 p = position; p.y += sin(uTime * 0.21 + aSeed * 6.283) * 0.35; p.x += cos(uTime * 0.13 + aSeed * 9.0) * 0.25;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = clamp(aSize * uPx / max(0.5, -mv.z), 2.0, 180.0);
+        vC = aColor; vA = 0.55 + 0.45 * sin(uTime * 0.6 + aSeed * 23.0); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; uniform float uStrength;
+      void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length(q); if (r > 1.0) discard;
+        float disk = 1.0 - smoothstep(0.82, 1.0, r); float rim = smoothstep(0.55, 0.93, r) * disk;
+        float a = (disk * 0.22 + rim * 0.3) * vA * uStrength; gl_FragColor = vec4(vC * a, a); }`,
+  });
+  const bokeh = new THREE.Points(bg, bokehMat); bokeh.frustumCulled = false; bokeh.renderOrder = 2; stage.add(bokeh);
+  st.bokeh = bokeh; st.bokehMat = bokehMat;
+
+  // --- ground mist: two drifting noise layers hugging the floor (one on low)
+  const mistMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x3f74a8) }, uStrength: { value: 0.1 }, uScale: { value: 0.18 }, uSpeed: { value: 0.05 } },
+    vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `varying vec3 vW; uniform float uTime; uniform vec3 uColor; uniform float uStrength; uniform float uScale; uniform float uSpeed;
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(h2(i), h2(i+vec2(1.0,0.0)), f.x), mix(h2(i+vec2(0.0,1.0)), h2(i+vec2(1.0,1.0)), f.x), f.y); }
+      void main(){ vec2 p = vW.xz * uScale + vec2(uTime * uSpeed, uTime * uSpeed * 0.6);
+        float n = n2(p) * 0.6 + n2(p * 2.3 - uTime * uSpeed * 1.3) * 0.4;
+        float r = length(vW.xz); float fade = smoothstep(26.0, 10.0, r) * smoothstep(0.8, 3.0, r);
+        float a = smoothstep(0.35, 0.9, n) * fade * uStrength;
+        gl_FragColor = vec4(uColor, a); }`,
+  });
+  const mistGeo = new THREE.PlaneGeometry(56, 56); mistGeo.rotateX(-Math.PI / 2);
+  st.mist = [];
+  for (const [y, sc, sp, s] of [[0.1, 0.16, 0.05, 0.11], [0.42, 0.09, -0.035, 0.055]]) {
+    const mm = mistMat.clone(); mm.uniforms.uScale.value = sc; mm.uniforms.uSpeed.value = sp; mm.uniforms.uStrength.value = s;
+    const m = new THREE.Mesh(mistGeo, mm); m.position.y = y; m.renderOrder = 3; stage.add(m); st.mist.push(m);
   }
 
-  // --- big volumetric light shafts behind the lineup (additive soft quads)
+  // --- searchlight shafts sweeping behind the lineup (additive soft quads)
   const shaftMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
     uniforms: { uColor: { value: new THREE.Color(0x66c8ff) }, uTime: { value: 0 }, uStrength: { value: 0.0 } },
@@ -249,37 +481,63 @@ function init() {
       void main(){
         float x = abs(vUv.x - 0.5) * 2.0;
         float edge = 1.0 - smoothstep(0.0, 1.0, x); edge *= edge;
-        float fall = smoothstep(0.0, 0.3, vUv.y) * (0.25 + 0.75 * vUv.y);
-        float flick = 0.78 + 0.22 * sin(uTime * 0.6 + vUv.y * 5.0 + vUv.x * 3.0);
+        float fall = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.6, 1.0, vUv.y)) * (0.4 + 0.6 * (1.0 - vUv.y));
+        float flick = 0.8 + 0.2 * sin(uTime * 0.6 + vUv.y * 5.0 + vUv.x * 3.0);
         float a = edge * fall * flick * uStrength;
         gl_FragColor = vec4(uColor * a, a);
       }`,
   });
   st.shaftMat = shaftMat;
   const shaftGeo = new THREE.PlaneGeometry(1, 1); shaftGeo.translate(0, 0.5, 0);
-  const shaftDefs = [[-6.5, -7, 4.2, 20, -0.42], [-1.2, -8, 3.2, 22, -0.3], [4.5, -7.5, 4.8, 21, -0.36], [9, -6, 2.6, 18, -0.5]];
+  const shaftDefs = [[-9, -14, 2.2, 30, -0.32], [-3.5, -16, 1.8, 32, 0.18], [4.5, -15, 2.4, 30, -0.22], [10, -13, 2.0, 28, 0.36]];
   for (const [x, z, w, hh, tilt] of shaftDefs) {
     const m = new THREE.Mesh(shaftGeo, shaftMat);
-    m.scale.set(w, hh, 1); m.position.set(x, -1, z); m.rotation.z = tilt;
+    m.scale.set(w, hh, 1); m.position.set(x, 0, z); m.rotation.z = tilt; m.userData.tilt = tilt;
     stage.add(m); st.shafts.push(m);
   }
 
   // --- turntable that holds the heroes (rotated by drag / spin)
   const turntable = new THREE.Group(); turntable.position.y = 0.28; stage.add(turntable); st.turntable = turntable;
 
+  // contact shadow blob (one shared material; one per hero holder) — grounds every hero on every preset
+  st.blobMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: { uStrength: { value: 0.72 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform float uStrength;
+      void main(){ vec2 q = vUv * 2.0 - 1.0; q.y *= 1.15; float r = length(q);
+        float a = (1.0 - smoothstep(0.0, 1.0, r)); a = a * a * 0.85 + (1.0 - smoothstep(0.0, 0.35, r)) * 0.25;
+        gl_FragColor = vec4(0.0, 0.0, 0.02, a * uStrength); }`,
+  });
+  st.blobGeo = new THREE.PlaneGeometry(1.5, 1.5); st.blobGeo.rotateX(-Math.PI / 2);
+
   // --- lineup pads (static, reused; slot holders go into lineGroup)
   const lineGroup = new THREE.Group(); stage.add(lineGroup); st.lineGroup = lineGroup; lineGroup.visible = false;
   const padGeo = new THREE.CylinderGeometry(0.82, 0.95, PAD_Y, 6, 1);
-  const padRing = new THREE.RingGeometry(0.78, 0.86, 6, 1);
+  const padTopGeo = new THREE.CircleGeometry(0.9, 6);
+  const padTopMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: { uColor: { value: new THREE.Color(0x38e1ff) }, uK: { value: 0 }, uTime: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `varying vec2 vUv; uniform vec3 uColor; uniform float uK; uniform float uTime;
+      void main(){ vec2 q = vUv * 2.0 - 1.0; vec2 a = abs(q);
+        float d = max(a.x * 0.8660254 + a.y * 0.5, a.y) / 0.8660254;
+        float band = smoothstep(0.84, 0.88, d) * (1.0 - smoothstep(0.92, 0.96, d));
+        float inner = smoothstep(0.55, 0.58, d) * (1.0 - smoothstep(0.6, 0.63, d));
+        float sweep = 0.55 + 0.45 * sin(atan(q.y, q.x) * 3.0 - uTime * 1.6);
+        float pool = (1.0 - smoothstep(0.0, 0.9, length(q)));
+        vec3 c = uColor * (band * (0.45 + 0.75 * uK) + inner * sweep * 0.45 * uK + pool * pool * 0.35 * uK);
+        gl_FragColor = vec4(c, 1.0); }`,
+  });
   for (let i = 0; i < LINE_POS.length; i++) {
     const [x, z] = LINE_POS[i];
     const pad = new THREE.Group(); pad.position.set(x, 0, z); pad.visible = false;
     const featured = i >= 3;
     if (i > 0) { // centre hero uses the big platform
-      const b = new THREE.Mesh(padGeo, metal); b.position.y = PAD_Y / 2; b.rotation.y = Math.PI / 6; pad.add(b);
-      const rm = new THREE.MeshBasicMaterial({ color: featured ? 0xffc94a : 0x38e1ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-      const r = new THREE.Mesh(padRing, rm); r.rotation.x = -Math.PI / 2; r.rotation.z = Math.PI / 6; r.position.y = PAD_Y + 0.005; pad.add(r);
-      pad.userData.ring = rm;
+      const b = new THREE.Mesh(padGeo, metal); b.position.y = PAD_Y / 2; b.rotation.y = Math.PI / 6; b.receiveShadow = true; pad.add(b);
+      const rm = padTopMat.clone(); rm.uniforms.uColor.value = new THREE.Color(featured ? 0xffc94a : 0x38e1ff);
+      const r = new THREE.Mesh(padTopGeo, rm); r.rotation.x = -Math.PI / 2; r.rotation.z = Math.PI / 6; r.position.y = PAD_Y + 0.004; pad.add(r);
+      pad.userData.top = rm;
     }
     const cm = coneMat.clone(); cm.uniforms.uColor.value = new THREE.Color(featured ? 0xffc46a : 0x5fd8ff); cm.uniforms.uStrength.value = 0;
     const c = new THREE.Mesh(coneGeo, cm); c.position.y = 0.05; c.scale.set(0.62, 1.05, 0.62); pad.add(c);
@@ -289,28 +547,53 @@ function init() {
 
   st.frameUnsub = onFrame(update);
   attachDrag();
+  applyQualityLook();
   syncReflector();
   return showcase;
+}
+
+/** per-preset look: light rig, floor material, mist layers, bokeh, sky detail, tower count (cheaper on low/medium than v2) */
+function applyQualityLook() {
+  if (!st.ready) return;
+  const q = qRank();
+  st.skyMat.uniforms.uDetail.value = [2, 3, 4, 5][q];
+  st.fill.visible = q >= 1;
+  st.underLight.visible = q >= 1;
+  st.rimG.visible = q !== 1; // medium: one rim less (phones) → same light count as v2
+  const lit = q >= 1;
+  st.floor.material = lit ? st.floorLit : st.floorBasic;
+  if (st.floorGlow) st.floorGlow.visible = !lit;
+  if (st.mist[1]) st.mist[1].visible = q >= 1;
+  st.bokeh.visible = q >= 1;
+  st.towers.count = st.towerStrips.count = q === 0 ? 14 : q === 1 ? 20 : 26;
+  const ud = showcase.scene.userData; ud.__nlShadowLights = undefined; // render.js re-collects shadow lights
 }
 
 // ---------------------------------------------------------------- reflective floor (high/ultra, browser only)
 const REFLECT_SHADER = {
   name: 'NLFloorReflect',
-  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uStrength: { value: 0.55 } },
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uStrength: { value: 0.5 }, uTime: { value: 0 }, uBlur: { value: 1 } },
   vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec2 vPos;
     #include <common>
     #include <logdepthbuf_pars_vertex>
     void main(){ vUv = textureMatrix * vec4(position, 1.0); vPos = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       #include <logdepthbuf_vertex>
     }`,
-  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform float uStrength; varying vec4 vUv; varying vec2 vPos;
+  // glossy lacquer: 5-tap blur (rougher further out), faint ripple, fades to the floor's rim
+  fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform float uStrength; uniform float uTime; uniform float uBlur; varying vec4 vUv; varying vec2 vPos;
     #include <logdepthbuf_pars_fragment>
     void main(){
       #include <logdepthbuf_fragment>
-      vec4 base = texture2DProj(tDiffuse, vUv);
+      vec2 uv = vUv.xy / vUv.w;
       float r = length(vPos) / 14.0;
-      float fade = 1.0 - smoothstep(0.25, 1.0, r);
-      vec3 c = base.rgb * color * fade * uStrength;
+      float rip = sin(vPos.x * 1.9 + uTime * 0.35) * sin(vPos.y * 1.4 - uTime * 0.27);
+      uv += vec2(rip * 0.0012, rip * 0.0009);
+      vec2 px = vec2(0.0018, 0.0026) * uBlur * (1.0 + r * 3.0);
+      vec3 base = texture2D(tDiffuse, uv).rgb * 0.36
+        + (texture2D(tDiffuse, uv + vec2(px.x, px.y * 0.3)).rgb + texture2D(tDiffuse, uv - vec2(px.x, px.y * 0.3)).rgb
+         + texture2D(tDiffuse, uv + vec2(-px.x * 0.3, px.y)).rgb + texture2D(tDiffuse, uv - vec2(-px.x * 0.3, px.y)).rgb) * 0.16;
+      float fade = 1.0 - smoothstep(0.18, 0.95, r);
+      vec3 c = base * color * fade * uStrength;
       gl_FragColor = vec4(c, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -322,10 +605,18 @@ function syncReflector() {
   if (wantReflector() && !st.reflector) {
     try {
       const { w, h } = viewSize(); const sc = st.preset === 'ultra' ? 0.75 : 0.5, dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
-      const rf = new Reflector(new THREE.CircleGeometry(14, 48), { textureWidth: Math.round(w * dpr * sc), textureHeight: Math.round(h * dpr * sc), color: 0x8fb4d8,
+      const rf = new Reflector(new THREE.CircleGeometry(14, 48), { textureWidth: Math.round(w * dpr * sc), textureHeight: Math.round(h * dpr * sc), color: 0x9cc0e4,
         multisample: 0, clipBias: 0.003, shader: REFLECT_SHADER });
       rf.material.transparent = true; rf.material.blending = THREE.AdditiveBlending; rf.material.depthWrite = false;
       rf.rotation.x = -Math.PI / 2; rf.position.y = -0.012; rf.renderOrder = 1;
+      if (rf.material.uniforms.uStrength) rf.material.uniforms.uStrength.value = st.preset === 'ultra' ? 0.55 : 0.48;
+      // reflect only solid things (heroes, pads, towers, lights): hiding sky, haze, mist, shafts and bokeh in the mirror pass
+      // keeps the lacquer floor dark and contrasty instead of a milky copy of the backdrop haze
+      const base = rf.onBeforeRender, hide = () => [st.skyMesh, st.haze, st.bokeh, st.motes?.pts, ...st.mist, ...st.shafts].filter(Boolean);
+      rf.onBeforeRender = function (...a) {
+        const hs = hide(), was = hs.map(o => o.visible); for (const o of hs) o.visible = false;
+        try { base.apply(this, a); } finally { hs.forEach((o, i) => { o.visible = was[i]; }); }
+      };
       st.stage.add(rf); st.reflector = rf; st.reflScale = sc;
     } catch (e) { console.warn('[showcase] reflector', e); st.reflector = null; }
   }
@@ -333,7 +624,7 @@ function syncReflector() {
     st.reflector.visible = wantReflector();
     if (st.reflector.visible) resizeReflector();
   }
-  if (st.floor) st.floor.material.opacity = st.reflector?.visible ? 0.62 : 1;
+  if (st.floorLit) st.floorLit.opacity = st.reflector?.visible ? 0.78 : 1;
 }
 function resizeReflector() {
   const rf = st.reflector; if (!rf) return;
@@ -346,6 +637,7 @@ function setQuality(p) {
   st.preset = MAX_BY_PRESET[p] ? p : detectPreset(); st.presetSet = true;
   if (!st.ready) return showcase;
   st.motes.pts.geometry.setDrawRange(0, st.preset === 'low' ? 160 : st.preset === 'medium' ? 300 : st.motes.n);
+  applyQualityLook();
   syncReflector();
   if (st.lineSpec.length) applyLineup(st.lineSpec);
   return showcase;
@@ -377,6 +669,10 @@ function fillSlot(slot, quality, introClip) {
     slot.height = (slot.rig.height || 1.8) * s;
     slot.rig.root.scale.setScalar(s);
     slot.holder.add(slot.rig.root);
+    if (st.blobGeo) { // contact shadow under the feet (shared geo/material)
+      const b = new THREE.Mesh(st.blobGeo, st.blobMat); const bs = Math.max(0.85, Math.min(1.7, slot.height / 1.8));
+      b.position.y = 0.008; b.scale.set(bs, 1, bs); b.renderOrder = 1; slot.holder.add(b); slot.blob = b;
+    }
     try { slot.anim?.play(introClip, { onEnd: () => { try { slot.anim?.play('idle', { loop: true }); } catch { /* */ } } }); }
     catch { try { slot.anim?.play('idle', { loop: true }); } catch { /* */ } }
   } else {
@@ -464,7 +760,7 @@ function setMode(m) {
 }
 function activate(force) {
   init();
-  if ((force || R.scene !== showcase.scene) && R.renderer) show(showcase.scene, showcase.camera, { bloom: { strength: 0.75, radius: 0.55, threshold: 0.72 } });
+  if ((force || R.scene !== showcase.scene) && R.renderer) show(showcase.scene, showcase.camera, { bloom: { strength: 0.6, radius: 0.6, threshold: 0.8 } });
   else if (!R.renderer) { R.scene = showcase.scene; R.camera = showcase.camera; }
   return showcase;
 }
@@ -714,7 +1010,7 @@ function frameCamera(dt, snap) {
   const a = snap ? 1 : 1 - Math.exp(-dt * 4);
   st.cam.d += (d - st.cam.d) * a; st.cam.cy += (cy - st.cam.cy) * a; st.cam.fo += (fo - st.cam.fo) * a;
   const sway = st.mode === 'hidden' ? Math.sin(st.t * 0.15) * 1.4 : Math.sin(st.t * 0.25) * 0.12;
-  cam.position.set(sway, st.cam.cy + 0.35 + Math.sin(st.t * 0.3) * 0.04, st.cam.d);
+  cam.position.set(sway, st.cam.cy + 0.12 + Math.sin(st.t * 0.3) * 0.04, st.cam.d); // near eye level: heroic, faces stay readable
   cam.lookAt(sway * 0.3, st.cam.cy, 0);
   if (Math.abs(cam.aspect - aspect) > 1e-4) cam.aspect = aspect;
   cam.filmOffset = st.cam.fo; cam.updateProjectionMatrix();
@@ -738,7 +1034,7 @@ function lineupTarget(outPos, outLook) {
     const orb = f.baseYaw * 0.55 + Math.sin(st.t * 0.11 + f.index) * 0.22;
     const fx = f.holder.position.x, fz = f.holder.position.z;
     outLook.set(fx, cy, fz);
-    outPos.set(fx + Math.sin(orb) * d, cy + 0.25 + Math.sin(st.t * 0.2) * 0.08, fz + Math.cos(orb) * d);
+    outPos.set(fx + Math.sin(orb) * d, cy + 0.06 + Math.sin(st.t * 0.2) * 0.07, fz + Math.cos(orb) * d);
     return L.u;
   }
   // wide: frame all pads (portrait: only the team)
@@ -795,17 +1091,27 @@ function update(dt) {
   st.t += dt;
   const lineup = st.view === 'lineup' && st.mode === 'home';
   if (st.skyMat) st.skyMat.uniforms.uTime.value = st.t;
-  if (st.coneMat) { st.coneMat.uniforms.uTime.value = st.t; st.coneMat.uniforms.uStrength.value = st.mode === 'hidden' ? 0.3 : lineup ? 0.3 : 0.55; }
+  if (st.coneMat) { st.coneMat.uniforms.uTime.value = st.t; st.coneMat.uniforms.uStrength.value = st.mode === 'hidden' ? 0.1 : 0.15; }
+  if (st.cone) st.cone.visible = !lineup; // the lineup uses the per-pad cones
+  if (st.bokehMat) {
+    st.bokehMat.uniforms.uTime.value = st.t;
+    const pr = R.renderer?.getPixelRatio ? R.renderer.getPixelRatio() : 1;
+    st.bokehMat.uniforms.uPx.value = viewSize().h * pr / (2 * TAN);
+    st.bokehMat.uniforms.uStrength.value = st.mode === 'hidden' ? 0.3 : 0.55;
+  }
+  for (const m of st.mist) m.material.uniforms.uTime.value = st.t;
+  if (st.reflector?.visible && st.reflector.material.uniforms.uTime) st.reflector.material.uniforms.uTime.value = st.t;
   if (st.shaftMat) {
     st.shaftMat.uniforms.uTime.value = st.t;
-    const tgt = lineup ? 0.16 : st.mode === 'hidden' ? 0.05 : 0.08;
+    const tgt = lineup ? 0.2 : st.mode === 'hidden' ? 0.07 : 0.12;
     st.shaftMat.uniforms.uStrength.value += (tgt - st.shaftMat.uniforms.uStrength.value) * Math.min(1, dt * 2);
+    for (let i = 0; i < st.shafts.length; i++) { const m = st.shafts[i]; m.rotation.z = m.userData.tilt + Math.sin(st.t * 0.11 + i * 1.9) * 0.14; }
   }
   for (const r of st.rings) r.mesh.rotation.z += r.speed * dt;
   if (st.orbit) { st.orbit.rotation.z += dt * 0.6; st.orbit.position.y = 1.0 + Math.sin(st.t * 0.8) * 0.15; }
   if (st.edgeMat) st.edgeMat.opacity = 0.75 + Math.sin(st.t * 2.2) * 0.2;
-  if (st.underLight) st.underLight.intensity = 5 + Math.sin(st.t * 1.6) * 1.2;
-  if (showcase.scene.fog) { const fd = lineup ? 0.028 : 0.045; showcase.scene.fog.density += (fd - showcase.scene.fog.density) * Math.min(1, dt * 2); }
+  if (st.underLight) st.underLight.intensity = 2.6 + Math.sin(st.t * 1.6) * 0.6;
+  if (showcase.scene.fog) { const fd = lineup ? 0.03 : st.mode === 'hidden' ? 0.04 : 0.034; showcase.scene.fog.density += (fd - showcase.scene.fog.density) * Math.min(1, dt * 2); }
   // platform grows for team mode (turntable only)
   const tLive = liveCount(st.slots);
   const ps = lineup ? 1 : tLive >= 3 ? 1.75 : tLive === 2 ? 1.4 : 1;
@@ -857,21 +1163,25 @@ function update(dt) {
     p.visible = u.has || u.k > 0.02;
     const tk = u.has ? (fSlot && fSlot.index === i ? 1 : 0.35) : 0;
     u.k += (tk - u.k) * Math.min(1, dt * 2.5);
-    u.coneMat.uniforms.uStrength.value = u.k * 0.75 * (i === 0 ? 1.1 : 1);
+    u.coneMat.uniforms.uStrength.value = u.k * u.k * 0.2; // soft light from above, never a solid tube over the hero
     u.coneMat.uniforms.uTime.value = st.t + i;
-    if (u.ring) u.ring.opacity = 0.35 + u.k * 0.6 + Math.sin(st.t * 2 + i) * 0.08;
+    if (u.top) { u.top.uniforms.uK.value = u.k + Math.sin(st.t * 2 + i) * 0.06; u.top.uniforms.uTime.value = st.t + i; }
   }
   // focus spotlight
   if (st.spot) {
-    const want = lineup && fSlot ? 60 : 0;
+    const want = lineup ? (fSlot ? 48 : 0) : st.mode === 'hidden' ? 0 : 26;
     st.spot.intensity += (want - st.spot.intensity) * Math.min(1, dt * 2.2);
-    if (fSlot) {
-      _v.copy(fSlot.holder.position);
+    if (fSlot || !lineup) {
+      if (fSlot) _v.copy(fSlot.holder.position); else _v.set(0, 0.9, 0);
       st.spot.target.position.lerp(_v, Math.min(1, dt * 2.5));
-      _v.y += 7.5; _v.z += 2.2;
+      _v.y += 7.2; _v.z += 2.4; _v.x += 0.5;
       st.spot.position.lerp(_v, Math.min(1, dt * 2.5));
     }
   }
+  // key-light shadow follows what the camera looks at (render.js fits the shadow camera; high/ultra only)
+  if (lineup && fSlot) { st.shadowFocus.copy(fSlot.holder.position); showcase.scene.userData.shadowExtent = 3.2; }
+  else if (lineup) { st.shadowFocus.set(0, 0, -1.6); showcase.scene.userData.shadowExtent = 9.5; }
+  else { st.shadowFocus.set(0, 0, 0); showcase.scene.userData.shadowExtent = tLive >= 2 ? 4.2 : 3; }
   // lineup shot director
   if (lineup) {
     if (st.intro.t >= 0) { st.intro.t += dt; if (st.intro.t > st.intro.dur) st.intro.t = -1; }
@@ -882,6 +1192,37 @@ function update(dt) {
   updateBursts(dt);
   if (lineup) frameLineup(dt); else frameCamera(dt, firstFrame);
   firstFrame = false;
+  if (st.fill) { // soft camera-side fill keeps faces readable against the dramatic rims
+    const cam = showcase.camera; getLook(cam, _look);
+    st.fill.position.set(cam.position.x * 0.8 + 1.2, cam.position.y + 1.4, cam.position.z * 0.8 + 0.5); st.fill.target.position.copy(_look);
+  }
+  aimRig(dt);
+  if (st.hazeMat) st.hazeMat.uniforms.uStrength.value = lineup ? 0.8 : 0.92;
+}
+// camera-relative light rig: key from camera-right/above/front, cyan rim from back-left, gold rim from back-right, so every
+// framed hero (centre or a side pad, turntable at any yaw) gets the same sculpted three-point look with coloured edge light.
+const _fw = new THREE.Vector3(), _rt = new THREE.Vector3(), _sub = new THREE.Vector3();
+function aimRig(dt) {
+  const cam = showcase.camera; if (!cam || !st.key) return;
+  const lineup = st.view === 'lineup' && st.mode === 'home';
+  const f = lineup ? focusedSlot() : null;
+  if (f) _sub.copy(f.holder.position); else if (lineup) _sub.set(0, 0, -1.6); else _sub.set(0, 0, 0);
+  _sub.y += 1;
+  _fw.subVectors(_sub, cam.position); _fw.y = 0; if (_fw.lengthSq() < 1e-6) _fw.set(0, 0, -1); _fw.normalize();
+  _rt.set(-_fw.z, 0, _fw.x); // camera right on the ground plane
+  const k = st.rigInit ? 1 - Math.exp(-dt * 3) : 1; st.rigInit = true; // first call snaps, then eases
+  const place = (L, a, b, up) => { _v.copy(_sub).addScaledVector(_fw, a).addScaledVector(_rt, b); _v.y += up; L.position.lerp(_v, k); L.target.position.lerp(_sub, k); };
+  place(st.key, -5, 4, 6.5);
+  if (st.halo && st.halo.material.map) { // halo behind the subject, fades in only when one hero is framed
+    const want = qRank() >= 2 && st.mode !== 'hidden' && (lineup ? !!f : liveCount(st.slots) === 1) ? 1 : 0;
+    st.haloK += (want - st.haloK) * (1 - Math.exp(-dt * 2.5));
+    st.halo.visible = st.haloK > 0.01; st.halo.material.opacity = st.haloK * 0.32;
+    const hh = f ? f.height : (st.slots.find(x => !x.leaving)?.height || 1.8);
+    _v.copy(_sub).addScaledVector(_fw, 1.3); _v.y = (f ? f.holder.position.y : 0.28) + hh * 0.58;
+    st.halo.position.lerp(_v, k); st.halo.scale.set(hh * 1.9, hh * 2.3, 1);
+  }
+  place(st.rimC, 4.5, -5, 2.6);
+  if (st.rimG.visible) place(st.rimG, 3.8, 5, 1.8);
 }
 function easeOutBack(x) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 

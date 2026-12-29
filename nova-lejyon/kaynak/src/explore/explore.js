@@ -826,81 +826,308 @@ function defaultWaves(d, mapId, id) {
 }
 
 // ================================================================================================ visuals (browser + Node-safe)
+// Shared geometries / materials / procedural textures (DataTexture: no DOM, works in Node tests). Tiers: 'low' & 'medium' keep the
+// old per-POI draw-call counts (chest 5, secret/item 2, portal 2, lore 2, NPC marker 2); 'high' adds glow decals, sparkles, bases.
 const MATS = new Map();
 function matOf(key, mk) { let m = MATS.get(key); if (!m) { m = mk(); MATS.set(key, m); } return m; }
 const GEOS = new Map();
 function geoOf(key, mk) { let g = GEOS.get(key); if (!g) { g = mk(); GEOS.set(key, g); } return g; }
-function stdMat(color, o = {}) { return matOf('s' + color + JSON.stringify(o), () => new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.6, metalness: o.metal ?? 0.2, emissive: o.emissive || 0x000000, emissiveIntensity: o.ei ?? 1 })); }
-function glowMat(color, opacity = 0.85) { return matOf('g' + color + opacity, () => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); }
+function stdMat(color, o = {}) { return matOf('s' + color + JSON.stringify(o), () => new THREE.MeshStandardMaterial({ color, roughness: o.rough ?? 0.6, metalness: o.metal ?? 0.2, emissive: o.emissive || 0x000000, emissiveIntensity: o.ei ?? 1, flatShading: !!o.flat })); }
+function glowMat(color, opacity = 0.85, map = null) { return matOf('g' + color + opacity + (map ? map.name : ''), () => new THREE.MeshBasicMaterial({ color, map, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: true })); }
 const POI_COLORS = { chest: '#ffc53d', secret: '#c084fc', npc: '#5eead4', portal: '#ff4d6d', lore: '#e2e8f0', item: '#facc15', quest: '#fde047' };
+const isHi = (q) => q === 'high' || q === 'ultra';
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const TEX = new Map();
+/** n×m RGBA DataTexture, rgb white, alpha = fn(u, v) with u,v ∈ [-1,1] */
+function procTex(key, fn, n = 64, m = n) {
+  let t = TEX.get(key); if (t) return t;
+  const d = new Uint8Array(n * m * 4);
+  for (let y = 0; y < m; y++) for (let x = 0; x < n; x++) {
+    const u = (x + 0.5) / n * 2 - 1, v = (y + 0.5) / m * 2 - 1, i = (y * n + x) * 4;
+    d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = Math.round(255 * clamp(fn(u, v), 0, 1));
+  }
+  t = new THREE.DataTexture(d, n, m, THREE.RGBAFormat); t.name = key;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  TEX.set(key, t); return t;
+}
+const texBlob = () => procTex('blob', (u, v) => { const r = Math.hypot(u, v); return Math.pow(1 - smooth(0, 1, r), 1.4) * (0.72 + 0.28 * (1 - smooth(0, 0.5, r))); });
+const texGlow = () => procTex('glow', (u, v) => Math.pow(Math.max(0, 1 - Math.hypot(u, v)), 2.3));
+const texRing = () => procTex('ring', (u, v) => { const r = Math.hypot(u, v); return r > 1 ? 0 : Math.exp(-(((r - 0.74) / 0.09) ** 2)) + 0.22 * Math.pow(1 - r, 2.5); }, 128);
+const texBeam = () => procTex('beam', (u, v) => Math.pow(1 - (v + 1) / 2, 1.7) * (0.65 + 0.35 * Math.cos(u * Math.PI * 3) ** 2), 32, 64);
+/** rune slab: frame, a glyph circle and lines of "script" */
+const texRune = () => procTex('rune', (() => {
+  const rng = seeded(77); const rows = []; for (let i = 0; i < 7; i++) { const segs = []; let x = -0.72; while (x < 0.7) { const w = 0.05 + rng() * 0.22; segs.push([x, Math.min(0.72, x + w)]); x += w + 0.05 + rng() * 0.08; } rows.push(segs); }
+  return (u, v) => {
+    const fr = Math.max(Math.abs(u), Math.abs(v)); let a = smooth(0.06, 0, Math.abs(fr - 0.88)) * 0.9;
+    const cy = 0.52, r = Math.hypot(u, (v - cy) * 1.5); a = Math.max(a, smooth(0.05, 0, Math.abs(r - 0.26)), smooth(0.04, 0, Math.abs(u)) * (r < 0.26 ? 1 : 0) * 0.8);
+    for (let i = 0; i < rows.length; i++) { const ry = 0.12 - i * 0.12; if (Math.abs(v - ry) < 0.025) for (const [x0, x1] of rows[i]) if (u > x0 && u < x1) a = Math.max(a, 0.85); }
+    return a;
+  };
+})(), 64, 96);
+function mergeG(list) {
+  const geos = list.map(g => (g.index ? g.toNonIndexed() : g));
+  for (const g of geos) for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+  let n = 0; for (const g of geos) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let o = 0;
+  for (const g of geos) { const c = g.attributes.position.count; pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2); o += c; }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); m.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  m.computeBoundingSphere(); return m;
+}
+const boxAt = (w, h, d, x, y, z, rx = 0) => { const b = new THREE.BoxGeometry(w, h, d); if (rx) b.rotateX(rx); return b.translate(x, y, z); };
+function sparkles(count, color, size, seed) {
+  const geo = new THREE.BufferGeometry(); const pos = new Float32Array(count * 3); const ph = new Float32Array(count);
+  const rng = seeded(seed); for (let i = 0; i < count; i++) ph[i] = rng();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);
+  const mat = matOf('pts' + color + size, () => new THREE.PointsMaterial({ color, size, map: texGlow(), transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, toneMapped: false }));
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.ph = ph; pts.userData.own = true;
+  return pts;
+}
+function groundDecal(tex, size, color, opacity) {
+  const m = new THREE.Mesh(geoOf('decal', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), glowMat(color, opacity, tex));
+  m.scale.set(size, 1, size); m.position.y = 0.04; m.renderOrder = 2; return m;
+}
+function blobMesh(size, opacity = 0.5) {
+  const m = new THREE.Mesh(geoOf('decal', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+    matOf('blob' + opacity, () => new THREE.MeshBasicMaterial({ color: 0x000000, map: texBlob(), transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+  m.scale.set(size, 1, size); m.position.y = 0.025; m.renderOrder = 1; return m;
+}
+/** hero contact shadow: dark core under the feet + wide soft falloff (reads as ambient occlusion on every tier) */
+const texContact = () => procTex('contact', (u, v) => { const r = Math.hypot(u, v); return r >= 1 ? 0 : 0.8 * Math.exp(-((r / 0.24) ** 2)) + 0.5 * Math.pow(1 - smooth(0, 1, r), 1.8); }, 64);
+const shadowsOn = () => !!(Rn.R?.renderer?.shadowMap?.enabled || globalThis.__NL_SHADOWS);
+const opaqueLit = (m) => !!m && !m.transparent && !m.isMeshBasicMaterial && !m.isShaderMaterial && !m.isPointsMaterial && !m.isSpriteMaterial;
+const solidM = (m) => !!m && !m.transparent && !m.isPointsMaterial && !m.isSpriteMaterial;
+function setCast(obj) { obj.traverse(o => { if (o.isMesh && (Array.isArray(o.material) ? o.material.every(solidM) : solidM(o.material))) o.castShadow = true; }); }
+/**
+ * 'high'+ only (renderer shadow maps on): the hero casts a real shadow. A map that already has a shadow-casting sun keeps it
+ * (render.js fits that window to the camera). Otherwise the map's strongest directional light (or a new soft key light when it
+ * has none) becomes a shadow caster whose tight ±16 m window follows the hero (scene.userData.shadowFocus, texel-snapped by
+ * render.js) and the map's opaque lit meshes receive it. Only the hero / POIs / NPCs cast, so the shadow pass stays tiny.
+ * Returns null on low/medium (nothing changes there) or {restore()}.
+ */
+function setupKeyLight(scene, hero) {
+  if (!shadowsOn() || !scene) return null;
+  setCast(hero);
+  const dirs = []; scene.traverse(o => { if (o.isDirectionalLight) dirs.push(o); });
+  if (dirs.some(l => l.castShadow)) return { mapSun: true, restore() {} };
+  let key = dirs.sort((a, b) => b.intensity - a.intensity)[0] || null, own = false;
+  if (!key) { key = new THREE.DirectionalLight('#fff1dc', 0.75); key.position.set(-40, 70, 50); scene.add(key, key.target); own = true; }
+  key.castShadow = true;
+  const c = key.shadow.camera, e = 16;
+  c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.near = 1; c.far = key.position.distanceTo(key.target.position) + 90; c.updateProjectionMatrix();
+  key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03;
+  const ud = scene.userData; const prevF = ud.shadowFocus, prevE = ud.shadowExtent;
+  ud.shadowFocus = hero; ud.shadowExtent = e; delete ud.__nlShadowLights;
+  const recv = [];
+  scene.traverse(o => { if ((o.isMesh) && !o.receiveShadow && (Array.isArray(o.material) ? o.material.every(opaqueLit) : opaqueLit(o.material))) { o.receiveShadow = true; recv.push(o); } });
+  return { key, own, restore() {
+    if (own) { scene.remove(key, key.target); safe(() => key.dispose?.()); } else key.castShadow = false;
+    for (const o of recv) o.receiveShadow = false;
+    ud.shadowFocus = prevF; ud.shadowExtent = prevE; delete ud.__nlShadowLights;
+  } };
+}
+// ---- portal swirl (one shared time uniform; two shared materials: open / cleared)
+const SWIRL_T = { value: 0 };
+const SWIRL_VS = `varying vec2 vUv;\nvoid main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const SWIRL_FS = `uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform float uSpeed; uniform float uAlpha;\nvarying vec2 vUv;
+void main(){
+  vec2 p = vUv * 2.0 - 1.0; float r = length(p); float a = atan(p.y, p.x);
+  float arms = sin(a * 3.0 + r * 9.0 - uTime * uSpeed) * 0.5 + 0.5;
+  float fine = sin(a * 7.0 - r * 16.0 + uTime * uSpeed * 1.7) * 0.5 + 0.5;
+  float sw = mix(arms, fine, 0.3);
+  float core = 1.0 - smoothstep(0.0, 0.55, r);
+  float rim = smoothstep(0.62, 0.97, r) * (1.0 - smoothstep(0.97, 1.0, r));
+  float edge = 1.0 - smoothstep(0.9, 1.0, r);
+  vec3 col = mix(uB, uA, sw) * (0.55 + 0.9 * core) + uA * rim * 0.8 + vec3(1.0) * pow(core, 3.0) * 0.35;
+  float alpha = edge * (0.28 + 0.55 * sw * (0.4 + 0.6 * r) + 0.45 * core + 0.6 * rim) * uAlpha;
+  gl_FragColor = vec4(col * alpha, alpha);
+}`;
+function swirlMat(done) {
+  return matOf('swirl' + (done ? 1 : 0), () => new THREE.ShaderMaterial({
+    uniforms: { uTime: SWIRL_T, uA: { value: new THREE.Color(done ? '#6ee7b7' : '#ff5c8a') }, uB: { value: new THREE.Color(done ? '#065f46' : '#3b0a5c') }, uSpeed: { value: done ? 1.2 : 3.2 }, uAlpha: { value: done ? 0.55 : 1 } },
+    vertexShader: SWIRL_VS, fragmentShader: SWIRL_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  }));
+}
+const CHEST_STYLE = {
+  kucuk: { wood: '#7b4a24', trim: '#d6a243', glow: '#ffc53d', ei: 0.3 },
+  buyuk: { wood: '#4a2d78', trim: '#f0c04e', glow: '#c084fc', ei: 0.4 },
+  efsanevi: { wood: '#1e2846', trim: '#ffe18c', glow: '#ff7ad9', ei: 0.55 },
+};
+function chestGeos() {
+  return geoOf('chestset', () => ({
+    body: boxAt(1.1, 0.58, 0.72, 0, 0.3, 0),
+    trim: mergeG([boxAt(1.14, 0.07, 0.76, 0, 0.555, 0), boxAt(1.14, 0.07, 0.76, 0, 0.045, 0),
+      boxAt(0.09, 0.6, 0.09, 0.53, 0.3, 0.34), boxAt(0.09, 0.6, 0.09, -0.53, 0.3, 0.34), boxAt(0.09, 0.6, 0.09, 0.53, 0.3, -0.34), boxAt(0.09, 0.6, 0.09, -0.53, 0.3, -0.34),
+      boxAt(0.08, 0.6, 0.745, 0.28, 0.3, 0), boxAt(0.08, 0.6, 0.745, -0.28, 0.3, 0), boxAt(0.2, 0.24, 0.05, 0, 0.44, 0.38)]),
+    lid: new THREE.CylinderGeometry(0.36, 0.36, 1.08, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.62, 1).translate(0, 0, 0.36),
+    lidTrim: mergeG([
+      new THREE.CylinderGeometry(0.374, 0.374, 0.09, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.64, 1).translate(0.28, 0, 0.36),
+      new THREE.CylinderGeometry(0.374, 0.374, 0.09, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.64, 1).translate(-0.28, 0, 0.36),
+      boxAt(1.13, 0.05, 0.05, 0, 0.02, 0.715), boxAt(0.13, 0.13, 0.05, 0, -0.01, 0.74)]),
+  }));
+}
 
 /** builds the marker object for a POI. Returns {obj, update(dt,t,poi,sim), setState(poi,sim), parts} */
 export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
   const g = new THREE.Group(); g.name = 'poi_' + poi.id;
   const vis = { obj: g, parts: {}, open: 0 };
   const t = poi.type;
+  const hi = isHi(quality);
+  const seed = hashStr(poi.id || t);
+  const ownGeos = [];
   if (t === 'chest') {
-    const big = poi.data?.tier === 'buyuk' || poi.data?.tier === 'efsanevi';
-    const s = big ? 1.35 : 1;
-    const wood = stdMat(big ? '#5b3a8a' : '#7a4a22', { rough: 0.7 }), trim = stdMat('#f5c542', { metal: 0.85, rough: 0.3 });
-    const body = new THREE.Mesh(geoOf('cb', () => new THREE.BoxGeometry(1.1, 0.6, 0.72)), wood); body.position.y = 0.3;
-    const band = new THREE.Mesh(geoOf('cband', () => new THREE.BoxGeometry(1.14, 0.1, 0.76)), trim); band.position.y = 0.45;
-    const lidP = new THREE.Group(); lidP.position.set(0, 0.6, -0.36);
-    const lid = new THREE.Mesh(geoOf('clid', () => new THREE.CylinderGeometry(0.36, 0.36, 1.1, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2)), wood); lid.position.z = 0.36;
-    const lock = new THREE.Mesh(geoOf('clock', () => new THREE.BoxGeometry(0.16, 0.2, 0.06)), trim); lock.position.set(0, 0.5, 0.38);
-    lidP.add(lid); g.add(body, band, lidP, lock); g.scale.setScalar(s);
-    const beam = new THREE.Mesh(geoOf('beam', () => new THREE.CylinderGeometry(0.06, 0.28, 6, 10, 1, true).translate(0, 3, 0)), glowMat(POI_COLORS.chest, 0.35));
-    g.add(beam); vis.parts = { lidP, beam };
+    const tier = CHEST_STYLE[poi.data?.tier] ? poi.data.tier : 'kucuk';
+    const S = CHEST_STYLE[tier], big = tier !== 'kucuk';
+    const G = chestGeos();
+    const wood = stdMat(S.wood, { rough: 0.78, metal: 0.05 });
+    const trimOn = stdMat(S.trim, { metal: 0.9, rough: 0.28, emissive: S.glow, ei: S.ei }), trimOff = stdMat(S.trim, { metal: 0.9, rough: 0.34 });
+    const box = new THREE.Group(); // hovering part
+    const body = new THREE.Mesh(G.body, wood), trim = new THREE.Mesh(G.trim, trimOn);
+    const lidP = new THREE.Group(); lidP.position.set(0, 0.59, -0.36);
+    const lid = new THREE.Mesh(G.lid, wood), lidT = new THREE.Mesh(G.lidTrim, trimOn);
+    lidP.add(lid, lidT); box.add(body, trim, lidP); g.add(box);
+    box.scale.setScalar(big ? (tier === 'efsanevi' ? 1.45 : 1.3) : 1);
+    const beam = new THREE.Mesh(geoOf('beam2', () => new THREE.CylinderGeometry(0.16, 0.5, 7, 14, 1, true).translate(0, 3.5, 0)), glowMat(S.glow, 0.5, texBeam()).clone());
+    beam.renderOrder = 3; g.add(beam); vis.own = [beam.material];
+    let ring = null, pts = null, blob = null;
+    if (hi) {
+      ring = groundDecal(texRing(), big ? 3.4 : 2.7, S.glow, 0.7); blob = blobMesh(big ? 2.2 : 1.7, 0.45);
+      pts = sparkles(14, S.glow, 0.12, seed); g.add(ring, blob, pts);
+    }
+    vis.parts = { lidP, beam, box, ring, sparkles: pts };
+    const ph = (seed % 1000) / 160;
     vis.update = (dt, time, p) => {
       const target = p.done ? 1 : 0; vis.open += (target - vis.open) * Math.min(1, dt * 5); lidP.rotation.x = -1.9 * vis.open;
-      beam.visible = !p.done; beam.material.opacity = 0.25 + 0.12 * Math.sin(time * 3);
+      const live = 1 - vis.open;
+      box.position.y = live * (0.1 + 0.06 * Math.sin(time * 2.1 + ph)); box.rotation.z = live * 0.025 * Math.sin(time * 1.3 + ph);
+      if ((trim.material === trimOn) === !!p.done) trim.material = lidT.material = p.done ? trimOff : trimOn;
+      if (!p.done) trimOn.emissiveIntensity = S.ei * (0.75 + 0.45 * (0.5 + 0.5 * Math.sin(time * 3)));
+      beam.visible = vis.open < 0.9; beam.scale.set(1, 0.35 + 0.65 * live, 1); beam.material.opacity = (0.32 + 0.12 * Math.sin(time * 3)) * live;
+      if (ring) { const far = p.dist > 55; ring.visible = !far && vis.open < 0.98; ring.material.opacity = 0.55 + 0.15 * Math.sin(time * 2.4); ring.scale.setScalar((big ? 3.4 : 2.7) * (1 + 0.04 * Math.sin(time * 2.4))); }
+      if (pts) {
+        pts.visible = p.dist < 45 && vis.open < 0.98; if (!pts.visible) return;
+        const a = pts.geometry.attributes.position, arr2 = a.array, P2 = pts.userData.ph, burst = 1 + vis.open * 2.5;
+        for (let i = 0; i < P2.length; i++) {
+          const f = (time * 0.35 + P2[i]) % 1, ang = P2[i] * TAU * 3 + time * 0.7;
+          const r = (0.45 + 0.35 * P2[(i + 3) % P2.length]) * burst;
+          arr2[i * 3] = Math.cos(ang) * r; arr2[i * 3 + 1] = 0.2 + f * 2.2 * burst; arr2[i * 3 + 2] = Math.sin(ang) * r;
+        }
+        a.needsUpdate = true;
+      }
     };
   } else if (t === 'secret' || t === 'item') {
     const col = t === 'secret' ? POI_COLORS.secret : POI_COLORS.item;
-    const gem = new THREE.Mesh(geoOf('gem', () => new THREE.OctahedronGeometry(0.34, 0)), stdMat(col, { emissive: col, ei: 1.4, metal: 0.3, rough: 0.2 }));
-    const halo = new THREE.Mesh(geoOf('halo', () => new THREE.RingGeometry(0.45, 0.6, 24)), glowMat(col, 0.55));
-    gem.position.y = 1.1; halo.position.y = 1.1; g.add(gem, halo); vis.parts = { gem, halo };
+    const gemMat = stdMat(col, { emissive: col, ei: 0.8, metal: 0.25, rough: 0.12, flat: true });
+    const gem = new THREE.Mesh(geoOf('gem2', () => new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.6, 1)), gemMat);
+    const halo = new THREE.Mesh(geoOf('halo2', () => new THREE.TorusGeometry(0.62, 0.02, 6, 48)), glowMat(col, 0.75));
+    const pivot = new THREE.Group(); pivot.position.y = 1.15; pivot.add(gem, halo); g.add(pivot);
+    halo.rotation.x = 1.25;
+    let halo2 = null, spr = null, pts = null, ring = null;
+    if (hi) {
+      halo2 = new THREE.Mesh(halo.geometry, halo.material); halo2.rotation.set(1.25, 0, 1.1); halo2.scale.setScalar(0.82);
+      spr = new THREE.Sprite(matOf('spr' + col, () => new THREE.SpriteMaterial({ color: col, map: texGlow(), transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
+      spr.scale.setScalar(1.7); pts = sparkles(10, col, 0.09, seed); pts.position.y = -1.15; ring = groundDecal(texRing(), 1.8, col, 0.45); ring.position.y = -1.11;
+      pivot.add(halo2, spr, pts, ring);
+    }
+    vis.parts = { gem, halo, halo2, glow: spr, sparkles: pts };
+    const ph = (seed % 997) / 150;
     vis.update = (dt, time, p, sim) => {
       const show = t === 'secret' ? (p.revealed && !p.done) : !!sim?.itemNeeded?.(p);
       g.visible = show; if (!show) return;
-      gem.rotation.y += dt * 1.6; gem.position.y = halo.position.y = 1.1 + Math.sin(time * 2 + p.pos.x) * 0.12;
-      halo.lookAt?.(halo.position.x, halo.position.y, halo.position.z + 1); halo.rotation.z = time;
-      const k = 1 + 0.15 * Math.sin(time * 5); halo.scale.setScalar(k);
+      gem.rotation.y += dt * 1.6; pivot.position.y = 1.15 + Math.sin(time * 2 + ph) * 0.12;
+      halo.rotation.z = time * 1.4; if (halo2) halo2.rotation.z = -time * 1.9;
+      const sh = Math.pow(0.5 + 0.5 * Math.sin(time * 6.3 + ph), 4); // shimmer flicker
+      gemMat.emissiveIntensity = 0.6 + 0.9 * sh; halo.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
+      if (spr) { spr.material.opacity = 0.45 + 0.4 * sh; spr.scale.setScalar(1.5 + 0.35 * sh); }
+      if (pts) {
+        pts.visible = p.dist < 40; if (!pts.visible) return;
+        const a = pts.geometry.attributes.position, A = a.array, P2 = pts.userData.ph;
+        for (let i = 0; i < P2.length; i++) {
+          const ang = P2[i] * TAU + time * (0.6 + P2[i]), r = 0.35 + 0.4 * P2[(i + 2) % P2.length];
+          A[i * 3] = Math.cos(ang) * r; A[i * 3 + 1] = 1.15 + Math.sin(time * 1.7 + P2[i] * 9) * 0.45; A[i * 3 + 2] = Math.sin(ang) * r;
+        }
+        a.needsUpdate = true;
+      }
     };
   } else if (t === 'portal') {
-    const ring = new THREE.Mesh(geoOf('pring', () => new THREE.TorusGeometry(1.6, 0.16, 10, 40)), stdMat('#ff4d6d', { emissive: '#ff2050', ei: 1.6, metal: 0.5, rough: 0.3 }));
-    const disc = new THREE.Mesh(geoOf('pdisc', () => new THREE.CircleGeometry(1.5, 32)), glowMat('#b0306a', 0.55).clone()); vis.own = [disc.material];
-    const ringOk = stdMat('#34d399', { emissive: '#10b981', ei: 1.2, metal: 0.5, rough: 0.3 });
-    ring.position.y = disc.position.y = 1.9; g.add(ring, disc); vis.parts = { ring, disc };
-    const base = ring.material;
-    vis.update = (dt, time, p) => { disc.rotation.z += dt * 1.2; const k = 0.9 + 0.1 * Math.sin(time * 4); disc.scale.set(k, k, 1); ring.material = p.done ? ringOk : base; disc.material.opacity = p.done ? 0.25 : 0.5; };
+    const ringGeo = geoOf('pring2', () => { const parts = [new THREE.TorusGeometry(1.62, 0.13, 12, 64)]; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; parts.push(new THREE.BoxGeometry(0.16, 0.34, 0.24).rotateZ(a).translate(Math.cos(a + Math.PI / 2) * 1.62, Math.sin(a + Math.PI / 2) * 1.62, 0)); } return mergeG(parts); });
+    const ringOn = stdMat('#ff4d6d', { emissive: '#ff2050', ei: 0.9, metal: 0.6, rough: 0.3 }), ringOk = stdMat('#34d399', { emissive: '#10b981', ei: 0.7, metal: 0.6, rough: 0.3 });
+    const ring = new THREE.Mesh(ringGeo, ringOn);
+    const disc = new THREE.Mesh(geoOf('pdisc2', () => new THREE.CircleGeometry(1.52, 48)), swirlMat(false)); disc.renderOrder = 3;
+    ring.position.y = disc.position.y = 1.95; g.add(ring, disc);
+    let pts = null, deco = null, glowD = null; const GD_ON = glowMat('#ff4d6d', 0.55, texRing()), GD_OK = glowMat('#34d399', 0.55, texRing());
+    if (hi) {
+      deco = new THREE.Mesh(geoOf('pbase', () => mergeG([boxAt(0.5, 0.36, 0.7, 1.55, 0.18, 0), boxAt(0.5, 0.36, 0.7, -1.55, 0.18, 0), boxAt(3.9, 0.14, 1.1, 0, 0.07, 0), boxAt(0.32, 0.5, 0.5, 1.55, 0.6, 0), boxAt(0.32, 0.5, 0.5, -1.55, 0.6, 0)])), stdMat('#3b3f4c', { rough: 0.85, metal: 0.15 }));
+      glowD = groundDecal(texRing(), 4.6, '#ff4d6d', 0.55); glowD.scale.set(4.6, 1, 2.4);
+      pts = sparkles(24, '#ffb3c8', 0.1, seed); pts.position.y = 1.95;
+      g.add(deco, glowD, pts);
+    }
+    vis.parts = { ring, disc, sparkles: pts, base: deco };
+    vis.update = (dt, time, p) => {
+      SWIRL_T.value = time;
+      const want = p.done ? swirlMat(true) : swirlMat(false); if (disc.material !== want) disc.material = want;
+      ring.material = p.done ? ringOk : ringOn;
+      if (!p.done) ringOn.emissiveIntensity = 0.75 + 0.3 * Math.sin(time * 4);
+      const k = 1 + 0.03 * Math.sin(time * 4); disc.scale.set(k, k, 1);
+      if (glowD) { glowD.material = p.done ? GD_OK : GD_ON; glowD.visible = p.dist < 70; }
+      if (pts) {
+        pts.visible = p.dist < 50 && !p.done; if (!pts.visible) return;
+        const a = pts.geometry.attributes.position, A = a.array, P2 = pts.userData.ph;
+        for (let i = 0; i < P2.length; i++) {
+          const f = (time * 0.45 + P2[i]) % 1, r = 1.5 * (1 - f) + 0.08, ang = P2[i] * TAU + f * 4.5;
+          A[i * 3] = Math.cos(ang) * r; A[i * 3 + 1] = Math.sin(ang) * r; A[i * 3 + 2] = 0.05 + 0.25 * (1 - f) * Math.sin(P2[i] * 31);
+        }
+        a.needsUpdate = true;
+      }
+    };
   } else if (t === 'lore') {
-    const stone = new THREE.Mesh(geoOf('tab', () => new THREE.BoxGeometry(1.0, 1.5, 0.22)), stdMat('#64748b', { rough: 0.95, metal: 0 }));
-    stone.position.y = 0.75; stone.rotation.x = -0.12;
-    const rune = new THREE.Mesh(geoOf('rune', () => new THREE.PlaneGeometry(0.7, 1.0)), glowMat('#7dd3fc', 0.6).clone()); rune.position.set(0, 0.8, 0.125); rune.rotation.x = -0.12; vis.own = [rune.material];
-    g.add(stone, rune); vis.parts = { rune };
-    vis.update = (dt, time, p) => { if (rune._done !== p.done) { rune._done = p.done; rune.material.color.set(p.done ? '#475569' : '#7dd3fc'); } rune.material.opacity = p.done ? 0.35 : 0.45 + 0.2 * Math.sin(time * 2.5); };
+    const stone = new THREE.Mesh(geoOf('tab2', () => mergeG([boxAt(1.0, 1.45, 0.22, 0, 0.92, 0, -0.1), boxAt(1.3, 0.2, 0.5, 0, 0.1, 0.02), boxAt(1.12, 0.1, 0.32, 0, 0.24, 0.02), boxAt(1.08, 0.08, 0.26, 0, 1.68, -0.07, -0.1)])), stdMat('#5f6b7d', { rough: 0.92, metal: 0.02 }));
+    const rune = new THREE.Mesh(geoOf('rune2', () => new THREE.PlaneGeometry(0.78, 1.12)), glowMat('#7dd3fc', 0.6, texRune()).clone()); rune.position.set(0, 0.94, 0.122); rune.rotation.x = -0.1; vis.own = [rune.material];
+    g.add(stone, rune); vis.parts = { rune, stone };
+    let ring = null; if (hi) { ring = groundDecal(texRing(), 2.2, '#7dd3fc', 0.3); g.add(ring); }
+    vis.update = (dt, time, p) => {
+      if (rune._done !== p.done) { rune._done = p.done; rune.material.color.set(p.done ? '#64748b' : '#7dd3fc'); if (ring) ring.visible = !p.done; }
+      rune.material.opacity = p.done ? 0.35 : 0.55 + 0.25 * Math.sin(time * 2.5);
+    };
   } else if (t === 'npc') {
     let rig = null, anim = null;
     const hd = opts.markerOnly ? null : poi.data?.heroId ? safe(() => HD.heroDef?.(poi.data.heroId) || HD.HERO?.[poi.data.heroId], null) : null;
-    if (hd) rig = safe(() => Hum.buildHero?.(hd, 'base', { quality: 'low' }), null);
-    if (!rig) rig = safe(() => Hum.buildFromSpec?.(npcSpec(poi), { quality: 'low' }), null);
+    const rq = hi ? 'medium' : 'low';
+    if (hd) rig = safe(() => Hum.buildHero?.(hd, 'base', { quality: rq }), null);
+    if (!rig && !opts.markerOnly) rig = safe(() => Hum.buildFromSpec?.(npcSpec(poi), { quality: rq }), null);
     if (opts.markerOnly) { /* the map built the figure: only the quest marker is ours */ }
     else if (rig?.root) { g.add(rig.root); anim = safe(() => Anim.createAnimator?.(rig, hd?.anim || 'brawler'), null); safe(() => anim?.play?.('idle', { loop: true })); }
     else { const body = new THREE.Mesh(geoOf('npcb', () => new THREE.CapsuleGeometry(0.35, 1.0, 4, 10).translate(0, 0.85, 0)), stdMat(poi.data?.color || '#5eead4')); g.add(body); }
-    const M_OFFER = stdMat('#fde047', { emissive: '#facc15', ei: 1.5 }), M_TALK = stdMat('#5eead4', { emissive: '#2dd4bf', ei: 1.5 });
+    const M_OFFER = stdMat('#fde047', { emissive: '#facc15', ei: 1.1, rough: 0.35 }), M_TALK = stdMat('#5eead4', { emissive: '#2dd4bf', ei: 1.1, rough: 0.35 });
+    const G_EXCL = geoOf('mexcl', () => mergeG([new THREE.CylinderGeometry(0.085, 0.05, 0.38, 10).translate(0, 0.36, 0), new THREE.SphereGeometry(0.075, 12, 8).translate(0, 0.07, 0)]));
+    const G_TALK = geoOf('mtalk', () => new THREE.OctahedronGeometry(0.17, 0).scale(0.85, 1.25, 0.85).translate(0, 0.22, 0));
+    const S_OFFER = matOf('mspr_o', () => new THREE.SpriteMaterial({ color: '#facc15', map: texGlow(), transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    const S_TALK = matOf('mspr_t', () => new THREE.SpriteMaterial({ color: '#2dd4bf', map: texGlow(), transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
     const mark = new THREE.Group();
-    const bar = new THREE.Mesh(geoOf('mbar', () => new THREE.BoxGeometry(0.12, 0.42, 0.12)), stdMat('#fde047', { emissive: '#facc15', ei: 1.5 }));
-    const dot = new THREE.Mesh(geoOf('mdot', () => new THREE.SphereGeometry(0.08, 8, 6)), stdMat('#fde047', { emissive: '#facc15', ei: 1.5 }));
-    bar.position.y = 0.3; mark.add(bar, dot); g.add(mark);
+    const sym = new THREE.Mesh(G_EXCL, M_OFFER);
+    const halo = new THREE.Sprite(S_OFFER); halo.scale.setScalar(0.95); halo.position.y = 0.24;
+    mark.add(halo, sym); g.add(mark);
+    let ring = null, blob = null;
+    if (hi) { ring = groundDecal(texRing(), 1.9, '#facc15', 0.55); g.add(ring); if (!opts.markerOnly) { blob = blobMesh(1.3, 0.45); g.add(blob); } }
     const topY = rig?.height || fin(poi.data?.height, 1.9);
-    vis.parts = { rig, anim, mark };
+    vis.parts = { rig, anim, mark, sym, halo, ring };
+    const ph = (seed % 991) / 140;
     vis.update = (dt, time, p, sim) => {
-      safe(() => anim?.update?.(dt));
+      if (p.dist < 80 || !anim) safe(() => anim?.update?.(dt));
       const offer = sim?.offerFor ? !!sim._offerCache?.get(p.id) : false;
       const want = !!sim?._talkTarget?.has(p.id);
-      mark.visible = offer || want; mark.position.y = topY + 0.55 + Math.sin(time * 3) * 0.08; mark.rotation.y += dt * 2;
-      if (bar._want !== want) { bar._want = want; bar.material = dot.material = want ? M_TALK : M_OFFER; }
+      mark.visible = offer || want; if (ring) ring.visible = mark.visible && p.dist < 60;
+      if (mark.visible) {
+        const bob = Math.sin(time * 3 + ph);
+        mark.position.y = topY + 0.5 + bob * 0.08; sym.rotation.y += dt * 2;
+        const sq = 1 + 0.06 * Math.max(0, -bob); sym.scale.set(1 / sq, sq, 1 / sq);
+        halo.material.opacity = 0.55 + 0.25 * (0.5 + 0.5 * Math.sin(time * 4 + ph));
+        if (sym._want !== want) {
+          sym._want = want; sym.geometry = want ? G_TALK : G_EXCL; sym.material = want ? M_TALK : M_OFFER; halo.material = want ? S_TALK : S_OFFER;
+          if (ring) ring.material = glowMat(want ? '#2dd4bf' : '#facc15', 0.55, texRing());
+        }
+        if (ring) ring.scale.setScalar(1.9 * (1 + 0.06 * Math.sin(time * 2.5 + ph)));
+      }
       // face the player when close
       if (sim && p.dist < 7 && !opts.markerOnly) { const a = Math.atan2(sim.pos.x - p.pos.x, sim.pos.z - p.pos.z); g.rotation.y = wrapA(g.rotation.y + wrapA(a - g.rotation.y) * Math.min(1, dt * 4)); }
     };
@@ -908,7 +1135,11 @@ export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
   } else {
     const m = new THREE.Mesh(geoOf('unk', () => new THREE.SphereGeometry(0.3, 10, 8)), glowMat('#ffffff', 0.6)); m.position.y = 1; g.add(m);
   }
+  // per-POI sparkle geometries are the only per-instance GPU data besides cloned rune materials
+  g.traverse(o => { if (o.isPoints && o.userData.own) ownGeos.push(o.geometry); });
+  if (ownGeos.length) { const d0 = vis.dispose; vis.dispose = () => { safe(() => d0?.()); for (const gg of ownGeos) safe(() => gg.dispose()); }; }
   vis.update ||= () => {};
+  if (hi && t !== 'npc' && shadowsOn()) setCast(g); // chests / tablets / portal frames cast on 'high'+ (NPC rigs follow humanoid.js)
   g.position.copy(poi.pos);
   if (poi.data?.rot != null) g.rotation.y = fin(poi.data.rot);
   return vis;
@@ -1038,16 +1269,19 @@ function createSession(mapId, heroId, done) {
 
   // ---- hero
   const costume = S.heroes?.[heroId]?.costume || 'base';
-  const rig = safe(() => Hum.buildHero?.(heroDef, costume, { quality: quality === 'low' ? 'low' : 'medium' }), null);
+  const hiQ = isHi(Rn.R?.preset || quality);
+  const rig = safe(() => Hum.buildHero?.(heroDef, costume, { quality: quality === 'low' ? 'low' : hiQ ? 'high' : 'medium' }), null);
   const heroObj = rig?.root || new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1.1, 4, 10).translate(0, 0.9, 0), stdMat('#38bdf8'));
   scene.add(heroObj);
   const anim = rig ? safe(() => Anim.createAnimator?.(rig, heroDef.anim || 'brawler', { tempo: 1 }), null) : null;
   safe(() => anim?.play?.('idle', { loop: true }));
   const hasClip = (n) => !!safe(() => anim?.has?.(n) ?? (Array.isArray(Anim.CLIP_NAMES) ? Anim.CLIP_NAMES.includes(n) : false), false);
-  // blob shadow
-  const shadow = new THREE.Mesh(geoOf('shadow', () => new THREE.CircleGeometry(0.6, 20).rotateX(-Math.PI / 2)), matOf('shadow', () => new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })));
-  shadow.renderOrder = 1; scene.add(shadow);
-
+  // contact shadow: soft two-lobe blob (tight dark core under the feet + wide falloff), 1 draw call on every tier.
+  // On 'high'+ (renderer shadow maps on) a real shadow from a key light that follows the hero sits on top (setupKeyLight).
+  const shadow = new THREE.Mesh(geoOf('decal', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
+    matOf('contactShadow', () => new THREE.MeshBasicMaterial({ color: 0x000000, map: texContact(), transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true })));
+  shadow.renderOrder = 1; shadow.name = 'heroContactShadow'; scene.add(shadow);
+  const keyLight = safe(() => setupKeyLight(scene, heroObj), null);
   // ---- POI visuals
   const visuals = [];
   for (const p of sim.pois) {
@@ -1063,23 +1297,35 @@ function createSession(mapId, heroId, done) {
   }
   refreshMarkers();
 
-  // ---- camera
-  const camera = new THREE.PerspectiveCamera(58, dom ? window.innerWidth / window.innerHeight : 16 / 9, 0.1, 900);
-  const cam = { yaw: sim.facing, pitch: 0.34, dist: 6.2 * clamp(sim.height / 1.8, 0.85, 1.6), userT: 9, target: new V3(), pos: new V3() };
+  // ---- camera (gfx v3: lower + closer follow shot matching the battle camera, src/combat/camera.js FR_LAND / FR_PORT).
+  // The orbit pivot is the hero's chest (0.62 h); the look point leads a little ahead along the view so the hero sits in the
+  // lower-middle third (~25 % of screen height on 16:9 landscape, ~18 % on an upright phone) with the world ahead in view.
+  // Aspect is blended continuously (tablets in between); hero height scales the shot like battle (k = 0.55 + 0.45·s).
+  //                     dist  pitch  fov  lead
+  const CAM_LAND = [6.2, 0.25, 50, 2.0];
+  const CAM_PORT = [6.8, 0.3, 64, 2.6];
+  const camera = new THREE.PerspectiveCamera(CAM_LAND[2], dom ? window.innerWidth / window.innerHeight : 16 / 9, 0.1, 900);
+  const camK = 0.55 + 0.45 * clamp(sim.height / 1.85, 1, 1.8);
+  const camAW = () => { const a = dom ? window.innerWidth / Math.max(1, window.innerHeight) : 16 / 9; return smooth(0.6, 1.5, a); }; // 0 portrait … 1 landscape
+  const camP = (i) => lerp(CAM_PORT[i], CAM_LAND[i], camAW());
+  const cam = { yaw: sim.facing, pitch: camP(1), dist: CAM_LAND[0] * camK, userT: 9, target: new V3(), pos: new V3(), lead: 0 };
   if ((built.spawnYaw ?? built.spawnFacing) != null) cam.yaw = sim.facing = fin(built.spawnYaw ?? built.spawnFacing);
   const camTmp = new V3(), camLook = new V3();
+  const pivotY = () => sim.pos.y + sim.height * 0.62;
   function updateCamera(dt, moving) {
     cam.userT += dt;
     if (moving && cam.userT > 1.6 && sim.speed01 > 0.2) { // drift behind the hero while running
       cam.yaw = wrapA(cam.yaw + wrapA(sim.facing - cam.yaw) * (1 - Math.exp(-1.1 * dt)));
     }
+    if (moving && cam.userT > 2.5 && !sim.flying) cam.pitch += (camP(1) - cam.pitch) * (1 - Math.exp(-0.6 * dt)); // ease back to the framing pitch
     const p = sim.pos;
-    const ty = p.y + sim.height * 0.88;
+    const ty = pivotY();
     cam.target.x += (p.x - cam.target.x) * (1 - Math.exp(-14 * dt)); cam.target.z += (p.z - cam.target.z) * (1 - Math.exp(-14 * dt));
-    cam.target.y += (ty - cam.target.y) * (1 - Math.exp(-8 * dt));
-    const portrait = dom && window.innerHeight > window.innerWidth;
-    const dist = cam.dist * (portrait ? 1.3 : 1) * (sim.flying ? 1.2 : 1);
-    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    cam.target.y += (ty - cam.target.y) * (1 - Math.exp(-(Math.abs(ty - cam.target.y) > 1.5 ? 12 : 7) * dt));
+    const portraitK = CAM_PORT[0] / CAM_LAND[0];
+    const dist = cam.dist * lerp(portraitK, 1, camAW()) * (sim.flying ? 1.25 : 1);
+    const pitch = cam.pitch + (sim.flying ? 0.08 : 0);
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const dx = -Math.sin(cam.yaw) * cp, dy = sp, dz = -Math.cos(cam.yaw) * cp;
     // pull in when a collider is between hero and camera
     let d = dist;
@@ -1087,14 +1333,25 @@ function createSession(mapId, heroId, done) {
       if (sim.pointBlocked(cam.target.x + dx * s, cam.target.y + dy * s, cam.target.z + dz * s)) { d = Math.max(0.8, s - 0.5); break; }
     }
     camTmp.set(cam.target.x + dx * d, cam.target.y + dy * d, cam.target.z + dz * d);
+    // low camera: never sink into rising terrain / steps behind the hero
+    const gy = fin(safe(() => sim.groundAt(camTmp.x, camTmp.z, camTmp.y), -1e9), -1e9);
+    if (camTmp.y < gy + 0.45) camTmp.y = gy + 0.45;
     cam.pos.lerp(camTmp, d < cam.pos.distanceTo(cam.target) ? 1 : 1 - Math.exp(-10 * dt));
     camera.position.copy(cam.pos);
-    camLook.set(cam.target.x, cam.target.y - 0.15, cam.target.z);
+    // look point: led ahead of the hero along the (horizontal) view direction, a touch more while moving
+    const leadT = camP(3) * camK * (moving ? 1.15 : 1) * (d / Math.max(0.01, dist));
+    cam.lead += (leadT - cam.lead) * (1 - Math.exp(-2.5 * dt));
+    camLook.set(cam.target.x + Math.sin(cam.yaw) * cam.lead, cam.target.y - 0.1, cam.target.z + Math.cos(cam.yaw) * cam.lead);
     camera.lookAt(camLook);
-    camera.fov = lerp(camera.fov, (portrait ? 68 : 58) + (sim.sprint && moving ? 5 : 0), 1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix();
+    const fovT = camP(2) + (sim.sprint && moving ? 4 : 0) + (sim.flying ? 3 : 0);
+    if (Math.abs(camera.fov - fovT) > 0.01) { camera.fov = lerp(camera.fov, fovT, 1 - Math.exp(-4 * dt)); camera.updateProjectionMatrix(); }
   }
-  cam.target.set(sim.pos.x, sim.pos.y + sim.height * 0.88, sim.pos.z);
-  cam.pos.set(cam.target.x - Math.sin(cam.yaw) * cam.dist, cam.target.y + 2.2, cam.target.z - Math.cos(cam.yaw) * cam.dist);
+  function snapCam() {
+    cam.target.set(sim.pos.x, pivotY(), sim.pos.z);
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    cam.pos.set(cam.target.x - Math.sin(cam.yaw) * cp * cam.dist, cam.target.y + sp * cam.dist, cam.target.z - Math.cos(cam.yaw) * cp * cam.dist);
+  }
+  snapCam();
 
   // ---- input
   const controls = safe(() => Hud.createControls?.({ v2: false, holdHeavy: false }), null) || { move: { x: 0, y: 0 }, pressed: () => false, held: () => false, dispose() {}, setEnabled() {} };
@@ -1321,7 +1578,6 @@ function createSession(mapId, heroId, done) {
       else if (e.type === 'flyOff') safe(() => ctl.setFlying?.(false));
     }
   }
-  function snapCam() { cam.target.set(sim.pos.x, sim.pos.y + sim.height * 0.88, sim.pos.z); cam.pos.set(cam.target.x - Math.sin(cam.yaw) * cam.dist, cam.target.y + 2, cam.target.z - Math.cos(cam.yaw) * cam.dist); }
 
   // ---- minimap
   let mmT = 0;
@@ -1445,7 +1701,8 @@ function createSession(mapId, heroId, done) {
     heroObj.position.copy(sim.pos); heroObj.rotation.y = sim.facing;
     const g = sim.groundAt(sim.pos.x, sim.pos.z, sim.pos.y + 0.1);
     shadow.position.set(sim.pos.x, g + 0.03, sim.pos.z);
-    const hgt = sim.pos.y - g; shadow.scale.setScalar(clamp(1 - hgt * 0.06, 0.35, 1) * (sim.radius / 0.36)); shadow.material.opacity = clamp(0.35 - hgt * 0.02, 0.08, 0.35);
+    const hgt = Math.max(0, sim.pos.y - g); const sc = (1.55 + 0.25 * clamp(hgt * 0.15, 0, 1)) * clamp(sim.radius / 0.36, 0.8, 2.6);
+    shadow.scale.setScalar(sc); shadow.material.opacity = clamp((keyLight ? 0.5 : 0.62) * (1 - hgt * 0.09), 0.06, 0.62);
     if (!anim) return;
     let want = 'loco';
     if (sim.state === 'fly') want = 'fly'; else if (sim.state === 'air') want = 'air';
@@ -1497,7 +1754,7 @@ function createSession(mapId, heroId, done) {
     if (dom) document.body.classList.remove('nl-explore');
     for (const v of visuals) { if (v.own) { safe(() => v.dispose?.()); for (const m of Array.isArray(v.own) ? v.own : []) safe(() => m.dispose()); v.obj.parent?.remove(v.obj); } }
     safe(() => anim?.dispose?.()); safe(() => rig?.dispose?.());
-    scene.remove(heroObj); scene.remove(shadow);
+    scene.remove(heroObj); scene.remove(shadow); safe(() => keyLight?.restore?.());
     safe(() => built.dispose?.());
     sim.dispose();
     if (Rn.R && Rn.R.scene === scene) { Rn.R.scene = null; Rn.R.camera = null; Rn.R.composer = null; }

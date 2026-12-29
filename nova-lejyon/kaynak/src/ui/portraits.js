@@ -99,10 +99,28 @@ function makeCtx(prefix, opts = {}) {
     P: prefix, defs, dark: !!opts.dark,
     id: (k) => prefix + k,
     // vertical shading gradient: lighter top, darker bottom
+    // v3: three-stop diagonal key light (top-left) → base → core shadow, with a faint bounce at the far edge
     shade(col, a = 0.22, b = 0.4) {
       const k = 's' + col + a + b; if (gm.has(k)) return gm.get(k);
       const gid = prefix + 'g' + (n++);
-      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="${light(col, a)}"/><stop offset="1" stop-color="${dark(col, b)}"/></linearGradient>`);
+      defs.push(opts.dark
+        ? `<linearGradient id="${gid}" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="${light(col, a)}"/><stop offset="1" stop-color="${dark(col, b)}"/></linearGradient>`
+        : `<linearGradient id="${gid}" x1="0.1" y1="0" x2="0.55" y2="1"><stop offset="0" stop-color="${light(col, a * 1.5)}"/><stop offset="0.42" stop-color="${col}"/><stop offset="0.86" stop-color="${dark(col, b)}"/><stop offset="1" stop-color="${dark(col, b * 0.7)}"/></linearGradient>`);
+      const u = `url(#${gid})`; gm.set(k, u); return u;
+    },
+    // polished metal: banded specular stripes (armor plates, helmets, gauntlets)
+    metal(col) {
+      const k = 'm' + col; if (gm.has(k)) return gm.get(k);
+      if (opts.dark) return c.shade(col, 0.2, 0.35);
+      const gid = prefix + 'g' + (n++);
+      defs.push(`<linearGradient id="${gid}" x1="0" y1="0" x2="0.45" y2="1"><stop offset="0" stop-color="${light(col, 0.55)}"/><stop offset="0.28" stop-color="${col}"/><stop offset="0.45" stop-color="${light(col, 0.32)}"/><stop offset="0.56" stop-color="${dark(col, 0.2)}"/><stop offset="0.85" stop-color="${dark(col, 0.48)}"/><stop offset="1" stop-color="${mix(col, '#9fb6ff', 0.25)}"/></linearGradient>`);
+      const u = `url(#${gid})`; gm.set(k, u); return u;
+    },
+    // generic radial gradient: stops [[offset, color, opacity?]]
+    rad(stops, cx = 0.5, cy = 0.5, r = 0.5, fx, fy) {
+      const k = 'R' + JSON.stringify(stops) + cx + cy + r + fx + fy; if (gm.has(k)) return gm.get(k);
+      const gid = prefix + 'g' + (n++);
+      defs.push(`<radialGradient id="${gid}" cx="${cx}" cy="${cy}" r="${r}"${fx != null ? ` fx="${fx}" fy="${fy}"` : ''}>${stops.map(([o, col, a]) => `<stop offset="${o}" stop-color="${col}"${a != null ? ` stop-opacity="${a}"` : ''}/>`).join('')}</radialGradient>`);
       const u = `url(#${gid})`; gm.set(k, u); return u;
     },
     // radial: bright core → color → transparent edge (glows, gems, orbs)
@@ -392,31 +410,85 @@ const BODYL = { // over the torso
 // --- face & head
 function drawEyes(k, g, glowEyes, gc, iris) {
   const { cx, hy } = g, ey = hy + 1, ex = Math.round(g.rx * 0.38);
-  const one = (x) => {
-    const almond = `M${x - 7.5},${ey} Q${x},${ey - 5.5} ${x + 7.5},${ey} Q${x},${ey + 4.5} ${x - 7.5},${ey} Z`;
-    if (glowEyes) return `<path d="${almond}" fill="${k.dark ? '#1e2a44' : light(gc, 0.55)}" stroke="#000" stroke-width="1.6"/>`;
-    return `<path d="${almond}" fill="#fff" stroke="#000" stroke-width="1.6"/><circle cx="${x + 0.5}" cy="${ey}" r="3" fill="${iris}"/><circle cx="${x + 0.5}" cy="${ey}" r="1.5" fill="#000"/><circle cx="${x + 1.6}" cy="${ey - 1.2}" r=".9" fill="#fff"/>`;
+  const skin = g.colors.skin || '#d9a47a', look = ((hashStr(g.key || 'x') >>> 4) % 3) - 1; // gaze: -1 / 0 / +1
+  const one = (x, dir) => {
+    // dir: -1 viewer-left eye (outer corner left), +1 viewer-right eye
+    const xo = x + dir * 8, xi = x - dir * 7;
+    const almond = `M${xi},${ey + 0.5} Q${r1(x - dir * 1)},${ey - 8} ${xo},${ey - 1} Q${x},${ey + 6} ${xi},${ey + 0.5} Z`;
+    if (k.dark) return `<path d="${almond}" fill="#1e2a44" stroke="#000" stroke-width="1.4"/>`;
+    if (glowEyes) return `<path d="${almond}" fill="${light(gc, 0.62)}" stroke="#000" stroke-width="1.5"/><path d="M${r1(xi + dir * 2)},${ey} Q${x},${ey - 3.4} ${r1(xo - dir * 2)},${ey - 0.8}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>` +
+      `<path d="M${xi},${ey + 0.5} Q${r1(x - dir)},${ey - 8} ${r1(xo + dir * 1.5)},${ey - 2}" stroke="#0b0d14" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+    const ix = r1(x + look * 1.3 + dir * 0.4), R = 3.7;
+    return `<ellipse cx="${x}" cy="${ey - 2}" rx="10" ry="6.5" fill="${dark(skin, 0.5)}" opacity=".16"/>` +
+      `<path d="${almond}" fill="${k.lin([[0, '#c9ced8'], [0.45, '#fbfbfd'], [1, '#e7e3e3']])}"/>` +
+      `<circle cx="${ix}" cy="${ey}" r="${R}" fill="${k.rad([[0, light(iris, 0.55)], [0.55, iris], [1, dark(iris, 0.6)]], 0.5, 0.62, 0.55)}" stroke="${dark(iris, 0.65)}" stroke-width=".8"/>` +
+      `<circle cx="${ix}" cy="${ey}" r="1.7" fill="#07080c"/><circle cx="${r1(ix - 1.3)}" cy="${r1(ey - 1.4)}" r="1.15" fill="#fff"/><circle cx="${r1(ix + 1.2)}" cy="${r1(ey + 1.3)}" r=".55" fill="#fff" opacity=".8"/>` +
+      // upper lid / lash line with an outer flick, lower lid, crease
+      `<path d="M${xi},${ey + 0.5} Q${r1(x - dir)},${ey - 8} ${xo},${ey - 1} L${r1(xo + dir * 2.2)},${ey - 2.6}" stroke="#140d0b" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M${r1(xi + dir * 1.5)},${ey + 1.6} Q${x},${ey + 5.2} ${r1(xo - dir * 0.5)},${ey}" stroke="${dark(skin, 0.45)}" stroke-width=".9" fill="none" opacity=".8"/>` +
+      `<path d="M${r1(xi + dir)},${ey - 3.5} Q${r1(x - dir)},${ey - 9.5} ${r1(xo + dir * 0.5)},${ey - 4}" stroke="${dark(skin, 0.4)}" stroke-width=".9" fill="none" opacity=".55"/>`;
   };
-  const glowUnder = glowEyes ? k.glow(`<ellipse cx="${cx - ex}" cy="${ey}" rx="10" ry="5" fill="${gc}"/><ellipse cx="${cx + ex}" cy="${ey}" rx="10" ry="5" fill="${gc}"/>`, false, 1) : '';
-  return glowUnder + one(cx - ex) + one(cx + ex);
+  const glowUnder = glowEyes && !k.dark ? k.glow(`<ellipse cx="${cx - ex}" cy="${ey}" rx="11" ry="5.5" fill="${gc}"/><ellipse cx="${cx + ex}" cy="${ey}" rx="11" ry="5.5" fill="${gc}"/>`, false, 1) : '';
+  return glowUnder + one(cx - ex, -1) + one(cx + ex, 1);
+}
+// tapered brows (thick inner end), angle varies per hero: calm / determined / fierce
+function drawBrows(k, g, col) {
+  const { cx, hy } = g, ex = Math.round(g.rx * 0.38), tilt = [0, 1.6, 3.2][(hashStr(g.key || 'x') >>> 7) % 3];
+  const b = (dir) => {
+    const xi = cx - dir * 3, xo = cx + dir * (ex + 10), x = cx + dir * ex;
+    return `<path d="M${xi},${r1(hy - 6 + tilt * 0.6)} Q${x},${r1(hy - 10.5 - tilt * 0.2)} ${xo},${r1(hy - 9 - tilt)} Q${r1(x + dir * 1)},${r1(hy - 14 - tilt * 0.6)} ${xi},${r1(hy - 10 + tilt * 0.4)} Z" fill="${col}" stroke="${dark(col, 0.4)}" stroke-width=".8" stroke-linejoin="round"/>`;
+  };
+  return b(-1) + b(1);
 }
 function drawFace(k, g, model, glowEyes) {
   const { cx, hy, ry, rx } = g, skin = g.colors.skin, ex = Math.round(rx * 0.38);
   const browC = dark(g.colors.hair || skin, 0.55), my = r1(hy + ry * 0.62);
   if (g.robot) {
     const gc = g.colors.glow;
-    return `<rect x="${cx - rx + 5}" y="${hy - 7}" width="${rx * 2 - 10}" height="12" rx="3" fill="#0b0f18"${OL}/>` + k.glow(`<rect x="${cx - rx + 8}" y="${hy - 4}" width="${rx * 2 - 16}" height="6" fill="${gc}"/>`, false, 1) + `<rect x="${cx - rx + 8}" y="${hy - 4}" width="${rx * 2 - 16}" height="6" rx="2" fill="${k.dark ? '#1e2a44' : light(gc, 0.4)}"/>` +
+    return `<rect x="${cx - rx + 5}" y="${hy - 7}" width="${rx * 2 - 10}" height="12" rx="3" fill="#0b0f18"${OL}/>` + k.glow(`<rect x="${cx - rx + 8}" y="${hy - 4}" width="${rx * 2 - 16}" height="6" fill="${gc}"/>`, false, 1) + `<rect x="${cx - rx + 8}" y="${hy - 4}" width="${rx * 2 - 16}" height="6" rx="2" fill="${k.dark ? '#1e2a44' : k.lin([[0, light(gc, 0.7)], [0.5, light(gc, 0.3)], [1, gc]])}"/>` +
+      (k.dark ? '' : `<path d="M${cx - rx + 10},${hy - 2.5} L${cx - 2},${hy - 2.5}" stroke="#fff" stroke-opacity=".85" stroke-width="1.2"/>`) +
       [0, 1, 2, 3].map(i => `<path d="M${cx - 9 + i * 6},${my - 3} L${cx - 9 + i * 6},${my + 5}" stroke="#000" stroke-width="2"/>`).join('');
   }
-  return drawEyes(k, g, glowEyes, g.colors.glow, mix(g.colors.glow || '#4a6', '#222', 0.35)) +
-    `<path d="M${cx - ex - 9},${hy - 8} L${cx - ex + 7},${hy - 4.5} M${cx + ex + 9},${hy - 8} L${cx + ex - 7},${hy - 4.5}" stroke="${browC}" stroke-width="3.2" stroke-linecap="round"/>` +
-    `<path d="M${cx + 1},${hy + 5} L${cx - 3},${hy + 15} L${cx + 2},${hy + 16}" fill="none" stroke="${dark(skin, 0.45)}" stroke-width="1.8" stroke-linecap="round"/>` +
-    `<path d="M${cx - 8},${my} Q${cx},${my + 2.5} ${cx + 8},${my - 1}" fill="none" stroke="${dark(skin, 0.6)}" stroke-width="2" stroke-linecap="round"/>` +
-    `<path d="M${cx - rx + 3},${hy + 10} Q${cx - rx + 8},${hy + ry * 0.75} ${cx - 8},${hy + ry - 2}" fill="none" stroke="${dark(skin, 0.4)}" stroke-opacity=".5" stroke-width="1.5"/>`;
+  if (k.dark) return drawEyes(k, g, glowEyes, g.colors.glow, '#333') + `<path d="M${cx - ex - 9},${hy - 8} L${cx - ex + 7},${hy - 4.5} M${cx + ex + 9},${hy - 8} L${cx + ex - 7},${hy - 4.5}" stroke="${browC}" stroke-width="3" stroke-linecap="round"/>`;
+  const sh = dark(skin, 0.42), smirk = ((hashStr(g.key || 'x') >>> 11) % 3) - 1; // -1 frown-ish, 0 neutral, +1 smirk
+  const lip = mix(skin, '#b8434f', 0.38);
+  return drawEyes(k, g, glowEyes, g.colors.glow, mix(g.colors.glow || '#4a6', '#3a2a20', 0.38)) + drawBrows(k, g, browC) +
+    // nose: shadow side (viewer right), tip highlight, nostrils
+    `<path d="M${cx + 2.5},${hy - 3} Q${cx + 5},${hy + 7} ${cx + 5.5},${hy + 13}" stroke="${sh}" stroke-opacity=".45" stroke-width="2.6" fill="none" stroke-linecap="round"/>` +
+    `<path d="M${cx - 5.5},${hy + 15} Q${cx},${hy + 18.5} ${cx + 5.5},${hy + 15}" stroke="${dark(skin, 0.5)}" stroke-width="1.5" fill="none" stroke-linecap="round"/>` +
+    `<ellipse cx="${cx - 0.8}" cy="${hy + 12.5}" rx="2.6" ry="1.8" fill="${light(skin, 0.45)}" opacity=".7"/>` +
+    `<path d="M${cx - 3.2},${hy + 16.2} l1,-.6 M${cx + 3.2},${hy + 16.2} l-1,-.6" stroke="${dark(skin, 0.6)}" stroke-width="1.4" stroke-linecap="round"/>` +
+    // mouth: lower lip, parting line, corners, lip highlight
+    `<path d="M${cx - 6.5},${my + 0.6} Q${cx},${my + 6.5} ${cx + 6.5},${r1(my + 0.6 - smirk)} Z" fill="${lip}" opacity=".85"/>` +
+    `<path d="M${cx - 8.5},${r1(my + smirk * 0.3)} Q${cx - 3.5},${my - 1.6} ${cx},${my - 0.4} Q${cx + 3.5},${my - 1.6} ${cx + 8.5},${r1(my - smirk * 1.4)}" fill="none" stroke="${dark(skin, 0.62)}" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M${cx - 2.5},${my + 3} Q${cx},${my + 3.9} ${cx + 2.5},${my + 3}" stroke="#fff" stroke-opacity=".45" stroke-width="1.1" fill="none" stroke-linecap="round"/>` +
+    // chin + jaw definition
+    `<path d="M${cx - 5},${hy + ry - 4.5} Q${cx},${hy + ry - 2} ${cx + 5},${hy + ry - 4.5}" stroke="${sh}" stroke-opacity=".35" stroke-width="1.3" fill="none"/>` +
+    `<path d="M${cx + rx - 3},${hy + 10} Q${cx + rx - 8},${hy + ry * 0.78} ${cx + 8},${hy + ry - 2}" fill="none" stroke="${sh}" stroke-opacity=".4" stroke-width="2.2"/>`;
+}
+// skin shading inside the head (clipped): core shadow on the viewer-right, cheek warmth, brow/temple shade, top light
+function faceShade(k, g, hasHairCap) {
+  if (k.dark) return '';
+  const { cx, hy, rx, ry, ht } = g, skin = g.colors.skin;
+  return `<g clip-path="url(#${k.P}ch)">` +
+    `<ellipse cx="${r1(cx + rx * 0.95)}" cy="${hy + 4}" rx="${r1(rx * 0.75)}" ry="${r1(ry * 1.3)}" fill="${k.rad([[0, dark(skin, 0.55), 0.55], [1, dark(skin, 0.55), 0]])}"/>` +
+    `<ellipse cx="${r1(cx - rx * 0.35)}" cy="${hy - 12}" rx="${r1(rx * 0.55)}" ry="${r1(ry * 0.45)}" fill="${k.rad([[0, light(skin, 0.5), 0.5], [1, light(skin, 0.5), 0]])}"/>` +
+    `<ellipse cx="${cx - 16}" cy="${hy + 11}" rx="7" ry="4" fill="#ff5a5a" opacity=".13"/><ellipse cx="${cx + 16}" cy="${hy + 11}" rx="7" ry="4" fill="#ff5a5a" opacity=".1"/>` +
+    `<path d="M${cx - rx},${hy + ry * 0.5} Q${cx},${hy + ry + 14} ${cx + rx},${hy + ry * 0.5} L${cx + rx},${hy + ry + 4} L${cx - rx},${hy + ry + 4} Z" fill="${dark(skin, 0.5)}" opacity=".18"/>` +
+    (hasHairCap ? `<ellipse cx="${cx}" cy="${ht + 6}" rx="${rx + 4}" ry="17" fill="${k.rad([[0.4, dark(skin, 0.6), 0.5], [1, dark(skin, 0.6), 0]])}"/>` : '') +
+    `<path d="${headPath(g)}" fill="none" stroke="url(#${k.P}rimS)" stroke-width="5"/></g>`;
+}
+// hair sheen: a soft glossy band + a few strand strokes (skipped in silhouettes)
+function hairSheen(k, g, c, y0) {
+  if (k.dark) return '';
+  const { cx, rx } = g, y = y0 ?? g.ht + 6;
+  return `<path d="M${cx - rx + 4},${y + 10} Q${cx - 6},${y - 6} ${cx + rx - 8},${y + 4}" stroke="${light(c, 0.6)}" stroke-opacity=".42" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+    `<path d="M${cx - rx + 10},${y + 9} Q${cx - 4},${y - 2} ${cx + rx - 14},${y + 5}" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" fill="none" stroke-linecap="round"/>` +
+    `<path d="M${cx - 8},${y + 2} Q${cx - 16},${y + 14} ${cx - rx + 4},${y + 24} M${cx + 6},${y + 1} Q${cx + 14},${y + 14} ${cx + rx - 4},${y + 22} M${cx - 1},${y + 1} Q${cx - 3},${y + 10} ${cx - 8},${y + 18}" stroke="${dark(c, 0.5)}" stroke-opacity=".55" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
 }
 function shortHair(k, g, c) {
   const { cx, hy, rx, ry, ht } = g;
-  return `<path d="M${cx - rx - 2},${hy + 2} C${cx - rx - 6},${ht - 26} ${cx + rx + 6},${ht - 26} ${cx + rx + 2},${hy + 2} L${cx + rx - 2},${hy - 7} Q${r1(cx + rx * 0.5)},${r1(hy - ry * 0.5)} ${cx + 4},${r1(hy - ry * 0.62)} Q${r1(cx - rx * 0.4)},${r1(hy - ry * 0.42)} ${cx - rx + 2},${hy - 4} Z" fill="${k.shade(c, 0.22, 0.3)}"${OL}/><path d="M${cx - 10},${ht + 2} Q${cx + 4},${ht - 4} ${cx + 16},${ht + 4}" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" fill="none"/>`;
+  return `<path d="M${cx - rx - 2},${hy + 2} C${cx - rx - 6},${ht - 26} ${cx + rx + 6},${ht - 26} ${cx + rx + 2},${hy + 2} L${cx + rx - 2},${hy - 7} Q${r1(cx + rx * 0.5)},${r1(hy - ry * 0.5)} ${cx + 4},${r1(hy - ry * 0.62)} Q${r1(cx - rx * 0.4)},${r1(hy - ry * 0.42)} ${cx - rx + 2},${hy - 4} Z" fill="${k.shade(c, 0.28, 0.38)}"${OL}/>` + hairSheen(k, g, c);
 }
 function eyeLens(k, g, c, glowEyes, gc) {
   const { cx, hy, rx } = g;
@@ -428,7 +500,7 @@ const HEAD = { // painted after the face (order follows parts list, but sorted b
   hair_spiky: (k, g, p, c) => {
     const { cx, hy, ry, rx } = g, cy = hy - 2, pts = [];
     for (let i = 0; i <= 12; i++) { const a = Math.PI * (1.04 + 0.92 * i / 12), out = i % 2 === 0; pts.push(`${r1(cx + Math.cos(a) * (out ? rx + 15 : rx + 3))},${r1(cy + Math.sin(a) * (out ? ry + 19 : ry + 4))}`); }
-    return `<path d="M${cx - rx - 2},${hy + 4} L${pts.join(' L')} L${cx + rx + 2},${hy + 4} L${cx + rx - 3},${hy - 8} Q${cx},${r1(hy - ry * 0.5)} ${cx - rx + 3},${hy - 8} Z" fill="${k.shade(c, 0.25, 0.3)}"${OL}/><path d="M${cx - 12},${g.ht - 2} Q${cx + 2},${g.ht - 10} ${cx + 16},${g.ht}" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" fill="none"/>`;
+    return `<path d="M${cx - rx - 2},${hy + 4} L${pts.join(' L')} L${cx + rx + 2},${hy + 4} L${cx + rx - 3},${hy - 8} Q${cx},${r1(hy - ry * 0.5)} ${cx - rx + 3},${hy - 8} Z" fill="${k.shade(c, 0.3, 0.38)}"${OL}/>` + hairSheen(k, g, c, g.ht - 4);
   },
   hair_long: (k, g, p, c) => shortHair(k, g, c),
   hair_bun: (k, g, p, c) => shortHair(k, g, c),
@@ -1160,6 +1232,162 @@ function tierBadgeMarkup(k, tier, x, y, R = 12) {
 }
 
 
+// ------------------------------------------------------------------------------------------------ v3 backgrounds (per element / class)
+const EL_COL3 = { fire: '#ff6a2a', ice: '#8fe3ff', lightning: '#ffe14a', water: '#3aa8ff', nature: '#5fd35a', void: '#8a4dff', light: '#fff2b0', shadow: '#6b5a8e',
+  cosmic: '#c77dff', tech: '#4dffd2', sound: '#ff9ad5', time: '#ffd27a', crystal: '#9ff5ff', physical: '#e8e2d6', chaos: '#ff3b6b', poison: '#9be84a' };
+function elementColor(el) { const E = EL.ELEMENTS?.[el]; return isHex(E?.color) ? E.color : EL_COL3[el] || null; }
+const ff = (R, a, b) => r1(a + R() * (b - a));
+// each motif returns markup in the 200×240 box; R = seeded rng, c = element colour
+const BG_MOTIF = {
+  fire: (k, c, R) => {
+    let m = '';
+    const f = k.lin([[0, light(c, 0.6), 0], [0.55, c, 0.45], [1, dark(c, 0.2), 0.8]]);
+    for (let i = 0; i < 7; i++) { const x = ff(R, -10, 210), h = ff(R, 70, 150), w = ff(R, 16, 30); m += `<path d="M${r1(x - w)},${H} Q${r1(x - w * 0.7)},${r1(H - h * 0.5)} ${r1(x + ff(R, -8, 8))},${r1(H - h)} Q${r1(x + w * 0.2)},${r1(H - h * 0.45)} ${r1(x + w)},${H} Z" fill="${f}"/>`; }
+    for (let i = 0; i < 12; i++) m += `<circle cx="${ff(R, 6, 194)}" cy="${ff(R, 30, 220)}" r="${ff(R, 0.8, 2.4)}" fill="${light(c, 0.55)}" opacity="${ff(R, 0.4, 0.9)}"/>`;
+    return m;
+  },
+  ice: (k, c, R) => {
+    let m = '';
+    for (let i = 0; i < 8; i++) { const x = ff(R, 0, 200), y = ff(R, 10, 230), h = ff(R, 24, 60), a = ff(R, -40, 40); m += `<path transform="translate(${x},${y}) rotate(${a})" d="M0,${-h} L${r1(h * 0.28)},0 L0,${r1(h * 0.4)} L${r1(-h * 0.28)},0 Z" fill="${light(c, 0.5)}" fill-opacity=".22" stroke="${light(c, 0.7)}" stroke-opacity=".45" stroke-width="1"/>`; }
+    for (let i = 0; i < 16; i++) m += `<circle cx="${ff(R, 4, 196)}" cy="${ff(R, 4, 236)}" r="${ff(R, 0.6, 1.8)}" fill="#fff" opacity="${ff(R, 0.4, 0.9)}"/>`;
+    return m;
+  },
+  lightning: (k, c, R) => {
+    let m = '';
+    for (let j = 0; j < 3; j++) { let x = ff(R, 10, 190), y = -4, d = `M${x},${y}`; while (y < H) { x += ff(R, -18, 18); y += ff(R, 14, 30); d += ` L${r1(x)},${r1(y)}`; } m += `<path d="${d}" fill="none" stroke="${c}" stroke-opacity=".28" stroke-width="6" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${light(c, 0.6)}" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/>`; }
+    return m;
+  },
+  water: (k, c, R) => {
+    let m = '';
+    for (let i = 0; i < 5; i++) { const y = 40 + i * 44 + ff(R, -8, 8); m += `<path d="M-10,${y} q15,-9 30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0 t30,0" fill="none" stroke="${light(c, 0.45)}" stroke-opacity="${r1(0.18 + i * 0.05)}" stroke-width="3"/>`; }
+    for (let i = 0; i < 10; i++) m += `<circle cx="${ff(R, 6, 194)}" cy="${ff(R, 20, 230)}" r="${ff(R, 1.5, 5)}" fill="${light(c, 0.6)}" fill-opacity=".12" stroke="${light(c, 0.7)}" stroke-opacity=".6" stroke-width=".9"/>`;
+    return m;
+  },
+  nature: (k, c, R) => {
+    let m = '';
+    for (let i = 0; i < 11; i++) { const x = ff(R, 0, 200), y = ff(R, 0, 240), s = ff(R, 0.6, 1.3), a = ff(R, 0, 360); m += `<g transform="translate(${x},${y}) rotate(${r1(a)}) scale(${r1(s)})"><path d="M0,-12 Q9,-2 0,12 Q-9,-2 0,-12 Z" fill="${mix(c, '#1f7a3a', 0.35)}" fill-opacity=".45"/><path d="M0,-10 L0,10" stroke="${light(c, 0.5)}" stroke-opacity=".5" stroke-width=".8"/></g>`; }
+    return m;
+  },
+  shadow: (k, c, R) => {
+    let m = '';
+    for (let i = 0; i < 6; i++) m += `<ellipse cx="${ff(R, 0, 200)}" cy="${ff(R, 120, 250)}" rx="${ff(R, 30, 60)}" ry="${ff(R, 16, 30)}" fill="#05030a" opacity=".45"/>`;
+    for (let i = 0; i < 3; i++) { const cy = 90 + i * 8, R0 = 40 + i * 22; m += `<path d="M${100 - R0},${cy} A${R0},${r1(R0 * 0.8)} 0 0 1 ${100 + R0 * 0.7},${r1(cy - R0 * 0.6)}" fill="none" stroke="${light(c, 0.3)}" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round"/>`; }
+    return m;
+  },
+  void: (k, c, R) => {
+    let m = `<circle cx="100" cy="88" r="70" fill="${k.rad([[0, '#000', 0.9], [0.6, dark(c, 0.6), 0.5], [1, c, 0]])}"/>`;
+    for (let i = 0; i < 6; i++) { const r = 22 + i * 16, a0 = ff(R, 0, 6.28), a1 = a0 + 2.2; m += `<path d="M${r1(100 + Math.cos(a0) * r)},${r1(88 + Math.sin(a0) * r * 0.85)} A${r},${r1(r * 0.85)} 0 0 1 ${r1(100 + Math.cos(a1) * r)},${r1(88 + Math.sin(a1) * r * 0.85)}" fill="none" stroke="${light(c, 0.35)}" stroke-opacity="${r1(0.6 - i * 0.07)}" stroke-width="2" stroke-linecap="round"/>`; }
+    return m;
+  },
+  light: (k, c, R) => {
+    let m = '';
+    const f = k.lin([[0, '#fff', 0.55], [1, c, 0]]);
+    for (let i = 0; i < 7; i++) { const x = ff(R, -40, 240), w = ff(R, 8, 22); m += `<path d="M100,-30 L${r1(x - w)},${H} L${r1(x + w)},${H} Z" fill="${f}"/>`; }
+    for (let i = 0; i < 6; i++) m += sparkle(ff(R, 10, 190), ff(R, 10, 200), ff(R, 2, 4.5), '#fff');
+    return m;
+  },
+  cosmic: (k, c, R) => {
+    let m = `<ellipse cx="${ff(R, 30, 70)}" cy="${ff(R, 40, 80)}" rx="70" ry="44" fill="${k.rad([[0, c, 0.5], [1, c, 0]])}"/><ellipse cx="${ff(R, 130, 175)}" cy="${ff(R, 150, 200)}" rx="76" ry="48" fill="${k.rad([[0, '#4dd2ff', 0.35], [1, '#4dd2ff', 0]])}"/>`;
+    for (let i = 0; i < 26; i++) m += `<circle cx="${ff(R, 2, 198)}" cy="${ff(R, 2, 238)}" r="${ff(R, 0.4, 1.4)}" fill="#fff" opacity="${ff(R, 0.4, 1)}"/>`;
+    m += sparkle(ff(R, 20, 60), ff(R, 120, 170), 4, '#fff') + sparkle(ff(R, 150, 185), ff(R, 20, 60), 3, '#fff');
+    return m;
+  },
+  tech: (k, c) => {
+    let m = '';
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) { const px = x * 24 + (y % 2) * 12 - 4, py = y * 21 + 4; m += `M${px},${py - 8}l7,4v8l-7,4l-7,-4v-8z`; }
+    let lines = '';
+    for (const [x0, y0, x1, y1] of [[0, 52, 34, 52], [34, 52, 48, 66], [200, 128, 162, 128], [162, 128, 150, 140], [0, 176, 26, 176], [26, 176, 40, 162], [200, 60, 174, 60]]) lines += `M${x0},${y0}L${x1},${y1}`;
+    m = `<path d="${m}" fill="none" stroke="${c}" stroke-opacity=".18" stroke-width="1"/><path d="${lines}" fill="none" stroke="${light(c, 0.4)}" stroke-opacity=".6" stroke-width="1.6"/>`;
+    for (const [x, y] of [[48, 66], [150, 140], [40, 162], [174, 60]]) m += `<circle cx="${x}" cy="${y}" r="2.6" fill="${light(c, 0.5)}"/>`;
+    return m;
+  },
+  time: (k, c) => {
+    let m = `<circle cx="100" cy="90" r="86" fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="3"/><circle cx="100" cy="90" r="74" fill="none" stroke="${c}" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="2 6"/>`;
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, L = i % 3 ? 6 : 12; m += `<path d="M${r1(100 + Math.sin(a) * 86)},${r1(90 - Math.cos(a) * 86)} L${r1(100 + Math.sin(a) * (86 - L))},${r1(90 - Math.cos(a) * (86 - L))}" stroke="${light(c, 0.4)}" stroke-opacity=".6" stroke-width="${i % 3 ? 1.5 : 3}"/>`; }
+    return m;
+  },
+  crystal: (k, c, R) => {
+    let m = '';
+    for (let i = 0; i < 9; i++) { const x = ff(R, -10, 210), y = ff(R, -10, 250), s = ff(R, 18, 44); m += `<path d="M${x},${r1(y - s)} L${r1(x + s * 0.6)},${y} L${x},${r1(y + s)} L${r1(x - s * 0.6)},${y} Z" fill="${light(c, 0.3)}" fill-opacity="${ff(R, 0.06, 0.18)}" stroke="${light(c, 0.6)}" stroke-opacity=".35" stroke-width="1"/><path d="M${x},${r1(y - s)} L${x},${r1(y + s)}" stroke="#fff" stroke-opacity=".18" stroke-width="1"/>`; }
+    return m;
+  },
+  sound: (k, c) => {
+    let m = '';
+    for (let i = 0; i < 5; i++) { const r = 30 + i * 22; m += `<path d="M${r1(8 + r * 0.2)},${90 - r} A${r},${r} 0 0 0 ${r1(8 + r * 0.2)},${90 + r} M${r1(192 - r * 0.2)},${90 - r} A${r},${r} 0 0 1 ${r1(192 - r * 0.2)},${90 + r}" fill="none" stroke="${light(c, 0.3)}" stroke-opacity="${r1(0.5 - i * 0.07)}" stroke-width="2.5"/>`; }
+    return m;
+  },
+  chaos: (k, c, R) => {
+    let m = ''; const cols = [c, '#ffe14a', '#4dd2ff', '#ff4dd8'];
+    for (let i = 0; i < 12; i++) { const x = ff(R, 0, 200), y = ff(R, 0, 240), s = ff(R, 8, 26), a = ff(R, 0, 360); m += `<path transform="translate(${x},${y}) rotate(${r1(a)})" d="M0,${-s} L${r1(s * 0.9)},${r1(s * 0.6)} L${r1(-s * 0.7)},${r1(s * 0.4)} Z" fill="${cols[i % 4]}" fill-opacity=".2" stroke="${cols[i % 4]}" stroke-opacity=".5" stroke-width="1"/>`; }
+    return m;
+  },
+  poison: (k, c, R) => {
+    let m = '';
+    for (let i = 0; i < 5; i++) { const x = ff(R, 10, 190), L = ff(R, 20, 60); m += `<path d="M${r1(x - 5)},0 L${r1(x - 3)},${r1(L)} Q${x},${r1(L + 9)} ${r1(x + 3)},${r1(L)} L${r1(x + 5)},0 Z" fill="${c}" fill-opacity=".3"/>`; }
+    for (let i = 0; i < 12; i++) m += `<circle cx="${ff(R, 6, 194)}" cy="${ff(R, 80, 236)}" r="${ff(R, 2, 7)}" fill="${c}" fill-opacity=".16" stroke="${light(c, 0.4)}" stroke-opacity=".55" stroke-width="1"/>`;
+    return m;
+  },
+  physical: (k, c) => {
+    let d = '';
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, b = a + 0.12, R0 = i % 2 ? 150 : 190; d += `M100,92L${r1(100 + Math.cos(a) * R0)},${r1(92 + Math.sin(a) * R0)}L${r1(100 + Math.cos(b) * R0)},${r1(92 + Math.sin(b) * R0)}Z`; }
+    return `<path d="${d}" fill="${light(c, 0.3)}" opacity=".12"/><path d="M0,30 L60,30 M140,52 L200,52 M0,200 L50,200 M150,186 L200,186" stroke="#fff" stroke-opacity=".25" stroke-width="2"/>`;
+  },
+};
+function bgLayer(k, o, g, colors) {
+  const fc = o.bg || '#3b82f6', ec0 = elementColor(o.element) || (isHex(colors.glow) ? colors.glow : fc);
+  if (o.dark) {
+    const bgCol = mix(fc, '#1a2030', 0.75);
+    k.defs.push(`<radialGradient id="${k.P}bg" cx="0.5" cy="0.36" r="0.8"><stop offset="0" stop-color="${light(bgCol, 0.05)}"/><stop offset="0.45" stop-color="${dark(bgCol, 0.45)}"/><stop offset="1" stop-color="#05070d"/></radialGradient>`);
+    return `<rect width="${W}" height="${H}" fill="url(#${k.P}bg)"/>`;
+  }
+  const base = mix(fc, ec0, 0.3);
+  k.defs.push(`<radialGradient id="${k.P}bg" cx="0.5" cy="0.34" r="0.85"><stop offset="0" stop-color="${light(base, 0.28)}"/><stop offset="0.4" stop-color="${dark(base, 0.3)}"/><stop offset="0.78" stop-color="${dark(base, 0.72)}"/><stop offset="1" stop-color="#04050b"/></radialGradient>`);
+  const R = rng(hashStr(String(g.key) + 'bg3'));
+  const motif = BG_MOTIF[o.element];
+  let out = `<rect width="${W}" height="${H}" fill="url(#${k.P}bg)"/>`;
+  if (motif) out += motif(k, ec0, R);
+  else {
+    let rays = '';
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, b = a + 0.09; rays += `M100,95L${r1(100 + Math.cos(a) * 260)},${r1(95 + Math.sin(a) * 260)}L${r1(100 + Math.cos(b) * 260)},${r1(95 + Math.sin(b) * 260)}Z`; }
+    out += `<path d="${rays}" fill="#fff" opacity=".07"/>`;
+  }
+  // class sigil behind the head (outline only)
+  const C = o.cls ? classInfo(o.cls) : null;
+  if (C && typeof C.emblem === 'string') out += `<g transform="translate(34,26) scale(5.5)" opacity=".22"><path d="${esc(C.emblem)}" fill="none" stroke="${light(ec0, 0.5)}" stroke-width=".28" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
+  // back light behind the head + floor glow
+  out += `<circle cx="${g.cx}" cy="${g.hy - 2}" r="96" fill="${k.rad([[0, light(ec0, 0.6), 0.7], [0.32, ec0, 0.32], [1, ec0, 0]])}"/>` +
+    `<ellipse cx="100" cy="${H + 8}" rx="130" ry="48" fill="${k.rad([[0, ec0, 0.35], [1, ec0, 0]])}"/>`;
+  return out;
+}
+
+// costume form: chest planes, collar trim, seams, shoulder highlights (over the base suit, under parts)
+function bodyForm(k, g, types) {
+  if (k.dark) return '';
+  const { cx, sy, sw, nw } = g, pc = g.colors.primary, ac = g.colors.accent || '#f5c542', sec = g.colors.secondary || dark(pc, 0.4);
+  let m = '';
+  if (!g.robot) m += both(g, `<path d="M${cx - 3},${sy + 34} Q${cx - 20},${sy + 44} ${cx - sw + 18},${sy + 28}" stroke="${dark(pc, 0.55)}" stroke-opacity=".45" stroke-width="1.6" fill="none" stroke-linecap="round"/>`) +
+    `<path d="M${cx - sw + 20},${sy + 20} Q${cx - 24},${sy + 26} ${cx - 8},${sy + 34}" stroke="${light(pc, 0.55)}" stroke-opacity=".35" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+    `<path d="M${cx},${sy + 44} L${cx},${sy + 90} M${cx - 12},${sy + 62} Q${cx},${sy + 65} ${cx + 12},${sy + 62} M${cx - 11},${sy + 78} Q${cx},${sy + 81} ${cx + 11},${sy + 78}" stroke="${dark(pc, 0.5)}" stroke-opacity=".3" stroke-width="1.3" fill="none"/>`;
+  // seams from the collar to the shoulders, piping in accent
+  m += both(g, `<path d="M${cx - nw - 6},${sy - 6} Q${cx - sw + 12},${sy + 4} ${cx - sw - 4},${sy + 34}" stroke="${dark(sec, 0.3)}" stroke-opacity=".55" stroke-width="1.4" fill="none"/>`);
+  if (!types.has('scarf') && !types.has('fur_collar') && !types.has('scarf_long')) {
+    m += `<path d="M${cx - nw - 9},${sy - 9} Q${cx},${sy + 16} ${cx + nw + 9},${sy - 9}" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round"/><path d="M${cx - nw - 9},${sy - 9} Q${cx},${sy + 16} ${cx + nw + 9},${sy - 9}" fill="none" stroke="${k.metal(ac)}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<path d="M${cx - nw - 6},${sy - 7} Q${cx - 6},${sy + 9} ${cx - 2},${sy + 4}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>`;
+  }
+  // key-lit shoulder (viewer left) + softer right shoulder
+  m += `<path d="M${cx - sw - 2},${sy + 24} Q${cx - sw + 4},${sy + 3} ${cx - sw + 26},${sy + 2}" stroke="${light(pc, 0.65)}" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+    `<path d="M${cx + sw - 26},${sy + 2} Q${cx + sw - 4},${sy + 3} ${cx + sw + 2},${sy + 24}" stroke="${light(pc, 0.4)}" stroke-opacity=".25" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  return m;
+}
+// lighting pass over the torso (clipped): head cast shadow, core shadow on the right, rim light
+function bodyLight(k, g) {
+  if (k.dark) return '';
+  const { cx, sy, sw, nw } = g;
+  return `<g clip-path="url(#${k.P}ct)"><ellipse cx="${cx + 4}" cy="${sy - 4}" rx="${nw + 22}" ry="20" fill="${k.rad([[0, '#000', 0.5], [1, '#000', 0]])}"/>` +
+    `<rect x="${cx + sw * 0.25}" y="${sy - 14}" width="${sw * 0.9 + 14}" height="${H - sy + 20}" fill="${k.lin([[0, '#000', 0], [1, '#000', 0.38]], 0, 0, 1, 0)}"/>` +
+    `<path d="${torsoPath(g)}" fill="none" stroke="url(#${k.P}rimS)" stroke-width="6"/></g>`;
+}
+
 // ------------------------------------------------------------------------------------------------ bust compose
 function bustSVG(model, o) {
   // o: { key, faction, dark, frame:'hero'|'minion'|'elite'|'boss', prefix }
@@ -1184,16 +1412,12 @@ function bustSVG(model, o) {
   };
   for (const p of parts) if (!BACK[p.type] && !BODYL[p.type] && !HEAD[p.type] && !FRONT[p.type] && !HIDDEN.has(p.type) && !warned.has(p.type)) { warned.add(p.type); console.warn('[portraits] unknown part type', p.type); }
 
-  // background
+  // background (v3: element motif, class sigil, back light)
   const fc = o.bg || '#3b82f6';
-  const bgCol = o.dark ? mix(fc, '#1a2030', 0.75) : fc;
-  k.defs.push(`<radialGradient id="${k.P}bg" cx="0.5" cy="0.36" r="0.8"><stop offset="0" stop-color="${light(bgCol, o.dark ? 0.05 : 0.25)}"/><stop offset="0.45" stop-color="${dark(bgCol, 0.45)}"/><stop offset="1" stop-color="#05070d"/></radialGradient>`);
-  k.defs.push(`<pattern id="${k.P}dots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="3.5" cy="3.5" r="1.1" fill="#fff"/></pattern>`);
-  k.defs.push(`<linearGradient id="${k.P}rim" x1="0" y1="0" x2="1" y2="0.15"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="0.38" stop-color="#000" stop-opacity="0"/><stop offset="0.76" stop-color="${colors.glow}" stop-opacity="0"/><stop offset="1" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.3)}" stop-opacity="${o.dark ? 0.5 : 0.8}"/></linearGradient>`);
-  k.defs.push(`<linearGradient id="${k.P}vig" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>`);
-  let rays = '';
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, b = a + 0.09; rays += `<path d="M100,95 L${r1(100 + Math.cos(a) * 260)},${r1(95 + Math.sin(a) * 260)} L${r1(100 + Math.cos(b) * 260)},${r1(95 + Math.sin(b) * 260)} Z"/>`; }
-  let out = `<rect width="${W}" height="${H}" fill="url(#${k.P}bg)"/><g fill="#fff" opacity="${o.dark ? 0.03 : 0.07}">${rays}</g><rect width="${W}" height="${H}" fill="url(#${k.P}dots)" opacity="${o.dark ? 0.05 : 0.1}"/>`;
+  k.defs.push(`<linearGradient id="${k.P}rim" x1="0" y1="0" x2="1" y2="0.15"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset="0.38" stop-color="#000" stop-opacity="0"/><stop offset="0.76" stop-color="${colors.glow}" stop-opacity="0"/><stop offset="1" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.3)}" stop-opacity="${o.dark ? 0.5 : 0.6}"/></linearGradient>`);
+  k.defs.push(`<linearGradient id="${k.P}rimS" x1="0" y1="0" x2="1" y2="0"><stop offset="0.55" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.5)}" stop-opacity="0"/><stop offset="0.82" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.5)}" stop-opacity=".55"/><stop offset="1" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.7)}" stop-opacity="${o.dark ? 0.4 : 1}"/></linearGradient>`);
+  k.defs.push(`<linearGradient id="${k.P}vig" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>`);
+  let out = bgLayer(k, o, g, colors);
   if (o.frame === 'boss') out += `<path d="M0,${H} L0,180 L30,${H} Z M${W},${H} L${W},180 L${W - 30},${H} Z" fill="#000" opacity=".35"/>`;
 
   // hair visibility: caps hide under helmets/masks; flowing back hair still shows below open helmets
@@ -1210,9 +1434,13 @@ function bustSVG(model, o) {
   // neck + torso
   const { cx, hy, ry, sy, nw } = g;
   const neckCovered = NECK_COVER.some(t => types.has(t)) || g.robot;
-  out += `<path d="M${cx - nw},${r1(hy + ry * 0.5)} L${cx - nw},${sy} L${cx + nw},${sy} L${cx + nw},${r1(hy + ry * 0.5)} Z" fill="${k.shade(neckCovered ? colors.secondary : colors.skin, 0, 0.3)}"${OL}/><path d="M${cx - nw},${hy + ry + 2} Q${cx},${hy + ry + 10} ${cx + nw},${hy + ry + 2}" stroke="#000" stroke-opacity=".35" stroke-width="5" fill="none"/>`;
+  const neckCol = neckCovered ? colors.secondary : colors.skin;
+  out += `<path d="M${cx - nw},${r1(hy + ry * 0.5)} L${cx - nw},${sy} L${cx + nw},${sy} L${cx + nw},${r1(hy + ry * 0.5)} Z" fill="${o.dark ? k.shade(neckCol, 0, 0.3) : k.lin([[0, light(neckCol, 0.12)], [0.55, neckCol], [1, dark(neckCol, 0.5)]], 0, 0, 1, 0)}"${OL}/>` +
+    `<path d="M${cx - nw},${hy + ry + 2} Q${cx},${hy + ry + 12} ${cx + nw},${hy + ry + 2}" stroke="#000" stroke-opacity=".4" stroke-width="7" fill="none"/>` +
+    (o.dark || neckCovered ? '' : `<path d="M${cx - nw + 3},${hy + ry + 6} L${cx - 3},${sy - 2} M${cx + nw - 3},${hy + ry + 6} L${cx + 3},${sy - 2}" stroke="${dark(neckCol, 0.4)}" stroke-opacity=".35" stroke-width="1.3" fill="none"/>`);
   const tp = torsoPath(g);
-  out += `<path d="${tp}" fill="${k.shade(colors.primary, 0.2, 0.45)}"${OL}/>`;
+  k.defs.push(`<clipPath id="${k.P}ct"><path d="${tp}"/></clipPath><clipPath id="${k.P}ch"><path d="${headPath(g)}"/></clipPath>`);
+  out += `<path d="${tp}" fill="${o.dark ? k.shade(colors.primary, 0.2, 0.45) : g.robot ? k.metal(colors.primary) : k.rad([[0, light(colors.primary, 0.3)], [0.5, colors.primary], [1, dark(colors.primary, 0.55)]], 0.36, 0.2, 0.85)}"${OL}/>`;
   // suit detail (deterministic per hero): side panels / V stripe / sash
   const style = hashStr(g.key) % 3, sec = colors.secondary;
   if (!types.has('lab_coat') && !types.has('robe') && !types.has('samurai_armor')) {
@@ -1222,8 +1450,9 @@ function bustSVG(model, o) {
     if (!types.has('chest_plate') && !types.has('chest_gem')) out += `<path d="M${cx},${sy + 30} L${cx + 9},${sy + 40} L${cx},${sy + 50} L${cx - 9},${sy + 40} Z" fill="${k.shade(colors.accent, 0.3, 0.3)}"${OL}/>`;
   }
   if (g.robot) out += `<path d="M${cx - g.sw + 10},${sy + 30} L${cx + g.sw - 10},${sy + 30} M${cx - g.sw + 6},${sy + 64} L${cx + g.sw - 6},${sy + 64}" stroke="#000" stroke-opacity=".4" stroke-width="2"/>`;
+  if (!types.has('lab_coat') && !types.has('robe') && !types.has('samurai_armor') && !types.has('armor_heavy')) out += bodyForm(k, g, types);
   for (const p of parts) if (BODYL[p.type]) out += run(BODYL, p);
-  out += `<path d="${tp}" fill="url(#${k.P}rim)"/>`;
+  out += `<path d="${tp}" fill="url(#${k.P}rim)"/>` + bodyLight(k, g);
   if (g.robot && !types.has('chest_gem')) out += k.glow(`<circle cx="${cx}" cy="${sy + 40}" r="8" fill="${colors.glow}"/>`) + `<circle cx="${cx}" cy="${sy + 40}" r="5" fill="${o.dark ? '#26324d' : light(colors.glow, 0.4)}"${OL}/>`;
 
   // head
@@ -1232,8 +1461,10 @@ function bustSVG(model, o) {
   const beast = model.body === 'beast', cosmic = model.body === 'cosmic';
   if (beast && !capHidden) out += beastEars(k, g);
   if (!faceHidden && !g.robot) out += both(g, `<ellipse cx="${cx - g.rx + 1}" cy="${hy + 4}" rx="5" ry="8" fill="${k.shade(colors.skin, 0.1, 0.3)}"${OL}/>`);
-  out += `<path d="${hp}" fill="${k.shade(g.robot ? colors.primary : colors.skin, 0.18, 0.28)}"${OL}/>`;
+  out += `<path d="${hp}" fill="${o.dark ? k.shade(g.robot ? colors.primary : colors.skin, 0.18, 0.28) : g.robot ? k.metal(colors.primary) : k.rad([[0, light(colors.skin, 0.3)], [0.55, colors.skin], [1, dark(colors.skin, 0.3)]], 0.4, 0.36, 0.72)}"${OL}/>`;
   if (cosmic && !faceHidden) out += cosmicSkin(k, g);
+  if (!faceHidden && !g.robot) out += faceShade(k, g, !capHidden && ((hairStyle && hairStyle !== 'bald') || hasHairPart || (!hairStyle && !!raw.hair)));
+  else if (!o.dark) out += `<path d="${hp}" fill="none" stroke="url(#${k.P}rimS)" stroke-width="5" clip-path="url(#${k.P}ch)"/>`;
   if (!faceHidden) out += drawFace(k, g, model, g.glowEyes);
   if (beast && !faceHidden) out += beastFace(k, g);
   out += `<path d="${hp}" fill="url(#${k.P}rim)"/>`;
@@ -1344,7 +1575,7 @@ export function enemyPortrait(enemyId, def) {
     }
     const kind = def?.kind || (low.startsWith('b_') ? 'boss' : low.startsWith('e_') ? 'elite' : 'minion');
     let look = ENEMY_LOOKS.find(([kw]) => kw.some(w => low.includes(w)));
-    if (!look) look = [[], ['athletic', 'heavy', 'robot', 'slim'][h % 4], [['helmet_full', 'mask_full', 'helmet_visor', 'hood'][h % 4], 'shoulder_pads', 'eyes_glow'], ['robot', 'shadow', 'beast', 'void'][(h >> 3) % 4]];
+    if (!look) look = [[], ['athletic', 'heavy', 'robot', 'slim'][h % 4], [['helmet_full', 'mask_full', 'helmet_visor', 'hood'][h % 4], 'shoulder_pads', 'eyes_glow'], ['robot', 'shadow', 'beast', 'void'][(h >>> 3) % 4]];
     const parts = look[2].map(type => ({ type }));
     let body = look[1];
     if (kind === 'boss') { if (!parts.some(p => p.type === 'crown' || p.type === 'horns')) parts.push({ type: 'crown' }); parts.push({ type: 'aura' }); if (body === 'slim' || body === 'athletic') body = 'heavy'; }
@@ -1450,7 +1681,13 @@ export function skillIcon(skill) {
 // ------------------------------------------------------------------------------------------------ items / currency
 function frameIcon(k, color, inner, rarity = 1) {
   const rc = RARITY[rarity] || color;
-  return `<rect x="2" y="2" width="60" height="60" rx="12" fill="#070b14"/><rect x="2" y="2" width="60" height="60" rx="12" fill="${k.radial(dark(color, 0.35), dark(color, 0.05))}" opacity=".7"/>${inner}<rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#000" stroke-width="3"/><rect x="4" y="4" width="56" height="56" rx="10" fill="none" stroke="${rc}" stroke-width="2"/>`;
+  // v3 tile: deep backdrop + coloured back light + floor shadow, glossy top, bevelled rarity rim with corner studs
+  return `<rect x="2" y="2" width="60" height="60" rx="12" fill="#070b14"/><rect x="2" y="2" width="60" height="60" rx="12" fill="${k.rad([[0, light(color, 0.1), 0.95], [0.5, dark(color, 0.35), 0.75], [1, '#05070d', 0.9]], 0.5, 0.42, 0.62)}"/>` +
+    `<ellipse cx="32" cy="55" rx="20" ry="4.5" fill="#000" opacity=".45"/>${inner}` +
+    `<path d="M4,14 Q4,4 14,4 H50 Q60,4 60,14 V24 Q32,15 4,26 Z" fill="#fff" opacity=".1"/>` +
+    `<rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#000" stroke-width="3"/><rect x="4" y="4" width="56" height="56" rx="10" fill="none" stroke="${k.lin([[0, light(rc, 0.55)], [0.5, rc], [1, dark(rc, 0.45)]], 0, 0, 1, 1)}" stroke-width="2.2"/>` +
+    `<rect x="6.5" y="6.5" width="51" height="51" rx="8" fill="none" stroke="${light(rc, 0.4)}" stroke-opacity=".3" stroke-width=".8"/>` +
+    (rarity >= 3 ? [[6, 6], [58, 6], [6, 58], [58, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="${light(rc, 0.45)}" stroke="#000" stroke-width="1"/>`).join('') : '');
 }
 const RARITY = ['', '#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b', '#ef4444'];
 const RARITY_NAME = { common: 1, siradan: 1, 'sıradan': 1, uncommon: 2, rare: 2, nadir: 2, epic: 3, epik: 3, legendary: 4, efsanevi: 4, mythic: 5, cosmic: 5, kozmik: 5 };

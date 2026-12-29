@@ -6,11 +6,18 @@
 // lash lines, two-segment brows and a morph-target mouth (lips + dark cavity + teeth) with one target per expression.
 // Cosmic / robot bodies: lidless glowing eyes whose shape (squash, tilt, offset) carries the expression; blinks are shutters.
 // Expressions blend smoothly: neutral, angry, shout, smile, hurt, focus, surprised, smirk (+ talk() mouth flaps).
+// v3 (gfx-face): readability at gameplay/menu distance without extra draw calls on low/medium — baked vertex colours give a
+// dark upper lash line + lid crease, sclera corner occlusion, a bright-centre iris with a limbal ring and a dark mouth line
+// with upper/lower lip shading; brows are darker than the hair (blond → golden brown) and tapered; humans rest with relaxed
+// lids. High/ultra add one painted shading layer (eye sockets, nose, mouth corners, under-lip, cheek blush). Glow eyes
+// (cosmic / robot / eyes_glow) use toned-down emissive (GLOW) so bloom no longer turns them into white-hot blobs; cosmic eyes
+// are dark almonds with a glowing iris (contrast on a glowing body); robots dim humanoid's visor bar so two eye cores read.
+// Beasts get saturated amber (non-bloom) slit-pupil eyes.
 //
 // Everything lives under rig.face, so a helmet/mask that hides rig.face (parts.js hideFace) hides the face too, and update()
 // then only advances its timers. Geometries are shared (materials.geo cache, flagged userData.shared); per-frame code is
 // allocation-free. Quality (rig.quality / globalThis.__NL_QUALITY): low = upper lids only, no pupils/teeth/lashes, coarse
-// meshes; medium = no lashes/catch-lights; high = everything (≤ ~1.3k triangles).
+// meshes; medium = no lashes/catch-lights/shading layer; high = everything (≤ ~1.45k triangles, 22 draw calls).
 //
 // Robot note: humanoid keeps its visor (rig.faceBasic) for robots (model-core test "robot keeps its visor"), so for robot
 // bodies rig.faceRig is attached on the next microtask (after humanoid's synchronous check). buildFace still returns it.
@@ -53,6 +60,9 @@ const MOUTH = {
 const MORPHS = [...EXPRESSIONS.slice(1), 'talk']; // morph target order (neutral = base geometry)
 
 const TAU = Math.PI * 2;
+// Emissive intensities of glowing eyes. HDR bloom (render.js) starts around ~1.5 luminance: the outer shell stays a saturated
+// coloured glow just above it, only the small core blooms. (Was 2.2 / 2.8-3.2 / 1.9: white-hot blobs that washed faces out.)
+export const GLOW = { outer: 1.05, core: 1.45, coreCosmic: 1.75, coreRobot: 1.7, iris: 1.15, visor: 0.7 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const fin = (v, d) => (Number.isFinite(v) ? v : d);
 const f3 = (v) => (Math.round(v * 1000) / 1000).toFixed(3);
@@ -67,21 +77,69 @@ const _ray = new THREE.Raycaster();
 const capGeo = (w, h, ang, tag = '') => geo(`face:cap:${w}x${h}:${f3(ang)}${tag}`, () => {
   const g = new THREE.SphereGeometry(1, w, h, 0, TAU, 0, ang); g.rotateX(Math.PI / 2); return g;
 });
-/** Iris cap with a dark limbal ring in vertex colors (material clones set vertexColors). */
-const irisGeo = (w, h) => geo(`face:iris:${w}x${h}`, () => {
-  const ang = 0.56, g = new THREE.SphereGeometry(1, w, h, 0, TAU, 0, ang); g.rotateX(Math.PI / 2);
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+/** Iris cap (stylized: a little larger than anatomical) with a bright inner ring, darker mid band and a dark limbal ring,
+ *  all in vertex colors (material clones set vertexColors). */
+const irisGeo = (w, h) => geo(`face:iris2:${w}x${h}`, () => {
+  const ang = 0.585, g = new THREE.SphereGeometry(1, w, h, 0, TAU, 0, ang); g.rotateX(Math.PI / 2);
   const p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const t = Math.acos(clamp(p.getZ(i), -1, 1)) / ang; // 0 at the pupil, 1 at the rim
-    const k = t > 0.75 ? 1 - (t - 0.75) * 2.4 : 1 - t * 0.12;
-    c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = clamp(k, 0.3, 1);
+    const k = 1.12 - 0.3 * smooth(0.2, 0.7, t) - 0.62 * smooth(0.72, 1, t);
+    c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = clamp(k, 0.22, 1.15);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
   return g;
 });
-/** Eyelid shell: upper (theta 0..π/2) or lower (π/2..0.95π) part of a sphere, front-facing ±LID_A. */
-const lidGeo = (w, h, upper) => geo(`face:lid:${upper ? 'u' : 'l'}:${w}x${h}`, () =>
-  new THREE.SphereGeometry(1, w, h, Math.PI / 2 - LID_A, LID_A * 2, upper ? 0 : Math.PI / 2, upper ? Math.PI / 2 : Math.PI * 0.45));
+/** Sclera cap with baked occlusion: darker toward the corners and under the upper lid (reads as an eye shape, not a ball). */
+const scleraGeo = (w, h) => geo(`face:sclera:${w}x${h}`, () => {
+  const ang = Math.PI * 0.62, g = new THREE.SphereGeometry(1, w, h, 0, TAU, 0, ang); g.rotateX(Math.PI / 2);
+  const p = g.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const th = Math.acos(clamp(p.getZ(i), -1, 1));
+    const k = (1 - 0.4 * smooth(0.3, 1.15, th)) * (1 - 0.2 * smooth(0.05, 0.75, p.getY(i)));
+    c[i * 3] = k; c[i * 3 + 1] = k * 0.985; c[i * 3 + 2] = k * 0.97;
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  return g;
+});
+/** Eyelid shell: upper (theta 0..π/2) or lower (π/2..0.95π) part of a sphere, front-facing ±LID_A. Rows are spaced so the
+ *  last band before the rim is thin; vertex colors darken that band (upper: lash line, lower: soft lower lash line) and the
+ *  upper lid's crease, so the eye outline reads at gameplay distance at every quality without extra meshes. */
+const lidGeo = (w, h, upper) => geo(`face:lid2:${upper ? 'u' : 'l'}:${w}x${h}`, () => {
+  const rimBand = 0.3;
+  const th = [];
+  if (upper) { for (let j = 0; j < h; j++) th.push((Math.PI / 2 - rimBand) * j / (h - 1)); th.push(Math.PI / 2); }
+  else { th.push(Math.PI / 2); for (let j = 0; j < h; j++) th.push(Math.PI / 2 + rimBand * 0.7 + (Math.PI * 0.45 - rimBand * 0.7) * j / (h - 1)); }
+  const phi0 = Math.PI / 2 - LID_A, dphi = LID_A * 2;
+  const pos = [], col = [], uv = [], idx = [];
+  for (let j = 0; j < th.length; j++) {
+    const st = Math.sin(th[j]), ct = Math.cos(th[j]);
+    const rim = upper ? j === th.length - 1 : j === 0;
+    for (let i = 0; i <= w; i++) {
+      const ph = phi0 + dphi * i / w, u = i / w;
+      pos.push(-Math.cos(ph) * st, ct, Math.sin(ph) * st); uv.push(u, 1 - j / (th.length - 1));
+      const edge = Math.abs(u - 0.5) * 2; // 0 middle .. 1 corners
+      let k;
+      if (upper) k = rim ? 0.06 + 0.1 * edge * edge : (j === th.length - 2 ? 0.82 : 1 - 0.12 * smooth(0.3, 1.1, th[j]));
+      else k = rim ? 0.55 + 0.25 * edge : 1;
+      col.push(k, k * 0.95, k * 0.92);
+    }
+  }
+  for (let j = 0; j < th.length - 1; j++) for (let i = 0; i < w; i++) {
+    const a = j * (w + 1) + i, b = a + w + 1;
+    if (!(upper && j === 0)) idx.push(a, b, a + 1); // upper row 0 is the pole: that triangle is degenerate
+    idx.push(b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(idx);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.slice(), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeBoundingSphere();
+  return g;
+});
 /** Lash line along the front edge (equator) of the upper lid. */
 const lashGeo = () => geo('face:lash', () => {
   const g = new THREE.TorusGeometry(1.06, 0.045, 3, 12, LID_A * 2 * 0.86);
@@ -94,10 +152,10 @@ const discGeo = (n) => geo(`face:disc:${n}`, () => new THREE.CircleGeometry(1, n
 const FIELDS = new Map();
 /** z of the sculpted head surface at (x, y), sampled by rays along −Z (cached per body/quality). */
 function headField(rig, hr, hc, yLo, yHi) {
-  const key = `${rig.body}:${rig.quality}:${f3(hr)}`;
+  const key = `${rig.body}:${rig.quality}:${f3(hr)}:${f3(yLo)}:${f3(yHi)}`;
   let F = FIELDS.get(key);
   if (F) return F;
-  const NX = 13, NY = 12, x0 = -0.78 * hr, x1 = 0.78 * hr;
+  const NX = 17, NY = 16, x0 = -0.78 * hr, x1 = 0.78 * hr;
   const z = new Float32Array(NX * NY);
   const head = rig.bones.head;
   const meshes = head.children.filter(o => o.isMesh && o.visible !== false);
@@ -148,7 +206,7 @@ function mouthShape(S, L, F) {
     const H = open * hr * 0.12 * Math.pow(Math.max(0, 1 - u2), 0.85 - 0.45 * round);
     const ui = yc + H * 0.3 + snarl * hr * 0.03 * Math.max(0, 1 - u2 * 1.4), li = yc - H * 0.7;
     const thin = 1 - 0.45 * press;
-    const tU = hr * 0.045 * (1 - 0.55 * u2) * thin, tL = hr * 0.055 * (1 - 0.5 * u2) * thin;
+    const tU = hr * 0.056 * (1 - 0.55 * u2) * thin, tL = hr * 0.064 * (1 - 0.5 * u2) * thin;
     const bow = hr * 0.009 * Math.exp(-((u / 0.16) ** 2)); // cupid's bow dip
     const bulge = hr * (0.03 * (1 - 0.4 * press) + 0.02 * pout) * Math.sqrt(Math.max(0, 1 - u2));
     const zi = hr * (0.012 + 0.012 * pout * (1 - u2));
@@ -223,20 +281,114 @@ function buildMouthPart(L, F, which) {
   const N = L.N;
   if (which === 'lips') {
     const pairs = base.rowsL === 6 ? [[0, 1], [1, 2], [3, 4], [4, 5]] : [[0, 1], [2, 3]];
-    return morphGeo(base.lips, targets, stripIndex(N, pairs), base.rowsL, N);
+    const g = morphGeo(base.lips, targets, stripIndex(N, pairs), base.rowsL, N);
+    // lip shading in vertex colors: darker upper lip (faces down), dark mouth line, lit lower-lip highlight, shaded corners
+    const rowK = base.rowsL === 6 ? [0.86, 0.8, 0.4, 0.46, 1.1, 0.84] : [0.84, 0.42, 0.48, 0.98];
+    const col = new Float32Array(base.rowsL * (N + 1) * 3);
+    for (let r = 0; r < base.rowsL; r++) for (let i = 0; i <= N; i++) {
+      const u = -1 + 2 * i / N, k = rowK[r] * (1 - 0.38 * u ** 4), o = (r * (N + 1) + i) * 3;
+      col[o] = k; col[o + 1] = k * 0.93; col[o + 2] = k * 0.93;
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g;
   }
   if (which === 'cav') return morphGeo(base.cav, targets, stripIndex(N, [[0, 1], [1, 2]]), 3, N);
   return morphGeo(base.teeth, targets, stripIndex(N, [[0, 1], [2, 3]]), 4, N);
 }
 
+// ---------------------------------------------------------------- painted shading layer (high/ultra only)
+// One conforming grid (≈110 tris, 1 draw call, depthWrite off, polygon offset) over the face with a small shared RGBA texture:
+// eye-socket / crease shadow, nose sides + under-nose shadow, mouth corners, under-lip shadow and (humans) a soft cheek blush.
+// It gives the face planes the darker/warmer structure that flat skin shading lacks, without touching humanoid's head mesh.
+const SHADE_TEX = new Map();
+function shadeTexture(key, o, F) {
+  let t = SHADE_TEX.get(key);
+  if (t) return t;
+  const S = 64, data = new Uint8Array(S * S * 4);
+  const { hr, er, mouthA, mw, nose, beast } = o;
+  const ex = Math.abs(o.eyeL[0]) || hr * 0.31, ey = o.eyeL[1], my = mouthA[1], ny = nose[1];
+  const spots = []; // [x, y, rx, ry, alpha, blush?]
+  for (const sx of [1, -1]) {
+    spots.push([sx * ex * 1.02, ey + er * 0.95, hr * 0.21, hr * 0.11, 0.42, 0]); // lid crease / socket under the brow
+    spots.push([sx * ex * 0.42, ey + er * 0.15, hr * 0.075, hr * 0.12, 0.42, 0]); // inner corner beside the nose bridge
+    spots.push([sx * ex * 1.05, ey - er * 1.35, hr * 0.17, hr * 0.06, 0.2, 0]); // under-eye
+    spots.push([sx * hr * 0.11, ny + hr * 0.07, hr * 0.05, hr * 0.11, 0.26, 0]); // nose sides
+    spots.push([sx * hr * 0.5, my + hr * 0.07, hr * 0.1, hr * 0.14, 0.16, 0]); // cheek hollow
+    spots.push([sx * mw * 1.08, my, hr * 0.035, hr * 0.04, 0.32, 0]); // mouth corners
+    if (!beast) spots.push([sx * hr * 0.44, ey - hr * 0.36, hr * 0.16, hr * 0.1, 0.2, 1]); // cheek blush
+  }
+  spots.push([0, ny - hr * 0.09, hr * 0.11, hr * 0.05, 0.5, 0]); // under the nose
+  spots.push([0, (ny + my) * 0.5, hr * 0.03, hr * 0.05, 0.1, 0]); // philtrum
+  spots.push([0, my - hr * 0.13, hr * 0.12, hr * 0.05, 0.38, 0]); // under the lower lip
+  // fixed tones (the per-rig material colour tints them toward the skin), so the texture cache is skin-independent
+  const sh = new THREE.Color('#4a2a20'), bl = new THREE.Color('#e07a74');
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const u = (i + 0.5) / S, v = (j + 0.5) / S, x = F.x0 + (F.x1 - F.x0) * u, y = F.y0 + (F.y1 - F.y0) * v;
+    let aS = 0, aB = 0;
+    for (const p of spots) {
+      const dx = (x - p[0]) / p[2], dy = (y - p[1]) / p[3], a = p[4] * Math.exp(-(dx * dx + dy * dy));
+      if (p[5]) aB = 1 - (1 - aB) * (1 - a); else aS = 1 - (1 - aS) * (1 - a);
+    }
+    const edge = smooth(0, 0.08, Math.min(u, v, 1 - u, 1 - v));
+    const a = (1 - (1 - aS) * (1 - aB)) * edge, w = aS + aB || 1;
+    const r = (sh.r * aS + bl.r * aB) / w, g = (sh.g * aS + bl.g * aB) / w, b = (sh.b * aS + bl.b * aB) / w;
+    const k = (j * S + i) * 4;
+    data[k] = Math.round(clamp(r, 0, 1) * 255); data[k + 1] = Math.round(clamp(g, 0, 1) * 255); data[k + 2] = Math.round(clamp(b, 0, 1) * 255);
+    data[k + 3] = Math.round(clamp(a, 0, 1) * 255);
+  }
+  t = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.needsUpdate = true; t.userData.shared = true;
+  SHADE_TEX.set(key, t);
+  return t;
+}
+function shadeLayer(rig, F, o) {
+  if (!F) return null;
+  // vertical band: under the lower lip .. just above the eye sockets (the brow ridge stays clean: no z-fighting there)
+  const R = { x0: F.x0, x1: F.x1, y0: o.mouthA[1] - o.hr * 0.22, y1: Math.min(F.y1, Math.max(o.eyeL[1] + o.er * 1.6, o.browY - o.hr * 0.02)) };
+  const base = `${rig.body}:${rig.quality}:${f3(o.hr)}:${f3(R.y0)}:${f3(R.y1)}:${f3(o.eyeL[1])}:${F.hits ? 'r' : 'a'}`;
+  const g = geo('face:shadeG:' + base, () => {
+    const NX = 9, NY = 8, pos = [], uv = [], idx = [], off = o.hr * 0.018;
+    const hx = (F.x1 - F.x0) / (NX - 1) * 0.5, hy = (R.y1 - R.y0) / (NY - 1) * 0.5;
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+      const u = i / (NX - 1), v = j / (NY - 1), x = F.x0 + (F.x1 - F.x0) * u, y = R.y0 + (R.y1 - R.y0) * v;
+      // the chord between vertices cuts into a convex head: lift each vertex to the highest surface point around it
+      let z = -1e9;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) z = Math.max(z, F.at(x + a * hx, y + b * hy));
+      pos.push(x, y, z + off); uv.push(u, v);
+    }
+    for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i, b = a + NX; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const gg = new THREE.BufferGeometry(); gg.setIndex(idx);
+    gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    gg.computeVertexNormals(); gg.computeBoundingSphere();
+    return gg;
+  });
+  const tex = shadeTexture(`${base}:${o.beast ? 1 : 0}`, o, R);
+  const tint = new THREE.Color(o.skin).lerp(new THREE.Color('#ffffff'), 0.45);
+  const m = new THREE.MeshStandardMaterial({ map: tex, color: tint, transparent: true, depthWrite: false, roughness: 0.75, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.userData.rigOwned = true;
+  const mesh = new THREE.Mesh(g, m); mesh.name = 'faceShade'; mesh.renderOrder = 1;
+  return mesh;
+}
+
 // ---------------------------------------------------------------- colors
-function irisColor(C) {
+function irisColor(C, beast) {
   if (C.eye) return colorOf(C, 'eye');
   const c = new THREE.Color(colorOf(C, 'glow')), hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
+  if (beast) { // animal eye: saturated amber/gold leaning toward the hero's glow hue (no bloom, faint self-light)
+    const h = hsl.s < 0.08 ? 0.11 : (hsl.h + (0.11 - hsl.h) * 0.6 + 1) % 1;
+    c.setHSL(h, 0.85, 0.5); return '#' + c.getHexString();
+  }
   if (hsl.s < 0.08) { hsl.h = 0.08; hsl.s = 0.35; } // grey glow → warm hazel
-  c.setHSL(hsl.h, clamp(hsl.s * 0.75, 0.25, 0.7), clamp(hsl.l * 0.55, 0.22, 0.4));
+  c.setHSL(hsl.h, clamp(hsl.s * 0.8, 0.3, 0.75), clamp(hsl.l * 0.6, 0.26, 0.44));
   return '#' + c.getHexString();
+}
+/** Brows: the hair hue, but always dark enough to read against the skin (blond/white hair → darker golden/grey brows). */
+function browColor(hex) {
+  const c = new THREE.Color(hex), hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s * 0.9, Math.min(hsl.l, 0.5) * 0.62); return '#' + c.getHexString();
 }
 const lighter = (hex, k) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), k).getHexString();
 
@@ -270,10 +422,22 @@ export function buildFace(rig, spec = {}) {
   const brows = []; // per side: { sx, segs:[mesh,mesh], pts:[[x,y,z]×3] }
   let lips = null, cav = null, teeth = null, field = null, irisMat = null;
   const owned = []; // per-rig materials created here (cloned)
+  /** Per-rig clone with vertexColors on (keeps the rim-light patch, which clone() drops). */
+  const vcClone = (m) => {
+    const c = m.clone(); c.vertexColors = true;
+    if (m.onBeforeCompile && m.customProgramCacheKey) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; }
+    c.userData = { ...m.userData, rigOwned: true, cacheKey: undefined, globalCached: undefined };
+    owned.push(c); return c;
+  };
+  /** Clone with vertexColors and the skin sheen capped (sheen is added on top of the base colour and would wash out baked
+   *  lash lines / mouth line). */
+  const vcSkin = (m, sheen) => { const c = vcClone(m); if (c.sheen > sheen) c.sheen = sheen; return c; };
 
   if (glowMode) {
-    // ---------------- lidless glowing eyes
-    const outer = glowMat(glowCol, 2.2), coreM = glowMat(lighter(glowCol, robot ? 0.7 : 0.55), robot ? 3.2 : 2.8);
+    // ---------------- lidless glowing eyes (emissive kept just over the bloom knee: a coloured glow, not a white-hot blob)
+    // cosmic: a dark glossy almond with a glowing iris inside, so the eyes contrast with a body that glows itself
+    const outer = cosmic ? mat(shade(glowCol, -0.82), { kind: 'eye', emissive: glowCol, emissiveIntensity: 0.12 }) : glowMat(glowCol, GLOW.outer);
+    const coreM = glowMat(lighter(glowCol, robot ? 0.42 : 0.5), robot ? GLOW.coreRobot : cosmic ? GLOW.coreCosmic : GLOW.core);
     const sg = lo ? sphGeo(8, 6) : sphGeo(12, 8), cg = lo ? sphGeo(6, 4) : sphGeo(8, 6);
     for (const [c, sx] of [[eyeL, 1], [eyeR, -1]]) {
       const root = new THREE.Group(); root.name = 'eye' + (sx > 0 ? 'L' : 'R');
@@ -281,26 +445,35 @@ export function buildFace(rig, spec = {}) {
       else root.position.set(c[0], c[1], c[2] + er * 0.3);
       group.add(root);
       let glow = null;
-      if (!robot) { glow = new THREE.Mesh(sg, outer); glow.scale.set(er * 1.15, er * 0.72, er * 0.7); root.add(glow); }
+      if (!robot) { glow = new THREE.Mesh(sg, outer); glow.scale.set(er * (cosmic ? 1.38 : 1.15), er * (cosmic ? 0.8 : 0.68), er * 0.6); root.add(glow); }
       const core = new THREE.Mesh(cg, coreM);
-      if (robot) core.scale.set(er * 1.05, er * 0.55, er * 0.1); else { core.scale.set(er * 0.5, er * 0.42, er * 0.3); core.position.z = er * 0.45; }
+      if (robot) core.scale.set(er * 1.05, er * 0.55, er * 0.1); else { core.scale.set(er * 0.66, er * 0.58, er * 0.3); core.position.z = er * 0.36; }
       root.add(core);
       eyes.push({ sx, root, glow, core, c, coreZ: core.position.z });
     }
+    // robot: humanoid's visor bar (rig.faceBasic) is dimmed to a lit-screen level so the two eye cores read on it
+    if (robot && rig.faceBasic) rig.faceBasic.traverse(o => {
+      const m = o.isMesh && o.material;
+      if (!m || !m.userData || !m.userData.glow || !(m.emissiveIntensity > GLOW.visor)) return;
+      const d = m.clone(); d.emissiveIntensity = GLOW.visor; d.userData = { ...m.userData, rigOwned: true, cacheKey: undefined, globalCached: undefined };
+      o.material = d; owned.push(d);
+    });
   } else {
     // ---------------- human / beast eyes
-    const sclera = mat('#f4f1ea', { kind: 'eye' });
-    const iCol = irisColor(C);
-    irisMat = (beast || glowParts) ? glowMat(beast ? glowCol : lighter(glowCol, 0.1), beast ? 1.6 : 1.9) : mat(iCol, { kind: 'eye', rough: 0.2 }).clone();
-    if (!irisMat.userData.glow) { irisMat.vertexColors = true; irisMat.userData = { ...irisMat.userData, rigOwned: true, cacheKey: undefined }; owned.push(irisMat); }
-    const pupilM = mat('#08080a', { kind: 'eye', rough: 0.1 });
+    const sclera = vcClone(mat(beast ? '#efe6c8' : '#f1ece3', { kind: 'eye' }));
+    const iCol = irisColor(C, beast);
+    if (glowParts) irisMat = glowMat(lighter(glowCol, 0.05), GLOW.iris); // eyes_glow: glowing irises (sclera/pupil stay)
+    else {
+      irisMat = vcClone(mat(iCol, beast ? { kind: 'eye', rough: 0.2, emissive: iCol, emissiveIntensity: 0.3 } : { kind: 'eye', rough: 0.2 }));
+    }
+    const pupilM = mat('#060608', { kind: 'eye', rough: 0.1 });
     const skinHex = colorOf(C, 'skin');
-    const lidM = mat(skinHex, { kind: 'skin', side: 'double' });
-    const lashM = mat(shade(colorOf(C, 'hair'), -0.55), { rough: 0.8 });
-    const catchM = hi ? mat('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.9, rough: 0.2 }) : null;
-    const scG = lo ? capGeo(8, 4, Math.PI * 0.62) : hi ? capGeo(12, 6, Math.PI * 0.62) : capGeo(10, 5, Math.PI * 0.62);
+    const lidM = vcSkin(mat(skinHex, { kind: 'skin', side: 'double' }), 0.08);
+    const lashM = mat('#' + new THREE.Color(browColor(colorOf(C, 'hair'))).lerp(new THREE.Color('#140e0b'), 0.65).getHexString(), { rough: 0.8 });
+    const catchM = hi ? mat('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.65, rough: 0.2 }) : null;
+    const scG = lo ? scleraGeo(8, 4) : hi ? scleraGeo(12, 6) : scleraGeo(10, 5);
     const irG = lo ? irisGeo(10, 1) : hi ? irisGeo(16, 3) : irisGeo(12, 2);
-    const puG = lo ? null : hi ? capGeo(10, 2, 0.24, ':pupil') : capGeo(8, 1, 0.24, ':pupil');
+    const puG = lo ? null : hi ? capGeo(10, 2, 0.26, ':pupil') : capGeo(8, 1, 0.26, ':pupil');
     const upG = lo ? lidGeo(8, 3, true) : hi ? lidGeo(10, 4, true) : lidGeo(8, 3, true);
     const lwG = lo ? null : hi ? lidGeo(10, 3, false) : lidGeo(8, 2, false);
     for (const [c, sx] of [[eyeL, 1], [eyeR, -1]]) {
@@ -312,10 +485,10 @@ export function buildFace(rig, spec = {}) {
       if (puG) {
         pupil = new THREE.Mesh(puG, pupilM); pupil.scale.set(er * 1.014 * (beast ? 0.4 : 1), er * 1.014 * (beast ? 1.35 : 1), er * 1.014);
         ball.add(pupil);
-      } // low: iris only (its dark limbal ring keeps it readable at that size)
+      } // low: iris only (its dark limbal ring and bright centre keep it readable at that size)
       if (catchM) {
         const cl = new THREE.Mesh(discGeo(6), catchM); _d.set(0.32, 0.36, 0.88).normalize();
-        cl.position.copy(_d).multiplyScalar(er * 1.03); cl.lookAt(_d.multiplyScalar(er * 2)); cl.scale.setScalar(er * 0.11); root.add(cl);
+        cl.position.copy(_d).multiplyScalar(er * 1.03); cl.lookAt(_d.multiplyScalar(er * 2)); cl.scale.setScalar(er * 0.12); root.add(cl);
       }
       const upP = new THREE.Group(); upP.name = 'lidUp'; root.add(upP);
       const up = new THREE.Mesh(upG, lidM); up.scale.setScalar(er * 1.07); upP.add(up);
@@ -327,27 +500,32 @@ export function buildFace(rig, spec = {}) {
     // ---------------- head surface field (for brows + mouth to sit on the sculpted head)
     field = headField(rig, hr, hc, mouthA[1] - hr * 0.3, browY + hr * 0.28);
     // ---------------- brows: inner → mid → outer, two stretched-sphere segments per side
-    const browM = mat(shade(colorOf(C, 'hair'), -0.1), { kind: 'hair' });
-    const bG = lo ? sphGeo(6, 4) : hi ? sphGeo(8, 5) : sphGeo(7, 4);
+    const browM = mat(browColor(colorOf(C, 'hair')), { kind: 'hair' });
+    const bG = lo ? sphGeo(6, 4) : hi ? sphGeo(8, 4) : sphGeo(7, 4);
     const ex = Math.abs(eyeL[0]) || hr * 0.31;
-    const thick = beast ? 1.5 : body === 'brute' ? 1.25 : body === 'slim' ? 0.8 : 1;
+    const thick = beast ? 1.5 : body === 'brute' ? 1.3 : body === 'slim' ? 0.85 : 1.05;
     const drop = beast ? hr * 0.05 : 0;
     for (const sx of [1, -1]) {
-      const pts = [[sx * ex * 0.45, browY - hr * 0.035 - drop], [sx * ex * 1.0, browY - drop * 0.4], [sx * ex * 1.5, browY - hr * 0.05]];
+      const pts = [[sx * ex * 0.4, browY - hr * 0.018 - drop], [sx * ex * 0.98, browY + hr * 0.012 - drop * 0.4], [sx * ex * 1.55, browY - hr * 0.045]];
       const segs = [];
       for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(bG, browM); group.add(m); segs.push(m); }
-      brows.push({ sx, pts, segs, thick, r1: [hr * 0.036 * thick, hr * 0.03 * thick], r2: hr * 0.042 * thick });
+      brows.push({ sx, pts, segs, thick, r1: [hr * 0.034 * thick, hr * 0.027 * thick], r2: hr * 0.03 * thick });
     }
     // ---------------- mouth (morph targets)
     const N = lo ? 6 : hi ? 14 : 10;
-    const L = { N, hr, my: mouthA[1], mw: hr * (beast ? 0.24 : 0.2), mid: !lo, teeth: !lo };
-    const key = `face:mouth:${body}:${q}:${f3(hr)}:${f3(L.my)}:${field.hits ? 'r' : 'a'}`;
+    const L = { N, hr, my: mouthA[1], mw: hr * (beast ? 0.25 : 0.215), mid: !lo, teeth: !lo };
+    const key = `face:mouth2:${body}:${q}:${f3(hr)}:${f3(L.my)}:${field.hits ? 'r' : 'a'}`;
     const G = mouthGeos(L, field, key);
-    const lipHex = '#' + new THREE.Color(colorOf(C, 'skin')).lerp(new THREE.Color(beast ? '#3a2422' : '#a8504a'), beast ? 0.35 : 0.28).getHexString();
-    lips = new THREE.Mesh(G.lips, mat(lipHex, { kind: 'skin', rough: 0.42 })); lips.name = 'lips';
-    cav = new THREE.Mesh(G.cav, mat(shade(colorOf(C, 'skin'), -0.78), { rough: 0.9 })); cav.name = 'mouthCavity';
+    const lipHex = '#' + new THREE.Color(colorOf(C, 'skin')).lerp(new THREE.Color(beast ? '#3a2422' : '#a3443f'), beast ? 0.38 : 0.4).getHexString();
+    lips = new THREE.Mesh(G.lips, vcSkin(mat(lipHex, { kind: 'skin', rough: 0.4 }), 0.2)); lips.name = 'lips';
+    cav = new THREE.Mesh(G.cav, mat(shade(colorOf(C, 'skin'), -0.8), { rough: 0.9 })); cav.name = 'mouthCavity';
     group.add(cav, lips);
-    if (G.teeth) { teeth = new THREE.Mesh(G.teeth, mat(beast ? '#e4dcc4' : '#f0ebe0', { rough: 0.35 })); teeth.name = 'teeth'; group.add(teeth); }
+    if (G.teeth) { teeth = new THREE.Mesh(G.teeth, mat(beast ? '#e4dcc4' : '#ece6da', { rough: 0.35 })); teeth.name = 'teeth'; group.add(teeth); }
+    // ---------------- high/ultra: soft painted shading (eye sockets, nose, cheeks, chin) conforming to the head
+    if (hi && !cosmic) {
+      const sh = shadeLayer(rig, field, { hr, hc, eyeL, er, mouthA, mw: L.mw, browY, nose: (A && A.nose) || [0, hc - hr * 0.24, hr], skin: colorOf(C, 'skin'), beast });
+      if (sh) { group.add(sh); owned.push(sh.material); }
+    }
   }
 
   // ---------------------------------------------------------------- state
@@ -360,7 +538,7 @@ export function buildFace(rig, spec = {}) {
   let sacT = 1 + Math.random() * 2, sacYaw = 0, sacPitch = 0;
   const gaze = [{ yaw: 0, pitch: 0 }, { yaw: 0, pitch: 0 }];
   let disposed = false, userVisible = true;
-  const baseUp = beast ? 0.3 : 0;
+  const baseUp = beast ? 0.3 : 0.1; // relaxed lids: the upper lid just touches the iris (no wide stare)
   const MAX_YAW = 0.5, MAX_PITCH = 0.34;
   // blended parameter scratch
   const bp = [0, 0, 0, 0, 0];
@@ -501,7 +679,7 @@ export function buildFace(rig, spec = {}) {
       const x0 = P0[0] - Bw.sx * sq, y0 = P0[1] + raise + inner;
       const x1 = P1[0] - Bw.sx * sq * 0.4, y1 = P1[1] + raise + (inner + outer) * 0.35;
       const x2 = P2[0], y2 = P2[1] + raise + outer;
-      const off = hr * (0.012 + 0.016 * Bw.thick);
+      const off = hr * (0.008 + 0.012 * Bw.thick);
       seg(Bw.segs[0], x0, y0, field.at(x0, y0) + off, x1, y1, field.at(x1, y1) + off, Bw.r1[0], Bw.r2);
       seg(Bw.segs[1], x1, y1, field.at(x1, y1) + off, x2, y2, field.at(x2, y2) + off * 0.8, Bw.r1[1], Bw.r2 * 0.85);
     }
@@ -518,7 +696,7 @@ export function buildFace(rig, spec = {}) {
     _d.multiplyScalar(1 / len);
     m.position.set((ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
     m.quaternion.setFromUnitVectors(UP, _d);
-    m.scale.set(r1, len * 0.55, r2);
+    m.scale.set(r1, len * 0.6, r2); // segments overlap at the mid point (no notch)
   }
   const upd = (dt) => faceRig.update(dt);
   apply();

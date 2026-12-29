@@ -155,12 +155,15 @@ const DEFAULT_BONUS = { gelismis: { def: 0.03 }, efsanevi: { atk: 0.04 }, kozmik
 // ------------------------------------------------------------------ colors
 function parseHex(hex) {
   if (typeof hex !== 'string') return null;
-  let s = hex.trim(); if (s[0] === '#') s = s.slice(1);
+  let s = hex.length === 7 && hex.charCodeAt(0) === 35 ? hex.slice(1) : hex.trim();
+  if (s[0] === '#') s = s.slice(1);
   if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
-  if (s.length !== 6 || !/^[0-9a-fA-F]{6}$/.test(s)) return null;
+  if (s.length !== 6) return null;
+  for (let i = 0; i < 6; i++) { const k = s.charCodeAt(i); if (!((k >= 48 && k <= 57) || (k >= 65 && k <= 70) || (k >= 97 && k <= 102))) return null; }
   const n = parseInt(s, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-const h2 = (v) => { const s = Math.round(Math.max(0, Math.min(255, v))).toString(16); return s.length < 2 ? '0' + s : s; };
+const HEX2 = Array.from({ length: 256 }, (_, i) => (i < 16 ? '0' : '') + i.toString(16));
+const h2 = (v) => HEX2[v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v) | 0];
 const toHex = (r, g, b) => '#' + h2(r) + h2(g) + h2(b);
 function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;
@@ -207,6 +210,187 @@ export function applyColorOp(hex, op, colors) {
   return toHex(rgb[0], rgb[1], rgb[2]);
 }
 
+// ------------------------------------------------------------------ tier styling (v3 graphics pass)
+// Every tier gets a recognisable identity on top of the class theme: a harmonised palette (base / accent / glow chosen with
+// colour-theory rules, never muddy or neon-clashing), a suit surface (material family read by humanoid.js `spec.surface`),
+// a few signature parts and a declutter pass that drops the BASE costume's minor extras (never theme parts, weapons or
+// shields) so the silhouette reads cleanly and low/medium rigs do not grow. Theme-set colour keys are always respected.
+const hslOf = (hex) => { const c = parseHex(hex) || [128, 128, 128]; return rgbToHsl(c[0], c[1], c[2]); };
+const hsl = (h, s, l) => hslToHex(h, clamp01(s), clamp01(l));
+const clampR = (v, a, b) => (v < a ? a : v > b ? b : v);
+const hueLerp = (a, b, t) => { const d = ((b - a + 540) % 360) - 180; return (a + d * t + 360) % 360; };
+const hueDist = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
+/** Keep a glow hue out of the acid lime band (65°–140°), which clashes with almost every suit colour. */
+const deLime = (h) => { h = ((h % 360) + 360) % 360; return h > 65 && h < 140 ? (h < 100 ? 48 : 152) : h; };
+const clampHue = (h, a, b) => { h = ((h % 360) + 360) % 360; if (h >= a && h <= b) return h; return hueDist(h, a) < hueDist(h, b) ? a : b; };
+/** rgb mix of two hex colors → [h,s,l] (t = share of b). */
+function mixHsl(a, b, t) {
+  const x = parseHex(a) || [128, 128, 128], y = parseHex(b) || x;
+  return rgbToHsl(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
+}
+const S = (s) => new Set(s.split(' '));
+const SHOULDER = S('shoulder_pads shoulder_spikes shoulder_rockets shoulder_crystal shoulder_wings cannon_shoulder');
+const WAIST = S('belt harness sash scarf scarf_long');
+const ARMWEAR = S('gauntlets boxing_gloves gauntlet_big bracers bracers_rune claws_energy');
+const FX_LIKE = S('stars_sparkle glow_lines lava_cracks crystal_shards light_prism');
+const TECH = S('glow_lines visor_band helmet_tech_full hood_tech tubes_back jet_boots jetpack wings_mech wings_mech2 cape_holo fx_code_rain fx_glitch ' +
+  'electric_arcs roller_boots hoverboard antenna shoulder_rockets');
+const ANTIQUE = S('tabard fur_collar cape_tattered quiver robe hood helmet_knight helmet_samurai samurai_armor fx_petals fx_leaves');
+// minor extras of the BASE costume, dropped first (in this order) when a tier costume would get cluttered
+const DECOR = ['stars_sparkle', 'glow_lines', 'chest_gem', 'sash', 'scarf', 'scarf_long', 'belt', 'harness', 'tabard', 'knee_spikes', 'leg_armor',
+  'greaves', 'bracers', 'bracers_rune', 'backpack', 'fur_collar', 'goggles', 'antenna'];
+const MAX_PARTS = 9;
+const FX_CAP = { kozmik: 2, etkinlik: 2, animasyonlu: 3 };
+const NO_SURFACE = S('robot cosmic beast');
+// Özel Etkinlik palettes per weekly event (festive, each a 3-colour harmony: lead hue, gold/silver accent, sparkle glow)
+const EVENT_LOOK = {
+  ev1: { lead: 356, accent: '#f2c14e', glow: '#ffb35c', fx: 'fx_ember_float' },   // bayram: crimson + gold
+  ev2: { lead: 205, accent: '#e6edf5', glow: '#9fe3ff', fx: 'stars_sparkle' },     // kış şenliği: ice blue + silver
+  ev3: { lead: 335, accent: '#ffe08a', glow: '#ff9ccf', fx: 'fx_petals' },         // bahar: rose + butter gold
+  ev4: { lead: 24, accent: '#c9a2ff', glow: '#ffa24a', fx: 'fx_ember_float' },     // hasat gecesi: pumpkin + lilac
+  ev5: { lead: 178, accent: '#ffcf70', glow: '#ff8c7a', fx: 'fx_bubbles' },        // yaz: turquoise + coral
+  ev6: { lead: 300, accent: '#7df9ff', glow: '#ff6ad5', fx: 'fx_rings' },          // ışık festivali: magenta + cyan
+  ev7: { lead: 222, accent: '#f5c84c', glow: '#ffe7a0', fx: 'fx_star_crown' },     // turnuva: royal blue + gold
+  ev8: { lead: 238, accent: '#d9dde8', glow: '#ffe9a8', fx: 'stars_sparkle' },     // yıldız gecesi: navy + silver
+};
+
+function hasT(parts, t) { for (let i = 0; i < parts.length; i++) if (parts[i].type === t) return true; return false; }
+function hasGrp(parts, g) { for (let i = 0; i < parts.length; i++) if (GROUP_OF[parts[i].type] === g) return true; return false; }
+function hasSet(parts, set) { for (let i = 0; i < parts.length; i++) if (set.has(parts[i].type)) return true; return false; }
+
+/** Restyle one tier costume in place: colors (unless the theme set that key), surface, signature parts, declutter. */
+function styleTier(tier, hero, model, themeTypes, setCols, themeBody) {
+  const c = model.colors, parts = model.parts;
+  const fixed = (k) => setCols !== null && typeof setCols[k] === 'string';
+  const put = (k, v) => { if (!fixed(k)) c[k] = v; };
+  const [ph, ps, pl] = hslOf(c.primary), [sh, ss, sl] = hslOf(c.secondary), [ah, as, al] = hslOf(c.accent), [gh, gs, gl] = hslOf(c.glow);
+  // hero hue: primary unless greyish, then accent, then glow
+  const H = ps > 0.12 ? ph : as > 0.12 ? ah : gh;
+  const grey = ps <= 0.08;
+  const sig = [];
+  const has = (t) => hasT(parts, t), hasG = (g) => hasGrp(parts, g), hasIn = (set) => hasSet(parts, set);
+  const add = (p) => { addExclusive(parts, p); sig.push(p.type); };
+  const dropBase = (set) => { for (let i = parts.length - 1; i >= 0; i--) if (set.has(parts[i].type) && !themeTypes.includes(parts[i].type)) parts.splice(i, 1); };
+  const headFree = !hasG('headcover');
+  const surf = (s) => { if (!NO_SURFACE.has(model.body)) model.surface = s; };
+  const pick = (n) => hashStr(hero.id + ':sty:' + tier) % n;
+
+  switch (tier) {
+    case 'gelismis': { // armored upgrade: deeper base, gunmetal plates, crisp accent
+      put('primary', hsl(ph, grey ? ps : clampR(ps, 0.35, 0.75), clampR(pl * 0.88, 0.2, 0.46)));
+      put('secondary', hsl(H, 0.09, 0.6));
+      put('accent', hsl(ah, clampR(as, 0.45, 0.85), clampR(al, 0.45, 0.62)));
+      surf('armor');
+      if (!hasG('armor')) add({ type: 'armor_light', color: 'secondary' });
+      if (!hasIn(SHOULDER)) add({ type: 'shoulder_pads', color: 'secondary' });
+      else if (!hasG('boots')) add({ type: 'boots_armored', color: 'secondary' });
+      break;
+    }
+    case 'efsanevi': { // regal: jewel-tone base, ivory, gold trims (accent drives every trim material), cape
+      const gold = hsl(41 + pick(6), 0.78, 0.55);
+      if (!grey && ph >= 35 && ph <= 70) put('primary', hsl(352, 0.6, 0.3)); // yellow base would turn olive: crimson + gold instead
+      else put('primary', hsl(ph, grey ? ps : clampR(ps, 0.5, 0.82), clampR(pl, grey ? 0.16 : 0.24, grey ? 0.3 : 0.38)));
+      put('secondary', hsl(42, 0.32, 0.86));
+      put('accent', gold);
+      put('glow', hsl(hueDist(gh, 46) > 90 ? gh : hueLerp(gh, 46, 0.35), clampR(gs, 0.7, 0.92), clampR(gl, 0.62, 0.7)));
+      if (!hasG('cape') && !hasG('wings')) add({ type: 'cape_long', color: 'primary', lining: 'accent' });
+      if (!hasG('crown') && headFree) add({ type: 'crown', color: 'accent' });
+      else if (!hasIn(SHOULDER)) add({ type: 'shoulder_pads', color: 'accent' });
+      break;
+    }
+    case 'kozmik': { // deep space base with a star-field suit (cosmic body or nebula overlay), luminous glow, starlight accent
+      put('primary', hsl(clampHue(hueLerp(grey ? 245 : H, 245, 0.55), 220, 300), grey ? 0.45 : clampR(ps, 0.45, 0.7), 0.17));
+      put('secondary', hsl(clampHue(hueLerp(grey ? 265 : H, 265, 0.5), 230, 310), 0.4, 0.32));
+      put('glow', hsl(deLime(gh), clampR(gs, 0.7, 0.95), clampR(gl, 0.6, 0.7)));
+      put('accent', hsl(hslOf(c.glow)[0], 0.4, 0.86));
+      if (!themeBody && !(model.body === 'robot' || model.body === 'beast' || model.body === 'giant' || model.body === 'brute')) model.body = 'cosmic';
+      if (model.body !== 'cosmic' && !has('nebula_body')) add({ type: 'nebula_body', color: 'glow', glow: true });
+      if (!hasG('crown')) add({ type: 'halo', color: 'glow', glow: true });
+      break;
+    }
+    case 'alt_evren': { // inverted palette (base ↔ trim, complementary accent/glow) + glitch fx
+      if (!fixed('primary') && !fixed('secondary')) { const p0 = c.primary; c.primary = c.secondary; c.secondary = p0; }
+      put('glow', hsl(deLime(gh + 180), clampR(gs, 0.75, 0.95), clampR(gl, 0.55, 0.65)));
+      put('accent', hsl(deLime(ah + 180), clampR(as, 0.5, 0.85), clampR(al, 0.45, 0.6)));
+      if (!has('fx_glitch')) add({ type: 'fx_glitch', color: 'glow', glow: true });
+      break;
+    }
+    case 'gelecek': { // sleek tech: graphite or white shell, cool glow, plates + visor + light lines
+      const dark = pl < 0.55;
+      put('primary', hsl(ph, ps * (dark ? 0.55 : 0.2), dark ? clampR(pl * 0.7, 0.14, 0.26) : clampR(pl, 0.8, 0.9)));
+      put('secondary', dark ? hsl(H, 0.06, 0.86) : hsl(H, 0.1, 0.2));
+      const g2 = (gh >= 160 && gh <= 300) ? gh : (pick(3) === 0 ? 300 : 188);
+      put('glow', hsl(g2, 0.9, 0.6));
+      put('accent', hsl(hslOf(c.glow)[0] - 15, 0.6, 0.52));
+      surf('carbon');
+      dropBase(ANTIQUE);
+      let n = 0;
+      if (!hasG('facemask') && !hasG('headcover')) { add({ type: 'visor_band', color: 'glow', glow: true }); n++; }
+      if (!has('glow_lines')) { add({ type: 'glow_lines', color: 'glow', glow: true }); n++; }
+      if (n < 2 && !hasG('armor')) add({ type: 'armor_light', color: 'secondary' });
+      break;
+    }
+    case 'gecmis': { // antique: earthy cloth + leather + bronze, warm low glow, no tech bits
+      const [h1, s1, l1] = mixHsl(c.primary, '#6b4a2b', 0.4); put('primary', hsl(h1, Math.min(s1, 0.5), clampR(l1, 0.22, 0.42)));
+      const [h2, s2, l2] = mixHsl(c.secondary, '#c8b38a', 0.55); put('secondary', hsl(h2, Math.min(s2, 0.35), clampR(l2, 0.5, 0.78)));
+      put('accent', hsl([22, 34, 42][pick(3)], 0.55, 0.5)); // copper / bronze / brass
+      put('glow', hsl(hueLerp(35, gh, hueDist(gh, 35) < 40 ? 0.5 : 0.1), clampR(gs, 0.55, 0.8), 0.6));
+      surf('leather');
+      dropBase(TECH);
+      if (!hasIn(WAIST)) add({ type: 'belt', color: '#5a3b22' });
+      if (!hasIn(ARMWEAR)) add({ type: 'bracers', color: '#6b4a2b' });
+      else if (!hasG('cape') && !hasG('wings')) add({ type: 'cape_tattered', color: 'primary' });
+      break;
+    }
+    case 'etkinlik': { // festive, per weekly event: lead hue + gold/silver accent + sparkle glow, celebratory fx
+      const ev = EVENT_LOOK[eventFor(hero.id)] || EVENT_LOOK.ev1;
+      put('primary', hsl(grey ? ev.lead : hueLerp(H, ev.lead, 0.45), grey ? 0.6 : clampR(ps, 0.55, 0.85), clampR(pl, 0.36, 0.5)));
+      put('accent', ev.accent);
+      put('glow', ev.glow);
+      if (!hasIn(WAIST) && !hasG('cape')) add({ type: 'sash', color: 'accent' });
+      if (!themeTypes.some(t => isAnimatedPart(t) || FX_LIKE.has(t))) {
+        if (!has(ev.fx)) add({ type: ev.fx, color: 'glow', glow: true });
+      }
+      break;
+    }
+    case 'animasyonlu': { // living light: deeper suit so the animated fx pop, analogous accent, bright glow
+      put('glow', hsl(deLime(gh), clampR(gs + 0.1, 0.75, 0.95), clampR(gl, 0.58, 0.68)));
+      put('primary', hsl(ph, ps, Math.max(0.12, pl * 0.82)));
+      const g3 = hslOf(c.glow)[0];
+      put('accent', hsl(deLime(hueDist(ah, g3) > 100 ? g3 + 30 : hueLerp(ah, g3, 0.5)), clampR(as, 0.5, 0.8), 0.55));
+      if (!has('glow_lines')) add({ type: 'glow_lines', color: 'glow', glow: true });
+      break;
+    }
+    case 'gizli': { // dark mysterious: near-black cloth, muted tinted silver, one eerie glow, hood + glowing eyes
+      const g4 = (gh >= 35 && gh <= 140) ? 275 : gh;
+      put('primary', hsl(hueLerp(H, g4, 0.6), Math.min(ps, 0.3), 0.09));
+      put('secondary', hsl(hueLerp(sh, g4, 0.5), Math.min(ss, 0.18), 0.17));
+      put('glow', hsl(g4, 0.8, 0.6));
+      put('accent', hsl(g4, 0.18, 0.58));
+      surf('fabric');
+      if (headFree && model.body !== 'robot') add({ type: 'hood', color: 'primary' });
+      else if (!hasG('cape') && !hasG('wings')) add({ type: 'cloak_feather', color: 'primary' });
+      if (!has('eyes_glow')) add({ type: 'eyes_glow', color: 'glow', glow: true });
+      break;
+    }
+  }
+  // ---- declutter: fx cap, then total part cap (only base extras go; theme + signature parts and weapons stay)
+  const keep = (p) => themeTypes.includes(p.type) || sig.includes(p.type);
+  const isFx = (t) => isAnimatedPart(t) || t === 'stars_sparkle';
+  const fxCap = FX_CAP[tier] || 1;
+  let fxN = 0; for (const p of parts) if (isFx(p.type)) fxN++;
+  for (let i = parts.length - 1; i >= 0 && fxN > fxCap; i--) {
+    const t = parts[i].type;
+    if (!isFx(t) || keep(parts[i])) continue;
+    if (tier === 'animasyonlu' && isAnimatedPart(t) && countAnimated(parts) <= 2) continue;
+    parts.splice(i, 1); fxN--;
+  }
+  for (let d = 0; d < DECOR.length && parts.length > MAX_PARTS; d++) {
+    const i = parts.findIndex(p => p.type === DECOR[d] && !keep(p));
+    if (i >= 0) { parts.splice(i, 1); d--; }
+  }
+}
+
 // ------------------------------------------------------------------ shape helpers
 /** Shape identity of a model: body, height (cm), sorted part types. Colors/hair are NOT shape. */
 export function shapeKey(model) {
@@ -238,7 +422,8 @@ const TWISTS = {
   gizli: ['Mühürlü', 'Sır', 'Saklı Yemin', 'Kayıp Kayıt', 'Perde'],
 };
 const VOWELS = 'aeıioöuüAEIİOÖUÜ';
-function lastVowel(s) { for (let i = s.length - 1; i >= 0; i--) if (VOWELS.includes(s[i])) return s[i].toLocaleLowerCase('tr'); return 'a'; }
+const VOWEL_LC = { a: 'a', e: 'e', ı: 'ı', i: 'i', o: 'o', ö: 'ö', u: 'u', ü: 'ü', A: 'a', E: 'e', I: 'ı', İ: 'i', O: 'o', Ö: 'ö', U: 'u', Ü: 'ü' };
+function lastVowel(s) { for (let i = s.length - 1; i >= 0; i--) { const v = VOWEL_LC[s[i]]; if (v) return v; } return 'a'; }
 /** Turkish genitive with apostrophe for a proper noun: Arda → Arda'nın, Kerem → Kerem'in, Umut → Umut'un, Gül → Gül'ün. */
 function genitive(name) {
   const v = lastVowel(name), endsV = VOWELS.includes(name[name.length - 1]);
@@ -313,11 +498,17 @@ function buildFromTheme(hero, baseModel, theme, tier, tpl, r, used, ctx) {
       parts.push({ type: t, color: 'glow', glow: true });
     }
   }
-  if (tier === 'animasyonlu') for (const p of parts) if (isAnimatedPart(p.type)) p.glow = true;
   // hair
   let hair = baseModel.hair;
   if (typeof tm.hair === 'string' && HAIR_STYLES.has(tm.hair)) hair = tm.hair;
   const model = { body, height, colors, parts };
+  // v3 tier identity: palette harmony, surface, signature parts, declutter (theme choices always win)
+  const themeTypes = [];
+  if (Array.isArray(tm.addParts)) for (const raw of tm.addParts) { const t = typeof raw === 'string' ? raw : raw?.type; if (KNOWN_PARTS.has(t)) themeTypes.push(t); }
+  if (Array.isArray(tm.parts)) for (const raw of tm.parts) { const t = typeof raw === 'string' ? raw : raw?.type; if (KNOWN_PARTS.has(t)) themeTypes.push(t); }
+  styleTier(tier, hero, model, themeTypes, tm.colors && typeof tm.colors === 'object' ? tm.colors : null, typeof tm.body === 'string' && BODIES.has(tm.body));
+  if (typeof tm.surface === 'string' && tm.surface) model.surface = tm.surface;
+  if (tier === 'animasyonlu') for (const p of parts) if (isAnimatedPart(p.type)) p.glow = true;
   if (hair) model.hair = hair;
   // enforce SHAPE difference from base and from the hero's other tiers
   let key = shapeKey(model);

@@ -74,6 +74,8 @@ export const QUALITIES = ['low', 'medium', 'high'];
 /** 'low' | 'medium' | 'high' from any quality value (default globalThis.__NL_QUALITY || 'high'; 'ultra' → 'high'). */
 export const resolveQuality = (q) => resolveQ(q);
 
+// Head size multiplier per body (heads read too small on the bulky silhouettes otherwise).
+const HEAD_K = { athletic: 1.12, slim: 1.1, heavy: 1.12, brute: 1.17, giant: 1.15, cosmic: 1.1, beast: 1.12, robot: 1.1 };
 // Head shape tuning per body (jaw width factor, chin forward, cheekbones, brow ridge).
 const HEADP = {
   athletic: { jaw: 1, chin: 0.06, cheek: 0.035, brow: 0.035 }, slim: { jaw: 0.92, chin: 0.05, cheek: 0.04, brow: 0.025 },
@@ -163,13 +165,14 @@ function tubeR(T, t, th) {
     const e = (d / b[2]) * (d / b[2]) + ((t - b[1]) / l) * ((t - b[1]) / l);
     if (e < 12) r += b[4] * Math.exp(-e);
   }
+  if (T.fade) for (const f of T.fade) r *= 1 - f[2] * sstep(f[0], f[1], t); // overlap fade: tuck a segment end under its neighbour
   return Math.max(r, 0.002) + (T.inflate || 0);
 }
 /** Normalised tube description (also the geometry cache key). */
 function T_(o) {
   return { len: o.len, radial: Math.max(3, o.radial | 0), rings: Math.max(2, o.rings | 0), ctrl: o.ctrl.map(r => (r.length >= 5 ? r : [r[0], r[1], r[2], r[3], r[3]])), bumps: o.bumps || [], fs: o.fs ?? 1, os: o.os ?? 1,
     capT: o.capT || 0, capB: o.capB || 0, capSeg: Math.max(1, o.capSeg || 3), inflate: o.inflate || 0, t0: o.t0 ?? 0, t1: o.t1 ?? 1,
-    arc: o.arc || null, flatB: o.flatB ?? null };
+    arc: o.arc || null, flatB: o.flatB ?? null, fade: o.fade && o.fade.length ? o.fade : null };
 }
 const tKey = (T) => JSON.stringify(T, (k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
 /**
@@ -365,6 +368,8 @@ export function buildFromSpec(specIn, opts = {}) {
   const bodyType = BODIES[spec.body] ? spec.body : 'athletic';
   if (!BODIES[spec.body]) console.warn('[humanoid] unknown body type', spec.body);
   const D = { ...BASE, ...BODIES[bodyType] };
+  // stylized-realistic proportions (gfx v3): ~12% larger heads (brute/giant a bit more), slightly larger hands & necks
+  D.headR *= HEAD_K[bodyType] || 1.12; D.handS *= 1.06; D.neckR *= 1.04;
   const robot = bodyType === 'robot', cosmic = bodyType === 'cosmic', beast = bodyType === 'beast';
   const armored = bodyType === 'heavy' || bodyType === 'brute' || bodyType === 'giant';
   let height = Number(spec.height); if (!isFinite(height) || height <= 0) height = D.defHeight;
@@ -481,60 +486,83 @@ export function buildFromSpec(specIn, opts = {}) {
       P(B.chest, bx(), M.joint, 0, ch * 0.98, -0.01, cw * 1.2, 0.05, cd * 1.3);
       P(B.chest, cyl(12), M.glow, 0, ch * 0.62, cd + 0.034, 0.03, 0.008, 0.03, Math.PI / 2); // reactor core
     } else {
-      // pelvis (hips frame)
-      const pd = wd * 1.05 + bw * 0.3, ptop = 0.1, plen = 0.21;
-      pelT = T_({ len: plen, radial: TR, rings: rr(9), capT: 0.02, capB: 0.045, capSeg: CS,
-        ctrl: rowsY(ptop, plen, [[0.1, pd * 0.9, pd * 0.92, ww * 0.92], [0.06, pd * 1.0, pd * 1.02, ww * 1.0], [0.0, pd * 1.07, pd * 1.1, ww * 0.5 + D.pelvisW * 0.52], [-0.05, pd * 1.04, pd * 1.12, D.pelvisW * 0.96], [-0.11, pd * 0.72, pd * 0.84, D.pelvisW * 0.72]]),
-        bumps: bumpsY(ptop, plen, [[Math.PI - 0.55, -0.05, 0.55, 0.05, 0.02 * (0.6 + 0.4 * mu)], [-(Math.PI - 0.55), -0.05, 0.55, 0.05, 0.02 * (0.6 + 0.4 * mu)]]) });
-      tube(B.hips, M.suit, pelT, 0, ptop, 0);
-      for (const sx of [1, -1]) S(B.hips, M.suit, sx * D.hipW * 0.95, -0.05, 0, D.legR * 1.03, D.legR * 1.0, D.legR * 1.02, 0, 0, 0, sphQ(12, 8));
-      // belt band conforming to the pelvis + buckle with glowing core
-      const bt0 = (ptop - 0.088) / plen, bt1 = (ptop - 0.042) / plen;
-      tube(B.hips, M.acc, { ...pelT, t0: bt0, t1: bt1, inflate: 0.007, capT: 0.006, capB: 0.006, capSeg: 1, rings: 2, bumps: [] }, 0, ptop, 0);
-      const bf = tubePt(pelT, (bt0 + bt1) / 2, 0, 0.012, ptop);
+      // ---- one continuous torso surface (heights Ys in the spine frame), cut into three rigid segments (hips / spine /
+      // chest). Every segment samples the SAME profile + muscle bumps, so where two meet the surfaces coincide; the outer
+      // end then fades a few % under its neighbour (crossings under the belt and under the ribcage). Result: no lip, ring
+      // or lump in the rest pose and no gap when the spine / chest bend. Muscles are gentle bumps of that one surface.
+      const sp = D.spine, pW = D.pelvisW, pd = wd * 1.05 + bw * 0.3, HO = 0.05; // HO = spine pivot height above the hips pivot
+      const mix = (a, b, k) => a + (b - a) * k;
+      const yTop = sp + ch, yBot = -0.165, tlen = yTop - yBot, ty = (y) => (yTop - y) / tlen;
+      const prof = [ // [Ys, front, back, side]
+        [sp + ch, cd * 0.6, cd * 0.7, cw * 0.84],                                  // shoulder yoke (top cap rounds to the neck)
+        [sp + ch * 0.93, cd * 0.86, cd * 0.92, cw * 0.97],
+        [sp + ch * 0.8, cd * 0.98, cd * 0.98, cw * 1.0],                           // armpits / upper chest
+        [sp + 0.2, cd * 1.0, cd * 0.97, cw * 0.99],
+        [sp + 0.13, cd * 0.93, cd * 0.93, cw * 0.94],                              // lower ribcage
+        [sp + 0.06, mix(cd * 0.93, wd * 1.08 + bw * 0.4, 0.45), mix(cd * 0.93, wd, 0.45), mix(cw * 0.94, ww * 1.02 + bw * 0.2, 0.5)],
+        [sp - 0.02, wd * 1.08 + bw * 0.55, wd * 1.0, ww * 1.03 + bw * 0.25],
+        [0.07, wd * 1.04 + bw * 0.9, wd * 0.97, ww * 1.0 + bw * 0.45],           // waist
+        [0.01, wd * 1.03 + bw, wd * 0.99, ww * 1.03 + bw * 0.5],
+        [-0.05, pd * 1.03, pd * 1.07, mix(ww, pW, 0.55)],                          // iliac crest
+        [-0.09, pd * 0.98, pd * 1.14, pW * 0.98],                                  // hips / glutes (widest)
+        [-0.13, pd * 0.85, pd * 1.06, pW * 0.9],
+        [yBot, pd * 0.62, pd * 0.76, pW * 0.7],                                    // crotch (bottom cap)
+      ];
+      const qd = quality === 'low' ? 0 : quality === 'medium' ? 0.6 : 1;             // fine-detail weight (ring density)
+      const abW = (mu > 0.3 && bw < 0.02) ? qd : 0;
+      const PI = Math.PI, sb = [];
+      const sym = (a, y, w, l, h, lu) => { sb.push([a, y, w, l, h, lu], [-a, y, w, l, h, lu]); };
+      sym(0.48, sp + 0.22, 0.52, 0.045, 0.018 + 0.016 * mu, 0.09);                // pectorals
+      if (qd) sym(0.5, sp + 0.158, 0.55, 0.022, -0.0045 * Math.min(1.5, mu) * qd);  // crease under the pecs
+      sb.push([0, sp + 0.2, 0.1, 0.07, -0.005 * m2]);                               // sternum valley
+      sym(1.85, sp + 0.16, 0.45, 0.08, 0.011 * mu, 0.1);                            // lats (V-taper)
+      sym(PI - 0.55, sp + 0.23, 0.42, 0.06, 0.009 * m2);                            // scapulae
+      sb.push([PI, sp * 0.8, 0.13, 0.22, -0.006 * m2]);                             // spine groove
+      sym(PI - 0.62, sp + ch * 0.93, 0.6, 0.04, 0.008 * Math.min(2, D.traps));     // trapezius
+      sym(PI - 0.55, -0.1, 0.55, 0.05, 0.02 * (0.6 + 0.4 * mu));                  // glutes
+      sym(0.78, -0.025, 0.16, 0.035, -0.004 * Math.min(1.5, mu));                  // iliac furrow (V-line)
+      if (abW) {
+        for (const ay of [0.05, 0.12, 0.19, 0.255]) sym(0.19, ay, 0.17, 0.026, 0.0058 * Math.min(1.5, mu) * abW);
+        sb.push([0, 0.15, 0.05, 0.14, -0.003 * mu * abW]);                          // linea alba
+      }
+      const TQ = TR + (quality === 'high' ? 2 : 0), dens = quality === 'high' ? 70 : quality === 'medium' ? 48 : 22;
+      const TB = T_({ len: tlen, radial: TQ, rings: 4, ctrl: prof.map(([y, f, b, o]) => [ty(y), f, b, o, o]), bumps: bumpsY(yTop, tlen, sb) });
+      const X1 = 0.0, X2 = sp + 0.02, FK = 0.06, FL = 0.05;                        // crossings (under the belt / ribcage)
+      const seg = (t0, t1, capT, capB, fade) => ({ ...TB, t0, t1, capT, capB, capSeg: capT > 0.02 || capB > 0.02 ? CS : 2, rings: Math.max(3, Math.round(dens * tlen * (t1 - t0))), fade });
+      pelT = seg(ty(X1 + 0.06), 1, 0.012, 0.045, [[ty(X1), ty(X1 + FL), FK]]);
+      abdT = seg(ty(X2 + 0.07), ty(X1 - 0.06), 0.012, 0.012, [[ty(X1), ty(X1 - FL), FK], [ty(X2), ty(X2 + FL), FK]]);
+      chestT = seg(0, ty(X2 - 0.07), 0.045, 0.012, [[ty(X2), ty(X2 - FL), FK]]);
+      const yH = yTop + HO, yS = yTop, yC = yTop - sp;                              // segment placement per bone frame
+      pelT.capB = 0.04;
+      tube(B.hips, M.suit, pelT, 0, yH, 0);
+      tube(B.spine, M.suit, abdT, 0, yS, 0);
+      tube(B.chest, M.suit, chestT, 0, yC, 0);
+      for (const sx of [1, -1]) S(B.hips, M.suit, sx * D.hipW * 0.95, -0.05, 0, D.legR * 1.03, D.legR * 1.0, D.legR * 1.02, 0, 0, 0, sphQ(12, 8)); // hip joints
+      // belt band hugging the surface (hides the hips/spine crossing) + buckle with glowing core
+      const bY0 = 0.008, bY1 = -0.038, beltT = { ...TB, t0: ty(bY0), t1: ty(bY1), inflate: 0.008, capT: 0.006, capB: 0.006, capSeg: 1, rings: 3, bumps: [], fade: null };
+      tube(B.hips, M.acc, beltT, 0, yH, 0);
+      const bf = tubePt(beltT, ty((bY0 + bY1) / 2), 0, 0.004, yH);
       P(B.hips, bx(), M.acc, 0, bf[1], bf[2], 0.075, 0.052, 0.02);
       S(B.hips, M.glow, 0, bf[1], bf[2] + 0.011, 0.016, 0.016, 0.007, 0, 0, 0, sphQ(9, 7));
-
-      // abdomen (spine frame)
-      const atop = D.spine + 0.07, alen = atop + 0.05;
-      abdT = T_({ len: alen, radial: TR, rings: rr(10), capT: 0.015, capB: 0.02, capSeg: 2,
-        ctrl: rowsY(atop, alen, [[atop, wd * 1.15, wd * 1.08, ww * 1.1], [D.spine, wd * 1.08 + bw * 0.5, wd * 1.02, ww * 1.06 + bw * 0.2], [0.08, wd * 1.0 + bw * 0.9, wd * 0.96, ww * 1.0 + bw * 0.45],
-          [0.02, wd * 0.98 + bw, wd * 0.96, ww * 0.98 + bw * 0.5], [-0.05, wd * 1.0 + bw * 0.5, wd * 1.0, ww * 1.0 + bw * 0.2]]),
-        bumps: bumpsY(atop, alen, [[1.35, 0.0, 0.4, 0.06, 0.006 * mu], [-1.35, 0.0, 0.4, 0.06, 0.006 * mu], [Math.PI - 0.35, 0.06, 0.28, 0.12, 0.006], [-(Math.PI - 0.35), 0.06, 0.28, 0.12, 0.006]]) });
-      tube(B.spine, M.suit, abdT, 0, atop, 0);
-      if (mu > 0.3 && bw < 0.02) { // abs (sit on the surface)
-        for (let r = 0; r < 3; r++) for (const sx of [1, -1]) {
-          const y = 0.065 + r * 0.05, p = tubePt(abdT, (atop - y) / alen, sx * 0.21, -0.006, atop);
-          S(B.spine, M.suit2, p[0], p[1], p[2], 0.03, 0.021, 0.012 + 0.004 * mu, 0, sx * 0.2, 0, sphQ(10, 7));
-        }
+      // side panels (secondary): one continuous stripe over the waist and ribcage (meets exactly at the crossing)
+      const arcs = [[1.42, 1.82], [-1.82, -1.42]], pr = Math.max(3, Math.round(TQ / 8));
+      for (const a of arcs) {
+        tube(B.spine, M.sec, { ...abdT, arc: a, t0: ty(X2), t1: ty(bY0 + 0.004), inflate: 0.0025, radial: pr, rings: Math.max(3, Math.round(dens * (X2 - bY0))), fade: null }, 0, yS, 0);
+        tube(B.chest, M.sec, { ...chestT, arc: a, t0: ty(sp + 0.27), t1: ty(X2), inflate: 0.0025, radial: pr, rings: Math.max(3, Math.round(dens * 0.25)), fade: null }, 0, yC, 0);
       }
-      // side panels (secondary) conforming to the waist
-      for (const sx of [1, -1]) tube(B.spine, M.sec, { ...abdT, arc: sx > 0 ? [1.38, 1.78] : [-1.78, -1.38], t0: 0.12, t1: 0.86, inflate: 0.0025, radial: 3, rings: rr(6) }, 0, atop, 0);
-
-      // chest (chest frame)
-      const ctop = ch * 1.06, clen = ctop + 0.03;
-      chestT = T_({ len: clen, radial: TR, rings: rr(18), capT: 0.03, capB: 0.01, capSeg: CS,
-        ctrl: rowsY(ctop, clen, [[ctop, cd * 0.42, cd * 0.5, cw * 0.42], [ch * 0.97, cd * 0.7, cd * 0.8, cw * 0.75], [ch * 0.86, cd * 0.92, cd * 0.95, cw * 0.95],
-          [0.235, cd * 1.0, cd * 0.98, cw * 1.0], [0.18, cd * 0.98, cd * 0.97, cw * 0.99], [0.12, cd * 0.9, cd * 0.92, cw * 0.93], [0.05, wd * 1.12 + bw * 0.3, wd * 1.06, ww * 1.05],
-          [-0.03, wd * 1.04 + bw * 0.3, wd * 1.0, ww * 0.98]]),
-        bumps: bumpsY(ctop, clen, [
-          [0.5, 0.215, 0.48, 0.045, 0.016 + 0.014 * mu, 0.085], [-0.5, 0.215, 0.48, 0.045, 0.016 + 0.014 * mu, 0.085],   // pecs
-          [1.85, 0.16, 0.45, 0.07, 0.012 * mu, 0.1], [-1.85, 0.16, 0.45, 0.07, 0.012 * mu, 0.1],                         // lats
-          [Math.PI - 0.55, 0.23, 0.4, 0.05, 0.009 * m2], [-(Math.PI - 0.55), 0.23, 0.4, 0.05, 0.009 * m2]]) });              // scapulae
-      tube(B.chest, M.suit, chestT, 0, ctop, 0);
-      // upper abs row
-      if (mu > 0.3) for (const sx of [1, -1]) { const p = tubePt(chestT, (ctop - 0.075) / clen, sx * 0.2, -0.005, ctop); S(B.chest, M.suit2, p[0], p[1], p[2], 0.031, 0.023, 0.012 + 0.004 * mu, 0, sx * 0.2, 0, sphQ(10, 7)); }
-      // side panels (secondary stripes) + collar
-      for (const sx of [1, -1]) tube(B.chest, M.sec, { ...chestT, arc: sx > 0 ? [1.45, 1.85] : [-1.85, -1.45], t0: (ctop - 0.27) / clen, t1: (ctop - 0.0) / clen, inflate: 0.0025, radial: 3, rings: rr(9) }, 0, ctop, 0);
-      P(B.chest, torus(L.torso, Math.max(4, L.cap + 2)), M.sec, 0, ch * 1.0, -0.006, D.neckR * 1.32, D.neckR * 1.25, D.neckR * 1.6, Math.PI / 2);
-      // trapezius slopes neck → shoulders
-      const tk = Math.min(1.7, 0.7 + 0.3 * D.traps);
-      for (const sx of [1, -1]) spanTo(B.chest, sphQ(14, 10), M.suit, [sx * D.neckR * 0.6, ch * 1.0, -0.028], [sx * D.shoulderW * 0.86, D.shoulderY + D.delt * 0.45, -0.018], 0.03 * tk, 0.048 * tk);
-      if (D.traps > 1.2) S(B.chest, M.suit, 0, ch * 0.9, -cd * 0.55, cw * 0.55, 0.05 * tk, cd * 0.4);
+      // soft collar band around the neck base (secondary)
+      const nr0 = D.neckR, colT = T_({ len: 0.04, radial: Math.max(10, TR - 4), rings: 2, capT: 0.008, capB: 0.004, capSeg: 2,
+        ctrl: [[0, nr0 * 1.2, nr0 * 1.28, nr0 * 1.24], [1, nr0 * 1.36, nr0 * 1.5, nr0 * 1.44]] });
+      tube(B.chest, M.sec, colT, 0, ch + 0.062, -0.006);
+      if (D.traps > 1.2) S(B.chest, M.suit, 0, ch * 0.92, -cd * 0.5, cw * 0.55, 0.045 * Math.min(1.7, 0.7 + 0.3 * D.traps), cd * 0.36); // bull neck hump
     }
     // emblem (accent glow, original nova-star design)
     if (robot) P(B.chest, emblemGeo(), M.emblem, 0, ch * 0.62, cd + 0.035, 0.048, 0.048, 0.08);
-    else { const ctop = ch * 1.06, p = tubePt(chestT, (ctop - 0.27) / (ctop + 0.03), 0, 0.002, ctop); P(B.chest, emblemGeo(), M.emblem, 0, p[1], p[2], 0.048, 0.048, 0.06, -0.12); }
+    else { // emblem sits on the upper chest, pushed out to clear the pecs around it
+      const yC = D.chest, te = (D.spine + D.chest - (D.spine + 0.275)) / chestT.len, p = tubePt(chestT, te, 0, 0, yC);
+      const z = Math.max(p[2], ...[0.3, -0.3].map(a => tubePt(chestT, te, a, 0, yC)[2]));
+      P(B.chest, emblemGeo(), M.emblem, 0, p[1], z + 0.002, 0.048, 0.048, 0.06, -0.1);
+    }
 
     // ================================================================ NECK & HEAD
     const nr = D.neckR;
@@ -641,7 +669,8 @@ export function buildFromSpec(specIn, opts = {}) {
           bumps: [[Math.PI / 2, 0.07, 1.25, 0.2, ar * 0.3 * (0.45 + 0.55 * m1), 0.12], [0.5, 0.1, 0.7, 0.16, ar * 0.12 * m1], [-0.6, 0.1, 0.6, 0.15, ar * 0.06 * m1],
             [0, 0.5, 0.75, 0.2, ar * 0.22 * m1], [Math.PI, 0.36, 0.85, 0.26, ar * 0.17 * m1], [2.3, 0.28, 0.5, 0.16, ar * 0.08 * m1]] });
         tube(arm, M.suit, uaT, 0, -0.005, 0);
-        tube(arm, M.sec, { ...uaT, t1: 0.26, inflate: 0.0035, capB: ar * 0.25, rings: rr(5), capSeg: 2 }, 0, -0.005, 0); // shoulder panel
+        // shoulder panel: hugs the deltoid and melts into the sleeve (lower edge fades under the arm surface, no lip)
+        tube(arm, M.sec, { ...uaT, t1: 0.3, inflate: 0.003, capB: ar * 0.1, rings: rr(7), capSeg: 2, fade: [[0.17, 0.3, 0.08]] }, 0, -0.005, 0);
         S(sh, M.suit, sx * 0.004, -0.01, 0, D.delt * 0.82, D.delt * 0.8, D.delt * 0.85);                  // joint filler
         S(el, M.suit, 0, 0, 0, fr * 1.02, fr * 1.02, fr * 1.02, 0, 0, 0, sphQ(12, 8));                        // elbow
         // forearm: brachioradialis / flexor mass near the elbow, flattened wrist
@@ -651,8 +680,6 @@ export function buildFromSpec(specIn, opts = {}) {
         tube(el, M.suit, faT);
         // glove cuff (secondary) + rim
         tube(el, M.sec, { ...faT, t0: 0.5, inflate: 0.0045, capT: fr * 0.25, capB: fr * 0.42, rings: rr(6), capSeg: 2 });
-        const [crx, crz] = avgR(faT, 0.5);
-        if (quality !== 'low') P(el, torus(Math.max(10, R), 4), M.sec, 0, -fa * 0.5, 0, crx + 0.005, crz + 0.005, (crx + crz) * 0.5, Math.PI / 2);
       }
       buildHand(hand, sx, hs);
     }
@@ -722,21 +749,20 @@ export function buildFromSpec(specIn, opts = {}) {
       }
       // thigh: quads front (rectus + vastus lateralis/medialis teardrop), hamstrings back
       const thT = T_({ len: th, radial: R, rings: rr(14), fs: -1, os: sx, capT: lr * 0.9, capB: kr * 0.85, capSeg: CS,
-        ctrl: [[0, lr * 1.0, lr * 1.06, lr * 1.08, lr * 0.96], [0.28, lr * 0.98, lr * 0.98, lr * 1.02, lr * 0.92], [0.72, kr * 1.28, kr * 1.12, kr * 1.16, kr * 1.18], [1, kr * 1.0, kr * 0.96, kr * 1.0, kr * 1.0]],
+        ctrl: [[0, lr * 1.0, lr * 1.06, lr * 1.08, lr * 0.96], [0.28, lr * 0.98, lr * 0.98, lr * 1.02, lr * 0.92], [0.7, kr * 1.32, kr * 1.16, kr * 1.2, kr * 1.22], [1, kr * 1.1, kr * 1.02, kr * 1.08, kr * 1.08]],
         bumps: [[0, 0.45, 0.8, 0.3, lr * 0.12 * m1], [0.95, 0.48, 0.6, 0.28, lr * 0.09 * m1], [-0.8, 0.8, 0.5, 0.11, lr * 0.12 * m1, 0.14],
           [Math.PI, 0.42, 1.0, 0.3, lr * 0.06 * m1], [-1.6, 0.15, 0.6, 0.18, lr * 0.04]] });
       tube(leg, M.suit, thT);
       tube(leg, M.sec, { ...thT, arc: [Math.PI / 2 - 0.2, Math.PI / 2 + 0.2], t0: 0.06, t1: 0.9, inflate: 0.003, rings: rr(10), radial: 3 }); // outer stripe
-      S(kn, M.suit, 0, 0, kr * 0.55, kr * 0.75, kr * 0.75, kr * 0.55, 0, 0, 0, sphQ(10, 8)); // knee cap
+      S(kn, M.suit, 0, 0, 0, kr * 1.05, kr * 1.05, kr * 1.05, 0, 0, 0, sphQ(12, 8));                       // knee joint filler (hidden transition)
+      S(kn, M.suit, 0, -0.012, kr * 0.5, kr * 0.62, kr * 0.68, kr * 0.5, 0, 0, 0, sphQ(10, 8));              // knee cap
       // shin: gastrocnemius heads at the back, tibialis front
       const snT = T_({ len: sn, radial: R, rings: rr(14), fs: 1, os: sx, capT: kr * 0.8, capB: ar * 0.6, capSeg: CS,
-        ctrl: [[0, sr * 0.95, sr * 1.02, sr * 1.0, sr * 1.02], [0.3, sr * 0.9, sr * 1.08, sr * 1.0, sr * 1.04], [0.72, ar * 1.3, ar * 1.25, ar * 1.18, ar * 1.22], [1, ar * 1.0, ar * 1.05, ar * 1.0, ar * 1.02]],
+        ctrl: [[0, kr * 1.08, kr * 1.02, kr * 1.06, kr * 1.06], [0.3, sr * 0.9, sr * 1.08, sr * 1.0, sr * 1.04], [0.72, ar * 1.3, ar * 1.25, ar * 1.18, ar * 1.22], [1, ar * 1.0, ar * 1.05, ar * 1.0, ar * 1.02]],
         bumps: [[-2.62, 0.3, 0.6, 0.17, sr * 0.26 * m2, 0.13], [2.62, 0.26, 0.55, 0.15, sr * 0.2 * m2, 0.12], [0.45, 0.3, 0.5, 0.3, sr * 0.05]] });
       tube(kn, M.suit, snT);
       // boot shaft (secondary) + rim
       tube(kn, M.sec, { ...snT, t0: 0.5, inflate: 0.005, capT: sr * 0.3, capB: ar * 0.65, rings: rr(7), capSeg: 2 });
-      const [brx, brz] = avgR(snT, 0.5);
-      if (quality !== 'low') P(kn, torus(Math.max(10, R), 4), M.sec, 0, -sn * 0.5, 0, brx + 0.006, brz + 0.006, (brx + brz) * 0.55, Math.PI / 2);
       // foot: heel → arch → ball → toe, flat sole
       const fl = D.footL, fw = D.footW, ak = D.ankle, L0 = 0.055 * (fl / 0.26), flen = fl * 0.72 + L0, soleT = 0.02;
       const ftT = T_({ len: flen, radial: R, rings: rr(8), fs: 1, os: sx, capT: ak * 0.45, capB: fw * 0.7, capSeg: CS, flatB: ak * 0.5 - soleT,

@@ -17,6 +17,7 @@
 //  - Celestial bodies use a compressed far-depth trick; distant props reach ~240 m: camera.far ≥ 400 recommended.
 //  - No DOM access at import. Canvas textures are only made in the browser (Node gets plain colours).
 import * as THREE from 'three';
+import { getGroundMaps } from './textures.js';
 
 const TAU = Math.PI * 2;
 
@@ -127,7 +128,7 @@ function shaderMat(k, { uniforms = {}, vertex, fragment, fog = false, transparen
 function makeKit(scene, quality, seed, R) {
   const k = {
     scene, quality, R, T: { value: 0 }, rnd: mulberry(seed), updaters: [], textures: [],
-    shadows: quality === 'high',
+    shadows: quality === 'high', hi: quality === 'high', d: mulberry(seed ^ 0x5bd1e995),
   };
   k.q = (l, m, h) => (quality === 'low' ? l : quality === 'medium' ? m : h);
   k.r = (a, b) => a + (b - a) * k.rnd();
@@ -304,7 +305,14 @@ function makeLights(k, L) {
   const rim = new THREE.DirectionalLight(L.rim[0], L.rim[1]);
   rim.position.set(...L.rim[2]).normalize().multiplyScalar(50);
   scene.add(rim);
-  return { hemi, key, rim };
+  // high: a soft, shadowless fill opposite the key so shadowed sides keep colour and form instead of going flat
+  let fill = null;
+  if (k.hi && L.fill) {
+    fill = new THREE.DirectionalLight(L.fill[0], L.fill[1]);
+    fill.position.set(...L.fill[2]).normalize().multiplyScalar(40);
+    scene.add(fill);
+  }
+  return { hemi, key, rim, fill };
 }
 
 function drawCtx(g, S, GR, k) {
@@ -316,14 +324,36 @@ function drawCtx(g, S, GR, k) {
 function makeGround(k, cfg) {
   const GR = cfg.GR;
   const S = k.q(512, 1024, 1024);
-  let map = null, emi = null, bump = null;
-  if (cfg.base) map = k.tex(canvasTex(S, S, (g) => cfg.base(drawCtx(g, S, GR, k))));
+  let map = null, emi = null, bump = null, rough = null;
+  // medium/high: tiled ground material from textures.js (normal + detail albedo + roughness multiplier) replaces the bump.
+  // cfg.tile = { kind, m (metres per repeat), align (true: a tile border passes through the centre, matching the painted
+  // grid), ns (normalScale), amt (detail-albedo/roughness strength), polar:{ course, slab } (high only: radial courses) }
+  const T = cfg.tile && k.quality !== 'low' && (!cfg.tile.polar || k.hi) ? cfg.tile : null;
+  let tileMaps = null;
+  if (T) {
+    const rep = (2 * GR) / T.m;
+    tileMaps = getGroundMaps(T.kind, { quality: k.hi ? 'high' : 'medium', repeat: T.polar ? 1 : rep });
+    if (tileMaps) {
+      const off = T.align && !T.polar ? Math.ceil(0.5 * rep) - 0.5 * rep : 0;
+      for (const t of [tileMaps.map, tileMaps.normalMap, tileMaps.roughnessMap]) { t.offset.set(off, off); if (T.polar) t.channel = 1; k.tex(t); }
+    }
+  }
+  const polar = T && tileMaps && T.polar ? T.polar : null;
+  if (cfg.base) map = k.tex(canvasTex(S, S, (g) => cfg.base({ ...drawCtx(g, S, GR, k), polar })));
   if (cfg.glow) emi = k.tex(canvasTex(S, S, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); cfg.glow(drawCtx(g, S, GR, k)); }));
-  if (k.quality !== 'low') {
-    const bs = 256, rep = Math.max(4, Math.round(GR / (cfg.detailM ?? 3)));
+  if (k.hi && cfg.roughness) rough = k.tex(canvasTex(S / 2, S / 2, (g) => { g.fillStyle = '#d0d0d0'; g.fillRect(0, 0, S / 2, S / 2); cfg.roughness({ ...drawCtx(g, S / 2, GR, k), rnd: k.d }); }, { srgb: false }));
+  if (tileMaps && !k.hi && hasDOM()) {
+    // medium used to paint the bump with the layout RNG: replay that painter on a no-op context so k.rnd advances exactly as
+    // before and the medium prop layout stays identical
+    const bs = 256, noop = () => {}, grad = { addColorStop: noop };
+    const g = new Proxy({}, { get: (t, p) => (p in t ? t[p] : (p === 'createLinearGradient' || p === 'createRadialGradient') ? () => grad : noop), set: (t, p, v) => { t[p] = v; return true; } });
+    (cfg.detail || defaultDetail)({ g, S: bs, rnd: k.rnd, m: (v) => v * bs / (cfg.detailM ?? 3), c: bs / 2 });
+  }
+  if (k.quality !== 'low' && !tileMaps) {
+    const bs = k.hi ? 512 : 256, rep = Math.max(4, Math.round(GR / (cfg.detailM ?? 3)));
     bump = k.tex(canvasTex(bs, bs, (g) => {
       g.fillStyle = '#808080'; g.fillRect(0, 0, bs, bs);
-      const D = { g, S: bs, rnd: k.rnd, m: (v) => v * bs / (cfg.detailM ?? 3), c: bs / 2 };
+      const D = { g, S: bs, rnd: k.hi ? k.d : k.rnd, m: (v) => v * bs / (cfg.detailM ?? 3), c: bs / 2 };
       (cfg.detail || defaultDetail)(D);
     }, { repeat: [rep, rep], srgb: false }));
   }
@@ -331,13 +361,69 @@ function makeGround(k, cfg) {
     rough: cfg.rough ?? 0.85, metal: cfg.metal ?? 0.05, map, emissiveMap: emi,
     emissive: emi ? '#ffffff' : (cfg.emissive ?? '#000000'), ei: cfg.ei ?? 1,
   });
-  if (bump) { mat.bumpMap = bump; mat.bumpScale = cfg.bumpScale ?? 0.6; }
-  const g = new THREE.CircleGeometry(GR, k.q(48, 72, 96));
-  g.rotateX(-Math.PI / 2);
+  if (bump) { mat.bumpMap = bump; mat.bumpScale = (cfg.bumpScale ?? 0.6) * (k.hi ? 1.25 : 1); }
+  if (rough) { mat.roughnessMap = rough; mat.roughness = 1; }
+  if (tileMaps) groundDetailMat(mat, tileMaps, T.ns ?? tileMaps.normalScale, T.amt ?? 1);
+  const g = polar ? courseGeometry(GR, polar.course, polar.slab) : new THREE.CircleGeometry(GR, k.q(48, 72, 96));
+  if (!polar) g.rotateX(-Math.PI / 2);
   const m = k.mesh(g, mat, { receive: true });
   m.name = 'ground';
   return m;
 }
+// Ground material detail: the tiled normal map goes in the normalMap slot; the tile's grey albedo multiplier and its
+// roughness are sampled with the normal map's UV transform and multiplied in (so the 1:1 painted layout map and the high
+// preset's painted roughness keep their slots). One shared program for every arena (customProgramCacheKey).
+function groundDetailMat(mat, maps, ns, amt) {
+  mat.normalMap = maps.normalMap;
+  mat.normalScale.set(ns, ns);
+  mat.bumpMap = null;
+  const uA = { value: maps.map }, uR = { value: maps.roughnessMap }, uAmt = { value: amt };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uDetA = uA; sh.uniforms.uDetR = uR; sh.uniforms.uDetAmt = uAmt;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uDetA;\nuniform sampler2D uDetR;\nuniform float uDetAmt;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_NORMALMAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(uDetA, vNormalMapUv).rgb, uDetAmt);\n#endif')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef USE_NORMALMAP\n  roughnessFactor *= mix(1.0, texture2D(uDetR, vNormalMapUv).g, uDetAmt);\n#endif');
+  };
+  mat.customProgramCacheKey = () => 'nlA2GroundDetail';
+  mat.userData.detailMaps = maps;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+// Radial stone courses (high only): one ring strip per course so a polar uv1 can wrap seamlessly — every course holds a whole
+// number of tiles (4 slabs each, as textures.js 'stone' lays them out) and the tile rows land exactly on the course joints.
+// uv (channel 0) stays planar 1:1 like CircleGeometry so the painted layout map lines up unchanged.
+function courseGeometry(GR, course, slab) {
+  const pos = [], nor = [], uv = [], uv1 = [], idx = [];
+  const nC = Math.ceil(GR / course);
+  for (let c = 0; c < nC; c++) {
+    const r0 = c * course, r1 = Math.min(GR, (c + 1) * course), rm = (r0 + r1) / 2;
+    const tiles = Math.max(1, Math.round((TAU * Math.max(rm, course * 0.5)) / (slab * 4))), M = Math.max(16, tiles * 8);
+    const base = pos.length / 3;
+    for (let j = 0; j <= M; j++) {
+      const a = (j / M) * TAU, ca = Math.cos(a), sa = Math.sin(a);
+      for (const r of [r0, r1]) {
+        const x = ca * r, z = sa * r;              // angle measured like the canvas painter: atan2(z, x)
+        pos.push(x, 0, z); nor.push(0, 1, 0);
+        uv.push(x / (2 * GR) + 0.5, -z / (2 * GR) + 0.5);
+        uv1.push((j / M) * tiles, r / (course * 4));
+      }
+    }
+    for (let j = 0; j < M; j++) { const a = base + j * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('uv1', new THREE.Float32BufferAttribute(uv1, 2));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return g;
+}
+// tiles per course of courseGeometry (so the painted layout can place its blocks on the same joints)
+const courseTiles = (r0, r1, course, slab) => Math.max(1, Math.round((TAU * Math.max((r0 + r1) / 2, course * 0.5)) / (slab * 4)));
+
 function defaultDetail(D) {
   const { g, S, rnd } = D;
   for (let i = 0; i < S * 6; i++) { const v = 90 + rnd() * 80; g.fillStyle = `rgb(${v},${v},${v})`; g.globalAlpha = 0.35; g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 2, 1 + rnd() * 2); }
@@ -706,7 +792,7 @@ function swayMat(k, o) {
     },
     vertex: /* glsl */`#include <fog_pars_vertex>
       uniform float uTime; uniform float uSway; uniform float uHang;
-      varying vec3 vN; varying float vH; varying vec3 vCol;
+      varying vec3 vN; varying float vH; varying vec3 vCol; varying vec3 vW;
       void main(){
         vH = uv.y;
         #ifdef USE_INSTANCING
@@ -727,18 +813,22 @@ function swayMat(k, o) {
         float w = uSway * mix(h * h * 0.035, (1.0 - uv.y) * 1.5, uHang);
         wp.x += sin(uTime * 1.25 + ph) * w + sin(uTime * 3.1 + ph * 2.0) * w * 0.15;
         wp.z += cos(uTime * 1.05 + ph * 1.3) * w * 0.8;
-        vN = normalize(n);
+        vN = normalize(n); vW = wp.xyz;
         vec4 mvPosition = viewMatrix * wp;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
     fragment: /* glsl */`uniform vec3 uBase; uniform vec3 uGlow; uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uAmb; uniform float uTime; uniform float uGlowH;
-      varying vec3 vN; varying float vH; varying vec3 vCol;
+      varying vec3 vN; varying float vH; varying vec3 vCol; varying vec3 vW;
       #include <fog_pars_fragment>
       void main(){
         vec3 n = normalize(vN);
-        float l = max(dot(n, uSun), 0.0) * 0.8 + 0.2 * max(n.y, 0.0);
-        vec3 c = uBase * vCol * (uAmb + uSunCol * l);
+        vec3 v = normalize(cameraPosition - vW);
+        if (dot(n, v) < 0.0) n = -n;
+        float l = max(dot(n, uSun) * 0.75 + 0.25, 0.0) * 0.8 + 0.2 * max(n.y, 0.0);
+        float trans = pow(max(dot(-v, uSun), 0.0), 3.0) * 0.55 * (0.4 + 0.6 * vH);
+        float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+        vec3 c = uBase * vCol * (uAmb * (0.75 + 0.25 * vH) + uSunCol * (l * 0.85 + trans)) + uSunCol * uBase * rim * 0.3;
         float g = smoothstep(uGlowH, 1.0, vH);
         c += uGlow * mix(vec3(1.0), vCol, 0.5) * g * (0.75 + 0.35 * sin(uTime * 2.0 + vH * 6.0 + vCol.r * 9.0));
         gl_FragColor = vec4(c, 1.0);
@@ -856,6 +946,277 @@ function terrainRing(k, { r0, r1, segs, rings, amp, rise, y0 = -0.05, c0, c1, c2
   return { mesh, heightAt };
 }
 
+// ───────────────────────────────────────────── v3 detail helpers (high quality only) ─────────────────────────────────────────────
+// All of these are used behind `k.hi` (quality 'high') so low/medium keep their v2 budgets. They draw from k.d (a separate
+// RNG) so the v2 layout of every arena stays identical on every preset.
+
+// Volumetric-looking light cones/shafts: open cones whose brightness follows N·V (bright core, soft silhouette), fade
+// along their length, near the camera and with distance; drifting dust breaks them up. One draw call for all beams.
+// items: [{ pos:[x,y,z] apex, dir:[x,y,z] (towards the lit end), len, r (end radius), c:'#hex' tint×intensity }]
+function volBeams(k, items, o = {}) {
+  if (!items.length) return null;
+  const geo = new THREE.CylinderGeometry(o.rTop ?? 0.12, 1, 1, o.segs ?? 18, 1, true).translate(0, -0.5, 0);
+  const mat = shaderMat(k, {
+    uniforms: { uColor: { value: col(o.color ?? '#ffffff') }, uOp: { value: o.opacity ?? 0.25 }, uFall: { value: o.falloff ?? 1.4 },
+      uDust: { value: o.dust ?? 0.6 }, uFade: { value: o.fade ?? 0.004 }, uInt: { value: 1 },
+      // floor fade: beams dissolve towards the floor (no hard line where a cone meets the ground, and heroes standing in a
+      // shaft are not washed out by the additive volume in front of them)
+      uFloorY: { value: o.floorY ?? 0 }, uFloorH: { value: o.floorH ?? 4.5 } },
+    additive: true, side: THREE.DoubleSide,
+    vertex: /* glsl */`varying vec3 vN; varying vec3 vW; varying float vY; varying vec3 vCol;
+      void main(){
+        vY = uv.y;
+        #ifdef USE_INSTANCING
+          mat4 im = modelMatrix * instanceMatrix;
+        #else
+          mat4 im = modelMatrix;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          vCol = instanceColor;
+        #else
+          vCol = vec3(1.0);
+        #endif
+        vec4 wp = im * vec4(position, 1.0);
+        vW = wp.xyz; vN = normalize(mat3(im) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragment: /* glsl */`uniform float uTime; uniform vec3 uColor; uniform float uOp; uniform float uFall; uniform float uDust; uniform float uFade; uniform float uInt;
+      uniform float uFloorY; uniform float uFloorH;
+      varying vec3 vN; varying vec3 vW; varying float vY; varying vec3 vCol;
+      ${GLSL_NOISE}
+      void main(){
+        vec3 v = cameraPosition - vW; float dist = length(v); v /= max(dist, 1e-4);
+        float ndv = abs(dot(normalize(vN), v));
+        float core = ndv * ndv;
+        float y = clamp(vY, 0.0, 1.0);
+        float along = pow(y, uFall) * smoothstep(1.0, 0.93, y) * smoothstep(0.0, 0.08, y);
+        float n = fbm3(vW * 0.32 + vec3(uTime * 0.05, -uTime * 0.22, uTime * 0.07));
+        float dust = mix(1.0, 0.35 + 1.3 * n, uDust);
+        float floorF = uFloorH > 0.0 ? smoothstep(uFloorY, uFloorY + uFloorH, vW.y) : 1.0;
+        float a = core * along * dust * floorF * smoothstep(0.6, 6.0, dist) * exp(-dist * uFade) * uOp * uInt;
+        gl_FragColor = vec4(uColor * vCol, clamp(a, 0.0, 1.0));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const up = new THREE.Vector3(0, -1, 0), dv = new THREE.Vector3();
+  const im = k.inst(geo, mat, items.length, (i, d) => {
+    const B = items[i];
+    d.position.set(B.pos[0], B.pos[1], B.pos[2]);
+    dv.set(B.dir[0], B.dir[1], B.dir[2]).normalize();
+    d.quaternion.setFromUnitVectors(up, dv);
+    d.scale.set(B.r, B.len, B.r);
+    return B.c ?? '#ffffff';
+  }, { order: o.order ?? 14, dynamic: !!o.dynamic });
+  _d.quaternion.identity();
+  im.name = 'volBeams';
+  return im;
+}
+
+// Soft drifting mist cards (cylindrical billboards, fogged, normal blending). items: [{ pos:[x,y,z] base, w, h }]
+function mistCards(k, items, o = {}) {
+  if (!items.length) return null;
+  const mat = shaderMat(k, {
+    fog: true, transparent: true, depthWrite: false,
+    uniforms: { uColor: { value: col(o.color ?? '#a0a0a0') }, uColor2: { value: col(o.color2 ?? o.color ?? '#a0a0a0') }, uOp: { value: o.opacity ?? 0.35 }, uDrift: { value: o.drift ?? 0.04 } },
+    vertex: /* glsl */`#include <fog_pars_vertex>
+      varying vec2 vUv; varying float vSeed; varying float vDist;
+      void main(){
+        vUv = uv;
+        ${GLSL_INST_SEED}
+        #ifdef USE_INSTANCING
+          vec4 wc = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          float sx = length(instanceMatrix[0].xyz); float sy = length(instanceMatrix[1].xyz);
+        #else
+          vec4 wc = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          float sx = 1.0; float sy = 1.0;
+        #endif
+        vec3 toC = cameraPosition - wc.xyz; toC.y = 0.0;
+        vec3 f = normalize(toC + vec3(0.0001, 0.0, 0.0));
+        vec3 right = vec3(f.z, 0.0, -f.x);
+        vec3 wp = wc.xyz + right * position.x * sx + vec3(0.0, position.y * sy, 0.0);
+        vDist = length(cameraPosition - wp);
+        vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragment: /* glsl */`uniform float uTime; uniform vec3 uColor; uniform vec3 uColor2; uniform float uOp; uniform float uDrift;
+      varying vec2 vUv; varying float vSeed; varying float vDist;
+      #include <fog_pars_fragment>
+      ${GLSL_NOISE}
+      void main(){
+        vec2 p = vUv;
+        float n = fbm3(vec3(p.x * 2.6 + uTime * uDrift + vSeed * 9.0, p.y * 1.6 - uTime * uDrift * 0.5, vSeed * 4.0 + uTime * 0.03));
+        float m = smoothstep(0.0, 0.3, p.x) * smoothstep(1.0, 0.7, p.x) * smoothstep(0.0, 0.12, p.y) * pow(1.0 - p.y, 1.4);
+        float a = m * smoothstep(0.28, 0.78, n) * uOp * smoothstep(1.5, 9.0, vDist);
+        gl_FragColor = vec4(mix(uColor, uColor2, p.y + (n - 0.5) * 0.5), clamp(a, 0.0, 1.0));
+        #include <fog_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const im = k.inst(geo, mat, items.length, (i, d) => { const M = items[i]; d.position.set(M.pos[0], M.pos[1], M.pos[2]); d.scale.set(M.w, M.h, 1); }, { order: o.order ?? 7 });
+  im.frustumCulled = false;
+  im.name = 'mist';
+  return im;
+}
+// ring of mist cards between r0 and r1 (outside the play disc)
+function mistRing(k, n, r0, r1, w, h, y = 0, o = {}) {
+  const items = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * TAU + k.d() * 0.4, [x, z] = ringXZ(r0 + (r1 - r0) * k.d(), a); items.push({ pos: [x, y + (o.yJit ?? 0) * k.d(), z], w: w * (0.7 + 0.6 * k.d()), h: h * (0.7 + 0.6 * k.d()) }); }
+  return mistCards(k, items, o);
+}
+
+// Layered horizon silhouette: an open cylinder whose top edge is a procedural profile (mountains | city | spires),
+// hazed towards its base, with a lit rim and optional lit windows. One draw call, ~2·segs triangles.
+function backdrop(k, o) {
+  const H = o.height ?? 40, r = o.r ?? 160;
+  const kinds = { mount: 0, city: 1, spire: 2 };
+  const mat = shaderMat(k, {
+    side: THREE.BackSide,
+    uniforms: { uCol: { value: col(o.color) }, uHaze: { value: col(o.haze) }, uLit: { value: col(o.lit ?? '#000000') }, uWin: { value: col(o.win ?? '#000000') },
+      uKind: { value: kinds[o.kind] ?? 0 }, uSeed: { value: o.seed ?? 1.3 }, uH: { value: H }, uWinAmt: { value: o.winAmt ?? 0 },
+      uHazeAmt: { value: o.hazeAmt ?? 0.3 }, uSun: { value: new THREE.Vector2(...(o.sun ?? [0, 1])).normalize() }, uRough: { value: o.rough ?? 1 } },
+    vertex: /* glsl */`varying vec2 vUv; varying vec3 vW;
+      void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragment: /* glsl */`uniform vec3 uCol; uniform vec3 uHaze; uniform vec3 uLit; uniform vec3 uWin; uniform float uKind; uniform float uSeed; uniform float uH;
+      uniform float uWinAmt; uniform float uHazeAmt; uniform vec2 uSun; uniform float uTime; uniform float uRough;
+      varying vec2 vUv; varying vec3 vW;
+      ${GLSL_NOISE}
+      float hs(float x){ return fract(sin(x * 127.1 + uSeed * 311.7) * 43758.5453); }
+      void main(){
+        float x = vUv.x; float u = x * 6.2831853;
+        float prof; float winMask = 0.0;
+        if (uKind < 0.5) {
+          prof = 0.5 + 0.2 * sin(u * 3.0 + uSeed) + 0.11 * sin(u * 7.0 + uSeed * 2.1) + 0.05 * sin(u * 19.0 + uSeed * 3.7)
+            + (fbm3(vec3(x * 60.0, uSeed, 0.5)) - 0.5) * 0.22 * uRough;
+        } else if (uKind < 1.5) {
+          float cols = 150.0; float ci = floor(x * cols); float r = hs(ci); float big = hs(floor(x * cols / 7.0) + 33.0);
+          prof = 0.12 + 0.62 * r * r * (0.35 + 0.9 * big);
+          float f = fract(x * cols);
+          prof -= step(0.6, hs(ci + 9.0)) * step(f, 0.35 + 0.4 * hs(ci + 4.0)) * 0.07 * r; // broken tops
+          prof += step(0.88, hs(ci + 2.0)) * step(abs(f - 0.5), 0.04) * 0.12;             // masts / antennae
+          vec2 cell = vec2(floor(x * cols * 6.0), floor(vUv.y * uH / 2.2));
+          float wr = fract(sin(dot(cell, vec2(12.9898, 78.233)) + uSeed) * 43758.5453);
+          vec2 cf = vec2(fract(x * cols * 6.0), fract(vUv.y * uH / 2.2));
+          winMask = step(0.9, wr) * step(0.25, cf.x) * step(cf.x, 0.75) * step(0.3, cf.y) * step(cf.y, 0.75)
+            * (0.7 + 0.3 * sin(uTime * (0.5 + wr * 3.0) + wr * 40.0));
+        } else {
+          float cols = 46.0; float ci = floor(x * cols); float f = fract(x * cols); float r = hs(ci); float w = 0.12 + 0.3 * hs(ci + 7.0);
+          prof = 0.22 + 0.08 * sin(u * 5.0 + uSeed) + (fbm3(vec3(x * 50.0, uSeed, 0.0)) - 0.5) * 0.1
+            + max(0.0, 1.0 - abs(f - 0.5 + (hs(ci + 3.0) - 0.5) * 0.3) / w) * step(0.3, r) * (0.3 + 0.6 * r);
+        }
+        if (vUv.y > prof) discard;
+        float hgt = clamp(vUv.y / max(prof, 0.01), 0.0, 1.0);
+        vec3 c = mix(uHaze, uCol, smoothstep(0.0, 1.0, hgt) * 0.8 + 0.2);
+        float face = dot(normalize(vW.xz), uSun) * 0.5 + 0.5;
+        float edge = smoothstep(prof - 0.035, prof, vUv.y);
+        c += uLit * edge * face;
+        c += uWin * winMask * uWinAmt * (1.0 - hgt * 0.3);
+        c = mix(c, uHaze, uHazeAmt);
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const g = new THREE.CylinderGeometry(r, r, H, o.segs ?? 96, 1, true).translate(0, H / 2, 0);
+  const m = k.mesh(g, mat, { pos: [0, o.y ?? -4, 0], rot: [0, o.rot ?? 0, 0], order: -800, noCull: true });
+  m.name = 'backdrop';
+  return m;
+}
+
+// Soft contact shadows / ambient occlusion blobs on the ground. items: [{ x, z, rx, rz, a (rotation), s (strength), y }]
+function contactAO(k, items, o = {}) {
+  if (!items.length) return null;
+  const mat = shaderMat(k, {
+    transparent: true, depthWrite: false, additive: !!o.additive, uniforms: { uOp: { value: o.opacity ?? 0.6 }, uColor: { value: col(o.color ?? '#000000') } },
+    vertex: /* glsl */`varying vec2 vUv; varying float vS;
+      void main(){ vUv = uv; vec4 lp = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          lp = instanceMatrix * lp;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+          vS = instanceColor.r;
+        #else
+          vS = 1.0;
+        #endif
+        gl_Position = projectionMatrix * modelViewMatrix * lp; }`,
+    fragment: /* glsl */`uniform float uOp; uniform vec3 uColor; varying vec2 vUv; varying float vS;
+      void main(){
+        float d = length(vUv * 2.0 - 1.0);
+        float a = pow(clamp(1.0 - d, 0.0, 1.0), 1.6) * uOp * vS;
+        gl_FragColor = vec4(uColor, a);
+        #include <colorspace_fragment>
+      }`,
+  });
+  mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
+  const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+  const im = k.inst(geo, mat, items.length, (i, d) => {
+    const A = items[i]; d.position.set(A.x, A.y ?? 0.02, A.z); d.rotation.y = A.a ?? 0; d.scale.set(A.rx, 1, A.rz ?? A.rx);
+    const s = Math.min(1, A.s ?? 1); return _c.setRGB(s, s, s);
+  }, { order: 2 });
+  im.name = 'contactAO';
+  return im;
+}
+
+// Tileable surface-detail canvas (albedo multiplier + bump) for structures. kind: 'stone' | 'metal' | 'concrete' | 'rock'.
+function surfaceTex(k, kind, o = {}) {
+  const S = o.size ?? 256, rnd = k.d;
+  const draw = (bump) => (g) => {
+    const base = bump ? 128 : 236;
+    g.fillStyle = `rgb(${base},${base},${base})`; g.fillRect(0, 0, S, S);
+    const dots = (n, a0, a1, s0, s1, lo, hi) => { for (let i = 0; i < n; i++) { const v = lo + rnd() * (hi - lo); g.globalAlpha = a0 + rnd() * (a1 - a0); g.fillStyle = `rgb(${v},${v},${v})`; const s = s0 + rnd() * (s1 - s0); g.fillRect(rnd() * S, rnd() * S, s, s); } g.globalAlpha = 1; };
+    const blot = (n, r0, r1, v, a) => { for (let i = 0; i < n; i++) { const x = rnd() * S, y = rnd() * S, r = r0 + rnd() * (r1 - r0); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${v},${v},${v},${a})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } };
+    if (kind === 'stone') {
+      const rows = o.rows ?? 4, cols = o.cols ?? 2, rh = S / rows;
+      blot(26, S * 0.05, S * 0.2, bump ? 150 : 200, 0.5);
+      dots(S * 10, 0.05, 0.3, 1, 3, bump ? 90 : 170, bump ? 170 : 255);
+      g.strokeStyle = bump ? 'rgb(40,40,40)' : 'rgb(120,112,100)'; g.lineWidth = bump ? 3 : 2;
+      for (let r = 0; r < rows; r++) {
+        g.beginPath(); g.moveTo(0, r * rh); g.lineTo(S, r * rh); g.stroke();
+        const off = (r % 2) * (S / cols / 2);
+        for (let c = 0; c <= cols; c++) { const x = (off + c * S / cols) % S; g.beginPath(); g.moveTo(x, r * rh); g.lineTo(x, (r + 1) * rh); g.stroke(); }
+      }
+      g.lineWidth = 1; g.strokeStyle = bump ? 'rgb(70,70,70)' : 'rgba(90,80,70,0.6)';
+      for (let i = 0; i < 7; i++) { let x = rnd() * S, y = rnd() * S; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += (rnd() - 0.5) * 22; y += rnd() * 14; g.lineTo(x, y); } g.stroke(); }
+      if (!bump) { const gr = g.createLinearGradient(0, S, 0, S * 0.55); gr.addColorStop(0, 'rgba(80,110,50,0.55)'); gr.addColorStop(1, 'rgba(80,110,50,0)'); g.fillStyle = gr; g.fillRect(0, S * 0.55, S, S * 0.45); }
+    } else if (kind === 'metal') {
+      g.globalAlpha = 0.25; for (let y = 0; y < S; y += 2) { const v = bump ? 118 + rnd() * 20 : 220 + rnd() * 30; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y, S, 1); } g.globalAlpha = 1;
+      const p = o.panel ?? 64;
+      g.strokeStyle = bump ? 'rgb(30,30,30)' : 'rgb(140,140,145)'; g.lineWidth = 2;
+      for (let y = 0; y <= S; y += p) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); }
+      for (let y = 0; y < S; y += p) for (let x = ((y / p) % 2) * p / 2; x <= S; x += p * 2) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + p); g.stroke(); }
+      g.fillStyle = bump ? 'rgb(200,200,200)' : 'rgb(255,255,255)';
+      for (let y = 0; y < S; y += p) for (let x = 0; x < S; x += p) { g.fillRect(x + 4, y + 4, 2, 2); g.fillRect(x + p - 6, y + 4, 2, 2); g.fillRect(x + 4, y + p - 6, 2, 2); g.fillRect(x + p - 6, y + p - 6, 2, 2); }
+      if (!bump) { blot(14, S * 0.04, S * 0.16, 150, 0.45); for (let i = 0; i < 18; i++) { const x = rnd() * S; const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, 'rgba(120,110,100,0.35)'); gr.addColorStop(1, 'rgba(120,110,100,0)'); g.fillStyle = gr; g.fillRect(x, rnd() * S * 0.5, 1 + rnd() * 3, S * 0.5); } }
+    } else { // concrete / rock
+      blot(40, S * 0.04, S * 0.22, bump ? 160 : 190, 0.55);
+      blot(20, S * 0.03, S * 0.12, bump ? 90 : 160, 0.5);
+      dots(S * 16, 0.05, 0.35, 1, 3, bump ? 70 : 150, bump ? 190 : 255);
+      g.strokeStyle = bump ? 'rgb(50,50,50)' : 'rgba(80,76,70,0.7)'; g.lineWidth = 1.5;
+      for (let i = 0; i < (kind === 'rock' ? 14 : 6); i++) { let x = rnd() * S, y = rnd() * S, an = rnd() * TAU; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 7; j++) { an += (rnd() - 0.5); x += Math.cos(an) * 14; y += Math.sin(an) * 14; g.lineTo(x, y); } g.stroke(); }
+      if (kind === 'concrete' && !bump) for (let i = 0; i < 14; i++) { const x = rnd() * S; g.fillStyle = 'rgba(60,56,50,0.25)'; g.fillRect(x, 0, 2 + rnd() * 4, S * (0.3 + rnd() * 0.7)); }
+    }
+  };
+  const rep = o.repeat ?? [1, 1];
+  const map = k.tex(canvasTex(S, S, draw(false), { repeat: rep }));
+  const bump = k.tex(canvasTex(S, S, draw(true), { repeat: rep, srgb: false }));
+  return { map, bump };
+}
+// put a surfaceTex on an existing std material (keeps its colour: the map is a light multiplier)
+function detailMat(m, T, bumpScale = 0.8) {
+  if (!m || !T || !T.map) return m;
+  if (!m.map) m.map = T.map;
+  if (T.bump) { m.bumpMap = T.bump; m.bumpScale = bumpScale; }
+  m.needsUpdate = true;
+  return m;
+}
+
+// Practical (coloured, local) point light — high only.
+function practical(k, color, intensity, dist, pos, decay = 1.8) {
+  const l = new THREE.PointLight(color, intensity, dist, decay);
+  l.position.set(pos[0], pos[1], pos[2]); k.scene.add(l);
+  return l;
+}
+
 // ───────────────────────────────────────────── arena builders ─────────────────────────────────────────────
 
 const BUILDERS = {};
@@ -863,15 +1224,21 @@ const BUILDERS = {};
 // ── Amiral Gemisi Güvertesi: giant starship deck ──
 BUILDERS.gemi = {
   R: 26, seed: 1201, weather: 'dust',
-  grade: { exposure: 1.05, contrast: 1.08, saturation: 1.06, tint: '#dfe8ff', vignette: 0.35, bloom: { strength: 0.85, radius: 0.55, threshold: 0.78 } },
+  env: 0.45,
+  grade: { exposure: 1.05, contrast: 1.1, saturation: 1.06, tint: '#dfe8ff', vignette: 0.35, bloom: { strength: 0.8, radius: 0.55, threshold: 0.8 }, haze: { color: '#101a3a', density: 0.0035, start: 34 } },
   build(k) {
     const R = k.R, GR = R + 8, DECK = -0.6;
     makeSky(k, { top: '#01020a', horizon: '#0b1638', bottom: '#04060f', exp: 0.5, stars: 0.09, neb: 0.4, nebA: '#3a1070', nebB: '#0a3a6a',
       sunDir: [0.6, 0.25, -0.75], sunColor: '#fff2d8', sunSize: 0.0016, sunGlow: 0.35 });
     k.scene.fog = new THREE.FogExp2('#070c1e', 0.0042);
-    makeLights(k, { hemi: ['#8aa8ff', '#1a1c28', 0.7], key: ['#fff0dc', 1.75, [0.6, 0.9, -0.7]], rim: ['#3fa8ff', 1.0, [-0.6, 0.4, 0.8]] });
+    makeLights(k, { hemi: ['#8aa8ff', '#1a1c28', 0.7], key: ['#fff0dc', 1.75, [0.6, 0.9, -0.7]], rim: ['#3fa8ff', 1.0, [-0.6, 0.4, 0.8]], fill: ['#7a8cff', 0.35, [-0.7, 0.35, 0.6]] });
     const ground = makeGround(k, {
-      GR, color: '#3a404a', rough: 0.45, metal: 0.65, detailM: 2.5,
+      GR, color: '#3a404a', rough: 0.45, metal: 0.65, detailM: 2.5, tile: { kind: 'deck', m: 2.5, align: true, ns: 0.75, amt: 0.85 },
+      roughness: (D) => { // painted deck: worn plates, rough scorch, slick hydraulic spills
+        fillBase(D, '#7a7a7a'); speckle(D, D.S * 4, ['#5a5a5a', '#9a9a9a'], 1, 4, 0.1, 0.4);
+        blotches(D, 26, ['#d8d8d8'], 0.8, 3.5, 0.5); blotches(D, 14, ['#262626'], 0.6, 2.2, 0.6);
+        circleLine(D, R * 0.4, 0.55, '#b0b0b0');
+      },
       base: (D) => {
         fillBase(D, '#3c424c');
         const { g, S, rnd } = D, st = D.m(2.5);
@@ -1098,11 +1465,12 @@ BUILDERS.gemi = {
           vec2 a = mod(uv, r) - hr; vec2 b = mod(uv - hr, r) - hr;
           vec2 gv = dot(a, a) < dot(b, b) ? a : b;
           vec2 q = abs(gv);
-          float edge = smoothstep(0.43, 0.5, max(q.x * 0.866 + q.y * 0.5, q.y));
+          float hd = max(q.x * 0.5 + q.y * 0.866, q.x);
+          float edge = smoothstep(0.455, 0.5, hd);
           float h = vP.y;
           float wave = smoothstep(0.08, 0.0, abs(fract(h * 1.5 - uTime * 0.12) - 0.5) - 0.42);
           float fres = pow(1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vW))), 2.0);
-          float a2 = (edge * (0.05 + 0.25 * wave) + fres * 0.05) * smoothstep(0.0, 0.08, h);
+          float a2 = (edge * (0.018 + 0.2 * wave) + fres * 0.045) * smoothstep(0.0, 0.08, h) * (1.0 - 0.6 * smoothstep(0.3, 0.9, h));
           gl_FragColor = vec4(uColor, a2);
           #include <colorspace_fragment>
         }`,
@@ -1125,6 +1493,85 @@ BUILDERS.gemi = {
     particles(k, { count: k.q(50, 110, 180), half: [170, 26, 170], vel: [0, 0, -26], sway: 0, size: 0.45, color: '#e8f0ff', opacity: 0.8, y0: -70 });
     particles(k, { count: k.q(30, 60, 100), half: [170, 30, 170], vel: [0, 0, -26], sway: 0, size: 0.5, color: '#cfe0ff', opacity: 0.6, y0: 48 });
 
+    // ── v3 high-quality detail pass ──
+    if (k.hi) {
+      const d = k.d;
+      detailMat(hullMat, surfaceTex(k, 'metal', { panel: 64, repeat: [6, 1] }), 0.9);
+      detailMat(towerMat, surfaceTex(k, 'metal', { panel: 48, repeat: [2, 2] }), 0.7);
+      detailMat(nacMat, surfaceTex(k, 'metal', { panel: 32, repeat: [8, 2] }), 0.7);
+      // floodlight masts on the main deck, each throwing a dusty light cone onto the platform
+      const mastA = [0.95, -0.95, 2.3, -2.3], mastR = GR + 1.6, mastH = 12;
+      const mastMetal = std('#59616e', { rough: 0.45, metal: 0.8 });
+      k.inst(new THREE.CylinderGeometry(0.16, 0.3, mastH, 8).translate(0, mastH / 2, 0), mastMetal, mastA.length, (i, dd) => {
+        const [x, z] = ringXZ(mastR, mastA[i]); dd.position.set(x, DECK, z);
+      }, { cast: true });
+      k.inst(new THREE.BoxGeometry(2.2, 0.9, 0.8), std('#2a2f37', { rough: 0.4, metal: 0.8 }), mastA.length * 2, (i, dd) => {
+        const [x, z] = ringXZ(mastR, mastA[i >> 1]); dd.position.set(x, DECK + mastH + (i & 1 ? -1.1 : 0.2), z); dd.rotation.set(0.55, mastA[i >> 1], 0);
+      }, { cast: true });
+      k.inst(new THREE.PlaneGeometry(1.9, 0.6), basic('#e8f4ff'), mastA.length * 2, (i, dd) => {
+        const a = mastA[i >> 1], [x, z] = ringXZ(mastR - 0.42, a); dd.position.set(x, DECK + mastH + (i & 1 ? -1.1 : 0.2) - 0.2, z); dd.rotation.set(0.55, a + Math.PI, 0, 'YXZ');
+      });
+      const beams = [], spots = [];
+      mastA.forEach((a, i) => {
+        const [x, z] = ringXZ(mastR - 0.5, a), [tx, tz] = ringXZ(R * 0.42, a + (i % 2 ? -0.25 : 0.25)), y = DECK + mastH;
+        const dx = tx - x, dy = 0 - y, dz = tz - z, len = Math.hypot(dx, dy, dz);
+        beams.push({ pos: [x, y, z], dir: [dx, dy, dz], len: len * 1.05, r: 4.2, c: i % 2 ? '#bcd8ff' : '#ffffff' });
+        if (i < 2) {
+          const s = new THREE.SpotLight(i ? '#bcd4ff' : '#f2f6ff', 70, 80, 0.36, 0.7, 1.1);
+          s.position.set(x, y, z); s.target.position.set(tx, 0, tz); k.scene.add(s, s.target); spots.push(s);
+        }
+      });
+      const vb = volBeams(k, beams, { color: '#dfeaff', opacity: 0.12, falloff: 0.9, dust: 0.7, fade: 0.002, rTop: 0.08, floorH: 5 });
+      // deck conduits: a pipe bundle hugging the platform rim, with clamps
+      const pipeMat = std('#6b7482', { rough: 0.35, metal: 0.85 });
+      k.inst(new THREE.TorusGeometry(1, 0.22, 8, 160), pipeMat, 3, (i, dd) => {
+        const rr = GR + 0.7 + i * 0.5; dd.position.set(0, DECK + 0.22 + (i === 1 ? 0.1 : 0), 0); dd.rotation.x = Math.PI / 2; dd.scale.set(rr, rr, 1 + i * 0.15);
+      }, { receive: true });
+      const clampN = 72;
+      k.inst(new THREE.BoxGeometry(0.35, 0.55, 1.9), std('#d8b236', { rough: 0.5, metal: 0.5 }), clampN, (i, dd) => {
+        const a = (i / clampN) * TAU, [x, z] = ringXZ(GR + 1.2, a); dd.position.set(x, DECK + 0.25, z); dd.rotation.y = a;
+      });
+      // bridge greebles: antennas, vents, side light strips
+      const grN = 46;
+      k.inst(new THREE.BoxGeometry(1, 1, 1), towerMat, grN, (i, dd) => {
+        const side = i % 4, w = d() * 2.5 + 0.6;
+        if (side < 2) dd.position.set((side ? 1 : -1) * (11 + d() * 3), DECK + 2 + d() * 14, BZ - 8 + d() * 16);
+        else dd.position.set(-12 + d() * 24, DECK + 12.2 + (side - 2) * 8.1, BZ - 6 + d() * 12);
+        dd.scale.set(w, 0.4 + d() * 1.6, w * (0.6 + d()));
+      }, { cast: true });
+      k.inst(new THREE.BoxGeometry(1, 0.18, 0.1), basic('#ffb84a'), 24, (i, dd) => {
+        const row = i % 6, s = i < 12 ? -1 : 1; dd.position.set(s * 14.05, DECK + 1.5 + row * 1.6, BZ - 4 + (Math.floor(i / 6) % 2) * 6); dd.rotation.y = Math.PI / 2; dd.scale.set(4, 1, 1);
+      });
+      // a distant escort cruiser holding station off the port bow, running lights blinking
+      const cruiser = new THREE.Group(); cruiser.position.set(-150, 22, 135); cruiser.rotation.y = 0.5; k.scene.add(cruiser);
+      const cParts = [[0, 0, 0, 14, 6, 60], [0, 4, -8, 9, 4, 22], [0, 7, -10, 4, 3, 8], [0, -1, 32, 9, 4, 8], [7, 0, -6, 4, 3, 30], [-7, 0, -6, 4, 3, 30], [0, 0, -34, 10, 5, 10]];
+      k.inst(new THREE.BoxGeometry(1, 1, 1), towerMat, cParts.length, (i, dd) => { const [x, y, z, w, h, l] = cParts[i]; dd.position.set(x, y, z); dd.scale.set(w, h, l); }, { parent: cruiser });
+      const cWin = k.inst(new THREE.BoxGeometry(0.5, 0.3, 0.1), basic('#9fe0ff'), 40, (i, dd) => {
+        const s = i % 2 ? 1 : -1; dd.position.set(s * 7.05, -0.6 + (Math.floor(i / 20)) * 1.1, -26 + (Math.floor(i / 2) % 10) * 5); dd.rotation.y = Math.PI / 2;
+      }, { parent: cruiser });
+      k.inst(new THREE.SphereGeometry(2.4, 12, 8), basic('#6ad8ff', { additive: true, opacity: 0.85 }), 3, (i, dd) => { dd.position.set((i - 1) * 4.5, 0, -40); dd.scale.set(1, 1, 0.5); }, { parent: cruiser });
+      // slow debris belt beyond the shield
+      const belt = new THREE.Group(); belt.rotation.set(0.12, 0, -0.08); k.scene.add(belt);
+      k.inst(new THREE.DodecahedronGeometry(1, 0), std('#4a4c55', { rough: 0.9, flat: true }), 70, (i, dd) => {
+        const a = d() * TAU, rr = 190 + d() * 70; dd.position.set(Math.sin(a) * rr, -30 + d() * 60, Math.cos(a) * rr);
+        dd.rotation.set(d() * 3, d() * 3, d() * 3); const s = 0.8 + d() * d() * 7; dd.scale.set(s, s * (0.5 + d() * 0.6), s);
+      }, { parent: belt });
+      // contact occlusion under containers, turret bases, screen posts and gantry legs
+      const ao = [];
+      clusters.forEach((c) => { const [x, z] = ringXZ(R + 3.6, c); ao.push({ x, z, rx: 4.6, rz: 7.0, a: c, s: 0.9 }); });
+      for (let i = 0; i < turN; i++) { const [x, z] = ringXZ(R + 5.5, turAngles[i]); ao.push({ x, z, rx: 3.4, s: 0.9 }); }
+      for (let i = 0; i < sN; i++) { const a = screenA(i), [x, z] = ringXZ(R + 2.45, a); ao.push({ x, z, rx: 0.9, s: 0.7 }); }
+      for (const P of ventPts) ao.push({ x: P[0], z: P[2], rx: 1.4, s: 0.5 });
+      contactAO(k, ao, { opacity: 0.55 });
+      k.on((dt, t) => {
+        const fl = 0.92 + 0.08 * Math.sin(t * 13.0) * Math.sin(t * 3.7);
+        if (vb) vb.material.uniforms.uInt.value = fl;
+        for (const s of spots) s.intensity = 70 * fl;
+        cWin.material.color.setScalar(Math.sin(t * 1.3) > 0.9 ? 0.35 : 1);
+        belt.rotation.y = t * 0.004;
+        cruiser.position.y = 22 + Math.sin(t * 0.21) * 1.5;
+      });
+    }
     const gm = ground.material;
     k.on((dt, t) => {
       for (const T of turrets) {
@@ -1161,14 +1608,19 @@ BUILDERS.gemi = {
 // ── Gizli Laboratuvar: secret underground lab ──
 BUILDERS.lab = {
   R: 24, seed: 1302, weather: null,
-  grade: { exposure: 1.0, contrast: 1.12, saturation: 0.92, tint: '#d8ffe8', vignette: 0.5, bloom: { strength: 0.9, radius: 0.6, threshold: 0.75 } },
+  env: 0.38,
+  grade: { exposure: 1.02, contrast: 1.12, saturation: 1.0, tint: '#eafff4', vignette: 0.5, bloom: { strength: 0.7, radius: 0.55, threshold: 0.84 }, haze: { color: '#0e2422', density: 0.007, start: 20 } },
   build(k) {
     const R = k.R, GR = R + 3, WR = R + 10, WH = 16;
     makeSky(k, { top: '#02060a', horizon: '#0a2a2a', bottom: '#040a0a', exp: 0.6, stars: 0.06, neb: 0.25, nebA: '#0a3a2a', nebB: '#1a1040' });
-    k.scene.fog = new THREE.FogExp2('#0b1d19', 0.016);
-    makeLights(k, { hemi: ['#c8ffe8', '#0a1412', 0.65], key: ['#eafff4', 1.35, [0.25, 1, 0.3]], rim: ['#40ff9a', 0.8, [-0.6, 0.35, -0.7]] });
+    k.scene.fog = new THREE.FogExp2('#0c1817', 0.011);
+    makeLights(k, { hemi: ['#dcece8', '#0c1212', 0.55], key: ['#f4fbff', 1.45, [0.25, 1, 0.3]], rim: ['#40ff9a', 0.8, [-0.6, 0.35, -0.7]], fill: ['#9ad8ff', 0.3, [-0.4, 0.5, 0.8]] });
     const ground = makeGround(k, {
-      GR, color: '#9aa4a6', rough: 0.35, metal: 0.2, detailM: 1, bumpScale: 0.35,
+      GR, color: '#9aa4a6', rough: 0.35, metal: 0.2, detailM: 1, bumpScale: 0.35, tile: { kind: 'deck', m: 2.4, align: true, ns: 0.4, amt: 0.5 },
+      roughness: (D) => { // polished tiles, rough grout + stains, glossy chemical spills
+        fillBase(D, '#505050'); gridLines(D, 1.2, 0.06, '#c8c8c8');
+        blotches(D, 18, ['#bcbcbc'], 0.6, 2.2, 0.5); blotches(D, 10, ['#141414'], 0.8, 2.4, 0.7);
+      },
       base: (D) => {
         fillBase(D, '#8e979a');
         const { g, S, rnd } = D, st = D.m(1.2);
@@ -1343,7 +1795,7 @@ BUILDERS.lab = {
     const cr1 = k.mesh(new THREE.TorusGeometry(2.2, 0.12, 6, 40), jointM, { parent: coreG });
     const cr2 = k.mesh(new THREE.TorusGeometry(2.7, 0.1, 6, 40), armMetal, { parent: coreG, rot: [Math.PI / 2, 0, 0] });
     k.mesh(new THREE.CylinderGeometry(0.12, 0.12, WH - 13.2, 6).translate(0, (WH - 13.2) / 2, 0), jointM, { parent: coreG });
-    const coreLight = new THREE.PointLight('#40ffa8', 30, 34, 1.6); coreLight.position.set(0, 11.5, 0); k.scene.add(coreLight);
+    const coreLight = new THREE.PointLight('#40ffa8', 16, 30, 1.7); coreLight.position.set(0, 11.5, 0); k.scene.add(coreLight);
 
     // floor cables between props
     const cabN = k.q(8, 14, 20);
@@ -1367,6 +1819,64 @@ BUILDERS.lab = {
     plumes(k, { sources: ventPts, perSource: k.q(10, 16, 24), height: 5, spread: 0.7, rate: 0.3, size: 0.45, color: '#c0e8dc', color2: '#5a7a70', opacity: 0.2, wind: [0.1, 0.05] });
     particles(k, { count: k.q(60, 120, 200), half: [R + 6, 6, R + 6], vel: [0.05, 0.12, 0.03], sway: 0.5, size: 0.045, color: '#80ffc8', opacity: 0.5 });
 
+    // ── v3 high-quality detail pass ──
+    if (k.hi) {
+      const d = k.d;
+      detailMat(capMetal, surfaceTex(k, 'metal', { panel: 128, repeat: [2, 1] }), 0.5);
+      detailMat(jointM, surfaceTex(k, 'metal', { panel: 64, repeat: [1, 1] }), 0.5);
+      // dusty skylight column and cold lamp cones from the ceiling
+      const sky1 = volBeams(k, [{ pos: [0, WH + 0.3, 0], dir: [0, -1, 0], len: WH + 0.4, r: 11.5, c: '#d8fff4' }], { rTop: 0.96, opacity: 0.06, falloff: 0.7, dust: 0.9, fade: 0.002, segs: 40, floorY: 2.5, floorH: 6 });
+      const lb = [];
+      for (let i = 0; i < lampN; i += 2) { const a = (i / lampN) * TAU, [x, z] = ringXZ(18 + (i % 2) * 6, a); lb.push({ pos: [x, WH - 0.2, z], dir: [x * 0.04, -1, z * 0.04], len: WH - 0.4, r: 3.4, c: '#d8fff0' }); }
+      const lampBeams = volBeams(k, lb, { rTop: 0.3, opacity: 0.07, falloff: 1.2, dust: 0.6, fade: 0.003, floorY: 1, floorH: 5 });
+      // wall pipework: horizontal mains, vertical risers between the ribs, valve wheels
+      const pipeM = std('#6a7478', { rough: 0.35, metal: 0.85 });
+      detailMat(pipeM, surfaceTex(k, 'metal', { panel: 256, repeat: [24, 1] }), 0.3);
+      k.inst(new THREE.TorusGeometry(1, 0.2, 8, 128), pipeM, 4, (i, dd) => {
+        const rr = WR - 1.1 - (i === 3 ? 0.3 : 0); dd.position.set(0, [4.6, 5.15, 12.4, 13.0][i], 0); dd.rotation.x = Math.PI / 2; dd.scale.set(rr, rr, 1 + (i % 2) * 0.4);
+      }, { cast: true });
+      const riserN = ribN;
+      k.inst(new THREE.CylinderGeometry(0.16, 0.16, WH, 8).translate(0, WH / 2, 0), pipeM, riserN, (i, dd) => {
+        const a = ((i + 0.5) / riserN) * TAU, [x, z] = ringXZ(WR - 0.75, a); dd.position.set(x, 0, z);
+      }, { cast: true });
+      k.inst(new THREE.TorusGeometry(0.32, 0.05, 6, 16), std('#c83a2a', { rough: 0.5, metal: 0.4 }), riserN, (i, dd) => {
+        const a = ((i + 0.5) / riserN) * TAU, [x, z] = ringXZ(WR - 1.02, a); dd.position.set(x, 6.4 + (i % 3) * 1.4, z); dd.rotation.y = a;
+      });
+      // ceiling girders + cable trays
+      k.inst(new THREE.BoxGeometry(0.5, 0.9, 1), std('#2a3234', { rough: 0.5, metal: 0.7 }), 16, (i, dd) => {
+        const a = (i / 16) * TAU + 0.1, rm = (12 + WR) / 2, [x, z] = ringXZ(rm, a); dd.position.set(x, WH - 0.5, z); dd.rotation.y = a; dd.scale.set(1, 1, WR - 12);
+      }, { cast: true });
+      // biohazard signage on the wall
+      const signTex = k.tex(canvasTex(256, 128, (g, w, h) => {
+        g.fillStyle = '#d8b020'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1a1a'; g.fillRect(6, 6, w - 12, h - 12);
+        g.fillStyle = '#d8b020'; g.font = 'bold 26px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText('BİYO-RİSK', 98, 44); g.font = 'bold 18px sans-serif'; g.fillText('SEVİYE 4', 98, 80);
+        g.strokeStyle = '#d8b020'; g.lineWidth = 6; g.beginPath(); g.arc(52, 64, 30, 0, TAU); g.stroke();
+        for (let j = 0; j < 3; j++) { const a = j * TAU / 3 - Math.PI / 2; g.beginPath(); g.arc(52 + Math.cos(a) * 16, 64 + Math.sin(a) * 16, 12, 0, TAU); g.stroke(); }
+      }));
+      const signN = 6;
+      k.inst(new THREE.PlaneGeometry(4, 2), std('#ffffff', { map: signTex, emissiveMap: signTex, emissive: '#ffffff', ei: 0.25, rough: 0.6 }), signN, (i, dd) => {
+        const a = (i / signN) * TAU + 0.45, [x, z] = ringXZ(WR - 0.95, a); dd.position.set(x, 8.2, z); dd.rotation.y = a + Math.PI;
+      });
+      // outer floor: glowing service-trench strips
+      k.inst(new THREE.BoxGeometry(0.12, 0.02, 1), basic('#2aff9a'), 48, (i, dd) => {
+        const a = (i / 48) * TAU, rm = (GR + WR - 2) / 2, [x, z] = ringXZ(rm, a); dd.position.set(x, 0.005, z); dd.rotation.y = a; dd.scale.set(1, 1, WR - 2 - GR);
+      });
+      // cold gas creeping along the floor around the tube ring
+      const mist = mistRing(k, 20, R + 1, R + 8, 8, 2.2, 0, { color: '#bff8e0', color2: '#5a9a88', opacity: 0.2, drift: 0.05 });
+      // contact occlusion
+      const ao = [];
+      for (let i = 0; i < tubeN; i++) { const [x, z] = ringXZ(tubeR, tubeA(i)); ao.push({ x, z, rx: 2.6, s: 1 }); }
+      for (let i = 0; i < conN; i++) { const a = conA(i), [x, z] = ringXZ(R + 2.2, a); ao.push({ x, z, rx: 2.4, rz: 1.4, a, s: 0.8 }); }
+      for (let i = 0; i < rackN; i++) { const a = rackA(i), [x, z] = ringXZ(WR - 1.4, a); ao.push({ x, z, rx: 1.3, rz: 1.0, a, s: 0.8 }); }
+      for (let i = 0; i < armN; i++) { const [x, z] = ringXZ(R + 3.0, armA(i)); ao.push({ x, z, rx: 1.6, s: 0.9 }); }
+      contactAO(k, ao, { opacity: 0.6 });
+      k.on((dt, t) => {
+        const fl = Math.sin(t * 17.0) > 0.97 ? 0.4 : 1.0;
+        if (lampBeams) lampBeams.material.uniforms.uInt.value = fl;
+        if (sky1) sky1.material.uniforms.uInt.value = 0.85 + 0.15 * Math.sin(t * 0.4);
+      });
+    }
     const gm = ground.material;
     k.on((dt, t) => {
       for (const A of arms) {
@@ -1394,7 +1904,7 @@ BUILDERS.lab = {
       coreG.rotation.y = t * 0.4; cr1.rotation.x = t * 0.9; cr2.rotation.y = t * 1.3;
       const cp = 0.8 + 0.25 * Math.sin(t * 2.4);
       coreMat.color.setRGB(0.25 * cp, cp * 1.2, 0.66 * cp);
-      coreLight.intensity = 26 * cp;
+      coreLight.intensity = 14 * cp;
       for (let i = 0; i < tubeLights.length; i++) tubeLights[i].intensity = 12 + 3 * Math.sin(t * 1.7 + i * 2);
       lampMat.color.setScalar(Math.sin(t * 17.0) > 0.97 ? 0.4 : 1.0);
       gm.emissiveIntensity = 0.75 + 0.25 * Math.sin(t * 1.1);
@@ -1405,15 +1915,21 @@ BUILDERS.lab = {
 // ── Yıkık Şehir: ruined city crossroads, rain + lightning + fires ──
 BUILDERS.harabe = {
   R: 26, seed: 1403, weather: 'rain',
-  grade: { exposure: 0.95, contrast: 1.15, saturation: 0.78, tint: '#e8dcd0', vignette: 0.55, bloom: { strength: 0.75, radius: 0.5, threshold: 0.8 } },
+  env: 0.3,
+  grade: { exposure: 0.97, contrast: 1.15, saturation: 0.8, tint: '#e8dcd0', vignette: 0.55, bloom: { strength: 0.75, radius: 0.5, threshold: 0.8 }, haze: { color: '#3a3230', density: 0.009, start: 22 } },
   build(k) {
     const R = k.R, GR = R + 6;
     const sky = makeSky(k, { top: '#14161c', horizon: '#5a463a', bottom: '#241c18', exp: 0.55, cloud: 1, cloudColor: '#24262c', cloudLit: '#6a5040',
       sunDir: [0.3, 0.05, 1], sunColor: '#ff7a30', sunSize: 0.0, sunGlow: 0.35, flashColor: '#cfd8ff' });
     k.scene.fog = new THREE.FogExp2('#2e2a28', 0.0125);
-    const L = makeLights(k, { hemi: ['#9aa0b0', '#2a1e18', 0.55], key: ['#c8ccd8', 1.0, [-0.4, 1, -0.5]], rim: ['#ff7a30', 0.9, [0.4, 0.3, 0.85]] });
+    const L = makeLights(k, { hemi: ['#9aa0b0', '#2a1e18', 0.55], key: ['#c8ccd8', 1.0, [-0.4, 1, -0.5]], rim: ['#ff7a30', 0.9, [0.4, 0.3, 0.85]], fill: ['#7a88a8', 0.3, [0.5, 0.45, 0.6]] });
     const ground = makeGround(k, {
-      GR, color: '#2e2f33', rough: 0.55, metal: 0.15, detailM: 2,
+      GR, color: '#2e2f33', rough: 0.55, metal: 0.15, detailM: 2, tile: { kind: 'asphalt', m: 2.5, ns: 0.65, amt: 0.8 },
+      roughness: (D) => { // rain-soaked asphalt: glossy puddles and wet sheen, rough gravel and lane paint
+        fillBase(D, '#9a9a9a'); speckle(D, D.S * 6, ['#7a7a7a', '#c0c0c0'], 1, 3, 0.1, 0.45);
+        blotches(D, 40, ['#5a5a5a'], 2, 6, 0.55); blotches(D, 34, ['#101010'], 0.8, 3.2, 0.85);
+        circleLine(D, R + 1.2, 1.5, '#c8c8c8');
+      },
       base: (D) => {
         fillBase(D, '#323438');
         const { g, S } = D;
@@ -1485,7 +2001,7 @@ BUILDERS.harabe = {
       const r = k.r(GR + 9, GR + 28), [x, z] = ringXZ(r, a);
       blds.push({ x, z, a, w: k.r(8, 14), d: k.r(8, 13), h: k.r(10, 34), lean: k.r(-0.04, 0.04) });
     }
-    k.inst(boxGeo, bldMat, bN, (i, d) => {
+    const bldIM = k.inst(boxGeo, bldMat, bN, (i, d) => {
       const B = blds[i]; d.position.set(B.x, terr.heightAt(B.x, B.z) - 0.8, B.z); d.rotation.set(B.lean, B.a + k.r(-0.2, 0.2), B.lean * 0.5); d.scale.set(B.w, B.h, B.d);
     }, { cast: true, receive: true });
     // broken top slabs, tilted floors and rebar
@@ -1591,6 +2107,104 @@ BUILDERS.harabe = {
     };
     makeBolt();
 
+    // ── v3 high-quality detail pass ──
+    if (k.hi) {
+      const d = k.d, tmp = new THREE.Object3D();
+      detailMat(concrete, surfaceTex(k, 'concrete', { repeat: [1, 1] }), 1.2);
+      detailMat(poleMat, surfaceTex(k, 'metal', { panel: 256, repeat: [1, 3] }), 0.4);
+      if (bldMat.map) { const T = surfaceTex(k, 'concrete', { repeat: [2, 4] }); bldMat.bumpMap = T.bump; bldMat.bumpScale = 1.4; bldMat.needsUpdate = true; }
+      // layered skyline: a nearer ruined block line and a far, hazier one, both with a few burning windows
+      backdrop(k, { kind: 'city', r: 150, height: 60, y: -3, color: '#191717', haze: '#3a302a', lit: '#5a2a14', sun: [0.3, 1], win: '#ff7a30', winAmt: 1.2, hazeAmt: 0.35, seed: 2.1 });
+      backdrop(k, { kind: 'city', r: 228, height: 95, y: -6, color: '#262220', haze: '#3e3430', lit: '#6a3418', sun: [0.3, 1], win: '#ff9a50', winAmt: 0.7, hazeAmt: 0.6, seed: 5.7, rot: 0.8 });
+      // floor ledges on the ruins (read the real building transforms back so ledges follow their yaw/lean)
+      const mB = new THREE.Matrix4(), mL = new THREE.Matrix4(), q0 = new THREE.Quaternion(), v0 = new THREE.Vector3(), v1 = new THREE.Vector3();
+      k.inst(boxGeo, concrete, bN * 3, (i, dd) => {
+        const B = blds[(i / 3) | 0], f = [0.28, 0.52, 0.76][i % 3];
+        bldIM.getMatrixAt((i / 3) | 0, mB);
+        mL.compose(v0.set(0, f, 0), q0.identity(), v1.set(1 + 0.9 / B.w, 0.32 / B.h, 1 + 0.9 / B.d));
+        mB.multiply(mL); mB.decompose(dd.position, dd.quaternion, dd.scale);
+      }, { cast: true, receive: true });
+      // sagging, partly snapped power lines between the lamp posts
+      const tops = lamps.map((Lp) => { const [x, z] = ringXZ(R + 3.4, Lp.a); tmp.position.set(x, 0, z); tmp.rotation.set(Lp.bend, Lp.a, 0); tmp.updateMatrix(); return new THREE.Vector3(0, 6.6, 0).applyMatrix4(tmp.matrix); });
+      const seg = [];
+      for (let i = 0; i < tops.length; i++) {
+        const A = tops[i], B = tops[(i + 1) % tops.length], snapped = i % 3 === 2;
+        for (const off of [0, 0.35]) {
+          const n = 12, sag = 2.4 + off * 2;
+          for (let j = 0; j < n; j++) {
+            const t0 = j / n, t1 = (j + 1) / n;
+            if (snapped && t0 >= 0.5) { // broken: hangs down from A
+              const hx = A.x + (B.x - A.x) * 0.5, hz = A.z + (B.z - A.z) * 0.5;
+              seg.push(hx, A.y - sag * 0.9 - off, hz, hx + 0.3, 0.4, hz + 0.2); break;
+            }
+            const p0 = [A.x + (B.x - A.x) * t0, A.y + (B.y - A.y) * t0 - sag * 4 * t0 * (1 - t0) - off, A.z + (B.z - A.z) * t0];
+            const p1 = [A.x + (B.x - A.x) * t1, A.y + (B.y - A.y) * t1 - sag * 4 * t1 * (1 - t1) - off, A.z + (B.z - A.z) * t1];
+            seg.push(...p0, ...p1);
+          }
+        }
+      }
+      const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3));
+      const wires = new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: '#0c0c0e' })); wires.frustumCulled = false; k.scene.add(wires);
+      const sparkAt = tops.length > 2 ? tops[2] : tops[0];
+      const sparkP = [sparkAt.x + (tops[3 % tops.length].x - sparkAt.x) * 0.5 + 0.3, 0.5, sparkAt.z + (tops[3 % tops.length].z - sparkAt.z) * 0.5 + 0.2];
+      plumes(k, { sources: [sparkP, sparkP], perSource: 24, height: 1.6, spread: 1.4, rate: 1.4, size: 0.05, burst: 2.3, color: '#e8f4ff', color2: '#ffb040', opacity: 1, additive: true, wind: [0, 0] });
+      const sparkL = practical(k, '#bfd8ff', 0, 10, [sparkP[0], 1.0, sparkP[2]], 2);
+      // rain splashes on the plaza
+      const splashMat = shaderMat(k, {
+        additive: true, uniforms: { uColor: { value: col('#c8d4e4') } },
+        vertex: /* glsl */`varying vec2 vUv; varying float vSeed;
+          void main(){ vUv = uv; vec4 lp = vec4(position, 1.0);
+            ${GLSL_INST_SEED}
+            #ifdef USE_INSTANCING
+              lp = instanceMatrix * lp;
+            #endif
+            gl_Position = projectionMatrix * modelViewMatrix * lp; }`,
+        fragment: /* glsl */`uniform float uTime; uniform vec3 uColor; varying vec2 vUv; varying float vSeed;
+          void main(){
+            float tt = uTime * (1.6 + vSeed) + vSeed * 17.0;
+            float cyc = floor(tt); float ph = fract(tt);
+            vec2 c = vec2(0.5) + (vec2(fract(sin(cyc * 12.9 + vSeed * 7.0) * 437.5), fract(sin(cyc * 7.3 + vSeed * 3.0) * 917.1)) - 0.5) * 0.5;
+            float dd = length(vUv - c);
+            float ring = smoothstep(0.035, 0.0, abs(dd - ph * 0.32)) * (1.0 - ph) * (1.0 - ph);
+            float drop = smoothstep(0.05, 0.0, dd) * smoothstep(0.25, 0.0, ph);
+            gl_FragColor = vec4(uColor, clamp(ring * 0.55 + drop * 0.8, 0.0, 1.0));
+            #include <colorspace_fragment>
+          }`,
+      });
+      k.inst(new THREE.PlaneGeometry(1.4, 1.4).rotateX(-Math.PI / 2), splashMat, 140, (i, dd) => {
+        const a = d() * TAU, rr = Math.sqrt(d()) * (R + 5); dd.position.set(Math.sin(a) * rr, 0.03, Math.cos(a) * rr);
+      }, { order: 9 });
+      // sweeping searchlights beyond the ruins
+      const sl = [{ pos: [-118, 2, 150], ph: 0 }, { pos: [140, 2, 165], ph: 2.2 }, { pos: [-175, 2, -60], ph: 4.1 }];
+      const sBeams = volBeams(k, sl.map((S) => ({ pos: S.pos, dir: [0, 1, 0], len: 230, r: 11, c: '#dfe8ff' })), { rTop: 0.05, opacity: 0.11, falloff: 0.55, dust: 0.35, fade: 0.0035, dynamic: true, order: 4, floorH: 6 });
+      // low drifting smoke over the streets
+      mistRing(k, 26, R + 2, R + 18, 12, 3.5, 0, { color: '#4a4440', color2: '#2a2624', opacity: 0.32, drift: 0.06 });
+      // contact occlusion + warm fire bounce on the ground
+      const ao = [];
+      for (const C of cars) ao.push({ x: C.x, z: C.z, rx: 1.9, rz: 3.0, a: C.a, s: 1 });
+      for (let i = 0; i < barN; i++) { const a = (i / barN) * TAU + 0.3, [x, z] = ringXZ(R + 1.4, a); ao.push({ x, z, rx: 2.2, rz: 0.9, a: a + Math.PI / 2, s: 0.7 }); }
+      for (const Lp of lamps) { const [x, z] = ringXZ(R + 3.4, Lp.a); ao.push({ x, z, rx: 0.6, s: 0.8 }); }
+      contactAO(k, ao, { opacity: 0.62 });
+      const fireGlow = contactAO(k, firePts.filter((F) => F[1] < 1.5).map((F) => ({ x: F[0], z: F[2], rx: F[3] * 3.2, s: 1, y: 0.04 })), { opacity: 0.55, color: '#ff6a20', additive: true });
+      const signL = practical(k, '#ff4a30', 8, 18, [bx, 5, bz], 1.6);
+      const bq = new THREE.Quaternion(), up = new THREE.Vector3(0, -1, 0), dv = new THREE.Vector3();
+      k.on((dt, t) => {
+        if (sBeams) {
+          for (let i = 0; i < sl.length; i++) {
+            const S = sl[i], sw = t * 0.18 + S.ph;
+            dv.set(Math.sin(sw) * 0.55, 1, Math.cos(sw * 0.7) * 0.35 - 0.2).normalize();
+            bq.setFromUnitVectors(up, dv);
+            _d.position.set(S.pos[0], S.pos[1], S.pos[2]); _d.quaternion.copy(bq); _d.scale.set(11, 230, 11); _d.updateMatrix();
+            sBeams.setMatrixAt(i, _d.matrix);
+          }
+          sBeams.instanceMatrix.needsUpdate = true; _d.quaternion.identity();
+        }
+        const sp = Math.max(0, 1 - ((t / 2.3 + 0.13) % 1) * 6);
+        sparkL.intensity = sp * sp * 14 * (0.6 + 0.4 * Math.sin(t * 90));
+        signL.intensity = signMat.opacity > 0.5 ? 8 : 1;
+        if (fireGlow) fireGlow.material.uniforms.uOp.value = 0.5 + 0.08 * Math.sin(t * 11) + 0.05 * Math.sin(t * 27);
+      });
+    }
     const su = sky.material.uniforms, gm = ground.material, hemiBase = L.hemi.intensity;
     let nextFlash = 3, flash = 0, lastT = 0;
     k.on((dt, t) => {
@@ -1613,16 +2227,17 @@ BUILDERS.harabe = {
 // ── Yabancı Gezegen: alien planet, two moons, swaying bioluminescent plants ──
 BUILDERS.gezegen = {
   R: 27, seed: 1504, weather: 'spores',
-  grade: { exposure: 1.08, contrast: 1.05, saturation: 1.22, tint: '#ffe0f4', vignette: 0.4, bloom: { strength: 1.0, radius: 0.65, threshold: 0.72 } },
+  env: 0.32,
+  grade: { exposure: 1.06, contrast: 1.12, saturation: 1.12, tint: '#ffe6f6', vignette: 0.42, bloom: { strength: 0.85, radius: 0.6, threshold: 0.78 }, haze: { color: '#6a3478', density: 0.0065, start: 28 } },
   build(k) {
     const R = k.R, GR = R + 10;
     const SUN = [-0.3, 0.35, -1];
     makeSky(k, { top: '#120a30', horizon: '#c85a96', bottom: '#3a1a46', exp: 0.6, stars: 0.05, neb: 0.35, nebA: '#6a1a7a', nebB: '#1a6a70',
       sunDir: SUN, sunColor: '#a8fff0', sunSize: 0.0022, sunGlow: 0.5 });
-    k.scene.fog = new THREE.FogExp2('#6a3474', 0.0105);
-    makeLights(k, { hemi: ['#ffa8e8', '#1a3a38', 0.85], key: ['#c8fff4', 1.3, [SUN[0], 0.8, SUN[2]]], rim: ['#ff60c8', 1.0, [0.6, 0.4, 0.7]] });
+    k.scene.fog = new THREE.FogExp2('#5e2e6a', 0.0085);
+    makeLights(k, { hemi: ['#ffa8e8', '#1a3a38', 0.68], key: ['#d8fff6', 1.5, [SUN[0], 0.8, SUN[2]]], rim: ['#ff60c8', 1.0, [0.6, 0.4, 0.7]], fill: ['#60c8ff', 0.3, [0.3, 0.3, 1]] });
     const ground = makeGround(k, {
-      GR, color: '#4a3048', rough: 0.95, detailM: 2,
+      GR, color: '#4a3048', rough: 0.95, detailM: 2, tile: { kind: 'sand', m: 5, ns: 0.5, amt: 0.45 },
       base: (D) => {
         fillBase(D, '#4a3046');
         blotches(D, 70, ['#3a2238', '#5a3a50', '#2e1e30', '#6a4048'], 1.2, 6, 0.55);
@@ -1649,7 +2264,8 @@ BUILDERS.gezegen = {
     const moonB = new THREE.Mesh(new THREE.SphereGeometry(16, 28, 20), moonMat(k, { a: '#e89a50', b: '#a8502a', atm: '#ffb060', light: [0.7, 0.2, -0.7], craters: 0.6, bands: 14 }));
     moonB.position.set(-170, 130, 210); moonB.frustumCulled = false; k.scene.add(moonB);
     const mesaN = k.q(6, 10, 14);
-    k.inst(new THREE.CylinderGeometry(0.85, 1, 1, 9, 3).translate(0, 0.5, 0), std('#5a3048', { rough: 1, flat: true }), mesaN, (i, d) => {
+    const mesaMat = std('#5a3048', { rough: 1, flat: true });
+    k.inst(new THREE.CylinderGeometry(0.85, 1, 1, 9, 3).translate(0, 0.5, 0), mesaMat, mesaN, (i, d) => {
       const a = (i / mesaN) * TAU + k.r(-0.2, 0.2), [x, z] = ringXZ(k.r(130, 200), a); d.position.set(x, terr.heightAt(x, z) - 2, z); d.scale.set(k.r(14, 30), k.r(25, 60), k.r(14, 30));
     });
 
@@ -1702,7 +2318,7 @@ BUILDERS.gezegen = {
     const flN = k.q(6, 10, 14);
     const floaters = Array.from({ length: flN }, (_, i) => { const a = (i / flN) * TAU + k.r(-0.2, 0.2), [x, z] = ringXZ(k.r(36, 62), a); return { x, z, y: k.r(9, 22), s: k.r(1.5, 4.5), ph: k.rnd() * 6, rs: k.r(-0.2, 0.2) }; });
     const rocks = k.inst(new THREE.DodecahedronGeometry(1, 0), std('#5a3a5a', { rough: 0.95, flat: true }), flN, () => null, { dynamic: true, cast: true });
-    const rockGlow = k.inst(new THREE.ConeGeometry(0.8, 1.2, 7).rotateX(Math.PI), basic('#40ffe0'), flN, () => null, { dynamic: true });
+    const rockGlow = k.inst(new THREE.ConeGeometry(0.8, 1.2, 7).rotateX(Math.PI), basic('#40ffe0', { additive: true, opacity: 0.55 }), flN, () => null, { dynamic: true });
     // geysers: vent mounds + periodic eruptions
     const gPts = [];
     for (let i = 0; i < k.q(2, 3, 4); i++) { const a = (i / 4) * TAU + 0.45, [x, z] = ringXZ(R + k.r(4, 7), a); gPts.push([x, 0.6, z]); }
@@ -1741,6 +2357,48 @@ BUILDERS.gezegen = {
     particles(k, { count: k.q(120, 260, 420), half: [R + 10, 6, R + 10], vel: [0.15, 0.25, 0.08], sway: 1.4, size: 0.07, color: '#60ffe8', color2: '#ff70e0', opacity: 0.9 });
     particles(k, { count: k.q(30, 60, 100), half: [R + 14, 8, R + 14], vel: [0.3, 0.04, 0.1], sway: 2, size: 1.2, color: '#a060a8', opacity: 0.08, additive: false });
 
+    // ── v3 high-quality detail pass ──
+    if (k.hi) {
+      const d = k.d, sn = new THREE.Vector3(SUN[0], SUN[1], SUN[2]).normalize();
+      detailMat(mesaMat, surfaceTex(k, 'rock', { repeat: [3, 2] }), 2.5);
+      // layered horizon: alien spires in front of hazy far ridges, rims lit by the green-white sun
+      backdrop(k, { kind: 'spire', r: 150, height: 70, y: -4, color: '#2a1232', haze: '#7a3074', lit: '#b8fff0', sun: [sn.x, sn.z], hazeAmt: 0.3, seed: 3.3 });
+      backdrop(k, { kind: 'mount', r: 225, height: 70, y: -8, color: '#4a1e52', haze: '#b0508a', lit: '#e0a0ff', sun: [sn.x, sn.z], hazeAmt: 0.55, seed: 8.1, rot: 1.3 });
+      // god rays slanting in from the low sun through the coloured haze
+      const rays = [];
+      for (let i = 0; i < 7; i++) {
+        const side = (i - 3) * 13 + (d() - 0.5) * 6, up = (d() - 0.5) * 10;
+        const px = sn.x * 140 + sn.z * side, pz = sn.z * 140 - sn.x * side;
+        rays.push({ pos: [px, sn.y * 140 + 12 + up, pz], dir: [-sn.x, -sn.y * 0.9, -sn.z], len: 210, r: 7 + d() * 9, c: i % 2 ? '#a8fff0' : '#ffd0f4' });
+      }
+      const ray = volBeams(k, rays, { rTop: 0.55, opacity: 0.055, falloff: 0.35, dust: 0.75, fade: 0.0022, order: 6, floorY: 3, floorH: 12 });
+      // giant glowing stalks between the near flora and the spires (scale cue)
+      const gN = 12, giants = Array.from({ length: gN }, (_, i) => { const a = (i / gN) * TAU + d() * 0.4, [x, z] = ringXZ(R + 12 + d() * 16, a); return { x, z, y: terr.heightAt(x, z), h: 13 + d() * 12, rot: d() * TAU, c: d() < 0.5 ? '#ffffff' : '#ffd8f8' }; });
+      k.inst(stalkGeo, plantA, gN, (i, dd) => { const S = giants[i]; dd.position.set(S.x, S.y, S.z); dd.rotation.y = S.rot; dd.scale.set(2.4, S.h, 2.4); return S.c; }, { cast: true });
+      k.inst(new THREE.IcosahedronGeometry(1, 2), plantB, gN, (i, dd) => {
+        const S = giants[i]; dd.position.set(S.x + Math.cos(S.rot) * 0.25 * S.h * 0.35, S.y + S.h + 0.6, S.z - Math.sin(S.rot) * 0.25 * S.h * 0.35); dd.scale.set(1.8, 2.4, 1.8); return S.c;
+      });
+      // spore mist pooling in the hollows
+      mistRing(k, 24, R + 1.5, R + 16, 11, 3, -0.2, { color: '#f0a0e0', color2: '#7a3a88', opacity: 0.2, drift: 0.035 });
+      // coloured practicals: lantern-mushroom glow and a teal pool glow
+      const mc = shrooms.reduce((m, M) => (m.x += M.x / shN, m.z += M.z / shN, m), { x: 0, z: 0 });
+      const ml = Math.hypot(mc.x, mc.z) || 1, [mx, mz] = [mc.x / ml * (R + 3), mc.z / ml * (R + 3)];
+      const pinkL = practical(k, '#ffb060', 18, 22, [mx, 1.6, mz], 1.7);
+      const [px2, pz2] = ringXZ(R + 4.5, (1 / 5) * TAU + 1.1);
+      const tealL = practical(k, '#30ffe0', 16, 20, [px2, 1.2, pz2], 1.7);
+      // contact occlusion
+      const ao = [];
+      for (const M of shrooms) ao.push({ x: M.x, z: M.z, rx: M.s * 0.9, s: 0.7 });
+      for (const F of fronds) ao.push({ x: F.x, z: F.z, rx: F.s * 1.1, s: 0.6 });
+      for (const P of gPts) ao.push({ x: P[0], z: P[2], rx: 2.6, s: 0.8 });
+      for (let i = 0; i < stalkN; i += 2) { const S = stalks[i]; ao.push({ x: S.x, z: S.z, y: S.y + 0.03, rx: 0.9, s: 0.6 }); }
+      contactAO(k, ao, { opacity: 0.5, color: '#120618' });
+      k.on((dt, t) => {
+        if (ray) ray.material.uniforms.uInt.value = 0.85 + 0.15 * Math.sin(t * 0.23);
+        pinkL.intensity = 16 + 3 * Math.sin(t * 1.7);
+        tealL.intensity = 14 + 4 * Math.sin(t * 2.5 + 1);
+      });
+    }
     const gm = ground.material;
     k.on((dt, t) => {
       for (let i = 0; i < flN; i++) {
@@ -1761,21 +2419,39 @@ BUILDERS.gezegen = {
 // ── Kadim Tapınak: temple court, invented-god statues, torches, runes, waterfall ──
 BUILDERS.tapinak = {
   R: 25, seed: 1605, weather: 'embers',
-  grade: { exposure: 1.06, contrast: 1.1, saturation: 1.08, tint: '#fff0d8', vignette: 0.45, bloom: { strength: 0.85, radius: 0.55, threshold: 0.78 } },
+  env: 0.4,
+  grade: { exposure: 1.04, contrast: 1.14, saturation: 1.08, tint: '#fff0d8', vignette: 0.45, bloom: { strength: 0.8, radius: 0.55, threshold: 0.8 }, haze: { color: '#8a7458', density: 0.0055, start: 30 } },
   build(k) {
     const R = k.R, GR = R + 6, SUN = [0.25, 0.14, 1];
     makeSky(k, { top: '#14304e', horizon: '#e8a868', bottom: '#3a3024', exp: 0.55, cloud: 0.55, cloudColor: '#6a5a68', cloudLit: '#ffc890',
       sunDir: SUN, sunColor: '#ffd890', sunSize: 0.0032, sunGlow: 0.7 });
-    k.scene.fog = new THREE.FogExp2('#6a5e48', 0.0105);
-    makeLights(k, { hemi: ['#ffe0b0', '#2a3020', 0.75], key: ['#ffd8a0', 1.6, [0.3, 0.6, 1]], rim: ['#60ffd0', 0.6, [-0.5, 0.4, -0.8]] });
+    k.scene.fog = new THREE.FogExp2('#6a5e48', 0.0085);
+    makeLights(k, { hemi: ['#ffe0b0', '#2a3020', 0.75], key: ['#ffd8a0', 1.6, [0.3, 0.6, 1]], rim: ['#60ffd0', 0.6, [-0.5, 0.4, -0.8]], fill: ['#8aaad0', 0.32, [-0.4, 0.5, -0.9]] });
     const ground = makeGround(k, {
-      GR, color: '#a08c6a', rough: 0.9, detailM: 1.5,
+      GR, color: '#a08c6a', rough: 0.9, detailM: 1.5, tile: { kind: 'stone', polar: { course: 1.6, slab: 1.8 }, ns: 0.85, amt: 0.85 },
+      roughness: (D) => { // stone worn smooth in the middle of the court, mossy rough edges
+        fillBase(D, '#e2e2e2'); const { g } = D;
+        const gr = g.createRadialGradient(D.c, D.c, 0, D.c, D.c, D.m(R * 0.8)); gr.addColorStop(0, 'rgba(120,120,120,0.85)'); gr.addColorStop(1, 'rgba(120,120,120,0)');
+        g.fillStyle = gr; g.fillRect(0, 0, D.S, D.S); blotches(D, 30, ['#ffffff'], 0.8, 3.5, 0.6); speckle(D, D.S * 4, ['#a0a0a0', '#f0f0f0'], 1, 3, 0.1, 0.4);
+      },
       base: (D) => {
         fillBase(D, '#9c8866');
         const { g, rnd } = D;
         // radial paving: concentric courses of stone blocks
         for (let r = 1.6; r < GR; r += 1.6) {
           const n = Math.max(6, Math.round((TAU * r) / 1.8)), off = rnd() * TAU;
+          if (D.polar) {
+            // high: blocks sit exactly on the stone tile joints of courseGeometry (half-slab shift on even courses), so the
+            // painted block tones and the normal-mapped slabs agree; k.rnd advances as before (n tones) to keep the layout
+            const c = Math.round(r / 1.6) - 1, N = courseTiles(r - 1.6, r, 1.6, 1.8) * 4, sh = c % 2 === 0 ? 0.5 : 0;
+            for (let i = 0; i < n; i++) rnd();
+            for (let i = 0; i < N; i++) {
+              const a0 = ((i + sh) / N) * TAU, a1 = a0 + TAU / N, hsh = Math.abs(Math.sin(c * 91.7 + i * 12.9898) * 43758.5453) % 1;
+              const v = 132 + hsh * 34; g.fillStyle = `rgb(${v},${v * 0.88},${v * 0.66})`;
+              g.beginPath(); g.arc(D.c, D.c, D.m(r - 0.03), a0 + 0.004, a1 - 0.004); g.arc(D.c, D.c, D.m(r - 1.57), a1 - 0.004, a0 + 0.004, true); g.closePath(); g.fill();
+            }
+            continue;
+          }
           for (let i = 0; i < n; i++) {
             const a0 = off + (i / n) * TAU, a1 = a0 + TAU / n;
             const v = 130 + rnd() * 40; g.fillStyle = `rgb(${v},${v * 0.88},${v * 0.66})`;
@@ -1988,6 +2664,52 @@ BUILDERS.tapinak = {
     particles(k, { count: k.q(60, 120, 200), half: [R + 8, 4, R + 8], vel: [0.1, 0.2, 0.05], sway: 1.4, size: 0.09, color: '#ffd860', color2: '#a0ffd0', opacity: 0.95 }); // fireflies
     particles(k, { count: k.q(40, 80, 140), half: [R + 6, 5, R + 6], vel: [0.25, 0.05, 0.1], sway: 0.8, size: 0.05, color: '#f0e0c0', opacity: 0.4, additive: false });
 
+    // ── v3 high-quality detail pass ──
+    if (k.hi) {
+      const d = k.d, sn = new THREE.Vector3(SUN[0], SUN[1], SUN[2]).normalize();
+      detailMat(stone, surfaceTex(k, 'stone', { rows: 6, cols: 3, repeat: [2, 3] }), 1.4);
+      detailMat(darkStone, surfaceTex(k, 'stone', { rows: 3, cols: 2, repeat: [2, 1] }), 1.4);
+      detailMat(statueStone, surfaceTex(k, 'concrete', { repeat: [2, 2] }), 0.9);
+      detailMat(cliffMat, surfaceTex(k, 'rock', { repeat: [3, 3] }), 2.0);
+      // far ridge + near jungle canopy silhouettes, rims warmed by the low sun
+      backdrop(k, { kind: 'mount', r: 236, height: 120, y: -10, color: '#3a4a50', haze: '#c89c6c', lit: '#ffc890', sun: [sn.x, sn.z], hazeAmt: 0.5, seed: 4.4 });
+      backdrop(k, { kind: 'mount', r: 165, height: 34, y: -3, color: '#1a2a16', haze: '#5a5640', lit: '#a08a40', sun: [sn.x, sn.z], hazeAmt: 0.3, seed: 9.2, rough: 2.5, rot: 0.6 });
+      // sun shafts falling through the colonnade
+      const rays = [];
+      for (let i = 0; i < 8; i++) {
+        const side = (i - 3.5) * 7.5 + (d() - 0.5) * 3;
+        rays.push({ pos: [sn.x * 110 + sn.z * side, sn.y * 110 + 14 + (d() - 0.5) * 6, sn.z * 110 - sn.x * side], dir: [-sn.x, -sn.y - 0.12, -sn.z], len: 175, r: 2.5 + d() * 4, c: i % 3 ? '#ffd890' : '#fff0c8' });
+      }
+      const ray = volBeams(k, rays, { rTop: 0.7, opacity: 0.07, falloff: 0.3, dust: 0.8, fade: 0.003, order: 6, floorY: 3, floorH: 12 });
+      // warm ground haze and jungle mist
+      mistRing(k, 26, R + 3, R + 22, 12, 3.2, -0.6, { color: '#f0d8b0', color2: '#8a7a5a', opacity: 0.2, drift: 0.03 });
+      // ivy on column bases, extra vines on every standing column, fallen leaves in the court
+      k.inst(new THREE.SphereGeometry(1, 10, 6, 0, TAU, 0, Math.PI / 2), std('#3e6a26', { rough: 1 }), colN, (i, dd) => {
+        const C = cols[i], [x, z] = ringXZ(cr, C.a); dd.position.set(x, 0.45, z); dd.rotation.y = d() * TAU; dd.scale.set(0.95 + d() * 0.3, 0.6 + d() * 0.8, 0.95 + d() * 0.3);
+      });
+      const tall = cols.filter((C) => C.h === 8);
+      k.inst(new THREE.CylinderGeometry(0.035, 0.05, 1, 4, 4).translate(0, -0.5, 0), vineMat, Math.max(1, tall.length * 5), (i, dd) => {
+        if (!tall.length) { dd.scale.setScalar(0.001); return; }
+        const C = tall[(i / 5) | 0], aa = C.a + ((i % 5) - 2) * 0.022, [x, z] = ringXZ(cr + (d() - 0.5) * 1.1, aa);
+        dd.position.set(x, 8.45, z); dd.scale.set(1, 1.5 + d() * 4.5, 1); return d() < 0.5 ? '#ffffff' : '#b8d890';
+      });
+      const leafN = 320;
+      k.inst(new THREE.PlaneGeometry(0.22, 0.14).rotateX(-Math.PI / 2), std('#ffffff', { rough: 0.9, side: THREE.DoubleSide }), leafN, (i, dd) => {
+        const a = d() * TAU, rr = R * (0.45 + 0.6 * Math.sqrt(d())); dd.position.set(Math.sin(a) * rr, 0.015 + d() * 0.01, Math.cos(a) * rr);
+        dd.rotation.set((d() - 0.5) * 0.3, d() * TAU, (d() - 0.5) * 0.3); dd.scale.setScalar(0.7 + d() * 0.8);
+        return ['#8a6a2a', '#a8782a', '#6a5a24', '#5a7a2a', '#b88a3a'][(d() * 5) | 0];
+      }, { receive: true });
+      // contact occlusion
+      const ao = [];
+      for (const C of cols) { const [x, z] = ringXZ(cr, C.a); ao.push({ x, z, rx: 1.7, s: 0.9 }); }
+      for (let i = 0; i < brN; i++) { const [x, z] = ringXZ(R + 1.4, brA(i)); ao.push({ x, z, rx: 0.9, s: 0.8 }); }
+      contactAO(k, ao, { opacity: 0.55, color: '#1a1408' });
+      const bounce = contactAO(k, Array.from({ length: brN }, (_, i) => { const [x, z] = ringXZ(R + 1.4, brA(i)); return { x, z, rx: 3.2, s: 1, y: 0.035 }; }), { opacity: 0.32, color: '#ff8a30', additive: true });
+      k.on((dt, t) => {
+        if (ray) ray.material.uniforms.uInt.value = 0.8 + 0.2 * Math.sin(t * 0.17) * Math.sin(t * 0.41 + 1);
+        if (bounce) bounce.material.uniforms.uOp.value = 0.3 + 0.05 * Math.sin(t * 12) + 0.03 * Math.sin(t * 29);
+      });
+    }
     const gm = ground.material;
     k.on((dt, t) => {
       for (let i = 0; i < runeN; i++) {
@@ -2017,6 +2739,7 @@ export function buildArena2(id, quality = 'high') {
   if (scene.fog) scene.background = scene.fog.color.clone();
   scene.userData.grade = { ...B.grade, bloom: { ...B.grade.bloom } };
   scene.userData.weather = B.weather ?? null;
+  if (B.env != null) scene.userData.envIntensity = B.env; // render.js: studio IBL strength (default 0.6 flattened these arenas)
   scene.userData.arenaId = key;
   for (const fn of k.updaters) fn(0, 0);
   const { spawnPoints, heroSpawn } = spawnLayout(B.R);

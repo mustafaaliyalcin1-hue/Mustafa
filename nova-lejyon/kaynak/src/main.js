@@ -14,6 +14,7 @@ import './meta/events.js';
 import { voice } from './audio/voice.js';
 import { audio } from './audio/audio.js';
 import { autotest } from './autotest.js';
+import { installDev } from './devshots.js';
 
 function debugOverlay() {
   if (!/[?&]debug/.test(location.search)) return;
@@ -44,6 +45,7 @@ function boot() {
   const unlock = () => { try { voice.init?.(); } catch (e) {} window.removeEventListener('pointerdown', unlock); };
   window.addEventListener('pointerdown', unlock);
   window.__nl = { getS, PG, audio, voice };
+  if (/[?&]dev\b/.test(location.search)) installDev();
   if (/[?&]autotest/.test(location.search)) autotest();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

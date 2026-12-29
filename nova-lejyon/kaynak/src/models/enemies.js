@@ -13,6 +13,8 @@
 import * as THREE from 'three';
 import * as HUM from './humanoid.js';
 import * as B2 from './enemies2.js'; // bosses-v2: ENEMIES2 + buildEnemy2 (b2_* bosses); used guarded
+import * as TX from './textures.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // shared procedural detail maps (null in Node → materials stay plain)
 
 /* ------------------------------------------------------------------ helpers: skills & hits */
 const tele = (shape, size, time, at = 'self', arc) => {
@@ -128,8 +130,8 @@ export const ENEMIES = {
     base: { hp: 1400, atk: 85, def: 50, spd: 4.4 }, scale: 1, anim: 'swords', ai: 'melee', color: '#8a4bff',
     model: { body: 'athletic', height: 2.3, colors: { primary: '#15121e', secondary: '#2e2742', accent: '#6a42b8', skin: '#2a2238', glow: '#b07bff' },
       parts: [{ type: 'helmet_full', color: 'primary' }, { type: 'horns', color: 'accent' }, { type: 'shoulder_spikes', color: 'secondary' },
-        { type: 'cape', color: 'primary' }, { type: 'void_sword', side: 'R', color: 'glow', glow: true }, { type: 'greaves', color: 'secondary' },
-        { type: 'eyes_glow' }, { type: 'aura', color: 'glow' }] },
+        { type: 'cape', color: 'primary' }, { type: 'void_sword', side: 'R', color: 'glow', glow: true },
+        { type: 'eyes_glow' }, { type: 'aura', color: 'glow' }] }, // v3: spec greaves (2.4k tris on high) → DRESS shin guards (≤ 40k budget)
     attack: { dmg: 1.2, range: 2.3, arc: 90, anim: 'slash', knock: 1.5, fx: 'shadow', sfx: 'slash' },
     skills: [
       sk('eg_hucum', 'Gölge Hücumu', 'Gölgeye dönüşüp önündeki her şeyi biçerek ileri atılır.', 7, 'dash', 2.5, 'dash', 'shadow', '#b07bff', 'dash',
@@ -597,7 +599,7 @@ const V2_DEFS = {
     base: { hp: 1400, atk: 80, def: 46, spd: 3.4 }, scale: 1, anim: 'mage', ai: 'ranged', keepDist: 8, color: '#b46bff',
     model: { body: 'slim', height: 2.3, colors: { primary: '#140e1f', secondary: '#33204a', accent: '#d9a63a', skin: '#4a3a5a', glow: '#c48bff' },
       parts: [{ type: 'robe', color: 'primary' }, { type: 'hood', color: 'secondary' }, { type: 'crown', color: 'accent' }, { type: 'staff', side: 'R', color: 'accent' },
-        { type: 'cape', color: 'secondary' }, { type: 'runes_orbit', color: 'glow', glow: true }, { type: 'eyes_glow' }] },
+        { type: 'runes_orbit', color: 'glow', glow: true }, { type: 'eyes_glow' }] }, // v3: cape dropped (robe already floor-long; ≤ 40k tris)
     attack: { dmg: 1.1, range: 10, arc: 0, anim: 'cast', proj: { speed: 14, color: '#c48bff', size: 0.28, kind: 'orb' }, knock: 0.5, fx: 'shadow', sfx: 'magic', element: 'shadow' },
     skills: [
       sk('e2tb_emme', 'Ruh Emme', 'Çevresindeki düşmanların canını emip kendine aktaran karanlık bir halka açar.', 10, 'drain', 2.2, 'cast', 'shadow', '#c48bff', 'void',
@@ -624,7 +626,7 @@ const V2_DEFS = {
     desc: 'Zamanın aralarında kaybolup üç farklı anda birden vuran; yaralanınca kendi zamanını geri saran şövalye.',
     base: { hp: 1500, atk: 86, def: 54, spd: 4.4 }, scale: 1, anim: 'swords', ai: 'melee', color: '#4ae0d0',
     model: { body: 'athletic', height: 2.3, colors: { primary: '#7a5a2a', secondary: '#2c2418', accent: '#e8c46a', skin: '#6b5638', glow: '#4ae0d0' },
-      parts: [{ type: 'helmet_full', color: 'accent' }, { type: 'shoulder_spikes', color: 'accent' }, { type: 'cape', color: 'secondary' }, { type: 'greaves', color: 'accent' },
+      parts: [{ type: 'helmet_full', color: 'accent' }, { type: 'shoulder_spikes', color: 'accent' }, { type: 'cape', color: 'secondary' },
         { type: 'clock_halo', color: 'glow', glow: true }, { type: 'sword', side: 'R', color: 'glow' }, { type: 'eyes_glow' }] },
     attack: { dmg: 1.25, range: 2.4, arc: 100, anim: 'slash', knock: 1.5, fx: 'time', sfx: 'slash', element: 'time' },
     skills: [
@@ -773,11 +775,26 @@ export function enemiesForLevel(level, opts = {}) {
 }
 
 /* ------------------------------------------------------------------ geometry cache (shared, never disposed) */
+// v3 graphics: build quality ('low' | 'medium' | 'high'), read once per buildEnemy() from globalThis.__NL_QUALITY ('ultra' → high).
+// low = today's (or fewer) meshes/tris, medium = a few signature details + detail maps, high = full detail + shadows.
+let LQ = 'high';
+const readQ = () => { const q = globalThis.__NL_QUALITY; return q === 'low' || q === 'medium' ? q : 'high'; };
+const HI = () => LQ === 'high', MED = () => LQ !== 'low';
 const GC = new Map();
 const gcache = (key, make) => { let g = GC.get(key); if (!g) { g = make(); g.userData.shared = true; GC.set(key, g); } return g; };
+const SPH_SEG = { low: [10, 7], medium: [14, 10], high: [20, 14] };
 const G = {
   box: () => gcache('box', () => new THREE.BoxGeometry(1, 1, 1)),
-  sph: (q = 1) => gcache('sph' + q, () => new THREE.SphereGeometry(1, q ? 14 : 8, q ? 10 : 6)),
+  sph: (q = 1) => { const sg = q ? SPH_SEG[LQ] : [8, 6]; return gcache('sph' + sg, () => new THREE.SphereGeometry(1, sg[0], sg[1])); },
+  // small props (floating eyes, orbs ≤ 0.1 m): 12×8 on high/medium, 8×6 on low
+  sphS: () => { const sg = LQ === 'low' ? [8, 6] : [12, 8]; return gcache('sph' + sg, () => new THREE.SphereGeometry(1, sg[0], sg[1])); },
+  // bevelled box (rounded edges catch rim light; high only — box elsewhere)
+  rbox: () => (HI() ? gcache('rbox', () => roundedBox(0.12)) : G.box()),
+  // half-sphere shell (armour plates, carapace segments, hoods)
+  dome: () => gcache('dome' + LQ, () => new THREE.SphereGeometry(1, HI() ? 18 : 10, HI() ? 8 : 5, 0, Math.PI * 2, 0, Math.PI / 2)),
+  // flat curved blade (claws, horns, mandibles): cone squashed later by scale
+  claw: () => gcache('claw', () => { const g = new THREE.ConeGeometry(1, 1, 4, 3); const P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i) + 0.5; P.setZ(i, P.getZ(i) + y * y * 0.9); } g.computeVertexNormals(); return g; }),
   cyl: (taper = 1, sides = 8) => gcache(`cyl${taper},${sides}`, () => new THREE.CylinderGeometry(taper, 1, 1, sides)),
   cone: (sides = 8) => gcache('cone' + sides, () => new THREE.ConeGeometry(1, 1, sides)),
   tor: (tube = 0.08, ts = 32) => gcache(`tor${tube},${ts}`, () => new THREE.TorusGeometry(1, tube, 6, ts)),
@@ -785,6 +802,15 @@ const G = {
   oct: () => gcache('oct', () => new THREE.OctahedronGeometry(1, 0)),
   dod: () => gcache('dod', () => new THREE.DodecahedronGeometry(1, 0)),
 };
+function roundedBox(r) {
+  // unit box with bevelled edges: subdivided box whose vertices are pulled towards a rounded-box surface
+  const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), P = g.attributes.position, h = 0.5 - r, v = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i); c.set(Math.max(-h, Math.min(h, v.x)), Math.max(-h, Math.min(h, v.y)), Math.max(-h, Math.min(h, v.z)));
+    const d = v.clone().sub(c); if (d.lengthSq() > 1e-9) { d.setLength(r); v.copy(c).add(d); } P.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); return g;
+}
 // dragon wing membrane (custom fan), cached per side
 function wingGeo(side) {
   return gcache('wing' + side, () => {
@@ -814,6 +840,11 @@ function makeKit() {
       side: o.double ? THREE.DoubleSide : THREE.FrontSide,
       emissive: o.glow ? color : (o.emissive || '#000000'), emissiveIntensity: o.glow ? (o.ei ?? 1.6) : (o.ei ?? 1),
     });
+    // detail maps (medium/high): grey detail × colour, normal + roughness variation; shared cached textures, no extra draws
+    if (o.tex && LQ !== 'low' && !o.glow) {
+      try { const maps = TX.getMaps(o.tex, { quality: LQ }); if (maps) TX.applyMaps(m, maps, { normalScale: o.ns ?? maps.normalScale }); } catch (e) { /* plain */ }
+    }
+    if (o.glow) m.toneMapped = o.toneMapped ?? true;
     m.userData.baseEm = m.emissive.clone(); m.userData.baseEI = m.emissiveIntensity; m.userData.glow = !!o.glow;
     cache.set(key, m); materials.push(m); if (o.glow) glowMats.push(m);
     return m;
@@ -824,8 +855,9 @@ function makeKit() {
       else { m.emissive.set(hex); m.emissiveIntensity = Math.max(0.9, m.userData.glow ? m.userData.baseEI : 0.9); }
     }
   }
-  const dispose = () => { for (const m of materials) m.dispose(); };
-  return { materials, glowMats, mat, tint, dispose };
+  const geos = []; // geometries owned by this rig (static-mesh merges); everything else is shared
+  const dispose = () => { for (const m of materials) m.dispose(); for (const g of geos) g.dispose(); geos.length = 0; };
+  return { materials, glowMats, mat, tint, dispose, geos };
 }
 
 /* ------------------------------------------------------------------ mesh helpers */
@@ -848,6 +880,34 @@ function seg(parent, a, b, r, mat, taper = 1, sides = 7) {
   m.quaternion.setFromUnitVectors(_up, d.normalize());
   parent.add(m);
   return m;
+}
+// mark a mesh that an updater moves/scales on its own (kept out of static merging)
+const dyn = (m) => { m.userData.dyn = 1; return m; };
+// Merge sibling meshes that share a material and never move relative to their parent into one mesh per (node, material):
+// a custom enemy drops from ~30-90 draw calls to ~10-35 with identical triangles and look. Animated pivots keep working
+// (their children merge under them); meshes flagged dyn() or with children are left alone.
+const _mm = new THREE.Matrix4();
+function mergeStatic(root, kit, only) {
+  const nodes = [];
+  root.traverse((o) => { if (o.children.length > 1 && (!only || only(o))) nodes.push(o); });
+  for (const n of nodes) {
+    const groups = new Map();
+    for (const ch of n.children) {
+      if (!ch.isMesh || ch.isSkinnedMesh || ch.isInstancedMesh || ch.userData.dyn || ch.children.length || Array.isArray(ch.material)) continue;
+      ch.updateMatrix(); if (ch.matrix.determinant() <= 0) continue;
+      const g = ch.geometry, key = ch.material.uuid + '|' + (g.index ? 'i' : 'n') + '|' + Object.keys(g.attributes).sort().join(',');
+      let l = groups.get(key); if (!l) groups.set(key, (l = [])); l.push(ch);
+    }
+    for (const list of groups.values()) {
+      if (list.length < 2) continue;
+      const geos = list.map((m) => m.geometry.clone().applyMatrix4(_mm.copy(m.matrix)));
+      let merged = null; try { merged = mergeGeometries(geos, false); } catch (e) { merged = null; }
+      for (const g of geos) g.dispose();
+      if (!merged) continue;
+      const mm = new THREE.Mesh(merged, list[0].material); mm.name = list[0].name || 'merged'; mm.userData.merged = true;
+      n.add(mm); for (const m of list) n.remove(m); kit.geos.push(merged);
+    }
+  }
 }
 function piv(parent, name, p = [0, 0, 0]) { const o = new THREE.Object3D(); o.name = name; o.position.set(p[0], p[1], p[2]); parent.add(o); return o; }
 const BONE_NAMES = ['hips', 'spine', 'chest', 'neck', 'head', 'shL', 'shR', 'armL', 'armR', 'elL', 'elR', 'handL', 'handR', 'legL', 'legR', 'knL', 'knR', 'footL', 'footR'];
@@ -1032,8 +1092,8 @@ function fallbackPart(c, part) {
 // Each returns { root, bones, height, radius, headY, updaters } in native units (def.scale applied later).
 function buildInsect(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const shell = kit.mat(C.primary, { metal: 0.4, rough: 0.35 }), shell2 = kit.mat(C.secondary, { metal: 0.3, rough: 0.45 });
-  const legM = kit.mat(C.skin, { metal: 0.2, rough: 0.6 }), glow = kit.mat(C.glow, { glow: true }), acc = kit.mat(C.accent, { metal: 0.3, rough: 0.4 });
+  const shell = kit.mat(C.primary, { metal: 0.4, rough: 0.35, tex: 'scales', ns: 0.3 }), shell2 = kit.mat(C.secondary, { metal: 0.3, rough: 0.45, tex: 'scales', ns: 0.3 });
+  const legM = kit.mat(C.skin, { metal: 0.2, rough: 0.6, tex: 'leather' }), glow = kit.mat(C.glow, { glow: true }), acc = kit.mat(C.accent, { metal: 0.3, rough: 0.4 });
   const { b, v } = skeleton(root, {
     hips: [0, 0.55, -0.15], spine: [0, 0.02, 0.12], chest: [0, 0, 0.2], neck: [0, 0.02, 0.18], head: [0, 0, 0.08],
     shL: [0.18, -0.02, 0.06], elL: [0.28, 0.12, 0.12], handL: [0.06, -0.6, 0.08],
@@ -1048,6 +1108,15 @@ function buildInsect(spec, kit) {
   M(b.chest, G.sph(), shell, [0, 0.02, 0.04], [0.22, 0.17, 0.18]);
   M(b.chest, G.cone(5), acc, [0, 0.18, -0.02], [0.05, 0.16, 0.05], [-0.5, 0, 0]);
   M(b.head, G.sph(), shell2, [0, 0, 0.08], [0.16, 0.13, 0.17]);
+  if (MED()) { // overlapping chitin plates along the abdomen (one merged mesh)
+    for (let i = 0; i < 4; i++) { const z = -0.08 - i * 0.14; M(b.hips, G.dome(), shell, [0, 0.2 + (i === 1 || i === 2 ? 0.03 : 0), z], [0.27 - Math.abs(i - 1.5) * 0.04, 0.1, 0.12], [-0.25, 0, 0]); }
+    M(b.head, G.dome(), shell, [0, 0.05, 0.06], [0.17, 0.09, 0.15], [0.35, 0, 0]);
+  }
+  if (HI()) {
+    for (let i = 0; i < 4; i++) M(i < 2 ? b.chest : b.spine, G.claw(), acc, [0, 0.17 - (i % 2) * 0.02, -0.04 + (i % 2) * 0.1], [0.02, 0.12 - i * 0.015, 0.02], [-0.6, 0, 0]);
+    for (const x of [-1, 1]) { M(b.head, G.claw(), acc, [x * 0.07, -0.07, 0.2], [0.022, 0.17, 0.03], [Math.PI / 2, -x * Math.PI / 2, 0]);
+      for (let i = 0; i < 2; i++) M(b.head, G.sph(0), glow, [x * (0.05 + i * 0.05), 0.1 - i * 0.02, 0.16 - i * 0.04], 0.02); }
+  }
   for (const sd of ['L', 'R']) {
     const x = sd === 'L' ? 1 : -1;
     M(b.head, G.sph(0), glow, [x * 0.085, 0.05, 0.18], 0.045);
@@ -1064,13 +1133,14 @@ function buildInsect(spec, kit) {
     M(b['kn' + sd], G.sph(0), acc, [0, 0, 0], 0.05);
     seg(b['kn' + sd], [0, 0, 0], [x * 0.08, -0.6, -0.05], 0.042, legM, 0.4);
     M(b['foot' + sd], G.cone(5), acc, [0, 0, 0], [0.03, 0.08, 0.03], [Math.PI, 0, 0]);
+    if (HI()) { M(b['el' + sd], G.claw(), acc, [x * 0.02, 0.04, 0], [0.016, 0.1, 0.016], [0, 0, -x * 0.6]); M(b['kn' + sd], G.claw(), acc, [x * 0.02, 0.04, 0], [0.016, 0.1, 0.016], [0, 0, -x * 0.6]); }
   }
   return { root, bones: b, height: 0.95, radius: 0.55, headY: 0.78, updaters: up };
 }
 
 function buildDrone(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const hull = kit.mat(C.primary, { metal: 0.8, rough: 0.3 }), dark = kit.mat(C.secondary, { metal: 0.6, rough: 0.5 });
+  const hull = kit.mat(C.primary, { metal: 0.8, rough: 0.3, tex: 'metalPanel' }), dark = kit.mat(C.secondary, { metal: 0.6, rough: 0.5, tex: 'carbon' });
   const acc = kit.mat(C.accent, { metal: 0.5, rough: 0.4 }), core = kit.mat(C.glow, { glow: true, ei: 2 }), eye = kit.mat('#ffe0a0', { glow: true, ei: 2.2 });
   const { b, v } = skeleton(root, {
     hips: [0, 1.4, 0], spine: [0, 0, 0], chest: [0, 0, 0], neck: [0, 0.02, 0.22], head: [0, 0, 0.06],
@@ -1080,10 +1150,17 @@ function buildDrone(spec, kit) {
   M(b.chest, G.sph(), hull, [0, 0, 0], [0.3, 0.24, 0.34]);
   M(b.chest, G.tor(0.14, 24), acc, [0, 0, 0], [0.31, 0.31, 0.31], [Math.PI / 2, 0, 0]);
   M(b.chest, G.box(), dark, [0, 0.2, -0.05], [0.18, 0.06, 0.22]);
-  const coreM = M(b.hips, G.sph(), core, [0, -0.2, 0], [0.13, 0.13, 0.13]);
+  const coreM = dyn(M(b.hips, G.sph(), core, [0, -0.2, 0], [0.13, 0.13, 0.13]));
   for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4; M(b.hips, G.cone(4), dark, [Math.cos(a) * 0.12, -0.3, Math.sin(a) * 0.12], [0.03, 0.1, 0.03], [Math.PI, 0, 0]); }
   M(b.head, G.cyl(1, 12), dark, [0, 0, 0.02], [0.11, 0.06, 0.11], [Math.PI / 2, 0, 0]);
   M(b.head, G.sph(), eye, [0, 0, 0.05], [0.08, 0.08, 0.05]);
+  if (HI()) {
+    // hazard stripes, warhead nose cone, armoured eye hood, antennae, warhead fins
+    for (let i = 0; i < 5; i++) M(b.chest, G.box(), i % 2 ? dark : acc, [(i - 2) * 0.05, 0.215, 0.1], [0.045, 0.012, 0.12], [0, 0, 0]);
+    M(b.head, G.dome(), dark, [0, 0.03, 0.02], [0.13, 0.08, 0.12], [0.2, 0, 0]);
+    for (const x of [-1, 1]) seg(b.chest, [x * 0.08, 0.2, -0.12], [x * 0.12, 0.42, -0.2], 0.008, dark, 0.6, 5);
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; M(b.hips, G.box(), acc, [Math.cos(a) * 0.09, -0.26, Math.sin(a) * 0.09], [0.008, 0.08, 0.06], [0, -a, 0]); }
+  }
   const rotors = [];
   for (const [arm, sh, el, end] of [['arm', 'sh', 'el', 'hand'], ['leg', 'leg', 'kn', 'foot']]) {
     for (const sd of ['L', 'R']) {
@@ -1107,8 +1184,8 @@ function buildDrone(spec, kit) {
 
 function buildDragon(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const hull = kit.mat(C.primary, { metal: 0.8, rough: 0.35 }), bronze = kit.mat(C.secondary, { metal: 0.85, rough: 0.35 });
-  const gold = kit.mat(C.accent, { metal: 0.9, rough: 0.25 }), dark = kit.mat(C.skin, { metal: 0.5, rough: 0.6 }), glow = kit.mat(C.glow, { glow: true, ei: 2 });
+  const hull = kit.mat(C.primary, { metal: 0.8, rough: 0.35, tex: 'metalPanel' }), bronze = kit.mat(C.secondary, { metal: 0.85, rough: 0.35, tex: 'metal' });
+  const gold = kit.mat(C.accent, { metal: 0.9, rough: 0.25 }), dark = kit.mat(C.skin, { metal: 0.5, rough: 0.6, tex: 'carbon' }), glow = kit.mat(C.glow, { glow: true, ei: 2 });
   const memb = kit.mat(C.glow, { glow: true, ei: 0.8, opacity: 0.45, double: true });
   const { b, v } = skeleton(root, {
     hips: [0, 1.05, -0.55], spine: [0, 0.05, 0.5], chest: [0, 0.1, 0.45], neck: [0, 0.35, 0.45], head: [0, 0.88, 0.62],
@@ -1127,7 +1204,17 @@ function buildDragon(spec, kit) {
   for (const sd of ['L', 'R']) { const x = sd === 'L' ? 1 : -1; seg(b.spine, [x * 0.42, 0.15, -0.4], [x * 0.45, 0.2, 0.4], 0.02, glow); }
   // neck
   const nk = [[0, 0, 0], [0, 0.35, 0.25], [0, 0.65, 0.45], [0, 0.88, 0.62]];
-  for (let i = 0; i < 3; i++) { seg(b.neck, nk[i], nk[i + 1], 0.24 - i * 0.03, hull, 0.88); M(b.neck, G.tor(0.2, 16), bronze, nk[i + 1], 0.2 - i * 0.02, [Math.PI / 2 - 0.5, 0, 0]); }
+  for (let i = 0; i < 3; i++) { seg(b.neck, nk[i], nk[i + 1], 0.24 - i * 0.03, hull, 0.88, HI() ? 12 : 7); M(b.neck, G.tor(0.2, 16), bronze, nk[i + 1], 0.2 - i * 0.02, [Math.PI / 2 - 0.5, 0, 0]); }
+  if (MED()) { // serrated dorsal fins along the neck (one merged mesh) — strong dragon silhouette from the battle camera
+    for (let i = 0; i < 5; i++) { const f = i / 4, a = nk[Math.min(2, Math.floor(f * 3))], c = nk[Math.min(3, Math.floor(f * 3) + 1)], k = f * 3 - Math.floor(f * 3);
+      const r = 0.24 - f * 0.08; M(b.neck, G.claw(), gold, [0, a[1] + (c[1] - a[1]) * k + r * 0.85, a[2] + (c[2] - a[2]) * k - r * 0.45], [0.035, 0.26 - f * 0.08, 0.1], [-0.9, 0, 0]); }
+  }
+  if (HI()) {
+    // armoured belly vents, reactor grille, hip exhausts
+    for (let i = 0; i < 5; i++) M(b.chest, G.box(), dark, [0, -0.05 + (i - 2) * 0.07, 0.66], [0.2, 0.02, 0.03]);
+    for (const x of [-1, 1]) { M(b.hips, G.cyl(0.7, 12), dark, [x * 0.22, 0.25, -0.75], [0.09, 0.16, 0.09], [-1.2, 0, 0]); M(b.hips, G.cyl(1, 12), glow, [x * 0.22, 0.19, -0.83], [0.065, 0.01, 0.065], [-1.2, 0, 0]); }
+    for (const [p, y, z] of [[b.spine, 0.4, 0.2], [b.spine, 0.42, -0.15], [b.hips, 0.42, -0.25]]) for (const x of [-1, 1]) M(p, G.dome(), bronze, [x * 0.3, y - 0.12, z], [0.2, 0.12, 0.22], [0, 0, x * -0.6]);
+  }
   // head
   M(b.head, G.box(), hull, [0, 0.05, 0.2], [0.42, 0.3, 0.55]);
   M(b.head, G.box(), bronze, [0, 0.0, 0.6], [0.32, 0.2, 0.42]);
@@ -1159,6 +1246,7 @@ function buildDragon(spec, kit) {
     seg(b['kn' + sd], [0, 0, 0], [0, -0.42, -0.12], 0.13, dark, 0.8);
     M(b['foot' + sd], G.box(), hull, [0, -0.03, 0.1], [0.3, 0.1, 0.36]);
     for (let i = -1; i <= 1; i++) M(b['foot' + sd], G.cone(4), steel, [i * 0.09, -0.04, 0.32], [0.035, 0.15, 0.035], [Math.PI / 2, 0, 0]);
+    if (HI()) { M(b['sh' + sd], G.dome(), gold, [x * 0.05, 0.08, 0], [0.26, 0.16, 0.28], [0, 0, -x * 0.5]); M(v['leg' + sd], G.dome(), gold, [x * 0.08, 0.05, 0], [0.3, 0.18, 0.33], [0, 0, -x * 0.55]); }
     // wings
     const wing = piv(b.chest, 'wing' + sd, [x * 0.4, 0.45, -0.05]);
     const wp = [[0, 0, 0], [1.2 * x, 0.5, -0.2], [2.2 * x, 0.1, -0.4], [1.9 * x, -0.3, -0.75], [1.4 * x, -0.5, -0.95]];
@@ -1166,6 +1254,7 @@ function buildDragon(spec, kit) {
     for (let i = 2; i < 5; i++) seg(wing, wp[1], wp[i], 0.035, hull, 0.5);
     M(wing, wingGeo(x), memb);
     M(wing, G.cone(4), gold, wp[1], [0.06, 0.22, 0.06], [0, 0, -x * 0.8]);
+    if (HI()) for (let i = 2; i < 5; i++) M(wing, G.claw(), steel, wp[i], [0.03, 0.18, 0.03], [0, 0, -x * (1.2 + i * 0.25)]);
     up.push((dt, t) => { wing.rotation.z = x * (0.15 + Math.sin(t * 1.7) * 0.22); wing.rotation.y = x * 0.25; });
   }
   // tail
@@ -1183,8 +1272,8 @@ function buildDragon(spec, kit) {
 
 function buildQueen(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const shell = kit.mat(C.primary, { metal: 0.45, rough: 0.3 }), shell2 = kit.mat(C.secondary, { metal: 0.35, rough: 0.4 });
-  const leg = kit.mat(C.skin, { metal: 0.3, rough: 0.5 }), acc = kit.mat(C.accent, { metal: 0.5, rough: 0.3 }), glow = kit.mat(C.glow, { glow: true, ei: 1.8 });
+  const shell = kit.mat(C.primary, { metal: 0.45, rough: 0.3, tex: 'scales', ns: 0.35 }), shell2 = kit.mat(C.secondary, { metal: 0.35, rough: 0.4, tex: 'scales', ns: 0.35 });
+  const leg = kit.mat(C.skin, { metal: 0.3, rough: 0.5, tex: 'leather' }), acc = kit.mat(C.accent, { metal: 0.5, rough: 0.3 }), glow = kit.mat(C.glow, { glow: true, ei: 1.8 });
   const wingM = kit.mat('#bff7ff', { glow: true, ei: 0.5, opacity: 0.35, double: true });
   const { b, v } = skeleton(root, {
     hips: [0, 0.9, -0.1], spine: [0, 0.15, 0.15], chest: [0, 0.55, 0.05], neck: [0, 0.38, 0.05], head: [0, 0.12, 0.05],
@@ -1196,6 +1285,10 @@ function buildQueen(spec, kit) {
   for (let i = 0; i < 3; i++) M(b.hips, G.tor(0.1, 20), acc, [0, 0.1, -0.5 - i * 0.32], [0.5 - i * 0.06, 0.42 - i * 0.05, 0.4], [0, 0, 0]);
   for (let i = 0; i < 6; i++) { const x = (i % 2 ? 1 : -1); M(b.hips, G.sph(0), glow, [x * 0.42, -0.05 + (i >> 1) * 0.12, -0.7 - (i >> 1) * 0.28], 0.11); }
   M(b.hips, G.cone(6), acc, [0, 0.05, -1.75], [0.12, 0.4, 0.12], [-Math.PI / 2, 0, 0]);
+  if (MED()) for (let i = 0; i < 4; i++) M(b.hips, G.dome(), shell2, [0, 0.36 - Math.abs(i - 1.5) * 0.06, -0.42 - i * 0.28], [0.44 - Math.abs(i - 1.5) * 0.08, 0.14, 0.2], [-0.2, 0, 0]);
+  if (HI()) { for (let i = 0; i < 5; i++) M(b.hips, G.claw(), acc, [0, 0.5 - Math.abs(i - 2) * 0.06, -0.35 - i * 0.26], [0.03, 0.22, 0.05], [-0.7, 0, 0]);
+    M(b.chest, G.dome(), shell2, [0, 0.3, -0.05], [0.4, 0.16, 0.32], [-0.15, 0, 0]);
+    for (const x of [-1, 1]) M(b.head, G.claw(), acc, [x * 0.12, -0.1, 0.25], [0.035, 0.28, 0.05], [Math.PI / 2, -x * Math.PI / 2, 0]); }
   // thorax / chest
   M(b.spine, G.sph(), shell2, [0, 0.25, 0.05], [0.38, 0.45, 0.32]);
   M(b.chest, G.sph(), shell, [0, 0.1, 0], [0.42, 0.32, 0.34]);
@@ -1241,7 +1334,7 @@ function buildQueen(spec, kit) {
 
 function buildCrystalGiant(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const rock = kit.mat(C.primary, { metal: 0.05, rough: 0.9, flat: true }), rock2 = kit.mat(C.secondary, { metal: 0.05, rough: 0.95, flat: true });
+  const rock = kit.mat(C.primary, { metal: 0.05, rough: 0.9, flat: true, tex: 'leather', ns: 0.7 }), rock2 = kit.mat(C.secondary, { metal: 0.05, rough: 0.95, flat: true, tex: 'leather', ns: 0.7 });
   const cry = kit.mat(C.accent, { glow: true, ei: 0.7, flat: true, opacity: 0.92 }), core = kit.mat(C.glow, { glow: true, ei: 2.2 });
   const { b, v } = skeleton(root, {
     hips: [0, 1.02, 0], spine: [0, 0.15, 0], chest: [0, 0.45, 0], neck: [0, 0.55, 0.05], head: [0, 0.02, 0.1],
@@ -1252,6 +1345,11 @@ function buildCrystalGiant(spec, kit) {
   M(b.spine, G.ico(1), rock, [0, 0.15, 0], [0.45, 0.38, 0.35]);
   M(b.chest, G.ico(1), rock, [0, 0.15, 0], [0.7, 0.55, 0.5]);
   M(b.chest, G.oct(), core, [0, 0.15, 0.45], [0.15, 0.2, 0.1]);
+  if (HI()) { // glowing fault lines radiating from the core + a heavier brow ridge
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; M(b.chest, G.box(), core, [Math.cos(a) * 0.26, 0.15 + Math.sin(a) * 0.22, 0.4 - Math.abs(Math.sin(a)) * 0.08], [0.24, 0.018, 0.02], [0, 0, a]); }
+    M(b.head, G.dod(), rock2, [0, 0.2, 0.12], [0.2, 0.07, 0.12]);
+    for (let i = 0; i < 5; i++) M(b.spine, G.oct(), cry, [(i - 2) * 0.16, 0.28 + (i % 2) * 0.08, -0.32], [0.07, 0.3 - Math.abs(i - 2) * 0.06, 0.07], [-0.5, 0, (i - 2) * 0.25]);
+  }
   // crystal clusters on shoulders/back
   const clusters = [[0.45, 0.6, -0.15, 0.3, 0.55], [-0.45, 0.6, -0.15, -0.3, 0.55], [0.2, 0.7, -0.3, 0.1, 0.7], [-0.15, 0.68, -0.32, -0.15, 0.6],
     [0, 0.55, -0.42, 0, 0.5], [0.55, 0.45, 0.05, 0.6, 0.4], [-0.55, 0.45, 0.05, -0.6, 0.4], [0.3, 0.35, -0.45, 0.2, 0.45], [-0.3, 0.35, -0.45, -0.2, 0.45]];
@@ -1300,11 +1398,11 @@ function buildVoidStar(spec, kit) {
   for (let i = 0; i < 14; i++) { const y = 1 - (i + 0.5) / 14 * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)); }
   for (const d of dirs) { const c = new THREE.Mesh(G.cone(5), glow); c.scale.set(0.07, 0.45, 0.07); c.position.copy(d).multiplyScalar(0.78); c.quaternion.setFromUnitVectors(_up, d); corona.add(c); }
   // rings
-  const r1 = M(b.chest, G.tor(0.025, 48), glow, [0, 0, 0], 1.15, [Math.PI / 2 + 0.35, 0, 0]);
-  const r2 = M(b.chest, G.tor(0.02, 48), kit.mat(C.accent, { glow: true, ei: 1.6 }), [0, 0, 0], 1.35, [Math.PI / 2 - 0.5, 0.4, 0]);
+  const r1 = dyn(M(b.chest, G.tor(0.025, 48), glow, [0, 0, 0], 1.15, [Math.PI / 2 + 0.35, 0, 0]));
+  const r2 = dyn(M(b.chest, G.tor(0.02, 48), kit.mat(C.accent, { glow: true, ei: 1.6 }), [0, 0, 0], 1.35, [Math.PI / 2 - 0.5, 0.4, 0]));
   // eye
   M(b.head, G.sph(), white, [0, 0, 0], [0.22, 0.2, 0.12]);
-  const pupil = M(b.head, G.sph(0), coreM, [0, 0, 0.1], [0.09, 0.14, 0.05]);
+  const pupil = dyn(M(b.head, G.sph(0), coreM, [0, 0, 0.1], [0.09, 0.14, 0.05]));
   M(b.head, G.tor(0.12, 24), dark, [0, 0, 0.02], 0.24);
   // tendrils (arms) and lower tendrils (legs)
   for (const sd of ['L', 'R']) {
@@ -1340,9 +1438,9 @@ const sideX = (sd) => (sd === 'L' ? 1 : -1);
 // m2_tamir_dronu — medical repair drone: rounded hull with glowing cross, two ducted fans (arm bones), two manipulator arms (leg bones).
 function buildRepairDrone(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const hull = kit.mat(C.primary, { metal: 0.5, rough: 0.3 }), dark = kit.mat(C.secondary, { metal: 0.7, rough: 0.4 });
+  const hull = kit.mat(C.primary, { metal: 0.5, rough: 0.3, tex: 'metalPanel' }), dark = kit.mat(C.secondary, { metal: 0.7, rough: 0.4 });
   const grey = kit.mat(C.skin, { metal: 0.8, rough: 0.35 }), glow = kit.mat(C.glow, { glow: true, ei: 2.2 });
-  const field = kit.mat(C.accent, { glow: true, ei: 1.2, opacity: 0.22, double: true });
+  const field = kit.mat(C.accent, { glow: true, ei: 0.55, opacity: 0.1, double: true }); // v3: was 0.22/1.2 → read as a solid green pyramid under bloom
   const { b, v } = skeleton(root, {
     hips: [0, 1.5, 0], spine: [0, 0, 0], chest: [0, 0.04, 0], neck: [0, 0.02, 0.28], head: [0, 0, 0.04],
     shL: [0.3, 0.02, 0], elL: [0.24, 0, 0], handL: [0, 0, 0], shR: [-0.3, 0.02, 0], elR: [-0.24, 0, 0], handR: [0, 0, 0],
@@ -1351,13 +1449,14 @@ function buildRepairDrone(spec, kit) {
   M(b.chest, G.sph(), hull, [0, 0, 0], [0.32, 0.19, 0.34]);
   M(b.chest, G.sph(), hull, [0, 0.1, -0.02], [0.24, 0.12, 0.26]);
   M(b.chest, G.tor(0.12, 28), dark, [0, -0.02, 0], [0.33, 0.33, 0.33], [Math.PI / 2, 0, 0]);
-  const crossA = M(b.chest, G.box(), glow, [0, 0.215, 0], [0.18, 0.02, 0.055]);
-  const crossB = M(b.chest, G.box(), glow, [0, 0.215, 0], [0.055, 0.02, 0.18]);
+  const crossA = dyn(M(b.chest, G.box(), glow, [0, 0.215, 0], [0.18, 0.02, 0.055]));
+  const crossB = dyn(M(b.chest, G.box(), glow, [0, 0.215, 0], [0.055, 0.02, 0.18]));
   M(b.chest, G.box(), glow, [0, 0.06, 0.3], [0.1, 0.03, 0.02]); M(b.chest, G.box(), glow, [0, 0.06, 0.3], [0.03, 0.1, 0.02]);
   M(b.hips, G.cyl(0.6, 10), dark, [0, -0.15, 0], [0.12, 0.1, 0.12]);
-  const beam = M(b.hips, G.cone(12), field, [0, -0.75, 0.05], [0.45, 1.0, 0.45]);
+  const beam = dyn(M(b.hips, gcache('beamCone', () => new THREE.ConeGeometry(1, 1, 14, 1, true)), field, [0, -0.75, 0.05], [0.3, 1.0, 0.3]));
+  const beamRing = HI() && dyn(M(root, G.tor(0.05, 28), kit.mat(C.accent, { glow: true, ei: 1.4, opacity: 0.5 }), [0, 0.26, 0.05], [0.3, 0.3, 0.3], [Math.PI / 2, 0, 0]));
   M(b.head, G.cyl(1, 12), dark, [0, 0, 0], [0.09, 0.07, 0.09], [Math.PI / 2, 0, 0]);
-  const eye = M(b.head, G.sph(), glow, [0, 0, 0.04], [0.06, 0.06, 0.04]);
+  const eye = dyn(M(b.head, G.sph(), glow, [0, 0, 0.04], [0.06, 0.06, 0.04]));
   const rotors = [];
   for (const sd of ['L', 'R']) {
     const x = sideX(sd);
@@ -1378,7 +1477,7 @@ function buildRepairDrone(spec, kit) {
     for (let i = 0; i < rotors.length; i++) rotors[i].rotation.y += dt * (i % 2 ? -30 : 30);
     const k = 0.5 + 0.5 * Math.sin(t * 3);
     glow.emissiveIntensity = 1.6 + k * 1.2; crossA.scale.y = crossB.scale.y = 0.02 * (1 + k);
-    beam.scale.set(0.42 + k * 0.08, 1.0, 0.42 + k * 0.08); beam.rotation.y += dt * 0.8;
+    beam.scale.set(0.28 + k * 0.05, 1.0, 0.28 + k * 0.05); beam.rotation.y += dt * 0.8; if (beamRing) beamRing.scale.setScalar(0.26 + k * 0.08);
     eye.scale.z = 0.04 * (Math.sin(t * 0.9) > 0.96 ? 0.3 : 1);
   });
   return { root, bones: b, height: 1.8, radius: 0.5, headY: 1.62, updaters: up };
@@ -1387,7 +1486,7 @@ function buildRepairDrone(spec, kit) {
 // m2_kara_kuzgun — giant shadow raven: flapping two-part wings (own pivots), beak, fanned tail, talons on leg bones.
 function buildRaven(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const feather = kit.mat(C.primary, { metal: 0.25, rough: 0.5 }), feather2 = kit.mat(C.secondary, { metal: 0.2, rough: 0.55, double: true });
+  const feather = kit.mat(C.primary, { metal: 0.25, rough: 0.5, tex: 'scales', ns: 0.3 }), feather2 = kit.mat(C.secondary, { metal: 0.2, rough: 0.55, double: true, tex: 'fabric' });
   const beakM = kit.mat(C.accent, { metal: 0.6, rough: 0.3 }), glow = kit.mat(C.glow, { glow: true, ei: 2.2 });
   const smoke = kit.mat(C.glow, { glow: true, ei: 0.8, opacity: 0.25, double: true });
   const { b, v } = skeleton(root, {
@@ -1436,7 +1535,7 @@ function buildRaven(spec, kit) {
 // m2_igne_ari — giant wasp: striped abdomen with stinger, compound eyes, four fast translucent wings.
 function buildWasp(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const black = kit.mat(C.primary, { metal: 0.35, rough: 0.35 }), yellow = kit.mat(C.secondary, { metal: 0.3, rough: 0.4 });
+  const black = kit.mat(C.primary, { metal: 0.35, rough: 0.35, tex: 'scales', ns: 0.25 }), yellow = kit.mat(C.secondary, { metal: 0.3, rough: 0.4, tex: 'scales', ns: 0.25 });
   const leg = kit.mat(C.skin, { metal: 0.2, rough: 0.5 }), glow = kit.mat(C.glow, { glow: true, ei: 2 }), acc = kit.mat(C.accent, { glow: true, ei: 1.2 });
   const wingM = kit.mat('#e8f4ff', { metal: 0.1, rough: 0.2, opacity: 0.32, double: true });
   const { b, v } = skeleton(root, {
@@ -1479,17 +1578,20 @@ function buildWasp(spec, kit) {
 // m2_bosluk_ruhu — hooded void wraith: tattered translucent cloak, faceless void hood with eye slits, orb hands, orbiting motes.
 function buildWraith(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const cloak = kit.mat(C.secondary, { metal: 0.1, rough: 0.8, opacity: 0.88, double: true }), dark = kit.mat(C.primary, { metal: 0.9, rough: 0.15 });
+  const cloak = kit.mat(C.secondary, { metal: 0.1, rough: 0.8, opacity: 0.88, double: true, tex: 'fabric' }), dark = kit.mat(C.primary, { metal: 0.9, rough: 0.15 });
   const glow = kit.mat(C.glow, { glow: true, ei: 2.4 }), acc = kit.mat(C.accent, { glow: true, ei: 1.5 }), haze = kit.mat(C.accent, { glow: true, ei: 0.8, opacity: 0.25, double: true });
   const { b, v } = skeleton(root, {
     hips: [0, 1.15, 0], spine: [0, 0.12, 0], chest: [0, 0.2, 0], neck: [0, 0.3, 0.02], head: [0, 0.06, 0.02],
     shL: [0.2, 0.22, 0], elL: [0, -0.28, 0.04], handL: [0, -0.26, 0.05], shR: [-0.2, 0.22, 0], elR: [0, -0.28, 0.04], handR: [0, -0.26, 0.05],
     legL: [0.08, -0.05, 0], knL: [0, -0.25, -0.05], footL: [0, -0.22, -0.06], legR: [-0.08, -0.05, 0], knR: [0, -0.25, -0.05], footR: [0, -0.22, -0.06],
   });
-  M(b.spine, G.cone(10), cloak, [0, -0.32, 0], [0.32, 1.0, 0.28]);
-  const tatters = [];
-  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; const p = piv(b.spine, 'tatter' + i, [Math.sin(a) * 0.27, -0.8, Math.cos(a) * 0.24]);
-    M(p, G.cone(4), cloak, [0, -0.14, 0], [0.07, 0.3, 0.035], [Math.PI, a, 0]); tatters.push(p); }
+  M(b.spine, G.cone(HI() ? 12 : 10), cloak, [0, -0.32, 0], [0.34, 1.0, 0.3]);
+  // v3: second, darker under-robe and a shoulder mantle break the single-cone outline
+  const under = HI() ? kit.mat('#07040d', { rough: 0.9, opacity: 0.92, double: true }) : cloak;
+  if (HI()) { M(b.spine, G.cone(10), under, [0, -0.42, -0.02], [0.4, 0.82, 0.34]); M(b.chest, G.dome(), cloak, [0, 0.14, 0], [0.33, 0.2, 0.27]); }
+  const tatters = [], nT = HI() ? 9 : 7;
+  for (let i = 0; i < nT; i++) { const a = i / nT * Math.PI * 2; const p = piv(b.spine, 'tatter' + i, [Math.sin(a) * 0.3, -0.8, Math.cos(a) * 0.27]);
+    M(p, G.cone(4), i % 2 ? under : cloak, [0, -0.15, 0], [0.08, 0.32 + (i % 3) * 0.04, 0.035], [Math.PI, a, 0]); tatters.push(p); }
   M(b.spine, G.cone(8), haze, [0, -0.6, 0], [0.42, 0.9, 0.42], [Math.PI, 0, 0]);
   M(b.chest, G.sph(), cloak, [0, 0.12, 0], [0.24, 0.16, 0.17]);
   M(b.chest, G.oct(), acc, [0, 0.12, 0.16], [0.04, 0.07, 0.02]);
@@ -1503,6 +1605,7 @@ function buildWraith(spec, kit) {
     seg(b['el' + sd], [0, 0, 0], [0, -0.24, 0.05], 0.035, dark, 0.6);
     M(b['hand' + sd], G.ico(1), acc, [0, -0.05, 0.02], 0.07);
     M(b['hand' + sd], G.ico(0), haze, [0, -0.05, 0.02], 0.12);
+    if (HI()) for (let i = 0; i < 3; i++) M(b['hand' + sd], G.claw(), dark, [(i - 1) * 0.035, -0.12, 0.03], [0.014, 0.16 - Math.abs(i - 1) * 0.03, 0.014], [0.3, 0, Math.PI + (i - 1) * 0.25]);
     seg(v['leg' + sd], [0, 0, 0], [0, -0.25, -0.05], 0.05, haze, 0.5);
     seg(b['kn' + sd], [0, 0, 0], [0, -0.22, -0.06], 0.03, haze, 0.3);
     void x;
@@ -1542,7 +1645,7 @@ function insectLegs(b, v, mat, tipMat, mids, r = 0.05) {
 // m2_siskin_kese — small bug carrying a huge pulsing gas sack.
 function buildBloater(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const shell = kit.mat(C.primary, { metal: 0.35, rough: 0.4 }), shell2 = kit.mat(C.secondary, { metal: 0.25, rough: 0.6 }), legM = kit.mat(C.skin, { metal: 0.2, rough: 0.6 });
+  const shell = kit.mat(C.primary, { metal: 0.35, rough: 0.4, tex: 'scales', ns: 0.3 }), shell2 = kit.mat(C.secondary, { metal: 0.25, rough: 0.6, tex: 'leather' }), legM = kit.mat(C.skin, { metal: 0.2, rough: 0.6 });
   const acc = kit.mat(C.accent, { metal: 0.3, rough: 0.4 }), sackM = kit.mat(C.glow, { glow: true, ei: 0.7, opacity: 0.82 }), eyeM = kit.mat('#ff3a1a', { glow: true, ei: 2 });
   const { b, v } = skeleton(root, {
     hips: [0, 0.45, -0.1], spine: [0, 0.02, 0.12], chest: [0, 0, 0.14], neck: [0, 0, 0.13], head: [0, -0.02, 0.05],
@@ -1572,7 +1675,7 @@ function buildBloater(spec, kit) {
 // m2_asit_tukuren — upright insect with raptor forelimbs, long jaw and glowing acid throat sacs.
 function buildSpitter(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const shell = kit.mat(C.primary, { metal: 0.35, rough: 0.35 }), shell2 = kit.mat(C.secondary, { metal: 0.3, rough: 0.45 }), legM = kit.mat(C.skin, { metal: 0.2, rough: 0.6 });
+  const shell = kit.mat(C.primary, { metal: 0.35, rough: 0.35, tex: 'scales', ns: 0.3 }), shell2 = kit.mat(C.secondary, { metal: 0.3, rough: 0.45, tex: 'scales', ns: 0.3 }), legM = kit.mat(C.skin, { metal: 0.2, rough: 0.6 });
   const acc = kit.mat(C.accent, { metal: 0.4, rough: 0.35 }), acid = kit.mat(C.glow, { glow: true, ei: 1.6, opacity: 0.85 });
   const { b, v } = skeleton(root, {
     hips: [0, 0.6, -0.12], spine: [0, 0.12, 0.1], chest: [0, 0.14, 0.08], neck: [0, 0.14, 0.08], head: [0, 0.06, 0.06],
@@ -1585,10 +1688,10 @@ function buildSpitter(spec, kit) {
   M(b.spine, G.sph(), shell2, [0, 0.02, 0], [0.17, 0.16, 0.17]);
   M(b.chest, G.sph(), shell, [0, 0.04, 0], [0.18, 0.17, 0.16]);
   const sacs = [];
-  for (const sd of ['L', 'R']) sacs.push(M(b.chest, G.sph(), acid, [sideX(sd) * 0.075, 0.12, 0.12], [0.08, 0.09, 0.08]));
+  for (const sd of ['L', 'R']) sacs.push(dyn(M(b.chest, G.sph(), acid, [sideX(sd) * 0.075, 0.12, 0.12], [0.08, 0.09, 0.08])));
   M(b.head, G.sph(), shell2, [0, 0.02, 0.06], [0.13, 0.11, 0.2]);
   for (let i = 0; i < 3; i++) { const f = M(b.head, G.box(), acc, [(i - 1) * 0.07, 0.12, -0.08], [0.03, 0.18, 0.012]); f.rotation.set(-0.5, 0, (i - 1) * 0.35); }
-  const drip = M(b.head, G.sph(0), acid, [0, -0.08, 0.2], 0.03);
+  const drip = dyn(M(b.head, G.sph(0), acid, [0, -0.08, 0.2], 0.03));
   for (const sd of ['L', 'R']) { const x = sideX(sd); M(b.head, G.sph(0), acid, [x * 0.08, 0.06, 0.16], 0.032);
     M(b.head, G.cone(4), acc, [x * 0.05, -0.06, 0.24], [0.025, 0.12, 0.025], [Math.PI / 2 + 0.3, x * 0.35, 0]); }
   // raptor forelimbs
@@ -1609,7 +1712,7 @@ function buildSpitter(spec, kit) {
 // e2_kovan_muhafizi — huge rhinoceros beetle with split elytra, glowing seam and a curved horn.
 function buildBeetleTank(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const shell = kit.mat(C.primary, { metal: 0.55, rough: 0.25 }), shell2 = kit.mat(C.secondary, { metal: 0.4, rough: 0.35 }), legM = kit.mat(C.skin, { metal: 0.3, rough: 0.5 });
+  const shell = kit.mat(C.primary, { metal: 0.55, rough: 0.25, tex: 'scales', ns: 0.3 }), shell2 = kit.mat(C.secondary, { metal: 0.4, rough: 0.35, tex: 'scales', ns: 0.3 }), legM = kit.mat(C.skin, { metal: 0.3, rough: 0.5, tex: 'leather' });
   const acc = kit.mat(C.accent, { metal: 0.5, rough: 0.3 }), glow = kit.mat(C.glow, { glow: true, ei: 2 });
   const { b, v } = skeleton(root, {
     hips: [0, 0.75, -0.2], spine: [0, 0.02, 0.25], chest: [0, 0, 0.25], neck: [0, 0, 0.24], head: [0, -0.05, 0.1],
@@ -1619,7 +1722,9 @@ function buildBeetleTank(spec, kit) {
   M(b.hips, G.sph(), legM, [0, -0.02, -0.05], [0.4, 0.2, 0.6]);
   const ely = [];
   for (const sd of ['L', 'R']) { const x = sideX(sd); const p = piv(b.hips, 'elytron' + sd, [x * 0.02, 0.12, 0.25]);
-    M(p, G.sph(), shell, [x * 0.2, 0.06, -0.32], [0.24, 0.3, 0.66]); ely.push([p, x]); }
+    M(p, G.sph(), shell, [x * 0.2, 0.06, -0.32], [0.24, 0.3, 0.66]);
+    if (HI()) for (let i = 0; i < 3; i++) M(p, G.box(), shell2, [x * (0.12 + i * 0.07), 0.3 - i * 0.07, -0.32], [0.018, 0.02, 0.95 - i * 0.18], [0, 0, x * (0.3 + i * 0.35)]);
+    ely.push([p, x]); }
   M(b.hips, G.box(), glow, [0, 0.46, -0.06], [0.02, 0.02, 1.05]);
   for (let i = 0; i < 4; i++) M(b.hips, G.sph(0), glow, [0, 0.42 - i * 0.03, -0.3 - i * 0.14], 0.04);
   M(b.spine, G.sph(), shell2, [0, 0, -0.02], [0.3, 0.22, 0.2]);
@@ -1629,8 +1734,9 @@ function buildBeetleTank(spec, kit) {
   const horn = piv(b.head, 'horn', [0, 0.06, 0.22]);
   seg(horn, [0, 0, 0], [0, 0.2, 0.25], 0.07, acc, 0.65);
   seg(horn, [0, 0.2, 0.25], [0, 0.48, 0.3], 0.045, acc, 0.4);
-  const tip = M(horn, G.cone(6), glow, [0, 0.52, 0.3], [0.02, 0.1, 0.02]);
+  const tip = dyn(M(horn, G.cone(6), glow, [0, 0.52, 0.3], [0.02, 0.1, 0.02]));
   for (const sd of ['L', 'R']) M(b.head, G.sph(0), glow, [sideX(sd) * 0.13, 0.04, 0.2], 0.035);
+  if (MED()) for (const x of [-1, 1]) M(b.chest, G.claw(), acc, [x * 0.22, 0.18, 0.2], [0.04, 0.28, 0.05], [0.9, 0, x * -0.5]);
   insectLegs(b, v, legM, acc, { arm: [[0.3, 0.15, 0.15], [0.1, -0.8, 0.12]], leg: [[0.32, 0.15, -0.15], [0.1, -0.78, -0.08]],
     mid: [b.spine, [0.26, -0.1, 0], [0.6, 0.08, 0.02], [0.72, -0.74, 0.05]] }, 0.075);
   up.push((dt, t) => {
@@ -1644,7 +1750,7 @@ function buildBeetleTank(spec, kit) {
 // e2_hurda_mekanik — two-legged scrap walker: cockpit with a gang pilot, claw arm, spinning gatling arm, smokestacks.
 function buildScrapMech(spec, kit) {
   const C = spec.colors, root = new THREE.Group(), up = [];
-  const plate = kit.mat(C.primary, { metal: 0.6, rough: 0.6, flat: true }), dark = kit.mat(C.secondary, { metal: 0.8, rough: 0.4 });
+  const plate = kit.mat(C.primary, { metal: 0.6, rough: 0.6, flat: true, tex: 'metalPanel', ns: 0.5 }), dark = kit.mat(C.secondary, { metal: 0.8, rough: 0.4, tex: 'metal' });
   const paint = kit.mat(C.accent, { metal: 0.3, rough: 0.6 }), skin = kit.mat(C.skin, { metal: 0, rough: 0.7 });
   const glow = kit.mat(C.glow, { glow: true, ei: 2 }), glass = kit.mat('#9fe8ff', { metal: 0.2, rough: 0.1, opacity: 0.35 }), smokeM = kit.mat('#3a3a3a', { rough: 1, opacity: 0.5 });
   const { b, v } = skeleton(root, {
@@ -1666,14 +1772,14 @@ function buildScrapMech(spec, kit) {
   M(b.chest, G.box(), glow, [0, 0.25, 0.29], [0.13, 0.03, 0.02]);
   // sensor head (lamp) on top
   M(b.head, G.box(), dark, [0, 0.02, 0], [0.18, 0.1, 0.16]);
-  const lamp = M(b.head, G.cyl(1, 10), glow, [0, 0.02, 0.09], [0.05, 0.02, 0.05], [Math.PI / 2, 0, 0]);
+  const lamp = dyn(M(b.head, G.cyl(1, 10), glow, [0, 0.02, 0.09], [0.05, 0.02, 0.05], [Math.PI / 2, 0, 0]));
   // smokestacks
   const puffs = [];
   for (const sd of ['L', 'R']) {
     const x = sideX(sd);
     seg(b.spine, [x * 0.25, 0.5, -0.3], [x * 0.28, 1.0, -0.38], 0.06, dark);
     M(b.spine, G.cyl(1, 8), glow, [x * 0.28, 1.0, -0.38], [0.05, 0.02, 0.05]);
-    for (let i = 0; i < 2; i++) { const p = M(b.spine, G.sph(0), smokeM, [x * 0.28, 1.1, -0.38], 0.08); puffs.push([p, x, i]); }
+    for (let i = 0; i < 2; i++) { const p = dyn(M(b.spine, G.sph(0), smokeM, [x * 0.28, 1.1, -0.38], 0.08)); puffs.push([p, x, i]); }
   }
   // arms: L claw, R gatling
   let barrels = null;
@@ -1699,6 +1805,28 @@ function buildScrapMech(spec, kit) {
     seg(b['kn' + sd], [0, -0.05, -0.05], [0, -0.5, -0.12], 0.025, glow);
     M(b['foot' + sd], G.box(), plate, [0, -0.0, 0.08], [0.24, 0.07, 0.4]);
     for (let i = 0; i < 2; i++) M(b['foot' + sd], G.cone(4), dark, [(i - 0.5) * 0.12, 0.0, 0.3], [0.04, 0.1, 0.03], [Math.PI / 2, 0, 0]);
+  }
+  // v3 high: welded scrap armour (patch plates at odd angles, rivets, hazard stripes, cockpit cage, ram grille, antenna)
+  if (HI()) {
+    const rust = kit.mat('#6a3a1e', { metal: 0.5, rough: 0.85, tex: 'metal' }), hazard = kit.mat('#e8c22a', { metal: 0.2, rough: 0.6 }), black = kit.mat('#141414', { rough: 0.7 });
+    M(b.spine, G.rbox(), rust, [-0.26, 0.42, 0.37], [0.3, 0.26, 0.04], [0.05, 0.1, 0.18]);
+    M(b.spine, G.rbox(), plate, [0.44, 0.36, 0.05], [0.05, 0.42, 0.5], [0, 0, -0.08]);
+    M(b.spine, G.rbox(), rust, [-0.45, 0.24, -0.05], [0.05, 0.3, 0.42], [0.12, 0, 0.06]);
+    for (let i = 0; i < 5; i++) { M(b.spine, G.box(), i % 2 ? black : hazard, [-0.2 + i * 0.1, 0.04, 0.375], [0.1, 0.07, 0.012], [0, 0, 0.6]); }
+    for (let i = 0; i < 8; i++) M(b.spine, G.sph(0), dark, [-0.38 + (i % 4) * 0.25, i < 4 ? 0.6 : 0.08, 0.36], 0.018);
+    // cockpit cage bars + ram grille under it
+    for (const x of [-0.18, 0, 0.18]) M(b.chest, G.box(), dark, [x, 0.28, 0.375], [0.022, 0.26, 0.025]);
+    M(b.chest, G.box(), dark, [0, 0.41, 0.37], [0.54, 0.03, 0.05]);
+    for (let i = 0; i < 4; i++) M(b.spine, G.box(), dark, [-0.15 + i * 0.1, -0.06, 0.4], [0.03, 0.12, 0.06]);
+    // shoulder armour: heavy pauldron on the claw side, ammo drum on the gun side
+    M(b.shL, G.dome(), rust, [0.02, 0.06, 0], [0.2, 0.15, 0.2], [0, 0, -0.35]);
+    M(b.shL, G.cone(4), hazard, [0.08, 0.2, 0], [0.04, 0.12, 0.04], [0, 0, -0.4]);
+    M(b.shR, G.cyl(1, 12), dark, [-0.04, 0.05, -0.12], [0.13, 0.16, 0.13], [0, 0, Math.PI / 2]);
+    M(b.shR, G.cyl(1, 12), hazard, [-0.04, 0.05, -0.12], [0.135, 0.03, 0.135], [0, 0, Math.PI / 2]);
+    // knee plates + antenna with a blinking tip
+    for (const sd of ['L', 'R']) M(b['kn' + sd], G.rbox(), rust, [0, 0.02, 0.09], [0.16, 0.14, 0.05], [0.2, 0, 0]);
+    seg(b.head, [0.07, 0.06, -0.05], [0.1, 0.42, -0.1], 0.008, dark, 0.6, 5);
+    M(b.head, G.sph(0), glow, [0.1, 0.43, -0.1], 0.022);
   }
   up.push((dt, t) => {
     if (barrels) barrels.rotation.y += dt * 9;
@@ -1742,9 +1870,14 @@ const EXTRAS = {
     for (const sd of ['L', 'R']) {
       const sh = rig.bones['sh' + sd]; if (!sh) continue;
       const v = piv(sh, 'volcano' + sd, [0, 0.12, -0.05]);
-      M(v, G.cyl(0.45, 7), rock, [0, 0.1, 0], [0.16, 0.24, 0.16]);
+      M(v, G.cyl(0.45, 7), rock, [0, 0.1, 0], [0.16, 0.24, 0.16], HI() ? [0.12, 0.4, -0.08] : null);
       M(v, G.cyl(1, 7), lava, [0, 0.225, 0], [0.075, 0.01, 0.075]);
-      for (let i = 0; i < 3; i++) { const e = M(v, G.ico(0), lava, [0, 0.3 + i * 0.12, 0], 0.03); embers.push([e, i]); }
+      // v3 high: craggy boulders round the cone base + lava runs down its flank (reads as a volcano, not a lampshade)
+      if (HI()) { M(v, G.dod(), rock, [0.07, 0.0, 0.03], [0.11, 0.09, 0.1], [0.4, 1, 0.2]); M(v, G.dod(), rock, [-0.06, 0.02, -0.05], [0.1, 0.08, 0.11], [1.1, 0.3, 0.6]);
+        M(v, G.dod(), rock, [0.0, -0.01, 0.09], [0.09, 0.07, 0.08], [0.2, 2, 1]);
+        seg(v, [0.02, 0.22, 0.05], [0.07, 0.04, 0.12], 0.014, lava, 0.7, 5); seg(v, [-0.04, 0.21, 0.04], [-0.1, 0.05, 0.08], 0.012, lava, 0.6, 5); }
+      for (let i = 0; i < 3; i++) { const e = dyn(M(v, G.ico(0), lava, [0, 0.3 + i * 0.12, 0], 0.03)); embers.push([e, i]); }
+      v.userData.xg = 1; // static rock/lava meshes merge per material (embers are dyn)
     }
     for (const sd of ['L', 'R']) { const h = rig.bones['hand' + sd]; if (h) M(h, G.ico(0), lava, [0, -0.05, 0], 0.075); }
     rig.updaters.push((dt, t) => { for (const [e, i] of embers) { const ph = (t * 0.8 + i / 3) % 1; e.position.y = 0.25 + ph * 0.45; e.position.x = Math.sin(t * 3 + i) * 0.04; e.scale.setScalar(0.035 * (1 - ph) + 0.005); } });
@@ -1765,7 +1898,7 @@ const EXTRAS = {
 function xg(rig, bone, name, p = [0, 0, 0]) {
   const k = rig.scaler ? 1 : (rig.height || 1.8) / 1.8;
   const g = piv(bone || rig.root, name, [p[0] * k, p[1] * k, p[2] * k]);
-  g.scale.setScalar(k);
+  g.scale.setScalar(k); if (DRESSING) g.userData.xg = 1;
   return g;
 }
 const dimsOf = (rig) => ({ chestD: rig.dims?.chestD ?? 0.14, chestW: rig.dims?.chestW ?? 0.21, headR: rig.dims?.headR ?? 0.115, headC: rig.dims?.headCenter ?? 0.105 });
@@ -1903,7 +2036,7 @@ const EXTRAS2 = {
     const lid = kit.mat('#0c0814', { metal: 0.6, rough: 0.3 }), eyeW = kit.mat(colOf(def, 'glow'), { glow: true, ei: 2.2 }), pup = kit.mat('#000000', { rough: 0.2 });
     const eyes = [];
     for (let i = 0; i < 3; i++) { const p = piv(g, 'eye' + i); const e = piv(p, 'eyeBall', [0.36, 0, 0]);
-      M(e, G.sph(), lid, [0, 0, 0], [0.07, 0.05, 0.07]); M(e, G.sph(), eyeW, [0.03, 0, 0], [0.05, 0.035, 0.05]); M(e, G.sph(0), pup, [0.068, 0, 0], [0.012, 0.02, 0.02]);
+      M(e, G.sphS(), lid, [0, 0, 0], [0.07, 0.05, 0.07]); M(e, G.sphS(), eyeW, [0.03, 0, 0], [0.05, 0.035, 0.05]); M(e, G.sph(0), pup, [0.068, 0, 0], [0.012, 0.02, 0.02]);
       p.rotation.y = i / 3 * Math.PI * 2; eyes.push([p, e, i]); }
     rig.updaters.push((dt, t) => { for (const [p, e, i] of eyes) { p.rotation.y += dt * 0.7; e.position.y = Math.sin(t * 1.8 + i * 2) * 0.06; e.scale.y = Math.sin(t * 0.8 + i * 1.7) > 0.97 ? 0.2 : 1; } });
   },
@@ -1955,6 +2088,261 @@ const EXTRAS2 = {
 };
 Object.assign(EXTRAS, EXTRAS2);
 
+/* ------------------------------------------------------------------ v3 faction dressing (humanoid enemies) */
+// Humanoid enemies share the hero body builder, so without extra silhouette work they read as recoloured heroes. dressRig() adds
+// faction-specific gear on top of the spec parts: robots get power packs/vents/pistons, shadow creatures trailing smoke and
+// claws, sand guards bronze tassets and sashes, lava dwarves basalt plates and embers, the gang spiked pads and chains ...
+// Budget: low adds nothing but the ground mist that replaces the spec 'aura' (fewer tris than before), medium adds 2-6
+// signature meshes, high the full set (≤ ~3k tris). All geometry is shared (G cache); materials come from the rig's kit.
+const STYLE = {
+  m_robot: 'robot', e_komutan: 'robot', e_dev_robot: 'robot', b_robot_imparator: 'robot', m2_kalkan_birimi: 'robot', m2_kivilcim_topcusu: 'robot',
+  e2_demir_yargic: 'robot', e2_simsek_muhafizi: 'robot',
+  m_golge: 'beast_shadow', e_golge_sovalye: 'shadow', b_golge_lordu: 'shadow', m2_golge_rahibi: 'shadow', m2_golge_suikastci: 'shadow',
+  e2_tarikat_basrahibi: 'shadow', e_buyucu: 'shadow',
+  m_zaman: 'sand', m2_saat_nobetcisi: 'sand', m2_kum_okcusu: 'sand', e2_cag_sovalyesi: 'sand', b_zaman_bekcisi: 'sand',
+  m_lav: 'lava', b_lav_titan: 'lava', m_kristal: 'crystal', m_nisanci: 'cyber',
+  m2_cete_tetikcisi: 'gang', m2_cete_kabadayisi: 'gang', m2_patlayici_kurye: 'gang', e2_kizil_patron: 'gang',
+  m2_hiclik_sifacisi: 'void', e2_bosluk_kahini: 'void',
+};
+const FACTION_STYLE = { demir_lejyon: 'robot', golge_tarikati: 'shadow', zaman_muhafizlari: 'sand', bosluk_kultu: 'void', kizil_cete: 'gang' };
+// spec handed to the body builder: the spec 'aura' part (a tall additive cylinder that renders as a dark slab under bloom) is
+// replaced by mistAura() below; everything else is passed through unchanged (def.model itself is never mutated).
+function enemySpec(model) {
+  if (!model || !Array.isArray(model.parts) || !model.parts.some((p) => p && p.type === 'aura')) return model;
+  return { ...model, parts: model.parts.filter((p) => !(p && p.type === 'aura')) };
+}
+const dimX = (rig) => ({ ...dimsOf(rig), shW: rig.dims?.shoulderW ?? 0.235, pelvisW: rig.dims?.pelvisW ?? 0.16, waistD: rig.dims?.waistD ?? 0.1 });
+const YXZ = (m) => { m.rotation.order = 'YXZ'; return m; };
+
+// ground mist ring (shadow / void enemies and anything that asked for an 'aura')
+function mistAura(rig, kit, color) {
+  const r = Math.max(0.42, Math.min(1.4, rig.radius || 0.45)) * 1.2, H = rig.height || 1.8;
+  const g = piv(rig.root, 'mistAura');
+  M(g, G.cyl(1, 24), kit.mat('#05030a', { opacity: 0.5, rough: 1 }), [0, 0.006, 0], [r * 0.8, 0.002, r * 0.8]);
+  const disc = dyn(M(g, G.cyl(1, 24), kit.mat(color, { glow: true, ei: 0.55, opacity: 0.22 }), [0, 0.01, 0], [r, 0.002, r]));
+  const ring = MED() ? dyn(M(g, G.tor(0.025, 30), kit.mat(color, { glow: true, ei: 1.3, opacity: 0.7 }), [0, 0.02, 0], [r * 0.92, r * 0.92, r * 0.92], [Math.PI / 2, 0, 0])) : null;
+  const wisps = [];
+  if (HI()) {
+    const wm = kit.mat(color, { glow: true, ei: 0.8, opacity: 0.22, double: true });
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const w = dyn(M(g, G.cone(5), wm, [Math.cos(a) * r * 0.75, 0.2, Math.sin(a) * r * 0.75], [0.05, 0.4, 0.05])); wisps.push([w, a, i]); }
+  }
+  rig.updaters.push((dt, t) => {
+    const k = 1 + Math.sin(t * 2.2) * 0.05; disc.scale.set(r * k, 0.002, r * k);
+    if (ring) ring.rotation.z += dt * 0.6;
+    for (const [w, a, i] of wisps) {
+      const ph = (t * 0.35 + i / 6) % 1, rr = r * (0.75 - ph * 0.25);
+      const s = Math.sin(ph * Math.PI), sy = 0.25 + ph * 0.35;
+      w.position.set(Math.cos(a + ph) * rr, ph * H * 0.45 + sy * 0.5, Math.sin(a + ph) * rr); w.scale.set(0.05 * s + 0.005, sy, 0.05 * s + 0.005);
+    }
+  });
+}
+
+const DRESS = {
+  robot(rig, kit, def) {
+    const D = dimX(rig), b = rig.bones, c = (k) => colOf(def, k);
+    const dark = kit.mat(c('secondary'), { metal: 0.8, rough: 0.38, tex: 'metalPanel' }), plate = kit.mat(c('primary'), { metal: 0.8, rough: 0.3, tex: 'metalPanel' });
+    const chrome = kit.mat('#c9ced6', { metal: 1, rough: 0.18 }), gm = kit.mat(c('glow'), { glow: true, ei: 2 });
+    if (!MED()) return;
+    // back power unit with a glowing reactor core
+    const bp = xg(rig, b.chest, 'powerPack', [0, 0.16, -D.chestD - 0.045]);
+    M(bp, G.rbox(), dark, [0, 0, 0], [D.chestW * 1.3, 0.25, 0.1]);
+    const core = dyn(M(bp, G.cyl(1, 14), gm, [0, 0.01, -0.052], [0.05, 0.012, 0.05], [Math.PI / 2, 0, 0]));
+    if (HI()) {
+      M(bp, G.tor(0.18, 18), chrome, [0, 0.01, -0.053], 0.06);
+      for (let i = 0; i < 4; i++) for (const x of [-1, 1]) M(bp, G.box(), plate, [x * D.chestW * 0.42, -0.085 + i * 0.028, -0.052], [D.chestW * 0.38, 0.012, 0.012]);
+      for (const x of [-1, 1]) { M(bp, G.cyl(0.8, 8), dark, [x * D.chestW * 0.45, 0.16, 0.01], [0.026, 0.09, 0.026]); M(bp, G.cyl(1, 8), gm, [x * D.chestW * 0.45, 0.205, 0.01], [0.018, 0.004, 0.018]); }
+      // cables back → hips
+      for (const x of [-1, 1]) seg(bp, [x * 0.06, -0.12, 0.0], [x * 0.08, -0.34, 0.03], 0.012, dark, 1, 6);
+      for (const sd of ['L', 'R']) {
+        const x = sideX(sd);
+        const sh = xg(rig, b['sh' + sd], 'statusLight' + sd, [x * 0.02, 0.075, -0.02]);
+        M(sh, G.box(), gm, [0, 0, 0], [0.03, 0.012, 0.05]);
+        // forearm hydraulic piston (outer side)
+        const fa = xg(rig, b['el' + sd], 'piston' + sd, [x * 0.05, -0.02, -0.025]);
+        seg(fa, [0, 0, 0], [0, -0.13, 0], 0.016, dark, 1, 8); seg(fa, [0, -0.12, 0], [0, -0.22, 0], 0.008, chrome, 1, 6);
+        // knee armour block
+        const kn = xg(rig, b['kn' + sd], 'kneeBlock' + sd, [0, 0.0, 0.07]);
+        M(kn, G.rbox(), plate, [0, 0, 0], [0.085, 0.09, 0.04]); M(kn, G.box(), gm, [0, -0.025, 0.021], [0.04, 0.008, 0.004]);
+      }
+    }
+    rig.updaters.push((dt, t) => { const k = 0.5 + 0.5 * Math.sin(t * 3.1); core.scale.set(0.045 + k * 0.01, 0.012, 0.045 + k * 0.01); });
+  },
+  shadow(rig, kit, def, beast) {
+    const D = dimX(rig), b = rig.bones, c = (k) => colOf(def, k);
+    const sm = kit.mat(c('glow'), { glow: true, ei: 0.7, opacity: 0.3, double: true }), dm = kit.mat('#07050c', { rough: 0.9, opacity: 0.78, double: true });
+    if (!MED()) return;
+    // trailing smoke mantle from the shoulders
+    const g = xg(rig, b.chest, 'shadowMantle', [0, 0.27, -D.chestD * 0.7]);
+    const n = HI() ? 5 : beast ? 0 : 2, wisps = [];
+    for (let i = 0; i < n; i++) {
+      const p = HI() ? piv(g, 'wisp' + i, [(i - (n - 1) / 2) * 0.085, 0, 0]) : g; // medium: one swaying mesh (merged pair)
+      if (!HI()) p.position.x = 0;
+      M(p, G.cone(6), HI() && i % 2 ? sm : dm, [0, -0.34, -0.1], [0.075 - Math.abs(i - (n - 1) / 2) * 0.008, 0.75 - Math.abs(i - (n - 1) / 2) * 0.1, 0.035], [Math.PI - 0.32, 0, 0]);
+      if (HI()) wisps.push(p); else { p.children[p.children.length - 1].position.x = (i - 0.5) * 0.16; if (i === 0) wisps.push(p); }
+    }
+    const claws = [];
+    if (beast) {
+      const cm = kit.mat(c('glow'), { glow: true, ei: 1.4 });
+      for (const sd of ['L', 'R']) {
+        const h = xg(rig, b['hand' + sd], 'claws' + sd, [0, -0.06, 0.015]);
+        for (let i = 0; i < 3; i++) claws.push(M(h, G.claw(), cm, [(i - 1) * 0.022, -0.06, 0], [0.011, 0.13 - Math.abs(i - 1) * 0.02, 0.012], [0, 0, Math.PI]));
+      }
+    }
+    if (HI()) {
+      // smoky hands + spine of dark shards
+      for (const sd of ['L', 'R']) { const h = xg(rig, b['hand' + sd], 'handSmoke' + sd, [0, -0.05, 0]); M(h, G.ico(1), sm, [0, 0, 0], 0.075); }
+      const sp = xg(rig, b.chest, 'shadowSpine', [0, 0.1, -D.chestD - 0.01]);
+      for (let i = 0; i < 4; i++) M(sp, G.claw(), dm, [0, 0.18 - i * 0.09, 0], [0.014, 0.1 - i * 0.012, 0.014], [-1.2, 0, 0]);
+    }
+    rig.updaters.push((dt, t) => { wisps.forEach((p, i) => { p.rotation.x = Math.sin(t * 2.6 + i * 1.3) * 0.22 - 0.05; p.rotation.z = Math.sin(t * 1.7 + i) * 0.12; }); });
+  },
+  beast_shadow(rig, kit, def) { DRESS.shadow(rig, kit, def, true); },
+  sand(rig, kit, def) {
+    if (!MED()) return;
+    const D = dimX(rig), b = rig.bones, c = (k) => colOf(def, k);
+    const bronze = kit.mat(c('accent'), { metal: 0.85, rough: 0.32, tex: 'metal' }), cloth = kit.mat(c('secondary'), { rough: 0.85, tex: 'fabric', double: true });
+    const gm = kit.mat(c('glow'), { glow: true, ei: 1.8 });
+    // bronze tasset plates flaring from the belt
+    const t = xg(rig, b.hips, 'tassets', [0, -0.02, 0]);
+    const angs = HI() ? [-1.35, -0.7, 0, 0.7, 1.35] : [-0.38, 0.38];
+    const R = D.pelvisW * 0.95, Rz = D.waistD * 1.25;
+    for (const a of angs) { const p = YXZ(M(t, G.rbox(), bronze, [Math.sin(a) * R, -0.1, Math.cos(a) * Rz], [HI() ? 0.08 : 0.11, 0.17, 0.014], [-0.2, a, 0])); void p; }
+    if (HI()) {
+      M(t, G.box(), cloth, [0, -0.17, -Rz], [0.2, 0.32, 0.012], [0.12, 0, 0]);
+      M(t, G.box(), gm, [0, -0.06, Rz * 1.02 + 0.008], [0.03, 0.03, 0.006], [0, 0, Math.PI / 4]);
+      // sash across the chest
+      const ch = xg(rig, b.chest, 'sash', [0, 0.15, D.chestD + 0.012]);
+      M(ch, G.box(), cloth, [0, 0, 0], [0.065, 0.46, 0.012], [0, 0, 0.72]);
+      const bk = xg(rig, b.chest, 'sashBack', [0, 0.15, -D.chestD - 0.012]);
+      M(bk, G.box(), cloth, [0, 0, 0], [0.065, 0.46, 0.012], [0, 0, -0.72]);
+      // falling sand grains at the hips
+      const sand = piv(rig.root, 'sandFall'); const k = rig.scaler ? rig.scaler.scale.x : (rig.height || 1.8) / 1.8; const hy = (rig.dims?.hipsY ?? 0.95) * k;
+      const grains = [];
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; grains.push([dyn(M(sand, G.ico(0), gm, [0, 0, 0], 0.012 * k)), a, i]); }
+      rig.updaters.push((dt, tt) => { for (const [m, a, i] of grains) { const ph = (tt * 0.5 + i / 6) % 1; m.position.set(Math.cos(a) * 0.2 * k, hy * (0.85 - ph * 0.8), Math.sin(a) * 0.14 * k); m.scale.setScalar(0.012 * k * (1 - ph * 0.7)); } });
+    }
+    // bronze crest fin on the head
+    const h = xg(rig, b.head, 'crest', [0, D.headC + D.headR * 1.02, -0.01]);
+    M(h, G.box(), bronze, [0, 0.03, 0], [0.016, 0.07, D.headR * 2.1]);
+    if (HI()) M(h, G.box(), gm, [0, 0.07, 0], [0.008, 0.012, D.headR * 1.8]);
+  },
+  lava(rig, kit, def) {
+    const D = dimX(rig), dd = rig.dims || {}, b = rig.bones, c = (k) => colOf(def, k);
+    const basalt = kit.mat('#1c1512', { rough: 0.95, metal: 0.05, flat: true, tex: 'leather' }), magma = kit.mat(c('glow'), { glow: true, ei: 2.4 });
+    const titan = def.id === 'b_lav_titan';
+    if (!MED()) return;
+    const rocks = (bone, name, p, s, n) => { const g = xg(rig, bone, name, p);
+      for (let i = 0; i < n; i++) M(g, G.dod(), basalt, [(i - (n - 1) / 2) * s * 0.9, i % 2 * s * 0.3, (i % 2 ? -1 : 1) * s * 0.2], [s, s * 0.75, s], [0.4 + i, i * 1.3, 0.3]);
+      if (HI()) M(g, G.ico(0), magma, [0, -s * 0.35, 0], s * 0.65); return g; };
+    // heavy basalt pauldrons: a big boulder with a molten seam (medium: one rock each)
+    if (!titan) for (const sd of ['L', 'R']) rocks(b['sh' + sd], 'basaltSh' + sd, [sideX(sd) * 0.03, 0.07, 0], 0.1, HI() ? 3 : 1);
+    if (!HI()) return; // medium: the bigger pauldrons only (same draw calls as before)
+    // glowing magma fists
+    if (!titan) for (const sd of ['L', 'R']) { const h = xg(rig, b['hand' + sd], 'magmaFist' + sd, [0, -0.05, 0.01]); M(h, G.ico(1), magma, [0, -0.01, 0.015], (dd.foreR || 0.06) * 1.45); }
+    // magma veins down the forearms and shins (thin emissive seams on the limb surface)
+    const vein = (bone, name, len, r, sd) => { const g = xg(rig, bone, name, [0, 0, 0]); const x = sideX(sd) * r * 0.55, z = r * 0.75;
+      seg(g, [x, -len * 0.08, z], [x * 0.6, -len * 0.55, z * 1.05], 0.014, magma, 0.8, 5);
+      seg(g, [x * 0.6, -len * 0.55, z * 1.05], [-x * 0.3, -len * 0.92, z * 0.95], 0.011, magma, 0.6, 5); };
+    for (const sd of ['L', 'R']) { vein(b['el' + sd], 'veinArm' + sd, dd.fa || 0.27, dd.foreR || 0.06, sd); vein(b['kn' + sd], 'veinShin' + sd, dd.shin || 0.43, dd.shinR || 0.07, sd); }
+    {
+      for (const sd of ['L', 'R']) { rocks(b['el' + sd], 'basaltArm' + sd, [sideX(sd) * 0.05, -0.1, -0.01], 0.055, 2); rocks(b['kn' + sd], 'basaltKnee' + sd, [0, 0.0, 0.07], 0.055, 1); }
+      rocks(b.chest, 'basaltBack', [0, 0.2, -D.chestD - 0.04], 0.085, 3);
+      // cracked molten core in the chest
+      const core = xg(rig, b.chest, 'magmaCore', [0, 0.17, D.chestD + 0.005]);
+      M(core, G.dod(), basalt, [0, 0, 0], [0.1, 0.09, 0.03], [0, 0, 0.3]);
+      M(core, G.ico(0), magma, [0, 0, 0.018], [0.04, 0.035, 0.02]);
+      for (let i = 0; i < 4; i++) { const a = i * 1.6 + 0.4; M(core, G.box(), magma, [Math.cos(a) * 0.055, Math.sin(a) * 0.05, 0.022], [0.012, 0.075, 0.008], [0, 0, a + Math.PI / 2]); }
+      // rising embers
+      const em = piv(rig.root, 'embers'), H = rig.height || 1.8, pts = [];
+      for (let i = 0; i < 7; i++) pts.push([dyn(M(em, G.ico(0), magma, [0, 0, 0], 0.015)), i]);
+      rig.updaters.push((dt, t) => { for (const [m, i] of pts) { const ph = (t * 0.4 + i / 7) % 1, a = i * 2.3 + ph * 1.5; m.position.set(Math.cos(a) * 0.3 * (1 + ph), H * (0.55 + ph * 0.6), Math.sin(a) * 0.25 * (1 + ph)); m.scale.setScalar(0.018 * (1 - ph)); } });
+    }
+  },
+  crystal(rig, kit, def) {
+    const b = rig.bones, c = (k) => colOf(def, k), D = dimX(rig);
+    const deep = '#' + new THREE.Color(c('accent')).offsetHSL(0, 0.15, -0.18).getHexString();
+    const cry = kit.mat(deep, { glow: true, ei: 0.45, flat: true, metal: 0.3, rough: 0.12 }), core = kit.mat(c('glow'), { glow: true, ei: 1.8, flat: true });
+    const cluster = (bone, name, p, s, n, tilt, inner) => { const g = xg(rig, bone, name, p);
+      for (let i = 0; i < n; i++) M(g, G.oct(), cry, [(i - (n - 1) / 2) * s * 0.5, 0, (i % 2) * s * 0.3], [s * 0.26, s * (1.9 - Math.abs(i - (n - 1) / 2) * 0.45), s * 0.26], [tilt[0], (i * 0.7), tilt[1] + (i - (n - 1) / 2) * 0.4]);
+      if (inner) M(g, G.oct(), core, [0, -s * 0.2, 0], [s * 0.2, s * 0.5, s * 0.2], [tilt[0], 0, tilt[1]]); };
+    if (!MED()) return;
+    // big shoulder geodes break the humanoid outline (medium: these replace the old forearm crystals, same draw calls)
+    for (const sd of ['L', 'R']) cluster(b['sh' + sd], 'cryShoulder' + sd, [sideX(sd) * 0.05, 0.12, -0.02], HI() ? 0.15 : 0.19, HI() ? 3 : 1, [-0.12, -sideX(sd) * 0.25], HI());
+    if (!HI()) return;
+    for (const sd of ['L', 'R']) cluster(b['el' + sd], 'cryArm' + sd, [sideX(sd) * 0.06, -0.1, -0.02], 0.09, 3, [0, -sideX(sd) * 0.9]);
+    cluster(b.chest, 'cryBack', [0, 0.2, -D.chestD - 0.02], 0.17, 4, [-0.55, 0], true);
+    for (const sd of ['L', 'R']) cluster(b['kn' + sd], 'cryKnee' + sd, [sideX(sd) * 0.04, -0.05, 0.05], 0.07, 2, [0.4, -sideX(sd) * 0.6]);
+  },
+  cyber(rig, kit, def) {
+    if (!MED()) return;
+    const b = rig.bones, c = (k) => colOf(def, k), D = dimX(rig);
+    const dark = kit.mat(c('secondary'), { metal: 0.7, rough: 0.4, tex: 'carbon' }), gm = kit.mat(c('glow'), { glow: true, ei: 2.2 }), am = kit.mat(c('accent'), { glow: true, ei: 1.6 });
+    const an = xg(rig, b.shL, 'antenna', [0.02, 0.06, -0.06]);
+    seg(an, [0, 0, 0], [0.02, 0.36, -0.04], 0.007, dark, 0.6, 6); const tip = dyn(M(an, G.sph(0), gm, [0.02, 0.37, -0.04], 0.016));
+    if (HI()) {
+      // chest harness straps + ammo cells
+      const hn = xg(rig, b.chest, 'harness', [0, 0.15, D.chestD + 0.01]);
+      M(hn, G.box(), dark, [0, 0, 0], [0.05, 0.44, 0.012], [0, 0, -0.6]);
+      for (let i = 0; i < 3; i++) M(hn, G.box(), am, [-0.07 + i * 0.065, 0.1 - i * 0.09, 0.012], [0.025, 0.035, 0.012], [0, 0, -0.6]);
+      for (const sd of ['L', 'R']) { const th = xg(rig, b['leg' + sd], 'thighPouch' + sd, [sideX(sd) * 0.085, -0.15, 0]); M(th, G.rbox(), dark, [0, 0, 0], [0.04, 0.09, 0.08]); M(th, G.box(), am, [sideX(sd) * 0.021, 0.02, 0], [0.004, 0.012, 0.05]); }
+    }
+    rig.updaters.push((dt, t) => { tip.scale.setScalar((t * 1.5) % 1 < 0.2 ? 0.022 : 0.012); });
+  },
+  gang(rig, kit, def) {
+    if (!MED()) return;
+    const b = rig.bones, c = (k) => colOf(def, k), D = dimX(rig);
+    const leather = kit.mat('#1e1a1c', { rough: 0.7, tex: 'leather' }), steel = kit.mat('#b8bcc4', { metal: 0.95, rough: 0.25 }), red = kit.mat(c('primary'), { rough: 0.7, tex: 'fabric' });
+    // single spiked shoulder pad (asymmetric silhouette)
+    const sp = xg(rig, b.shL, 'spikedPad', [0.02, 0.04, 0]);
+    M(sp, G.dome(), leather, [0, 0, 0], [0.1, 0.08, 0.1], [0, 0, -0.35]);
+    for (let i = 0; i < (HI() ? 3 : 2); i++) M(sp, G.cone(5), steel, [0.03, 0.065, (i - 1) * 0.045], [0.014, 0.07, 0.014], [0, 0, -0.5]);
+    if (HI()) {
+      // chain across the chest
+      const ch = xg(rig, b.chest, 'chain', [0, 0.16, D.chestD + 0.015]);
+      for (let i = 0; i < 7; i++) { const f = (i - 3) / 3; M(ch, G.tor(0.28, 10), steel, [f * D.chestW * 0.9, f * f * -0.06 + f * 0.1, 0], 0.018, [i % 2 ? 0 : Math.PI / 2, 0, 0.6]); }
+      // bandana over the lower face
+      const bd = xg(rig, b.head, 'bandana', [0, D.headC - D.headR * 0.42, 0.0]);
+      M(bd, G.cyl(0.85, 12), red, [0, 0, 0], [D.headR * 1.04, D.headR * 0.42, D.headR * 1.02]);
+      M(bd, G.cone(4), red, [0, -D.headR * 0.32, D.headR * 0.85], [D.headR * 0.5, D.headR * 0.4, D.headR * 0.12], [Math.PI, 0, 0]);
+    }
+  },
+  void(rig, kit, def) {
+    if (!MED()) return;
+    const b = rig.bones, c = (k) => colOf(def, k), D = dimX(rig);
+    const shard = kit.mat('#0a0512', { metal: 0.9, rough: 0.12, flat: true }), gm = kit.mat(c('glow'), { glow: true, ei: 1.8 });
+    const g = xg(rig, b.head, 'voidHalo', [0, D.headC + D.headR * 0.3, -D.headR * 0.6]); const n = HI() ? 7 : 3, list = [];
+    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, rr = D.headR * 2.1, p = [-Math.sin(a) * rr, Math.cos(a) * rr, 0];
+      M(g, G.oct(), shard, p, [0.025, 0.075, 0.025], [0, 0, a]); if (i % 2 === 0) M(g, G.oct(), gm, [p[0], p[1], 0.012], [0.012, 0.04, 0.012], [0, 0, a]); void list; }
+    rig.updaters.push((dt, t) => { g.rotation.z += dt * 0.5; g.position.y = (D.headC + D.headR * 0.3) * (rig.scaler ? 1 : (rig.height || 1.8) / 1.8) + Math.sin(t * 1.4) * 0.01; });
+  },
+};
+// knights whose spec greaves were dropped for the 40k budget get light shin guards instead (one merged mesh per leg, every quality)
+const KNIGHT_SHINS = { e_golge_sovalye: 'secondary', e2_cag_sovalyesi: 'accent' };
+function knightShins(rig, kit, def) {
+  const dd = rig.dims || {}, b = rig.bones, shin = dd.shin || 0.43, sr = dd.shinR || 0.065, kr = dd.kneeR || 0.06;
+  const plate = kit.mat(colOf(def, KNIGHT_SHINS[def.id]), { metal: 0.85, rough: 0.32, tex: 'metal' });
+  for (const sd of ['L', 'R']) {
+    const g = xg(rig, b['kn' + sd], 'shinGuard' + sd, [0, 0, 0]);
+    M(g, G.rbox(), plate, [0, -shin * 0.47, sr * 0.62], [sr * 1.9, shin * 0.74, sr * 0.9], [0.04, 0, 0]);
+    M(g, G.rbox(), plate, [0, -0.005, kr * 0.85], [kr * 1.9, kr * 1.7, kr * 0.8]);
+    if (MED()) M(g, G.cone(4), plate, [0, -0.005, kr * 1.3], [kr * 0.45, kr * 1.4, kr * 0.45], [Math.PI / 2, Math.PI / 4, 0]);
+    if (HI()) M(g, G.box(), kit.mat(colOf(def, 'glow'), { glow: true, ei: 1.6 }), [0, -shin * 0.47, sr * 1.08], [sr * 0.18, shin * 0.6, 0.006], [0.04, 0, 0]);
+  }
+}
+const MIST_STYLES = { shadow: 1, beast_shadow: 1, void: 1 };
+let DRESSING = false;
+function dressRig(rig, kit, def) {
+  DRESSING = true;
+  try { dressRig0(rig, kit, def); } finally { DRESSING = false; }
+}
+function dressRig0(rig, kit, def) {
+  const style = STYLE[def.id] || FACTION_STYLE[def.faction];
+  const hadAura = !!(def.model && Array.isArray(def.model.parts) && def.model.parts.some((p) => p && p.type === 'aura'));
+  if (!def.fly && (hadAura || (MIST_STYLES[style] && HI()))) mistAura(rig, kit, colOf(def, 'glow'));
+  if (style && DRESS[style]) DRESS[style](rig, kit, def);
+  if (KNIGHT_SHINS[def.id]) knightShins(rig, kit, def);
+}
+
 /* ------------------------------------------------------------------ build */
 function ensureRig(rig) {
   rig.bones = rig.bones || {};
@@ -1969,9 +2357,25 @@ function ensureRig(rig) {
 
 function validSpecRig(r) { return r && r.root && r.root.isObject3D && r.bones && r.bones.head && r.bones.armR && r.bones.legL; }
 
+// Meshes that a part hid for good (the face under a full helmet/mask, a hand replaced by an arm cannon) still cost triangles and
+// shadow-pass work; nothing shows them again, so drop them (objects stay, only hidden meshes leave). Saves ~2.2k tris on high.
+function pruneHidden(root) {
+  const dead = [];
+  root.traverse((o) => { if (o.isMesh && o !== root) { let p = o; while (p && p !== root) { if (p.visible === false) { dead.push(o); break; } p = p.parent; } } });
+  for (const m of dead) if (m.parent) m.parent.remove(m); // geometry left to the builder's own dispose (it may be cached)
+}
 function finishRig(rig, kit, def, applyScale) {
   ensureRig(rig);
+  if (applyScale && !rig._custom) { try { pruneHidden(rig.root); } catch (e) { /* keep as built */ } }
+  if (applyScale && !rig._custom) { try { dressRig(rig, kit, def); } catch (e) { if (typeof console !== 'undefined') console.warn('[enemies] dressing failed', def.id, e); } }
   if (EXTRAS[def.id]) { try { EXTRAS[def.id](rig, kit, def); } catch (e) { if (typeof console !== 'undefined') console.warn('[enemies] extras failed', def.id, e); } }
+  // fewer draw calls: merge static siblings of custom rigs everywhere, of humanoid rigs only inside the dressing groups
+  try { mergeStatic(rig.root, kit, rig._custom ? null : (o) => o.userData.xg || o.name === 'mistAura'); } catch (e) { if (typeof console !== 'undefined') console.warn('[enemies] merge failed', def.id, e); }
+  // custom (non-humanoid) rigs: cast shadows when the preset renders them (humanoid.js does the same for its own meshes)
+  {
+    const sh = !!globalThis.__NL_SHADOWS && HI();
+    rig.root.traverse((o) => { if (o.isMesh && o.castShadow !== sh) { const m = o.material; o.castShadow = sh && !(m && (m.transparent || m.userData?.glow)); } });
+  }
   // merge kit materials
   for (const m of kit.materials) if (!rig.materials.includes(m)) rig.materials.push(m);
   for (const m of kit.glowMats) if (!rig.glowMats.includes(m)) rig.glowMats.push(m);
@@ -2001,6 +2405,7 @@ function bossFallbackId(id) { let h = 0; for (let i = 0; i < id.length; i++) h =
  *  (b2_* rigs from enemies2.buildEnemy2 are used as returned: that builder applies its own scale). */
 export function buildEnemy(id) {
   syncB2();
+  LQ = readQ();
   let def = ALL_ENEMIES[id] || ENEMIES[id];
   if (!def) def = ENEMIES[typeof id === 'string' && id.startsWith('b2_') ? bossFallbackId(id) : 'm_robot'];
   const kit = makeKit();
@@ -2016,12 +2421,12 @@ export function buildEnemy(id) {
   }
   const custom = def.model && def.model.custom && CUSTOM[def.model.custom];
   if (custom) {
-    try { rig = custom(def.model, kit); } catch (e) { if (typeof console !== 'undefined') console.warn('[enemies] custom build failed', id, e); rig = null; }
+    try { rig = custom(def.model, kit); if (rig) rig._custom = true; } catch (e) { if (typeof console !== 'undefined') console.warn('[enemies] custom build failed', id, e); rig = null; }
   } else if (typeof HUM.buildFromSpec === 'function') {
-    try { const r = HUM.buildFromSpec(def.model); if (validSpecRig(r)) rig = r; } catch (e) { if (typeof console !== 'undefined') console.warn('[enemies] buildFromSpec failed, using fallback', id, e); rig = null; }
+    try { const r = HUM.buildFromSpec(enemySpec(def.model)); if (validSpecRig(r)) rig = r; } catch (e) { if (typeof console !== 'undefined') console.warn('[enemies] buildFromSpec failed, using fallback', id, e); rig = null; }
   }
   if (!rig) {
-    const spec = custom ? { ...def.model, body: 'athletic', height: 1.8, parts: [] } : def.model;
+    const spec = custom ? { ...def.model, body: 'athletic', height: 1.8, parts: [] } : enemySpec(def.model);
     rig = buildSimpleHumanoid(spec || ENEMIES.m_robot.model, kit);
   }
   return finishRig(rig, kit, def, true);

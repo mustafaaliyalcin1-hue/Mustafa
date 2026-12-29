@@ -20,9 +20,10 @@
 // ctx fields used (all optional): player, units[], boss, team[], arena.bounds.radius, arena.heroSpawn, combo,
 //   hud.letterbox(bool), slowmo(scale, sec). Units: pos (Vector3), facing, side, alive, hidden, benched, state, vel,
 //   target, rig.height, anim.current, mover.state, moveState.
-// opts: { radius, margin=2.5, shake=true, shakeScale=1, yaw }.
-// Conventions match battle.js v1: camera behind + above the player, looking from the hero spawn toward the arena centre;
-// landscape dist 8.5 / height 5.5 / fov 54, portrait dist 11.5 / height 7.2 / fov 68, scaled by hero height.
+// opts: { radius, margin=2.5, shake=true, shakeScale=1, yaw, autoTurn=true (soft swing toward the hero's target) }.
+// Conventions match battle.js v1: camera behind + above the player, looking from the hero spawn toward the arena centre.
+// gfx v3 framing (lower + closer, look point led ahead of the hero): landscape dist 6.2 / height 2.75 / fov 48,
+// portrait dist 6.8 / height 3.4 / fov 64 (blended by aspect), scaled by hero height; crowds pull back to ≤ ~13 m.
 // Per-frame code allocates nothing (all temporaries are preallocated).
 import * as THREE from 'three';
 
@@ -46,7 +47,7 @@ const SHOTS = {
 };
 export const SHOT_NAMES = Object.keys(SHOTS);
 
-const HEAVY_CLIPS = { attack_heavy: 1, land_heavy: 1, finisher: 1, launch_hit: 1 };
+const HEAVY_CLIPS = { attack_heavy: 1, heavy: 1, smash: 1, land_heavy: 1, finisher: 1, launch_hit: 1 };
 
 export function createDirector(camera, ctx = {}, opts = {}) {
   ctx = ctx || {}; opts = opts || {};
@@ -64,7 +65,8 @@ export function createDirector(camera, ctx = {}, opts = {}) {
 
   let followU = null, lockU = null, mode = 'follow';
   let yawBase = 0, yawCur = 0, orbit = 0, orbitPhase = 0;
-  let distS = -1, heightS = 0, fovS = 54, lookYS = 1.1, pull = 0, lowW = 0, lowT = 0, airW = 0, flyW = 0;
+  let distS = -1, heightS = 0, fovS = 50, lookYS = 1.1, leadS = 0, pull = 0, lowW = 0, lowT = 0, airW = 0, flyW = 0;
+  let skillW = 0, lowSide = 1, lowSideS = 1;
   let trauma = 0, noiseT = 0, kick = 0, kickV = 0, shakeOn = opts.shake !== false; const shakeScale = fin(opts.shakeScale, 1);
   let first = true, prevValid = false;
   let backT = 1, backDur = 0.6, backFov = 54;     // blend back to gameplay after a shot
@@ -124,9 +126,20 @@ export function createDirector(camera, ctx = {}, opts = {}) {
   }
 
   // ---------- gameplay camera ----------
+  // Framing (gfx v3): lower + closer third-person shot so the hero reads (~28-30% of screen height on a 16:9 landscape
+  // screen, ~16-17% on a 9:19.5 phone held upright) with the look point led a little ahead of the hero (hero sits in the
+  // lower-middle, the battlefield and the enemies fill the upper half). Aspect is blended continuously (tablets get an
+  // in-between framing). Crowds / spread enemies / big lock targets still pull the camera back and up (≤ ~13 m).
+  //                    dist   height  fov  lead  lateral cap (sideways enemy-centroid shift; tight on narrow screens)
+  const FR_LAND = [6.2, 2.75, 48, 1.3, 2.0];
+  const FR_PORT = [6.8, 3.4, 64, 2.2, 0.9];
+  function frameParam(i, a) { return lerp(FR_PORT[i], FR_LAND[i], a); }
+
   function gameplay(dt) {
     const f = focusUnit();
-    const portrait = fin(cam.aspect, 1.6) < 1;
+    const asp = fin(cam.aspect, 1.6);
+    const aW = ease((asp - 0.6) / (1.5 - 0.6)); // 0 = portrait phone … 1 = landscape
+    const portrait = aW < 0.5;
     let h = 1.85;
     if (f) {
       h = heightOf(f);
@@ -138,25 +151,30 @@ export function createDirector(camera, ctx = {}, opts = {}) {
       } else vel.set(0, 0, 0);
       prev.copy(tp); prevValid = true;
       const sp = Math.hypot(vel.x, vel.z);
-      const la = Math.min(sp * 0.32, 2.2);
+      const la = Math.min(sp * 0.28, 1.9);
       if (sp > 0.05) tmp.set(vel.x / sp * la, 0, vel.z / sp * la); else tmp.set(0, 0, 0);
-      lookAhead.lerp(tmp, expK(sp > 0.05 ? 2.2 : 1.4, dt));
+      lookAhead.lerp(tmp, expK(sp > 0.05 ? 2.0 : 1.3, dt));
     } else { prevValid = false; tp.copy(look); tp.y = 0; }
 
     const s = clamp(h / 1.85, 1, 1.8), k = 0.55 + 0.45 * s;
-    const baseDist = (portrait ? 11.5 : 8.5) * k, baseH = (portrait ? 7.2 : 5.5) * k;
-    let fovT = portrait ? 68 : 54;
-    let lookY = h * 0.6;
+    const baseDist = frameParam(0, aW) * k, baseH = frameParam(1, aW) * k;
+    let fovT = frameParam(2, aW);
+    let lookY = h * 0.62;
+    let lead = frameParam(3, aW) * k;
+    const latMax = frameParam(4, aW) * k;
 
     // lock-on validity
     if (lockU && !alive(lockU)) { lockU = null; yawBase = yawCur; }
     const tgt = lockU || (f && f.target && alive(f.target) ? f.target : null);
 
     // framing: nearby enemies + current target
-    let cnt = 0, sx = 0, sz = 0, spread = 0, tgtD = 0;
+    let cnt = 0, sx = 0, sz = 0, spread = 0, tgtD = 0, fitNeed = 0, nearD = 7.5, nearX = 0, nearZ = 0;
     if (f) {
       const units = ctx.units;
       if (units && units.length) {
+        // horizontal half-FOV (from last frame's fov) → how far back the camera must sit so close enemies at the
+        // sides stay on screen (matters on narrow portrait phones; landscape almost never needs it)
+        const tanH = Math.tan(fovS * Math.PI / 360) * asp * 0.82, fxb = Math.sin(yawCur), fzb = Math.cos(yawCur);
         for (let i = 0; i < units.length; i++) {
           const u = units[i];
           if (!u || !enemyOf(f, u)) continue;
@@ -164,6 +182,11 @@ export function createDirector(camera, ctx = {}, opts = {}) {
           if (d > 12) continue;
           const w = u.kind === 'boss' ? 2 : 1;
           cnt += w; sx += dx * w; sz += dz * w; if (d > spread) spread = d;
+          if (d < nearD) { nearD = d; nearX = dx; nearZ = dz; }
+          if (d < 7.5 && tanH > 0.05) {
+            const dep = dx * fxb + dz * fzb, lat = Math.abs(dx * fzb - dz * fxb);
+            if (dep > -2) { const need = lat / tanH - dep; if (need > fitNeed) fitNeed = need; }
+          }
         }
       }
       if (tgt) {
@@ -176,64 +199,95 @@ export function createDirector(camera, ctx = {}, opts = {}) {
     if (cnt > 0 || tgt) {
       const n = Math.max(1, cnt);
       offX = sx / n * (lockU ? 0.55 : 0.22); offZ = sz / n * (lockU ? 0.55 : 0.22);
-      const ol = Math.sqrt(offX * offX + offZ * offZ), om = lockU ? 5 : 3.2;
-      if (ol > om) { offX *= om / ol; offZ *= om / ol; }
+      // split into camera depth / lateral parts: depth may lead up to om (never far backwards: enemies behind the
+      // camera cannot be framed by sliding), lateral is capped so the hero never slides out of a narrow frame
+      const fxb = Math.sin(yawCur), fzb = Math.cos(yawCur);
+      let dep = offX * fxb + offZ * fzb, lat = offX * fzb - offZ * fxb;
+      const om = lockU ? 5 : 3.2;
+      dep = clamp(dep, -1.2, om); lat = clamp(lat, -latMax * (lockU ? 1.4 : 1), latMax * (lockU ? 1.4 : 1));
+      offX = fxb * dep + fzb * lat; offZ = fzb * dep - fxb * lat;
     }
-    let pullT = clamp((spread - 5) * 0.42, 0, 3.2) + clamp((cnt - 2) * 0.38, 0, 2.6);
+    // portrait screens are narrow: spread enemies start pulling the camera back earlier
+    let pullT = clamp((spread - (portrait ? 4 : 5)) * 0.42, 0, 3.2) + clamp((cnt - 2) * 0.38, 0, 2.6);
     if (lockU) pullT = Math.max(pullT, clamp((tgtD - 5) * 0.4, 0, 4) + clamp((heightOf(lockU) - 2.4) * 0.8, 0, 3));
+    pullT = Math.max(pullT, clamp(fitNeed - baseDist, 0, portrait ? 3 : 1.5));
     pull += (pullT - pull) * expK(pullT > pull ? 1.6 : 0.8, dt);
     const maxDist = Math.max(13, baseDist + 1.2);
     let dist = Math.min(baseDist + pull, maxDist);
     let hgt = baseH * (0.35 + 0.65 * dist / baseDist);
+    lead *= 1 - 0.5 * clamp(pull / 4, 0, 1); // pulled back for a crowd → centre the action again
 
     // yaw: lock-on turns behind the focus facing the target; long combos orbit slightly
     if (lockU && f && tgtD > 1.2) {
       const want = Math.atan2(fin(lockU.pos.x) - tp.x, fin(lockU.pos.z) - tp.z);
       yawBase = lerpAng(yawBase, want, expK(2.6, dt));
     }
+    // soft auto-turn (no lock-on): the camera slowly swings so the hero's target / the closest enemy stays inside a
+    // comfortable cone in front (narrower on portrait). Slow enough that the joystick basis never jumps.
+    else if (f && !lockU && !shotS && opts.autoTurn !== false) {
+      let ax = 0, az = 0, ok = false;
+      if (tgt && tgtD > 1.2 && tgtD < 9) { ax = fin(tgt.pos.x) - tp.x; az = fin(tgt.pos.z) - tp.z; ok = true; }
+      else if (nearD < 7.5 && nearD > 1.2) { ax = nearX; az = nearZ; ok = true; }
+      if (ok) {
+        const off = wrap(Math.atan2(ax, az) - yawBase), ao = Math.abs(off), dz0 = portrait ? 0.24 : 0.55;
+        if (ao > dz0) yawBase = wrap(yawBase + Math.sign(off) * (ao - dz0) * expK((portrait ? 1.6 : 0.8) * (ao > 2 ? 0.5 : 1), dt));
+      }
+    }
     const combo = fin(ctx.combo, 0);
-    const busy = f && (f.state === 'attack' || f.state === 'skill' || f.state === 'heavy');
+    const st0 = f ? f.state : '';
+    const busy = f && (st0 === 'attack' || st0 === 'skill' || st0 === 'heavy');
     const orbitK = clamp((combo - 5) / 8, 0, 1) * (busy || combo > 0 ? 1 : 0);
     if (orbitK > 0) orbitPhase += dt * 0.45;
-    const orbitT = orbitK * 0.26 * Math.sin(orbitPhase);
+    const orbitT = orbitK * 0.22 * Math.sin(orbitPhase);
     orbit += (orbitT - orbit) * expK(orbitK > 0 ? 1.5 : 0.9, dt);
     yawCur = lerpAng(yawCur, yawBase, expK(5, dt));
-    const yaw = yawCur + orbit;
 
-    // heavy hit → low angle
+    // heavy hit → low heroic angle (camera drops near the floor, looks up, swings a little to the side)
     const clip = f && f.anim ? f.anim.current : null;
     const clipName = typeof clip === 'string' ? clip : (clip && typeof clip.name === 'string' ? clip.name : '');
-    if (f && (f.state === 'heavy' || f._heavy || HEAVY_CLIPS[clipName])) lowT = Math.max(lowT, 0.25);
+    if (f && (st0 === 'heavy' || f._heavy || HEAVY_CLIPS[clipName])) { if (lowT <= 0) lowSide = -lowSide; lowT = Math.max(lowT, 0.25); }
     if (lowT > 0) lowT -= dt;
     lowW += ((lowT > 0 ? 1 : 0) - lowW) * expK(lowT > 0 ? 7 : 2.2, dt);
+    // skill cast → gentle push-in (ultimates get their own cinematic shot)
+    skillW += ((st0 === 'skill' ? 1 : 0) - skillW) * expK(st0 === 'skill' ? 4.5 : 2.2, dt);
+    lowSideS += (lowSide - lowSideS) * expK(4, dt);
+    const yaw = yawCur + orbit + lowW * 0.3 * lowSideS;
 
     // air / fly: vertical follow
     const y = f ? Math.max(0, tp.y) : 0;
     const st = f ? (f.mover?.state || f.moveState || (y > 0.3 ? 'air' : 'ground')) : 'ground';
-    airW += (((st === 'air' || st === 'fly') ? 1 : 0) - airW) * expK(3, dt);
+    airW += (((st === 'air' || st === 'fly' || y > 0.6) ? 1 : 0) - airW) * expK(3, dt); // skill leaps move y without the mover
     flyW += ((st === 'fly' ? 1 : 0) - flyW) * expK(2, dt);
 
-    dist *= lerp(1, 0.8, lowW) * (1 + 0.1 * flyW);
-    hgt *= lerp(1, 0.36, lowW);
-    hgt += 0.5 * flyW;
-    lookY += lowW * h * 0.22;
+    const lowH = Math.max(0.55, h * 0.3);
+    const skillIn = skillW * (1 - lowW) * (1 - airW); // no push-in while the hero is airborne (leaps would leave the frame)
+    dist *= lerp(1, 0.84, lowW) * lerp(1, 0.88, skillIn) * (1 + 0.1 * flyW + 0.08 * airW * (1 - flyW));
+    hgt = lerp(hgt * lerp(1, 0.86, skillIn), lowH, lowW);
+    hgt += 0.6 * flyW;
+    lookY += lowW * h * 0.2 + skillW * h * 0.04;
+    lead *= 1 - 0.55 * lowW;
+    fovT += -4 * lowW - 3 * skillIn + 3 * flyW;
 
     // smoothing of params (spherical) and of the look point
-    if (first || distS < 0) { distS = dist; heightS = hgt; fovS = fovT; lookYS = lookY; }
+    if (first || distS < 0) { distS = dist; heightS = hgt; fovS = fovT; lookYS = lookY; leadS = lead; }
     distS += (dist - distS) * expK(3.2, dt);
     heightS += (hgt - heightS) * expK(lowW > 0.05 ? 6 : 3.2, dt);
     lookYS += (lookY - lookYS) * expK(5, dt);
+    leadS += (lead - leadS) * expK(2.5, dt);
     fovS += (fovT - fovS) * expK(4, dt);
 
     const wantX = tp.x + lookAhead.x + offX, wantZ = tp.z + lookAhead.z + offZ;
     const wantY = y * lerp(0.8, 0.92, flyW) + lookYS;
     if (first) look.set(wantX, wantY, wantZ);
     else {
-      const kh = expK(7.5, dt), kv = expK(lerp(6, 3.5, airW), dt);
+      // horizontal follow a bit softer than before (closer camera → the same lag reads larger on screen)
+      // vertical: soft while hopping, but catches up quickly once the hero is far off the framing height (leaps, drops)
+      const kh = expK(6.5, dt), kv = expK(lerp(6, 3.5, airW) + Math.max(0, Math.abs(wantY - look.y) - 0.8 * (h / 1.85)) * 7, dt);
       look.x += (wantX - look.x) * kh; look.z += (wantZ - look.z) * kh; look.y += (wantY - look.y) * kv;
     }
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    gpLook.copy(look);
+    // camera sits behind the smoothed anchor; it looks at a point `lead` metres further ahead (hero lower-middle)
+    gpLook.set(look.x + fx * leadS, look.y, look.z + fz * leadS);
     gpPos.set(look.x - fx * distS, look.y - lookYS + heightS + y * (0.08 - 0.08 * flyW), look.z - fz * distS);
     collide(gpPos, gpLook);
     // input basis (no orbit drift / shake so joystick directions stay stable)
@@ -265,40 +319,45 @@ export function createDirector(camera, ctx = {}, opts = {}) {
     const h = tu ? heightOf(tu) : 1.85;
     const s = clamp(h / 1.85, 0.8, 3.5), sc = clamp(s, 1, 2.5);
     const face = fin(tu && tu.facing, S.startAng + Math.PI);
+    // narrow portrait screens: close-ups step back so the hero (arms, weapon, cape) still fits the frame width
+    const aW = ease((fin(cam.aspect, 1.6) - 0.6) / (1.5 - 0.6)), pf = lerp(1.45, 1, aW), pfB = lerp(1.2, 1, aW);
     let ang = 0, r = 0, y = 0, ly = 0, fov = 54;
     switch (S.name) {
       case 'ult': {
         const aF = face + 0.55, aB = S.startAng;
-        const r0 = S.startR, y0 = S.startY, rC = 2.6 * s, yC = h * 0.82;
-        if (u < 0.38) { const e = ease(u / 0.38); ang = lerpAng(aB, aF, e); r = lerp(r0, rC, e); y = lerp(y0, yC, e); ly = lerp(h * 0.6, h * 0.8, e); fov = lerp(S.fov0, 40, e); }
-        else if (u < 0.78) { const e = (u - 0.38) / 0.4; ang = aF + e * 0.35; r = rC * (1 - 0.12 * e); y = yC; ly = h * 0.8; fov = 40 - 2 * e; }
-        else { const e = ease((u - 0.78) / 0.22); ang = lerpAng(aF + 0.35, aB, e); r = lerp(rC * 0.88, r0, e); y = lerp(yC, y0, e); ly = lerp(h * 0.8, h * 0.6, e); fov = lerp(38, S.fov0, e); }
+        // push-in to a low 3/4-front hero shot (camera at chest height looking slightly up), slow arc, pull back out
+        const r0 = S.startR, y0 = S.startY, rC = 3.1 * s * pf, yC = h * 0.58, lC = h * 0.7;
+        if (u < 0.38) { const e = ease(u / 0.38); ang = lerpAng(aB, aF, e); r = lerp(r0, rC, e); y = lerp(y0, yC, e); ly = lerp(h * 0.62, lC, e); fov = lerp(S.fov0, 40, e); }
+        else if (u < 0.78) { const e = (u - 0.38) / 0.4; ang = aF + e * 0.35; r = rC * (1 - 0.12 * e); y = yC - h * 0.06 * e; ly = lC; fov = 40 - 2 * e; }
+        else { const e = ease((u - 0.78) / 0.22); ang = lerpAng(aF + 0.35, aB, e); r = lerp(rC * 0.88, r0, e); y = lerp(yC - h * 0.06, y0, e); ly = lerp(lC, h * 0.62, e); fov = lerp(38, S.fov0, e); }
         break;
       }
       case 'boss_intro': {
-        const aF = face + 0.28;
-        if (u < 0.62) { const e = easeOut(u / 0.62); ang = aF - 0.1 * e; r = lerp(14, 6, e) * sc; y = 0.45 + 0.15 * sc; ly = h * lerp(0.55, 0.8, e); fov = 48; }
-        else { const e = ease((u - 0.62) / 0.38); ang = aF - 0.1 + 0.55 * e; r = lerp(6, 15, e) * sc; y = lerp(0.45 + 0.15 * sc, 6.5 * sc * 0.7, e); ly = h * lerp(0.8, 0.5, e); fov = lerp(48, 60, e); }
+        // low dolly-in until the boss towers over the lens (≈60% of the frame), then rise + pull back to reveal the arena
+        const aF = face + 0.28, rN = (3.2 + h * 1.25) * pfB, rF = Math.min(14 * sc, rN * 1.9);
+        if (u < 0.62) { const e = easeOut(u / 0.62); ang = aF - 0.1 * e; r = lerp(rF, rN, e); y = 0.5 + 0.06 * h; ly = h * lerp(0.5, 0.62, e); fov = lerp(50, 46, e); }
+        else { const e = ease((u - 0.62) / 0.38); ang = aF - 0.1 + 0.55 * e; r = lerp(rN, rN + 4 + h, e); y = lerp(0.5 + 0.06 * h, 2 + h * 0.9, e); ly = h * lerp(0.62, 0.45, e); fov = lerp(46, 56, e); }
         break;
       }
       case 'finisher': {
-        const e = easeOut(u);
-        ang = S.startAng + e * 3.4; r = lerp(7, 5, u) * sc; y = (lerp(2.4, 1.3, u) * 0.8 + 0.4) * sc; ly = h * 0.5; fov = lerp(50, 44, u);
+        // close orbit at hip height around the target (works for minions and bosses)
+        const e = easeOut(u), rb = (2.4 + h * 1.15) * pf;
+        ang = S.startAng + e * 3.4; r = lerp(rb * 1.15, rb * 0.9, u); y = lerp(h * 0.55, h * 0.3, u) + 0.3; ly = h * 0.5; fov = lerp(50, 44, u);
         break;
       }
       case 'team_ult': {
         const e = ease(u), spr = fin(S.spread, 2);
-        ang = S.startAng - 0.95 + e * 1.9; r = lerp(12, 8.5, e) + spr * 1.2; y = lerp(9.5, 3.6, e); ly = 1.3; fov = lerp(62, 52, e);
+        ang = S.startAng - 0.95 + e * 1.9; r = (lerp(12, 8.5, e) + spr * 1.2) * pfB; y = lerp(9.5, 3.6, e); ly = 1.3; fov = lerp(62, 52, e);
         break;
       }
       case 'victory': {
         const e = u;
-        ang = face - 1.2 + ease(e) * 2.4; r = 4.2 * clamp(s, 1, 2.2); y = 1.7 * clamp(s, 1, 2.2); ly = h * 0.62; fov = 45;
+        ang = face - 1.2 + ease(e) * 2.4; r = 4.0 * clamp(s, 1, 2.2) * pf; y = lerp(1.0, 1.35, ease(e)) * clamp(s, 1, 2.2); ly = h * 0.6; fov = 42;
         break;
       }
       case 'phase': default: {
         const e = easeOut(Math.min(1, u / 0.4));
-        ang = lerpAng(S.startAng, face + 0.2, e * 0.6); r = lerp(S.startR, 8 * sc, e); y = lerp(S.startY, 2.6 * sc, e); ly = h * 0.68; fov = lerp(S.fov0, 44, e);
+        ang = lerpAng(S.startAng, face + 0.2, e * 0.6); r = lerp(S.startR, (3.5 + h * 1.3) * pf, e); y = lerp(S.startY, 0.4 + h * 0.4, e); ly = h * 0.64; fov = lerp(S.fov0, 46, e);
         break;
       }
     }
@@ -354,7 +413,13 @@ export function createDirector(camera, ctx = {}, opts = {}) {
   }
 
   // ---------- shake / punch ----------
-  function shake(a) { if (!shakeOn) return; trauma = clamp(trauma + clamp(fin(a, 0.3), 0, 1), 0, 1); }
+  function shake(a) {
+    const v = clamp(fin(a, 0.3), 0, 1);
+    // a big hit dealt by the followed hero gets a short low heroic angle (works even with shake disabled)
+    if (v >= 0.55 && !shotS) { const f = focusUnit(); if (f && (f.state === 'attack' || f.state === 'skill' || f.state === 'heavy')) { if (lowT <= 0) lowSide = -lowSide; lowT = Math.max(lowT, 0.35); } }
+    if (!shakeOn) return;
+    trauma = clamp(trauma + v, 0, 1);
+  }
   function punch(kd = 5) { kick = clamp(kick + fin(kd, 5) * (shakeOn ? 1 : 0.5), -18, 18); }
   const noise = (i) => Math.sin(noiseT * 17.3 + i * 12.9) * 0.5 + Math.sin(noiseT * 31.7 + i * 4.1) * 0.3 + Math.sin(noiseT * 7.1 + i * 27.3) * 0.2;
 
@@ -398,7 +463,8 @@ export function createDirector(camera, ctx = {}, opts = {}) {
       const a = trauma * trauma * shakeScale;
       tmp.subVectors(outLook, outPos); const l = Math.hypot(tmp.x, tmp.z) || 1;
       const rx = -tmp.z / l, rz = tmp.x / l;
-      const ox = noise(1) * 0.38 * a, oy = noise(2) * 0.28 * a;
+      const tS = clamp(l / 8.5, 0.6, 1.2); // closer camera → smaller translation (same on-screen jolt)
+      const ox = noise(1) * 0.38 * a * tS, oy = noise(2) * 0.28 * a * tS;
       cam.position.x += rx * ox; cam.position.z += rz * ox; cam.position.y += oy;
       roll = noise(3) * 0.045 * a;
       tmp.set(outLook.x + rx * ox * 0.5 + noise(4) * 0.15 * a, outLook.y + oy * 0.5, outLook.z + rz * ox * 0.5);
@@ -449,6 +515,8 @@ export function createDirector(camera, ctx = {}, opts = {}) {
     get target() { return lockU; },
     get trauma() { return trauma; },
     get yaw() { return yawCur; },
+    /** dev/diagnostics snapshot (allocates; not for per-frame use) */
+    get debug() { const f = focusUnit(); return { mode: director.mode, shot: shotS ? shotS.name : null, dist: +distS.toFixed(2), height: +heightS.toFixed(2), fov: +cam.fov.toFixed(1), aspect: +fin(cam.aspect, 0).toFixed(2), pull: +pull.toFixed(2), lead: +leadS.toFixed(2), lowW: +lowW.toFixed(2), skillW: +skillW.toFixed(2), h: f ? heightOf(f) : 0, state: f ? f.state : null, focus: f ? posOf(f, new THREE.Vector3()).toArray().map(v => +v.toFixed(2)) : null, cam: cam.position.toArray().map(v => +v.toFixed(2)) }; },
     forward, right,
     dispose() {
       if (disposed) return;
