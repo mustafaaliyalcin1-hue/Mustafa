@@ -577,6 +577,9 @@ export function costumePanel(container, heroId) {
 
 // ---------------------------------------------------------------- Kostüm Galerisi screen
 const CARD_MIN_W = 124, GAP = 8, TEXT_H = 96;
+/** Touch screens get a taller card foot (44 px tap target) — the virtual grid's row height follows. */
+const coarse = () => safe(() => typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches, false);
+const textH = () => (coarse() ? TEXT_H + 12 : TEXT_H);
 const gal = {
   q: '', tiers: new Set(), cls: 'all', hero: null, own: 'all', sort: 'onerilen',
   sel: null, trying: true, timer: null, unsubs: [], cleanup: [], featIdx: 0, res: null, nodes: new Map(), raf: 0, porQ: [], porRaf: 0,
@@ -658,14 +661,22 @@ function mountGallery(container, params = {}) {
     acts.appendChild(h('button', { class: 'nl-btn small', onclick: () => { gal.sel = null; renderSel(); markSel(); followFeat(); } }, 'Kapat'));
     const prog = st.progress && Number.isFinite(+st.progress.have) && +st.progress.need > 0
       ? h('div', { class: 'nl-bar cx-prog' }, h('div', { class: 'fill', style: `width:${Math.min(100, Math.round(100 * st.progress.have / st.progress.need))}%` })) : null;
+    // state ribbon: worn / owned / unlockable now / locked (what it takes is spelled out in the requirement box below)
+    const state = worn && hs.unlocked ? ['worn', 'GİYİLİ'] : st.owned ? ['own', 'SAHİPSİN'] : st.can ? ['can', 'AÇILABİLİR'] : ['lock', 'KİLİTLİ'];
+    const big = portraitEl(heroId, cid, 'cx-sel-por');
+    const reqBox = st.owned ? null : h('div', { class: 'cx-req cx-req-' + st.kind },
+      h('small', null, 'Açma koşulu'), h('b', { class: 'cx-method' }, (KIND_ICON[st.kind] || '') + ' ' + st.label),
+      st.kind !== 'crystals' && st.hint ? h('div', { class: 'cx-hinttxt' }, st.hint) : null, prog);
     selBox.appendChild(h('div', { class: 'cx-sel nl-panel', style: `--tc:${tierColor(t)}`, 'data-t': t },
-      h('div', { class: 'cx-sel-name' }, c.name, h('span', { class: 'cx-sel-hero' }, ' — ' + (hero.name || ''))),
-      h('div', { class: 'cx-sel-meta' }, tierBadge(t), h('span', { class: 'cx-method' }, (KIND_ICON[st.kind] || '') + ' ' + st.label),
-        c.animated || t === 'animasyonlu' ? h('span', { class: 'cx-extra' }, 'Hareketli efektler') : null),
-      h('div', { class: 'cx-desc' }, c.desc || ''),
-      fmtBonus(c.bonus) ? h('div', { class: 'cx-bonus' }, 'Bonus: ' + fmtBonus(c.bonus)) : null,
-      !st.owned && st.kind !== 'crystals' && st.hint ? h('div', { class: 'cx-hinttxt' }, st.hint) : null,
-      prog,
+      h('div', { class: 'cx-sel-top' },
+        h('div', { class: 'cx-sel-porwrap' + (st.owned ? '' : ' locked-c') }, big, h('span', { class: 'cx-state ' + state[0] }, state[1])),
+        h('div', { class: 'cx-sel-info' },
+          h('div', { class: 'cx-sel-name' }, c.name, h('span', { class: 'cx-sel-hero' }, ' — ' + (hero.name || ''))),
+          h('div', { class: 'cx-sel-meta' }, tierBadge(t),
+            c.animated || t === 'animasyonlu' ? h('span', { class: 'cx-extra' }, 'Hareketli efektler') : null),
+          h('div', { class: 'cx-desc' }, c.desc || ''),
+          fmtBonus(c.bonus) ? h('div', { class: 'cx-bonus' }, 'Bonus: ' + fmtBonus(c.bonus)) : null)),
+      reqBox,
       !hs.unlocked ? h('div', { class: 'cx-why' }, 'Kahraman kilitli — önizleme açık') : (!st.owned && st.reason ? h('div', { class: 'cx-why' }, st.reason) : null),
       acts));
   }
@@ -734,7 +745,7 @@ function mountGallery(container, params = {}) {
     const cols = Math.max(2, Math.floor((width + GAP) / (CARD_MIN_W + GAP)));
     const cellW = Math.floor((width - GAP * (cols - 1)) / cols);
     const porH = Math.round((cellW - 12) * 0.82);
-    lay.cols = cols; lay.cellW = cellW; lay.porH = porH; lay.rowH = porH + TEXT_H + GAP;
+    lay.cols = cols; lay.cellW = cellW; lay.porH = porH; lay.rowH = porH + textH() + GAP;
     const rows = Math.ceil((gal.res?.total || 0) / cols);
     grid.setAttribute('style', `height:${Math.max(0, rows * lay.rowH - GAP)}px;--ph:${porH}px`);
   }
@@ -778,13 +789,13 @@ function mountGallery(container, params = {}) {
     const worn = hs.unlocked && (hs.costume || 'base') === cid;
     const t = TIER_IDS[ix.tier[e]];
     const isSel = gal.sel && gal.sel.heroId === hero.id && gal.sel.cid === cid;
-    const node = h('div', { class: 'nl-card cx-cell' + (isSel ? ' sel' : '') + (worn ? ' worn' : '') + (st.owned ? ' owned' : ''), style: `--fc:${tierColor(t)};${cellPos(i)}`,
+    const node = h('div', { class: 'nl-card cx-cell' + (isSel ? ' sel' : '') + (worn ? ' worn' : '') + (st.owned ? ' owned' : ' locked-c') + (!st.owned && st.can ? ' ready' : ''), style: `--fc:${tierColor(t)};${cellPos(i)}`,
       'data-e': e, 'data-t': t, onclick: () => select(hero.id, cid) });
     const col = hero.model?.colors || {};
     const por = h('div', { class: 'cx-portrait cx-cell-por' + (hs.unlocked ? '' : ' lockedhero'), style: `background:radial-gradient(circle at 50% 35%, ${col.accent || '#22d3ee'}, ${col.primary || '#1e293b'} 62%, #05070f)` });
     gal.porQ.push([por, hero.id, cid]);
     node.appendChild(h('div', { class: 'cx-porwrap' }, por, tierBadge(t, 'cx-cell-tier'),
-      st.owned ? h('span', { class: 'cx-tick', title: 'Sahipsin' }, '✓') : null,
+      st.owned ? h('span', { class: 'cx-tick', title: 'Sahipsin' }, '✓') : h('span', { class: 'cx-lk' + (st.can ? ' can' : ''), title: st.can ? 'Şimdi açılabilir' : 'Kilitli', 'aria-hidden': 'true' }),
       !hs.unlocked ? h('div', { class: 'cx-lockhero' }, '🔒 Kahraman kilitli') : null));
     node.appendChild(h('div', { class: 'cx-cell-name' }, c.name || cid));
     node.appendChild(h('div', { class: 'cx-cell-hero' }, hero.name));
@@ -1062,4 +1073,115 @@ export const CSS = `
 .cx-row>.cx-info,.cx-row>.cx-acts,.cx-row>.cx-portrait{position:relative;z-index:1}
 .cx-row[data-t=efsanevi] .cx-name{color:#fde68a}.cx-row[data-t=kozmik] .cx-name{color:#e9d5ff}
 @media (prefers-reduced-motion:reduce){.cx-cell:after,.cx-row:after,.cx-ban-por:after,.cx-ban-sweep{animation:none;display:none}.cx-banner{animation:none}}
+/* ---- gfx v3b (gfx-gallery, Dec 29): theme fonts, tier tabs, 44 px taps, locked/ready states, big selection preview */
+.cx-root{font-family:var(--nl-body)}
+.cx-head .nl-title{font-family:var(--nl-font)}
+.cx-counters{font:600 12.5px/1.2 var(--nl-body);letter-spacing:.03em}
+.cx-search,.cx-sort{min-height:40px}
+.cx-filters .nl-tab{min-height:40px;padding:0 13px;font-size:12.5px}
+/* tier tabs: each tier wears its own colour (gem + underline + count pill), the active one is filled */
+.cx-chips{gap:5px;padding:1px 0 3px}
+.cx-chip{min-height:40px;padding:0 13px 0 11px;border:0;font:700 12.5px/1 var(--nl-font);letter-spacing:.07em;text-transform:uppercase;color:#d5e4f6;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 14%,rgba(255,255,255,.05)),rgba(9,16,33,.9) 70%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fc) 38%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--fc) 75%,transparent);
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);transition:background .18s,color .18s,filter .15s;-webkit-tap-highlight-color:transparent}
+.cx-chip:hover{filter:brightness(1.18)}
+.cx-chip:active{filter:brightness(.92)}
+.cx-chip.on{color:#060912;text-shadow:0 1px 0 rgba(255,255,255,.35);
+  background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 50%),linear-gradient(180deg,color-mix(in srgb,#fff 25%,var(--fc)),var(--fc) 55%,color-mix(in srgb,#000 28%,var(--fc)));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(0,0,0,.25)}
+.cx-dot{width:10px;height:10px;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+  background:linear-gradient(135deg,color-mix(in srgb,#fff 60%,var(--fc)),var(--fc) 55%,color-mix(in srgb,#000 30%,var(--fc)));box-shadow:none}
+.cx-chip.on .cx-dot{background:linear-gradient(135deg,#fff,rgba(6,9,18,.75))}
+.cx-chip small{padding:2px 5px;border-radius:7px;font:700 10px/1 var(--nl-body);letter-spacing:0;opacity:1;color:color-mix(in srgb,var(--fc) 55%,#fff);background:rgba(0,0,0,.4)}
+.cx-chip.on small{color:#060912;background:rgba(255,255,255,.35)}
+.cx-classes .cx-chip{color:#b9cbe2;font-size:12px}
+.cx-chips>.cx-chip:first-child{--fc:#38e1ff}
+.cx-chips>.cx-chip:first-child.on{color:#03131c;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%),linear-gradient(180deg,#5cf0ff,#0b9fd6)}
+/* cards: not-owned portraits sit a little darker with a lock; unlockable-now cards pulse gold */
+.cx-cell.locked-c .cx-cell-por{filter:saturate(.78) brightness(.8)}
+.cx-cell.locked-c .cx-cell-por.lockedhero{filter:saturate(.3) brightness(.6)}
+.cx-cell.locked-c:hover .cx-cell-por{filter:none}
+.cx-lk{position:absolute;right:6px;bottom:6px;z-index:2;width:22px;height:22px;border-radius:50%;
+  background:rgba(5,8,15,.82) no-repeat center/13px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23cbd5e1' d='M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z'/%3E%3C/svg%3E");
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--fc) 70%,transparent)}
+.cx-lk.can{background-color:#3a2500;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffd56b' d='M4.5 7V5a3.5 3.5 0 0 1 6.9-.8l-1.6.5A1.9 1.9 0 0 0 6.1 5v2H13v8H3V7z'/%3E%3C/svg%3E");
+  box-shadow:0 0 0 1px #fbbf24,0 0 10px #fbbf24;animation:cxReady 1.6s ease-in-out infinite}
+@keyframes cxReady{50%{box-shadow:0 0 0 1px #fde68a,0 0 16px #fbbf24}}
+.cx-cell.ready{box-shadow:inset 0 0 0 1px #fbbf24,inset 0 1px 0 1px #fde68a,inset 0 -30px 34px -24px color-mix(in srgb,var(--fc) 55%,transparent)}
+.cx-cell-name{font-family:var(--nl-font);font-size:13.5px;letter-spacing:.04em}
+.cx-cell-hero{font-size:11.5px}
+.cx-cell-foot .nl-btn{min-height:34px;font-size:12.5px}
+.cx-cell-foot .cx-how{color:#e9d5ff;--bc:167,139,250}
+.cx-cell-foot .nl-badge{height:34px;font-size:12px;letter-spacing:.14em;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);border-radius:0}
+/* selection: big tier-framed preview + clear state + requirement box */
+.cx-selbox{max-width:480px}
+.cx-sel{display:flex;flex-direction:column;gap:7px;padding:12px;max-height:60vh}
+.cx-sel-top{display:flex;gap:12px;align-items:flex-start}
+.cx-sel-porwrap{position:relative;flex:0 0 112px;height:138px;
+  clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
+.cx-sel-por{position:absolute;inset:0;width:100%;height:100%}
+.cx-sel-porwrap:after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 90% 55% at 50% 0,color-mix(in srgb,var(--tc) 35%,transparent),transparent 70%),linear-gradient(180deg,transparent 62%,rgba(4,6,14,.8));
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tc) 85%,#fff),inset 0 0 26px -4px var(--tc)}
+.cx-sel-porwrap.locked-c .cx-sel-por{filter:saturate(.8) brightness(.85)}
+.cx-state{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:4px 0 5px;text-align:center;font:800 11px/1 var(--nl-font);letter-spacing:.18em;color:#fff}
+.cx-state.worn{color:#221300;background:linear-gradient(180deg,#ffe597,#fbbf24 60%,#d97706)}
+.cx-state.own{background:linear-gradient(180deg,#4ade80,#15803d)}
+.cx-state.can{color:#221300;background:linear-gradient(180deg,#fff1b8,#fbbf24);animation:cxCan 1.4s ease-in-out infinite}
+.cx-state.lock{color:#e2e8f0;background:linear-gradient(180deg,rgba(30,41,59,.95),rgba(8,12,24,.95));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tc) 70%,transparent)}
+.cx-state.lock:before{content:'';display:inline-block;width:9px;height:10px;margin-right:5px;vertical-align:-1px;
+  background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23e2e8f0' d='M4.5 7V5a3.5 3.5 0 0 1 7 0v2H13v8H3V7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z'/%3E%3C/svg%3E")}
+@keyframes cxCan{50%{filter:brightness(1.25)}}
+.cx-sel-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.cx-sel-name{font:800 20px/1.05 var(--nl-font);letter-spacing:.05em;text-transform:uppercase;color:#fff}
+.cx-sel-hero{display:block;margin-top:2px;font:600 12.5px/1.2 var(--nl-body);letter-spacing:.02em;text-transform:none;color:color-mix(in srgb,var(--tc) 40%,#cbd5e1)}
+.cx-sel-meta{margin:2px 0}
+.cx-sel .cx-tier{font-size:10.5px;padding:2px 9px}
+.cx-sel .cx-desc{font-size:12.5px;color:#b8c7dc}
+.cx-req{position:relative;padding:7px 10px 8px 13px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 18%,rgba(0,0,0,.4)),rgba(0,0,0,.28) 70%);
+  box-shadow:inset 3px 0 0 var(--tc),inset 0 0 0 1px color-mix(in srgb,var(--tc) 35%,transparent);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
+.cx-req small{display:block;margin-bottom:2px;font:700 10px/1 var(--nl-font);letter-spacing:.2em;text-transform:uppercase;color:var(--nl-dim)}
+.cx-req .cx-method{font:800 16px/1.2 var(--nl-font);letter-spacing:.05em;color:#f1f5f9}
+.cx-req-crystals .cx-method{color:#a5f3fc}.cx-req-event .cx-method{color:#f9a8d4}.cx-req-achievement .cx-method{color:#c7d2fe}
+.cx-req-mastery .cx-method{color:#fde68a}.cx-req-quest .cx-method{color:#fdba74}
+.cx-req .cx-hinttxt{font-style:normal;color:#d8ccff;font-size:12px}
+.cx-req .cx-prog{margin-top:6px}
+.cx-sel .cx-ban-acts{margin-top:2px}
+.cx-sel .cx-ban-acts .nl-btn{min-height:40px}
+.cx-why{font-size:12px}
+/* phones: 44 px tap targets everywhere */
+@media (pointer:coarse){
+  .cx-chip,.cx-filters .nl-tab,.cx-search,.cx-sort{min-height:44px}
+  .cx-cell-foot .nl-btn,.cx-cell-foot .nl-badge{min-height:44px;height:44px}
+  .cx-ban-acts .nl-btn,.cx-sel .cx-ban-acts .nl-btn,.cx-acts .nl-btn,.cx-gal{min-height:44px}
+  .cx-dots i{height:6px;margin:8px 0}
+}
+/* portrait phones: the selection card shares the 3D view — give the view more room, keep the card compact */
+@media (orientation:portrait){
+  .cx-root.has-sel .cx-view{flex-basis:47%}
+  .cx-sel{gap:6px;padding:10px}
+  .cx-sel-porwrap{flex-basis:92px;height:112px}
+  .cx-sel-name{font-size:18px}
+  .cx-sel .cx-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .cx-sel .cx-ban-acts{gap:5px}
+  .cx-sel .cx-ban-acts .nl-btn{flex:1 1 auto;padding:6px 10px;font-size:13px}
+}
+/* short landscape phones: hide the weekly banner while something is selected and slim the card */
+@media (orientation:landscape) and (max-height:520px){
+  .cx-root.has-sel .cx-banner{display:none}
+  .cx-selbox{top:8px;bottom:8px;display:flex;align-items:flex-end}
+  .cx-sel{max-height:100%;overflow-y:auto}
+  .cx-sel-porwrap{flex-basis:84px;height:100px}
+  .cx-sel .cx-desc{display:none}
+  /* the top bar already names the screen: drop the big title and share rows so the card grid keeps real height */
+  .cx-side{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto minmax(0,1fr);gap:5px 6px;align-content:stretch}
+  .cx-head{display:none}
+  .cx-counters,.cx-tiers,.cx-classes,.cx-herochip,.cx-gridwrap{grid-column:1/-1}
+  .cx-searchrow{grid-column:1}.cx-filters{grid-column:2}
+  .cx-gridwrap{min-height:0;grid-row:6}
+}
+@media (prefers-reduced-motion:reduce){.cx-lk.can,.cx-state.can{animation:none}}
 `;

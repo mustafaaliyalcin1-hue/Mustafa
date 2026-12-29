@@ -343,6 +343,96 @@ export const CSS = `
 .nm-rw b{text-shadow:0 1px 2px #000}
 .nm-grade{border:0;box-shadow:inset 0 0 0 1px var(--gc),inset 0 0 26px -10px var(--gc);background:linear-gradient(100deg,color-mix(in srgb,var(--gc) 20%,rgba(10,24,48,.9)),rgba(10,24,48,.88) 55%)}
 @media (prefers-reduced-motion:reduce){.nm-rrays:before,.nm-rrays:after,.nm-card:after,.nm-rhero.lose .nm-rsparks i{animation:none}}
+/* ---- gfx v3b (gfx-gallery, Dec 29): same look as theme.js (.nl-btn / .nl-tab / .nl-input / .nl-panel) so every screen matches */
+.nm-screen,.nm-team,.nm-res,.nm-dlg{font-family:var(--nl-body,inherit)}
+.nm-head h2,.nm-dlg h3,.nm-section,.nm-banner,.nm-rhero:after,.nm-rsub,.nm-card .nm-name,.nm-row .nm-name,.nm-pow,.nm-rstat b,.nm-grade>b,.nm-tag,.nm-reqtag,.nm-chestname{font-family:var(--nl-font,inherit)}
+.nm-head h2{font-weight:800;letter-spacing:.09em}
+/* buttons = .nl-btn (default .nm-btn = primary cyan) */
+.nm-btn{--bc:67,232,255;position:relative;isolation:isolate;min-height:44px;min-width:44px;padding:8px 18px;gap:7px;
+  font:700 15px/1 var(--nl-font,inherit);letter-spacing:.08em;color:#03131c;text-shadow:0 1px 0 rgba(255,255,255,.35);
+  background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 48%),linear-gradient(180deg,#5cf0ff,#16b4e6 55%,#0a86bd);
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),inset 0 1px 0 rgba(255,255,255,.8),inset 0 -3px 0 rgba(0,60,100,.35);outline:0;
+  transition:transform .14s var(--nl-ease,ease),filter .18s;touch-action:manipulation;user-select:none}
+.nm-btn:before{content:'';position:absolute;right:0;bottom:0;width:14px;height:14px;z-index:-1;pointer-events:none;background:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.55) 50%);opacity:.75}
+.nm-btn:hover{filter:brightness(1.12) saturate(1.1)}
+.nm-btn:active{transform:translateY(1px) scale(.965);filter:brightness(.92)}
+.nm-btn:focus-visible{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px rgba(var(--bc),.6)}
+.nm-btn.gold{--bc:255,201,74;color:#221300;text-shadow:0 1px 0 rgba(255,255,255,.4);
+  background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 48%),linear-gradient(180deg,#ffeaa0,#ffc94a 52%,#d9890c);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -3px 0 rgba(110,60,0,.35)}
+.nm-btn.danger{--bc:255,90,105;color:#fff;text-shadow:0 1px 2px rgba(80,0,10,.6);
+  background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 48%),linear-gradient(180deg,#ff7884,#e0283e 55%,#a5162a);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 0 rgba(80,0,10,.35)}
+.nm-btn.ghost{--bc:138,170,205;outline:0;color:#d6e6f8;text-shadow:none;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0)),rgba(10,20,40,.55);
+  box-shadow:inset 0 0 0 1px rgba(150,180,215,.45)}
+.nm-btn.ghost:before{background:linear-gradient(135deg,transparent 50%,rgba(150,180,215,.7) 50%);opacity:.45}
+.nm-btn.ghost:hover{color:#fff;box-shadow:inset 0 0 0 1px rgba(56,225,255,.7),inset 0 0 14px rgba(56,225,255,.14)}
+.nm-btn.small{min-height:36px;padding:5px 12px;font-size:13px;gap:5px;clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
+.nm-btn.small:before{width:10px;height:10px}
+.nm-btn[disabled]{filter:grayscale(.85) brightness(.6);cursor:not-allowed}
+/* tabs = .nl-tab (class tabs keep their class colour) */
+.nm-tab{position:relative;min-height:42px;padding:8px 18px;border:0;color:var(--nl-dim,#8fa5c4);
+  font:700 14px/1 var(--nl-font,inherit);letter-spacing:.1em;text-shadow:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0) 60%),rgba(14,26,52,.78);box-shadow:inset 0 0 0 1px rgba(80,200,255,.16);
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);transition:color .18s,background .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.nm-tab:after{content:'';position:absolute;left:14%;right:14%;bottom:0;height:2px;background:var(--nl-cyan,#38e1ff);box-shadow:0 0 8px var(--nl-cyan,#38e1ff);transform:scaleX(0);transition:transform .25s var(--nl-ease,ease)}
+.nm-tab:not(.on):hover{color:var(--nl-text,#eaf4ff);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 60%),rgba(22,42,80,.85);box-shadow:inset 0 0 0 1px rgba(80,200,255,.4)}
+.nm-tab.on{color:#03131c;text-shadow:0 1px 0 rgba(255,255,255,.35);
+  background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,0) 50%),linear-gradient(180deg,#5cf0ff,#0b9fd6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(0,60,100,.35)}
+.nm-tab.on:after{background:#fff;transform:scaleX(1)}
+.nm-tab .nm-dot{min-width:18px;height:18px;line-height:18px;font:800 11px/18px var(--nl-font,inherit);text-shadow:none;
+  background:radial-gradient(circle at 35% 30%,#ffb3ba,var(--nl-red,#ff4d5e) 55%,#c01428);box-shadow:0 0 8px rgba(255,77,94,.6)}
+.nm-filters .nm-tab{min-height:40px;padding:6px 13px;font-size:12.5px}
+.nm-ctab{color:#cbd9ea;background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 14%,rgba(255,255,255,.05)),rgba(9,16,33,.9) 70%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 40%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--cc) 75%,transparent)}
+.nm-ctab:after{display:none}
+.nm-ctab.on{color:#060912;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,0) 50%),linear-gradient(180deg,color-mix(in srgb,#fff 22%,var(--cc)),var(--cc) 55%,color-mix(in srgb,#000 28%,var(--cc)));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(0,0,0,.25)}
+.nm-ctab.req:not(.on){box-shadow:inset 0 0 0 1px var(--cc),inset 0 0 14px color-mix(in srgb,var(--cc) 45%,transparent)}
+/* inputs = .nl-input */
+.nm-search,.nm-sel{min-height:42px;border:0;border-radius:0;color:var(--nl-text,#eaf4ff);font:600 14px var(--nl-body,inherit);
+  background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(6,14,30,.5));box-shadow:inset 0 0 0 1px rgba(80,200,255,.38),inset 0 2px 4px rgba(0,0,0,.45);transition:box-shadow .18s}
+.nm-search:focus,.nm-sel:focus{outline:0;box-shadow:inset 0 0 0 1px var(--nl-cyan,#38e1ff),inset 0 2px 4px rgba(0,0,0,.45),0 0 12px rgba(56,225,255,.3)}
+.nm-search::placeholder{color:#5f7392}
+.nm-sel option{background:#0a1020;color:#eaf4ff}
+/* dialogs = glass .nl-panel */
+.nm-dlg{border:0;background:var(--nl-glass,linear-gradient(170deg,rgba(18,36,70,.98),rgba(6,12,28,.98)));
+  box-shadow:inset 0 0 0 1px rgba(80,200,255,.5),inset 0 1px 0 rgba(150,238,255,.5),0 0 40px rgba(45,226,255,.18)}
+.nm-dlg h3{font-weight:800;letter-spacing:.09em;color:#f6fcff;text-shadow:0 0 16px rgba(56,225,255,.45)}
+.nm-x{font-size:20px;color:var(--nl-dim,#8fa5c4)}
+.nm-x:hover{color:#fff}
+.nm-chip{font-family:var(--nl-font,inherit);letter-spacing:.03em;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,0)),rgba(0,0,0,.45);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.nm-bar{background:linear-gradient(180deg,rgba(0,0,0,.7),rgba(10,20,40,.6));border:0;box-shadow:inset 0 0 0 1px rgba(80,200,255,.3),inset 0 2px 3px rgba(0,0,0,.5)}
+.nm-bar>i{background:linear-gradient(90deg,#0b9fd6,#43e8ff);box-shadow:0 0 10px rgba(56,225,255,.6)}
+.nm-bar.done>i{background:linear-gradient(90deg,#e59a12,#ffe08a);box-shadow:0 0 10px rgba(255,201,74,.55)}
+/* team picker: the whole sheet scrolls when the window is short, the hero grid always keeps ≥ 2 rows, actions stay reachable */
+.nm-team{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(56,225,255,.4) transparent}
+.nm-team>*{flex-shrink:0}
+.nm-team>.nm-vgrid{flex:1 1 auto;min-height:min(300px,62vh);scrollbar-width:thin;scrollbar-color:rgba(56,225,255,.4) transparent}
+.nm-team>.nm-actions{position:sticky;bottom:0;z-index:3;padding-top:8px;margin-top:auto !important;
+  background:linear-gradient(180deg,rgba(4,10,24,0),rgba(4,10,24,.92) 40%)}
+.nm-team .nm-head h2{font-size:clamp(20px,3.6vw,28px)}
+.nm-slot{border:0;box-shadow:inset 0 0 0 1px rgba(80,200,255,.35);background:repeating-linear-gradient(135deg,rgba(56,225,255,.05) 0 6px,transparent 6px 14px),rgba(10,20,40,.72)}
+.nm-slot .nm-n{font-family:var(--nl-font,inherit)}
+@media (max-height:620px) and (orientation:landscape){
+  .nm-team{gap:6px}
+  .nm-team .nm-slot{min-height:60px;padding:4px 8px}
+  .nm-team .nm-slot .nm-portrait{width:50px;height:50px}
+  .nm-team .nm-head h2{font-size:20px}
+  .nm-team .nm-pow .big{font-size:19px}
+  .nm-team>.nm-vgrid{min-height:calc(100vh - 150px)}
+}
+@media (pointer:coarse){
+  .nm-btn.small,.nm-filters .nm-tab,.nm-tab,.nm-search,.nm-sel{min-height:44px}
+}
+.nm-rsub{letter-spacing:.18em}
+.nm-rstat small,.nm-grade small,.nm-rxbox small{font-family:var(--nl-font,inherit);letter-spacing:.14em}
+/* results: action buttons stay reachable (sticky) and on one row on phones; smaller ray burst on short screens */
+.nm-res>.nm-actions{flex-wrap:nowrap;position:sticky;bottom:0;z-index:3;padding:10px 0 calc(4px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(2,6,16,0),rgba(2,6,16,.9) 35%)}
+.nm-res>.nm-actions .nm-btn{flex:1 1 0;min-width:0;max-width:220px;padding:8px 10px;white-space:nowrap}
+@media (max-height:620px){.nm-rrays{width:min(460px,130vw);margin-left:calc(min(460px,130vw) / -2)}.nm-rhero{padding:16px 0 8px}}
 `;
 
 // ---------------------------------------------------------------- small helpers

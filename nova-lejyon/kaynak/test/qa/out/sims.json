@@ -632,8 +632,8 @@
    "c": "gecmis",
    "unitCostume": "gecmis",
    "rigCostume": "gecmis",
-   "fx": "#ebc447",
-   "want": "#ebc447",
+   "fx": "#eba747",
+   "want": "#eba747",
    "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
    "atk": 150
   },
@@ -641,8 +641,8 @@
    "c": "etkinlik",
    "unitCostume": "etkinlik",
    "rigCostume": "etkinlik",
-   "fx": "#ff9ccf",
-   "want": "#ff9ccf",
+   "fx": "#f04c9e",
+   "want": "#f04c9e",
    "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
    "atk": 150
   },
@@ -659,8 +659,8 @@
    "c": "gizli",
    "unitCostume": "gizli",
    "rigCostume": "gizli",
-   "fx": "#ebdb47",
-   "want": "#ebdb47",
+   "fx": "#f0de42",
+   "want": "#f0de42",
    "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
    "atk": 150
   }

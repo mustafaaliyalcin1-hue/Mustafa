@@ -548,13 +548,13 @@ const KIND_FX = {
   crate:    { crack: null, heat: 0, sh: [2.0, 0.32, 0.5], inner: '#d9b380', rm: [0.85, 0], metalSh: [1.3, 0.18, 1.0], metalInner: '#3a3e45', metalRm: [0.45, 0.7] },
   pillar:   { crack: null, heat: 0, sh: [1.0, 0.8, 1.0], inner: 'light', rm: [0.92, 0], techInner: '#2c2f36', techRm: [0.45, 0.7] },
   statue:   { crack: null, heat: 0, sh: [1.0, 0.85, 1.0], inner: 'light', rm: [0.92, 0] },
-  car:      { crack: '#ff7a2a', heat: 1, sh: [1.5, 0.2, 1.1], inner: '#2a2522', rm: [0.38, 0.6] },
-  console:  { crack: 'c', heat: 0.7, sh: [1.3, 0.22, 1.0], inner: '#2a2e35', rm: [0.45, 0.6] },
-  crystal:  { crack: 'b', heat: 0.9, sh: [0.45, 1.7, 0.45], inner: 'b', rm: [0.12, 0.2] },
-  lavarock: { crack: 'b', heat: 1.3, sh: [1.0, 0.8, 1.0], inner: 'b', rm: [0.9, 0] },
-  icespire: { crack: '#bfefff', heat: 0.25, sh: [0.5, 1.6, 0.5], inner: '#f4fbff', rm: [0.08, 0.1] },
-  barrel:   { crack: '#ff7a2a', heat: 1, sh: [1.3, 0.2, 1.0], inner: '#2b2320', rm: [0.45, 0.5] },
-  core:     { crack: 'c', heat: 1.1, sh: [1.2, 0.25, 1.0], inner: 'c', rm: [0.4, 0.7] },
+  car:      { crack: '#ff7a2a', glow: 0.09, heat: 1, sh: [1.5, 0.2, 1.1], inner: '#2a2522', rm: [0.38, 0.6] },
+  console:  { crack: 'c', glow: 0.7, heat: 0.3, sh: [1.3, 0.22, 1.0], inner: '#2a2e35', rm: [0.45, 0.6] },
+  crystal:  { crack: 'b', glow: 1.1, heat: 0.9, sh: [0.45, 1.7, 0.45], inner: 'b', rm: [0.12, 0.2] },
+  lavarock: { crack: 'b', glow: 1.2, heat: 1.3, sh: [1.0, 0.8, 1.0], inner: 'b', rm: [0.9, 0] },
+  icespire: { crack: '#bfefff', glow: 0.45, heat: 0.25, sh: [0.5, 1.6, 0.5], inner: '#f4fbff', rm: [0.08, 0.1] },
+  barrel:   { crack: '#ff7a2a', glow: 0.2, heat: 1, sh: [1.3, 0.2, 1.0], inner: '#2b2320', rm: [0.45, 0.5] },
+  core:     { crack: 'c', glow: 1, heat: 1.1, sh: [1.2, 0.25, 1.0], inner: 'c', rm: [0.4, 0.7] },
 };
 // footprint of the soft contact shadow [width, depth] (local, × prop scale)
 const FOOT = { crate: [1.6, 1.6], pillar: [1.7, 1.7], statue: [1.8, 1.8], car: [2.5, 4.4], console: [1.7, 1.2], crystal: [2.0, 2.0], lavarock: [2.4, 2.2], icespire: [1.6, 1.6], barrel: [1.2, 1.2], core: [1.7, 1.7] };
@@ -636,34 +636,54 @@ if (pat == 1.0) {            // wood planks + grain
 } else if (pat == 7.0) {     // hazard stripes
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035), 0.88 * step(0.5, fract((lp.x + lp.z) * 2.0 + lp.y * 3.2)));
 }
+#if DQ > 1
+if (pat < 3.5 || pat > 6.5) {  // grime (high/ultra): vertical run-off streaks + dirt pooling low on the prop
+  tone *= 0.86 + 0.14 * smoothstep(0.2, 0.8, dn3(lp * vec3(5.0, 0.6, 5.0) + 1.7));
+  tone *= 0.9 + 0.1 * smoothstep(0.0, 0.35, lp.y + 0.15 * nz);
+}
+#endif
 diffuseColor.rgb *= tone;
 float crack = 0.0;
 if (vDmg > 0.02) {
-  vec3 cv = dvor(pp * 2.4 + 3.1);
-  float cw = 0.02 + 0.075 * vDmg;
-  crack = (1.0 - smoothstep(cw * 0.35, cw, cv.x)) * (0.3 + 0.7 * step(cv.y, vDmg * 1.3)) * smoothstep(0.02, 0.3, vDmg);
-  diffuseColor.rgb *= 1.0 - 0.82 * crack;
+  // crack stages: hairlines appear in patches near the first hits, spread over the prop and widen; heavy damage adds a
+  // second, finer network. Lines are broken (only some cell edges crack) and get chipped, lighter rims.
+  float st = smoothstep(0.03, 0.22, vDmg);
+  vec3 cv = dvor(pp * 3.0 + 3.1);
+  float spread = 1.0 - smoothstep(vDmg * 1.25 - 0.06, vDmg * 1.25 + 0.1, dn3(lp * 1.6 + 4.7));
+  float m1 = spread * step(cv.y, 0.22 + vDmg * 0.75) * st;
+  float cw = 0.014 + 0.03 * vDmg;
+  float line = 1.0 - smoothstep(cw * 0.4, cw, cv.x);
+  float chip = (1.0 - smoothstep(cw, cw * 2.8, cv.x) - line) * m1;
+  crack = line * m1;
+  #if DQ > 0
+  if (vDmg > 0.45) {
+    vec3 cv2 = dvor(pp * 5.3 + 11.0);
+    crack = max(crack, (1.0 - smoothstep(0.006, 0.022, cv2.x)) * step(cv2.y, (vDmg - 0.45) * 1.7) * spread * 0.8);
+  }
+  #endif
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + 0.035, clamp(chip, 0.0, 1.0) * 0.55);
+  diffuseColor.rgb *= 1.0 - 0.86 * crack;
 }
 `;
 function solidMaterial(DQ, U, crackHex, crackGlow) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   mat.name = 'destruct_solid';
   mat.userData.uCrack = { value: new THREE.Color(crackHex || '#000000') };
-  mat.userData.uCrackGlow = { value: crackGlow ? 1 : 0 };
+  mat.userData.uCrackGlow = { value: fin(+crackGlow, 0) };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = U.uTime; sh.uniforms.uCrack = mat.userData.uCrack; sh.uniforms.uCrackGlow = mat.userData.uCrackGlow;
     sh.defines = sh.defines || {}; sh.defines.DQ = DQ;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aRM;\nattribute vec2 aPF;\nattribute float aState;\nvarying vec4 vRM;\nvarying vec3 vLp;\nvarying vec3 vLn;\nvarying float vDmg;\nvarying float vHeat;\nvarying float vFr;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM; vLp = position; vLn = normal; vFr = aPF.y;\n' + HIDE_VERTEX + 'vDmg = (1.0 - dBk) * aState; vHeat = dBk * (aState - 2.0);');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aRM;\nattribute vec2 aPF;\nattribute float aState;\nvarying vec4 vRM;\nvarying vec3 vLp;\nvarying vec3 vLn;\nvarying float vDmg;\nvarying float vHeat;\nvarying float vFr;\nvarying float vFlash;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM = aRM; vLp = position; vLn = normal; vFr = aPF.y;\n#ifdef USE_INSTANCING_COLOR\nvFlash = max(0.0, instanceColor.g - 1.0);\n#else\nvFlash = 0.0;\n#endif\n' + HIDE_VERTEX + 'vDmg = (1.0 - dBk) * aState; vHeat = dBk * (aState - 2.0);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec3 uCrack;\nuniform float uCrackGlow;\nvarying vec4 vRM;\nvarying vec3 vLp;\nvarying vec3 vLn;\nvarying float vDmg;\nvarying float vHeat;\nvarying float vFr;\n' + GLSL_NOISE)
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform vec3 uCrack;\nuniform float uCrackGlow;\nvarying vec4 vRM;\nvarying vec3 vLp;\nvarying vec3 vLn;\nvarying float vDmg;\nvarying float vHeat;\nvarying float vFr;\nvarying float vFlash;\n' + GLSL_NOISE)
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + SOLID_FRAG_COLOR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vRM.x * (0.82 + 0.36 * nz) + crack * 0.3, 0.04, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vRM.z + uCrack * (dEm + crack * uCrackGlow * (0.5 + vDmg) + vFr * vHeat * 1.8);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vRM.z + uCrack * (dEm + crack * uCrackGlow * (0.6 + vDmg) + vFr * vHeat * (0.15 + 2.2 * smoothstep(0.42, 0.78, dn3(vLp * 7.0 + 2.3))));\nif (vFlash > 0.0) { float fRim = 1.0 - abs(dot(normal, normalize(vViewPosition))); totalEmissiveRadiance += vec3(1.0, 0.93, 0.82) * vFlash * (0.22 + 0.5 * fRim * fRim); }');
   };
-  mat.customProgramCacheKey = () => 'destruct_solid_v3_' + DQ;
+  mat.customProgramCacheKey = () => 'destruct_solid_v4_' + DQ;
   return mat;
 }
 function depthMaterial() {
@@ -904,7 +924,9 @@ export function populate(ctx, arenaId, opts = {}) {
     const innerKey = tech ? KF.techInner : metalCrate ? KF.metalInner : KF.inner;
     G.fx = {
       crack: crackKey ? hex(crackKey, '#ff7a2a') : null,
-      heat: tech ? 0.8 : KF.heat,
+      glow: crackKey ? (tech ? 0.8 : fin(KF.glow, 1)) : 0,
+      metal: metalCrate || tech || kind === 'car' || kind === 'console' || kind === 'barrel' || kind === 'core',
+      heat: tech ? 0.3 : KF.heat,
       sh: metalCrate ? KF.metalSh : KF.sh,
       inner: innerKey === 'light' ? lighten(pal.a, 0.28) : hex(innerKey, '#808080'),
       rm: tech ? KF.techRm : metalCrate ? KF.metalRm : KF.rm,
@@ -914,7 +936,7 @@ export function populate(ctx, arenaId, opts = {}) {
     if (solidGeo) {
       G.state = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); G.state.setUsage(THREE.DynamicDrawUsage);
       solidGeo.setAttribute('aState', G.state);
-      const mat = solidMaterial(qSeg, U, G.fx.crack, !!G.fx.crack);
+      const mat = solidMaterial(qSeg, U, G.fx.crack, G.fx.glow);
       G.solid = new THREE.InstancedMesh(solidGeo, mat, n); G.solid.name = 'prop_' + kind;
       G.solid.castShadow = shadows; G.solid.receiveShadow = shadows;
       if (depthMat) G.solid.customDepthMaterial = depthMat;
@@ -1169,8 +1191,10 @@ export function populate(ctx, arenaId, opts = {}) {
     if (at) { const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz) || 1; _hitAt.set(p.x + dx / d * p.radius * 0.8, fin(at.y, p.y + p.height * 0.5), p.z + dz / d * p.radius * 0.8); }
     else _hitAt.set(p.x + Math.sin(p.phase + time * 3) * p.radius * 0.8, p.y + p.height * (0.3 + Math.random() * 0.5), p.z + Math.cos(p.phase + time * 3) * p.radius * 0.8);
     if (Q.seg > 0) spawnDebris(p, Q.seg > 1 ? 3 : 2, 3, _hitAt, 0.45, 0.6);
-    if (Math.random() < 0.6) call(ctx.fx, 'burst', _hitAt.clone(), { color: PROP_KINDS[p.kind].dust, count: 5, speed: 3, size: 0.12, life: 0.35, kind: 'shard' });
-    if (p.group?.fx?.crack && Math.random() < 0.5) call(ctx.fx, 'burst', _hitAt.clone(), { kind: 'spark', color: '#ffffff', color2: p.group.fx.crack, count: 5, speed: 5, size: 0.1, life: 0.3 });
+    const hfx = p.group?.fx, sparkHit = !!(hfx?.crack || hfx?.metal) && Math.random() < 0.5;
+    // metal props without crack glow: on low/medium the spark burst replaces the dust chips (same particle budget)
+    if (Math.random() < 0.6 && !(sparkHit && !hfx.crack && Q.seg < 2)) call(ctx.fx, 'burst', _hitAt.clone(), { color: PROP_KINDS[p.kind].dust, count: 5, speed: 3, size: 0.12, life: 0.35, kind: 'shard' });
+    if (sparkHit) call(ctx.fx, 'burst', _hitAt.clone(), { kind: 'spark', color: '#ffffff', color2: hfx.metal ? '#ffc35a' : hfx.crack, count: 5, speed: 5, size: 0.1, life: 0.3 });
     call(ctx.audio, 'play', p.kind === 'crystal' || p.kind === 'icespire' ? 'crystal' : 'metal', { vol: 0.25, pitch: PROP_KINDS[p.kind].pitch * 1.3 });
     writeProp(p); markDirty(p.group);
     return false;
@@ -1198,7 +1222,9 @@ export function populate(ctx, arenaId, opts = {}) {
     call(ctx.fx, 'burst', mid, { color: K.dust, count: Math.round(12 * Q.debrisMul) + 4, speed: 2.4, size: 0.6, life: 1.0, gravity: -0.4, kind: 'smoke', radius: p.radius * 0.6 });
     call(ctx.fx, 'burst', p.pos.clone().setY(p.y + 0.25), { color: K.dust, count: Math.round(10 * Q.debrisMul) + 3, speed: 3.2, size: 0.7, life: 1.2, gravity: -0.05, kind: 'smoke', spread: 'ring', radius: p.radius, alpha: 0.4 });
     if (crack) call(ctx.fx, 'burst', mid.clone(), { color: '#ffffff', color2: crack, count: Math.round(14 * Q.debrisMul) + 3, speed: 7, size: 0.13, life: 0.5, gravity: 9, kind: 'spark' });
-    else call(ctx.fx, 'burst', mid.clone(), { color: G?.fx?.inner || K.dust, color2: K.dust, count: Math.round(10 * Q.debrisMul) + 2, speed: 6, size: 0.18, life: 0.6, gravity: 12, kind: 'shard' });
+    const metalFx = !!G?.fx?.metal && (!crack || Q.seg > 1); // low/medium: metal sparks replace (never add to) the other burst
+    if (metalFx) call(ctx.fx, 'burst', mid.clone(), { color: '#fff4d0', color2: '#ffae3a', count: Math.round(10 * Q.debrisMul) + 3, speed: 8, size: 0.09, life: 0.45, gravity: 14, kind: 'spark' });
+    if (!crack && !(metalFx && Q.seg < 2)) call(ctx.fx, 'burst', mid.clone(), { color: G?.fx?.inner || K.dust, color2: K.dust, count: Math.round(10 * Q.debrisMul) + 2, speed: 6, size: 0.18, life: 0.6, gravity: 12, kind: 'shard' });
     if (p.kind === 'crystal' || p.kind === 'icespire') {
       call(ctx.fx, 'ring', p.pos.clone().setY(p.y + 0.1), { color: crack || pal.b, radius: 2.2, life: 0.4, thickness: 0.15 });
       call(ctx.fx, 'burst', mid.clone(), { kind: 'star', color: '#ffffff', color2: crack || pal.b, count: 6, speed: 3, size: 0.3, life: 0.5 });

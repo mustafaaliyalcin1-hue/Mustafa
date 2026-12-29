@@ -264,10 +264,31 @@ export const CSS = `
 .sm-cfm{font-size:16px;line-height:1.45}
 .sm-cfm .sm-cost{display:inline-flex;align-items:center;gap:5px;font:800 18px/1 var(--nl-font);color:var(--nl-gold)}
 /* reveal */
-.sm-rev{--pc:#38e1ff;position:fixed;inset:0;z-index:80;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
-  padding:calc(12px + var(--nl-st,0px)) calc(12px + var(--nl-sr,0px)) calc(12px + var(--nl-sb,0px)) calc(12px + var(--nl-sl,0px));
+.sm-rev{--pc:#38e1ff;--rt:max(var(--nl-top,52px),calc(10px + var(--nl-st,0px)));position:fixed;inset:0;z-index:80;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.4vh,12px);
+  padding:calc(var(--rt) + 6px) calc(10px + var(--nl-sr,0px)) calc(10px + var(--nl-sb,0px)) calc(10px + var(--nl-sl,0px));
   background:radial-gradient(circle at 50% 45%,#0c1834,#02040a 72%);animation:smfade .25s;user-select:none;-webkit-user-select:none}
-.sm-rev.gl{background:radial-gradient(circle at 50% 45%,transparent 30%,rgba(2,4,10,.55) 90%)}
+.sm-rev.gl{background:radial-gradient(ellipse 75% 70% at 50% 46%,transparent 35%,rgba(2,4,10,.62) 100%)}
+.sm-rev::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .7s cubic-bezier(.3,.7,.3,1);
+  background:radial-gradient(ellipse 80% 70% at 50% 50%,rgba(3,6,16,.5),rgba(2,4,10,.9))}
+.sm-rev.ph-cards::before{opacity:.5}
+.sm-rev.ph-cards.ph-hero::before{opacity:0}
+.sm-rev.ph-sum::before{opacity:.82}
+.sm-rev.ph-sum .sm-rmsg,.sm-rev.ph-sum .sm-skip{display:none}
+/* charge-up: energy streaks converging into the gate + rising hum text */
+.sm-streaks{position:absolute;left:50%;top:46%;width:min(150vw,150vh);aspect-ratio:1/1;transform:translate(-50%,-50%);pointer-events:none;opacity:0;transition:opacity .5s;
+  -webkit-mask:radial-gradient(circle,transparent 16%,#000 30%,#000 46%,transparent 70%);mask:radial-gradient(circle,transparent 16%,#000 30%,#000 46%,transparent 70%)}
+.sm-streaks::before,.sm-streaks::after{content:'';position:absolute;inset:0;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,transparent 0 7deg,color-mix(in srgb,var(--pc) 70%,#fff) 7deg 7.5deg,transparent 7.5deg 17deg);
+  animation:smconv .7s linear infinite}
+.sm-streaks::after{background:repeating-conic-gradient(from 5deg,transparent 0 11deg,rgba(255,255,255,.75) 11deg 11.35deg,transparent 11.35deg 23deg);animation-duration:.95s;animation-delay:-.4s}
+.sm-rev.ph-charge .sm-streaks{opacity:.85}
+.sm-rev.ph-charge .sm-rmsg{animation:smhum 1.1s ease-in-out infinite alternate}
+/* burst: rarity-coloured shockwave rings */
+.sm-shock{position:absolute;left:50%;top:46%;width:min(56vw,56vh);aspect-ratio:1/1;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+.sm-shock::before,.sm-shock::after{content:'';position:absolute;inset:0;border-radius:50%;opacity:0;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--fc,#fff) 80%,#fff),0 0 26px 4px var(--fc,#fff),inset 0 0 26px 2px var(--fc,#fff)}
+.sm-shock.go::before{animation:smshock .85s cubic-bezier(.12,.7,.3,1) both}
+.sm-shock.go::after{animation:smshock 1.1s .12s cubic-bezier(.12,.7,.3,1) both}
 .sm-rev.gl .sm-portal{opacity:0 !important}
 .sm-portal{position:absolute;left:50%;top:46%;width:min(76vw,76vh);aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%) scale(.55);opacity:.75;pointer-events:none;
   transition:transform 1.6s cubic-bezier(.2,.8,.2,1),opacity .4s}
@@ -281,14 +302,15 @@ export const CSS = `
 .sm-portal.charge{transform:translate(-50%,-50%) scale(1.05);opacity:1}
 .sm-portal.charge::before{animation-duration:.55s}
 .sm-portal.cards{transform:translate(-50%,-50%) scale(1.25);opacity:.45}
-.sm-rflash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 46%,var(--fc,#fff),transparent 65%);opacity:0}
-.sm-rflash.go{animation:smflash .9s ease-out}
-.sm-rmsg{position:relative;z-index:2;font:800 clamp(18px,3.4vw,30px)/1 var(--nl-font);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 0 18px var(--pc);min-height:1em;text-align:center}
-.sm-cards{position:relative;z-index:2;display:grid;gap:clamp(6px,1.2vw,12px);justify-content:center;
-  grid-template-columns:repeat(5,minmax(0,clamp(58px,15vw,128px)))}
-.sm-cards.one{grid-template-columns:minmax(0,clamp(150px,34vw,220px))}
-@media (orientation:landscape){.sm-cards{grid-template-columns:repeat(5,minmax(0,clamp(58px,min(14vw,22vh),128px)))}.sm-cards.one{grid-template-columns:minmax(0,clamp(140px,34vh,220px))}}
-.sm-card{--rc:#9ca3af;position:relative;aspect-ratio:5/7;perspective:1000px;cursor:pointer;animation:smdrop .62s cubic-bezier(.2,1.25,.35,1) both;animation-delay:var(--d,0s)}
+.sm-rflash{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(circle at 50% 46%,#fff 0,color-mix(in srgb,var(--fc,#fff) 75%,#fff) 9%,color-mix(in srgb,var(--fc,#fff) 55%,transparent) 26%,transparent 58%)}
+.sm-rflash.go{animation:smflash .9s cubic-bezier(.2,.6,.3,1)}
+.sm-rmsg{position:relative;z-index:2;font:800 clamp(17px,3.4vw,30px)/1 var(--nl-font);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 0 18px var(--pc);min-height:1em;text-align:center}
+.sm-cards{--g:clamp(6px,1.2vw,12px);--cw:clamp(58px,min(14vw,calc((100vh - var(--rt,52px) - 130px) / 2.9)),128px);
+  position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g);width:100%;max-width:calc(5 * var(--cw) + 4 * var(--g))}
+@media (orientation:portrait){.sm-cards{--cw:clamp(58px,min(21vw,calc((100vh - var(--rt,52px) - 170px) / 4.4)),128px);max-width:calc(4 * var(--cw) + 3 * var(--g))}}
+.sm-cards.one{--cw:clamp(140px,min(44vw,42vh),230px)}
+.sm-card{--rc:#9ca3af;position:relative;flex:none;width:var(--cw);aspect-ratio:5/7;perspective:1000px;cursor:pointer;animation:smdrop .62s cubic-bezier(.2,1.25,.35,1) both;animation-delay:var(--d,0s)}
 .sm-ci2{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.35,.45,1)}
 .sm-card.flip .sm-ci2{transform:rotateY(180deg);animation:smflip .72s cubic-bezier(.3,.75,.35,1) both}
 .sm-card.hint:not(.flip) .sm-ci2{animation:smhover 1.6s ease-in-out infinite}
@@ -350,23 +372,55 @@ export const CSS = `
 .sm-hhint{margin-top:4px;font:700 11px/1 var(--nl-font);letter-spacing:.2em;text-transform:uppercase;color:var(--nl-dim);animation:smpulse 1.1s ease-in-out infinite alternate}
 .sm-hero.r6 .sm-hrar,.sm-hero.r6 .sm-hname{animation:smrainbow 2.4s linear infinite}
 .sm-rfoot{position:relative;z-index:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-.sm-skip{position:absolute;z-index:4;top:calc(10px + var(--nl-st,0px));right:calc(12px + var(--nl-sr,0px))}
-.sm-sum{position:relative;z-index:2;width:min(980px,100%);max-height:calc(100% - 120px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;
-  background:rgba(5,9,20,.82);box-shadow:inset 0 0 0 1px rgba(80,200,255,.4);clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);animation:smfade .3s}
-.sm-sum h2{margin:0;font:800 22px/1 var(--nl-font);letter-spacing:.08em;text-transform:uppercase;text-align:center}
-.sm-sum .sm-sl{text-align:center;color:#cfe3ff;font-size:14px}
-.sm-sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px}
-.sm-si{--rc:#9ca3af;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 22%,#070b16),#050810);
-  box-shadow:inset 0 0 0 1px var(--rc)}
-.sm-si img{width:72%;aspect-ratio:5/6;object-fit:cover}
-.sm-si b{font:700 13px/1.05 var(--nl-font);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sm-si small{font:800 11px/1 var(--nl-font);color:var(--rc);text-transform:uppercase;letter-spacing:.07em}
-.sm-si .sm-new{position:absolute;top:4px;left:4px}
-.sm-si .sm-sh2{font-size:12px;color:#c4b5fd;min-height:14px}
-.sm-si .nl-btn{width:100%;margin-top:2px}
+.sm-skip{position:absolute;z-index:4;top:calc(var(--rt) + 8px);right:calc(12px + var(--nl-sr,0px));min-width:92px;letter-spacing:.12em;
+  background:rgba(4,8,20,.72);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 70%,transparent),0 0 14px color-mix(in srgb,var(--pc) 35%,transparent)}
+.sm-sum{position:relative;z-index:2;width:fit-content;max-width:min(980px,100%);min-width:min(320px,100%);max-height:calc(100vh - var(--rt,52px) - 96px - var(--nl-sb,0px));overflow:auto;display:flex;flex-direction:column;gap:clamp(6px,1.2vh,10px);
+  padding:clamp(8px,1.6vh,14px) clamp(8px,1.4vw,14px);background:linear-gradient(180deg,rgba(8,14,32,.86),rgba(4,7,16,.9));
+  box-shadow:inset 0 0 0 1px rgba(80,200,255,.35),inset 0 1px 0 rgba(160,230,255,.35),0 18px 50px rgba(0,0,0,.55);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);animation:smsum .45s cubic-bezier(.2,1,.3,1) both;scrollbar-width:thin}
+.sm-sum h2{margin:0;font:900 clamp(16px,2.6vw,24px)/1 var(--nl-font);letter-spacing:.14em;text-transform:uppercase;text-align:center;color:#fff;
+  text-shadow:0 0 16px color-mix(in srgb,var(--pc) 80%,transparent)}
+.sm-sum h2::before,.sm-sum h2::after{content:'';display:inline-block;width:clamp(18px,6vw,70px);height:2px;margin:0 .6em;vertical-align:middle;
+  background:linear-gradient(90deg,transparent,var(--pc))}
+.sm-sum h2::after{background:linear-gradient(270deg,transparent,var(--pc))}
+.sm-sum .sm-sl{text-align:center;color:#cfe3ff;font:600 clamp(11px,1.5vw,14px)/1.2 var(--nl-font);letter-spacing:.04em}
+.sm-sgrid{--g:clamp(5px,1vw,10px);--tw:clamp(60px,min(calc((100vw - 90px) / 5.3),calc((100vh - var(--rt,52px) - 175px) / 3.05)),150px);
+  display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g);margin:0 auto;max-width:calc(5 * var(--tw) + 4 * var(--g))}
+@media (orientation:portrait){.sm-sgrid{--tw:clamp(60px,min(calc((100vw - 60px) / 4.25),calc((100vh - var(--rt,52px) - 200px) / 4.6)),150px);max-width:calc(4 * var(--tw) + 3 * var(--g))}}
+.sm-sgrid.one{--tw:clamp(130px,min(46vw,40vh),210px)}
+.sm-si{--rc:#9ca3af;position:relative;flex:none;width:var(--tw);aspect-ratio:5/7.4;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;overflow:hidden;
+  container-type:inline-size;background:radial-gradient(120% 70% at 50% 26%,color-mix(in srgb,var(--rc) 46%,#0b1326),#04070f 82%);
+  box-shadow:inset 0 0 0 1.5px var(--rc),inset 0 0 16px color-mix(in srgb,var(--rc) 40%,transparent),0 0 12px color-mix(in srgb,var(--rc) 40%,transparent);
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+  animation:smsi .5s cubic-bezier(.2,1.25,.4,1) both;animation-delay:var(--d,0s)}
+.sm-si img{position:absolute;left:0;right:0;top:0;width:100%;height:80%;object-fit:cover;display:block;-webkit-mask:linear-gradient(#000 64%,transparent);mask:linear-gradient(#000 64%,transparent)}
+.sm-si>*:not(img){position:relative;z-index:1}
+.sm-si .sm-sst{text-align:center;color:#ffd257;font:900 clamp(7px,7cqw,11px)/1 var(--nl-font);letter-spacing:.04em;text-shadow:0 0 5px rgba(255,190,40,.9),0 1px 0 #000}
+.sm-si b{padding:2px 4px 0;font:700 clamp(9px,10.5cqw,14px)/1.05 var(--nl-font);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 2px #000}
+.sm-si small{display:block;padding:1px 3px 0;font:800 clamp(8px,8cqw,11px)/1.1 var(--nl-font);color:var(--rc);text-align:center;text-transform:uppercase;letter-spacing:.06em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 8px color-mix(in srgb,var(--rc) 70%,transparent)}
+.sm-si .sm-new{position:absolute;z-index:2;top:4px;left:4px;font-size:clamp(8px,8cqw,11px)}
+.sm-si .sm-sh2{min-height:0;padding:1px 2px 3px;font:600 clamp(8px,8cqw,11px)/1.1 var(--nl-font);color:#c4b5fd;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-si .sm-sh2.n{color:#86efac}
+.sm-si .nl-btn.sm-open{width:100%;min-height:0;height:clamp(18px,15cqw,26px);margin:0;padding:0 3px;font:800 clamp(8px,8cqw,11px)/1 var(--nl-font);letter-spacing:.05em;
+  clip-path:none;border-radius:0;white-space:nowrap;overflow:hidden}
+@container (max-width:84px){.sm-si .sm-sh2{display:none}.sm-si .nl-btn.sm-open{letter-spacing:0;text-transform:none;font-size:8px}}
+@media (orientation:landscape) and (max-height:440px){.sm-sgrid{--tw:clamp(60px,min(calc((100vw - 90px) / 5.3),calc((100vh - var(--rt,52px) - 160px) / 2.6)),150px)}
+  .sm-si{aspect-ratio:5/6.3}.sm-si img{height:84%}.sm-sum{gap:5px;padding:7px 10px}}
+.sm-si.r5,.sm-si.r6{box-shadow:inset 0 0 0 2px var(--rc),inset 0 0 22px color-mix(in srgb,var(--rc) 55%,transparent),0 0 20px color-mix(in srgb,var(--rc) 65%,transparent)}
+.sm-si.r5::after,.sm-si.r6::after{content:'';position:absolute;inset:-40% -70%;z-index:1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 42%,rgba(255,255,255,.4) 50%,transparent 58%);animation:smsheen 3.4s ease-in-out infinite}
+.sm-si.r6::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;padding:2px;
+  background:conic-gradient(from 0deg,#f43f5e,#f59e0b,#fde047,#22c55e,#38e1ff,#a855f7,#f43f5e);animation:smrainbow 2.4s linear infinite;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 @keyframes smspin{to{transform:rotate(360deg)}}
 @keyframes smpulse{from{transform:scale(.92);opacity:.75}to{transform:scale(1.06);opacity:1}}
-@keyframes smflash{0%{opacity:.95}100%{opacity:0}}
+@keyframes smflash{0%{opacity:var(--fk,.8)}100%{opacity:0}}
+@keyframes smshock{0%{opacity:1;transform:scale(.15)}70%{opacity:.5}100%{opacity:0;transform:scale(2.6)}}
+@keyframes smconv{from{transform:scale(1.5) rotate(0deg);opacity:0}35%{opacity:1}to{transform:scale(.55) rotate(14deg);opacity:0}}
+@keyframes smhum{from{opacity:.75;letter-spacing:.14em}to{opacity:1;letter-spacing:.2em;text-shadow:0 0 26px var(--pc),0 0 4px #fff}}
+@keyframes smsum{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes smsi{from{opacity:0;transform:translateY(14px) scale(.85)}to{opacity:1;transform:none}}
 @keyframes smfade{from{opacity:0}to{opacity:1}}
 @keyframes smdrop{0%{transform:translateY(-60px) scale(.35) rotateX(50deg);opacity:0;filter:blur(6px) brightness(2.5)}60%{opacity:1;filter:none}100%{transform:none;opacity:1}}
 @keyframes smhint{from{filter:brightness(1)}to{filter:brightness(1.5)}}
@@ -381,7 +435,7 @@ export const CSS = `
 @keyframes smplate{from{opacity:0;transform:translateY(30px) scaleX(.6)}to{opacity:1;transform:none}}
 @keyframes smname{from{opacity:0;letter-spacing:.5em;filter:blur(6px)}to{opacity:1;letter-spacing:.06em;filter:none}}
 @keyframes smtrack{from{opacity:0;letter-spacing:1em}to{opacity:1;letter-spacing:.42em}}
-@media (prefers-reduced-motion:reduce){.sm-portal::before,.sm-banner::before,.sm-back i,.sm-back .sm-bk,.sm-card.hint .sm-ci2{animation:none}}
+@media (prefers-reduced-motion:reduce){.sm-portal::before,.sm-banner::before,.sm-back i,.sm-back .sm-bk,.sm-card.hint .sm-ci2,.sm-streaks::before,.sm-streaks::after,.sm-si::after{animation:none}}
 `;
 
 // ================================================================ 3D portal (own small three.js scene, shown via render.show)
@@ -450,8 +504,8 @@ void main(){
   float rings = smoothstep(0.7, 1.0, fract(depth * 0.8 - uTime * sp * 0.6)) * smoothstep(0.05, 0.4, r);
   float v = n1 * 0.8 + n2 * 0.5 + arms * (0.25 + uEnergy * 0.45) + rings * 0.35;
   float shade = mix(0.12, 1.0, smoothstep(0.0, 0.85, r));
-  float core = exp(-r * r * 16.0) * (1.0 + uEnergy * 1.8 + uFlash * 3.5);
-  vec3 col = mix(uColor * 0.10, uColor * 1.9, smoothstep(0.35, 1.25, v) * shade) + vec3(1.0) * pow(max(v - 0.55, 0.0), 2.0) * 1.6 * shade;
+  float core = exp(-r * r * 16.0) * (0.9 + uEnergy * 1.3 + uFlash * 2.4);
+  vec3 col = mix(uColor * 0.08, uColor * 1.35, smoothstep(0.35, 1.4, v) * shade) + vec3(1.0) * min(0.45, pow(max(v - 0.7, 0.0), 2.0) * 0.9) * shade;
   col += mix(uColor, vec3(1.0), 0.55) * core;
   col += uColor * smoothstep(0.8, 0.97, r) * smoothstep(1.0, 0.95, r) * (1.4 + uEnergy);
   float alpha = smoothstep(1.0, 0.9, r) * uAlpha;
@@ -472,7 +526,7 @@ void main(){
   float n2 = vnp(vec2(a * 64.0, uTime * 0.45 + 2.0), 64.0);
   float rays = pow(smoothstep(0.38, 1.0, n), 2.0) * 1.2 + pow(n2, 7.0) * (0.6 + uBurst * 1.5);
   float fall = smoothstep(9.0, 2.6, r - uBurst * 2.0) * smoothstep(2.0, 2.6, r);
-  float halo = exp(-max(0.0, r - 2.2) * 1.1) * 0.55 + exp(-r * r * 0.05) * 0.12;
+  float halo = exp(-max(0.0, r - 2.2) * 1.3) * 0.4 + exp(-r * r * 0.05) * 0.05;
   vec3 col = uColor * (rays * fall * (0.8 + uBurst * 1.6) + halo) * uInt;
   gl_FragColor = vec4(col, 1.0);
 }`,
@@ -495,7 +549,7 @@ void main(){
   float core = pow(vFres, 2.2);
   float edge = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.5, vUv.y);
   float v = (core * 1.3 + pow(s1, 3.0) * 0.9 * core + pow(s2, 5.0) * 0.8) * edge * uInt;
-  gl_FragColor = vec4(mix(uColor, vec3(1.0), core * 0.5) * v * 1.6, 1.0);
+  gl_FragColor = vec4(mix(uColor, vec3(1.0), core * 0.4) * v * 1.15, 1.0);
 }`,
 };
 function shaderMat(frag, uniforms, o = {}) {
@@ -604,7 +658,7 @@ function build3D() {
         g.closePath(); g.stroke();
       }
     });
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: 0x070b15, metalness: 0.55, roughness: 0.34, emissive: C.clone(), emissiveMap: gridTex, emissiveIntensity: 0.22 }));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshStandardMaterial({ color: 0x04060c, metalness: 0.7, roughness: 0.42, envMapIntensity: 0.2, emissive: C.clone(), emissiveMap: gridTex, emissiveIntensity: 0.22 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true; floor.renderOrder = -1;
     // pillar sparks
     const SPN = 90, spp = new Float32Array(SPN * 3);
@@ -624,7 +678,7 @@ function start3D() {
     build3D();
     P3.e = 0; P3.eT = 0.2; P3.flash = 0; P3.pil = 0; P3.pilT = 0; P3.rainbow = false; P3.t = 0; P3.hk = 0;
     P3.cur.set('#38e1ff'); P3.target.set('#38e1ff');
-    Render.show(P3.scene, P3.camera, { bloom: { strength: 1.0, radius: 0.62, threshold: 0.95, knee: 0.45, hdr: true }, ao: false });
+    Render.show(P3.scene, P3.camera, { bloom: { strength: 0.68, radius: 0.55, threshold: 1.0, knee: 0.4, hdr: true }, ao: false });
     P3.unsub?.(); P3.unsub = Render.onFrame(tick3D);
     P3.active = true;
     return true;
@@ -686,7 +740,7 @@ function tick3D(dt) {
   P3.pil += (P3.pilT - P3.pil) * Math.min(1, dt * 4);
   P3.flash = Math.max(0, P3.flash - dt * 1.6);
   P3.hk += ((P3.hero ? 1 : 0) - P3.hk) * Math.min(1, dt * (P3.hero ? 2.6 : 4));
-  if (P3.rainbow) P3.target.setHSL((t * 0.25) % 1, 0.9, 0.62);
+  if (P3.rainbow) P3.target.setHSL((t * 0.25) % 1, 0.9, 0.55);
   P3.cur.lerp(P3.target, Math.min(1, dt * 4));
   const e = P3.e, f = P3.flash, c = P3.cur, hk = P3.hk, U = P3.U, X = P3.extra;
   // colours
@@ -694,8 +748,10 @@ function tick3D(dt) {
   U.tunnel.uColor.value.copy(c); U.rays.uColor.value.copy(c); U.pillar.uColor.value.copy(c);
   // shader uniforms
   U.tunnel.uTime.value = t; U.tunnel.uEnergy.value = e; U.tunnel.uFlash.value = f;
-  U.rays.uTime.value = t; U.rays.uInt.value = 0.3 + e * 0.55 + f * 1.1 + hk * 0.35; U.rays.uBurst.value = Math.min(1.5, f * 1.2 + hk * 0.25);
-  U.pillar.uTime.value = t; U.pillar.uInt.value = P3.pil * (0.8 + 0.2 * Math.sin(t * 9));
+  U.tunnel.uAlpha.value = 1 - hk * 0.55; // the gate steps back (darker) while the hero is lit in front of it
+  U.rays.uTime.value = t; U.rays.uInt.value = (0.24 + e * 0.4) * (1 - hk * 0.4) + f * 0.75; U.rays.uBurst.value = Math.min(1.5, f * 1.2 + hk * 0.25);
+  // light pillar: a beam, not a wall — slimmer, dimmer and pushed behind the gate while a hero stands in front of it
+  U.pillar.uTime.value = t; U.pillar.uInt.value = P3.pil * (0.8 + 0.2 * Math.sin(t * 9)) * (1 - hk * 0.45);
   // gate motion
   P3.ring.rotation.z += dt * (0.4 + e * 4.5); P3.ring2.rotation.z -= dt * (0.3 + e * 3.2); P3.disc.rotation.z -= dt * (0.2 + e * 0.6);
   P3.ring.rotation.x = Math.sin(t * 0.7) * 0.06; P3.ring2.rotation.y = Math.sin(t * 0.5) * 0.25;
@@ -703,7 +759,8 @@ function tick3D(dt) {
   P3.ring.scale.setScalar(s); P3.ring2.scale.setScalar(s * 1.02); P3.disc.scale.setScalar(s * (0.98 + Math.sin(t * 5) * 0.012));
   P3.ring.material.opacity = 0.75 + e * 0.25;
   P3.glow.scale.setScalar(1 + f * 0.15);
-  P3.pillar.scale.set(0.35 + P3.pil * 0.75, 1, 0.35 + P3.pil * 0.75);
+  const pw = (0.22 + P3.pil * 0.5) * (1 - hk * 0.25);
+  P3.pillar.scale.set(pw, 1, pw); P3.pillar.position.z = -0.3 - hk * 0.9;
   P3.pillar.visible = P3.pil > 0.01;
   // particle funnel: spirals in and sinks into the tunnel; hot white near the throat, gate colour outside
   const pos = P3.pts.geometry.attributes.position, arr = pos.array, ca = P3.pts.geometry.attributes.color.array, inward = 0.5 + e * 3.2;
@@ -746,6 +803,7 @@ function tick3D(dt) {
     if (X.runes) {
       X.runes.material.color.copy(c); X.runes.material.opacity = 0.55 + e * 0.45;
       X.wisp.rotation.z += dt * (0.3 + e * 1.4);
+      X.wisp.material.uniforms.uAlpha.value = 1 - hk * 0.6;
       X.wisp.scale.setScalar(s * 0.97);
       X.shards.material.emissive.copy(c);
       const sd = X.shards.userData.seed, d = X.dummy;
@@ -994,12 +1052,14 @@ function startReveal(results, info) {
   const maxR = results.reduce((m, r) => Math.max(m, r.rarity | 0), 1);
   const portal = h('div', { class: 'sm-portal' });
   const flash = h('div', { class: 'sm-rflash' });
+  const shock = h('div', { class: 'sm-shock' });
+  const streaks = h('div', { class: 'sm-streaks' });
   const msg = h('div', { class: 'sm-rmsg' }, 'Kapı açılıyor…');
   const stage = h('div', { class: 'sm-rstage', style: 'position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%' });
   const foot = h('div', { class: 'sm-rfoot' });
   const skip = h('button', { class: 'nl-btn small ghost sm-skip', onclick: () => { sfx('ui_click'); skipReveal(); } }, 'Atla ⏭');
-  const el = h('div', { class: 'sm-rev', role: 'dialog', 'aria-label': 'Çağrı sonucu' }, portal, flash, skip, msg, stage, foot);
-  const rv = st.rev = { results, info, maxR, el, portal, flash, msg, stage, foot, skip, cards: [], flipped: 0, phase: 'charge', timers: new Set(), gl: false };
+  const el = h('div', { class: 'sm-rev ph-charge', role: 'dialog', 'aria-label': 'Çağrı sonucu' }, portal, streaks, flash, shock, skip, msg, stage, foot);
+  const rv = st.rev = { results, info, maxR, el, portal, flash, shock, msg, stage, foot, skip, cards: [], flipped: 0, phase: 'charge', timers: new Set(), gl: false };
   st.revHost.appendChild(el);
   // audio: summon theme, intensity rises while the portal charges
   safe(() => { const a = au(); if (a?.current !== 'summon') a?.music?.('summon'); a?.intensity?.(0.3, { snap: true }); });
@@ -1021,12 +1081,13 @@ function startReveal(results, info) {
 function enterCards(rv) {
   if (st.rev !== rv || rv.phase !== 'charge') return;
   rv.phase = 'cards';
+  rv.el.classList.remove('ph-charge'); rv.el.classList.add('ph-cards');
   rv.portal.classList.remove('charge'); rv.portal.classList.add('cards');
   rv.msg.textContent = rv.results.length > 1 ? 'Kartlara dokun ya da bekle' : '';
-  flashFx(rv, rColor(rv.maxR), 0.7);
+  flashFx(rv, rv.maxR >= 3 ? rColor(rv.maxR) : '#5aa9ff', 0.8);
   sfx('whoosh');
   safe(() => au()?.intensity?.(0.8));
-  fx3({ energy: 0.65 });
+  fx3({ energy: 0.45 });
   const grid = h('div', { class: 'sm-cards' + (rv.results.length === 1 ? ' one' : '') });
   rv.cards = rv.results.map((r, i) => {
     const d = heroOf(r.heroId), rar = r.rarity | 0;
@@ -1077,6 +1138,7 @@ function heroIntro(rv, i) {
   const c = rv.cards[i], r = c.r, rar = r.rarity | 0, def = heroOf(r.heroId), col = rColor(rar);
   if (!def || !hero3(def, col)) return false;
   rv.phase = 'hero';
+  rv.el.classList.add('ph-hero');
   if (rv.next) { clearTimeout(rv.next); rv.timers.delete(rv.next); rv.next = null; }
   rv.stage.classList.add('sm-dim');
   rv.msg.textContent = '';
@@ -1101,23 +1163,30 @@ function hideHero(rv) {
   if (rv.heroT) { clearTimeout(rv.heroT); rv.timers.delete(rv.heroT); rv.heroT = null; }
   if (rv.heroEl) { safe(() => rv.heroEl.remove()); rv.heroEl = null; }
   safe(() => rv.stage.classList.remove('sm-dim'));
+  safe(() => rv.el.classList.remove('ph-hero'));
   hero3Clear();
 }
 function endHero(rv) {
   if (st.rev !== rv || rv.phase !== 'hero') return;
   hideHero(rv);
   rv.phase = 'cards';
-  fx3({ pillar: 0, energy: 0.65 });
+  fx3({ pillar: 0, energy: 0.45 });
   const i = rv.heroI;
   flipCard(rv, i, false, true);
   if (rv.phase === 'cards' && rv.flipped < rv.cards.length) rv.next = later(() => flipNext(rv), 700, rv);
 }
+/** screen burst: rarity-tinted radial flash (peak opacity scales with k) + shockwave rings for strong bursts */
 function flashFx(rv, color, k) {
   const f = rv.flash; if (!f) return;
-  f.setAttribute('style', `--fc:${color};opacity:0`);
+  f.setAttribute('style', `--fc:${color};--fk:${(0.25 + Math.min(1, k) * 0.35).toFixed(2)};opacity:0`);
   f.classList.remove('go');
   safe(() => void f.offsetWidth);
   if (k > 0) f.classList.add('go');
+  const sh = rv.shock; if (!sh) return;
+  sh.setAttribute('style', `--fc:${color}`);
+  sh.classList.remove('go');
+  safe(() => void sh.offsetWidth);
+  if (k >= 0.7) sh.classList.add('go');
 }
 function skipReveal() {
   const rv = st.rev; if (!rv) return;
@@ -1140,22 +1209,24 @@ function showSummary(rv) {
   rv.timers.clear();
   hideHero(rv);
   rv.phase = 'summary';
+  rv.el.classList.remove('ph-charge', 'ph-cards'); rv.el.classList.add('ph-sum');
   rv.skip.textContent = 'Kapat ✕';
   rv.msg.textContent = '';
   rv.portal.classList.remove('charge'); rv.portal.classList.add('cards');
   safe(() => au()?.intensity?.(0.45));
-  fx3({ energy: 0.3, pillar: 0, rainbow: false, color: rColor(rv.maxR) });
+  fx3({ energy: 0.25, pillar: 0, rainbow: false, color: rColor(rv.maxR) });
   sfx('reward');
   const res = rv.results, fresh = res.filter(r => r.isNew).length, shards = res.reduce((a, r) => a + (r.shards | 0), 0);
   const ids = res.map(r => r.heroId);
   const line = [fresh ? `${fresh} yeni kahraman` : '', shards ? `${num(shards)} kahraman parçası` : '', `en iyi: ${rName(rv.maxR)}`].filter(Boolean).join(' · ');
-  const grid = h('div', { class: 'sm-sgrid' }, res.map(r => {
+  const grid = h('div', { class: 'sm-sgrid' + (res.length === 1 ? ' one' : '') }, res.map((r, i) => {
     const d = heroOf(r.heroId), rar = r.rarity | 0;
-    return h('div', { class: 'sm-si', 'data-hero': r.heroId, style: `--rc:${rColor(rar)}` },
+    return h('div', { class: `sm-si r${rar}`, 'data-hero': r.heroId, style: `--rc:${rColor(rar)};--d:${(i * 0.045).toFixed(3)}s` },
       r.isNew ? h('span', { class: 'sm-new' }, 'YENİ!') : null,
       h('img', { src: portraitURL(r.heroId), alt: '', draggable: 'false' }),
+      h('div', { class: 'sm-sst' }, '★'.repeat(Math.max(1, Math.min(6, rar)))),
       h('b', null, d?.name || r.heroId), h('small', null, rName(rar) + (r.featured ? ' · Öne çıkan' : '')),
-      h('div', { class: 'sm-sh2' }, r.isNew ? 'Kahraman açıldı' : `+${r.shards} parça`),
+      h('div', { class: 'sm-sh2' + (r.isNew ? ' n' : '') }, r.isNew ? 'Kahraman açıldı' : `+${r.shards} parça`),
       h('button', { class: 'nl-btn small primary sm-open', onclick: () => { sfx('ui_click'); closeReveal(); go('hero', { id: r.heroId, list: ids }); } }, 'Kahramanı Aç'));
   }));
   const again = (count) => {

@@ -28,7 +28,7 @@ import * as VO from '../audio/voice.js';
 import * as EL from '../combat/elements.js';
 import * as TR from '../combat/traits.js';
 import * as TL from '../meta/talents.js';
-import { costumePanel } from './costumes.js';
+import { costumePanel, TIER_COLORS } from './costumes.js';
 
 // ================================================================ helpers
 const sc = () => SC.showcase || Shell.showcase || null;
@@ -671,6 +671,8 @@ function buildDetail() {
   view.appendChild(powChip);
   if (det.list.length > 1) view.appendChild(h('div', { class: 'hx-pager' }, `${fmtN(det.list.indexOf(id) + 1)} / ${fmtN(det.list.length)}`));
   view.appendChild(h('button', { class: 'hx-voice', title: 'Sesini dinle', onclick: () => voicePreview(id) }, '🔊 Ses'));
+  const strip = costumeStrip(id);
+  if (strip) { view.appendChild(strip); view.classList.add('has-strip'); }
 
   // --- side panel
   const panel = h('div', { class: 'hx-panel nl-panel' });
@@ -683,12 +685,12 @@ function buildDetail() {
         hero.cls ? h('span', { class: 'hx-tag cls', style: `--tc:${clsColor(hero.cls)}` }, classIconEl(hero.cls), clsName(hero.cls)) : null,
         hero.element ? h('span', { class: 'hx-tag el', style: `--tc:${elColor(hero.element)}` }, elementIconEl(hero.element), elName(hero.element)) : null,
         h('span', { class: 'hx-tag fac' }, factionIconEl(hero.faction), FACTIONS[hero.faction]?.name || hero.faction),
-        h('span', { class: 'hx-tag' }, (ROLE_ICO[hero.role] || '') + ' ' + (ROLE_TR[hero.role] || hero.role || '')),
-        hero.attackType ? h('span', { class: 'hx-tag' }, ATK_TR[hero.attackType] || hero.attackType) : null,
+        (ROLE_TR[hero.role] || hero.role) && (ROLE_TR[hero.role] || hero.role) !== clsName(hero.cls) ? h('span', { class: 'hx-tag' }, (ROLE_ICO[hero.role] || '') + ' ' + (ROLE_TR[hero.role] || hero.role || '')) : null,
+        hero.attackType && (ATK_TR[hero.attackType] || hero.attackType) !== elName(hero.element) ? h('span', { class: 'hx-tag' }, ATK_TR[hero.attackType] || hero.attackType) : null,
         hero.rarity ? h('span', { class: 'hx-tag rar r' + hero.rarity, style: `--tc:${rarColor(hero.rarity)}` }, rarName(hero.rarity)) : null),
       s.unlocked ? h('div', { class: 'hx-head-line' }, starsEl(s.stars || 1), h('span', { class: 'nl-badge gold' }, 'Kademe ' + (s.tier || 1)), h('span', { class: 'hx-lv' }, `Sv ${s.level || 1}/${maxLevel(id)}`)) : null));
   panel.appendChild(head);
-  if (hero.bio) panel.appendChild(h('div', { class: 'hx-bio' }, hero.bio));
+  if (hero.bio) { const bio = h('div', { class: 'hx-bio', title: 'Devamı için dokun' }, hero.bio); bio.addEventListener('click', () => bio.classList.toggle('open')); panel.appendChild(bio); }
 
   if (!s.unlocked) panel.appendChild(unlockBox(id));
 
@@ -712,8 +714,51 @@ function buildDetail() {
   panel.appendChild(body);
 
   root.appendChild(view); root.appendChild(panel);
-  det.els = { view, panel, stats: statBox, tabs, body, powChip, head, unlocked: !!s.unlocked };
+  det.els = { view, panel, stats: statBox, tabs, body, powChip, head, strip, stripKey: stripKey(id), unlocked: !!s.unlocked };
   renderStats(); renderTab();
+}
+
+const stripKey = (id) => { const s = hs(id); return (s.costume || 'base') + '|' + (s.costumes || []).join(',') + '|' + (s.unlocked ? 1 : 0); };
+/** Costume strip over the showcase: tap = preview that costume on the 3D hero and open the Kostüm tab. */
+function costumeStrip(id) {
+  const hero = HERO[id], list = hero?.costumes || [];
+  if (list.length < 2) return null;
+  const s = hs(id), owned = new Set(s.costumes || ['base']), cur = s.costume || 'base';
+  const strip = h('div', { class: 'hx-costrip nl-drag' });
+  const thumbs = [];
+  for (const c of list) {
+    const has = owned.has(c.id) || c.id === 'base';
+    const t = h('button', { class: 'hx-cos' + (has ? '' : ' off') + (c.id === cur ? ' on' : ''), title: c.name + (has ? '' : ' (kilitli)'), style: `--tc:${TIER_COLORS?.[c.tier] || (c.id === 'base' ? '#94a3b8' : '#22c55e')}` });
+    t.appendChild(h('span', { class: 'hx-cos-p' }));
+    if (c.id === cur && s.unlocked) t.appendChild(h('span', { class: 'hx-cos-eq' }, '✓'));
+    else if (!has) t.appendChild(h('span', { class: 'hx-cos-lk' }, '🔒'));
+    t.addEventListener('click', (e) => {
+      e?.stopPropagation?.();
+      sfx('ui_click');
+      for (const x of thumbs) x.el.classList.toggle('sel', x.el === t);
+      scCall('setHero', id, c.id);
+      if (det.tab !== 'kostum' && availableTabs(id).some(([k]) => k === 'kostum')) { det.tab = 'kostum'; renderTab(); markTabs(); }
+    });
+    thumbs.push({ el: t, cid: c.id });
+    strip.appendChild(t);
+  }
+  // portraits are SVG strings (~0.5 ms each): draw them after the screen is on, a few per frame
+  const queue = thumbs.slice(), root = det.root;
+  const fill = () => {
+    if (det.root !== root || det.id !== id) return; // screen left or another hero shown
+    const t0 = nowMs();
+    while (queue.length && nowMs() - t0 < 5) {
+      const j = queue.shift();
+      const p = safe(() => Art.portrait?.(id, j.cid), '');
+      const slot = j.el.firstChild;
+      if (!slot || typeof p !== 'string' || !p) continue;
+      if (p.trim().startsWith('<')) slot.innerHTML = p;
+      else slot.appendChild(h('img', { src: p, alt: '', draggable: 'false', decoding: 'async' }));
+    }
+    if (queue.length) raf(fill);
+  };
+  raf(fill);
+  return strip;
 }
 
 function markTabs() {
@@ -743,11 +788,28 @@ function renderStats() {
     const u = det.ups[k] && now - det.ups[k].t < 1500 ? det.ups[k] : null; // keep the "+N" visible across quick re-renders
     const cell = h('div', { class: 'hx-stat k-' + k + (k === 'power' ? ' pow' : '') + (u ? ' up' : '') },
       h('span', { class: 'k' }, STAT_TR[k]), h('span', { class: 'v' }, fmtStat(k, v)),
-      u ? h('span', { class: 'd' }, '+' + (k === 'crit' || k === 'spd' ? String(Math.round(u.d * 10) / 10) : fmt(u.d))) : null);
+      u ? h('span', { class: 'd' }, '+' + (k === 'crit' || k === 'spd' ? String(Math.round(u.d * 10) / 10) : fmt(u.d))) : null,
+      h('span', { class: 'hx-sbar' }, h('i', { style: `width:${Math.round(statRatio(id, k) * 100)}%` })));
     box.appendChild(cell);
   }
   det.lastStats = { id, ...st, power: powerOf(id) };
   const pc = det.els.powChip; if (pc && pc.lastChild) pc.lastChild.textContent = fmt(powerOf(id));
+}
+
+/** Stat bar fill: the hero's base stat against the roster's 95th percentile (its profile, stable across levels). */
+let STAT_REF = null;
+const baseOf = (id) => { const b = HERO[id]?.base || {}; return { ...b, power: (b.hp || 0) * 0.1 + (b.atk || 0) * 2 + (b.def || 0) * 1.5 + (b.crit || 0) * 20 + (b.spd || 0) * 10 }; };
+function statRatio(id, k) {
+  if (!STAT_REF) {
+    STAT_REF = {};
+    const all = HERO_LIST.map(x => baseOf(x.id));
+    for (const key of ['hp', 'atk', 'def', 'crit', 'spd', 'power']) {
+      const v = all.map(b => +b[key] || 0).sort((a, b) => a - b);
+      STAT_REF[key] = Math.max(1e-6, v[Math.floor(v.length * 0.95)] || v[v.length - 1] || 1);
+    }
+  }
+  const r = (+baseOf(id)[k] || 0) / STAT_REF[k];
+  return Math.max(0.06, Math.min(1, r));
 }
 
 function refreshDetail() {
@@ -762,6 +824,10 @@ function refreshDetail() {
     if (line) line.replaceWith?.(h('div', { class: 'hx-head-line' }, starsEl(s.stars || 1), h('span', { class: 'nl-badge gold' }, 'Kademe ' + (s.tier || 1)), h('span', { class: 'hx-lv' }, `Sv ${s.level || 1}/${maxLevel(det.id)}`)));
   }
   renderStats();
+  if (det.els.strip && det.els.stripKey !== stripKey(det.id)) { // equipped/bought a costume → redraw the strip marks
+    const ns = costumeStrip(det.id);
+    if (ns) { det.els.strip.replaceWith?.(ns); det.els.strip = ns; det.els.stripKey = stripKey(det.id); }
+  }
   if (det.tab !== 'kostum') renderTab();
   // tab dots
   const t = det.els.tabs;
@@ -893,20 +959,22 @@ function skillName(id, sk) {
 function tabSkills(body, id) {
   const hero = HERO[id], s = hs(id), lvls = s.skills || [1, 1, 1, 1];
   const skCap = E.skillCapAt ? E.skillCapAt(s.level || 1) : SKILL_MAX;
-  body.appendChild(styleSection(hero));
   body.appendChild(h('div', { class: 'hx-mini' }, `Yetenek seviyesi sınırı: ${skCap} (kahraman seviyesiyle artar)`));
   (hero.skills || []).forEach((sk, i) => {
     const lv = lvls[i] || 1, ult = !!sk.ult || i === 3;
     const cost = safe(() => P.skillUpCost?.(id, i), null) || (E.skillCostAt ? E.skillCostAt(lv, ult) : null);
     const card = h('div', { class: 'hx-skill nl-card' + (ult ? ' ult' : ''), style: `--sc:${sk.color || '#38e1ff'}` });
-    card.appendChild(iconEl(safe(() => Art.skillIcon?.(sk), '') || '', 'hx-skico'));
+    const ico = iconEl(safe(() => Art.skillIcon?.(sk), '') || '', 'hx-skico');
+    ico.appendChild(h('span', { class: 'hx-sklvb' }, String(lv)));
+    card.appendChild(ico);
     card.appendChild(h('div', { class: 'hx-skinfo' },
       h('div', { class: 'hx-skname' }, skillName(id, sk), ult ? h('span', { class: 'nl-badge gold' }, 'NİHAİ') : null),
       h('div', { class: 'hx-skdesc' }, sk.desc || ''),
       h('div', { class: 'hx-skmeta' },
         SKILL_TYPE_TR[sk.type] ? h('span', { class: 'hx-sktype' }, SKILL_TYPE_TR[sk.type]) : null,
         skillElement(hero, sk) ? h('span', { class: 'hx-skel', style: `color:${elColor(skillElement(hero, sk))}` }, elementIconEl(skillElement(hero, sk), 'hx-eico sm'), elName(skillElement(hero, sk))) : null,
-        h('span', null, `Bekleme ${r1(sk.cd ?? 0)} sn`), h('span', null, `Güç ×${r1(sk.power ?? 0)}`), h('span', { class: 'hx-sklv' }, `Sv ${lv}/${SKILL_MAX}`))));
+        h('span', null, `Bekleme ${r1(sk.cd ?? 0)} sn`), h('span', null, `Güç ×${r1(sk.power ?? 0)}`), h('span', { class: 'hx-sklv' }, `Sv ${lv}/${SKILL_MAX}`)),
+      skPips(lv, skCap)));
     if (s.unlocked) {
       const block = lv >= SKILL_MAX ? 'Maksimum seviye' : (lv >= skCap ? `Kahraman seviyesi ${Math.max(1, (lv - 1) * 10)}+ gerekli` : null);
       card.appendChild(lv >= SKILL_MAX ? h('div', { class: 'hx-skmax' }, 'MAKS') : actionBtn({ label: 'Geliştir', cost, heroId: id, cls: ult ? 'gold small' : 'primary small', block, run: () => {
@@ -916,6 +984,12 @@ function tabSkills(body, id) {
     }
     body.appendChild(card);
   });
+  body.appendChild(styleSection(hero));
+}
+function skPips(lv, cap) {
+  const p = h('div', { class: 'hx-skpips' });
+  for (let i = 1; i <= SKILL_MAX; i++) p.appendChild(h('i', { class: i <= lv ? 'on' : (i <= cap ? 'can' : '') }));
+  return p;
 }
 
 // ---------------------------------------------------------------- v2: combat style, voice
@@ -1773,4 +1847,87 @@ export const CSS = `
 .hx-labrow{background:linear-gradient(100deg,color-mix(in srgb,var(--fc) 16%,rgba(14,24,48,.92)),rgba(8,13,28,.94) 55%)!important;box-shadow:inset 3px 0 0 var(--fc),inset 0 0 0 1px color-mix(in srgb,var(--fc) 30%,transparent)!important}
 .hx-lab-por{padding:2px;box-sizing:border-box;background:linear-gradient(155deg,var(--fc),color-mix(in srgb,var(--fc) 25%,#05070f) 60%,var(--fc))!important}
 .hx-lab-p b,.hx-teampow b{background:linear-gradient(180deg,#fff8d8,#ffd45a 50%,#ee9a14);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+
+/* ================================================================ v3b gfx-collection (Dec 29): touch targets, stat bars, costume strip, skill cards */
+@media (pointer:coarse){
+  .hx-chip{min-height:44px;padding:0 14px}
+  .hx-sort>button{min-height:44px}
+  .hx-search{min-height:44px}
+  .hx-ftoggle,.hx-freset{min-height:44px}
+  .hx-sclear{width:44px;height:44px}
+  .hx-tabs .nl-tab{min-height:44px}
+}
+@media (min-width:900px){
+  .hx-frow{flex-direction:row;align-items:center;gap:10px}
+  .hx-flabel{flex:0 0 76px;text-align:right}
+  .hx-fpanel .hx-fchips{flex-wrap:wrap;overflow:visible;padding-bottom:0}
+}
+.hx-fpanel{gap:6px;padding:8px 10px}
+.hx-flabel{font:700 10.5px/1 var(--nl-font,system-ui);letter-spacing:.16em;color:#7f95b8}
+/* stat tiles: value + profile bar */
+.hx-stat{padding-bottom:10px}
+.hx-sbar{position:absolute;left:34px;right:9px;bottom:5px;height:3px;background:rgba(255,255,255,.08);overflow:hidden;pointer-events:none}
+.hx-sbar i{display:block;height:100%;background:linear-gradient(90deg,color-mix(in srgb,var(--sc) 45%,transparent),var(--sc));box-shadow:0 0 6px var(--sc);transform-origin:0 50%;animation:hxBar .7s cubic-bezier(.2,.9,.3,1) both}
+@keyframes hxBar{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.hx-sbar i{animation:none}}
+/* bio: two lines, tap to read all */
+.hx-bio{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;position:relative}
+.hx-bio.open{display:block;-webkit-line-clamp:unset}
+@media (min-height:820px) and (orientation:landscape){.hx-bio{-webkit-line-clamp:3}}
+/* unlock box: the action wrapper must not take a 150px flex-basis in this column */
+.hx-unlock .hx-act{flex:none;width:100%}
+.hx-unlock .nl-btn.big{min-height:50px}
+/* costume strip over the 3D hero */
+.hx-costrip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;display:flex;gap:6px;max-width:calc(100% - 20px);overflow-x:auto;overflow-y:hidden;
+  padding:5px 8px;scrollbar-width:none;background:linear-gradient(180deg,rgba(8,14,30,.55),rgba(4,7,16,.78));box-shadow:inset 0 0 0 1px rgba(80,200,255,.18);
+  clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%,0 8px)}
+.hx-costrip::-webkit-scrollbar{display:none}
+.hx-cos{position:relative;flex:none;width:46px;height:46px;padding:2px;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--tc) 55%,#fff),var(--tc) 30%,color-mix(in srgb,var(--tc) 30%,#05070f) 70%,var(--tc));
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);transition:transform .14s var(--nl-ease,ease),filter .15s}
+.hx-cos-p{display:block;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--tc) 35%,#0b1224),#05070f);
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px)}
+.hx-cos-p svg,.hx-cos-p img{width:100%;height:100%;display:block;object-fit:cover}
+.hx-cos.off{filter:saturate(.25) brightness(.62)}
+.hx-cos.on{background:linear-gradient(155deg,#fff4c4,#ffc94a 30%,#9a6408 70%,#ffd45a);filter:drop-shadow(0 0 6px rgba(255,201,74,.6))}
+.hx-cos.sel{transform:translateY(-3px);filter:drop-shadow(0 0 7px rgba(56,225,255,.8)) brightness(1.08)}
+.hx-cos:active{transform:scale(.94)}
+.hx-cos-eq,.hx-cos-lk{position:absolute;right:2px;top:2px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;font:900 10px/1 var(--nl-font,system-ui);pointer-events:none}
+.hx-cos-eq{background:linear-gradient(180deg,#ffe9a3,#f0a417);color:#241500;clip-path:polygon(0 0,100% 0,100% 100%,3px 100%,0 calc(100% - 3px))}
+.hx-cos-lk{font-size:10px;background:rgba(5,7,15,.8)}
+.hx-view.has-strip .hx-powchip{bottom:72px}
+.hx-view.has-strip::after{content:'';position:absolute;left:0;right:0;bottom:0;height:90px;pointer-events:none;background:linear-gradient(0deg,rgba(3,5,12,.55),transparent)}
+/* skill cards */
+.hx-skill{padding:10px;gap:12px;align-items:flex-start;background:linear-gradient(100deg,color-mix(in srgb,var(--sc) 13%,rgba(16,28,54,.95)),rgba(8,13,28,.95) 62%)}
+.hx-skill:not(.ult){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sc) 30%,transparent),inset 3px 0 0 var(--sc)}
+.hx-skico{position:relative;flex:0 0 54px;height:54px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--sc) 55%,transparent),rgba(5,7,15,.9) 75%)}
+.hx-sklvb{position:absolute;left:0;bottom:0;min-width:18px;height:16px;padding:0 3px;display:flex;align-items:center;justify-content:center;font:800 11px/1 var(--nl-font,system-ui);color:#fff;
+  background:color-mix(in srgb,var(--sc) 55%,#05070f);clip-path:polygon(0 0,calc(100% - 4px) 0,100% 4px,100% 100%,0 100%);text-shadow:0 1px 1px #000}
+.hx-skname{font-size:16px;letter-spacing:.03em}
+.hx-skmeta{flex-wrap:wrap;gap:4px 10px;margin-top:3px}
+.hx-skmeta>span{white-space:nowrap}
+.hx-skpips{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;margin-top:6px;max-width:230px}
+.hx-skpips i{height:4px;background:rgba(138,160,191,.16)}
+.hx-skpips i.can{background:rgba(138,160,191,.36)}
+.hx-skpips i.on{background:var(--sc);box-shadow:0 0 4px color-mix(in srgb,var(--sc) 70%,transparent)}
+.hx-skill.ult .hx-skpips i.on{background:var(--nl-gold,#ffc94a)}
+.hx-skill .hx-act{align-self:center}
+.hx-style{margin-top:12px}
+/* phones in portrait: tighter header, the 3D view keeps a little more room */
+@media (max-width:560px) and (orientation:portrait){
+  .hx-head-por{flex-basis:60px;height:60px}
+  .hx-name{font-size:22px!important}
+  .hx-view{flex-basis:47%}
+  .hx-cos{width:44px;height:44px}
+  .hx-colhead{margin-bottom:4px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .hx-colhead{margin-bottom:4px;align-items:center}
+  .hx-colhead .nl-title{display:none}
+  .hx-searchrow{margin-bottom:4px}
+  .hx-fpanel{max-height:34vh}
+  .hx-costrip{bottom:6px;padding:3px 6px}
+  .hx-view.has-strip .hx-powchip{bottom:62px}
+  .hx-cos{width:44px;height:44px}
+}
 `;

@@ -2,21 +2,21 @@
  "check": "OK   src/main.js",
  "build": {
   "exit": 0,
-  "kb": 5602,
+  "kb": 5651,
   "gzipKbApprox": null,
   "undefinedImportWarnings": [
    "CLASS_TEMPLATES @ src/data/heroes.js:380:25:",
    "TEMPLATES @ src/data/heroes.js:380:64:",
    "CLASSES @ src/data/heroes.js:380:97:",
    "mergeBufferGeometries @ src/models/enemies2.js:2079:43:",
-   "titles @ src/ui/meta.js:800:23:",
+   "titles @ src/ui/meta.js:890:23:",
    "bark @ src/combat/battle.js:734:76:",
    "CLIP_NAMES @ src/explore/explore.js:1284:76:",
    "MAX_ENERGY @ src/ui/shell.js:613:45:",
    "ENERGY_MS @ src/ui/shell.js:614:49:",
    "featuredHeroes @ src/ui/shell.js:1082:42:",
-   "talentTree @ src/ui/heroes.js:976:112:",
-   "powerBreakdown @ src/ui/heroes.js:1189:26:"
+   "talentTree @ src/ui/heroes.js:1050:112:",
+   "powerBreakdown @ src/ui/heroes.js:1263:26:"
   ],
   "dynamicImportsLeft": [],
   "hasExportStatement": false,
@@ -69,19 +69,19 @@
   "errs": []
  },
  "perf": {
-  "tReg": 340.3,
-  "tSearch1": 208.8,
-  "tSearch": 0.1,
-  "tCost": 391.1,
+  "tReg": 271,
+  "tSearch1": 160.1,
+  "tSearch": 0.2,
+  "tCost": 434.5,
   "costumes": 20330,
-  "tPor": 50.8,
+  "tPor": 38,
   "tPorCached": 0.1,
   "porAvgChars": 38404,
-  "tColl": 83.4,
+  "tColl": 73.8,
   "cards": 15,
-  "tCos": 75.2,
-  "tSim": 617.4,
-  "simGameSec": 14.6,
-  "simRatio": 23.6
+  "tCos": 74.5,
+  "tSim": 686.7,
+  "simGameSec": 14,
+  "simRatio": 20.4
  }
 }

@@ -27,8 +27,8 @@
    "name": "tower 100",
    "win": false,
    "finished": false,
-   "time": 39,
-   "kills": 12,
+   "time": 40,
+   "kills": 10,
    "errors": [],
    "warns": []
   },
@@ -37,7 +37,7 @@
    "win": false,
    "finished": false,
    "time": 39,
-   "kills": 7,
+   "kills": 9,
    "errors": [],
    "warns": []
   },
@@ -55,7 +55,7 @@
    "win": false,
    "finished": false,
    "time": 39,
-   "kills": 8,
+   "kills": 7,
    "errors": [],
    "warns": []
   },

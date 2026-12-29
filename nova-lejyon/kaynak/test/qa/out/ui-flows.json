@@ -2,7 +2,7 @@
  "realBattle": {
   "res": {
    "win": true,
-   "time": 12.6,
+   "time": 13.7,
    "kills": 6
   },
   "hudSeen": true,
@@ -49,6 +49,9 @@
    "Atla ⏭",
    "Atla ⏭",
    "Başla ▶",
+   "Başla",
+   "Başla",
+   "Başla",
    "Başla",
    "Başla",
    "Başla",
@@ -130,7 +133,7 @@
   "battles": [
    {
     "mode": "arena",
-    "arena": "savas",
+    "arena": "tapinak",
     "team": [
      "vektor",
      "buzkiran",

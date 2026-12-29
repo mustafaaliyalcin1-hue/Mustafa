@@ -204,6 +204,8 @@ function depsOf(c, out = []) {
   return out;
 }
 const STEP = 132, PADX = 84;
+/** elite = harder-than-usual fight: difficulty tag, side mission, rival heroes or a multi-stage gauntlet (boss/choice/ending keep their own kind) */
+function isElite(m) { return !!(m && (m.difficulty || m.side || (m.rivals && m.rivals.length) || m.type === 'multi')); }
 /**
  * Node layout of a chapter: main missions on a winding lane, hidden/branch missions beside the mission they unlock from.
  * → { width, nodes:[{id, m, x(px), y(% of height), lane, size, kind, branch}], edges:[{from, to, trail}] } (pure, no DOM)
@@ -224,8 +226,8 @@ export function layoutChapter(ch) {
     } else deps = depsOf(m.unlock).concat(m.hidden ? depsOf(m.reveal) : []);
     deps = [...new Set(deps.filter(d => ids.has(d) && pos[d] && d !== m.id))];
     const t = m.type || 'battle';
-    const kind = m.ending ? 'ending' : t === 'boss' ? 'boss' : t === 'choice' ? 'choice' : t === 'epilog' ? 'epilog' : 'normal';
-    const size = kind === 'boss' ? 70 : kind === 'ending' ? 64 : kind === 'choice' ? 58 : 52;
+    const kind = m.ending ? 'ending' : t === 'boss' ? 'boss' : t === 'choice' ? 'choice' : t === 'epilog' ? 'epilog' : isElite(m) ? 'elite' : 'normal';
+    const size = kind === 'boss' ? 70 : kind === 'ending' ? 64 : kind === 'choice' || kind === 'elite' ? 58 : 52;
     let x, y, branch = false;
     if (m.hidden && deps.length && !ch.independent) {
       const d = pos[deps[0]];
@@ -376,6 +378,8 @@ export const CSS = `
 .mm-chhead .nm b{display:block;font:800 19px/1.05 var(--nl-font);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 14px color-mix(in srgb,var(--sc) 55%,transparent)}
 .mm-chhead .nm small{color:var(--nl-dim);font-size:12px;letter-spacing:.03em}.mm-chhead .nl-bar{width:110px}.mm-chhead .nl-btn .mm-i{width:16px;height:16px}
 .mm-chhead .cp{font:800 13px/1 var(--nl-font);color:var(--nl-gold);letter-spacing:.04em;white-space:nowrap}
+.mm-chhead .cs{font:800 12px/1 var(--nl-font);color:#ffd35a;letter-spacing:.03em;white-space:nowrap;padding:4px 7px;border-radius:10px;background:rgba(255,201,74,.1);box-shadow:inset 0 0 0 1px rgba(255,201,74,.35)}
+@media (max-width:560px){.mm-chhead{flex-wrap:wrap;row-gap:5px}.mm-chhead .nm{flex:1 1 40%}.mm-chhead .nl-btn span{display:none}.mm-chhead .nm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mm-chhead .nl-bar{order:9;flex:1 1 100%;width:auto}}
 /* stage = illustrated parallax backdrop (sky + 3 tiling layers + particles) under the scrolling track */
 .mm-stage{--fx:none;flex:1;min-height:150px;position:relative;overflow:hidden;border-radius:6px;background:#05070f center/cover no-repeat;isolation:isolate;
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sc) 45%,transparent),0 8px 28px rgba(0,0,0,.55)}
@@ -397,7 +401,7 @@ export const CSS = `
 .mm-stage.q-low .mm-fx,.mm-stage.q-low .mm-par.l1{display:none}.mm-stage.q-low .mm-par,.mm-stage.q-medium .mm-par{will-change:auto}
 .mm-stage.q-medium .mm-fx::after,.mm-stage.q-low .mm-fx::after{display:none}
 .mm-map{position:absolute;inset:0;z-index:3;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;display:flex;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--sc) 50%,transparent) transparent}
-.mm-track{position:relative;flex:none;min-height:150px}
+.mm-track{position:relative;flex:none;min-height:150px;margin:0 auto}
 .mm-lines{position:absolute;inset:0;pointer-events:none}.mm-lines svg{position:absolute;left:0;top:0;height:100%;overflow:visible}
 .mm-track path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .mm-track .p0{stroke:rgba(2,4,10,.62);stroke-width:15}.mm-track .p1{stroke-width:9;opacity:.32}.mm-track .p2{stroke-width:3.5}
@@ -407,8 +411,16 @@ export const CSS = `
 .mm-track .e-open .p1{stroke:#eaf4ff;opacity:.18}.mm-track .e-open .p2{stroke:#eaf4ff;stroke-dasharray:9 9;animation:mmMarch 1.1s linear infinite}
 .mm-track .e-locked .p0{stroke:rgba(2,4,10,.45);stroke-width:11}.mm-track .e-locked .p1{display:none}.mm-track .e-locked .p2{stroke:rgba(170,186,210,.42);stroke-width:4.5;stroke-dasharray:.5 12}
 .mm-track .e-hidden .p0{stroke:rgba(20,6,34,.5);stroke-width:10}.mm-track .e-hidden .p1{stroke:#c084fc;opacity:.14}.mm-track .e-hidden .p2{stroke:rgba(200,150,255,.55);stroke-dasharray:3 9}
+.mm-track .e-open .p3{stroke:#fff;stroke-width:4.5;stroke-dasharray:3 120;opacity:.95;animation:mmFlowO 1.8s linear infinite;filter:drop-shadow(0 0 3px var(--sc))}
+@keyframes mmFlowO{to{stroke-dashoffset:-123}}
+.mm-fog{position:absolute;top:0;bottom:0;right:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,5,14,0),rgba(3,5,14,.52) 140px,rgba(3,5,14,.64));-webkit-mask:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent)}
+.mm-track.vert .mm-fog{top:auto;bottom:0;left:0;right:0;height:auto;background:linear-gradient(180deg,rgba(3,5,14,0),rgba(3,5,14,.52) 140px,rgba(3,5,14,.64));-webkit-mask:none;mask:none}
+.mm-map.vert{overflow-x:hidden;overflow-y:auto;display:block;scrollbar-width:none}.mm-map.vert::-webkit-scrollbar{display:none}
+.mm-track.vert{width:100%;min-height:0}.mm-track.vert .mm-lines svg{width:100%;height:100%}
+@media (hover:hover) and (pointer:fine){.mm-map{cursor:grab}}.mm-map.drag{cursor:grabbing;user-select:none}.mm-map.drag .mm-node{pointer-events:none}
 @keyframes mmFlow{to{stroke-dashoffset:-56}}@keyframes mmMarch{to{stroke-dashoffset:-18}}
-.mm-stage.q-low .mm-track path,.mm-stage.q-medium .mm-track .p3{animation:none}.mm-stage.q-low .mm-track .p3{display:none}
+.mm-stage.q-low .mm-track path,.mm-stage.q-medium .mm-track .p3{animation:none}.mm-stage.q-low .mm-track .p3,.mm-stage.q-medium .mm-track .e-open .p3{display:none}
+.mm-stage.q-low .mm-node .cur{animation:none}.mm-stage.q-low .mm-fog{background:rgba(3,5,14,.38);-webkit-mask:none;mask:none}
 /* nodes: bevelled medallions with gloss, dark gap ring + state ring, contact shadow */
 .mm-node{--ns:54px;--nc:rgba(150,170,200,.6);--nd:#16223f;position:absolute;width:var(--ns);height:var(--ns);transform:translate(-50%,-50%);border:0;padding:0;cursor:pointer;border-radius:50%;color:#dbe6f5;
   background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.42),rgba(255,255,255,0) 40%),radial-gradient(circle at 50% 62%,var(--nd),color-mix(in srgb,var(--nd) 45%,#000) 74%);
@@ -418,14 +430,19 @@ export const CSS = `
 .mm-node .ic{width:46%;height:46%;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.75))}.mm-node .ic .mm-i{width:100%;height:100%;display:block}
 .mm-node .nm{position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);width:max-content;max-width:128px;padding:3px 8px 4px;font:700 11px/1.1 var(--nl-font);letter-spacing:.03em;text-align:center;color:#dbe8f8;
   background:linear-gradient(180deg,rgba(10,16,32,.9),rgba(4,7,16,.92));box-shadow:inset 0 0 0 1px rgba(160,190,230,.18),0 3px 8px rgba(0,0,0,.5);border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
-.mm-node .ss{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);padding:0 4px;border-radius:8px;background:rgba(5,8,18,.85);font-size:11px;line-height:13px;letter-spacing:-1px;color:var(--nl-gold);text-shadow:0 0 5px rgba(255,201,74,.7);white-space:nowrap;pointer-events:none}.mm-node .ss i{color:#4a5568;font-style:normal;text-shadow:none}
-.mm-node .ss+.nm,.mm-node .ss~.nm{top:calc(100% + 12px)}
+.mm-node .ss{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);padding:1px 5px 0;border-radius:9px;background:linear-gradient(180deg,#1a2236,#070b16);box-shadow:0 0 0 1px rgba(255,201,74,.45),0 2px 5px rgba(0,0,0,.7);font-size:13px;line-height:14px;letter-spacing:0;color:#ffd35a;text-shadow:0 1px 0 #7a4a00,0 0 6px rgba(255,201,74,.8);white-space:nowrap;pointer-events:none}.mm-node .ss i{color:#3a4458;font-style:normal;text-shadow:0 1px 0 #000}
+.mm-node .ss+.nm,.mm-node .ss~.nm{top:calc(100% + 14px)}
 .mm-node::before,.mm-node::after{content:'';position:absolute;pointer-events:none;z-index:-1}
 .mm-node.s-cleared{--nc:var(--sc);--nd:color-mix(in srgb,var(--sc) 62%,#0a1a2a);color:#04121c;box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -5px 9px rgba(0,0,0,.35),0 0 0 3px #070b16,0 0 0 5px var(--sc),0 0 18px color-mix(in srgb,var(--sc) 55%,transparent),0 11px 14px -3px rgba(0,0,0,.8)}
 .mm-node.s-cleared .ic{filter:drop-shadow(0 1px 0 rgba(255,255,255,.45))}
 .mm-node.s-open{--nc:#f4f9ff;--nd:#1d4378;color:#fff;box-shadow:inset 0 2px 1px rgba(255,255,255,.35),inset 0 -5px 9px rgba(0,0,0,.5),0 0 0 3px #070b16,0 0 0 5px #f4f9ff,0 0 0 8px color-mix(in srgb,var(--sc) 45%,transparent),0 0 26px var(--sc),0 11px 14px -3px rgba(0,0,0,.8)}
 .mm-node.s-open::after{inset:-5px;border-radius:50%;border:2px solid var(--sc);animation:mmRipple 1.9s ease-out infinite}
-.mm-node.s-open.next::before{left:50%;top:-30px;width:18px;height:14px;margin-left:-9px;background:var(--nl-gold);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 0 6px rgba(255,201,74,.9));animation:mmBob 1.1s ease-in-out infinite alternate}
+.mm-node .cur{position:absolute;left:50%;bottom:calc(100% + 13px);width:36px;height:36px;margin-left:-18px;border-radius:50%;overflow:visible;pointer-events:none;z-index:2;
+  background:radial-gradient(circle at 50% 35%,#2a3a62,#0a1122);box-shadow:0 0 0 2px #070b16,0 0 0 4px var(--nl-gold),0 0 16px rgba(255,201,74,.75),0 6px 10px rgba(0,0,0,.6);animation:mmBob 1.1s ease-in-out infinite alternate}
+.mm-node .cur .mm-art{width:100%;height:100%;border-radius:50%;overflow:hidden}
+.mm-node .cur::after{content:'';position:absolute;left:50%;top:calc(100% + 3px);width:14px;height:10px;margin-left:-7px;background:var(--nl-gold);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 0 4px rgba(255,201,74,.9))}
+.mm-node .cur.empty{width:20px;height:14px;margin-left:-10px;border-radius:0;background:var(--nl-gold);box-shadow:none;clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 0 6px rgba(255,201,74,.9))}.mm-node .cur.empty::after{content:none}
+.mm-node.k-boss .cur{bottom:calc(100% + 34px)}.mm-node.k-elite .cur,.mm-node.k-choice .cur,.mm-node.k-ending .cur{bottom:calc(100% + 20px)}
 .mm-node.s-open.next .nm{color:#fff;box-shadow:inset 0 0 0 1px var(--sc),0 0 12px color-mix(in srgb,var(--sc) 50%,transparent)}
 @keyframes mmRipple{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.55);opacity:0}}
 @keyframes mmBob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
@@ -444,14 +461,27 @@ export const CSS = `
   -webkit-mask:radial-gradient(closest-side,transparent 78%,#000 81%,#000 92%,transparent 100%);mask:radial-gradient(closest-side,transparent 78%,#000 81%,#000 92%,transparent 100%);animation:mmSpin 7s linear infinite}
 .mm-node.k-boss.s-locked{--nd:#2a1a22;color:#9a8088}.mm-node.k-boss.s-locked::before{filter:grayscale(.85) brightness(.55)}.mm-node.k-boss.s-locked::after{animation:none;opacity:.25}
 .mm-node.k-boss.s-cleared{--nd:color-mix(in srgb,var(--sc) 30%,#6a1426);color:#fff}
-.mm-node.k-boss:not(.s-locked):not(.s-cleared){box-shadow:inset 0 2px 1px rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.5),0 0 0 3px #070b16,0 0 0 5px #ff4d5e,0 0 28px rgba(255,77,94,.7),0 12px 16px -3px rgba(0,0,0,.85)}
+.mm-node.k-boss:not(.s-locked):not(.s-cleared):not(.s-hidden){box-shadow:inset 0 2px 1px rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.5),0 0 0 3px #070b16,0 0 0 5px #ff4d5e,0 0 28px rgba(255,77,94,.7),0 12px 16px -3px rgba(0,0,0,.85)}
 .mm-node.k-boss .nm{color:#ffc7cd;box-shadow:inset 0 0 0 1px rgba(255,77,94,.55),0 3px 8px rgba(0,0,0,.5)}
 .mm-node.k-boss .nm::before{content:'BOSS';display:block;font:800 9px/1 var(--nl-font);letter-spacing:.3em;color:#ff4d5e;margin-bottom:2px}
 .mm-node.k-boss .ic{width:50%;height:50%}
 @keyframes mmSpin{to{transform:rotate(360deg)}}
+/* undiscovered boss: a shadowy violet silhouette of the crest, dashed seeker ring instead of the fiery aura, no BOSS tag */
+.mm-node.k-boss.s-hidden{--nd:#2a1546;color:#d8b4fe;box-shadow:inset 0 2px 1px rgba(255,255,255,.18),inset 0 -6px 10px rgba(0,0,0,.6),0 0 0 3px #070b16,0 0 0 5px rgba(192,132,252,.55),0 0 22px rgba(168,85,247,.45),0 12px 16px -3px rgba(0,0,0,.85)}
+.mm-node.k-boss.s-hidden::before{filter:grayscale(1) brightness(.42) sepia(1) hue-rotate(225deg) saturate(2.2) drop-shadow(0 0 6px rgba(168,85,247,.5));opacity:.85}
+.mm-node.k-boss.s-hidden::after{inset:-9px;background:none;border:2px dashed rgba(200,150,255,.55);-webkit-mask:none;mask:none;animation:mmSpin 9s linear infinite}
+.mm-node.k-boss.s-hidden .nm{color:#d8b4fe;box-shadow:inset 0 0 0 1px rgba(192,132,252,.45),0 3px 8px rgba(0,0,0,.5)}.mm-node.k-boss.s-hidden .nm::before{content:none}
+.mm-node.k-ending.s-hidden::before{opacity:.25;filter:grayscale(1)}
 /* choice: violet medallion inside a rotated frame */
 .mm-node.k-choice{--ns:58px;--nd:#3b2470}.mm-node.k-choice::before{inset:-9px;border:2px solid rgba(190,160,255,.75);transform:rotate(45deg);border-radius:6px;background:rgba(40,20,80,.35);box-shadow:0 0 12px rgba(167,139,250,.45)}
 .mm-node.k-choice.s-locked::before{border-color:rgba(130,120,160,.45);box-shadow:none}
+/* elite: hexagonal steel-violet frame with side fins + ELİT tag */
+.mm-node.k-elite{--ns:60px;--nd:#2c2358}
+.mm-node.k-elite::before{inset:-11px -15px;background:linear-gradient(180deg,#f2e9ff,#a58bf0 38%,#4b3596 70%,#21184a);clip-path:polygon(50% 0,80% 9%,100% 50%,80% 91%,50% 100%,20% 91%,0 50%,20% 9%);filter:drop-shadow(0 0 7px rgba(167,139,250,.6)) drop-shadow(0 6px 6px rgba(0,0,0,.6))}
+.mm-node.k-elite.s-locked::before{filter:grayscale(.85) brightness(.5)}.mm-node.k-elite.s-hidden::before{content:none}
+.mm-node.k-elite.s-cleared::before{background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--sc) 70%,#a58bf0) 40%,#3b2c80 75%,#1b143c)}
+.mm-node.k-elite .nm{color:#e4d9ff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.55),0 3px 8px rgba(0,0,0,.5)}
+.mm-node.k-elite:not(.s-hidden) .nm::before{content:'ELİT';display:block;font:800 9px/1 var(--nl-font);letter-spacing:.3em;color:#c4b0ff;margin-bottom:2px}
 /* ending: rays */
 .mm-node.k-ending{--ns:64px;--nd:color-mix(in srgb,var(--ec) 40%,#140a20);--nc:var(--ec)}
 .mm-node.k-ending::before{inset:-22px;border-radius:50%;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--ec) 70%,transparent) 0 4deg,transparent 4deg 18deg);
@@ -481,7 +511,7 @@ export const CSS = `
 .mm-dhead .nl-btn{position:absolute;right:8px;top:8px;background:rgba(4,7,16,.6)}
 .mm-dico{flex:none;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
   background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.4),transparent 42%),radial-gradient(circle,color-mix(in srgb,var(--dc,var(--sc)) 55%,#0a1428),#060a16 80%);box-shadow:0 0 0 3px #070b16,0 0 0 5px var(--dc,var(--sc)),0 0 16px color-mix(in srgb,var(--dc,var(--sc)) 50%,transparent)}
-.mm-dico .mm-i{width:24px;height:24px;filter:drop-shadow(0 1px 1px #000)}.mm-dico.k-boss{--dc:#ff4d5e}.mm-dico.k-choice{--dc:#a78bfa}.mm-dico.s-locked{--dc:#64748b;color:#94a3b8}.mm-dico.s-hidden{--dc:#c084fc}
+.mm-dico .mm-i{width:24px;height:24px;filter:drop-shadow(0 1px 1px #000)}.mm-dico.k-boss{--dc:#ff4d5e}.mm-dico.k-elite{--dc:#b49cff}.mm-dico.k-choice{--dc:#a78bfa}.mm-dico.s-locked{--dc:#64748b;color:#94a3b8}.mm-dico.s-hidden{--dc:#c084fc}
 .mm-dhead .tx{padding-right:34px}.mm-dhead h3{text-shadow:0 2px 8px #000}
 .mm-dstars{display:flex;gap:2px;margin-top:3px;font-size:14px;color:#3a4558}.mm-dstars .on{color:var(--nl-gold);text-shadow:0 0 6px rgba(255,201,74,.7)}
 .mm-dhead{display:flex;gap:8px;align-items:flex-start}.mm-dhead .tx{flex:1;min-width:0}.mm-dhead h3{margin:2px 0 0;font:800 21px/1.05 var(--nl-font);text-transform:uppercase;letter-spacing:.03em}
@@ -1021,6 +1051,7 @@ function mountSaga(root, params = {}) {
     ui.stage.append(...ui.par, ui.fx, ui.map);
     ui.main.append(ui.chhead, ui.stage);
     ui.map.addEventListener('scroll', parSchedule, { passive: true });
+    panWire(ui.map);
     parWatch();
     ui.detail = h('div', { class: 'mm-detail nl-hide' });
     ui.body.appendChild(ui.detail);
@@ -1044,12 +1075,14 @@ function mountSaga(root, params = {}) {
   function parApply() {
     parRaf = 0;
     if (!ui.stage || !ui.par) return;
-    const sl = Number(ui.map?.scrollLeft) || 0, hh = Number(ui.stage.clientHeight) || 0, cw = Number(ui.stage.clientWidth) || 0;
+    const sl = Number(ui.map?.scrollLeft) || 0, stp = Number(ui.map?.scrollTop) || 0, hh = Number(ui.stage.clientHeight) || 0, cw = Number(ui.stage.clientWidth) || 0;
     const key = hh + 'x' + cw;
     ui.par.forEach((l, i) => {
       const lh = hh * (i === 0 ? 0.96 : i === 1 ? 0.9 : 0.8), tw = lh * 2 || 1;
       if (key !== parKey && cw) l.style.width = Math.ceil(cw + tw + 4) + 'px';
-      l.style.transform = `translate3d(${(-((sl * PF[i]) % tw)).toFixed(1)}px,0,0)`;
+      // portrait: the scene sinks a little as the road goes down (near layers more), capped so the horizon never leaves
+      l.style.transform = st.vert ? `translate3d(${(-tw * 0.17 * (i + 1)).toFixed(1)}px,${Math.min(hh * 0.12, stp * PF[i] * 0.12).toFixed(1)}px,0)`
+        : `translate3d(${(-((sl * PF[i]) % tw)).toFixed(1)}px,0,0)`;
     });
     parKey = key;
   }
@@ -1057,7 +1090,29 @@ function mountSaga(root, params = {}) {
   function parWatch() {
     try { parRO?.disconnect?.(); } catch (e) { /* ignore */ }
     parRO = null;
-    if (typeof ResizeObserver === 'function' && ui.stage?.nodeType) { parRO = new ResizeObserver(() => { parKey = ''; parSchedule(); }); parRO.observe(ui.stage); }
+    if (typeof ResizeObserver === 'function' && ui.stage?.nodeType) {
+      parRO = new ResizeObserver(() => { parKey = ''; if (st.ch && st.layout && isVertical() !== !!st.vert) renderChapter(); else parSchedule(); });
+      parRO.observe(ui.stage);
+    }
+  }
+  // mouse: drag the map to pan (touch keeps native scrolling); a drag never counts as a node tap. Wheel scrolls along the road.
+  function panWire(map) {
+    // while .drag is on, nodes ignore the pointer (CSS), so the mouseup that ends a drag cannot click a node; it is cleared a tick later
+    let d = null;
+    const end = () => { if (!d) return; const mv = d.moved; d = null; if (mv) setTimeout(() => map.classList.remove('drag'), 0); };
+    map.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; d = { x: e.clientX, y: e.clientY, l: map.scrollLeft, t: map.scrollTop, moved: false }; });
+    map.addEventListener('pointermove', (e) => {
+      if (!d) return;
+      if (!(e.buttons & 1)) { end(); return; }
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && dx * dx + dy * dy > 36) { d.moved = true; map.classList.add('drag'); }
+      if (d.moved) { if (st.vert) map.scrollTop = d.t - dy; else map.scrollLeft = d.l - dx; }
+    });
+    for (const n of ['pointerup', 'pointerleave', 'pointercancel']) map.addEventListener(n, end);
+    map.addEventListener('wheel', (e) => {
+      if (st.vert || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      map.scrollLeft += e.deltaY; e.preventDefault();
+    }, { passive: false });
   }
 
   // ---- chapter tabs (few chapters)
@@ -1147,34 +1202,51 @@ function mountSaga(root, params = {}) {
     const idx = st.s.chapters.indexOf(ch);
     const pct = cs.total ? Math.round(cs.cleared / cs.total * 100) : 0;
     const label = st.s.virtual ? 'Gizli görevler' : st.s.kind === 'quests' ? (ch.hero ? `${heroName(ch.hero)} · ${ch.missions.length} görev` : `Sınıf Yolu · ${className(ch.cls)}`) : `Bölüm ${idx + 1}${ch.sub ? ' · ' + ch.sub : ''}`;
+    let chStars = 0; for (const m of ch.missions) chStars += E.missionStars(m.id) || 0;
     ui.chhead.replaceChildren(h('div', { class: 'nm' }, h('b', {}, ch.name || `Bölüm ${idx + 1}`), h('small', {}, label)),
-      h('span', { class: 'cp' }, `${cs.cleared}/${cs.total}`), h('div', { class: 'nl-bar thin gold' }, h('div', { class: 'fill', style: `width:${pct}%` })));
+      h('span', { class: 'cp' }, `${cs.cleared}/${cs.total}`), h('span', { class: 'cs' }, `★ ${chStars}/${cs.total * 3}`),
+      h('div', { class: 'nl-bar thin gold' }, h('div', { class: 'fill', style: `width:${pct}%` })));
     applyBackdrop(ch);
     if (ch.intro?.length) {
       const b = h('button', { class: 'nl-btn small ghost', html: ico('scroll') + '<span>Önsöz</span>' });
       b.addEventListener('click', () => showIntro(ch));
       ui.chhead.appendChild(b);
     }
-    // nodes
+    // nodes. Landscape: the road runs left → right (x px, y % of height). Portrait (tall stage, phones): the same layout is turned
+    // 90° so the road winds top → bottom and the map scrolls vertically (more nodes on screen, thumb-friendly).
     const L = layoutChapter(ch);
+    const vert = st.vert = isVertical();
+    const sw = Number(ui.stage?.clientWidth) || 360;
+    const VX = (n) => { const m = Math.min(40, ((n.kind === 'boss' ? 68 : n.size / 2 + 16)) / sw * 100); return Math.max(m, Math.min(100 - m, 50 + (n.y - 49) * 1.5)); }; // lane % across the width in portrait
+    const P = (n) => vert ? [VX(n), n.x] : [n.x, n.y];
     const status = {}; for (const n of L.nodes) status[n.id] = E.missionStatus(n.id);
-    const track = h('div', { class: 'mm-track', style: `width:${L.width}px` });
+    ui.map.classList[vert ? 'add' : 'remove']('vert');
+    const track = h('div', { class: 'mm-track' + (vert ? ' vert' : ''), style: vert ? `height:${L.width}px` : `width:${L.width}px` });
     // edges grouped by state: each group = one <g> with bed / glow / core (+ flowing light on cleared roads) → few elements
     const groups = {};
     for (const e of L.edges) {
       const a = L.pos[e.from], b = L.pos[e.to];
       const sa = status[e.from], sb = status[e.to];
       const cl = sb === 'hidden' ? 'e-hidden' : sa === 'cleared' && sb === 'cleared' ? 'e-done' : sa === 'cleared' && sb === 'open' ? 'e-open' : sa === 'cleared' ? 'e-done' : 'e-locked';
-      const mx = (a.x + b.x) / 2, k = cl + (e.trail ? ' trail' : '');
-      groups[k] = (groups[k] || '') + `M${a.x} ${a.y.toFixed(2)} C${mx} ${a.y.toFixed(2)} ${mx} ${b.y.toFixed(2)} ${b.x} ${b.y.toFixed(2)} `;
+      const k = cl + (e.trail ? ' trail' : '');
+      const [ax, ay] = P(a), [bx, by] = P(b), f = (v) => +v.toFixed(2);
+      if (vert) { const my = (ay + by) / 2; groups[k] = (groups[k] || '') + `M${f(ax)} ${ay} C${f(ax)} ${my} ${f(bx)} ${my} ${f(bx)} ${by} `; }
+      else { const mx = (ax + bx) / 2; groups[k] = (groups[k] || '') + `M${ax} ${f(ay)} C${mx} ${f(ay)} ${mx} ${f(by)} ${bx} ${f(by)} `; }
     }
     const order = ['e-locked trail', 'e-locked', 'e-hidden trail', 'e-hidden', 'e-done trail', 'e-done', 'e-open trail', 'e-open'];
     let paths = '';
     for (const k of order) {
       const d = groups[k]; if (!d) continue;
-      paths += `<g class="${k}"><path class="p0" d="${d}"/><path class="p1" d="${d}"/><path class="p2" d="${d}"/>${k === 'e-done' ? `<path class="p3" d="${d}"/>` : ''}</g>`;
+      paths += `<g class="${k}"><path class="p0" d="${d}"/><path class="p1" d="${d}"/><path class="p2" d="${d}"/>${k === 'e-done' || k === 'e-open' ? `<path class="p3" d="${d}"/>` : ''}</g>`;
     }
-    track.appendChild(h('div', { class: 'mm-lines', html: `<svg viewBox="0 0 ${L.width} 100" width="${L.width}" preserveAspectRatio="none">${paths}</svg>` }));
+    track.appendChild(h('div', { class: 'mm-lines', html: vert
+      ? `<svg viewBox="0 0 100 ${L.width}" width="100%" height="100%" preserveAspectRatio="none">${paths}</svg>`
+      : `<svg viewBox="0 0 ${L.width} 100" width="${L.width}" preserveAspectRatio="none">${paths}</svg>` }));
+    // fog of war over the road beyond the current mission (one element; nodes sit above it)
+    const cur = L.nodes.find(n => status[n.id] === 'open' && !n.branch) || L.nodes.find(n => status[n.id] === 'open') || null;
+    let reach = cur; if (!reach) for (const n of L.nodes) if (status[n.id] === 'cleared' && !n.branch) reach = n;
+    const fogAt = reach ? reach.x + STEP * 0.55 : PADX * 0.4;
+    if (fogAt && L.nodes.some(n => n.x > fogAt && status[n.id] !== 'cleared')) track.appendChild(h('div', { class: 'mm-fog', style: vert ? `top:${Math.round(fogAt)}px` : `left:${Math.round(fogAt)}px` }));
     let nextDone = false;
     ui.nodes = {};
     for (const n of L.nodes) {
@@ -1183,7 +1255,8 @@ function mountSaga(root, params = {}) {
       const t = m.type || 'battle';
       const ec = m.ending ? (st.s.endings?.[m.ending]?.color || ending_color[m.ending] || '#facc15') : '';
       const cls = `mm-node k-${n.kind} s-${s}${isNext ? ' next' : ''}${st.sel === n.id ? ' sel' : ''}`;
-      const b = h('button', { class: cls, style: `left:${n.x}px;top:${n.y.toFixed(2)}%${ec ? `;--ec:${ec}` : ''}`, 'data-id': n.id, 'aria-label': s === 'hidden' ? 'Gizli görev' : (m.name || n.id) });
+      const [px, py] = P(n);
+      const b = h('button', { class: cls, style: (vert ? `left:${px.toFixed(2)}%;top:${py}px` : `left:${px}px;top:${py.toFixed(2)}%`) + (ec ? `;--ec:${ec}` : ''), 'data-id': n.id, 'aria-label': s === 'hidden' ? 'Gizli görev' : (m.name || n.id) });
       let inner;
       if (s === 'hidden') inner = '<span class="q">???</span><span class="nm">???</span>';
       else {
@@ -1193,19 +1266,38 @@ function mountSaga(root, params = {}) {
           + (s === 'cleared' ? `<span class="ss">${'★'.repeat(stars)}<i>${'★'.repeat(Math.max(0, 3 - stars))}</i></span>` : '')
           + (s === 'locked' ? `<span class="lkb">${ico('lock')}</span>` : '');
       }
+      if (isNext) inner += `<span class="cur${leaderArt() ? '' : ' empty'}">${leaderArt()}</span>`; // "you are here": team leader token
       b.innerHTML = inner;
       b.addEventListener('click', () => { sfx('ui_click'); renderDetail(n.id); });
       track.appendChild(b);
       ui.nodes[n.id] = b;
     }
     ui.map.replaceChildren(track);
-    // scroll to selected / next node
+    // scroll to selected / next node (instant on a chapter switch; the map pans smoothly afterwards)
     const focus = L.pos[st.sel] || L.nodes.find(n => status[n.id] === 'open') || null;
-    const vw = Number(ui.map.clientWidth) || 600;
-    if (focus) ui.map.scrollLeft = Math.max(0, focus.x - vw * 0.4);
-    else ui.map.scrollLeft = 0;
+    if (vert) {
+      const vh = Number(ui.map.clientHeight) || 600;
+      ui.map.scrollTop = focus ? Math.max(0, focus.x - vh * 0.42) : 0;
+      ui.map.scrollLeft = 0;
+    } else {
+      const vw = Number(ui.map.clientWidth) || 600;
+      ui.map.scrollLeft = focus ? Math.max(0, focus.x - vw * 0.4) : 0;
+    }
     st.layout = L;
     parKey = ''; parApply();
+  }
+  /** portrait stage (taller than wide) → vertical road. Unmeasured (tests, hidden) → landscape. */
+  function isVertical() {
+    const w = Number(ui.stage?.clientWidth) || 0, hh = Number(ui.stage?.clientHeight) || 0;
+    return w > 0 && hh > w * 1.15;
+  }
+  let leaderKey = null, leaderHtml = '';
+  function leaderArt() {
+    const id = team()[0] || null;
+    if (id === leaderKey) return leaderHtml;
+    leaderKey = id;
+    leaderHtml = id && heroDef(id) ? img(safe(() => Por.portrait?.(id), ''), 'pt') : '';
+    return leaderHtml;
   }
 
   function showIntro(ch) {
@@ -1234,8 +1326,9 @@ function mountSaga(root, params = {}) {
       if (v.m.choice) chips.push('<span class="mm-chip violet">Seçim</span>');
       if (v.ending) chips.push(`<span class="mm-chip gold">Son: ${esc(v.ending.name)}</span>`);
       if (v.m.hidden) chips.push('<span class="mm-chip violet">Gizli</span>');
+      if (!v.m.ending && v.type !== 'boss' && v.type !== 'choice' && v.type !== 'epilog' && isElite(v.m)) chips.push('<span class="mm-chip violet">Elit</span>');
     }
-    const kind = v.m.ending ? 'ending' : v.type === 'boss' ? 'boss' : v.type === 'choice' ? 'choice' : 'normal';
+    const kind = v.m.ending ? 'ending' : v.type === 'boss' ? 'boss' : v.type === 'choice' ? 'choice' : isElite(v.m) ? 'elite' : 'normal';
     const dico = `<span class="mm-dico k-${kind} s-${v.status}">${hidden ? '<b>?</b>' : ico(v.m.ending ? 'star' : (IC[v.type] ? v.type : 'battle'))}</span>`;
     const dst = !hidden && v.stageCount ? `<div class="mm-dstars">${[0, 1, 2].map(i => `<span class="${v.stars > i ? 'on' : ''}">★</span>`).join('')}</div>` : '';
     panel.appendChild(h('div', { class: 'mm-dhead', style: st.theme ? `--hb:url("${st.theme.sky}")` : null, html: dico },

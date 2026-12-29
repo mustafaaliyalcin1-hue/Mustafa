@@ -30,7 +30,7 @@
     ]
    },
    "yikik": {
-    "buildMs": 50,
+    "buildMs": 52,
     "pois": 39,
     "kinds": {
      "chest": 14,
@@ -45,7 +45,7 @@
     ]
    },
    "istasyon": {
-    "buildMs": 259,
+    "buildMs": 251,
     "pois": 40,
     "kinds": {
      "chest": 14,
@@ -60,7 +60,7 @@
     ]
    },
    "gemi_ic": {
-    "buildMs": 129,
+    "buildMs": 104,
     "pois": 39,
     "kinds": {
      "chest": 13,
@@ -75,7 +75,7 @@
     ]
    },
    "gezegen_x": {
-    "buildMs": 156,
+    "buildMs": 161,
     "pois": 31,
     "kinds": {
      "chest": 10,
@@ -90,7 +90,7 @@
     ]
    },
    "tapinak_k": {
-    "buildMs": 64,
+    "buildMs": 67,
     "pois": 30,
     "kinds": {
      "chest": 10,
