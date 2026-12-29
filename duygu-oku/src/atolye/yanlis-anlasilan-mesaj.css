@@ -1,0 +1,94 @@
+/* Sahne: okuyan | telefon | kafadaki gönderen. Telefonda iki pano üstte, telefon altta. */
+.at-yanlis-anlasilan-mesaj .ya-sahne{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);align-items:stretch;scroll-margin-top:12px;border-radius:14px;overflow:hidden;background:#27323b}
+.at-yanlis-anlasilan-mesaj .ya-pano{position:relative;display:flex;flex-direction:column;min-width:0;min-height:372px}
+.at-yanlis-anlasilan-mesaj .ya-resim{position:relative;flex:1;min-height:0;overflow:hidden}
+.at-yanlis-anlasilan-mesaj .ya-resim svg{position:absolute;inset:0;display:block;width:100%;height:100%}
+.at-yanlis-anlasilan-mesaj .ya-ad{padding:8px 12px;background:#27323b;color:#f8f1e0;text-align:center;font-size:.9rem;line-height:1.4;font-weight:500}
+.at-yanlis-anlasilan-mesaj .ya-sis.dagil{animation:ya-dagil 1.5s ease-in-out forwards}
+@keyframes ya-dagil{0%,15%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-46px) scale(1.12)}}
+
+/* Telefon */
+.at-yanlis-anlasilan-mesaj .ya-tel{display:flex;flex-direction:column;min-width:0;margin:14px 10px;border-radius:22px;border:5px solid #11191f;background:#e9ede4;color:#1d2a30;overflow:hidden}
+.at-yanlis-anlasilan-mesaj .ya-telbas{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#d3ddd4;line-height:1.3}
+.at-yanlis-anlasilan-mesaj .ya-sahne:focus,.at-yanlis-anlasilan-mesaj .ya-alt [tabindex="-1"]:focus{outline:none}
+.at-yanlis-anlasilan-mesaj .ya-telbas svg{width:36px;height:36px;border-radius:50%;background:#f4ead2}
+.at-yanlis-anlasilan-mesaj .ya-konusma{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:14px 12px 16px}
+.at-yanlis-anlasilan-mesaj .ya-saat{align-self:center;font-size:.875rem;line-height:1.4;color:#4a5a5e}
+.at-yanlis-anlasilan-mesaj .ya-saat.uzun{margin-top:14px;padding-top:4px;border-top:2px dotted #7e8f90;font-weight:600;color:#33454a}
+.at-yanlis-anlasilan-mesaj .ya-balon{max-width:88%;padding:9px 13px;font-size:.95rem;line-height:1.45;overflow-wrap:anywhere}
+.at-yanlis-anlasilan-mesaj .ya-ben{align-self:flex-end;border-radius:14px 14px 3px 14px;background:#bfe0d1}
+.at-yanlis-anlasilan-mesaj .ya-o{align-self:flex-start;border-radius:14px 14px 14px 3px;background:#fff}
+.at-yanlis-anlasilan-mesaj .ya-balon.asil{border:2px solid #27323b;font:600 1.3rem/1.35 var(--yazi)}
+.at-yanlis-anlasilan-mesaj .ya-yaziyor{display:flex;gap:5px;padding:15px}
+.at-yanlis-anlasilan-mesaj .ya-yaziyor i{width:8px;height:8px;border-radius:50%;background:#5d7176;animation:ya-nokta 1s infinite alternate}
+.at-yanlis-anlasilan-mesaj .ya-yaziyor i:nth-child(2){animation-delay:.25s}.at-yanlis-anlasilan-mesaj .ya-yaziyor i:nth-child(3){animation-delay:.5s}
+@keyframes ya-nokta{to{opacity:.25}}
+
+/* Okunuş */
+.at-yanlis-anlasilan-mesaj .ya-alt{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.at-yanlis-anlasilan-mesaj .ya-okunus{display:grid;gap:8px}
+.at-yanlis-anlasilan-mesaj .ya-kim{font-weight:600}
+.at-yanlis-anlasilan-mesaj .ya-soz{font:italic 500 1.55rem/1.35 var(--okuma);text-wrap:balance}
+/* Telefonda ayarlar açıkken sahne yukarıda kaldığı için kalem çizimi okunuşun yanında da durur */
+.at-yanlis-anlasilan-mesaj .ya-kucuk{display:none}
+.at-yanlis-anlasilan-mesaj .ya-duygular{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.95rem}
+.at-yanlis-anlasilan-mesaj .ya-duygular .etiket{font-size:.92rem}
+.at-yanlis-anlasilan-mesaj .ya-neden,.at-yanlis-anlasilan-mesaj .ya-geri{max-width:70ch}
+.at-yanlis-anlasilan-mesaj .ya-ipucu{color:var(--soluk);font-size:.95rem}
+
+/* Ayarlar: klavye tuşu gibi yan yana seçenekler */
+.at-yanlis-anlasilan-mesaj .ya-ayarlar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;padding-top:16px;border-top:1px solid var(--cizgi2)}
+.at-yanlis-anlasilan-mesaj .ya-ayar{min-width:0;margin:0;padding:0;border:0}
+.at-yanlis-anlasilan-mesaj .ya-ayar legend{padding:0;margin-bottom:6px;font-weight:600}
+.at-yanlis-anlasilan-mesaj .ya-secler{display:flex;gap:6px}
+.at-yanlis-anlasilan-mesaj .ya-secler label{position:relative;flex:1 1 0;min-width:0;display:flex;cursor:pointer}
+.at-yanlis-anlasilan-mesaj .ya-secler input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.at-yanlis-anlasilan-mesaj .ya-secler span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:6px 8px;border:1px solid var(--cizgi2);border-bottom-width:4px;border-radius:9px;background:var(--yuzey);font-size:.92rem;line-height:1.3;text-align:center}
+.at-yanlis-anlasilan-mesaj .ya-secler label:hover span{background:var(--yuzey2)}
+.at-yanlis-anlasilan-mesaj .ya-secler input:checked+span{border-color:var(--ana);background:var(--ana-zemin);font-weight:600;box-shadow:inset 0 0 0 1px var(--ana)}
+.at-yanlis-anlasilan-mesaj .ya-secler input:focus-visible+span{outline:3px solid var(--ana);outline-offset:2px}
+.at-yanlis-anlasilan-mesaj .ya-secler svg{flex:none;width:38px;height:38px;border-radius:50%;background:#f4ead2}
+
+/* Soru seçenekleri ve karşılaştırma */
+.at-yanlis-anlasilan-mesaj .ya-sorular{display:grid;gap:10px;justify-items:end}
+.at-yanlis-anlasilan-mesaj .ya-sorular button{width:min(100%,620px);min-height:52px;padding:12px 18px;border:1px solid var(--cizgi2);border-radius:18px 18px 4px 18px;background:var(--yuzey);text-align:left;font-size:1.02rem;line-height:1.45}
+.at-yanlis-anlasilan-mesaj .ya-sorular button:hover{background:var(--ana-zemin);border-color:var(--ana)}
+.at-yanlis-anlasilan-mesaj .ya-sorular button.bekle{border-style:dashed;border-radius:18px}
+.at-yanlis-anlasilan-mesaj .ya-iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.at-yanlis-anlasilan-mesaj .ya-iki>div{padding-top:10px;border-top:3px solid var(--metin)}
+.at-yanlis-anlasilan-mesaj .ya-iki>div:first-child{border-top-style:dashed;border-color:var(--cizgi2)}
+.at-yanlis-anlasilan-mesaj .ya-iki dt{font-weight:600}
+.at-yanlis-anlasilan-mesaj .ya-iki dd{margin:4px 0 0;font:400 1.1rem/1.55 var(--okuma)}
+.at-yanlis-anlasilan-mesaj .ya-iki .kalem{font-style:italic}
+.at-yanlis-anlasilan-mesaj .ya-once{display:grid;gap:8px;padding-left:1.4em;font:400 1.1rem/1.5 var(--okuma)}
+
+/* Sohbet listesi */
+.at-yanlis-anlasilan-mesaj .ya-nav{display:grid;gap:10px;margin-top:10px}
+.at-yanlis-anlasilan-mesaj .ya-nav h3{font-size:1.1rem}
+.at-yanlis-anlasilan-mesaj .ya-sohbetler{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.at-yanlis-anlasilan-mesaj .ya-sohbetler button{display:grid;justify-items:center;gap:2px;padding:8px 2px;border:1px solid transparent;border-radius:12px;background:none;line-height:1.3}
+.at-yanlis-anlasilan-mesaj .ya-sohbetler button:hover{background:var(--yuzey2)}
+.at-yanlis-anlasilan-mesaj .ya-sohbetler button[aria-current]{border-color:var(--ana);background:var(--ana-zemin)}
+.at-yanlis-anlasilan-mesaj .ya-sohbetler svg{width:54px;height:54px;border-radius:50%;background:#f4ead2}
+.at-yanlis-anlasilan-mesaj .ya-sad{font-weight:600;font-size:.95rem}
+.at-yanlis-anlasilan-mesaj .ya-sohbetler small{color:var(--soluk);font-size:.875rem}
+
+@media(max-width:700px){
+.at-yanlis-anlasilan-mesaj .ya-sahne{grid-template-columns:repeat(2,minmax(0,1fr))}
+.at-yanlis-anlasilan-mesaj .ya-pano{min-height:216px}
+.at-yanlis-anlasilan-mesaj .ya-ad{padding:6px;font-size:.875rem}
+.at-yanlis-anlasilan-mesaj .ya-gon{order:1}.at-yanlis-anlasilan-mesaj .ya-tel{order:2;grid-column:1/-1;margin:2px 8px 10px;border-radius:16px}
+.at-yanlis-anlasilan-mesaj .ya-telbas{display:none}
+.at-yanlis-anlasilan-mesaj .ya-konusma{gap:6px;padding:10px 10px 12px}
+.at-yanlis-anlasilan-mesaj .ya-saat.uzun{margin-top:4px}
+.at-yanlis-anlasilan-mesaj .ya-soz{font-size:1.35rem}
+.at-yanlis-anlasilan-mesaj .ya-okunus{grid-template-columns:76px minmax(0,1fr);column-gap:14px}
+.at-yanlis-anlasilan-mesaj .ya-okunus>*{grid-column:1/-1}
+.at-yanlis-anlasilan-mesaj .ya-okunus>.ya-kucuk{display:block;grid-column:1;grid-row:1/3;align-self:center}
+.at-yanlis-anlasilan-mesaj .ya-okunus>.ya-kim,.at-yanlis-anlasilan-mesaj .ya-okunus>.ya-soz{grid-column:2}
+.at-yanlis-anlasilan-mesaj .ya-kucuk svg{display:block;width:76px;height:76px;border-radius:14px;background:#fbf5e6}
+.at-yanlis-anlasilan-mesaj .ya-ayarlar{grid-template-columns:minmax(0,1fr);gap:14px}
+.at-yanlis-anlasilan-mesaj .ya-secler .yuzlu span{flex-direction:column;gap:2px}
+.at-yanlis-anlasilan-mesaj .ya-iki{grid-template-columns:minmax(0,1fr);gap:16px}
+.at-yanlis-anlasilan-mesaj .ya-sohbetler{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
