@@ -15,7 +15,7 @@
  "explore": {
   "stats": {
    "metropol": {
-    "buildMs": 75,
+    "buildMs": 56,
     "pois": 39,
     "kinds": {
      "chest": 14,
@@ -30,7 +30,7 @@
     ]
    },
    "yikik": {
-    "buildMs": 73,
+    "buildMs": 50,
     "pois": 39,
     "kinds": {
      "chest": 14,
@@ -45,7 +45,7 @@
     ]
    },
    "istasyon": {
-    "buildMs": 328,
+    "buildMs": 259,
     "pois": 40,
     "kinds": {
      "chest": 14,
@@ -60,7 +60,7 @@
     ]
    },
    "gemi_ic": {
-    "buildMs": 140,
+    "buildMs": 129,
     "pois": 39,
     "kinds": {
      "chest": 13,
@@ -75,7 +75,7 @@
     ]
    },
    "gezegen_x": {
-    "buildMs": 192,
+    "buildMs": 156,
     "pois": 31,
     "kinds": {
      "chest": 10,
@@ -90,7 +90,7 @@
     ]
    },
    "tapinak_k": {
-    "buildMs": 85,
+    "buildMs": 64,
     "pois": 30,
     "kinds": {
      "chest": 10,
@@ -105,7 +105,7 @@
     ]
    },
    "kozmik_b": {
-    "buildMs": 37,
+    "buildMs": 36,
     "pois": 30,
     "kinds": {
      "chest": 10,

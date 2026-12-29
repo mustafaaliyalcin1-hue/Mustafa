@@ -25,7 +25,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mat, glowMat, colorOf, shade, geo, starTexture, beginMatScope, endMatScope, resolveQuality as resolveQ, DEFAULTS } from './materials.js';
+import { mat, glowMat, colorOf, shade, geo, starTexture, beginMatScope, endMatScope, resolveQuality as resolveQ, DEFAULTS, patchRimShader, RIM } from './materials.js';
 import * as Parts from './parts.js';
 // face.js / secondary.js are optional peers: loaded through a guarded dynamic import so a missing file never breaks the
 // build or Node tests (esbuild bundles them when present; in the bundle they resolve on the first microtask).
@@ -360,6 +360,46 @@ const DOWN = new THREE.Vector3(0, -1, 0), UPV = new THREE.Vector3(0, 1, 0);
 const FING = [{ z: 0.026, l: 1.0, r: 0.0095, y: 0.004 }, { z: 0.009, l: 1.08, r: 0.0098, y: 0 }, { z: -0.008, l: 1.0, r: 0.0092, y: 0.002 }, { z: -0.024, l: 0.8, r: 0.0082, y: 0.008 }];
 const THUMB = [[-0.012, -0.014, 0.03], [0.006, -0.036, 0.046], [0.028, -0.05, 0.043], [0.044, -0.053, 0.025]];
 
+// ---------------------------------------------------------------- low-quality edge lift for near-black rigs
+// On 'low' (Lambert, no environment map, no high-only fresnel) very dark suits (shadow faction: m_golge, e_golge_sovalye,
+// e_buyucu...) read as black holes. Rigs whose PRIMARY colour is near-black get a faint fresnel edge (materials.js
+// patchRimShader, works on Lambert/Phong/Standard) on their own dark lit materials, tinted by the rig's glow colour.
+// Zero geometry / draw-call cost; one shared program variant. Gate: primary AND secondary near-black (whole silhouette
+// dark); normal-coloured heroes are untouched. buildFromSpec opts.darkRim: true forces it, false disables it.
+export const DARK_RIM = { primaryL: 0.022, secondaryL: 0.05, matL: 0.06, k: 0.2 };
+const DARK_RIM_TINT = new THREE.Color(0.8, 0.84, 0.95);
+const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+function darkRimKey() { return 'nlrim1'; }
+function lowDarkRim(rig, colors, force) {
+  let pc, sl = 1;
+  try { pc = new THREE.Color(colorOf(colors, 'primary')); sl = lumOf(new THREE.Color(colorOf(colors, 'secondary'))); } catch (e) { return; }
+  const pl = lumOf(pc);
+  // auto: only when the whole silhouette is near-black (primary AND secondary dark); opts.darkRim true/false forces it
+  if (!force && !(pl < DARK_RIM.primaryL && sl < DARK_RIM.secondaryL)) return;
+  let gc; try { gc = new THREE.Color(colorOf(colors, 'glow')); } catch (e) { gc = new THREE.Color(0.6, 0.6, 0.8); }
+  const gl = Math.max(1e-3, Math.max(gc.r, gc.g, gc.b));
+  const tint = gc.clone().multiplyScalar(1 / gl).lerp(DARK_RIM_TINT, 0.45);
+  const k = DARK_RIM.k * (0.6 + 0.4 * Math.max(0, 1 - pl / DARK_RIM.primaryL));
+  let n = 0;
+  for (const m of rig.materials) {
+    const u = m && m.userData;
+    if (!u || u.glow || u.rim != null || u.lowRim != null || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) continue;
+    if (!(u.rigOwned || u.partOwned) || u.kind === 'eye' || m.transparent || m.side === THREE.BackSide || !m.color) continue;
+    if (!(m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial)) continue;
+    const ml = lumOf(m.color);
+    if (!(ml < DARK_RIM.matL)) continue;
+    const uc = { value: tint.clone().multiplyScalar(k * (0.55 + 0.45 * (1 - ml / DARK_RIM.matL))) };
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.nlRimColor = uc; shader.uniforms.nlRimK = RIM;
+      shader.fragmentShader = patchRimShader(shader.fragmentShader);
+    };
+    m.customProgramCacheKey = darkRimKey;
+    u.lowRim = Math.round(uc.value.r * 1000) / 1000;
+    n++;
+  }
+  rig.lowRim = n;
+}
+
 /** Build a Rig from a ModelSpec. Never throws on bad data (falls back to defaults). opts: {quality}. */
 export function buildFromSpec(specIn, opts = {}) {
   const spec = mergeSpec(DEFAULT_SPEC, specIn || {});
@@ -404,6 +444,10 @@ export function buildFromSpec(specIn, opts = {}) {
     M.acc = mat(col('accent'), { kind: 'metal', metal: 0.7, rough: 0.3 });
     M.emblem = glowMat(col('accent'), 1.5);
     M.glow = glowMat(col('glow'), 2.2);
+    // robot visor screen: lit glossy glass with a moderate self-light (tone-mapped), not a 2.2 bloom slab that whites out;
+    // face.js puts the two eye cores on top of it (it only re-dims glow materials, so this one is left as is)
+    M.visor = mat(shade(col('glow'), -0.62), { kind: 'visor', emissive: col('glow'), emissiveIntensity: 0.72, metal: 0.35, rough: 0.08 });
+    M.visor.userData.visor = true;
     M.sole = mat(shade(col('secondary'), -0.65), { kind: 'leather', rough: 0.8 });
     M.joint = mat(shade(col('secondary'), -0.45), { kind: 'metal', metal: 0.85, rough: 0.35 });
     M.hair = mat(col('hair'), { kind: 'hair', side: 'double' });
@@ -593,7 +637,7 @@ export function buildFromSpec(specIn, opts = {}) {
       for (let i = 0; i < 4; i++) P(B.head, box(), M.sec, (i - 1.5) * hr * 0.28, hc - hr * 0.55, hr * 0.96, hr * 0.12, hr * 0.32, hr * 0.04); // grille
       for (const sx of [1, -1]) P(B.head, cyl(10), M.sec, sx * hr * 0.88, hc, 0, hr * 0.35, 0.03, hr * 0.35, 0, 0, Math.PI / 2);
       P(B.head, cyl(6), M.joint, hr * 0.55, hc + hr * 1.1, -hr * 0.3, 0.006, hr * 0.5, 0.006); // antenna stub
-      P(faceBasic, bx(), M.glow, 0, hc + hr * 0.12, hr * 0.9, hr * 1.4, hr * 0.28, hr * 0.12);
+      P(faceBasic, bx(), M.visor, 0, hc + hr * 0.12, hr * 0.9, hr * 1.4, hr * 0.28, hr * 0.12);
       faceAnchors = { eyeL: [hr * 0.35, hc + hr * 0.12, hr * 0.96], eyeR: [-hr * 0.35, hc + hr * 0.12, hr * 0.96], eyeRadius: hr * 0.12, mouth: [0, hc - hr * 0.55, hr * 0.96], nose: [0, hc - hr * 0.2, hr * 0.92], browY: hc + hr * 0.35 };
     } else {
       P(B.head, headGeo(bodyType, HP, L.head[0], L.head[1]), M.skin, 0, hc, 0, hr, hr, hr);
@@ -613,6 +657,11 @@ export function buildFromSpec(specIn, opts = {}) {
         spanTo(face, sphQ(10, 8), M.skin, nb, nt, hr * 0.05, hr * 0.06);                                       // bridge (sunk into the face)
         S(face, M.skin, nt[0], nt[1] + hr * 0.005, nt[2] + hr * 0.005, hr * 0.07, hr * 0.065, hr * 0.065, 0, 0, 0, sphQ(10, 8)); // tip
         for (const sx of [1, -1]) { const a = surfH(sx * 0.1, -0.28, 0.96, 0.012 * hr); S(face, M.skin, a[0], a[1], a[2], hr * 0.05, hr * 0.045, hr * 0.05, 0, 0, sx * 0.3, sphQ(8, 6)); }
+        // nostrils (medium/high, human faces): two small flattened dark dimples tucked under the tip, angled down-forward,
+        // so the nose reads from below / three-quarter views instead of as a smooth skin lump
+        if (!beast && quality !== 'low') for (const sx of [1, -1]) {
+          S(face, M.mouth, nt[0] + sx * hr * 0.036, nt[1] - hr * 0.046, nt[2] - hr * 0.004, hr * 0.02, hr * 0.011, hr * 0.03, 0.55, sx * -0.35, 0, sphQ(7, 5));
+        }
       }
       // eyes, lids, brows, mouth (faceBasic: replaced by face.js when present)
       const er = hr * 0.125;
@@ -827,6 +876,8 @@ export function buildFromSpec(specIn, opts = {}) {
       height, scale: s, headY: height, headCenterY: headC.y,
       radius: Math.min(1.3, Math.max(0.35, D.radius * Math.pow(height / D.defHeight, 0.9))),
       dims: { ...D, headCenter: hc, hipsY, face: faceAnchors },
+      // sculpted head surface (unit direction → head-radius units, centre at origin) so hair/headgear can hug the real head
+      headShape: robot ? null : (x, y, z) => headShape(x, y, z, HP),
       materials: scope.list, glowMats: [], updaters,
       setTint: null, dispose: null,
     };
@@ -841,7 +892,9 @@ export function buildFromSpec(specIn, opts = {}) {
     // ---------------- face (face.js): replaces the built-in eyes/brows/mouth when it provides a faceRig
     if (typeof Face.buildFace === 'function') {
       try {
-        Face.buildFace(rig, spec);
+        const fr = Face.buildFace(rig, spec);
+        // robots attach rig.faceRig on the next microtask; faceBuilt tells parts (eyes_glow) that face.js draws the eyes
+        rig.faceBuilt = !!(rig.faceRig || (fr && typeof fr === 'object'));
         if (rig.faceRig) { face.remove(faceBasic); faceBasic.traverse(o => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); rig.faceBasic = null; }
       } catch (err) { console.warn('[humanoid] buildFace failed', err && err.message); }
     }
@@ -890,6 +943,7 @@ export function buildFromSpec(specIn, opts = {}) {
   });
   rig.materials = [...mats];
   rig.glowMats = rig.materials.filter(m => m.userData && m.userData.glow);
+  if (quality === 'low' && !(opts && opts.darkRim === false)) lowDarkRim(rig, spec.colors, !!(opts && opts.darkRim === true));
   rig.tris = triCount(rig.root);
 
   // ---------------- tint (hit flash / freeze) & dispose

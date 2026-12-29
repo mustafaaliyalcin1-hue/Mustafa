@@ -108,6 +108,7 @@ export function createDynRes(o = {}) {
   return st;
 }
 const round2 = (v) => Math.round(v * 100) / 100;
+const round3 = (v) => Math.round(v * 1000) / 1000;
 
 // ------------------------------------------------------------------ shaders (exported for tests / glslangValidator)
 // Each post shader carries a "NL_POST" marker so a compile failure can be traced to us and the chain can fall back.
@@ -196,12 +197,15 @@ export const BLOOM_HP_SHADER = {
 };
 
 // Normal-aware screen-space AO, computed at HALF resolution (high: 10 samples, ultra: 16) into its own small target.
-// Positions are rebuilt from the depth buffer, normals from screen-space derivatives; golden-angle spiral, range falloff,
-// 4x4 rotation pattern. Output: r = AO (1 = open), cleared to 1 on the sky.
+// Positions are rebuilt from the FULL-res depth buffer at exact texel centres (a half-res pixel centre sits on a full-res
+// texel corner; nearest-filtered depth there flips between rows → regular horizontal bands on grazing floors), normals from
+// the flatter of the left/right and up/down depth neighbours (exact on planes, no halos at silhouettes), a view-distance
+// bias that covers depth quantisation, golden-angle spiral with a 4x4 rotation + radius jitter pattern (the composite's
+// 4x4 blur averages it out), range falloff. Output: r = AO (1 = open), cleared to 1 on the sky.
 export const AO_SHADER = {
   name: 'NLAOShader',
   uniforms: {
-    tDepth: { value: null }, resolution: { value: new THREE.Vector2(1, 1) },
+    tDepth: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, depthRes: { value: new THREE.Vector2(1, 1) },
     invProj: { value: new THREE.Matrix4() }, projScale: { value: 250 }, radius: { value: 0.8 }, intensity: { value: 4.2 },
   },
   vertexShader: /* glsl */`
@@ -214,6 +218,7 @@ export const AO_SHADER = {
     #endif
     uniform sampler2D tDepth;
     uniform vec2 resolution;
+    uniform vec2 depthRes;
     uniform mat4 invProj;
     uniform float projScale;
     uniform float radius;
@@ -223,27 +228,40 @@ export const AO_SHADER = {
       vec4 p = invProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
       return p.xyz / p.w;
     }
+    vec2 snapUV(vec2 uv) { return (floor(uv * depthRes - 0.25) + 0.5) / depthRes; } // -0.25: a texel corner always picks the same side
+    vec3 posAt(vec2 uv) { return viewPos(uv, texture2D(tDepth, uv).x); }
     void main() {
-      float d = texture2D(tDepth, vUv).x;
-      vec3 p = viewPos(vUv, d);
-      vec3 n = normalize(cross(dFdx(p), dFdy(p)));
+      vec2 uv0 = snapUV(vUv);
+      float d = texture2D(tDepth, uv0).x;
       if (d >= 0.99999) { gl_FragColor = vec4(1.0); return; }
+      vec3 p = viewPos(uv0, d);
+      vec2 tx = vec2(1.0 / depthRes.x, 0.0), ty = vec2(0.0, 1.0 / depthRes.y);
+      vec3 dl = p - posAt(uv0 - tx), dr = posAt(uv0 + tx) - p;
+      vec3 dd = p - posAt(uv0 - ty), du = posAt(uv0 + ty) - p;
+      vec3 ex = abs(dl.z) < abs(dr.z) ? dl : dr;
+      vec3 ey = abs(dd.z) < abs(du.z) ? dd : du;
+      vec3 n = normalize(cross(ex, ey));
+      if (dot(n, p) > 0.0) n = -n; // face the camera
       float z = max(0.05, -p.z);
-      float rPx = clamp(radius * projScale / z, 2.0, 48.0);
+      // quantisation-proof bias (m): ~1.5 mm per metre of distance + a floor; occluders this close to the plane do not count
+      float bias = 0.004 + 0.0016 * z;
+      float rPx = clamp(radius * projScale / z, 3.0, 48.0);
       vec2 fc = floor(mod(gl_FragCoord.xy, 4.0));
-      float rot = (fc.x * 4.0 + fc.y) * 0.3926991 + fc.y * 0.11;
+      float idx = fc.x * 4.0 + fc.y;
+      float rot = idx * 0.3926991 + fc.y * 0.11;
+      float jit = fract(idx * 0.6180340 + 0.25);
       float occ = 0.0;
       const float NS = float(NL_AO_SAMPLES);
       for (int i = 0; i < NL_AO_SAMPLES; i++) {
         float fi = float(i);
         float a = rot + fi * 2.3999632;
-        float rr = rPx * sqrt((fi + 0.5) / NS);
-        vec2 suv = vUv + vec2(cos(a), sin(a)) * rr / resolution;
+        float rr = max(1.25, rPx * sqrt((fi + jit) / NS));
+        vec2 suv = snapUV(vUv + vec2(cos(a), sin(a)) * rr / resolution);
         float sd = texture2D(tDepth, suv).x;
         vec3 v = viewPos(suv, sd) - p;
         float len = length(v);
         float fall = 1.0 - smoothstep(radius * 0.8, radius * 2.4, len);
-        occ += max(0.0, dot(v / max(len, 1e-4), n) - 0.04) * fall;
+        occ += max(0.0, (dot(v, n) - bias) / max(len, 1e-3) - 0.05) * fall;
       }
       float ao = clamp(1.0 - intensity * occ / NS, 0.0, 1.0);
       ao = ao * ao * (3.0 - 2.0 * ao) * 0.35 + ao * 0.65; // a touch of contrast: creases read, flats stay clean
@@ -254,6 +272,9 @@ export const AO_SHADER = {
 
 // Full-resolution composite: depth-aware 4x4 blur of the half-res AO (removes the rotation noise without bleeding across
 // silhouettes), AO applied to the HDR colour, plus the optional depth haze of scene.userData.grade.haze (the only pass with depth).
+// The blur weight compares each tap with the depth the centre's PLANE predicts there (screen-space depth gradient), so on a
+// grazing floor, whose depth changes fast from row to row, every row still gets blurred (a plain depth compare rejected the
+// rows above/below there and left the 4x4 pattern as stripes); at silhouettes (gradient jump) it falls back to a flat compare.
 export const AO_COMPOSITE_SHADER = {
   name: 'NLAOComposite',
   uniforms: {
@@ -279,14 +300,21 @@ export const AO_COMPOSITE_SHADER = {
     void main() {
       vec4 col = texture2D(tDiffuse, vUv);
       float d0 = texture2D(tDepth, vUv).x;
-      if (d0 >= 0.99999) { gl_FragColor = col; return; }
       float z0 = viewZ(d0);
-      float tol = 0.06 * z0 + 0.04;
+      // per-pixel depth slope (full-res px); a jump bigger than ~8% of the distance is an edge, not a slope
+      vec2 g = vec2(dFdx(z0), dFdy(z0));
+      float edge = 0.08 * z0 + 0.05;
+      if (abs(g.x) > edge) g.x = 0.0;
+      if (abs(g.y) > edge) g.y = 0.0;
+      if (d0 >= 0.99999) { gl_FragColor = col; return; }
+      float tol = 0.025 * z0 + 0.03;
       float sum = 0.0, wsum = 0.0;
       for (int j = 0; j < 4; j++) {
         for (int i = 0; i < 4; i++) {
-          vec2 uv = vUv + (vec2(float(i), float(j)) - 1.5) * aoTexel;
-          float w = max(0.0, 1.0 - abs(viewZ(texture2D(tDepth, uv).x) - z0) / tol);
+          vec2 o = vec2(float(i), float(j)) - 1.5;
+          vec2 uv = vUv + o * aoTexel;
+          float zp = z0 + dot(o * 2.0, g); // a half-res tap = 2 full-res px
+          float w = max(0.0, 1.0 - abs(viewZ(texture2D(tDepth, uv).x) - zp) / tol);
           sum += texture2D(tAO, uv).r * w; wsum += w;
         }
       }
@@ -325,6 +353,7 @@ class NLAOPass extends Pass {
     const hw = Math.max(1, Math.round(w / 2)), hh = Math.max(1, Math.round(h / 2));
     this.aoRT.setSize(hw, hh);
     this.aoMaterial.uniforms.resolution.value.set(hw, hh);
+    this.aoMaterial.uniforms.depthRes.value.set(Math.max(1, w), Math.max(1, h));
     this.material.uniforms.aoTexel.value.set(1 / hw, 1 / hh);
     this._h = hh;
   }
@@ -397,6 +426,29 @@ export function bloomParams(b = {}) {
   const strength = round2(strength0 * (hi ? 0.55 : 0.8) * k);
   const radius = round2(Math.min(0.8, radius0 * 0.85 + 0.06));
   return { strength, radius, threshold, knee: round2(Math.max(0.08, threshold * (hi ? 0.22 : 0.35))) };
+}
+/**
+ * The bloom a scene runs: the caller's show() opts.bloom ({strength, radius, threshold} or true) with the scene's own
+ * scene.userData.grade.bloom on top, then bloomParams().
+ *  - grade.bloom = number (e.g. 1.2): scales the caller's strength (as before).
+ *  - grade.bloom = object: any of
+ *      strength, radius, threshold  v1-domain values (like show()'s), each replaces the caller's;
+ *      scale                        strength multiplier (0..2);
+ *      maxRadius                    caps the caller's/own radius (v1 domain): a tight glow without retuning the rest,
+ *                                   e.g. { scale: 0.95, radius: 0.18 } or { maxRadius: 0.2, threshold: 0.9 } so a bright
+ *                                   ring does not spill its halo into a dark centre (arena karadelik).
+ *  Anything else (true/null/undefined) keeps the caller's values.
+ */
+export function resolveBloom(callerBloom, gradeBloom) {
+  const raw = { ...(callerBloom && typeof callerBloom === 'object' ? callerBloom : {}) };
+  const gb = gradeBloom;
+  if (typeof gb === 'number') { if (Number.isFinite(gb)) raw.scale = gb; }
+  else if (gb && typeof gb === 'object') {
+    for (const k of ['strength', 'radius', 'threshold', 'scale', 'knee']) if (Number.isFinite(gb[k])) raw[k] = gb[k];
+    if (gb.hdr === true) raw.hdr = true;
+    if (Number.isFinite(gb.maxRadius)) raw.radius = Math.min(Number.isFinite(raw.radius) ? raw.radius : 0.5, Math.max(0, gb.maxRadius));
+  }
+  return bloomParams(raw);
 }
 function toneOf(g) { const k = g && typeof g.toneMapping === 'string' ? g.toneMapping.toLowerCase() : DEFAULT_TONE; return TONE_MAPS[k] || TONE_MAPS[DEFAULT_TONE]; }
 
@@ -608,10 +660,37 @@ function applyShadows(scene) {
     // Acne / peter-panning: only lights that left bias at 0 get sane defaults (a wider PCF kernel needs a bit more normal bias).
     if (ud.__nlShadowBias === undefined) ud.__nlShadowBias = sh.bias === 0 && sh.normalBias === 0;
     if (ud.__nlShadowBias) { sh.bias = -0.00035; sh.normalBias = o.isDirectionalLight ? 0.028 : 0.015; }
+    if (ud.__nlNormalBias0 === undefined) ud.__nlNormalBias0 = sh.normalBias;
     if (o.isDirectionalLight && sh.camera && sh.camera.isOrthographicCamera && ud.__nlShadowExtent === undefined) {
       const c = sh.camera; ud.__nlShadowExtent = Math.max(Math.abs(c.left), Math.abs(c.right), Math.abs(c.top), Math.abs(c.bottom));
     }
+    fitNormalBias(o);
   });
+}
+/**
+ * Minimum normal bias (m) for a directional shadow so flat floors do not show acne stripes: the PCF disk (radius texels,
+ * plus the hardware 2x2 tap) reads the map up to (radius + 1) texels away, and on a floor that the light sees at angle θ
+ * from the vertical the stored depth there is closer by that distance × tanθ. The scene's (negative) depth bias already
+ * covers |bias| × depth range of it; a normal offset b lifts the test point b / cosθ along the ray, so
+ *   b ≥ (radius + 1) · texel · sinθ − |bias| · range · cosθ + texel / 2.
+ * The texel follows the CURRENT window (the camera-fitted window changes it), so this re-runs when the window changes.
+ * The scene's own normalBias is the floor (never lowered); capped at 0.2 m.
+ */
+export function shadowNormalBias(texel, radius, sinT, base = 0, depthBias = 0, range = 0) {
+  const t = Number.isFinite(texel) && texel > 0 ? texel : 0;
+  const r = Number.isFinite(radius) && radius > 0 ? radius : 1;
+  const s = Math.max(0.2, Math.min(1, Number.isFinite(sinT) ? sinT : 0.7));
+  const cover = Number.isFinite(depthBias) && depthBias < 0 && Number.isFinite(range) && range > 0 ? -depthBias * range * Math.sqrt(1 - s * s) : 0;
+  const need = Math.max(0, (r + 1) * t * s - cover) + t * 0.5;
+  return round3(Math.max(base || 0, Math.min(0.2, need)));
+}
+const _nbDir = new THREE.Vector3();
+function fitNormalBias(l) {
+  const sh = l.shadow, c = sh && sh.camera, ud = l.userData;
+  if (!l.isDirectionalLight || !c || !c.isOrthographicCamera || !(sh.mapSize.x > 0)) return;
+  const texel = (c.right - c.left) / sh.mapSize.x;
+  const dy = _nbDir.subVectors(l.position, l.target.position).normalize().y;
+  sh.normalBias = shadowNormalBias(texel, sh.radius, Math.sqrt(Math.max(0, 1 - dy * dy)), ud.__nlNormalBias0 || 0, sh.bias, c.far - c.near);
 }
 /**
  * Moving shadow window. scene.userData.shadowFocus = Object3D | Vector3 (e.g. the player) makes every shadow-casting
@@ -642,7 +721,7 @@ function followShadowFocus(scene) {
       e = (want > cur || want < cur - 4) ? want : cur; // hysteresis: shrink only after a full extra step
       lu.__nlFitExt = e;
     }
-    if (e && Math.abs(c.right - e) > 1e-3) { c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); }
+    if (e && Math.abs(c.right - e) > 1e-3) { c.left = -e; c.right = e; c.top = e; c.bottom = -e; c.updateProjectionMatrix(); fitNormalBias(l); }
     const ldist = lu.__nlFocusDist || (lu.__nlFocusDist = Math.max(10, l.position.distanceTo(l.target.position)));
     _sfDir.subVectors(l.position, l.target.position).normalize();
     // texel snap in the light's view plane
@@ -709,10 +788,7 @@ function buildComposer(scene, camera, opts) {
     if (opts.bloom !== false) {
       // an arena's own grade.bloom (tuned per arena) wins over the caller's generic values
       // (a bare number there, e.g. grade.bloom: 1.2 in arenas3, scales the strength instead)
-      const gb = scene && scene.userData && scene.userData.grade && scene.userData.grade.bloom;
-      const raw = { ...(typeof opts.bloom === 'object' && opts.bloom ? opts.bloom : {}), ...(gb && typeof gb === 'object' ? gb : {}) };
-      if (typeof gb === 'number' && Number.isFinite(gb)) raw.scale = gb;
-      const b = bloomParams(raw);
+      const b = resolveBloom(opts.bloom, scene && scene.userData && scene.userData.grade && scene.userData.grade.bloom);
       R.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), b.strength, b.radius, b.threshold);
       if (!_customBroken) {
         try {

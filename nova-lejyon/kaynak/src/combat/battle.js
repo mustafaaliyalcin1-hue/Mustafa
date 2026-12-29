@@ -619,11 +619,41 @@ function emptyResult(quit) { return { win: false, stars: 0, time: 0, kills: 0, d
 export function startBattle(config = {}) {
   return new Promise((resolve) => {
     let b;
-    try { b = createBattle(config, { headless: false }); }
+    const dev = devHook(config);
+    try { b = createBattle(config, dev ? dev.env : { headless: false }); }
     catch (e) { console.error('[battle] start failed', e); resolve(emptyResult(true)); return; }
     b.onEnd = resolve;
     b.unsubFrame = onFrame((dt) => b.step(dt));
+    if (dev) dev.attach(b);
   });
+}
+
+// ---- dev harness hook (src/devshots.js, ?dev screenshots only). Inert unless globalThis.__NL_DEV_SCENE is set AND the
+// config carries __dev (only __nlDev.battle() sets it), so normal play never reaches this code.
+function devHook(config) {
+  const d = globalThis.__NL_DEV_SCENE && config && config.__dev;
+  if (!d || typeof d !== 'object') return null;
+  const env = { headless: false };
+  const v2 = featureFlags(config.v2).any;
+  if (d.touch) env.controls = devTouchControls(v2);
+  else if (d.bot) env.controls = botControls({ v2 });
+  return { env, attach: (b) => { if (typeof d.attach === 'function') safe('dev.attach', () => d.attach(b)); } };
+}
+/** bot-driven input that still shows the real touch buttons (HUD decorates them: cooldowns, caps, team gauge). */
+function devTouchControls(v2) {
+  const bot = botControls({ v2 });
+  const real = safe('createControls', () => HudM.createControls?.(), null);
+  if (!real) return bot;
+  const c = Object.create(real);
+  Object.assign(c, {
+    move: bot.move, bot: true,
+    pressed(n) { real.pressed(n); return bot.pressed(n); }, // real.pressed marks v2 names → their buttons appear
+    held(n) { real.held(n); return bot.held(n); },
+    heldTime() { return 0; },
+    update(dt, ctx) { bot.update(dt, ctx); real.update(dt); },
+    dispose() { real.dispose(); },
+  });
+  return c;
 }
 
 /**

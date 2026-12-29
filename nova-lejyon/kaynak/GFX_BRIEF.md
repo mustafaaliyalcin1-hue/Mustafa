@@ -45,3 +45,16 @@ Write a short progress note to /tmp/nlshot/notes/<yourrole>.md after each milest
 Screenshot tips (fixed Dec 29 by the integrator): __nlDev.hideUI()/battle()/lineup() now stop the home showcase from taking the scene back,
 lineup animations run, and lineup(..., {q:'low'}) builds low-quality heroes. Add --q bot=1 to see real combat in battle().
 --q quality=low/medium now works. Heroes, materials, lighting, camera were upgraded in this wave already — judge your area against them.
+
+## Fast battles (dev-tools, Dec 29) — see combat within one shot
+SwiftShader runs the battle clock far below real time, so a plain battle() rarely shows enemies reaching heroes. Use the dev options
+(src/devshots.js; inert in normal play — battle.js only reads them when __nlDev set __NL_DEV_SCENE and config.__dev):
+- `__nlDev.battle({arena:'volkan', fast:4, near:true, bot:true})` → melee + effects by ~5 s (a 6-enemy wave dies by ~8 s at fast:4; use fast:2-3 to linger).
+- `__nlDev.battle({arena:'kozmos', boss:'b2_firtina_devi', adds:2, fast:3, near:true, cine:false, bot:true})` → boss bar on screen at 4 s.
+  Boss ids: b2_bosluk_titani b2_dunya_yiyen b2_firtina_devi b2_kadim_hukumdar b2_kovan_imparatorice b2_kristal_ejder b2_zaman_yilani (bossLevel:N).
+- Options: `fast:N` sim runs N× (fixed ≤1/30 s sub-steps) · `near:true` first wave spawns 2.5–4.5 m from the player (boss 5.5 m; 'all' = every wave)
+  · `boss:id` start at a boss wave, `adds:N` minions · `touch:true` keep touch buttons visible even with --q bot=1 (use with --mobile 1)
+  · `bot:true` bot without ?bot · `cine:false` skip boss intro/phase cinematics. .nl-splash is removed for 15 s automatically.
+- `__nlDev.skip(10)` steps the running dev battle 10 s ahead instantly (no rendering) and returns `__nlDev.info()`
+  ({t, wave, foes, nearest, boss:{id,hp,max}, ended}); shot.mjs prints info() after each shot, plus console errors AND warnings.
+- Mobile example: `--mobile 1 --w 390 --h 844 --q bot=1 --expr "__nlDev.battle({boss:'b2_kristal_ejder', adds:3, fast:3, near:true, cine:false, touch:true})"`.

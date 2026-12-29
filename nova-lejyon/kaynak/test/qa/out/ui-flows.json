@@ -2,7 +2,7 @@
  "realBattle": {
   "res": {
    "win": true,
-   "time": 12,
+   "time": 12.6,
    "kills": 6
   },
   "hudSeen": true,
@@ -49,7 +49,6 @@
    "Atla ⏭",
    "Atla ⏭",
    "Başla ▶",
-   "Başla",
    "Başla",
    "Başla",
    "Başla",
@@ -131,7 +130,7 @@
   "battles": [
    {
     "mode": "arena",
-    "arena": "gemi",
+    "arena": "savas",
     "team": [
      "vektor",
      "buzkiran",
@@ -282,7 +281,6 @@
   "portal": "yk_kapi_1",
   "trail": [
    "Gir",
-   "Devam Et",
    "Devam Et",
    "Devam Et",
    "Topla",

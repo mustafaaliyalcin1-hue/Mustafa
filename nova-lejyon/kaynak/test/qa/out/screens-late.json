@@ -15,7 +15,7 @@
    "yakinda": [],
    "errors": [],
    "navigated": [
-    "button.hm-event \"ETKİNLİK · KALAN 5g 9sKızıl Çete Festiva\" → events",
+    "button.hm-event \"ETKİNLİK · KALAN 5g 4sKızıl Çete Festiva\" → events",
     "button.hm-entry.missions.enter \"GörevlerGünlük görevler\" → missions",
     "button.hm-entry.achievements.enter \"Başarımlar29 ödül hazır\" → achievements",
     "button.hm-entry.shop.enter \"MağazaKristal · altın · paketler\" → shop",
@@ -25,7 +25,7 @@
     "button.nl-btn.gold.big \"SAVAŞ\" → sagas"
    ],
    "mountErrors": [],
-   "text": "KomutanTAKIM GÜCÜ 3.527ETKİNLİK · KALAN 5g 9sKızıl Çete FestivaliKızıl Çete'nin yeraltı dövüş festivaliYENİSavaşKoleksiyonGelişimDiğerSavaşGörevler ve modlarHikâye54 görev tamamlandı · devam etKeşifSerbest dolaş · sandık ve sırlarDünya BossuKalan deneme: 3/3Sonsuz KuleKat 1 · En iyi 0Arena1000 puan "
+   "text": "KomutanTAKIM GÜCÜ 3.527ETKİNLİK · KALAN 5g 4sKızıl Çete FestivaliKızıl Çete'nin yeraltı dövüş festivaliYENİSavaşKoleksiyonGelişimDiğerSavaşGörevler ve modlarHikâye54 görev tamamlandı · devam etKeşifSerbest dolaş · sandık ve sırlarDünya BossuKalan deneme: 3/3Sonsuz KuleKat 1 · En iyi 0Arena1000 puan "
   },
   "inventory": {
    "badText": [],
@@ -59,7 +59,7 @@
     "button.nm-btn.ghost.small \"Git\" → saga"
    ],
    "mountErrors": [],
-   "text": "GörevlerYenilenme:09:13:347 Günlük Giriş Ödülü1. GÜN×3.0002. GÜN×103. GÜN×504. GÜN×1+1 ödül5. GÜN×8.000+1 ödül6. GÜN×100+1 ödül7. GÜN×10.0K+4 ödül1. Gün Ödülünü AlHer gün giriş yap, 7. günde büyük ödülü kazan!Günlük Görevler (0/10)Hepsini AlGiriş YapBugün oyuna giriş yap.1/1×1.000AlKahraman Seviye A"
+   "text": "GörevlerYenilenme:04:50:067 Günlük Giriş Ödülü1. GÜN×3.0002. GÜN×103. GÜN×504. GÜN×1+1 ödül5. GÜN×8.000+1 ödül6. GÜN×100+1 ödül7. GÜN×10.0K+4 ödül1. Gün Ödülünü AlHer gün giriş yap, 7. günde büyük ödülü kazan!Günlük Görevler (0/10)Hepsini AlGiriş YapBugün oyuna giriş yap.1/1×1.000AlKahraman Seviye A"
   },
   "shop": {
    "badText": [],
@@ -91,7 +91,7 @@
    "errors": [],
    "navigated": [],
    "mountErrors": [],
-   "text": "🔥Kızıl Çete FestivaliHaftalık Etkinlik · Kızıl Çete'nin yeraltı dövüş festivaliÇete, yıkık şehirde kanunsuz bir festival düzenliyor. Kabadayıları devir, Kızıl Patron'un ödül kemerini al.⏱ Bitişe 5g 09:13:34🪙 5.000 jeton🎟️ 50 bilet🏆 0 puan · 21. sıraGünlük Bonus (1/7)GörevlerMağazaSıralamaGÖREV 1"
+   "text": "🔥Kızıl Çete FestivaliHaftalık Etkinlik · Kızıl Çete'nin yeraltı dövüş festivaliÇete, yıkık şehirde kanunsuz bir festival düzenliyor. Kabadayıları devir, Kızıl Patron'un ödül kemerini al.⏱ Bitişe 5g 04:50:06🪙 5.000 jeton🎟️ 50 bilet🏆 0 puan · 21. sıraGünlük Bonus (1/7)GörevlerMağazaSıralamaGÖREV 1"
   },
   "achievements": {
    "badText": [],
@@ -102,7 +102,6 @@
    "disabled": 1,
    "noHandler": [],
    "noEffect": [
-    "div.ach-root \"%9,7 Başarımlar 30 / 309 tamamlandı Unva\"",
     "div.ach-root \"%10,0 Başarımlar 31 / 309 tamamlandı Unv\""
    ],
    "yakinda": [],
@@ -124,7 +123,7 @@
    "errors": [],
    "navigated": [],
    "mountErrors": [],
-   "text": "HAFTANIN KOSTÜMLERİ · 5g 9sDevre Örs ve KörükGeçmiş CerenCan +%5İncele450KOSTÜM GALERİSİ201.8KSahip olunan 60 / 20.33020.330 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal2.033Gelişmiş2.033Efsanevi2.033Kozmik2.033Alternatif Evren2.0"
+   "text": "HAFTANIN KOSTÜMLERİ · 5g 4sDevre Örs ve KörükGeçmiş CerenCan +%5İncele450KOSTÜM GALERİSİ201.8KSahip olunan 60 / 20.33020.330 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal2.033Gelişmiş2.033Efsanevi2.033Kozmik2.033Alternatif Evren2.0"
   },
   "costumes{\"hero\":\"titanx\"}": {
    "badText": [],
@@ -139,7 +138,7 @@
    "errors": [],
    "navigated": [],
    "mountErrors": [],
-   "text": "HAFTANIN KOSTÜMLERİ · 5g 9sDevre Örs ve KörükGeçmiş CerenCan +%5İncele450KOSTÜM GALERİSİ201.8KSahip olunan 60 / 20.3300 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal0Gelişmiş0Efsanevi0Kozmik0Alternatif Evren0Gelecek0Geçmiş0Özel Etk"
+   "text": "HAFTANIN KOSTÜMLERİ · 5g 4sDevre Örs ve KörükGeçmiş CerenCan +%5İncele450KOSTÜM GALERİSİ201.8KSahip olunan 60 / 20.3300 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal0Gelişmiş0Efsanevi0Kozmik0Alternatif Evren0Gelecek0Geçmiş0Özel Etk"
   },
   "collection": {
    "badText": [],
@@ -149,24 +148,26 @@
    "clicked": 37,
    "disabled": 0,
    "noHandler": [],
-   "noEffect": [],
+   "noEffect": [
+    "button. \"Güç\""
+   ],
    "yakinda": [],
    "errors": [],
    "navigated": [
-    "div.nl-card.hx-card.hx-r2 \"KNadirT1Kıvılcım★★★★★★Sv 1⚡784\" → hero",
+    "div.nl-card.hx-card.hx-r2 \"NadirT1Kıvılcım★★★★★★Sv 1⚡784\" → hero",
     "div.nl-card.hx-card.hx-r4 \"EfsaneviT1Tevko Seyrek★★★★★★Sv 1⚡1.099\" → hero",
-    "div.nl-card.hx-card.hx-r2 \"VNadirT1Vektör★★★★★★Sv 1⚡960\" → hero",
-    "div.nl-card.hx-card.hx-locked \"ANadir🔒Akça Işıltan0/30parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AMitik🔒Akça Tezel0/100parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AYaygın🔒Akça Yivarin0/25parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"ANadir🔒Akın Kervan0/35parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AYaygın🔒Akın Kikirotan0/25parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AEfsanevi🔒Akın Pekatedem0/70parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AMitik🔒Akın Toçezen0/100parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"ANadir🔒Akın Yeldeğirmen0/30parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AYaygın🔒Aksel Durmaz0/25parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AYaygın🔒Aksel Hortumcu0/20parça\" → hero",
-    "div.nl-card.hx-card.hx-locked \"AMitik🔒Aksel Yetaneray0/95parça\" → hero",
+    "div.nl-card.hx-card.hx-r2 \"NadirT1Vektör★★★★★★Sv 1⚡960\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Nadir🔒Akça Işıltan0/30parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Mitik🔒Akça Tezel0/100parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Akça Yivarin0/25parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Nadir🔒Akın Kervan0/35parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Akın Kikirotan0/25parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Efsanevi🔒Akın Pekatedem0/70parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Mitik🔒Akın Toçezen0/100parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Nadir🔒Akın Yeldeğirmen0/30parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Aksel Durmaz0/25parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Aksel Hortumcu0/20parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Mitik🔒Aksel Yetaneray0/95parça\" → hero",
     "div.nl-card.hx-card.hx-locked \"AYaygın🔒Arven Rebalakoy0/25parça\" → hero"
    ],
    "mountErrors": [],
@@ -443,9 +444,7 @@
    "clicked": 28,
    "disabled": 0,
    "noHandler": [],
-   "noEffect": [
-    "button. \"Harita\""
-   ],
+   "noEffect": [],
    "yakinda": [],
    "errors": [],
    "navigated": [],
@@ -460,7 +459,9 @@
    "clicked": 22,
    "disabled": 0,
    "noHandler": [],
-   "noEffect": [],
+   "noEffect": [
+    "button. \"Harita\""
+   ],
    "yakinda": [],
    "errors": [],
    "navigated": [],
@@ -475,7 +476,9 @@
    "clicked": 21,
    "disabled": 0,
    "noHandler": [],
-   "noEffect": [],
+   "noEffect": [
+    "button. \"Harita\""
+   ],
    "yakinda": [],
    "errors": [],
    "navigated": [],

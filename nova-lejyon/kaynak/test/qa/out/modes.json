@@ -28,7 +28,7 @@
    "win": false,
    "finished": false,
    "time": 39,
-   "kills": 10,
+   "kills": 12,
    "errors": [],
    "warns": []
   },
@@ -36,7 +36,7 @@
    "name": "tower 250",
    "win": false,
    "finished": false,
-   "time": 40,
+   "time": 39,
    "kills": 7,
    "errors": [],
    "warns": []
@@ -54,7 +54,7 @@
    "name": "rift kadim_taht",
    "win": false,
    "finished": false,
-   "time": 40,
+   "time": 39,
    "kills": 8,
    "errors": [],
    "warns": []
@@ -63,8 +63,8 @@
    "name": "daily top",
    "win": false,
    "finished": false,
-   "time": 39,
-   "kills": 15,
+   "time": 40,
+   "kills": 16,
    "errors": [],
    "warns": []
   }

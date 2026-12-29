@@ -117,7 +117,7 @@ test('post shaders compile (glslangValidator, GLSL ES 3.00 like three.js)', (t) 
   const vpre = '#version 300 es\n#define attribute in\n#define varying out\n#define texture2D texture\n' + common +
     'uniform mat4 modelViewMatrix;uniform mat4 projectionMatrix;\nin vec3 position;in vec2 uv;\n';
   const fpre = '#version 300 es\n#define varying in\nlayout(location = 0) out highp vec4 pc_fragColor;\n#define gl_FragColor pc_fragColor\n#define texture2D texture\n' + common;
-  for (const sh of [RM.GRADE_SHADER, RM.AO_SHADER]) {
+  for (const sh of [RM.GRADE_SHADER, RM.AO_SHADER, RM.AO_COMPOSITE_SHADER, RM.BLOOM_HP_SHADER]) {
     assert.match(sh.fragmentShader, /NL_POST/);
     for (const [stage, pre, src] of [['vert', vpre, sh.vertexShader], ['frag', fpre, sh.fragmentShader]]) {
       const f = path.join(dir, `${sh.name}.${stage}`); fs.writeFileSync(f, pre + src);
@@ -133,4 +133,52 @@ test('show() without renderer keeps v1 behavior (no throw, scene/camera set)', (
   RM.show(sc, cam, { bloom: { strength: 1 } });
   assert.equal(R.scene, sc); assert.equal(R.camera, cam); assert.equal(R.composer, null);
   R.scene = null; R.camera = null;
+});
+
+test('post shaders: names, NL_POST markers, AO composite shares the AO vertex stage', () => {
+  const names = [RM.GRADE_SHADER, RM.AO_SHADER, RM.AO_COMPOSITE_SHADER, RM.BLOOM_HP_SHADER].map(s => s.name);
+  assert.equal(new Set(names).size, 4);
+  assert.equal(RM.AO_COMPOSITE_SHADER.vertexShader, RM.AO_SHADER.vertexShader);
+  for (const k of ['tDiffuse', 'tDepth', 'tAO', 'aoTexel', 'invProj', 'aoStrength', 'hazeDensity']) assert.ok(k in RM.AO_COMPOSITE_SHADER.uniforms, k);
+  for (const k of ['tDiffuse', 'luminosityThreshold', 'smoothWidth']) assert.ok(k in RM.BLOOM_HP_SHADER.uniforms, k);
+  // AO reads depth at full-res texel centres (no row flips) → needs the depth size
+  assert.ok('depthRes' in RM.AO_SHADER.uniforms);
+  assert.match(RM.AO_SHADER.fragmentShader, /snapUV/);
+});
+
+test('bloom: grade.bloom number scales, object overrides / caps radius, caller kept otherwise', () => {
+  const caller = { strength: 0.65, radius: 0.45, threshold: 0.82 };
+  const base = RM.resolveBloom(caller, undefined);
+  assert.deepEqual(base, RM.bloomParams(caller));
+  assert.deepEqual(RM.resolveBloom(caller, true), base);
+  // number: strength scale only (as before)
+  const n = RM.resolveBloom(caller, 1.2);
+  assert.equal(n.radius, base.radius); assert.equal(n.threshold, base.threshold);
+  assert.ok(Math.abs(n.strength - base.strength * 1.2) < 0.011);
+  assert.deepEqual(RM.resolveBloom(caller, NaN), base);
+  // object: v1-domain values replace the caller's (arenas2 style)
+  const o = RM.resolveBloom(caller, { strength: 0.8, radius: 0.55, threshold: 0.8 });
+  assert.deepEqual(o, RM.bloomParams({ strength: 0.8, radius: 0.55, threshold: 0.8 }));
+  // object with a lower radius (+ scale): tighter halo, same threshold
+  const k = RM.resolveBloom(caller, { scale: 0.95, radius: 0.15 });
+  assert.ok(k.radius < base.radius); assert.equal(k.threshold, base.threshold);
+  assert.ok(k.strength < base.strength);
+  // maxRadius caps, never raises; threshold override
+  const c = RM.resolveBloom(caller, { maxRadius: 0.1, threshold: 0.9 });
+  assert.ok(c.radius < base.radius); assert.ok(c.threshold > base.threshold);
+  assert.equal(RM.resolveBloom(caller, { maxRadius: 2 }).radius, base.radius);
+  // unknown keys ignored; caller object not mutated
+  RM.resolveBloom(caller, { foo: 1, radius: 0.1 }); assert.equal(caller.radius, 0.45);
+});
+
+test('shadow normal bias grows with the window texel, keeps the scene floor, is capped', () => {
+  const nb = RM.shadowNormalBias;
+  const small = nb(24 / 2048, 2.6, 0.7, 0.03, -0.0004, 139), big = nb(72 / 2048, 2.6, 0.7, 0.03, -0.0004, 139);
+  assert.equal(small, 0.03, 'tight window: scene value is enough');
+  assert.ok(big > 0.03 && big <= 0.2, 'wide window: raised');
+  assert.ok(nb(0.04, 2.6, 0.7, 0, 0, 0) > nb(0.04, 2.6, 0.7, 0, -0.0008, 139), 'a depth bias covers part of it');
+  assert.ok(nb(0.04, 3.4, 0.9) > nb(0.04, 1, 0.9), 'wider PCF needs more');
+  assert.equal(nb(1, 3, 1), 0.2, 'cap');
+  assert.equal(nb(0.01, 2, 0.7, 0.06), 0.06, 'never below the scene value');
+  assert.ok(Number.isFinite(nb(NaN, NaN, NaN)));
 });

@@ -17,8 +17,8 @@
  },
  "builds": {
   "heroes": 300,
-  "msPerHero": 20.1,
-  "avgTris": 8136,
+  "msPerHero": 17.3,
+  "avgTris": 8131,
   "classRarityCovered": 72,
   "problems": []
  },

@@ -34,7 +34,7 @@ export const THEME_CSS = `
   --nl-bg:#05070f; --nl-bg2:#0a1020; --nl-panel:rgba(10,18,36,.86); --nl-panel2:rgba(16,28,54,.9); --nl-line:rgba(80,200,255,.45);
   --nl-cyan:#38e1ff; --nl-cyan2:#0ea5e9; --nl-gold:#ffc94a; --nl-gold2:#e59a12; --nl-red:#ff4d5e; --nl-green:#3ee08f; --nl-violet:#a78bfa;
   --nl-text:#eaf4ff; --nl-dim:#8fa5c4;
-  --nl-font:'Rajdhani','Oswald','Barlow Condensed','Roboto Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;
+  --nl-font:'Rajdhani','Oswald','Barlow Condensed','Roboto Condensed','sans-serif-condensed','Avenir Next Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;
   --nl-body:'Rajdhani','Segoe UI','Roboto',system-ui,sans-serif;
   --nl-sl:env(safe-area-inset-left,0px); --nl-sr:env(safe-area-inset-right,0px); --nl-st:env(safe-area-inset-top,0px); --nl-sb:env(safe-area-inset-bottom,0px);
   --nl-tbh:54px; --nl-top:calc(var(--nl-tbh) + var(--nl-st)); --nl-cut:12px;

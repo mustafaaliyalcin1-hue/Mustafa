@@ -1344,18 +1344,23 @@ function bgLayer(k, o, g, colors) {
   k.defs.push(`<radialGradient id="${k.P}bg" cx="0.5" cy="0.34" r="0.85"><stop offset="0" stop-color="${light(base, 0.28)}"/><stop offset="0.4" stop-color="${dark(base, 0.3)}"/><stop offset="0.78" stop-color="${dark(base, 0.72)}"/><stop offset="1" stop-color="#04050b"/></radialGradient>`);
   const R = rng(hashStr(String(g.key) + 'bg3'));
   const motif = BG_MOTIF[o.element];
-  let out = `<rect width="${W}" height="${H}" fill="url(#${k.P}bg)"/>`;
-  if (motif) out += motif(k, ec0, R);
+  const hy0 = g.fy ?? g.hy;
+  // v4 soft studio backdrop: faction-tinted top → element-tinted floor, key-side sky glow (top-left), rim-side glow (right)
+  let out = `<rect width="${W}" height="${H}" fill="url(#${k.P}bg)"/>` +
+    `<rect width="${W}" height="${H}" fill="${k.lin([[0, light(fc, 0.3), 0.14], [0.45, fc, 0], [1, dark(ec0, 0.25), 0.42]])}"/>` +
+    `<ellipse cx="28" cy="20" rx="120" ry="90" fill="${k.rad([[0, light(base, 0.7), 0.2], [1, base, 0]])}"/>` +
+    `<ellipse cx="196" cy="${hy0 + 40}" rx="70" ry="120" fill="${k.rad([[0, light(ec0, 0.25), 0.3], [1, ec0, 0]])}"/>`;
+  if (motif) out += `<g opacity=".78">${motif(k, ec0, R)}</g>`;
   else {
     let rays = '';
-    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, b = a + 0.09; rays += `M100,95L${r1(100 + Math.cos(a) * 260)},${r1(95 + Math.sin(a) * 260)}L${r1(100 + Math.cos(b) * 260)},${r1(95 + Math.sin(b) * 260)}Z`; }
-    out += `<path d="${rays}" fill="#fff" opacity=".07"/>`;
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, b = a + 0.07; rays += `M100,${hy0}L${r1(100 + Math.cos(a) * 260)},${r1(hy0 + Math.sin(a) * 260)}L${r1(100 + Math.cos(b) * 260)},${r1(hy0 + Math.sin(b) * 260)}Z`; }
+    out += `<path d="${rays}" fill="#fff" opacity=".045"/>`;
   }
   // class sigil behind the head (outline only)
   const C = o.cls ? classInfo(o.cls) : null;
   if (C && typeof C.emblem === 'string') out += `<g transform="translate(34,26) scale(5.5)" opacity=".22"><path d="${esc(C.emblem)}" fill="none" stroke="${light(ec0, 0.5)}" stroke-width=".28" stroke-linejoin="round" fill-rule="evenodd"/></g>`;
   // back light behind the head + floor glow
-  out += `<circle cx="${g.cx}" cy="${g.hy - 2}" r="96" fill="${k.rad([[0, light(ec0, 0.6), 0.7], [0.32, ec0, 0.32], [1, ec0, 0]])}"/>` +
+  out += `<circle cx="${g.cx}" cy="${hy0 - 4}" r="100" fill="${k.rad([[0, light(ec0, 0.6), 0.62], [0.34, ec0, 0.28], [1, ec0, 0]])}"/>` +
     `<ellipse cx="100" cy="${H + 8}" rx="130" ry="48" fill="${k.rad([[0, ec0, 0.35], [1, ec0, 0]])}"/>`;
   return out;
 }
@@ -1414,11 +1419,22 @@ function bustSVG(model, o) {
 
   // background (v3: element motif, class sigil, back light)
   const fc = o.bg || '#3b82f6';
-  k.defs.push(`<linearGradient id="${k.P}rim" x1="0" y1="0" x2="1" y2="0.15"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset="0.38" stop-color="#000" stop-opacity="0"/><stop offset="0.76" stop-color="${colors.glow}" stop-opacity="0"/><stop offset="1" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.3)}" stop-opacity="${o.dark ? 0.5 : 0.6}"/></linearGradient>`);
-  k.defs.push(`<linearGradient id="${k.P}rimS" x1="0" y1="0" x2="1" y2="0"><stop offset="0.55" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.5)}" stop-opacity="0"/><stop offset="0.82" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.5)}" stop-opacity=".55"/><stop offset="1" stop-color="${o.dark ? '#3a4a6a' : light(colors.glow, 0.7)}" stop-opacity="${o.dark ? 0.4 : 1}"/></linearGradient>`);
-  k.defs.push(`<linearGradient id="${k.P}vig" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>`);
+  // v4 three-point light: key = top-left (shading gradients), fill = soft backdrop-tinted lift on the shadow side, rim = element/class colour
+  const ci0 = o.cls ? classInfo(o.cls) : null;
+  const rimC = o.dark ? '#5a6d96' : mix(elementColor(o.element) || (isHex(ci0?.color) ? ci0.color : null) || (isHex(colors.glow) ? colors.glow : fc), colors.glow || '#fff', 0.25);
+  g.rimC = rimC;
+  k.defs.push(`<linearGradient id="${k.P}rim" x1="0" y1="0" x2="1" y2="0.15"><stop offset="0" stop-color="${o.dark ? '#000' : light(fc, 0.55)}" stop-opacity="${o.dark ? 0.12 : 0.1}"/><stop offset="0.3" stop-color="#000" stop-opacity="0"/><stop offset="0.74" stop-color="${rimC}" stop-opacity="0"/><stop offset="1" stop-color="${o.dark ? rimC : light(rimC, 0.3)}" stop-opacity="${o.dark ? 0.5 : 0.62}"/></linearGradient>`);
+  k.defs.push(`<linearGradient id="${k.P}rimS" x1="0" y1="0" x2="1" y2="0"><stop offset="0.55" stop-color="${o.dark ? rimC : light(rimC, 0.5)}" stop-opacity="0"/><stop offset="0.82" stop-color="${o.dark ? rimC : light(rimC, 0.5)}" stop-opacity=".6"/><stop offset="1" stop-color="${o.dark ? rimC : light(rimC, 0.75)}" stop-opacity="${o.dark ? 0.4 : 1}"/></linearGradient>`);
+  k.defs.push(`<linearGradient id="${k.P}vig" x1="0" y1="0" x2="0" y2="1"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>`,
+    `<radialGradient id="${k.P}vr" cx="0.5" cy="0.4" r="0.78"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></radialGradient>`);
+  // v4 head-and-shoulders framing: the whole figure is zoomed (FZ) so the head sits at y=FY, and the head (+ back hair) is scaled
+  // up around the chin (HZ) to match the bigger-headed 3D heroes. Background and frame stay in the 200×240 box.
+  const FZ = 1.13, FY = 91, HZ = 1.07;
+  g.fy = FY;
   let out = bgLayer(k, o, g, colors);
   if (o.frame === 'boss') out += `<path d="M0,${H} L0,180 L30,${H} Z M${W},${H} L${W},180 L${W - 30},${H} Z" fill="#000" opacity=".35"/>`;
+  const figAt = out.length;
+  const headT = `<g transform="matrix(${HZ} 0 0 ${HZ} ${r1(g.cx * (1 - HZ))} ${r1((g.hy + g.ry) * (1 - HZ))})">`;
 
   // hair visibility: caps hide under helmets/masks; flowing back hair still shows below open helmets
   const capHidden = HAIR_CAP_HIDE.some(t => types.has(t)) || g.robot;
@@ -1430,7 +1446,7 @@ function bustSVG(model, o) {
 
   // back layer
   for (const p of parts) if (BACK[p.type]) out += run(BACK, p);
-  if (hairStyle && !backHidden) out += hairBack(k, g, hairStyle, hairCol);
+  if (hairStyle && !backHidden) out += headT + hairBack(k, g, hairStyle, hairCol) + '</g>';
   // neck + torso
   const { cx, hy, ry, sy, nw } = g;
   const neckCovered = NECK_COVER.some(t => types.has(t)) || g.robot;
@@ -1452,10 +1468,11 @@ function bustSVG(model, o) {
   if (g.robot) out += `<path d="M${cx - g.sw + 10},${sy + 30} L${cx + g.sw - 10},${sy + 30} M${cx - g.sw + 6},${sy + 64} L${cx + g.sw - 6},${sy + 64}" stroke="#000" stroke-opacity=".4" stroke-width="2"/>`;
   if (!types.has('lab_coat') && !types.has('robe') && !types.has('samurai_armor') && !types.has('armor_heavy')) out += bodyForm(k, g, types);
   for (const p of parts) if (BODYL[p.type]) out += run(BODYL, p);
-  out += `<path d="${tp}" fill="url(#${k.P}rim)"/>` + bodyLight(k, g);
+  out += `<path d="${tp}" fill="url(#${k.P}rim)"/>` + bodyLight(k, g) + `<path d="${tp}" fill="none" stroke="url(#${k.P}rimS)" stroke-width="2.2" opacity=".85"/>`;
   if (g.robot && !types.has('chest_gem')) out += k.glow(`<circle cx="${cx}" cy="${sy + 40}" r="8" fill="${colors.glow}"/>`) + `<circle cx="${cx}" cy="${sy + 40}" r="5" fill="${o.dark ? '#26324d' : light(colors.glow, 0.4)}"${OL}/>`;
 
-  // head
+  // head (scaled around the chin, see HZ)
+  const headAt = out.length;
   const hp = headPath(g);
   const faceHidden = FACE_COVER.some(t => types.has(t));
   const beast = model.body === 'beast', cosmic = model.body === 'cosmic';
@@ -1467,7 +1484,7 @@ function bustSVG(model, o) {
   else if (!o.dark) out += `<path d="${hp}" fill="none" stroke="url(#${k.P}rimS)" stroke-width="5" clip-path="url(#${k.P}ch)"/>`;
   if (!faceHidden) out += drawFace(k, g, model, g.glowEyes);
   if (beast && !faceHidden) out += beastFace(k, g);
-  out += `<path d="${hp}" fill="url(#${k.P}rim)"/>`;
+  out += `<path d="${hp}" fill="url(#${k.P}rim)"/>` + `<path d="${hp}" fill="none" stroke="url(#${k.P}rimS)" stroke-width="2.2" opacity=".85"/>`;
   if (types.has('lava_cracks') && !faceHidden) { /* face cracks drawn by lava_cracks in body layer already; re-draw over face */ out += run(BODYL, parts.find(p => p.type === 'lava_cracks')); }
   // default short hair if the model has a hair color and no hair/head covering part
   if (hairStyle) { if (!capHidden) out += hairFront(k, g, hairStyle, hairCol); }
@@ -1475,12 +1492,15 @@ function bustSVG(model, o) {
   const headParts = parts.filter(p => HEAD[p.type] && !(capHidden && ['hair_long', 'hair_spiky', 'hair_bun'].includes(p.type)))
     .sort((a, b) => HEAD_ORDER.indexOf(a.type) - HEAD_ORDER.indexOf(b.type));
   for (const p of headParts) out += run(HEAD, p);
+  out = out.slice(0, headAt) + headT + out.slice(headAt) + '</g>';
 
   // front fx / held items
   for (const p of parts) if (FRONT[p.type]) out += run(FRONT, p);
+  out = out.slice(0, figAt) + `<g transform="matrix(${FZ} 0 0 ${FZ} ${r1(g.cx * (1 - FZ))} ${r1(FY - g.hy * FZ)})">` + out.slice(figAt) + '</g>';
 
-  // vignette + frame
-  out += `<rect width="${W}" height="${H}" fill="url(#${k.P}vig)"/>`;
+  // vignette + frame (costume tier: inner hairline in the tier colour)
+  out += `<rect width="${W}" height="${H}" fill="url(#${k.P}vig)"/><rect width="${W}" height="${H}" fill="url(#${k.P}vr)"/>`;
+  if (o.tier && o.tier !== 'base' && !o.dark && TIER_INFO[o.tier]) { const tc = TIER_INFO[o.tier].color, ti = o.rarity ? [0, 3, 3.5, 4, 4.5, 5.5, 6][o.rarity] + 6 : 7; out += `<rect x="${ti}" y="${ti}" width="${r1(W - ti * 2)}" height="${r1(H - ti * 2)}" rx="6" fill="none" stroke="${tc}" stroke-opacity=".75" stroke-width="1.4"/><path d="M${ti},${r1(H * 0.62)} L${ti},${r1(H - ti - 6)} M${r1(W - ti)},${r1(H * 0.62)} L${r1(W - ti)},${r1(H - ti - 6)}" stroke="${light(tc, 0.4)}" stroke-width="2.4" stroke-linecap="round"/>`; }
   if (o.rarity) out += rarityFrameMarkup(k, o.rarity, W, H, o.dark);
   else {
     const frameCol = o.frame === 'boss' ? '#ff4d4d' : o.frame === 'elite' ? '#c084fc' : (o.dark ? '#2b3550' : light(fc, 0.3));
@@ -1509,7 +1529,7 @@ export function portrait(heroId, costumeId = 'base', opts) {
   return memo(`P|${heroId}|${costumeId}|${fk}`, () => {
     const { model, faction, def, costume } = heroModel(heroId, costumeId);
     const bg = FACTIONS[faction]?.color || hsl(hashStr(String(heroId)) % 360, 60, 45);
-    return toDataURL(bustSVG(model, { key: heroId, bg, frame: 'hero', ...heroFrameOpts(def, costume, opts, false) }));
+    return toDataURL(bustSVG(model, { key: heroId, bg, element: def?.element, frame: 'hero', ...heroFrameOpts(def, costume, opts, false) }));
   });
 }
 export function silhouette(heroId, opts) {

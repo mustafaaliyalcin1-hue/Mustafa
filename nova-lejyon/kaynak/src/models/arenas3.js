@@ -2270,7 +2270,7 @@ function hulkGeo(lite = false) {
 // ── Kara Delik Ufku: obsidian rock at the edge of an event horizon, accretion disk, orbiting debris, bent space ──
 BUILDERS.karadelik = {
   R: 24, seed: 3505,
-  grade: { exposure: 1.02, contrast: 1.26, saturation: 1.08, tint: '#ffe8d8', vignette: 0.5, bloom: 0.95 },
+  grade: { exposure: 1.02, contrast: 1.26, saturation: 1.08, tint: '#ffe8d8', vignette: 0.5, bloom: { scale: 0.95, maxRadius: 0.2 } },
   build(k) {
     const R = k.R, GR = R + 2.2;
     const bh = dirAE(4, 4);

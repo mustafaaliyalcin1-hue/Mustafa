@@ -28,6 +28,7 @@ export const CSS = `
   background:linear-gradient(90deg,#fff,var(--c-cyan,#2de2ff));-webkit-background-clip:text;background-clip:text;color:transparent}
 .nm-head .nm-sp{flex:1}
 .nm-tabs{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:520px){.nm-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.nm-tabs .nm-tab{flex:none}}
 .nm-tab{min-height:44px;padding:0 16px;border:1px solid rgba(45,226,255,.35);background:rgba(10,24,48,.7);color:var(--c-dim,#8fa6c4);
   font-weight:800;letter-spacing:1px;text-transform:uppercase;cursor:pointer;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);font-size:13px}
 .nm-tab.on{background:linear-gradient(180deg,rgba(45,226,255,.35),rgba(45,226,255,.1));color:#fff;border-color:var(--c-cyan,#2de2ff)}
@@ -204,7 +205,7 @@ export const CSS = `
 .nm-search,.nm-sel{min-height:40px;background:rgba(10,24,48,.9);color:#e8f4ff;border:1px solid rgba(45,226,255,.4);padding:0 10px;font:inherit;font-size:14px;border-radius:2px}
 .nm-search{flex:1 1 160px;min-width:120px}
 .nm-sel{flex:0 1 auto;max-width:44vw}
-.nm-crow{margin:0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.nm-crow{margin:0;flex:none;min-height:40px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
 .nm-crow .nm-tab{flex:none}
 .nm-ctab{border-color:var(--cc)}.nm-ctab.on{background:linear-gradient(180deg,var(--cc),rgba(10,24,48,.7));color:#04121f}
 .nm-ctab.req{box-shadow:0 0 10px var(--cc)}
@@ -1482,7 +1483,7 @@ export function pickTeam(opts = {}) {
       }));
       const syn = synNow = safe(() => TeamM.synergyOf?.(sel), []) || [];
       const tot = syn.length ? safe(() => TeamM.combineBonus?.(syn), null) : null;
-      infoBox.replaceChildren(
+      infoBox.replaceChildren(...[
         h('div', { class: 'nm-pow' }, h('span', null, 'Takım Gücü'), h('span', { class: 'big' }, fmt(tp)),
           rec ? h('span', { class: tp >= rec ? 'ok' : 'low' }, `Önerilen: ${fmt(rec)} ${tp >= rec ? '✔' : '⚠ Zorlu olabilir'}`) : null),
         chk.checks.length ? h('div', { class: 'nm-reqs' }, h('b', null, 'Koşullar:'), chk.checks.map(c => h('span', { class: 'nm-rq' + (c.ok ? ' ok' : ' no') },
@@ -1491,7 +1492,7 @@ export function pickTeam(opts = {}) {
           syn.length ? syn.map(s => h('span', { class: 'nm-syn', title: s.desc || '' }, s.name)) :
             h('span', { class: 'nm-small' }, sel.length < 2 ? 'Sinerji için en az 2 kahraman seç.' : 'Aktif sinerji yok — aynı sınıf, grup ya da elementten kahramanlar dene.'),
           tot && bonusLine(tot) ? h('span', { class: 'nm-syntot' }, 'Toplam: ' + bonusLine(tot)) : null),
-        !chk.ok ? h('div', { class: 'nm-block' }, '⛔ ' + chk.reasons.join(' ')) : null);
+        !chk.ok ? h('div', { class: 'nm-block' }, '⛔ ' + chk.reasons.join(' ')) : null].filter(Boolean));
       setDisabled(start, !chk.ok);
       grid.refresh();
     };
@@ -1518,7 +1519,7 @@ export function pickTeam(opts = {}) {
     const applyFilters = () => { rebuildList(); countEl.textContent = `${fmt(list.length)} / ${fmt(avail.length)} kahraman`; grid.toTop(); grid.refresh(); };
     countEl.textContent = `${fmt(list.length)} / ${fmt(avail.length)} kahraman`;
 
-    root.replaceChildren(
+    root.replaceChildren(...[
       h('div', { class: 'nm-head', style: 'margin:0' }, h('h2', null, opts.title || 'Takım Seç'),
         h('span', { class: 'nm-rsub' }, MODE_TR[opts.mode] || opts.mode || ''), h('div', { class: 'nm-sp' }),
         h('button', { class: 'nm-btn ghost small', onclick: () => { sfx('ui_click'); sel = autoPick(); drawSel(); } }, 'Otomatik')),
@@ -1527,7 +1528,7 @@ export function pickTeam(opts = {}) {
       avail.length ? clsRow : null,
       avail.length ? grid.el : h('div', { class: 'nm-empty' }, 'Açılmış kahraman yok.'),
       h('div', { class: 'nm-actions', style: 'margin:0;padding-bottom:env(safe-area-inset-bottom,0px)' },
-        h('button', { class: 'nm-btn ghost', onclick: () => { sfx('ui_click'); ov.close(null); } }, 'Vazgeç'), start));
+        h('button', { class: 'nm-btn ghost', onclick: () => { sfx('ui_click'); ov.close(null); } }, 'Vazgeç'), start)].filter(Boolean));
     drawSel();
     // real sizes exist only after layout: re-measure once mounted and on resize
     setTimeout(() => grid.refresh(), 0);

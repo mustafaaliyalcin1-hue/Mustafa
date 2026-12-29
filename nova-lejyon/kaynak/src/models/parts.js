@@ -1628,17 +1628,20 @@ B.batons = (c) => weapon(c, c.mk('a', () => {
 // ===== fx =====
 B.eyes_glow = (c) => {
   // thin almond-shaped emissive slits on the face surface + a faint additive halo (no bloom-blowing blobs)
-  const P = c.P;
+  // When face.js built the face (rig.faceRig / rig.faceBuilt) it already draws glowing eyes for this part (glowing irises,
+  // robot/cosmic eye cores), so only the faint halo is kept and the emissive slits are skipped (no doubled-up eyes).
+  const P = c.P, faced = !!(c.rig.faceRig || c.rig.faceBuilt);
   const slit = (az0, w, h, off) => (u, v) => { const az = az0 + (u - 0.5) * w, el = EYE_EL + 0.012 + (u - 0.5) * 0.05 + (v - 0.5) * h * Math.pow(Math.sin(PI * u), 0.8), d = dirAE(az, el); return headPt(d[0], d[1], d[2], off, P, false); };
-  const g = c.mk('a:' + c.body, () => {
+  const g = faced ? new THREE.Group() : c.mk('a:' + c.body, () => {
     const nu = c.hi ? 10 : 6, a = patch(nu, 1, slit(EYE_AZ, 0.34, 0.1, 0.0045), [0, 0, 0]);
     return { main: [a, ...mirX([a])] };
   });
-  const hm = c.own({ color: c.mainHex, additive: true, opacity: 0.3, intensity: 1.1 });
+  const hm = c.own({ color: c.mainHex, additive: true, opacity: faced ? 0.22 : 0.3, intensity: 1.1 });
   const hg = G('eyes_glow:halo:' + c.body, () => { const a = patch(8, 2, slit(EYE_AZ, 0.48, 0.2, 0.0062), [0, 0, 0]); return merge([a, ...mirX([a])]); });
   g.add(c.mesh(hg, hm));
   c.add('head', g);
-  c.tick((dt, t) => { hm.opacity = 0.22 + 0.08 * Math.sin(t * 3.1); });
+  const o0 = faced ? 0.15 : 0.22;
+  c.tick((dt, t) => { hm.opacity = o0 + 0.07 * Math.sin(t * 3.1); });
 };
 B.glow_lines = (c) => {
   // thin tapered emissive seams that follow the real body surface (chest probe / limb probes); low/medium keep 12-tri lines
@@ -2078,7 +2081,8 @@ function padShell(nu, nv, p0, p1, q0, q1, r, th) {
 }
 function padLayers(c, extra) {
   return c.mk('pad3', () => {
-    const n = c.n, lo = c.lo;
+    // medium: lighter pauldron (one lame, no rivets, ~70% segments) so pads stop reading heavy next to the body
+    const lo = c.lo, md = c.q === 'medium', n = md ? (x, min) => c.n(x * 0.7, min) : c.n;
     const full = Math.abs(-PI - PI) >= TAU - 1e-3;
     // dome: outer + inner face (no see-through from below), soft crest along the front-back ridge
     const crest = (u, v) => 1.2 + 0.035 * Math.exp(-Math.pow(Math.sin(lerp(-PI, PI, u)) * 3, 2)) * (1 - v);
@@ -2086,7 +2090,7 @@ function padLayers(c, extra) {
     if (full) dome.forEach(smoothSeams);
     // overlapping lames over the upper arm (outer half)
     const lames = [], trims = [], rivets = [];
-    const NL = lo ? 1 : 2;
+    const NL = lo || md ? 1 : 2;
     for (let i = 0; i < NL; i++) {
       const p0 = PAD_P0 - 0.14 + i * 0.22, p1 = p0 + 0.3, r = 1.235 + i * 0.05, q = 1.32 - i * 0.12;
       lames.push(...padShell(n(14, 6), 2, p0, p1, -q, q, (u, v) => r + 0.02 * v, lo ? 0 : 0.035));
@@ -2095,11 +2099,11 @@ function padLayers(c, extra) {
     }
     // rolled rim along the dome edge
     const rim = []; for (let k = 0; k <= 24; k++) rim.push(padPt(PAD_P0, -PI + k / 24 * TAU, 1.19));
-    trims.push(sweep(rim, n(26, 12), 4, () => 0.075));
+    trims.push(sweep(rim, n(26, 12), md ? 3 : 4, () => 0.075));
     // raised ridge front → back over the crown
     const ridge = []; for (let k = 0; k <= 10; k++) { const t = lerp(-1.05, 1.05, k / 10); ridge.push(padPt(Math.abs(t), t >= 0 ? HALF : -HALF, 1.245)); }
-    trims.push(sweep(ridge, n(12, 6), 4, (u) => 0.06 * (1 - 0.35 * Math.abs(2 * u - 1))));
-    if (!lo) for (let k = 0; k < 7; k++) rivets.push(T(sph(0.055, 6, 4), padPt(PAD_P0 - 0.13, lerp(-1.45, 1.45, k / 6), 1.205)));
+    trims.push(sweep(ridge, n(12, 6), md ? 3 : 4, (u) => 0.06 * (1 - 0.35 * Math.abs(2 * u - 1))));
+    if (!lo && !md) for (let k = 0; k < 7; k++) rivets.push(T(sph(0.055, 6, 4), padPt(PAD_P0 - 0.13, lerp(-1.45, 1.45, k / 6), 1.205)));
     // thin emissive inlay arc on the outer face
     const arc = []; for (let k = 0; k <= 12; k++) arc.push(padPt(0.92, lerp(-1.15, 1.15, k / 12), 1.215));
     const L = { main: dome, main2: lames, acc: trims, metal: rivets, glow: [sweep(arc, n(14, 6), 3, () => 0.026)] };

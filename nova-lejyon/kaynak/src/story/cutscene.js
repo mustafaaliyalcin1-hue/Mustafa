@@ -206,6 +206,29 @@ const CSS = `
 .cs-hint{position:absolute;z-index:5;left:0;right:0;bottom:calc(var(--lb) / 2 - 7px + env(safe-area-inset-bottom) / 2);text-align:center;font-size:11px;letter-spacing:.32em;
   text-transform:uppercase;color:rgba(255,255,255,.38);pointer-events:none}
 .cs-root.cs-out{opacity:0;transition:opacity .3s}
+.cs-3d .cs-fade{transition:opacity .28s ease-in-out}
+.cs-root.cs-3d.cs-start .cs-fade{transition:none}
+.cs-3d .cs-fade:not(.on){transition-duration:.55s}
+.cs-3d .cs-box{width:min(92vw,820px);min-height:0;padding:10px 20px 12px;gap:14px;border-radius:4px 16px 4px 16px;
+  background:linear-gradient(180deg,rgba(8,13,28,.34),rgba(4,7,16,.7) 70%);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.12),0 10px 28px rgba(0,0,0,.32)}
+.cs-3d .cs-box.R{border-radius:16px 4px 16px 4px}
+.cs-3d .cs-box::after{display:none}
+.cs-3d .cs-por{width:clamp(52px,8.4vw,86px);margin-top:-34px;border-radius:8px}
+.cs-3d .cs-por::after{border-radius:8px}
+.cs-3d .cs-name{margin-top:-24px;padding:5px 14px 5px 12px;font-size:clamp(12px,1.7vw,15px);letter-spacing:.16em}
+.cs-3d .cs-text{margin-top:7px;min-height:2.6em;font-size:clamp(14px,1.95vw,18px);line-height:1.42;text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 10px rgba(0,0,0,.35)}
+.cs-3d .cs-box.narr{background:linear-gradient(90deg,transparent,rgba(4,7,16,.62) 16%,rgba(4,7,16,.62) 84%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+.cs-3d .cs-title .ct{font-size:clamp(24px,4.6vw,52px)}
+.cs-3d .cs-title{top:63%}
+.cs-3d .cs-box{bottom:calc(max(6px,var(--lb) - 46px) + env(safe-area-inset-bottom) * .5)}
+.cs-3d .cs-box.cam{width:min(88vw,760px);padding-top:12px}
+.cs-3d .cs-box.cam .cs-por{display:none}
+.cs-3d .cs-box.cam .cs-name{margin-top:-26px}
+.cs-hint{transition:opacity .3s}
+.cs-root.cs-talk .cs-hint{opacity:0}
+@media (max-aspect-ratio:4/5){.cs-3d .cs-box{width:94vw;padding:9px 12px 10px;gap:10px}.cs-3d .cs-por{width:56px;margin-top:-28px}
+  .cs-3d .cs-text{font-size:15px;min-height:2.84em}.cs-3d .cs-name{font-size:12px;letter-spacing:.1em}}
 .cs-ban{position:absolute;z-index:82;left:0;right:0;top:34%;transform:translateY(-50%);text-align:center;pointer-events:auto;cursor:pointer;--cs:#38e1ff}
 .cs-ban .bg{position:absolute;left:0;right:0;top:50%;height:0;transform:translateY(-50%);
   background:linear-gradient(90deg,transparent,rgba(5,9,20,.86) 18%,rgba(5,9,20,.86) 82%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
@@ -249,6 +272,7 @@ function createDialog(root, npcs, hooks = {}) {
     get line() { return line; },
     get index() { return li; },
     get typing() { return active && !!line && shown < full.length; },
+    get el() { return box; },
     setLines(lines) {
       queue = (Array.isArray(lines) ? lines : []).filter(l => l && (l.text != null && String(l.text).trim() !== ''));
       li = -1; active = queue.length > 0;
@@ -257,7 +281,7 @@ function createDialog(root, npcs, hooks = {}) {
     nextLine() {
       safe(() => V.voice?.stop?.());
       li++;
-      if (li >= queue.length) { active = false; line = null; cls(box, 'on', false); cls(box, 'done', false); hooks.onDone?.(); return; }
+      if (li >= queue.length) { active = false; line = null; cls(box, 'on', false); cls(box, 'done', false); cls(root, 'cs-talk', false); hooks.onDone?.(); return; }
       line = queue[li];
       const info = speakerInfo(line.who, npcs, hooks.costumeOf?.(line.who));
       const side = line.side === 'L' || line.side === 'R' ? line.side : (info.kind === 'enemy' ? 'R' : info.kind === 'hero' ? 'L' : (lastSide === 'L' ? 'R' : 'L'));
@@ -265,6 +289,7 @@ function createDialog(root, npcs, hooks = {}) {
       full = String(line.text); shown = 0; typed = 0; wait = 0; voiceDone = false;
       safe(() => {
         box.className = 'cs-box on' + (info.kind === 'narrator' ? ' narr' : '') + (side === 'R' ? ' R' : '');
+        cls(root, 'cs-talk', true);
         box.style.setProperty('--cs', info.color);
         name.textContent = line.name || info.name;
         if (info.title) { const sm = mk('small', null, info.title); name.appendChild(sm); }
@@ -293,7 +318,7 @@ function createDialog(root, npcs, hooks = {}) {
       const rt = readTime(full);
       if (wait >= rt && (voiceDone || wait >= rt + 6)) D.nextLine();   // auto-advance (voice gets up to 6 s extra)
     },
-    hide() { active = false; cls(box, 'on', false); },
+    hide() { active = false; cls(box, 'on', false); cls(root, 'cs-talk', false); },
     dispose() { safe(() => V.voice?.stop?.()); removeEl(box); },
   };
   return D;
@@ -494,10 +519,10 @@ function actorNear(actors, x, z, slack = 1.0) {
 }
 /** Default lens by subject distance (close-ups get a longer lens), widened on portrait screens so the subject stays in frame. */
 function lensFor(dist) { return dist < 3.6 ? 36 : dist < 6.5 ? 42 : 50; }
-function portraitFov(fov, aspect) {
+function portraitFov(fov, aspect, keep = 0.62) {
   if (!(aspect > 0) || aspect >= 1.25) return fov;
   const hf = 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 1.6);                  // horizontal fov the shot was framed for (16:10)
-  const need = 2 * Math.atan(Math.tan(hf * 0.62 / 2) / aspect) * 180 / Math.PI;   // keep ~62% of it on a tall screen
+  const need = 2 * Math.atan(Math.tan(hf * keep / 2) / aspect) * 180 / Math.PI;   // keep ~62% of it on a tall screen (close-ups less: chest-up)
   return clamp(Math.max(fov, need), fov, 78);
 }
 /**
@@ -514,11 +539,12 @@ function prepCam(cam, actors) {
     const sub = actorNear(actors, lt[0], lt[2], 0.9);
     if (sub) {
       out.subject = sub;
-      const dy = faceYOf(sub) - 0.06 * Math.max(1, sub.headY / 1.85) - lt[1];
-      if (Math.abs(dy) > 0.06 && Math.abs(dy) < 3) {
-        out.look = [l[0], l[1] + dy, l[2]]; out.lookTo = [lt[0], lt[1] + dy, lt[2]];
-        out.from = [f[0], f[1] + dy * 0.85, f[2]]; out.to = [to[0], to[1] + dy * 0.85, to[2]];
-      }
+      // compose: aim a little below the face so the eyes sit in the upper third (clear of the subtitle band)
+      let dy = faceYOf(sub) - 0.06 * Math.max(1, sub.headY / 1.85) - lt[1];
+      if (!(Math.abs(dy) > 0.06 && Math.abs(dy) < 3)) dy = 0;
+      const hr = headroom(dist, fin(out.fov, 42));
+      out.look = [l[0], l[1] + dy - hr, l[2]]; out.lookTo = [lt[0], lt[1] + dy - hr, lt[2]];
+      out.from = [f[0], f[1] + dy * 0.85, f[2]]; out.to = [to[0], to[1] + dy * 0.85, to[2]];
     }
   }
   return out;
@@ -527,26 +553,51 @@ function prepCam(cam, actors) {
  * Dialogue close-up on a speaker: over-the-shoulder of the listener when they stand close, else a 3/4 front close-up along
  * the eyeline. side (±1) keeps the camera on one side of the line of action (180° rule). Slow push-in for the line's length.
  */
-function dialogCam(sp, other, side, dur) {
+function dialogCam(sp, other, side, dur, aspect) {
   const P = sp.rig.root.position, s = Math.max(1, sp.headY / 1.85), fy = faceYOf(sp);
   let ux, uz, sep = 0;
   if (other) { ux = other.rig.root.position.x - P.x; uz = other.rig.root.position.z - P.z; sep = Math.hypot(ux, uz); }
   if (!other || sep < 0.3) { const r = sp.rig.root.rotation.y; ux = Math.sin(r); uz = Math.cos(r); sep = 0; }
   const n = Math.hypot(ux, uz) || 1; ux /= n; uz /= n;
-  const px = uz * side, pz = -ux * side;
-  const look = [P.x, fy - 0.08 * s, P.z];
+  let px = uz * side, pz = -ux * side;
+  const ry = sp.rig.root.rotation.y, fwx = Math.sin(ry), fwz = Math.cos(ry);
+  const facesOther = !!other && sep > 0 && fwx * ux + fwz * uz > 0.35;
+  const ots = facesOther && sep < 3.6;
   let from;
-  if (other && sep < 3.6) {          // over the listener's shoulder
+  if (ots) {                         // shallow over-the-shoulder of the listener, lens at the speaker's chest/chin line
     const O = other.rig.root.position, oy = faceYOf(other);
-    from = [O.x + ux * 0.85 + px * 0.62, Math.max(oy * 0.97, fy * 0.9), O.z + uz * 0.85 + pz * 0.62];
-  } else {                           // 3/4 front close-up on the eyeline
-    const d = 1.75 + 0.8 * s;
-    from = [P.x + ux * d * 0.9 + px * d * 0.42, fy + 0.04 * s, P.z + uz * d * 0.9 + pz * d * 0.42];
+    const back = 0.95 + 0.15 * Math.max(1, other.headY / 1.85);
+    from = [O.x + ux * back + px * 0.78, clamp(fy - 0.1 * s, oy * 0.9, oy * 1.04), O.z + uz * back + pz * 0.78];
+  } else {                           // 3/4 front close-up at chest height (slight heroic low angle), along where the speaker faces
+    let bx = ux, bz = uz;
+    if (!facesOther) {               // side-by-side line-ups: don't shoot a profile — swing toward the speaker's front
+      bx = fwx + (other ? ux * 0.3 : 0); bz = fwz + (other ? uz * 0.3 : 0);
+      const bl = Math.hypot(bx, bz) || 1; bx /= bl; bz /= bl;
+      px = bz; pz = -bx;
+      if (other && px * ux + pz * uz < 0) { px = -px; pz = -pz; }   // 3/4 offset toward the listener's side
+    }
+    const d = Math.max(1.75 + 0.8 * s, fin(sp.rig.radius, 0.5) * 2.3 + 1.1);   // bulky bosses: step back so they fit
+    from = [P.x + bx * d * 0.92 + px * d * 0.34, fy - 0.2 * s, P.z + bz * d * 0.92 + pz * d * 0.34];   // ~35° three-quarter
   }
-  const to = [from[0] + (look[0] - from[0]) * 0.08 + px * 0.14, from[1] - 0.03, from[2] + (look[2] - from[2]) * 0.08 + pz * 0.14];
+  const fov = s > 1.4 ? 38 : 33;      // giants: a slightly wider lens so the head-and-chest close-up has air around it
+  const d0 = Math.hypot(P.x - from[0], P.z - from[2]);
+  // composition: eyes on the upper third, speaker off-centre on the side away from the listener (looking room)
+  let fx = P.x - from[0], fz = P.z - from[2]; const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
+  const rx = -fz, rz = fx;                                         // camera right
+  let away = side;                                                 // which screen side the listener is NOT on
+  if (other) { const O = other.rig.root.position; away = ((O.x - from[0]) * rx + (O.z - from[2]) * rz) > 0 ? -1 : 1; }
+  const tall = aspect > 0 && aspect < 1.25;
+  const hx = d0 * Math.tan(fov * Math.PI / 360) * (aspect > 0 ? Math.min(aspect, 2.4) : 1.6);
+  const xoff = (tall ? 0.06 : ots ? 0.2 : 0.16) * hx * away;   // tall phones: nearly centred, the screen is narrow
+  const look = [P.x - rx * xoff, fy - 0.03 * s - headroom(d0, portraitFov(fov, aspect, CLOSE_KEEP)), P.z - rz * xoff];
+  const to = [from[0] + (look[0] - from[0]) * 0.08 + px * 0.14, from[1] + 0.02, from[2] + (look[2] - from[2]) * 0.08 + pz * 0.14];
+  const lookTo = [look[0], look[1] + 0.015, look[2]];
   const dist = Math.hypot(to[0] - look[0], to[1] - look[1], to[2] - look[2]);
-  return { from, to, look, lookTo: look, dur, ease: 'smooth', fov: dist < 2.4 ? 33 : 36, subject: sp, _dist: dist };
+  return { from, to, look, lookTo, dur, ease: 'smooth', fov, subject: sp, _dist: dist };
 }
+const CLOSE_KEEP = 0.46;   // tall screens: share of the 16:10 width a speaker close-up keeps (chest-up instead of full body)
+/** World drop of the aim point below the eyes that puts them ~30% above frame centre (vertical fov in degrees). */
+function headroom(dist, fov) { return clamp(dist, 0, 7) * Math.tan(fov * Math.PI / 360) * 0.3; }
 /** Which side of the speaker→listener line the camera currently is on (±1). */
 function lineSide(sp, other, cx, cz) {
   if (!other) return 1;
@@ -561,7 +612,7 @@ function lineSide(sp, other, cx, cz) {
  * SpotLights with soft cones so they light the actors, not the whole arena (keeps the background darker = depth).
  * Light count is fixed for the cutscene (no shader recompiles); medium skips the fill.
  */
-const KEY_E = 2.4, FILL_E = 0.75, RIM_E = 5.5;   // target illuminance at the subject
+const KEY_E = 2.0, FILL_E = 0.7, RIM_E = 4.6;   // target illuminance at the subject
 function makeLightRig(scene, q) {
   const own = [];
   const mkSpot = (color) => {
@@ -596,6 +647,27 @@ function makeLightRig(scene, q) {
   };
   rig.setColor('#9fd8ff'); rig.subjectColor = null;
   return rig;
+}
+
+/**
+ * Arena point/spot lights are placed for gameplay; a cutscene can stand actors right next to one (lava glow at the arena centre)
+ * and blow the speaker out. Scale each such light so its illuminance at any actor's chest stays under a cap.
+ */
+const PRACTICAL_CAP = 2.2;
+function tamePracticals(scene, actors) {
+  const lp = new THREE.Vector3();
+  scene.traverse((l) => {
+    if (!(l.isPointLight || l.isSpotLight) || !(l.intensity > 0)) return;
+    l.getWorldPosition(lp);
+    let maxE = 0;
+    for (const a of actors) {
+      const p = a.rig.root.position, d = Math.hypot(p.x - lp.x, p.y + a.headY * 0.6 - lp.y, p.z - lp.z);
+      if (l.distance > 0 && d >= l.distance) continue;
+      const E = l.intensity / Math.pow(Math.max(0.6, d), l.decay > 0 ? l.decay : 0);
+      if (E > maxE) maxE = E;
+    }
+    if (maxE > PRACTICAL_CAP) l.intensity *= PRACTICAL_CAP / maxE;
+  });
 }
 
 /**
@@ -655,7 +727,7 @@ export function playCutscene(def, opts = {}) {
     const saved = { scene: R.scene, camera: R.camera, composer: R.composer, bloom: R.bloom };
     const speed = clamp(fin(opts.speed, 1), 0.1, 100);
     let si = -1, shot = null, camDef = null, shotT = 0, camDur = 3, linesDone = true, fxQueue = [], shakeAmp = 0, fadeT = 0, totalT = 0, played = 0;
-    let lineCam = null, lineT = 0, autoShot = false, snap = true, speaker = null, lightRig = null, depthFog = null, savedGrade, gradeSet = false;
+    let heldLines = null, lineCam = null, lineT = 0, autoShot = false, snap = true, speaker = null, lightRig = null, depthFog = null, savedGrade, gradeSet = false;
     const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), lookS = new THREE.Vector3();
 
     const finish = (skipped, after) => {
@@ -713,7 +785,15 @@ export function playCutscene(def, opts = {}) {
       shakeAmp = Math.max(shakeAmp, clamp(fin(shot.shake, 0), 0, 1));
       const lines = Array.isArray(shot.lines) ? shot.lines : [];
       linesDone = !lines.some(l => l && l.text != null && String(l.text).trim() !== '');
-      if (!linesDone) dlg.setLines(lines); else dlg.hide();
+      heldLines = null;
+      if (linesDone) dlg.hide();
+      else if (dom?.titleEl && dom.titleEl._hold > 0) { heldLines = lines; dlg.hide(); }   // title card first, then the first line
+      else dlg.setLines(lines);
+    }
+    function endTitle() {
+      if (!dom?.titleEl) return;
+      dom.titleEl._hold = 0; titleOut(dom.titleEl);
+      if (heldLines) { const l = heldLines; heldLines = null; dlg.setLines(l); }
     }
     function actorPos(j, out) {
       const a = actors[idxOf(j)];
@@ -753,12 +833,12 @@ export function playCutscene(def, opts = {}) {
       if (framed && framed !== sp && framed.rig.root.visible) other = framed;
       else for (const o of live) if (o !== sp && o.rig.root.visible) { const d = o.rig.root.position.distanceTo(sp.rig.root.position); if (d < bd) { bd = d; other = o; } }
       const side = lineSide(sp, other, camera.position.x, camera.position.z);
-      lineCam = dialogCam(sp, other, side, Math.max(2.6, readTime(line?.text) + 1.6));
+      lineCam = dialogCam(sp, other, side, Math.max(2.6, readTime(line?.text) + 1.6), camera.aspect);
       lineT = 0; snap = true;
     }
     function tap() {
       if (done) return;
-      if (dom?.titleEl && dom.titleEl._hold > 0) { dom.titleEl._hold = 0; titleOut(dom.titleEl); }
+      if (dom?.titleEl && dom.titleEl._hold > 0) { endTitle(); return; }
       if (dlg.busy) { dlg.tap(); return; }
       startShot(si + 1);   // no dialogue left in this shot → cut to the next one
     }
@@ -795,7 +875,7 @@ export function playCutscene(def, opts = {}) {
       dt *= speed; totalT += dt;
       if (totalT > 300) { finish(false); return; }           // hard cap (5 min of cutscene time)
       if (dom && totalT > 0.05) cls(dom.root, 'cs-start', false);
-      if (dom?.titleEl && dom.titleEl._hold > 0) { dom.titleEl._hold -= dt; if (dom.titleEl._hold <= 0) titleOut(dom.titleEl); }
+      if (dom?.titleEl && dom.titleEl._hold > 0) { dom.titleEl._hold -= dt; if (dom.titleEl._hold <= 0) endTitle(); }
       if (fadeT > 0) { fadeT -= dt; if (fadeT <= 0) cls(dom.fade, 'on', false); }
       shotT += dt;
       // camera (authored shot, or the dialogue close-up that covers the current line)
@@ -819,7 +899,7 @@ export function playCutscene(def, opts = {}) {
       {
         const f0 = fin(C.fov, 50), k = clamp(ck, 0, 1);
         const fv = C.fovTo != null ? f0 + (fin(C.fovTo, 50) - f0) * (EASE[C.ease] || EASE.inOut)(k) : f0;
-        const fov = portraitFov(fv, camera.aspect);
+        const fov = portraitFov(fv, camera.aspect, C === lineCam ? CLOSE_KEEP : C.subject ? 0.52 : 0.62);
         if (Math.abs(camera.fov - fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); }
       }
       // lighting + depth haze follow the subject
@@ -843,7 +923,7 @@ export function playCutscene(def, opts = {}) {
       safe(() => fx?.update?.(dt));
       // dialogue + shot progression
       dlg.update(dt);
-      if (!dlg.busy) linesDone = true;
+      if (!dlg.busy && !heldLines) linesDone = true;
       if (linesDone && shotT >= camDur) startShot(si + 1);
     }
 
@@ -865,7 +945,9 @@ export function playCutscene(def, opts = {}) {
       for (const a of live) applyFacing(a, a.def.facing, live, Array.isArray(firstFrom) ? firstFrom : null);
       for (const a of live) playClip(a, a.def.anim || 'idle');
       for (const a of live) a.color = actColor(a);
-      // cinematic look: three-point rig, depth haze, slightly dimmer ambience, stronger vignette/contrast
+      // cinematic look: tame arena practicals that sit on top of the actors, three-point rig, depth haze, slightly dimmer
+      // ambience, stronger vignette/contrast (the arena was built for this cutscene and is disposed with it: no restore needed)
+      safe(() => tamePracticals(scene, live));
       lightRig = safe(() => makeLightRig(scene, q), null);
       depthFog = safe(() => makeDepthFog(scene), null);
       safe(() => {
@@ -881,7 +963,7 @@ export function playCutscene(def, opts = {}) {
       dom = buildRootDOM('3d', def.title, def.sub, def.color);
       restoreUI = hideSiblings(dom.root);
       cls(dom.root, 'cs-on', true);
-      if (dom.titleEl) { dom.titleEl._hold = 2.4; titleIn(dom.titleEl); }
+      if (dom.titleEl) { dom.titleEl._hold = 2.1; titleIn(dom.titleEl); }
       dom.skip.addEventListener('click', (e) => { e.stopPropagation?.(); finish(true); });
       const byId = (who) => live.find(a => a.id === who) || null;
       const look = new THREE.Vector3();
@@ -892,6 +974,7 @@ export function playCutscene(def, opts = {}) {
           if (speaker && speaker !== sp) safe(() => speaker.rig.faceRig?.talk?.(0));
           speaker = sp && sp.rig.root.visible ? sp : null;
           safe(() => cutForLine(speaker, line));
+          safe(() => { const C = lineCam || camDef; cls(dlg.el, 'cam', !!speaker && C && C.subject === speaker); });
           if (sp) {
             safe(() => sp.rig.faceRig?.setExpression?.(line.expr || 'neutral', 1));
             if (line.anim) playClip(sp, line.anim);
@@ -903,7 +986,7 @@ export function playCutscene(def, opts = {}) {
       });
       unbind = bindInput(dom.root, tap, () => finish(true));
       // renderer
-      safe(() => { if (R.renderer) RenderM.show(scene, camera, { bloom: { strength: 0.5, radius: 0.55, threshold: 0.86 } }); else { R.scene = scene; R.camera = camera; } });
+      safe(() => { if (R.renderer) RenderM.show(scene, camera, { bloom: { strength: 0.4, radius: 0.55, threshold: 0.97 } }); else { R.scene = scene; R.camera = camera; } });
       ourComposer = R.composer !== saved.composer ? R.composer : null;
       stopMusic = opts.music === false ? noop : startMusic();
       if (!shotsIn.length) shotsIn.push({ dur: 3 });
