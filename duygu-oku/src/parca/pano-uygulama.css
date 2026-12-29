@@ -1,0 +1,14 @@
+/* Sınıf Panosu ayrı uygulama kabuğu (node derle.mjs --pano) */
+body{background:var(--zemin);min-height:100vh;display:flex;flex-direction:column}
+.pu-ust{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px max(16px,calc((100vw - 1100px)/2));background:var(--yuzey);border-bottom:1px solid var(--cizgi)}
+.pu-geri,.pu-tema{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0 12px;border-radius:var(--kose-k);border:1px solid var(--cizgi);background:none;color:var(--metin);font:inherit;font-weight:600;text-decoration:none;cursor:pointer;justify-content:center}
+.pu-geri:hover,.pu-tema:hover{border-color:var(--ana);color:var(--ana)}
+.pu-ad{flex:1;font-weight:650;color:var(--soluk);text-align:right;opacity:0;transition:opacity .2s}
+.pu-ust.kaydi .pu-ad{opacity:1}
+.pu-ana{flex:1;width:100%;max-width:1132px;margin:0 auto;padding:28px 16px 48px}
+.pu-ana .pu-baslik{font-family:var(--yazi-baslik,inherit);font-size:clamp(1.9rem,1.4rem + 2.2vw,2.8rem);font-weight:650;line-height:1.15}
+.pu-ana .pr-basili{display:none}
+.pu-alt{border-top:1px solid var(--cizgi);padding:20px 16px 28px;text-align:center;color:var(--soluk);font-size:.92rem;display:grid;gap:6px}
+@media (max-width:480px){.pu-geri{padding:0 10px}.pu-ana{padding-top:20px}}
+@media (prefers-reduced-motion:reduce){.pu-ad{transition:none}}
+@media print{.pu-ust,.pu-alt{display:none}}
