@@ -444,6 +444,10 @@ export const CSS = `
 .nlc-btn.cool .nlc-ic{filter:grayscale(.8) brightness(.62)}
 .nlc-cd{background:conic-gradient(from calc((1 - var(--p))*1turn - 1.5deg),rgba(200,248,255,.95) 0 3deg,rgba(0,0,0,0) 0),
   conic-gradient(rgba(2,6,16,0) 0 calc((1 - var(--p))*1turn),rgba(2,6,16,.78) 0)}
+.nlc-cd::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(var(--kc,#9fe8ff) 0 calc((1 - var(--p))*1turn),rgba(255,255,255,.1) 0);
+  -webkit-mask:radial-gradient(closest-side,transparent 83%,#000 87%);mask:radial-gradient(closest-side,transparent 83%,#000 87%);opacity:.95}
+.nlc-sm .nlc-cd::after{opacity:.75}
 .nlc-sec{font-size:calc(var(--u)*var(--s)*.38);-webkit-text-stroke:.6px rgba(0,0,0,.8);text-shadow:0 1px 0 #000,0 0 10px rgba(62,240,255,.75)}
 .nlc-ring{position:absolute;inset:-6%;border-radius:50%;pointer-events:none;opacity:0;will-change:transform,opacity;
   box-shadow:0 0 0 2px var(--kc,#3ef0ff),0 0 16px var(--kc,#3ef0ff),inset 0 0 10px var(--kc,#3ef0ff)}
@@ -485,10 +489,15 @@ export const CSS = `
   .nlh-bhead::before,.nlh-bhead::after{max-width:18%}
   .nlh-team{gap:10px}
   .nlh-tm{--tu:calc(var(--u)*.78)}
+  /* the one-time assist hint must not cover the boss plate (boss sits under the bench row on phones) */
+  .nlh.hasboss .nlh-hint{top:calc(var(--st) + 50px + var(--u)*3.2 + 78px)}
+  .nlh.hasboss .nlh-hint::before{display:none}
 }
 @media (max-height:480px){
   .nlh-tm{--tu:calc(var(--u)*.7)}
-  .nlh-boss{top:calc(var(--st) + 8px)}
+  /* short landscape phones: boss plate goes under the player panel, narrow enough to clear the bench row and combo */
+  .nlh-boss{top:calc(var(--st) + 10px + var(--u)*1.12);width:min(50vw,540px)}
+  .nlh-bname{font-size:clamp(13px,3.6vmin,18px)}
 }
 `;
 
@@ -936,6 +945,7 @@ export function createHUD(ctx) {
     const o = { showPause: () => noop }; for (const k of HUD_NOOP_KEYS) o[k] = noop; return o;
   }
   injectCSS(CSS);
+  try { if (/[?&]dev\b/.test(globalThis.location?.search || '')) globalThis.__nlHudCtx = ctx; } catch { /* dev screenshots only */ }
   const getCtl = () => ctx?.controls || activeControls;
   const root = mk('div', 'nlh' + (finePointer() ? ' desk' : '') + (touchy() ? ' touch' : ''));
   root.innerHTML = `

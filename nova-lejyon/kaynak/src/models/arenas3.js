@@ -179,7 +179,7 @@ function smoothNormals(g) {
 function surf(k, mat, o = {}) {
   const Q = k.quality === 'low' ? 0 : k.quality === 'medium' ? 1 : 2;
   const U = {
-    uSScale: { value: o.scale ?? 0.5 }, uSAmp: { value: o.amp ?? 0.4 }, uSBump: { value: o.bump ?? 0.12 },
+    uSScale: { value: o.scale ?? 0.5 }, uSAmp: { value: (o.amp ?? 0.4) * (Q === 0 ? 0.6 : 1) }, // one value-noise octave on low reads blocky: keep it subtle uSBump: { value: o.bump ?? 0.12 },
     uSRough: { value: o.roughVar ?? 0.25 }, uSTint: { value: col(o.tint ?? '#ffffff') },
     uSRim: { value: col(o.rim ?? '#000000') }, uSRimP: { value: o.rimPow ?? 3.0 },
     uSStrata: { value: o.strata ?? 0 }, uSVein: { value: col(o.vein ?? '#000000') }, uSVeinW: { value: o.veinW ?? 0.03 },
@@ -518,8 +518,9 @@ function makeLights(k, L) {
     sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 1; sc.far = 140;
     sc.updateProjectionMatrix();
     key.shadow.mapSize.set(2048, 2048);
-    key.shadow.bias = -0.0005;
-    key.shadow.normalBias = 0.05;
+    // grazing key light over wide flat floors: enough slope bias to kill acne stripes (PCF kernel widens the need)
+    key.shadow.bias = -0.0008;
+    key.shadow.normalBias = 0.06;
   }
   const rim = new THREE.DirectionalLight(L.rim[0], L.rim[1]);
   rim.position.set(...L.rim[2]).normalize().multiplyScalar(50);
@@ -539,7 +540,9 @@ function makeGround(k, cfg) {
     emissive: emi ? '#ffffff' : (cfg.emissive ?? '#000000'), ei: cfg.ei ?? 1,
   });
   if (cfg.nrm) tileNormals(k, mat, cfg.nrm, 2 * GR);
-  const g = new THREE.CircleGeometry(GR, k.q(48, 72, 96));
+  // shadow-receiving floor (high) is split into rings: a plain fan of 28 m slivers interpolates the shadow coordinate
+  // badly and shows scan-line stripes; same uv layout as CircleGeometry.
+  const g = k.shadows ? new THREE.RingGeometry(0, GR, 96, 10) : new THREE.CircleGeometry(GR, k.q(48, 72, 96));
   g.rotateX(-Math.PI / 2);
   return k.mesh(g, mat, { receive: true, name: 'ground' });
 }
@@ -2090,7 +2093,7 @@ function outerTerrain(k, inner, outer, cA, cB, cC, { hill = 0.07, flatTo = 70, r
 // ── Kristal Gezegen: crystal spires refracting light into rainbows over a prismatic plain ──
 BUILDERS.kristalg = {
   R: 23, seed: 3404,
-  grade: { exposure: 0.96, contrast: 1.16, saturation: 1.2, tint: '#fff4fb', vignette: 0.36, bloom: 1.15 },
+  grade: { exposure: 0.9, contrast: 1.24, saturation: 1.22, tint: '#fbf2ff', vignette: 0.4, bloom: 1.1 },
   build(k) {
     const R = k.R, GR = R + 4;
     const sun = dirAE(-24, 11);
@@ -2100,15 +2103,15 @@ BUILDERS.kristalg = {
              c += hue3(sa * 2.6 + 0.1) * exp(-pow((sa - 0.38) / 0.028, 2.0)) * 0.3;
              float au = smoothstep(0.55, 0.9, fbm3(vec3(atan(d.x, d.z) * 2.0, d.y * 4.0 + uTime * 0.02, 3.0))) * smoothstep(0.1, 0.5, h);
              c += hue3(atan(d.x, d.z) * 0.3 + uTime * 0.01) * au * 0.18;` });
-    k.fog('#8270b0', 0.0048);
-    makeLights(k, { hemi: ['#c8b8ff', '#2a2048', 0.7], key: ['#fff4fa', 1.9, [sun.x, 0.8, sun.z]], rim: ['#7af0ff', 0.85, [0.6, 0.4, 0.7]] });
+    k.fog('#6e5ea4', 0.0038);
+    makeLights(k, { hemi: ['#b8a8f0', '#1e1838', 0.55], key: ['#fff4fa', 1.9, [sun.x, 0.8, sun.z]], rim: ['#7af0ff', 0.85, [0.6, 0.4, 0.7]] });
 
     const cGround = makeGround(k, {
       GR, color: '#a894c8', rough: 0.3, metal: 0.25, nrm: { kind: 'crystal', scale: 0.55, tile: 3.4 },
       base: (D) => {
-        fillBase(D, '#6c5a9c');
+        fillBase(D, '#4e4080');
         const { g, S, rnd } = D;
-        const pal = ['#9a88cc', '#5a4a8a', '#7ab0c8', '#b890d0', '#6a5aa0', '#c8b8f0'];
+        const pal = ['#7e6cb4', '#3e3270', '#5a90ac', '#9a72b8', '#4e4290', '#a898d8'];
         for (let i = 0; i < 900; i++) {
           const x = rnd() * S, y = rnd() * S, s = D.m(0.6 + rnd() * 2.6);
           g.globalAlpha = 0.12 + rnd() * 0.22; g.fillStyle = pal[(rnd() * pal.length) | 0];
@@ -2138,8 +2141,8 @@ BUILDERS.kristalg = {
       float cid = h21(mc);
       vec3 irid = hue3(cid * 2.0 + V.y * 1.6 + dot(V.xz, vec2(0.7, 0.4)) + uTime * 0.03);
       float glint = smoothstep(0.6, 1.0, h21(mc + floor(uTime * 0.25 + cid * 3.0)));
-      c += irid * (0.05 + glint * 0.16);
-      c += mix(vec3(1.0), irid, 0.5) * edge * 0.2;
+      c += irid * (0.03 + glint * 0.16);
+      c += mix(vec3(1.0), irid, 0.6) * edge * 0.13;
       vec2 cp = vP * 0.22; vec2 ii = cp; float cs = 0.0;
       for (int n = 0; n < 3; n++) {
         float tt = uTime * 0.35 * (1.0 - 3.5 / float(n + 1));
@@ -2151,7 +2154,7 @@ BUILDERS.kristalg = {
       float r = length(vP); float a = atan(vP.x, vP.y);
       c += hue3(r * 0.18 - uTime * 0.05 + a) * smoothstep(0.6, 1.0, sin(a * 7.0 + uTime * 0.1)) * smoothstep(uR * 0.7, uR, r) * 0.22;
       c *= smoothstep(uGR, uGR - 2.0, r);`,
-    { uniforms: { uR: { value: R }, uGR: { value: GR } }, decl: 'uniform float uR; uniform float uGR;', opacity: 0.85 });
+    { uniforms: { uR: { value: R }, uGR: { value: GR } }, decl: 'uniform float uR; uniform float uGR;', opacity: k.q(0.45, 0.7, 0.85) }); // no grade/bloom on low: less additive
     makeEdge(k, '#c8f4ff', { height: 2.4, op: 0.4, wallBody: 'c = hue3(vUv.x * 3.0 + uTime * 0.05) * 0.8 + 0.2;' });
     outerTerrain(k, GR - 0.6, 270, '#6a5a98', '#8a76b8', '#4a8aa0', { hill: 0.09, rough: 0.55, metal: 0.2, nrm: { kind: 'crystal', scale: 0.5, tile: 5 } });
 
@@ -2267,7 +2270,7 @@ function hulkGeo(lite = false) {
 // ── Kara Delik Ufku: obsidian rock at the edge of an event horizon, accretion disk, orbiting debris, bent space ──
 BUILDERS.karadelik = {
   R: 24, seed: 3505,
-  grade: { exposure: 1.05, contrast: 1.2, saturation: 1.05, tint: '#ffe8d8', vignette: 0.5, bloom: 1.3 },
+  grade: { exposure: 1.02, contrast: 1.26, saturation: 1.08, tint: '#ffe8d8', vignette: 0.5, bloom: 0.95 },
   build(k) {
     const R = k.R, GR = R + 2.2;
     const bh = dirAE(4, 4);
@@ -2397,7 +2400,7 @@ BUILDERS.karadelik = {
     // ── warp streaks: light bent and pulled toward the horizon
     const wN = k.q(24, 40, 60);
     const wDefs = Array.from({ length: wN }, () => { const a = k.rnd() * TAU, e = k.r(-0.4, 0.6), r = k.r(70, 150); return { x: Math.sin(a) * Math.cos(e) * r, y: Math.sin(e) * r, z: Math.cos(a) * Math.cos(e) * r, ph: k.rnd(), sp: k.r(0.04, 0.09) }; });
-    const streaks = k.inst(new THREE.BoxGeometry(0.12, 0.12, 1), basic('#ffd8b0', { additive: true, opacity: 0.7, fog: false }), wN, () => null, { dynamic: true, order: -700 });
+    const streaks = k.inst(new THREE.BoxGeometry(0.07, 0.07, 1), basic('#ffd8b0', { additive: true, opacity: 0.42, fog: false }), wN, () => null, { dynamic: true, order: -700 });
     const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
     const keyBase = L.key.intensity;
     let accent = null;

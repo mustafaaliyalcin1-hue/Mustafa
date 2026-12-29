@@ -1,0 +1,126 @@
+{
+ "reachability": {
+  "total": 554,
+  "reachable": 554,
+  "choicePasses": 2,
+  "unreachable": [],
+  "unreachableEndings": {
+   "saga1": [],
+   "saga2": [],
+   "saga3": [],
+   "saga4": []
+  }
+ },
+ "events": [],
+ "explore": {
+  "stats": {
+   "metropol": {
+    "buildMs": 75,
+    "pois": 39,
+    "kinds": {
+     "chest": 14,
+     "secret": 7,
+     "npc": 8,
+     "portal": 5,
+     "lore": 5
+    },
+    "size": [
+     280,
+     280
+    ]
+   },
+   "yikik": {
+    "buildMs": 73,
+    "pois": 39,
+    "kinds": {
+     "chest": 14,
+     "secret": 7,
+     "npc": 8,
+     "portal": 5,
+     "lore": 5
+    },
+    "size": [
+     240,
+     240
+    ]
+   },
+   "istasyon": {
+    "buildMs": 328,
+    "pois": 40,
+    "kinds": {
+     "chest": 14,
+     "secret": 7,
+     "lore": 6,
+     "npc": 8,
+     "portal": 5
+    },
+    "size": [
+     240,
+     240
+    ]
+   },
+   "gemi_ic": {
+    "buildMs": 140,
+    "pois": 39,
+    "kinds": {
+     "chest": 13,
+     "secret": 7,
+     "lore": 6,
+     "npc": 8,
+     "portal": 5
+    },
+    "size": [
+     220,
+     244
+    ]
+   },
+   "gezegen_x": {
+    "buildMs": 192,
+    "pois": 31,
+    "kinds": {
+     "chest": 10,
+     "secret": 6,
+     "npc": 6,
+     "portal": 5,
+     "lore": 4
+    },
+    "size": [
+     280,
+     280
+    ]
+   },
+   "tapinak_k": {
+    "buildMs": 85,
+    "pois": 30,
+    "kinds": {
+     "chest": 10,
+     "secret": 6,
+     "npc": 5,
+     "portal": 5,
+     "lore": 4
+    },
+    "size": [
+     220,
+     220
+    ]
+   },
+   "kozmik_b": {
+    "buildMs": 37,
+    "pois": 30,
+    "kinds": {
+     "chest": 10,
+     "secret": 6,
+     "npc": 5,
+     "portal": 5,
+     "lore": 4
+    },
+    "size": [
+     226,
+     250
+    ]
+   }
+  },
+  "errs": []
+ },
+ "choiceConflicts": []
+}

@@ -1,0 +1,85 @@
+{
+ "summon": {
+  "counts": {
+   "1": 1103,
+   "2": 909,
+   "3": 554,
+   "4": 259,
+   "5": 136,
+   "6": 39
+  },
+  "maxGap": 60,
+  "tenFloorOk": true,
+  "unlocked": 1549
+ },
+ "items": {
+  "count": 26,
+  "bad": []
+ },
+ "heroes": {
+  "bad": [],
+  "chain": [
+   {
+    "id": "g0001",
+    "unlock": true,
+    "lv": true,
+    "star": true,
+    "tier": true,
+    "skill": true,
+    "after": {
+     "level": 60,
+     "stars": 2,
+     "tier": 2,
+     "skills": "2,1,1,1"
+    },
+    "err": "Eksik: 20 Varrog Plazmor parçası"
+   },
+   {
+    "id": "g1000",
+    "unlock": true,
+    "lv": true,
+    "star": true,
+    "tier": true,
+    "skill": true,
+    "after": {
+     "level": 60,
+     "stars": 2,
+     "tier": 2,
+     "skills": "2,1,1,1"
+    },
+    "err": "Eksik: 20 Kozal Tozbulut parçası"
+   },
+   {
+    "id": "g2000",
+    "unlock": true,
+    "lv": true,
+    "star": true,
+    "tier": true,
+    "skill": true,
+    "after": {
+     "level": 60,
+     "stars": 2,
+     "tier": 2,
+     "skills": "2,1,1,1"
+    },
+    "err": "Eksik: 20 Pelin Mercanlı parçası"
+   },
+   {
+    "id": "gece",
+    "unlock": true,
+    "lv": true,
+    "star": true,
+    "tier": true,
+    "skill": true,
+    "after": {
+     "level": 60,
+     "stars": 2,
+     "tier": 2,
+     "skills": "2,1,1,1"
+    },
+    "err": "Eksik: 20 Gece Kuşu parçası"
+   }
+  ]
+ },
+ "costumes": []
+}

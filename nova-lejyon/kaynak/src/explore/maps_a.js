@@ -752,6 +752,21 @@ void main() {
 #include <colorspace_fragment>
 #include <fog_fragment>
 }`;
+/** additive materials: fog must fade the light to black instead of adding the fog colour */
+function fogToBlack(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#ifdef USE_FOG
+  #ifdef FOG_EXP2
+    float nlFf = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+  #else
+    float nlFf = smoothstep(fogNear, fogFar, vFogDepth);
+  #endif
+  gl_FragColor.rgb *= 1.0 - nlFf;
+#endif`);
+  };
+  mat.customProgramCacheKey = () => 'nlAddFog';
+  return mat;
+}
 function fogU() { return THREE.UniformsUtils.clone(THREE.UniformsLib.fog); }
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
@@ -1015,6 +1030,14 @@ void nlGround(vec3 wp, inout vec3 alb, inout vec3 emi) {
     c *= 1.0 - 0.5 * max(jt, js * step(1.0, ringI));
     float brass = (1.0 - smoothstep(0.06, 0.06 + fw * 1.5, abs(mod(r + 2.0, 4.0) - 2.0))) * step(3.0, r);
     c = mix(c, vec3(0.55, 0.38, 0.12), brass);
+#ifndef NL_LOW
+    // eight inlaid light spokes from the obelisk to the bollard ring (dark glass channel + faint cyan glow, pulsing outwards)
+    float a8 = fract(ang / 6.2831 * 8.0 + 0.5);
+    float spD = min(a8, 1.0 - a8) * 0.7854 * r;
+    float spoke = (1.0 - smoothstep(0.05, 0.05 + fw * 1.5, spD)) * smoothstep(5.6, 6.2, r) * (1.0 - smoothstep(15.2, 15.8, r));
+    c = mix(c, vec3(0.03, 0.07, 0.1), spoke);
+    emi += vec3(0.25, 0.95, 1.4) * spoke * (0.13 + 0.28 * pow(0.5 + 0.5 * sin(r * 0.9 - uTime * 2.2), 6.0));
+#endif
     float star = step(r, 3.6) * step(abs(sin(ang * 4.0)) * r, 0.9 + 0.8 * step(r, 1.0));
     c = mix(c, vec3(0.05, 0.16, 0.24), star * step(r, 3.4) * 0.9);
     emi += vec3(0.2, 0.9, 1.4) * 0.35 * star * (1.0 - smoothstep(3.1, 3.4, r)) * step(2.9, r);
@@ -1156,6 +1179,7 @@ function finalize(k, o) {
   const g3 = k.ad.build();
   if (g3) {
     const m = new THREE.Mesh(g3, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    fogToBlack(m.material); // additive light: fog fades it to black (far lamp shafts / pools were reading as pale cones)
     m.name = 'decals'; m.renderOrder = 3; sc.add(m);
   }
   const g4 = k.wat.build();
@@ -1334,7 +1358,7 @@ function makeTraffic(k, streets, nCars, signals) {
   lights.instanceMatrix = cars.instanceMatrix;
   cars.frustumCulled = lights.frustumCulled = false; cars.name = 'cars'; lights.name = 'carLights'; cars.castShadow = k.shadows;
   if (!k.low) {
-    const beams = new THREE.InstancedMesh(carBeamGeo(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), nCars);
+    const beams = new THREE.InstancedMesh(carBeamGeo(), fogToBlack(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })), nCars);
     beams.instanceMatrix = cars.instanceMatrix; beams.frustumCulled = false; beams.name = 'carBeams'; beams.renderOrder = 3;
     k.scene.add(beams); k.carBeams = beams;
   }
@@ -1619,6 +1643,84 @@ function facadeDetail(k) {
   }
 }
 
+/** Nova Meydanı dressing (decor stream; café tables get small colliders): obelisk bands, holo panels + ticker, crown;
+ *  café terraces under neon-rimmed umbrellas; 'medium'+ festoon light strands from the obelisk to the plaza lamps. */
+function plazaDress(k) {
+  if (k.low) return; // phones: today's plaza
+  const d = k.d, hi = k.q === 'high', W = k.world, MET = C('#2a2d36'), BR = C('#8a7448');
+  // obelisk: alternating brass / dark-metal collars every 4 m, crown cap with a glow seam
+  for (let y = 4; y < 27; y += hi ? 4 : 8) k.st.box(0, y, 0, 3.16, 0.16, 3.16, y % 8 === 0 ? BR : MET);
+  k.st.box(0, 28.05, 0, 3.5, 0.3, 3.5, BR); if (hi) k.st.box(0, 27.75, 0, 3.3, 0.3, 3.3, MET);
+  if (!k.low) {
+    k.gl.box(0, 27.88, 0, 3.36, 0.06, 3.36, C('#29e8ff', 2.2));
+    k.gl.box(0, 9.2, 0, 3.07, 0.5, 3.07, C('#ff2fa0', 1.4)); // ticker band
+    if (hi) for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      // dark recessed frame + dim holo panel on every face
+      k.st.box(nx * 1.505, 18, nz * 1.505, nx ? 0.02 : 2.1, 7.4, nx ? 2.1 : 0.02, C('#14161c'));
+      k.gl.box(nx * 1.52, 18, nz * 1.52, nx ? 0.02 : 1.8, 7.0, nx ? 1.8 : 0.02, C(nz > 0 || nx > 0 ? '#29e8ff' : '#b04dff', 0.32));
+      for (let y = 15.2; y < 21; y += 0.9) k.gl.box(nx * 1.53, y, nz * 1.53, nx ? 0.02 : 1.4 * d(0.4, 1), 0.07, nx ? 1.4 * d(0.4, 1) : 0.02, C('#c8f8ff', 1.2));
+    }
+  }
+  // café terraces: round tables + chairs + umbrella with a lamp; warm pools
+  const UMB = ['#c0306a', '#2a8ab0', '#d0a020', '#6a3ab0'];
+  for (const [x, z] of [[10.5, -3.2], [12.4, 0.8], [-11.6, -3.6], [-12.8, 0.1]]) {
+    k.st.t(k.cy, x, 0.76, z, 0.95, 0.05, 0.95, C('#d8d4cc')); k.st.t(hi ? 'cyl6' : 'box', x, 0.38, z, 0.08, 0.76, 0.08, MET); if (hi) k.st.t('cyl6', x, 0.03, z, 0.5, 0.05, 0.5, MET);
+    if (hi) for (let c = 0; c < 3; c++) {
+      const a = d(0, TAU), ca = Math.cos(a), sa = Math.sin(a), cx = x + ca * 0.85, cz = z + sa * 0.85, ry = Math.atan2(ca, sa);
+      k.st.box(cx, 0.46, cz, 0.42, 0.05, 0.42, C('#3a3d46'), ry); k.st.box(cx, 0.22, cz, 0.3, 0.44, 0.3, MET, ry);
+      k.st.box(cx + ca * 0.2, 0.72, cz + sa * 0.2, 0.42, 0.5, 0.05, C('#3a3d46'), ry);
+    }
+    const col = C(k.dpick(UMB), 0.8);
+    k.st.t(hi ? 'cyl6' : 'box', x, 1.35, z, 0.05, 2.7, 0.05, MET); k.st.t('cone', x, 2.62, z, 2.7, 0.6, 2.7, col);
+    k.gl.t(k.sp, x, 2.18, z, 0.2, 0.2, 0.2, C('#ffe6c0', 2.0));
+    if (hi) k.gl.t('torus', x, 2.33, z, 2.62, 2.62, 0.4, C(k.dpick(NEON), 1.6), 0, Math.PI / 2);
+    if (hi) k.ad.radial(x, 0.115, z, 2.6, C('#ffcf90', 0.2), 12, 0.45);
+    W.add(x - 0.5, 0, z - 0.5, x + 0.5, 0.8, z + 0.5);
+  }
+  if (k.low) return;
+  // festoon strands: obelisk (y 13) → each globe-lamp pole (y 4.9), sagging, bulbs on every segment
+  const BUL = ['#ffd27a', '#ff7ad8', '#7af0ff', '#ffe9b0'];
+  const seg = hi ? 12 : 6;
+  for (const [lx, lz] of hi ? [[-16.8, -1], [16.8, -1], [-8, -16.8], [8, -16.8], [-8, 16.8], [8, 16.8]] : [[-16.8, -1], [16.8, -1], [-8, -16.8], [8, -16.8]]) {
+    const L = Math.hypot(lx, lz), ax = (lx / L) * 1.62, az = (lz / L) * 1.62, ay = 13, by = 4.9, sag = 1.6;
+    let px = ax, py = ay, pz = az;
+    for (let s = 1; s <= seg; s++) {
+      const t = s / seg, x = ax + (lx - ax) * t, z = az + (lz - az) * t, y = ay + (by - ay) * t - sag * Math.sin(Math.PI * t);
+      if (hi) k.st.slab(px, py, pz, x, y, z, 0.035, 0.035, C('#1a1c22'));
+      if (s < seg) k.gl.box(x, y - 0.12, z, 0.17, 0.2, 0.17, C(BUL[s % BUL.length], 2.2));
+      px = x; py = y; pz = z;
+    }
+  }
+}
+
+/** 'high' only, purely visual: power cables / festoon strings across the streets between building faces, some with bulbs or lanterns */
+function streetCables(k) {
+  if (k.q !== 'high') return;
+  const d = k.d, WIRE = C('#15161a');
+  const hAt = (x, z) => { let h = 0; for (const r of k.rects) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && r.h > h) h = r.h; return h; };
+  const cable = (ax, az, bx, bz, runX) => {
+    const y = d(7.0, 9.8), sag = d(0.4, 1.1), ha = hAt(ax, az), hb = hAt(bx, bz);
+    if (ha < y + 1 || hb < y + 1) return;
+    k.nCables = (k.nCables || 0) + 1;
+    const kind = d(0, 1), n = 12, yb = y + d(-1, 1);
+    let px = ax, py = y, pz = az;
+    for (let s = 1; s <= n; s++) {
+      const t = s / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, yy = y + (yb - y) * t - sag * Math.sin(Math.PI * t);
+      k.st.slab(px, py, pz, x, yy, z, 0.07, 0.07, WIRE);
+      if (kind < 0.45 && s < n) k.gl.box(x, yy - 0.12, z, 0.22, 0.26, 0.22, C(k.dpick(['#ffd27a', '#ff7ad8', '#7af0ff', '#ffe9b0']), 2.0));
+      else if (kind < 0.6 && (s === 4 || s === 8)) { k.st.box(x, yy - 0.35, z, 0.03, 0.5, 0.03, WIRE); k.gl.t('sph', x, yy - 0.8, z, 0.55, 0.7, 0.55, C(k.dpick(['#ff5a3a', '#ffb347', '#ff3fb0']), 1.6)); }
+      px = x; py = yy; pz = z;
+    }
+    if (kind >= 0.6 && kind < 0.75) { // a second, parallel power line
+      const ox = runX ? 0 : 0.35, oz = runX ? 0.35 : 0;
+      k.st.slab(ax + ox, y + 0.5, az + oz, (ax + bx) / 2 + ox, (y + yb) / 2 + 0.5 - sag, (az + bz) / 2 + oz, 0.06, 0.06, WIRE);
+      k.st.slab((ax + bx) / 2 + ox, (y + yb) / 2 + 0.5 - sag, (az + bz) / 2 + oz, bx + ox, yb + 0.5, bz + oz, 0.06, 0.06, WIRE);
+    }
+  };
+  for (const c of M_XS) for (let z = -128; z < 88; z += d(12, 22)) { if (M_ZS.some((zz) => Math.abs(zz - z) < 10)) continue; cable(c - 8.4, z, c + 8.4, z + d(-2, 2), true); }
+  for (const c of M_ZS) for (let x = -128; x < 128; x += d(12, 22)) { if (M_XS.some((xx) => Math.abs(xx - x) < 10)) continue; cable(x, c - 8.4, x + d(-2, 2), c + 8.4, false); }
+}
+
 function buildMetropol(quality) {
   const q = resolveQuality(quality);
   const k = makeKit('metropol', q, 0x4d3e7a, M_HALF, terrainM);
@@ -1863,12 +1965,13 @@ function buildMetropol(quality) {
   for (const [x, z] of [[-6.6, 0], [6.6, 0], [0, -6.6], [0, 6.6]]) k.ad.radial(x, 0.115, z, 3.4, C('#29e8ff', 0.2), k.Q(6, 8, 12), 0.35);
   // holo rings around the obelisk (own meshes, rotated in update)
   const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#29e8ff').multiplyScalar(2.2), toneMapped: false, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
-  const ringGeo = new THREE.TorusGeometry(6.2, 0.1, 6, 64);
+  const ringGeo = new THREE.TorusGeometry(6.2, 0.1, k.q === 'high' ? 6 : 4, k.q === 'high' ? 64 : 40); // thin: 4×40 reads the same on phones
   const ring1 = new THREE.Mesh(ringGeo, ringMat); ring1.position.set(0, 17, 0); ring1.rotation.x = Math.PI / 2;
-  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.08, 6, 48), ringMat); ring2.position.set(0, 21.5, 0); ring2.rotation.x = Math.PI / 2 + 0.3;
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.08, k.q === 'high' ? 6 : 4, k.q === 'high' ? 48 : 28), ringMat); ring2.position.set(0, 21.5, 0); ring2.rotation.x = Math.PI / 2 + 0.3;
   ring1.name = 'holoRing1'; ring2.name = 'holoRing2';
   k.scene.add(ring1, ring2);
   k.landmarks.push({ name: 'Nova Meydanı', x: 0, z: 0 });
+  plazaDress(k);
 
   // ── park "Işık Parkı"
   k.st.mm(30, 0.06, -66, 66, 0.1, -30, C('#2f5a34'));
@@ -2035,7 +2138,7 @@ function buildMetropol(quality) {
   for (const [, , hx, hz] of lampAt) {
     k.ad.radial(hx, 0.08, hz, 5.2, C('#ffc078', 0.26), k.Q(8, 10, 16), 0.32);
     if (k.q === 'high') k.ad.radial(hx, 0.085, hz, 2.4, C('#ffe2b0', 0.24), 10, 0.55);
-    if (k.q === 'high') k.ad.coneGrad(hx, 6.26, hz, 0.24, 2.7, 6.15, C('#ffd2a0', 0.05), [0, 0, 0], 12);
+    if (k.q === 'high') k.ad.coneGrad(hx, 6.26, hz, 0.24, 2.7, 6.15, C('#ffd2a0', 0.014), [0, 0, 0], 12); // additive linear light: 0.05 read as solid pale cones after sRGB
   }
   // signals: pole + mast arms + 3-lamp housings; lenses are one instanced mesh (lit / dimmed per phase)
   const sigPos = [];
@@ -2079,6 +2182,7 @@ function buildMetropol(quality) {
   signals.update(0, (a, t) => (a === 'x' ? t % 24 < 10 : t % 24 >= 12 && t % 24 < 22));
   k.scene.add(sigMesh);
   if (!k.low) streetFurniture(k, lampAt);
+  streetCables(k);
   for (let n = 0; n < k.Q(6, 10, 14); n++) {
     const onX = k.rnd() < 0.5, c = onX ? k.pick(M_XS) : k.pick(M_ZS), a = R(-120, 90);
     const x = onX ? c + R(-2.5, 2.5) : a, z = onX ? a : c + R(-2.5, 2.5);
@@ -2179,6 +2283,9 @@ function result(k, spawn, yaw, update, extra) {
   if (Array.isArray(dv) && Number.isFinite(dv[0]) && Number.isFinite(dv[1])) {
     spawn = new THREE.Vector3(dv[0], 0, dv[1]); spawn.y = k.world.heightAt(dv[0], dv[1]); if (Number.isFinite(dv[2])) yaw = dv[2];
   }
+  // dev screenshots only: globalThis.__NL_MAPA_HIDE = ['decals', ...] hides meshes by name (A/B checks; never set in the game)
+  const hide = globalThis.__NL_MAPA_HIDE;
+  if (Array.isArray(hide)) k.scene.traverse((o) => { if (hide.includes(o.name)) o.visible = false; });
   const W = k.world;
   const bounds = { minX: -k.half, maxX: k.half, minZ: -k.half, maxZ: k.half };
   let calls = 0;
@@ -2186,7 +2293,7 @@ function result(k, spawn, yaw, update, extra) {
   return {
     id: k.id, scene: k.scene, colliders: W.list, heightAt: W.heightAt, surfaceAt: (x, z, y) => W.heightAt(x, z, y ?? 1e9),
     spawn, spawnYaw: yaw, pois: k.pois, bounds, landmarks: k.landmarks, ...extra,
-    minimap: { rects: k.rects, water: k.waterRects }, stats: { drawCalls: calls, colliders: W.list.length, buildings: k.blds.length, pois: k.pois.length, quality: k.q },
+    minimap: { rects: k.rects, water: k.waterRects }, stats: { drawCalls: calls, colliders: W.list.length, buildings: k.blds.length, pois: k.pois.length, quality: k.q, cables: k.nCables || 0 },
     update, dispose: makeDispose(k),
   };
 }
@@ -2208,6 +2315,55 @@ function yDistrict(i, j) {
   if (i === 2 && j === 1) return 'lean';
   if (i === 0 && j === 0) return 'fallen';
   return 'ruin';
+}
+
+/** survivor camp at the spawn crossing (decor stream; small colliders): burning barrels with light pools and smoke,
+ *  a sandbag arc, a tarp lean-to over crates, a bent street sign and scattered bricks. */
+function survivorCamp(k, ty, fireP, smokeP, emb) {
+  if (k.low) return; // phones: today's crossing
+  const d = k.d, W = k.world, hi = k.q === 'high', RUST = C('#5a3424'), RUST2 = C('#7a4a2e'), BAG = ['#8a7a5a', '#7a6c50', '#968660'];
+  const barrel = (x, z) => {
+    const y = ty(x, z);
+    k.st.t(k.cy, x, y + 0.45, z, 0.64, 0.9, 0.64, RUST); k.st.t('cyl', x, y + 0.9, z, 0.68, 0.06, 0.68, RUST2);
+    if (hi) for (const yy of [0.3, 0.6]) k.st.t('cyl', x, y + yy, z, 0.67, 0.05, 0.67, RUST2);
+    k.gl.t(k.cy, x, y + 0.88, z, 0.5, 0.03, 0.5, C('#ff8a30', 2.6));
+    for (let j = 0; j < k.Q(5, 8, 12); j++) fireP.push({ x: x + d(-0.2, 0.2), y: y + 0.95, z: z + d(-0.2, 0.2), life: d(0.6, 1.1), size: d(0.7, 1.3), spread: 0.25 });
+    for (let j = 0; j < k.Q(1, 2, 4); j++) emb.push({ x, y: y + 1.1, z, life: d(1.5, 3), size: d(0.12, 0.25), spread: 1.5 });
+    for (let j = 0; j < k.Q(2, 3, 5); j++) smokeP.push({ x, y: y + 1.6, z, life: d(6, 10), size: d(2.5, 4.5), spread: 1.6 });
+    k.ad.radial(x, y + 0.2, z, 6.5, C('#ff6a20', 0.5), k.Q(8, 10, 16), 0.36);
+    W.add(x - 0.34, y, z - 0.34, x + 0.34, y + 0.95, z + 0.34);
+  };
+  barrel(-4.8, 6.2); barrel(7.2, 3.4);
+  // sandbag arc (two staggered courses) west of the crossing
+  {
+    const cx = -6.6, cz = 8.6, n = k.Q(5, 5, 9);
+    let y0 = Infinity, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let row = 0; row < 2; row++) for (let i = 0; i < n - row; i++) {
+      const a = -0.9 + (i + row * 0.5) / (n - 1) * 1.8, x = cx + Math.sin(a) * 2.6, z = cz - Math.cos(a) * 0.9 + 0.4, y = ty(x, z);
+      k.st.t(k.sp, x, y + 0.17 + row * 0.3, z, 0.72, 0.34, 0.44, C(k.dpick(BAG)), -a + d(-0.1, 0.1));
+      y0 = Math.min(y0, y); x0 = Math.min(x0, x - 0.4); x1 = Math.max(x1, x + 0.4); z0 = Math.min(z0, z - 0.3); z1 = Math.max(z1, z + 0.3);
+    }
+    W.add(x0, y0, z0, x1, y0 + 0.62, z1);
+  }
+  // tarp lean-to over supply crates (south-east of the spawn)
+  {
+    const x = 10.4, z = -6.4, y = ty(x, z), TARP = C(k.dpick(['#3a5a6a', '#5a6040', '#6a3a30']), 0.9), POLE = C('#3a3430');
+    for (const dx of [-1.6, 1.6]) { k.st.box(x + dx, y + 1.2, z + 1.1, 0.1, 2.4, 0.1, POLE); k.st.box(x + dx, y + 0.5, z - 1.1, 0.1, 1.0, 0.1, POLE); }
+    k.st.slab(x, y + 2.42, z + 1.25, x, y + 1.02, z - 1.35, 3.8, 0.04, TARP);
+    if (hi) for (const dx of [-1.9, 1.9]) k.st.box(x + dx, y + 1.5, z + 1.25, 0.04, 1.7, 0.04, C('#2a2420'), 0, 0, dx * 0.08);
+    const crate = (cx, cz, s, ry) => { const cy = ty(cx, cz); k.st.box(cx, cy + s / 2, cz, s, s, s, C(k.dpick(['#6a5236', '#5a4630', '#7a5e3a'])), ry); if (hi) k.st.box(cx, cy + s / 2, cz, s * 1.02, s * 0.12, s * 1.02, C('#3a2c1e'), ry); };
+    crate(x - 0.9, z - 0.3, 0.8, 0.2); crate(x + 0.2, z - 0.4, 0.7, -0.3); crate(x - 0.6, z - 0.3 + 0.05, 0.5, 0.6);
+    W.add(x - 1.35, y, z - 0.8, x + 0.6, y + 0.8, z + 0.1);
+    k.gl.t('sph0', x + 1.1, y + 0.25, z - 0.2, 0.16, 0.22, 0.16, C('#ffe0a0', 2.2)); // a lantern on the ground
+    k.ad.radial(x + 1.1, y + 0.2, z - 0.2, 2.4, C('#ffc070', 0.25), 10, 0.45);
+  }
+  // bent street sign
+  { const x = -3.4, z = -6.8, y = ty(x, z); k.st.box(x, y + 1.3, z, 0.09, 2.7, 0.09, C('#6a6e74'), 0, 0.18, 0.32); k.st.box(x + 0.85, y + 2.45, z + 0.42, 0.9, 0.5, 0.03, C('#2a6a3a'), 0.3, 0.18, 0.32); }
+  // scattered bricks / chunks around the crossing
+  if (hi) for (let n = 0; n < 70; n++) {
+    const a = d(0, TAU), r = d(5, 14), x = 3 + Math.cos(a) * r, z = -2 + Math.sin(a) * r, y = ty(x, z), s = d(0.18, 0.45);
+    k.st.box(x, y + s * 0.3, z, s * 1.6, s * 0.6, s, C(k.dpick(['#7a3e2a', '#6a5a4e', '#8a4a32', '#4e4640'])), d(0, TAU), d(-0.3, 0.3), d(-0.3, 0.3));
+  }
 }
 
 function buildYikik(quality) {
@@ -2560,7 +2716,8 @@ float tN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
   }
   for (const [mx, mz, r] of mounds) for (let d = 0; d < k.Q(2, 3, 5); d++) { const a = R(0, TAU), rr = R(0, r); debris.push([mx + Math.cos(a) * rr, mz + Math.sin(a) * rr, R(0.4, 1.3)]); }
   {
-    const okD = debris.filter(([x, z]) => !(x > PIT.x0 - 0.5 && x < PIT.x1 + 0.5 && z > PIT.z0 - 0.5 && z < PIT.z1 + 0.5));
+    // 'medium' drops every 12th chunk to pay for the survivor camp (same RNG stream, so the layout is unchanged)
+    const okD = debris.filter(([x, z], i) => !(x > PIT.x0 - 0.5 && x < PIT.x1 + 0.5 && z > PIT.z0 - 0.5 && z < PIT.z1 + 0.5) && !(k.q === 'medium' && i % 12 === 11));
     const im = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ flatShading: true }), Math.max(1, okD.length));
     const c = new THREE.Color();
     okD.forEach(([x, z, s], i) => {
@@ -2638,6 +2795,7 @@ float tN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 
   });
   fires.slice(0, k.Q(3, 6, 9)).forEach((f) => { for (let j = 0; j < k.Q(5, 10, 16); j++) smokeP.push({ x: f.x + R(-1, 1), y: f.y + 2, z: f.z + R(-1, 1), life: R(12, 19), size: R(7, 13) * Math.max(0.8, f.s), spread: 4 }); });
   for (const e of k.emit.smoke) for (let j = 0; j < k.Q(4, 7, e.n); j++) smokeP.push({ x: e.x + R(-2, 2), y: e.y, z: e.z + R(-2, 2), life: R(8, 13), size: R(6, 10), spread: 5 });
+  survivorCamp(k, terrainY, fireP, smokeP, emb);
   particles(k, smokeP, { a: C('#3a302c'), b: C('#1a1614'), rise: 2.2, size: 1, alpha: 0.42, wind: [0.9, 0.3], name: 'smoke', order: 6 });
   particles(k, fireP, { a: C('#ffd070', 1.6), b: C('#ff3a10', 1.2), rise: 2.0, size: 1, alpha: 0.85, additive: true, fire: true, name: 'fire', order: 7 });
   particles(k, emb, { a: C('#ffb050', 2), b: C('#ff4010', 1.5), rise: 3.5, size: 1, alpha: 0.9, additive: true, fire: true, name: 'embers', order: 7 });

@@ -1,0 +1,72 @@
+{
+ "tower": {
+  "arenas": [
+   "kule",
+   "gemi",
+   "tapinak",
+   "gezegen",
+   "kapi",
+   "savas",
+   "kristalg",
+   "kozmos",
+   "karadelik",
+   "harabe",
+   "lab"
+  ],
+  "bosses": 11,
+  "problems": []
+ },
+ "worldBoss": [],
+ "arena": {
+  "rivals": 720,
+  "problems": []
+ },
+ "ops": [],
+ "hardSims": [
+  {
+   "name": "tower 100",
+   "win": false,
+   "finished": false,
+   "time": 39,
+   "kills": 10,
+   "errors": [],
+   "warns": []
+  },
+  {
+   "name": "tower 250",
+   "win": false,
+   "finished": false,
+   "time": 40,
+   "kills": 7,
+   "errors": [],
+   "warns": []
+  },
+  {
+   "name": "tower 500",
+   "win": false,
+   "finished": false,
+   "time": 42,
+   "kills": 0,
+   "errors": [],
+   "warns": []
+  },
+  {
+   "name": "rift kadim_taht",
+   "win": false,
+   "finished": false,
+   "time": 40,
+   "kills": 8,
+   "errors": [],
+   "warns": []
+  },
+  {
+   "name": "daily top",
+   "win": false,
+   "finished": false,
+   "time": 39,
+   "kills": 15,
+   "errors": [],
+   "warns": []
+  }
+ ]
+}

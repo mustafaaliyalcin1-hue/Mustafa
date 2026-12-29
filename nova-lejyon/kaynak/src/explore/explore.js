@@ -883,17 +883,19 @@ function sparkles(count, color, size, seed) {
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.userData.ph = ph; pts.userData.own = true;
   return pts;
 }
+// ground decals float a little: maps draw plaza / sidewalk / quay tops up to ~0.1 m above their collider floor (visual-only slabs)
+const DECAL_Y = 0.115;
 function groundDecal(tex, size, color, opacity) {
   const m = new THREE.Mesh(geoOf('decal', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), glowMat(color, opacity, tex));
-  m.scale.set(size, 1, size); m.position.y = 0.04; m.renderOrder = 2; return m;
+  m.scale.set(size, 1, size); m.position.y = DECAL_Y + 0.01; m.renderOrder = 2; return m;
 }
 function blobMesh(size, opacity = 0.5) {
   const m = new THREE.Mesh(geoOf('decal', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)),
     matOf('blob' + opacity, () => new THREE.MeshBasicMaterial({ color: 0x000000, map: texBlob(), transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
-  m.scale.set(size, 1, size); m.position.y = 0.025; m.renderOrder = 1; return m;
+  m.scale.set(size, 1, size); m.position.y = DECAL_Y; m.renderOrder = 1; return m;
 }
 /** hero contact shadow: dark core under the feet + wide soft falloff (reads as ambient occlusion on every tier) */
-const texContact = () => procTex('contact', (u, v) => { const r = Math.hypot(u, v); return r >= 1 ? 0 : 0.8 * Math.exp(-((r / 0.24) ** 2)) + 0.5 * Math.pow(1 - smooth(0, 1, r), 1.8); }, 64);
+const texContact = () => procTex('contact', (u, v) => { const r = Math.hypot(u, v); return r >= 1 ? 0 : 0.55 * Math.exp(-((r / 0.3) ** 2)) + 0.62 * Math.pow(1 - smooth(0, 1, r), 1.25); }, 64);
 const shadowsOn = () => !!(Rn.R?.renderer?.shadowMap?.enabled || globalThis.__NL_SHADOWS);
 const opaqueLit = (m) => !!m && !m.transparent && !m.isMeshBasicMaterial && !m.isShaderMaterial && !m.isPointsMaterial && !m.isSpriteMaterial;
 const solidM = (m) => !!m && !m.transparent && !m.isPointsMaterial && !m.isSpriteMaterial;
@@ -989,12 +991,15 @@ export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
     box.scale.setScalar(big ? (tier === 'efsanevi' ? 1.45 : 1.3) : 1);
     const beam = new THREE.Mesh(geoOf('beam2', () => new THREE.CylinderGeometry(0.16, 0.5, 7, 14, 1, true).translate(0, 3.5, 0)), glowMat(S.glow, 0.5, texBeam()).clone());
     beam.renderOrder = 3; g.add(beam); vis.own = [beam.material];
-    let ring = null, pts = null, blob = null;
+    let ring = null, pts = null, blob = null, aura = null;
     if (hi) {
       ring = groundDecal(texRing(), big ? 3.4 : 2.7, S.glow, 0.7); blob = blobMesh(big ? 2.2 : 1.7, 0.45);
       pts = sparkles(14, S.glow, 0.12, seed); g.add(ring, blob, pts);
+      // warm aura behind the chest (one shared additive sprite material per tier, pulses with the trim)
+      aura = new THREE.Sprite(matOf('chestAura' + tier, () => new THREE.SpriteMaterial({ color: S.glow, map: texGlow(), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: true })));
+      aura.position.y = 0.55; aura.scale.setScalar(big ? 3.1 : 2.4); aura.renderOrder = 2; box.add(aura);
     }
-    vis.parts = { lidP, beam, box, ring, sparkles: pts };
+    vis.parts = { lidP, beam, box, ring, sparkles: pts, aura };
     const ph = (seed % 1000) / 160;
     vis.update = (dt, time, p) => {
       const target = p.done ? 1 : 0; vis.open += (target - vis.open) * Math.min(1, dt * 5); lidP.rotation.x = -1.9 * vis.open;
@@ -1002,6 +1007,7 @@ export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
       box.position.y = live * (0.1 + 0.06 * Math.sin(time * 2.1 + ph)); box.rotation.z = live * 0.025 * Math.sin(time * 1.3 + ph);
       if ((trim.material === trimOn) === !!p.done) trim.material = lidT.material = p.done ? trimOff : trimOn;
       if (!p.done) trimOn.emissiveIntensity = S.ei * (0.75 + 0.45 * (0.5 + 0.5 * Math.sin(time * 3)));
+      if (aura) { aura.visible = vis.open < 0.6 && p.dist < 70; aura.material.opacity = 0.32 + 0.16 * (0.5 + 0.5 * Math.sin(time * 3)); }
       beam.visible = vis.open < 0.9; beam.scale.set(1, 0.35 + 0.65 * live, 1); beam.material.opacity = (0.32 + 0.12 * Math.sin(time * 3)) * live;
       if (ring) { const far = p.dist > 55; ring.visible = !far && vis.open < 0.98; ring.material.opacity = 0.55 + 0.15 * Math.sin(time * 2.4); ring.scale.setScalar((big ? 3.4 : 2.7) * (1 + 0.04 * Math.sin(time * 2.4))); }
       if (pts) {
@@ -1018,7 +1024,7 @@ export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
   } else if (t === 'secret' || t === 'item') {
     const col = t === 'secret' ? POI_COLORS.secret : POI_COLORS.item;
     const gemMat = stdMat(col, { emissive: col, ei: 0.8, metal: 0.25, rough: 0.12, flat: true });
-    const gem = new THREE.Mesh(geoOf('gem2', () => new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.6, 1)), gemMat);
+    const gem = new THREE.Mesh(geoOf('gem2', () => new THREE.OctahedronGeometry(0.3, 0).scale(1, 1.6, 1)), gemMat); gem.scale.setScalar(1.2);
     const halo = new THREE.Mesh(geoOf('halo2', () => new THREE.TorusGeometry(0.62, 0.02, 6, 48)), glowMat(col, 0.75));
     const pivot = new THREE.Group(); pivot.position.y = 1.15; pivot.add(gem, halo); g.add(pivot);
     halo.rotation.x = 1.25;
@@ -1026,8 +1032,8 @@ export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
     if (hi) {
       halo2 = new THREE.Mesh(halo.geometry, halo.material); halo2.rotation.set(1.25, 0, 1.1); halo2.scale.setScalar(0.82);
       spr = new THREE.Sprite(matOf('spr' + col, () => new THREE.SpriteMaterial({ color: col, map: texGlow(), transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })));
-      spr.scale.setScalar(1.7); pts = sparkles(10, col, 0.09, seed); pts.position.y = -1.15; ring = groundDecal(texRing(), 1.8, col, 0.45); ring.position.y = -1.11;
-      pivot.add(halo2, spr, pts, ring);
+      spr.scale.setScalar(2.1); pts = sparkles(14, col, 0.1, seed); pts.position.y = -1.15; ring = groundDecal(texRing(), 1.8, col, 0.45);
+      pivot.add(halo2, spr, pts); g.add(ring);
     }
     vis.parts = { gem, halo, halo2, glow: spr, sparkles: pts };
     const ph = (seed % 997) / 150;
@@ -1037,8 +1043,8 @@ export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
       gem.rotation.y += dt * 1.6; pivot.position.y = 1.15 + Math.sin(time * 2 + ph) * 0.12;
       halo.rotation.z = time * 1.4; if (halo2) halo2.rotation.z = -time * 1.9;
       const sh = Math.pow(0.5 + 0.5 * Math.sin(time * 6.3 + ph), 4); // shimmer flicker
-      gemMat.emissiveIntensity = 0.6 + 0.9 * sh; halo.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
-      if (spr) { spr.material.opacity = 0.45 + 0.4 * sh; spr.scale.setScalar(1.5 + 0.35 * sh); }
+      gemMat.emissiveIntensity = 0.95 + 1.1 * sh; halo.scale.setScalar(1 + 0.08 * Math.sin(time * 4));
+      if (spr) { spr.material.opacity = 0.6 + 0.35 * sh; spr.scale.setScalar(1.9 + 0.5 * sh); }
       if (pts) {
         pts.visible = p.dist < 40; if (!pts.visible) return;
         const a = pts.geometry.attributes.position, A = a.array, P2 = pts.userData.ph;
@@ -1106,7 +1112,7 @@ export function buildPoiVisual(poi, quality = 'medium', opts = {}) {
     const mark = new THREE.Group();
     const sym = new THREE.Mesh(G_EXCL, M_OFFER);
     const halo = new THREE.Sprite(S_OFFER); halo.scale.setScalar(0.95); halo.position.y = 0.24;
-    mark.add(halo, sym); g.add(mark);
+    mark.add(halo, sym); mark.scale.setScalar(hi ? 1.35 : 1.2); g.add(mark);
     let ring = null, blob = null;
     if (hi) { ring = groundDecal(texRing(), 1.9, '#facc15', 0.55); g.add(ring); if (!opts.markerOnly) { blob = blobMesh(1.3, 0.45); g.add(blob); } }
     const topY = rig?.height || fin(poi.data?.height, 1.9);
@@ -1700,9 +1706,9 @@ function createSession(mapId, heroId, done) {
   function updateHeroAnim(dt) {
     heroObj.position.copy(sim.pos); heroObj.rotation.y = sim.facing;
     const g = sim.groundAt(sim.pos.x, sim.pos.z, sim.pos.y + 0.1);
-    shadow.position.set(sim.pos.x, g + 0.03, sim.pos.z);
-    const hgt = Math.max(0, sim.pos.y - g); const sc = (1.55 + 0.25 * clamp(hgt * 0.15, 0, 1)) * clamp(sim.radius / 0.36, 0.8, 2.6);
-    shadow.scale.setScalar(sc); shadow.material.opacity = clamp((keyLight ? 0.5 : 0.62) * (1 - hgt * 0.09), 0.06, 0.62);
+    shadow.position.set(sim.pos.x, g + DECAL_Y, sim.pos.z);
+    const hgt = Math.max(0, sim.pos.y - g); const sc = (1.7 + 0.3 * clamp(hgt * 0.15, 0, 1)) * clamp(sim.radius / 0.36, 0.8, 2.6);
+    shadow.scale.setScalar(sc); shadow.material.opacity = clamp((keyLight ? 0.62 : 0.72) * (1 - hgt * 0.09), 0.06, 0.72);
     if (!anim) return;
     let want = 'loco';
     if (sim.state === 'fly') want = 'fly'; else if (sim.state === 'air') want = 'air';
@@ -1772,7 +1778,12 @@ function createSession(mapId, heroId, done) {
   emit('exploreStart', { mapId, heroId });
   updateCamera(1, false);
   setTimeout(() => { if (!ended) flash(def.name || mapId, def.desc || 'Keşfe çık: sandıkları, gizemleri ve görevleri bul.', 3200); }, 200);
-  const handle = { sim, finish, frame, camera, controls: () => ctl, interact: doInteract };
+  // devPlace: screenshot / test helper — put the hero at (x, z) on the ground, facing + camera yaw `yaw`, camera snapped behind
+  const devPlace = (x, z, yaw = sim.facing, y = 0) => {
+    sim.pos.set(fin(x), 0, fin(z)); sim.pos.y = fin(safe(() => sim.groundAt(sim.pos.x, sim.pos.z, fin(y) + 1), 0));
+    sim.facing = cam.yaw = fin(yaw); cam.userT = 0; snapCam(); updateHeroAnim(0); updateCamera(1, false);
+  };
+  const handle = { sim, finish, frame, camera, controls: () => ctl, interact: doInteract, devPlace };
   __internal.current = handle;
   return handle;
 }

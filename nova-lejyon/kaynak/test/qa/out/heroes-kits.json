@@ -1,0 +1,31 @@
+{
+ "fingerprintDuplicates": {
+  "heroesSharingAFunctionalKit": 0,
+  "distinctKits": 2033
+ },
+ "costumes": {
+  "total": 20330,
+  "tier": 0,
+  "unlock": 0,
+  "price": 0,
+  "shape": 0,
+  "anim": 0,
+  "parts": 0,
+  "text": 0,
+  "dupId": 0,
+  "count": 0
+ },
+ "builds": {
+  "heroes": 300,
+  "msPerHero": 20.1,
+  "avgTris": 8136,
+  "classRarityCovered": 72,
+  "problems": []
+ },
+ "costumeBuilds": {
+  "heroes": 30,
+  "sameMeshAsBase": [],
+  "problems": []
+ },
+ "deadParams": []
+}

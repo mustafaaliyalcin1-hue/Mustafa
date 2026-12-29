@@ -456,6 +456,22 @@ function membraneGeo(key, P, tris) {
 }
 const fan = (n) => { const t = []; for (let i = 1; i < n - 1; i++) t.push([0, i, i + 1]); return t; };
 function latheGeo(key, pts, seg = 18) { return gc('lathe:' + key + Q, () => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), sq(seg))); }
+// Lathe with radial fold ridges (robes, skirts): n folds whose depth grows toward the hem (y = pts[last]).
+function foldLathe(key, pts, seg = 24, folds = 10, amp = 0.06) {
+  return gc('flathe:' + key + Q, () => {
+    const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), sq(seg)), P = g.attributes.position;
+    const y0 = pts[0][1], y1 = pts[pts.length - 1][1];
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), a = Math.atan2(z, x), t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0 || 1)));
+      const k = 1 + amp * Math.pow(t, 1.2) * (Math.sin(a * folds) * 0.75 + Math.sin(a * folds * 3 + 1.1) * 0.25);
+      P.setX(i, x * k); P.setZ(i, z * k);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+}
+// lighten (k > 0) / darken (k < 0) a hex colour toward white / black
+const shade = (hex, k) => { const c = new THREE.Color(hex); return '#' + (k >= 0 ? c.lerp(new THREE.Color('#ffffff'), k) : c.multiplyScalar(1 + k)).getHexString(); };
 function helixGeo(key, turns, r, h, tubeR, n = 48) {
   return gc('helix:' + key + Q, () => {
     const p = [], N = isLo() ? Math.round(n * 0.6) : isHi() ? n * 2 : n;
@@ -482,7 +498,7 @@ function taperTube(key, pts, radial = 14, perSeg = 3, flatten = 1) {
       }
     };
     for (let i = 0; i <= N; i++) { const t = i / N; ringAt(i, t, rad(t)); }
-    for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + R + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + R + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); } // outward-facing winding
     // end caps (fans)
     for (const [ri, t, dir] of [[0, 0, -1], [N, 1, 1]]) {
       curve.getPointAt(t, P); const c0 = pos.length / 3, tg = frames.tangents[ri];
@@ -971,7 +987,7 @@ function humanBody(B, o) {
 /* ================================================================== 1. time serpent */
 function bSerpent(B) {
   const { kit, root, up, C, st } = B;
-  const scaleM = kit.mat(C.primary, { metal: 0.55, rough: 0.38, kind: 'scales', rep: 9, rim: 0.45 }), belly = kit.mat(C.secondary, { metal: 0.45, rough: 0.45, kind: 'leather', rep: 4, rim: 0.4 });
+  const scaleM = kit.mat(shade(C.primary, 0.16), { metal: 0.55, rough: 0.38, kind: 'scales', rep: 9, rim: 0.5 }), belly = kit.mat(shade(C.secondary, 0.08), { metal: 0.45, rough: 0.45, kind: 'leather', rep: 4, rim: 0.4 });
   const scute = B.lo ? belly : kit.mat('#5e4a28', { metal: 0.5, rough: 0.5, rim: 0 }), dorsal = B.lo ? scaleM : kit.mat('#4e4430', { metal: 0.6, rough: 0.32, kind: 'scales', rep: 5, rim: 0.5 });
   const gold = kit.mat(C.accent, { metal: 0.9, rough: 0.22, kind: 'metal', rep: 2 }), glow = kit.mat(C.glow, { glow: true, ei: 1.5 }), dark = kit.mat(C.skin, { metal: 0.3, rough: 0.7 });
   const hoodM = kit.mat(C.primary, { metal: 0.4, rough: 0.5, double: true }), sand = kit.mat('#e8c878', { glow: true, ei: 0.9, opacity: 0.75 });
@@ -985,7 +1001,21 @@ function bSerpent(B) {
     pts.push([Math.cos(a) * R, r + t * 0.95, Math.sin(a) * R, r]);
   }
   // one seamless tapered coil (smooth silhouette instead of a stack of cylinders + ball joints)
-  M(coil, taperTube('serpCoil', pts, 16, 3), scaleM);
+  const coilG = taperTube('serpCoil', pts, 16, 3);
+  if (B.lo) M(coil, coilG, scaleM);
+  else { // dorsal diamond chain + dark outline via vertex colours (reads as patterned scales instead of a plain hose)
+    if (!coilG.attributes.color) {
+      const NN = coilG.attributes.normal, UV = coilG.attributes.uv, col = new Float32Array(NN.count * 3);
+      for (let i = 0; i < NN.count; i++) {
+        const ny = NN.getY(i), along = UV.getY(i) * 0.62, tri = Math.abs(along - Math.floor(along) - 0.5) * 2, side = 1 - ny;
+        const e = (1 - tri) * 1.05 - side; // > 0 inside the diamond
+        const c = e > 0.12 ? [1.55, 1.3, 0.85] : e > -0.08 ? [0.5, 0.45, 0.4] : side > 1.35 ? [0.85, 0.8, 0.72] : [1, 1, 1];
+        col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2];
+      }
+      coilG.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    M(coil, coilG, kit.mat(shade(C.primary, 0.2), { metal: 0.55, rough: 0.36, kind: 'scales', rep: 9, rim: 0.5, vc: true, key: 'coilV' }));
+  }
   M(coil, taperTube('serpBelly', pts.map((q) => [q[0], q[1] - q[3] * 0.42, q[2], q[3] * 0.72]), 12, 2, 0.55), belly);
   for (let i = 0; i < N; i++) {
     const p = pts[i], q = pts[i + 1];
@@ -1308,10 +1338,10 @@ function bDarkLeader(B) {
 /* ================================================================== 4. Hiçdev — void titan */
 function bVoidTitan(B) {
   const { kit, root, up, C, st } = B;
-  const obs = kit.mat(C.primary, { metal: 0.6, rough: 0.22, flat: true, kind: 'carbon', rep: 3, rim: 1.4 }), voidM = kit.mat(C.secondary, { metal: 0.2, rough: 0.9, emissive: '#1a0a33', ei: 0.6, kind: 'leather', rep: 3 });
-  const plate = kit.mat(C.accent, { metal: 0.7, rough: 0.3, flat: true, kind: 'hex', rep: 2 }), glow = kit.mat(C.glow, { glow: true, ei: 1.6 });
+  const obs = kit.mat(shade(C.primary, 0.1), { metal: 0.55, rough: 0.4, flat: true, kind: 'carbon', rep: 3, rim: 1.4 }), voidM = kit.mat(C.secondary, { metal: 0.2, rough: 0.9, emissive: '#1a0a33', ei: 0.6, kind: 'leather', rep: 3 });
+  const plate = kit.mat(shade(C.accent, 0.22), { metal: 0.75, rough: 0.38, flat: true, kind: 'hex', rep: 2 }), glow = kit.mat(C.glow, { glow: true, ei: 1.6 });
   const capeV = kit.mat('#ffffff', { rough: 0.85, metal: 0.05, double: true, vc: true, kind: 'fabric', rep: 2, key: 'cape' }), eyeG = B.lo ? glow : kit.mat('#c9a2ff', { glow: true, ei: 2.2, key: 'eye' });
-  const black = kit.mat('#000000', { metal: 1, rough: 0.02 }), star = kit.mat('#e6d8ff', { glow: true, ei: 1.6 });
+  const black = kit.mat('#000000', { metal: 1, rough: 0.12 }), star = kit.mat('#e6d8ff', { glow: true, ei: 1.6 });
   const disk = kit.mat('#7a3cff', { glow: true, ei: 1.25, opacity: 0.62, double: true }), diskHot = kit.mat('#c58cff', { glow: true, ei: 1.5, opacity: 0.75, double: true, key: 'diskHot' });
   const bodyR = humanBody(B, { H: 9.4, w: 1.38, l: 1.5, d: 1.15, arm: 1.22, leg: 0.95, mats: { armor: obs, under: voidM, skin: obs, trim: plate, glow }, armored: true, pauldron: 1.5, faulds: true, noHead: true, handK: 1.25, claw: obs });
   const { b, v, s, hr } = bodyR;
@@ -1346,15 +1376,17 @@ function bVoidTitan(B) {
   const eyeRim = M(b.head, G.tor(0.12, 28), eyeG, [0, hc[1] + hr * 0.2, hr * 0.4], hr * 0.5);
   void eyeRim;
   M(b.head, G.sph(1), eyeG, [0, hc[1] + hr * 0.2, hr * 0.62], [hr * 0.12, hr * 0.12, hr * 0.05]); // pinpoint pupil-star
-  kit.halo(b.head, [0, hc[1] + hr * 0.2, hr * 0.7], hr * 2.2, C.glow, { opacity: 0.45 });
+  kit.halo(b.head, [0, hc[1] + hr * 0.2, hr * 0.7], hr * 1.5, C.glow, { opacity: 0.34 });
   if (!B.lo) runeRing(b.head, hr * 1.9, 18, glow, [0, hc[1] + hr * 0.5, -hr * 0.9], hr * 0.16);
   const horns = piv(b.head, 'horns', [0, hc[1] + hr * 1.3, 0]);
   for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.45; M(horns, G.oct(), i === 2 ? glow : obs, [Math.sin(a) * hr * 0.9, Math.cos(a) * hr * 0.4, -hr * 0.2], [hr * 0.14, hr * (0.7 - Math.abs(i - 2) * 0.15), hr * 0.14], [0, 0, -a]); }
   // floating obsidian plates around the torso
   const plates = [];
+  // the orbiting plates are flat mirrors: rougher, dimmer-env variants so a plate turning into the sun can't flash a bloom star
+  const obsF = B.lo ? obs : kit.mat(shade(C.primary, 0.1), { metal: 0.5, rough: 0.5, flat: true, env: 0.4, key: 'obsF' }), plateF = B.lo ? plate : kit.mat(shade(C.accent, 0.22), { metal: 0.6, rough: 0.5, flat: true, env: 0.4, key: 'plateF' });
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * TAU + 0.3, p = piv(b.spine, 'plate' + i, [Math.cos(a) * 0.3 * s, (0.05 + (i % 3) * 0.12) * s, Math.sin(a) * 0.24 * s]);
-    M(p, G.box(), i % 2 ? obs : plate, [0, 0, 0], [0.09 * s, 0.13 * s, 0.015 * s], [0, -a + HALF, 0]);
+    M(p, G.box(), i % 2 ? obsF : plateF, [0, 0, 0], [0.09 * s, 0.13 * s, 0.015 * s], [0, -a + HALF, 0]);
     plates.push([p, a, i]);
   }
   // debris ring around the waist
@@ -1364,7 +1396,8 @@ function bVoidTitan(B) {
   cape(B, b.hips, { pos: [0, -0.02 * s, -0.15 * s], w: 0.36 * s, wTop: 0.3 * s, len: 0.42 * s, mat: capeV, color: '#0d0a16', trim: '#6a3cff', tatter: true, seed: 4, base: 0.05, amp: 0.05, flare: 0.3 });
   if (!B.lo) cape(B, b.hips, { pos: [0, -0.02 * s, 0.15 * s], w: 0.26 * s, wTop: 0.2 * s, len: 0.36 * s, mat: capeV, color: '#0d0a16', trim: '#6a3cff', tatter: true, seed: 8, base: 0.04, amp: 0.04, flare: 0.25, side: -1 });
   // void tendrils from the back (high) / wisps (medium, low)
-  if (B.hi) tendrils(B, b.chest, [-1.5, -0.5, 0.5, 1.5].map((k) => ({ p: [k * 0.07 * s, 0.25 * s, -0.15 * s], rx: -2.3, rz: k * 0.35 })), { mat: voidM, glow, tip: glow, len: 0.6 * s, r: 0.03 * s, segs: 6, amp: 0.25, speed: 1.1, curl: 0.12, seed: 2 });
+  const tGlow = B.hi ? kit.mat(C.glow, { glow: true, ei: 0.85, key: 'tendrilGlow' }) : glow; // dim rings/tips (a full-strength tip bloomed into a white star)
+  if (B.hi) tendrils(B, b.chest, [-1.5, -0.5, 0.5, 1.5].map((k) => ({ p: [k * 0.07 * s, 0.25 * s, -0.15 * s], rx: -2.3, rz: k * 0.35 })), { mat: voidM, glow: tGlow, tip: tGlow, len: 0.6 * s, r: 0.03 * s, segs: 6, amp: 0.25, speed: 1.1, curl: 0.12, seed: 2 });
   const wisps = [];
   if (!B.hi) for (let i = 0; i < 4; i++) { const w = piv(b.chest, 'wisp' + i, [(i - 1.5) * 0.08 * s, 0.25 * s, -0.16 * s]); M(w, G.cone(5), kit.mat(C.glow, { glow: true, ei: 1.2, opacity: 0.5 }), [0, 0.12 * s, -0.04 * s], [0.03 * s, 0.25 * s, 0.03 * s], [-0.5, 0, 0]); wisps.push(w); }
   up.push((dt, t) => {
@@ -1504,9 +1537,11 @@ function bEmpress(B) {
 /* ================================================================== 6. Tufan — storm colossus */
 function bStorm(B) {
   const { kit, root, up, C, st } = B;
-  const rock = kit.mat(C.primary, { metal: 0.15, rough: 0.85, flat: true, kind: 'rock', rep: 3, rim: 1.3 }), rock2 = kit.mat(C.secondary, { metal: 0.15, rough: 0.9, flat: true, kind: 'rock', rep: 4 });
-  const pale = kit.mat(C.accent, { metal: 0.5, rough: 0.4, kind: 'metal', rep: 2 }), glow = kit.mat(C.glow, { glow: true, ei: 1.8 }), skin = kit.mat(C.skin, { metal: 0.1, rough: 0.8, flat: true, kind: 'rock', rep: 3 });
-  const cloud = kit.mat('#6e7a8c', { metal: 0, rough: 1, opacity: 0.6, double: true }), cloud2 = kit.mat('#b4c0d0', { metal: 0, rough: 1, opacity: 0.4, double: true });
+  const rock = kit.mat(shade(C.primary, 0.14), { metal: 0.15, rough: 0.85, flat: true, kind: 'rock', rep: 3, rim: 1.3 }), rock2 = kit.mat(C.secondary, { metal: 0.15, rough: 0.9, flat: true, kind: 'rock', rep: 4 });
+  const pale = kit.mat(C.accent, { metal: 0.5, rough: 0.4, kind: 'metal', rep: 2 }), glow = kit.mat(C.glow, { glow: true, ei: 1.8 }), skin = kit.mat(shade(C.skin, 0.1), { metal: 0.1, rough: 0.8, flat: true, kind: 'rock', rep: 3 });
+  const slate = !B.hi ? rock : kit.mat(shade(C.primary, 0.32), { metal: 0.2, rough: 0.7, flat: true, kind: 'rock', rep: 2, rim: 1.1 }); // weathered top faces of the big slabs
+  // clouds: no rim / almost no env so the puffs read as vapour, not soap bubbles
+  const cloud = kit.mat('#6e7a8c', { metal: 0, rough: 1, opacity: 0.6, double: true, rim: 0, env: 0.12 }), cloud2 = kit.mat('#b4c0d0', { metal: 0, rough: 1, opacity: 0.4, double: true, rim: 0, env: 0.12 });
   const stormCore = kit.mat('#2c3442', { metal: 0.1, rough: 0.9, opacity: 0.55, double: true, emissive: '#1a3a50', ei: 0.5, key: 'stormCore' });
   const bolt = kit.mat('#bff4ff', { glow: true, ei: 2.3 }), eyeG = B.lo ? glow : kit.mat('#9ff0ff', { glow: true, ei: 2.2, key: 'eye' });
   const bodyR = humanBody(B, { H: 10.6, w: 1.45, l: 1.45, d: 1.15, arm: 1.15, mats: { armor: rock, under: rock2, skin, trim: pale, glow }, armored: true, pauldron: 0, noLegs: true, noHead: true, handK: 1.3 });
@@ -1516,6 +1551,21 @@ function bStorm(B) {
   vein(b.chest, [[0.02 * s, 0.05 * s, 0.155 * s], [0.07 * s, 0.13 * s, 0.15 * s], [0.04 * s, 0.2 * s, 0.155 * s], [0.13 * s, 0.28 * s, 0.12 * s]]);
   vein(b.chest, [[-0.03 * s, 0.07 * s, 0.155 * s], [-0.09 * s, 0.16 * s, 0.15 * s], [-0.05 * s, 0.24 * s, 0.15 * s]]);
   vein(b.spine, [[0, 0.02 * s, 0.115 * s], [0.04 * s, 0.1 * s, 0.11 * s], [-0.02 * s, 0.18 * s, 0.115 * s]]);
+  // massive rock slabs over the torso: pec boulders, a hunched back ridge, abdomen blocks (breaks the banded mannequin read)
+  if (!B.lo) {
+    const IB = B.hi ? 1 : 0;
+    for (const [, x] of SIDES) {
+      M(b.chest, G.ico(IB), rock, [x * 0.1 * s, 0.2 * s, 0.1 * s], [0.13 * s, 0.1 * s, 0.075 * s], [0.2, x * 0.3, x * 0.1]);
+      M(b.chest, G.ico(IB), slate, [x * 0.2 * s, 0.27 * s, -0.02 * s], [0.1 * s, 0.07 * s, 0.11 * s], [0, 0, -x * 0.4]); // trapezius rock
+      M(b.spine, G.ico(0), rock, [x * 0.07 * s, 0.1 * s, 0.09 * s], [0.07 * s, 0.06 * s, 0.045 * s], [0, x * 0.3, 0]);
+      M(b.hips, G.ico(0), rock2, [x * 0.13 * s, -0.04 * s, 0.04 * s], [0.09 * s, 0.07 * s, 0.1 * s], [0, 0, x * 0.3]);
+    }
+    M(b.chest, G.ico(IB), slate, [0, 0.24 * s, -0.12 * s], [0.25 * s, 0.14 * s, 0.1 * s], [0.25, 0, 0]); // hunched back
+    for (let i = 0; i < 5; i++) spike(b.chest, [(i - 2) * 0.07 * s, 0.3 * s, -0.15 * s], [(i - 2) * 0.1 * s, (0.42 + (2 - Math.abs(i - 2)) * 0.04) * s, -0.24 * s], 0.03 * s, i % 2 ? rock2 : rock, 4);
+    vein(b.chest, [[0.17 * s, 0.22 * s, 0.09 * s], [0.2 * s, 0.15 * s, 0.1 * s], [0.16 * s, 0.07 * s, 0.11 * s]]);
+    vein(b.chest, [[-0.15 * s, 0.25 * s, 0.1 * s], [-0.2 * s, 0.17 * s, 0.09 * s]]);
+    for (const [sd, x] of SIDES) { vein(b['el' + sd], [[x * 0.04 * s, -0.04 * s, 0.05 * s], [x * 0.02 * s, -0.14 * s, 0.065 * s], [x * 0.05 * s, -0.24 * s, 0.05 * s]]); M(b['el' + sd], G.ico(0), rock, [x * 0.02 * s, -0.12 * s, -0.02 * s], [0.08 * s, 0.13 * s, 0.075 * s]); } // rock forearm guards
+  }
   // head: stony face, glowing eyes, cloud crown + lightning crown
   const hc = [0, 0.1 * s, 0], hd = piv(b.head, 'headS'); hd.scale.setScalar(1.3); // bigger head reads on the 11 m giant
   M(hd, G.ico(1), skin, [0, hc[1], 0], [hr * 0.9, hr * 1.0, hr * 0.95]);
@@ -1531,14 +1581,15 @@ function bStorm(B) {
   const boulders = [], puffsM = [];
   for (const [sd, x] of SIDES) {
     const bp = piv(b['sh' + sd], 'boulder', [x * 0.04 * s, 0.09 * s, 0]);
-    M(bp, G.ico(1), rock, [0, 0, 0], [0.12 * s, 0.09 * s, 0.11 * s]);
-    M(bp, G.ico(0), rock2, [x * 0.07 * s, 0.05 * s, -0.03 * s], 0.05 * s);
+    M(bp, G.ico(1), rock, [0, 0, 0], [0.16 * s, 0.11 * s, 0.14 * s]);
+    M(bp, G.ico(0), slate, [x * 0.09 * s, 0.06 * s, -0.03 * s], 0.065 * s);
+    if (B.hi) M(bp, G.ico(0), rock2, [-x * 0.05 * s, 0.07 * s, 0.05 * s], 0.045 * s);
     vein(bp, [[-x * 0.05 * s, 0.03 * s, 0.1 * s], [0, 0.07 * s, 0.09 * s], [x * 0.06 * s, 0.04 * s, 0.08 * s]]);
     boulders.push([bp, x]);
     // thunder orb in each fist
     M(b['hand' + sd], G.ico(1), glow, [0, -0.08 * s, 0.03 * s], 0.05 * s);
     kit.halo(b['hand' + sd], [0, -0.08 * s, 0.03 * s], 0.28 * s, C.glow, { opacity: 0.4, pulse: 0.3, ph: x * 2 });
-    if (B.hi) for (let i = 0; i < 3; i++) { const pp = piv(b['sh' + sd], 'mantle' + i, [x * (0.02 + i * 0.05) * s, (0.13 + (i % 2) * 0.03) * s, (i - 1) * 0.07 * s]); M(pp, G.sph(1), i % 2 ? cloud : cloud2, [0, 0, 0], (0.08 + hash(i + x) * 0.04) * s); puffsM.push([pp, i + (x > 0 ? 3 : 0)]); }
+    if (B.hi) for (let i = 0; i < 4; i++) { const pp = piv(b['sh' + sd], 'mantle' + i, [x * (0.0 + i * 0.05) * s, (0.16 + (i % 2) * 0.04) * s, (i - 1.5) * 0.07 * s]); M(pp, G.sph(1), i % 2 ? cloud : cloud2, [0, 0, 0], (0.1 + hash(i + x) * 0.05) * s); puffsM.push([pp, i + (x > 0 ? 4 : 0)]); }
   }
   const orbShell = [];
   for (const [sd] of SIDES) orbShell.push(live(M(b['hand' + sd], G.ico(0), kit.mat(C.glow, { glow: true, ei: 1.5, opacity: 0.35 }), [0, -0.08 * s, 0.03 * s], 0.075 * s)));
@@ -1584,7 +1635,8 @@ function bStorm(B) {
 function bCrystalDragon(B) {
   const { kit, root, up, C, st } = B;
   const K = 2.35;
-  const rock = kit.mat(C.primary, { metal: 0.2, rough: 0.6, flat: true, kind: 'rock', rep: 3, rim: 1.3 }), rock2 = kit.mat(C.secondary, { metal: 0.2, rough: 0.7, flat: true, kind: 'rock', rep: 4 });
+  const rock = kit.mat(shade(C.primary, 0.12), { metal: 0.25, rough: 0.55, flat: true, kind: 'rock', rep: 3, rim: 1.3 }), rock2 = kit.mat(shade(C.secondary, 0.1), { metal: 0.2, rough: 0.7, flat: true, kind: 'rock', rep: 4 });
+  const plateM = kit.mat('#8a9cc8', { metal: 0.45, rough: 0.35, flat: true, kind: 'rock', rep: 2, rim: 0.8 }); // pale crystal-quartz belly / brow plates
   // crystal cluster: a few faceted spires of different sizes leaning outward from p
   const cluster = (bone, p, n, size, lean = 0.4, seed = 0) => {
     for (let i = 0; i < n; i++) {
@@ -1631,14 +1683,23 @@ function bCrystalDragon(B) {
   M(b.chest, G.tor(0.12, 24), cryA, [0, -0.02 * K, 0.62 * K], 0.2 * K);
   // neck
   const nk = [[0, 0, 0], [0, 0.35, 0.25], [0, 0.68, 0.5], [0, 0.92, 0.72]].map(P);
+  if (!B.lo) {
+    M(b.neck, taperTube('cdNeck', [[0, -0.12 * K, -0.12 * K, 0.36 * K], [0, 0.17 * K, 0.1 * K, 0.31 * K], [0, 0.52 * K, 0.36 * K, 0.25 * K], [0, 0.8 * K, 0.6 * K, 0.2 * K], [0, 0.98 * K, 0.8 * K, 0.17 * K]], 12, 3, 0.9), rock);
+    // pale throat keel: a second smooth tube riding the neck's underside (conformal, no protruding tabs)
+    const NP = [[-0.12, -0.12, 0.36], [0.17, 0.1, 0.31], [0.52, 0.36, 0.25], [0.8, 0.6, 0.2], [0.98, 0.8, 0.17]];
+    M(b.neck, taperTube('cdThroat', NP.map(([y, z, r]) => [0, (y - 0.64 * r * 0.52) * K, (z + 0.77 * r * 0.52) * K, r * 0.56 * K]), 10, 3), plateM);
+  }
   for (let i = 0; i < 3; i++) {
-    limbSeg(b.neck, nk[i], nk[i + 1], (0.3 - i * 0.04) * K, rock, 0.85, 0.08, 7);
-    M(b.neck, G.ico(IB > 1 ? 1 : 0), rock2, nk[i + 1], (0.26 - i * 0.035) * K);
+    if (B.lo) { limbSeg(b.neck, nk[i], nk[i + 1], (0.3 - i * 0.04) * K, rock, 0.85, 0.08, 7); M(b.neck, G.ico(0), rock2, nk[i + 1], (0.26 - i * 0.035) * K); }
     spike(b.neck, [nk[i + 1][0], nk[i + 1][1] + 0.12 * K, nk[i + 1][2] - 0.14 * K], [0, nk[i + 1][1] + 0.4 * K, nk[i + 1][2] - 0.38 * K], 0.06 * K, i % 2 ? cryB : cryA, 4);
   }
   // head
-  const H = b.head;
+  const H = piv(b.head, 'headS'); H.scale.setScalar(B.lo ? 1.15 : 1.3); // a heavier head reads at battle distance
   M(H, G.ico(IB), rock, [0, 0.05 * K, 0.18 * K], P([0.24, 0.17, 0.3]));
+  if (!B.lo) for (const x of [-1, 1]) {
+    M(H, G.rbox(), plateM, [x * 0.12 * K, 0.17 * K, 0.3 * K], P([0.11, 0.04, 0.26]), [0.12, x * 0.25, x * 0.35]); // brow ridge
+    M(H, G.oct(), rock2, [x * 0.19 * K, -0.02 * K, 0.12 * K], P([0.06, 0.1, 0.12]), [0, 0, x * 0.5]); // cheek horn base
+  }
   M(H, G.oct(), rock2, [0, 0, 0.55 * K], P([0.17, 0.11, 0.32]));
   M(H, G.oct(), glow, [0, -0.05 * K, 0.55 * K], P([0.12, 0.03, 0.28]));
   const jaw = piv(H, 'jaw', [0, -0.08 * K, 0.12 * K]);
@@ -1660,14 +1721,15 @@ function bCrystalDragon(B) {
     limbSeg(v['arm' + sd], [0, 0, 0], P([0, -0.5, 0.08]), 0.16 * K, rock, 0.8, 0.08, 7);
     M(b['el' + sd], G.ico(0), rock2, [0, 0, 0], 0.13 * K);
     limbSeg(b['el' + sd], [0, 0, 0], P([0, -0.48, -0.02]), 0.12 * K, rock2, 0.85, 0.08, 7);
-    M(b['hand' + sd], G.box(), rock, [0, -0.02 * K, 0.08 * K], P([0.28, 0.1, 0.34]));
+    M(b['hand' + sd], G.rbox(), rock, [0, -0.02 * K, 0.08 * K], P([0.28, 0.1, 0.34]));
     for (let i = -1; i <= 1; i++) spike(b['hand' + sd], [i * 0.09 * K, -0.03 * K, 0.22 * K], [i * 0.1 * K, -0.05 * K, 0.42 * K], 0.035 * K, cryA, 4);
     M(v['leg' + sd], G.ico(1), rock2, [0, 0, 0], P([0.28, 0.3, 0.32]));
     limbSeg(v['leg' + sd], [0, 0, 0], P([0, -0.45, 0.15]), 0.2 * K, rock, 0.75, 0.08, 7);
     M(b['kn' + sd], G.ico(0), rock2, [0, 0, 0], 0.13 * K);
     M(b['kn' + sd], G.oct(), cryB, [x * 0.1 * K, 0.05 * K, -0.08 * K], P([0.04, 0.2, 0.04]), [-0.6, 0, -x * 0.4]);
     limbSeg(b['kn' + sd], [0, 0, 0], P([0, -0.42, -0.12]), 0.13 * K, rock2, 0.8, 0.08, 7);
-    M(b['foot' + sd], G.box(), rock, [0, -0.03 * K, 0.1 * K], P([0.3, 0.1, 0.36]));
+    M(b['foot' + sd], G.rbox(), rock, [0, -0.03 * K, 0.1 * K], P([0.3, 0.1, 0.36]));
+    if (!B.lo) M(b['foot' + sd], G.ico(1), rock, [0, 0.03 * K, -0.02 * K], P([0.16, 0.12, 0.16])); // heel/ankle mass
     for (let i = -1; i <= 1; i++) spike(b['foot' + sd], [i * 0.09 * K, -0.04 * K, 0.24 * K], [i * 0.1 * K, -0.06 * K, 0.42 * K], 0.035 * K, cryA, 4);
     for (let i = 0; i < 3; i++) { M(v['arm' + sd], G.oct(), i % 2 ? cryA : cryB, [x * 0.13 * K, -(0.1 + i * 0.13) * K, -0.06 * K], P([0.025, 0.1, 0.025]), [0, 0, -x * 1.2]); M(v['leg' + sd], G.oct(), i % 2 ? cryB : cryA, [x * 0.17 * K, -(0.08 + i * 0.12) * K, -0.05 * K], P([0.03, 0.12, 0.03]), [0, 0, -x * 1.2]); }
   }
@@ -1677,6 +1739,7 @@ function bCrystalDragon(B) {
     const w = piv(b.chest, 'wing', [x * 0.4 * K, 0.45 * K, -0.05 * K]);
     const WP = [[0, 0, 0], [1.3, 0.6, -0.2], [2.5, 0.2, -0.45], [2.2, -0.35, -0.85], [1.6, -0.55, -1.05], [0.9, -0.5, -1.0], [0.2, -0.25, -0.85]].map((q) => [q[0] * x * K, q[1] * K, q[2] * K]);
     limbSeg(w, WP[0], WP[1], 0.1 * K, rock, 0.6, 0.08, 6);
+    if (!B.lo) { limbSeg(w, [WP[0][0] * 0.9 + WP[1][0] * 0.1, WP[0][1] + 0.05 * K, WP[0][2]], [WP[1][0], WP[1][1] + 0.04 * K, WP[1][2]], 0.05 * K, B.hi ? plateM : rock, 0.5, 0.05, 6); seg(w, WP[1], WP[2], 0.05 * K, cryA, 0.35, 5); } // pale leading edge + crystal finger
     if (!B.lo) for (let i = 1; i < 4; i++) { const f = i / 4; spike(w, [WP[1][0] * f, WP[1][1] * f + 0.05 * K, WP[1][2] * f], [WP[1][0] * f - x * 0.04 * K, WP[1][1] * f + 0.22 * K, WP[1][2] * f - 0.05 * K], 0.03 * K, i % 2 ? cryA : cryB, 4); }
     for (let i = 2; i < 6; i++) seg(w, WP[1], WP[i], 0.035 * K, cryA, 0.4, 4);
     for (let i = 1; i < 6; i++) M(w, membraneGeo('cdw' + x + i, [WP[0], WP[i], WP[i + 1]], [[0, 1, 2]]), i % 2 ? memA : memB);
@@ -1717,31 +1780,42 @@ function bJester(B) {
   const capeV = kit.mat('#ffffff', { rough: 0.7, metal: 0.1, double: true, vc: true, kind: 'fabric', rep: 2, key: 'cape' });
   const skin = kit.mat(C.skin, { rough: 0.5 }), black = kit.mat('#0c0810', { metal: 0.6, rough: 0.2 }), card = kit.mat('#f6f2ea', { rough: 0.4, double: true });
   const swirl = kit.mat('#ff3cd2', { glow: true, ei: 1.3, opacity: 0.55, double: true }), swirl2 = kit.mat('#29e0ff', { glow: true, ei: 1.3, opacity: 0.55, double: true });
-  const bodyR = humanBody(B, { H: 4.9, w: 0.9, l: 0.95, d: 0.95, arm: 1.2, leg: 1.1, mats: { armor: purple, under: purple, skin: ivory, trim: gold, glow }, armored: false, noHead: true });
-  const { b, v, s, hr, thigh, shin } = bodyR;
+  const bodyR = humanBody(B, { H: 4.9, w: 1.0, l: 1.22, d: 1.05, arm: 1.15, leg: 1.05, mats: { armor: purple, under: purple, skin: ivory, trim: gold, glow }, armored: false, noHead: true });
+  const { b, v, s, thigh, shin } = bodyR, hr = bodyR.hr * 1.22; // oversized mask head: the jester's face is the read
+  // layered coat: flared purple frock over the hips with a gold hem, ivory lining showing at the split (medium/high)
+  if (!B.lo) {
+    M(b.hips, foldLathe('jesterCoat', [[0.17, 0.08], [0.19, -0.02], [0.24, -0.16], [0.31, -0.32], [0.35, -0.4], [0.33, -0.41]], 24, 7, 0.12), purple, [0, 0, 0], [s, s, s * 0.9]);
+    ringXZ(b.hips, 0.345 * s, 0.05, gold, [0, -0.395 * s, 0], 28, 0.9);
+    M(b.hips, foldLathe('jesterLining', [[0.16, 0.0], [0.22, -0.16], [0.29, -0.32], [0.32, -0.38]], 20, 5, 0.06), ivory, [0, 0, 0], [s * 0.96, s, s * 0.86]);
+    for (let i = 0; i < 4; i++) M(b.chest, G.sph(0), gold, [0, (0.04 + i * 0.07) * s, 0.15 * s], 0.014 * s); // coat buttons
+  }
   // harlequin split: ivory left leg + right sleeve over the purple base (classic two-tone silhouette)
   if (!B.lo) {
-    limbSeg(v.legL, [0, 0.02 * s, 0], [0, -thigh, 0], 0.092 * s, ivory, 0.78, 0.13);
-    limbSeg(b.knL, [0, 0.0, 0], [0, -shin + 0.05 * s, 0], 0.069 * s, ivory, 0.75, 0.14);
+    limbSeg(v.legL, [0, 0.02 * s, 0], [0, -thigh, 0], 0.112 * s, ivory, 0.78, 0.13);
+    limbSeg(b.knL, [0, 0.0, 0], [0, -shin + 0.05 * s, 0], 0.084 * s, ivory, 0.75, 0.14);
   }
   // dagged peplum: ring of pointed tabs around the hips, alternating colours, gold bells on the points
   for (let i = 0; i < (B.lo ? 8 : 14); i++) {
-    const n = B.lo ? 8 : 14, a = i / n * TAU, r = 0.19 * s;
-    spike(b.hips, [Math.sin(a) * r, 0.04 * s, Math.cos(a) * r * 0.85], [Math.sin(a) * r * 1.35, -0.2 * s, Math.cos(a) * r * 1.15], 0.05 * s, i % 2 ? ivory : purple, 4);
-    if (B.hi) M(b.hips, G.sph(0), gold, [Math.sin(a) * r * 1.35, -0.205 * s, Math.cos(a) * r * 1.15], 0.014 * s);
+    const n = B.lo ? 8 : 14, a = i / n * TAU;
+    if (B.lo) { const r = 0.19 * s; spike(b.hips, [Math.sin(a) * r, 0.04 * s, Math.cos(a) * r * 0.85], [Math.sin(a) * r * 1.35, -0.2 * s, Math.cos(a) * r * 1.15], 0.05 * s, i % 2 ? ivory : purple, 4); continue; }
+    // dagged hem: pointed tabs hang from the coat's hem, a gold bell on every point
+    const r = 0.335 * s, tip = [Math.sin(a) * r * 1.06, -0.53 * s, Math.cos(a) * r * 0.95];
+    spike(b.hips, [Math.sin(a) * r, -0.39 * s, Math.cos(a) * r * 0.9], tip, 0.055 * s, i % 2 ? ivory : purple, 4);
+    if (B.hi) M(b.hips, G.sph(0), gold, tip, 0.016 * s);
   }
   // harlequin diamonds
   for (let i = 0; i < 10; i++) {
     const row = Math.floor(i / 5), col = i % 5, x = (col - 2) * 0.065 * s, y = (0.08 + row * 0.13) * s;
-    M(b.chest, G.oct(), (col + row) % 2 ? ivory : glow, [x, y + 0.02 * s, 0.135 * s - Math.abs(col - 2) * 0.03 * s], [0.035 * s, 0.06 * s, 0.01 * s], [0, (col - 2) * 0.35, 0]);
+    const zs = 0.1575 * s * Math.sqrt(Math.max(0, 1 - ((y + 0.02 * s - 0.15 * s) / (0.18 * s)) ** 2 - (x / (0.24 * s)) ** 2)) + 0.004 * s; // ride the chest surface
+    M(b.chest, G.oct(), (col + row) % 2 ? ivory : glow, [x, y + 0.02 * s, zs], [0.035 * s, 0.06 * s, 0.01 * s], [0, (col - 2) * 0.35, 0]);
   }
   for (const [sd, x] of SIDES) {
-    for (let i = 0; i < 3; i++) M(v['leg' + sd], G.oct(), i % 2 ? ivory : glow, [0, (-0.08 - i * 0.12) * s, 0.085 * s], [0.035 * s, 0.05 * s, 0.01 * s]);
+    for (let i = 0; i < 3; i++) M(b['kn' + sd], G.oct(), i % 2 ? ivory : glow, [0, (-0.07 - i * 0.1) * s, (0.094 - i * 0.008) * s], [0.035 * s, 0.05 * s, 0.01 * s]);
     // curled shoes with bells
     spike(b['foot' + sd], [0, 0.04 * s, 0.18 * s], [0, 0.12 * s, 0.32 * s], 0.035 * s, purple, 6);
     M(b['foot' + sd], G.sph(0), gold, [0, 0.13 * s, 0.33 * s], 0.025 * s);
     // puffy sleeves & cuffs
-    M(v['arm' + sd], G.sph(1), x > 0 ? ivory : purple, [0, -0.08 * s, 0], [0.085 * s, 0.11 * s, 0.085 * s]);
+    M(v['arm' + sd], G.sph(1), x > 0 ? ivory : purple, [0, -0.08 * s, 0], [0.105 * s, 0.13 * s, 0.105 * s]);
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; M(b['el' + sd], G.cone(4), k % 2 ? ivory : gold, [Math.cos(a) * 0.06 * s, -0.27 * s, Math.sin(a) * 0.06 * s], [0.018 * s, 0.06 * s, 0.018 * s], [0, 0, 0]); }
   }
   // ruff collar
@@ -1793,12 +1867,13 @@ function bJester(B) {
   }
   // floating cards and dice
   const cards = piv(root, 'cards', [0, 2.3, 0]), cardList = [];
-  for (let i = 0; i < 8; i++) {
+  const NC = B.lo ? 6 : 8;
+  for (let i = 0; i < NC; i++) {
     const c = piv(cards, 'card' + i);
     const m = live(M(c, G.box(), card, [0, 0, 0], [0.26, 0.38, 0.012]));
     M(m, G.box(), i % 2 ? glow : cyan, [0, 0, 0], [1.08, 1.06, 0.6]);
     M(m, G.oct(), i % 2 ? glow : black, [0, 0, 0.6], [0.25, 0.22, 0.5]);
-    cardList.push([c, m, i / 8 * TAU]);
+    cardList.push([c, m, i / NC * TAU]);
   }
   const dice = [];
   for (let i = 0; i < 3; i++) { const d = piv(root, 'die' + i); M(d, G.box(), ivory, [0, 0, 0], 0.22); for (let f = 0; f < 3; f++) M(d, G.sph(0), f === i ? glow : black, [f === 0 ? 0.112 : 0, f === 1 ? 0.112 : 0, f === 2 ? 0.112 : 0], 0.03); dice.push(d); }
@@ -1821,8 +1896,14 @@ function bFallen(B) {
   const skin = kit.mat(C.skin, { rough: 0.65, kind: 'skin', rep: 3 }), feather = kit.mat('#ece6d4', { metal: 0.1, rough: 0.6, double: true }), burnt = kit.mat('#2a2230', { metal: 0.2, rough: 0.9, double: true });
   const capeV = kit.mat('#ffffff', { rough: 0.85, metal: 0.04, double: true, vc: true, kind: 'fabric', rep: 2, key: 'cape' }), steel = kit.mat('#dcdce6', { metal: 0.95, rough: 0.15, kind: 'metal', rep: 2 }), chainM = kit.mat('#8a8070', { metal: 0.9, rough: 0.4 });
   const feather2 = kit.mat('#c9c0aa', { metal: 0.1, rough: 0.65, double: true });
-  const bodyR = humanBody(B, { H: 5.6, w: 1.1, l: 1.05, mats: { armor, under, skin, trim: gold, glow }, armored: true, pauldron: 1.25, gauntlet: true, noHead: true });
+  const bodyR = humanBody(B, { H: 5.6, w: 1.12, l: 1.2, d: 1.05, mats: { armor, under, skin, trim: gold, glow }, armored: true, pauldron: 1.35, gauntlet: true, noHead: true });
   const { b, s, hr } = bodyR;
+  // corrupted heart-gem: a cracked violet stone set in a gold sunburst between the pec plates
+  const gem = piv(b.chest, 'heartGem', [0, 0.17 * s, 0.178 * s]);
+  M(gem, G.oct(), corrupt, [0, 0, 0], [0.032 * s, 0.05 * s, 0.018 * s]);
+  M(gem, G.tor(0.18, 18), gold, [0, 0, -0.004 * s], 0.042 * s);
+  if (!B.lo) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; spike(gem, [Math.cos(a) * 0.045 * s, Math.sin(a) * 0.045 * s, -0.006 * s], [Math.cos(a) * (i % 2 ? 0.07 : 0.09) * s, Math.sin(a) * (i % 2 ? 0.07 : 0.09) * s, -0.012 * s], 0.008 * s, gold, 4); }
+  kit.halo(gem, [0, 0, 0.01 * s], 0.16 * s, '#7a3cff', { opacity: 0.35, pulse: 0.3 });
   // corruption cracks across the bright armor
   for (const [a, c] of [[[0.03, 0.08, 0.16], [0.15, 0.24, 0.12]], [[-0.06, 0.12, 0.155], [-0.13, 0.28, 0.12]], [[0.02, 0.02, 0.11], [-0.06, 0.12, 0.11]]]) seg(a[2] > 0.12 ? b.chest : b.spine, a.map((q) => q * s), c.map((q) => q * s), 0.006 * s, corrupt, 0.5, 4);
   // winged helm
@@ -1844,7 +1925,7 @@ function bFallen(B) {
   // wings: left intact, right broken
   const wings = [];
   const mkWing = (x, broken) => {
-    const root0 = piv(b.chest, 'wingRoot', [x * 0.1 * s, 0.3 * s, -0.17 * s]); root0.rotation.set(0.2, x * 0.45, x * 0.35);
+    const root0 = piv(b.chest, 'wingRoot', [x * 0.1 * s, 0.3 * s, -0.18 * s]); root0.rotation.set(0.2, x * 0.45, x * 0.35); root0.scale.setScalar(B.lo ? 1 : 1.18);
     const segs = broken ? [[0.5, 0.45], [0.35, 0.15]] : [[0.55, 0.5], [0.6, 0.25], [0.55, -0.05]];
     let p = root0; const bonesW = [];
     for (let i = 0; i < segs.length; i++) {
@@ -1909,14 +1990,26 @@ function bOverlord(B) {
   const { b, s, hr, hipY } = bodyR;
   // robe (lathe bell) from the waist to just above the ground, gold trims, rune band
   const RH = (hipY - 0.12) / s; // robe length in design units
-  const robePts = B.lo ? [[0.2, 0.06], [0.22, -0.1], [0.28, -RH * 0.4], [0.4, -RH * 0.8], [0.5, -RH]] : [[0.2, 0.06], [0.22, -0.1], [0.26, -RH * 0.3], [0.33, -RH * 0.62], [0.44, -RH * 0.9], [0.52, -RH], [0.47, -RH * 1.01]];
-  M(b.hips, latheGeo('overlordRobe' + (B.lo ? 'L' : ''), robePts, 20), robe, [0, 0, 0], s);
-  for (const [r, y] of [[0.505, -RH * 0.985], [0.34, -RH * 0.68], [0.22, -0.08]]) ringXZ(b.hips, r * s, 0.04, gold, [0, y * s, 0], 32);
+  const robePts = B.lo ? [[0.2, 0.06], [0.22, -0.1], [0.27, -RH * 0.4], [0.36, -RH * 0.8], [0.44, -RH]] : [[0.2, 0.06], [0.215, -0.1], [0.24, -RH * 0.3], [0.29, -RH * 0.62], [0.38, -RH * 0.9], [0.45, -RH], [0.41, -RH * 1.01]];
+  if (B.lo) M(b.hips, latheGeo('overlordRobeL', robePts, 20), robe, [0, 0, 0], s);
+  else {
+    // folded outer robe (deep vertical folds toward the hem) + a darker split under-robe that shows between the drapes
+    M(b.hips, foldLathe('overlordRobe', robePts, 32, 11, 0.09), robe, [0, 0, 0], s);
+    M(b.hips, foldLathe('overlordUnder', [[0.2, -0.05], [0.25, -RH * 0.4], [0.33, -RH * 0.85], [0.4, -RH * 1.0], [0.36, -RH * 1.012]], 24, 7, 0.06), armor, [0, 0, 0], [s * 1.04, s, s * 1.04]);
+  }
+  for (const [r, y] of B.lo ? [[0.435, -RH * 0.985], [0.3, -RH * 0.68], [0.22, -0.08]] : [[0.22, -0.08]]) ringXZ(b.hips, r * s, 0.04, gold, [0, y * s, 0], 32);
+  if (!B.lo) { // jewelled belt: gold plates + glowing gems ride the waist (reads as an ornate girdle)
+    for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; M(b.hips, G.rbox(), gold, [Math.sin(a) * 0.222 * s, -0.02 * s, Math.cos(a) * 0.222 * s], [0.06 * s, 0.07 * s, 0.014 * s], [0, a, 0]); if (i % 2 === 0) M(b.hips, G.oct(), glow, [Math.sin(a) * 0.232 * s, -0.02 * s, Math.cos(a) * 0.232 * s], [0.012 * s, 0.02 * s, 0.008 * s], [0, a, 0]); }
+  }
   // front tabard + two side drapes (moving cloth breaks the bell silhouette into folds)
-  if (!B.lo) cape(B, b.hips, { pos: [0, -0.04 * s, 0.215 * s], w: 0.3 * s, wTop: 0.2 * s, len: RH * 0.93 * s, mat: capeV, color: '#2c1f3d', trim: C.accent, dots: B.hi ? '#7a5cff' : null, seed: 6, base: 0.02, amp: 0.025, flare: 0.1, freq: 0.8, side: -1, wrap: 0.02 * s });
-  if (!B.lo) for (const [, x] of SIDES) { const dp = piv(b.hips, 'drape', [x * 0.26 * s, -0.02 * s, 0.03 * s]); dp.rotation.y = x * HALF; cape(B, dp, { pos: [0, 0, 0], w: 0.26 * s, wTop: 0.16 * s, len: RH * 0.88 * s, mat: capeV, color: '#120c1c', trim: '#5a3c9a', tatter: true, seed: 11 + x, base: 0.02, amp: 0.03, flare: 0.1, freq: 0.7, side: x, wrap: 0.03 * s }); }
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; M(b.hips, G.box(), i % 3 ? cosmic : glow, [Math.cos(a) * 0.335 * s, -RH * 0.68 * s, Math.sin(a) * 0.335 * s], [0.03 * s, 0.05 * s, 0.006 * s], [0, -a + HALF, 0]); }
-  M(b.hips, G.box(), gold, [0, -RH * 0.45 * s, 0.3 * s], [0.06 * s, RH * 0.8 * s, 0.01 * s], [0.13, 0, 0]);
+  // front tabard + two side drapes, tilted along the robe's flare so they lie ON the robe (they used to sink inside it)
+  // these front drapes barely swing (amp/base tiny), so their conservative cape box is tightened to the real sway range
+  const snug = (m) => { const bb = m.geometry.boundingBox, L = -bb.min.y / 1.05; bb.min.y = -L * 1.02; bb.min.z = -0.15 * L; bb.max.z = 0.15 * L; return m; };
+  if (!B.lo) { const tp = piv(b.hips, 'tabard', [0, -0.04 * s, 0.232 * s]); tp.rotation.x = -0.24; snug(cape(B, tp, { pos: [0, 0, 0], w: 0.3 * s, wTop: 0.2 * s, len: RH * 0.96 * s, mat: capeV, color: '#2c1f3d', trim: C.accent, dots: B.hi ? '#7a5cff' : null, seed: 6, base: 0.02, amp: 0.02, flare: 0.1, freq: 0.8, side: -1, wrap: 0.02 * s })); }
+  if (!B.lo) for (const [, x] of SIDES) { const dp = piv(b.hips, 'drape', [x * 0.228 * s, -0.02 * s, 0.02 * s]); dp.rotation.order = 'YXZ'; dp.rotation.set(-0.26, x * HALF, 0); snug(cape(B, dp, { pos: [0, 0, 0], w: 0.26 * s, wTop: 0.16 * s, len: RH * 0.94 * s, mat: capeV, color: '#120c1c', trim: '#5a3c9a', tatter: true, seed: 11 + x, base: 0.02, amp: 0.025, flare: 0.1, freq: 0.7, side: -1, wrap: 0.03 * s })); }
+  if (B.lo) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; M(b.hips, G.box(), i % 3 ? cosmic : glow, [Math.cos(a) * 0.3 * s, -RH * 0.68 * s, Math.sin(a) * 0.3 * s], [0.03 * s, 0.05 * s, 0.006 * s], [0, -a + HALF, 0]); }
+  else { const tp = b.hips.getObjectByName('tabard'); for (let i = 0; i < 8; i++) M(tp, G.oct(), i % 3 ? cosmic : glow, [0, -RH * s * (0.16 + i * 0.1), 0.028 * s], [0.016 * s, 0.028 * s, 0.006 * s]); } // rune column down the tabard
+  if (B.lo) M(b.hips, G.box(), gold, [0, -RH * 0.45 * s, 0.28 * s], [0.06 * s, RH * 0.8 * s, 0.01 * s], [0.13, 0, 0]);
   M(b.hips, latheGeo('overlordColumn', [[0.05, -RH * 1.01], [0.33, -RH * 0.9], [0.18, -RH * 0.4], [0.06, -0.05]], 16), column, [0, 0, 0], s);
   // chest sigil
   const sig = piv(b.chest, 'sigil', [0, 0.18 * s, 0.16 * s]);

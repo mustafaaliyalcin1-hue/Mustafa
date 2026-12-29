@@ -1609,27 +1609,32 @@ BUILDERS.gemi = {
 BUILDERS.lab = {
   R: 24, seed: 1302, weather: null,
   env: 0.38,
-  grade: { exposure: 1.02, contrast: 1.12, saturation: 1.0, tint: '#eafff4', vignette: 0.5, bloom: { strength: 0.7, radius: 0.55, threshold: 0.84 }, haze: { color: '#0e2422', density: 0.007, start: 20 } },
+  grade: { exposure: 1.0, contrast: 1.18, saturation: 1.04, tint: '#e8fff2', vignette: 0.55, bloom: { strength: 0.65, radius: 0.55, threshold: 0.86 }, haze: { color: '#08161a', density: 0.006, start: 22 } },
   build(k) {
     const R = k.R, GR = R + 3, WR = R + 10, WH = 16;
     makeSky(k, { top: '#02060a', horizon: '#0a2a2a', bottom: '#040a0a', exp: 0.6, stars: 0.06, neb: 0.25, nebA: '#0a3a2a', nebB: '#1a1040' });
     k.scene.fog = new THREE.FogExp2('#0c1817', 0.011);
-    makeLights(k, { hemi: ['#dcece8', '#0c1212', 0.55], key: ['#f4fbff', 1.45, [0.25, 1, 0.3]], rim: ['#40ff9a', 0.8, [-0.6, 0.35, -0.7]], fill: ['#9ad8ff', 0.3, [-0.4, 0.5, 0.8]] });
+    makeLights(k, { hemi: ['#a8c8c4', '#0a1012', 0.38], key: ['#eef6ff', 1.2, [0.25, 1, 0.3]], rim: ['#40ff9a', 0.95, [-0.6, 0.35, -0.7]], fill: ['#8ac0ff', 0.26, [-0.4, 0.5, 0.8]] });
     const ground = makeGround(k, {
-      GR, color: '#9aa4a6', rough: 0.35, metal: 0.2, detailM: 1, bumpScale: 0.35, tile: { kind: 'deck', m: 2.4, align: true, ns: 0.4, amt: 0.5 },
+      GR, color: '#6a7476', rough: 0.35, metal: 0.25, detailM: 1, bumpScale: 0.35, tile: { kind: 'deck', m: 2.4, align: true, ns: 0.4, amt: 0.5 },
       roughness: (D) => { // polished tiles, rough grout + stains, glossy chemical spills
         fillBase(D, '#505050'); gridLines(D, 1.2, 0.06, '#c8c8c8');
         blotches(D, 18, ['#bcbcbc'], 0.6, 2.2, 0.5); blotches(D, 10, ['#141414'], 0.8, 2.4, 0.7);
       },
       base: (D) => {
-        fillBase(D, '#8e979a');
+        fillBase(D, '#4e5658');
         const { g, S, rnd } = D, st = D.m(1.2);
         for (let x = D.c % st - st; x < S; x += st) for (let y = D.c % st - st; y < S; y += st) {
-          const v = 140 + rnd() * 22, stain = rnd() < 0.04;
+          const v = 100 + rnd() * 22, stain = rnd() < 0.04;
           g.fillStyle = stain ? `rgb(${v - 40},${v - 20},${v - 50})` : `rgb(${v},${v + 4},${v + 6})`;
           g.fillRect(x + 1.5, y + 1.5, st - 3, st - 3);
         }
         blotches(D, 18, ['#556a50', '#40483a', '#6a6040'], 0.6, 2.2, 0.35); // chemical stains
+        { // skylight pool in the middle, falloff into shadow near the tube ring
+          const rg = g.createRadialGradient(D.c, D.c, D.m(R * 0.12), D.c, D.c, D.m(R + 2));
+          rg.addColorStop(0, 'rgba(210,235,228,0.22)'); rg.addColorStop(0.45, 'rgba(0,0,0,0)'); rg.addColorStop(0.8, 'rgba(0,8,8,0.3)'); rg.addColorStop(1, 'rgba(0,6,6,0.5)');
+          g.fillStyle = rg; g.fillRect(0, 0, S, S);
+        }
         // drain grates
         for (let i = 0; i < 6; i++) {
           const a = (i / 6) * TAU + 0.5, [x, z] = ringXZ(R * 0.72, a);
@@ -1915,16 +1920,16 @@ BUILDERS.lab = {
 // ── Yıkık Şehir: ruined city crossroads, rain + lightning + fires ──
 BUILDERS.harabe = {
   R: 26, seed: 1403, weather: 'rain',
-  env: 0.3,
-  grade: { exposure: 0.97, contrast: 1.15, saturation: 0.8, tint: '#e8dcd0', vignette: 0.55, bloom: { strength: 0.75, radius: 0.5, threshold: 0.8 }, haze: { color: '#3a3230', density: 0.009, start: 22 } },
+  env: 0.42,
+  grade: { exposure: 0.98, contrast: 1.2, saturation: 0.9, tint: '#e6dcd2', vignette: 0.58, bloom: { strength: 0.75, radius: 0.5, threshold: 0.8 }, haze: { color: '#3a3230', density: 0.009, start: 22 } },
   build(k) {
     const R = k.R, GR = R + 6;
     const sky = makeSky(k, { top: '#14161c', horizon: '#5a463a', bottom: '#241c18', exp: 0.55, cloud: 1, cloudColor: '#24262c', cloudLit: '#6a5040',
       sunDir: [0.3, 0.05, 1], sunColor: '#ff7a30', sunSize: 0.0, sunGlow: 0.35, flashColor: '#cfd8ff' });
-    k.scene.fog = new THREE.FogExp2('#2e2a28', 0.0125);
-    const L = makeLights(k, { hemi: ['#9aa0b0', '#2a1e18', 0.55], key: ['#c8ccd8', 1.0, [-0.4, 1, -0.5]], rim: ['#ff7a30', 0.9, [0.4, 0.3, 0.85]], fill: ['#7a88a8', 0.3, [0.5, 0.45, 0.6]] });
+    k.scene.fog = new THREE.FogExp2('#2a2524', 0.011);
+    const L = makeLights(k, { hemi: ['#8a94a8', '#2a1c14', 0.44], key: ['#c4cce0', 1.15, [-0.4, 1, -0.5]], rim: ['#ff7a30', 1.05, [0.4, 0.3, 0.85]], fill: ['#7a88a8', 0.3, [0.5, 0.45, 0.6]] });
     const ground = makeGround(k, {
-      GR, color: '#2e2f33', rough: 0.55, metal: 0.15, detailM: 2, tile: { kind: 'asphalt', m: 2.5, ns: 0.65, amt: 0.8 },
+      GR, color: '#2e2f33', rough: 0.42, metal: 0.15, detailM: 2, tile: { kind: 'asphalt', m: 2.5, ns: 0.65, amt: 0.8 },
       roughness: (D) => { // rain-soaked asphalt: glossy puddles and wet sheen, rough gravel and lane paint
         fillBase(D, '#9a9a9a'); speckle(D, D.S * 6, ['#7a7a7a', '#c0c0c0'], 1, 3, 0.1, 0.45);
         blotches(D, 40, ['#5a5a5a'], 2, 6, 0.55); blotches(D, 34, ['#101010'], 0.8, 3.2, 0.85);
@@ -2185,8 +2190,10 @@ BUILDERS.harabe = {
       for (let i = 0; i < barN; i++) { const a = (i / barN) * TAU + 0.3, [x, z] = ringXZ(R + 1.4, a); ao.push({ x, z, rx: 2.2, rz: 0.9, a: a + Math.PI / 2, s: 0.7 }); }
       for (const Lp of lamps) { const [x, z] = ringXZ(R + 3.4, Lp.a); ao.push({ x, z, rx: 0.6, s: 0.8 }); }
       contactAO(k, ao, { opacity: 0.62 });
-      const fireGlow = contactAO(k, firePts.filter((F) => F[1] < 1.5).map((F) => ({ x: F[0], z: F[2], rx: F[3] * 3.2, s: 1, y: 0.04 })), { opacity: 0.55, color: '#ff6a20', additive: true });
+      const fireGlow = contactAO(k, firePts.filter((F) => F[1] < 1.5).flatMap((F) => [{ x: F[0], z: F[2], rx: F[3] * 3.2, s: 1, y: 0.04 }, { x: F[0] * 0.9, z: F[2] * 0.9, rx: F[3] * 6.5, s: 0.45, y: 0.035 }]), { opacity: 0.6, color: '#ff6a20', additive: true });
       const signL = practical(k, '#ff4a30', 8, 18, [bx, 5, bz], 1.6);
+      // sodium pools under the flickering street lamps (additive ground decals, follow the lamp flicker)
+      const lampPool = contactAO(k, tops.map((T) => ({ x: T.x, z: T.z, rx: 4.2, s: 1, y: 0.03 })), { opacity: 0.3, color: '#ffc070', additive: true });
       const bq = new THREE.Quaternion(), up = new THREE.Vector3(0, -1, 0), dv = new THREE.Vector3();
       k.on((dt, t) => {
         if (sBeams) {
@@ -2202,6 +2209,7 @@ BUILDERS.harabe = {
         const sp = Math.max(0, 1 - ((t / 2.3 + 0.13) % 1) * 6);
         sparkL.intensity = sp * sp * 14 * (0.6 + 0.4 * Math.sin(t * 90));
         signL.intensity = signMat.opacity > 0.5 ? 8 : 1;
+        if (lampPool) lampPool.material.uniforms.uOp.value = lampHeads.material.emissiveIntensity > 1 ? 0.3 : 0.03;
         if (fireGlow) fireGlow.material.uniforms.uOp.value = 0.5 + 0.08 * Math.sin(t * 11) + 0.05 * Math.sin(t * 27);
       });
     }
@@ -2228,20 +2236,20 @@ BUILDERS.harabe = {
 BUILDERS.gezegen = {
   R: 27, seed: 1504, weather: 'spores',
   env: 0.32,
-  grade: { exposure: 1.06, contrast: 1.12, saturation: 1.12, tint: '#ffe6f6', vignette: 0.42, bloom: { strength: 0.85, radius: 0.6, threshold: 0.78 }, haze: { color: '#6a3478', density: 0.0065, start: 28 } },
+  grade: { exposure: 1.06, contrast: 1.12, saturation: 1.12, tint: '#ffe6f6', vignette: 0.42, bloom: { strength: 0.85, radius: 0.6, threshold: 0.78 }, haze: { color: '#5a3078', density: 0.0055, start: 30 } },
   build(k) {
     const R = k.R, GR = R + 10;
     const SUN = [-0.3, 0.35, -1];
     makeSky(k, { top: '#120a30', horizon: '#c85a96', bottom: '#3a1a46', exp: 0.6, stars: 0.05, neb: 0.35, nebA: '#6a1a7a', nebB: '#1a6a70',
       sunDir: SUN, sunColor: '#a8fff0', sunSize: 0.0022, sunGlow: 0.5 });
-    k.scene.fog = new THREE.FogExp2('#5e2e6a', 0.0085);
+    k.scene.fog = new THREE.FogExp2('#4a2a62', 0.0068);
     makeLights(k, { hemi: ['#ffa8e8', '#1a3a38', 0.68], key: ['#d8fff6', 1.5, [SUN[0], 0.8, SUN[2]]], rim: ['#ff60c8', 1.0, [0.6, 0.4, 0.7]], fill: ['#60c8ff', 0.3, [0.3, 0.3, 1]] });
     const ground = makeGround(k, {
-      GR, color: '#4a3048', rough: 0.95, detailM: 2, tile: { kind: 'sand', m: 5, ns: 0.5, amt: 0.45 },
+      GR, color: '#4a3048', rough: 0.95, detailM: 2, tile: { kind: 'sand', m: 7, ns: 0.2, amt: 0.4 },
       base: (D) => {
         fillBase(D, '#4a3046');
         blotches(D, 70, ['#3a2238', '#5a3a50', '#2e1e30', '#6a4048'], 1.2, 6, 0.55);
-        blotches(D, 30, ['#2a5a58', '#3a6a5a'], 1, 4, 0.45); // teal moss
+        blotches(D, 30, ['#2a5a58', '#3a6a5a', '#24484e'], 1.3, 5, 0.55); // teal moss
         speckle(D, D.S * 14, ['#2a1828', '#6a4a5a', '#8a6070', '#3a6a62'], 1, 3, 0.08, 0.35);
         cracks(D, 22, 'rgba(24,12,26,0.8)', 0.1, 6, 2);
         speckle(D, 700, ['#a88aa0', '#7a5a70', '#c0a0b8'], 2, 5, 0.3, 0.8); // pebbles
@@ -2393,7 +2401,12 @@ BUILDERS.gezegen = {
       for (const P of gPts) ao.push({ x: P[0], z: P[2], rx: 2.6, s: 0.8 });
       for (let i = 0; i < stalkN; i += 2) { const S = stalks[i]; ao.push({ x: S.x, z: S.z, y: S.y + 0.03, rx: 0.9, s: 0.6 }); }
       contactAO(k, ao, { opacity: 0.5, color: '#120618' });
+      // bioluminescent spill on the ground: teal round the geysers and fronds, warm pink under the lantern mushrooms (2 calls)
+      const bioT = contactAO(k, [...gPts.map((P) => ({ x: P[0], z: P[2], rx: 4.8, s: 1, y: 0.035 })), ...fronds.filter((F, i) => i % 2 === 0).map((F) => ({ x: F.x, z: F.z, rx: F.s * 2.4, s: 0.7, y: 0.035 }))], { opacity: 0.32, color: '#30ffd0', additive: true });
+      const bioP = contactAO(k, shrooms.map((M) => ({ x: M.x, z: M.z, rx: M.s * 2.6, s: 0.8, y: 0.036 })), { opacity: 0.3, color: '#ff6ac8', additive: true });
       k.on((dt, t) => {
+        if (bioT) bioT.material.uniforms.uOp.value = 0.28 + 0.07 * Math.sin(t * 1.3);
+        if (bioP) bioP.material.uniforms.uOp.value = 0.26 + 0.06 * Math.sin(t * 1.7 + 2);
         if (ray) ray.material.uniforms.uInt.value = 0.85 + 0.15 * Math.sin(t * 0.23);
         pinkL.intensity = 16 + 3 * Math.sin(t * 1.7);
         tealL.intensity = 14 + 4 * Math.sin(t * 2.5 + 1);
@@ -2420,13 +2433,13 @@ BUILDERS.gezegen = {
 BUILDERS.tapinak = {
   R: 25, seed: 1605, weather: 'embers',
   env: 0.4,
-  grade: { exposure: 1.04, contrast: 1.14, saturation: 1.08, tint: '#fff0d8', vignette: 0.45, bloom: { strength: 0.8, radius: 0.55, threshold: 0.8 }, haze: { color: '#8a7458', density: 0.0055, start: 30 } },
+  grade: { exposure: 1.0, contrast: 1.18, saturation: 1.1, tint: '#fff0dc', vignette: 0.5, bloom: { strength: 0.75, radius: 0.55, threshold: 0.82 }, haze: { color: '#7a6450', density: 0.004, start: 32 } },
   build(k) {
     const R = k.R, GR = R + 6, SUN = [0.25, 0.14, 1];
     makeSky(k, { top: '#14304e', horizon: '#e8a868', bottom: '#3a3024', exp: 0.55, cloud: 0.55, cloudColor: '#6a5a68', cloudLit: '#ffc890',
       sunDir: SUN, sunColor: '#ffd890', sunSize: 0.0032, sunGlow: 0.7 });
-    k.scene.fog = new THREE.FogExp2('#6a5e48', 0.0085);
-    makeLights(k, { hemi: ['#ffe0b0', '#2a3020', 0.75], key: ['#ffd8a0', 1.6, [0.3, 0.6, 1]], rim: ['#60ffd0', 0.6, [-0.5, 0.4, -0.8]], fill: ['#8aaad0', 0.32, [-0.4, 0.5, -0.9]] });
+    k.scene.fog = new THREE.FogExp2('#5e5040', 0.0068);
+    makeLights(k, { hemi: ['#ffe0b0', '#2a3020', 0.58], key: ['#ffd8a0', 1.6, [0.3, 0.6, 1]], rim: ['#60ffd0', 0.6, [-0.5, 0.4, -0.8]], fill: ['#8aaad0', 0.32, [-0.4, 0.5, -0.9]] });
     const ground = makeGround(k, {
       GR, color: '#a08c6a', rough: 0.9, detailM: 1.5, tile: { kind: 'stone', polar: { course: 1.6, slab: 1.8 }, ns: 0.85, amt: 0.85 },
       roughness: (D) => { // stone worn smooth in the middle of the court, mossy rough edges
