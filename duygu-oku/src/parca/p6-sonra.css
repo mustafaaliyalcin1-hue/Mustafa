@@ -17,3 +17,5 @@
 .p6-ozet dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .p6-ozet dd.alinti{font-family:var(--okuma)}
 @media(max-width:600px){.p6-ozet dl{grid-template-columns:minmax(0,1fr);gap:0}.p6-ozet dd{margin-bottom:12px}}
+
+.p6-pano{display:grid;gap:8px;padding:16px;border:1px solid var(--cizgi);border-radius:var(--kose-k);background:var(--yuzey2)}.p6-pano h4{margin:0}.p6-pano p{margin:0;max-width:66ch}.p6-pano-sira{display:flex;gap:8px;flex-wrap:wrap}.p6-pano-sira .alan{flex:1 1 200px;width:auto}

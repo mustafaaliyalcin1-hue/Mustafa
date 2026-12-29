@@ -63,4 +63,10 @@ dugme.addEventListener('click', function () {
   var ok = D.notEkle(m, DO.duygu(o.duygu) ? o.duygu : '');
   DO.bildir(ok ? 'Özetin defterine eklendi.' : 'Eklendi, ama tarayıcın kalıcı saklamaya izin vermiyor; sayfa kapanınca silinir.');
 });
+var rumuz = DO.$('#p6Rumuz'), panoDurum = DO.$('#p6PanoDurum'); rumuz.value = DO.pano.rumuz();
+DO.$('#p6Pano').addEventListener('click', function () {
+  var r = rumuz.value.trim(); if (!r) { panoDurum.textContent = 'Önce bir rumuz yaz.'; rumuz.focus(); return; }
+  var ok = DO.pano.kaydet(r); panoDurum.textContent = '';
+  panoDurum.append(ok ? '“' + r + '” rumuzuyla panoya eklendi. ' : 'Eklendi, ama tarayıcın kalıcı saklamaya izin vermiyor; sayfa kapanınca silinir. ', el('a', { href: '#sinif-panosu' }, 'Panoyu aç'));
+});
 O.on(ciz); D.on(function () { ciz(O.al()); }); ciz(O.al());

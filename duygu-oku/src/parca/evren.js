@@ -119,6 +119,7 @@ var YOL = [
   ['kapak', 'genel', null, function (u) { return { x: 0, y: 1.0, z: .2, yaw: .1 + u * .7, pit: .42 - u * .1, uz: dar ? 13 : 9.5, oy: .04 }; }],
   ['ozet-analiz', 'gece', 'kesif', function (u) { return { x: 0, y: 1.8, z: 0, yaw: D.ayYon - Math.PI + .1 + u * .5, pit: .015 + u * .1, uz: dar ? 34 : 27, oy: .06 }; }],
   ['uygulamali-prototip', '', '', function (u) { var o = DO.duygu(DO.oturum.al().duygu); return adada(o ? o.kume : 'umut')(u); }],
+  ['sinif-panosu', 'bag', 'bag', adada('bag', { uz: 1.25, y: 1.3 })],
   ['kuramsal-tutarlilik', 'genel', 'umut', function (u) { return { x: 0, y: 2.5, z: 0, yaw: 5.6 + u * 1.4, pit: .1 + u * .2, uz: dar ? 15 : 11.5, oy: .03 }; }],
   ['metin-havuzu', 'kendilik', 'kendilik', adada('kendilik')],
   ['arayuz-gunluk', 'bag', 'bag', adada('bag')],

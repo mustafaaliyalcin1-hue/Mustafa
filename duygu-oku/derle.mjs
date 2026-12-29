@@ -24,7 +24,7 @@ const AT = path.join(src, 'atolye'), tek = arg('tek')?.split(','), dizin = (d, u
 const atolye = only && !only.includes('atolye') ? [] : dizin(AT, '.js').filter(a => !tek || tek.includes(a)), OY = path.join(T, 'oyku'), DE = path.join(T, 'dunya-ek');
 const css = [oku(path.join(T, 'temel.css')), ...sirali.map(a => oku(path.join(P, a + '.css'))), ...atolye.map(a => oku(path.join(AT, a + '.css')))].filter(Boolean).join('\n')
   .replace(/url\(yazi:([\w-]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(T, f + '.woff2')).toString('base64')})`);
-const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')], ...dizin(OY, '.js').map(a => ['oyku/' + a, path.join(OY, a + '.js')]),
+const jsler = [['temel/cekirdek', path.join(T, 'cekirdek.js')], ['temel/veri', path.join(T, 'veri.js')], ['temel/hikayeler', path.join(T, 'hikayeler.js')], ['temel/deneme', path.join(T, 'deneme.js')], ...dizin(OY, '.js').map(a => ['oyku/' + a, path.join(OY, a + '.js')]),
   ['temel/dunya', path.join(T, 'dunya.js')], ...dizin(DE, '.js').map(a => ['dunya-ek/' + a, path.join(DE, a + '.js')]),
   ...sirali.map(a => [a, path.join(P, a + '.js')]), ...atolye.map(a => ['atolye/' + a, path.join(AT, a + '.js')])].map(([a, f]) => [a, oku(f)]).filter(x => x[1]);
 // İkonlar: kaynakta geçen adlar sprite'a girer

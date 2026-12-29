@@ -87,6 +87,8 @@
   ücretsiz plan atıf ister, altbilgideki "elevenlabs.io" künyesi silinmez. Video sesleri `video/public/duygu-ses/` (anlatıcı s1–s10, müzik, ortam), kurgudaki `SOZ`/`Sesler`.
   Tanıtım: `video/scripts/duygu_oku_cekim.cjs <sahne> <klasör>` → `video/public/duyguoku/<sahne>.mp4`, kurgu `video/src/fragman/DuyguOku.tsx`, çıktı `duygu-oku/tanitim.mp4`.
   "Duygu Atölyesi" bölümü: etkinlikler `src/atolye/<id>.js|css` (`DO.atolye.ekle`), 3B ekleri `src/temel/dunya-ek/`, ek öyküler `src/temel/oyku/`; liste `src/parca/atolye.*` içinde. Mali'nin belge metinleri değiştirilmez.
+  Sınıf Panosu (kullanıcı istedi: girenler ve işaretledikleri görünsün): `src/parca/pano.*`, API `DO.pano` (cekirdek.js; kayıt yalnızca bu cihazda, rumuzla ve isteyerek, son adımdaki "Panoya ekle"; günlük yazıları alınmaz).
+  Deneme verisi `src/temel/deneme.js` (40 ajan öğrenci rolüyle doldurdu; sayfada "gerçek veri değil" uyarısı kalmalı). Araçlar: `node arac/doldur.cjs bilgi|doldur` (gerçek tıklamayla doldurur), `arac/pano-birlestir.cjs <klasör>`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/duygu-oku/ (kullanıcı onayladı)
 - Ayçeken (kullanıcı istedi: arkadaşları için tamamen özgün 3B oyun, 20 ajanla yapıldı): `ayceken/` (tek sayfa, derlemesiz; three.js r170 `ayceken/vendor`). Ana mekanik: asadaki küçük ay (Dolun) ile
   bütün dünyanın deniz seviyesi üç kademe (−4/0/+4) değişir. Oyuncu Yosa, son düşman Kör Fener. Tasarım + modül API'leri `ayceken/SOZLESME.md`; çekirdek `js/main.js`, `fizik.js`, `zemin.js`, `veri.js`;

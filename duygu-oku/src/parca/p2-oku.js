@@ -126,7 +126,7 @@ function ac(s) {
   $('#p2-tanim').textContent = d.tanim; $('#p2-ornek').textContent = d.ornek; $('#p2-benzer').textContent = d.benzer; $('#p2-karsit').textContent = d.karsit;
   ekleCiz(); kart.hidden = false; kart.scrollTop = 0; yerlestir(); kart.focus({ preventScroll: true });
   if (!dar.matches) kart.scrollIntoView({ block: 'nearest' });
-  var b = bakilan[acikId] = bakilan[acikId] || []; if (b.indexOf(d.ad) < 0) b.push(d.ad);
+  var b = bakilan[acikId] = bakilan[acikId] || []; if (b.indexOf(d.ad) < 0) b.push(d.ad); ot.al().bakilan = b.slice();
   izCiz();
 }
 function kapat(odak) {
