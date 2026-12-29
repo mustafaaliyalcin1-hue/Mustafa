@@ -319,7 +319,7 @@ DO.atolye.ekle({
     /* Kendi cümlen: kaldırıma tebeşirle */
     var alan = el('textarea', { class: 'sc-tebesir', id: 'sc-kendi', rows: 3, maxlength: 240, placeholder: 'Örneğin: Şu an konuşmak istemiyorum, akşam seni ararım.' });
     function ekle(m) { alan.value = (alan.value.trim() ? alan.value.trim() + ' ' : '') + m; alan.focus(); }
-    var degis = el('button', { type: 'button', class: 'sc-degis', 'aria-label': 'Karakterimi değiştir', title: 'Karakterimi değiştir', onclick: function () { kayit.ben = (kayit.ben + 1) % BEN.length; a.kaydet(kayit); if (D.yol) benCiz(['mahcup', 'notr', 'notr', 'sakin'][adim], 'rahat', [308, 352, 424, 488][adim]); else benCiz(BENYUZ[+surgu.value], BENKOL[+surgu.value], 308); a.bildir('Karakterin değişti.'); } }, [a.ikon('refresh-cw'), el('span', {}, 'Karakterim')]);
+    var degis = el('button', { type: 'button', class: 'sc-degis', 'aria-label': 'Karakterim, değiştir', title: 'Karakterimi değiştir', onclick: function () { kayit.ben = (kayit.ben + 1) % BEN.length; a.kaydet(kayit); if (D.yol) benCiz(['mahcup', 'notr', 'notr', 'sakin'][adim], 'rahat', [308, 352, 424, 488][adim]); else benCiz(BENYUZ[+surgu.value], BENKOL[+surgu.value], 308); a.bildir('Karakterin değişti.'); } }, [a.ikon('refresh-cw'), el('span', {}, 'Karakterim')]);
     q('.sc-sahne').append(degis);
     kok.append(el('nav', { class: 'sc-secici', 'aria-label': 'Durumlar' }, [el('p', {}, 'Başka bir duruma geç'), el('div', { class: 'sc-tahtalar' }, tahtalar)]),
       el('section', { class: 'sc-kendi' }, [el('h3', {}, 'Cebinde dursun'), el('label', { for: 'sc-kendi' }, 'Hayır demekte zorlandığın bir an düşün. Kendi sesinle nasıl söylerdin? İstersen boş bırak.'), alan,

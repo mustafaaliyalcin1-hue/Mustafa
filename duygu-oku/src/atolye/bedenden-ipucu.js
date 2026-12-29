@@ -78,7 +78,7 @@ var ODALAR = [
     ['Deniz','Bu çiçek babaannemin. Kışı halamlarda geçiriyor, çiçeğini bana bıraktı. Akşamları telefonda boyunu söylüyorum. Eldivenini ipten kaldırmak istemedim.',['Özlem', 'Şefkat'],'Boş saksılar tutmayan denemeler değilmiş. Deniz, filiz büyüyünce hangisine taşısam diye numaralamış.','0 kisa duz az on #4b2f20 #5b7fa8 #466689 1 #e9e4d6']] }
 ];
 var CERCEVE = 'lM74 74L142 142,#5e3a20,23;lM76 76L82 82,#e0b566,23;lM-100 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0,#7a4a22,13;lM-100 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0,#dcae5c,7;pM-74-38A83 83 0 0 1-32-76A110 110 0 0 0-74-38z,#fff,.6';
-var ILK = ciz(ODALAR[0].arka) + ciz(ODALAR[0].on), KAPAK = '<svg viewBox="0 40 640 360"><defs><clipPath id="by-kc"><circle cx="350" cy="226" r="122"/></clipPath><radialGradient id="by-kg"><stop offset=".5" stop-color="#ffd98f" stop-opacity=".5"/><stop offset="1" stop-color="#ffd98f" stop-opacity="0"/></radialGradient></defs>' + ILK + '<path d="M0 0H640V440H0z" fill="#0a1a2b" opacity=".74"/><circle cx="350" cy="226" r="200" fill="url(#by-kg)"/><g clip-path="url(#by-kc)"><g transform="translate(-468 -482) scale(2.2)">' + ILK + '</g></g>' + ciz('(translate(350 226) scale(1.22);' + CERCEVE + ';)') + '</svg>';
+var ILK = ciz(ODALAR[0].arka) + ciz(ODALAR[0].on), KAPAK = '<svg viewBox="0 40 640 360"><defs><clipPath id="by-kc"><circle cx="350" cy="226" r="122"/></clipPath><radialGradient id="bi-kg"><stop offset=".5" stop-color="#ffd98f" stop-opacity=".5"/><stop offset="1" stop-color="#ffd98f" stop-opacity="0"/></radialGradient></defs>' + ILK + '<path d="M0 0H640V440H0z" fill="#0a1a2b" opacity=".74"/><circle cx="350" cy="226" r="200" fill="url(#bi-kg)"/><g clip-path="url(#by-kc)"><g transform="translate(-468 -482) scale(2.2)">' + ILK + '</g></g>' + ciz('(translate(350 226) scale(1.22);' + CERCEVE + ';)') + '</svg>';
 
 DO.atolye.ekle({
   id: 'bedenden-ipucu', ad: 'Büyüteçle Bak', oda: 'fark', ikon: 'search', sure: '3 dk', sira: 8, kapak: KAPAK,
@@ -128,7 +128,7 @@ DO.atolye.ekle({
     function sor() {
       var dg = dugme('', [a.ikon('lightbulb'), 'Işığı yak'], yak); dg.disabled = true;
       alt.replaceChildren(el('fieldset', { class: 'by-soru' }, [el('legend', {}, oda.kim + ' ne hissediyor olabilir?'), el('p', { class: 'kucuk soluk' }, 'Birden çok seçebilirsin. Önce kalan izlere de bakabilirsin.'),
-        el('div', { class: 'by-sec' }, Object.keys(oda.duygu).concat(BOS).map(function (d) { var v = DO.duygu(d); return el('label', { 'data-kume': v ? v.kume : null }, [el('input', { type: 'checkbox', name: 'by-d', value: d, onchange: function () { secilen = DO.$$('[name=by-d]:checked', alt).map(function (x) { return x.value; }); dg.disabled = !secilen.length; } }), el('span', { class: 'nokta', 'aria-hidden': 'true' }), d]); }))]), el('div', { class: 'at-dugmeler' }, dg));
+        el('div', { class: 'by-sec' }, Object.keys(oda.duygu).concat(BOS).map(function (d) { var v = DO.duygu(d); return el('label', { 'data-kume': v ? v.kume : null }, [el('input', { type: 'checkbox', name: 'by-d', value: d, onchange: function () { secilen = DO.$$('[name=by-d]:checked', alt).map(function (x) { return x.value; }); dg.disabled = !secilen.length; } }), v ? el('span', { class: 'nokta', 'aria-hidden': 'true' }) : null, d]); }))]), el('div', { class: 'at-dugmeler' }, dg));
     }
     function yak() {
       isik = ses = true; tut = null; kok.classList.add('by-yandi'); sahne.removeAttribute('tabindex'); a.nota(262, 1.4, { guc: .06 }); a.nota(392, 1.4, { guc: .06, gecik: .1 });

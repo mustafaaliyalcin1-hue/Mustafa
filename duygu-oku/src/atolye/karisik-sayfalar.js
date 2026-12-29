@@ -80,7 +80,7 @@ DO.atolye.ekle({
     var li = el('li', { class: 'ks-yuva' + (p === null && s === D.hedef ? ' hedef' : ''), 'data-y': s });
     li.innerHTML = IP3.replace('0 0 100', (s % 3) * 100 + ' 0 100') + IP2.replace('0 0 100', (s % 2) * 100 + ' 0 100') + '<span class="ks-mandal" aria-hidden="true"></span>';
     if (yolAcik) { var d = O.s[s].d; li.append(el('span', { class: 'ks-duygu', 'data-kume': DO.duygu(d).kume }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), d])); }
-    if (p === null) li.append(dugme('ks-bos', [el('b', {}, String(s + 1)), s === D.hedef ? ' sıradaki' : ''], () => { bosaDokun(s); }, { 'aria-label': (s + 1) + '. mandal boş' + (s === D.hedef ? ', sıradaki sayfa buraya asılacak' : ''), 'aria-current': s === D.hedef ? 'true' : null }));
+    if (p === null) li.append(dugme('ks-bos', [el('b', {}, String(s + 1)), s === D.hedef ? ' sıradaki' : ''], () => { bosaDokun(s); }, { 'aria-label': s === D.hedef ? (s + 1) + ' sıradaki mandal, boş. Sayfa buraya asılacak' : (s + 1) + '. mandal boş', 'aria-current': s === D.hedef ? 'true' : null }));
     else li.append(kartlar[p]);
     return li;
     });

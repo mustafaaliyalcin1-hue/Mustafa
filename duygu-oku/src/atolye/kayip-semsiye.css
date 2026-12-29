@@ -22,6 +22,7 @@
 .at-kayip-semsiye .ks-iki{display:grid;gap:24px}
 .at-kayip-semsiye :is(.ks-ic,.ks-ic ul){display:grid;gap:12px;align-content:start;padding:0;list-style:none}
 .at-kayip-semsiye .ks-ic li{display:grid;gap:4px;justify-items:start}.at-kayip-semsiye .ks-ic li p{font:400 1.02rem/1.6 var(--okuma)}
+.at-kayip-semsiye .ks-ic .etiket{font-size:.875rem}
 .at-kayip-semsiye .ks-kim{display:flex;gap:12px;align-items:center}
 .at-kayip-semsiye .ks-kim svg{display:block;width:56px;height:56px;border-radius:50%;background:#9fb9c0}
 .at-kayip-semsiye .ks-soru{font:500 1.14rem/1.55 var(--okuma);padding-top:16px;border-top:1px solid var(--cizgi)}

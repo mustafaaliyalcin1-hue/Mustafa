@@ -167,6 +167,6 @@
 
 /* Baskı */
 .at-mektup-yaz.mky-baski{display:grid;gap:24px;color:#1c2b26}
-.at-mektup-yaz.mky-baski .mky-kagit{--murekkep:#1c2430;--ince:#444;padding:24px;background:none;box-shadow:none;border:1px solid #999}
+.at-mektup-yaz.mky-baski .mky-kagit{--murekkep:#1c2430;--ince:#444;padding:24px;background:none;box-shadow:none;border:1px solid #999;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .at-mektup-yaz .mky-kupon{padding:16px;border:2px dashed #666;text-align:center}
 .at-mektup-yaz .mky-cevapli p{white-space:pre-wrap}

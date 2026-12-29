@@ -87,3 +87,8 @@
 .at-yanindayim dl{grid-template-columns:minmax(0,1fr);gap:4px}
 .at-yanindayim dd{margin-bottom:12px}
 }
+
+@media(max-width:360px){
+.at-yanindayim .yy-pencereler{padding:18px 14px 24px}
+.at-yanindayim .yy-pervaz{padding:10px 8px 12px;font-size:.875rem}
+}

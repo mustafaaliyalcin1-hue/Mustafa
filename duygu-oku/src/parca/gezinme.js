@@ -44,7 +44,10 @@ addEventListener('touchmove', birak, { passive: true });
 addEventListener('resize', iste);
 addEventListener('load', iste);
 addEventListener('hashchange', function () { hedefle(location.hash.slice(1)); });
-document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && !e.defaultPrevented) hedefle(a.hash.slice(1)); });
+document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented) return; hedefle(a.hash.slice(1));
+  // Çerçeve içinde (srcdoc) “#bölüm” bağlantısı dıştaki sayfayı açmaya çalışır; burada kendimiz gideriz
+  if (window.self !== window.top && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); var b = document.getElementById(a.hash.slice(1)); try { location.hash = a.hash; } catch (h) { /* adres değişmese de olur */ } if (b) b.scrollIntoView(); }
+});
 if (window.ResizeObserver) new ResizeObserver(iste).observe(document.body);
 
 /* Çekmece (<1100px) */

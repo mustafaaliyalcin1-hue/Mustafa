@@ -49,10 +49,11 @@
 .at-gizli-sozcukler .gs-ayarlar{grid-template-columns:minmax(0,1fr)}
 .at-gizli-sozcukler .gs-oyun{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"s" "l" "g" "a" "d";gap:8px;max-width:520px;width:100%;margin:-8px auto 0}
 .at-gizli-sozcukler .gs-izgara{margin:0 -4px}
-.at-gizli-sozcukler .gs-liste li>*{min-height:40px;font-size:.98rem}
+.at-gizli-sozcukler .gs-liste li>*{min-height:44px;font-size:.98rem}
 .at-gizli-sozcukler .gs-anlam.one{position:sticky;bottom:-56px;z-index:2;box-shadow:0 -6px 24px rgba(10,30,30,.28)}
 .at-gizli-sozcukler .gs-anlam.one .gs-kapat{display:inline-flex}
 .at-gizli-sozcukler .gs-ipuclu{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
 .at-gizli-sozcukler .gs-ipuclu li{flex:0 0 78%;scroll-snap-align:start}
 .at-gizli-sozcukler .gs-ipuclu li>*{min-height:64px}
 }
+@media(max-width:350px){.at-gizli-sozcukler .gs-sozlu li>*{gap:3px;font-size:.875rem;letter-spacing:-.02em}.at-gizli-sozcukler .gs-sozlu .ikon{width:15px;height:15px;flex:none}}

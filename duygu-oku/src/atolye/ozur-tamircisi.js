@@ -143,7 +143,7 @@ var CEVAP = [
 /* Kendi cümlende sızıntı olabilecek yerler (yumuşak uyarı) */
 var IPUCU = [
   [/(^|[^a-zçğıöşüâîû])(ama|fakat|ancak|lakin)(?![a-zçğıöşüâîû])/, 'Burada bir “ama” var. Ondan sonrası açıklama mı, bahane mi? Cümleyi “ama”dan önce bitirip bir de öyle okuyabilirsin.'],
-  [/(^|[^a-zçğıöşü])eğer(?![a-zçğıöşü])|[dt][ıiuü]ysa(m|n|k)?(?![a-zçğıöşü])/, '“Eğer” ya da “kırdıysam” gibi sözler olanı kuşkulu gösterebilir. Olduğunu biliyorsan düz bir cümleyle söyleyebilirsin.'],
+  [/(^|[^a-zçğıöşü])eğer(?![a-zçğıöşü])|[dt][ıiuü]ys[ae](m|n|k)?(?![a-zçğıöşü])/, '“Eğer” ya da “kırdıysam” gibi sözler olanı kuşkulu gösterebilir. Olduğunu biliyorsan düz bir cümleyle söyleyebilirsin.'],
   [/(^|[^a-zçğıöşü])sen de(?![a-zçğıöşü])/, '“Sen de” özrü karşılıklı bir hesaba çevirebilir. Onun payını ayrı bir zamanda konuşabilirsin.'],
   [/abart|alıngan|büyütme|altı üstü|alt tarafı/, 'Bu söz onun duygusunu küçültüyor gibi durabilir. Ne hissettiğini ona bırakmayı deneyebilirsin.']
 ];
@@ -316,7 +316,7 @@ DO.atolye.ekle({
       tepeye(); parcaAc(0); kok.querySelector('h3').setAttribute('tabindex', '-1'); kok.querySelector('h3').focus({ preventScroll: true });
     }
     function parcaAc(k, odak) {
-      if (sahneD.dataset.cay) { cayiBosalt(); ciz(); } aktif = k; adimCiz();
+      if (sahneD.dataset.cay || sahneD.dataset.dok) { cayiBosalt(); ciz(); } aktif = k; adimCiz();
       var b = el('h4', {}, PARCA[k].ad), kime = f.kime === 'Dedesi' ? 'dedesine' : f.kime + '’' + { Elif: 'e', Selin: 'e', Derya: 'ya', Toprak: 'a', Baran: 'a' }[f.kime];
       panel.replaceChildren(b, el('p', { class: 'soluk' }, PARCA[k].soru + (k ? '' : ' ' + f.kimden + ' ' + kime + ' nasıl başlasın?')),
         el('div', { class: 'oz-secenekler', role: 'group', 'aria-label': PARCA[k].ad + ' için cümleler' }, f.sira[k].map(function (i) {
@@ -336,13 +336,13 @@ DO.atolye.ekle({
     }
     function hazir() {
       aktif = -1; adimCiz(); var b = el('h4', {}, 'Parçalar yerinde. Peki tutuyor mu?');
-      panel.replaceChildren(b, mektup(), el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme oz-dok', onclick: dok }, [a.ikon('coffee'), 'Çay koy']), el('span', { class: 'soluk kucuk' }, 'Bir cümleyi değiştirmek için üstteki parçalara dokun.')]));
+      panel.replaceChildren(b, mektup(), el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme ot-dok', onclick: dok }, [a.ikon('coffee'), 'Çay koy']), el('span', { class: 'soluk kucuk' }, 'Bir cümleyi değiştirmek için üstteki parçalara dokun.')]));
       odakla(b);
     }
 
     /* ---------- Çay sınaması ---------- */
     function cayAksin(sizan, sonra) {
-      sahneD.dataset.dok = '1'; kaydir(); if (!a.sakin) { a.nota(520, .9, { guc: .03, gecik: .9 }); a.nota(610, .9, { guc: .03, gecik: 1.3 }); a.nota(700, .8, { guc: .03, gecik: 1.7 }); }
+      sahneD.dataset.dok = '1'; sahneD.tabIndex = -1; sahneD.focus({ preventScroll: true }); kaydir(); if (!a.sakin) { a.nota(520, .9, { guc: .03, gecik: .9 }); a.nota(610, .9, { guc: .03, gecik: 1.3 }); a.nota(700, .8, { guc: .03, gecik: 1.7 }); }
       gec(function () {
         sizanlar = sizan; tamir = !sizan.length; sahneD.dataset.cay = tamir ? 'tam' : 'sizan'; ciz();
         if (tamir) [523, 659, 784].forEach(function (h, i) { a.nota(h, 1.3, { guc: .08, gecik: i * .16 }); }); else [300, 262].forEach(function (h, i) { a.nota(h, .16, { guc: .08, gecik: .2 + i * .3 }); });
@@ -350,7 +350,7 @@ DO.atolye.ekle({
       gec(function () { delete sahneD.dataset.dok; }, 2700); gec(sonra, 3500);
     }
     function dok() {
-      var s = []; sec.forEach(function (i, k) { if (f.p[k][i][1]) s.push(k); }); panel.querySelector('.oz-dok').disabled = true; soyle('Demlik fincana çay koyuyor.');
+      var s = []; sec.forEach(function (i, k) { if (f.p[k][i][1]) s.push(k); }); panel.querySelector('.ot-dok').disabled = true; soyle('Demlik fincana çay koyuyor.');
       cayAksin(s, s.length ? sizdi : tuttu);
     }
     function sizdi() {
@@ -379,10 +379,10 @@ DO.atolye.ekle({
       f = KENDI; sahneKur(); var alanlar = [], dokD, sonuc = el('div', { class: 'oz-panel' });
       function kontrol(k) {
         var v = alanlar[k].value.trim(), n = v.length > 2 ? ipucu(v) : '', y = alanlar[k].ipucu; if (y.textContent !== n) y.textContent = n; y.hidden = !n;
-        var onceki = sec[k]; sec[k] = v.length > 2 ? 0 : null; if (sahneD.dataset.cay || tamir) { cayiBosalt(); tamir = false; sonuc.replaceChildren(); }
+        var onceki = sec[k]; sec[k] = v.length > 2 ? 0 : null; if (sahneD.dataset.cay || sahneD.dataset.dok || tamir) { cayiBosalt(); tamir = false; sonuc.replaceChildren(); }
         if (onceki !== sec[k] && sec[k] != null) a.nota(1180, .09, { tur: 'triangle', guc: .05 }); ciz(); dokD.disabled = sec.indexOf(null) >= 0;
       }
-      dokD = el('button', { type: 'button', class: 'dugme oz-dok', disabled: true, onclick: function () {
+      dokD = el('button', { type: 'button', class: 'dugme ot-dok', disabled: true, onclick: function () {
         dokD.disabled = true; sonuc.replaceChildren(); var s = [0, 1, 2, 3].filter(function (k) { return ipucu(alanlar[k].value); }); cayAksin(s, function () { dokD.disabled = false; if (s.length) kendiSizdi(s); else kendiBitti(); });
       } }, [a.ikon('coffee'), 'Çay koy']);
       function kendiSizdi(s) {
@@ -398,7 +398,7 @@ DO.atolye.ekle({
         return el('div', { class: 'oz-yazi' }, [el('label', { for: 'oz-y' + k }, [el('strong', {}, p.ad), el('span', { class: 'soluk' }, p.soru)]), t, i]);
       });
       govdeyi([
-        el('div', { class: 'oz-olay' }, [el('button', { type: 'button', class: 'dugme sade oz-rafa', onclick: function () { raf(); tepeye(); } }, [a.ikon('arrow-left'), 'Raf']), el('h3', {}, 'Kendi özrüm'), el('p', {}, 'Söylemek istediğin bir özür varsa parçalarını burada dene. Her cümle fincanın bir parçasını yerine koyar.')]),
+        el('div', { class: 'oz-olay' }, [el('button', { type: 'button', class: 'dugme sade oz-rafa', onclick: function () { raf(); tepeye(); kok.querySelector('[data-id=kendi]').focus({ preventScroll: true }); } }, [a.ikon('arrow-left'), 'Raf']), el('h3', {}, 'Kendi özrüm'), el('p', {}, 'Söylemek istediğin bir özür varsa parçalarını burada dene. Her cümle fincanın bir parçasını yerine koyar.')]),
         sahneD, el('div', { class: 'oz-yazilar' }, alanD), el('div', { class: 'at-dugmeler' }, dokD), sonuc,
         el('p', { class: 'soluk kucuk' }, 'Yazdıkların kaydedilmez, kimseye gönderilmez. Seni inciten biri için özür dilemek zorunda değilsin; kararsızsan güvendiğin bir yetişkinle konuşabilirsin.')
       ]);

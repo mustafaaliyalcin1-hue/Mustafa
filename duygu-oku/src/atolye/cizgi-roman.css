@@ -64,7 +64,7 @@
 /* Seçili öğe */
 .at-cizgi-roman .cr-secili{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .at-cizgi-roman .cr-bas{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--metin)}
-.at-cizgi-roman .cr-bas h4{font-size:1.24rem}.at-cizgi-roman .cr-bas h4:focus{outline:none}
+.at-cizgi-roman .cr-bas h3{font-size:1.24rem}.at-cizgi-roman .cr-bas h3:focus{outline:none}
 .at-cizgi-roman .cr-hareket{display:flex;flex-wrap:wrap;gap:6px}
 .at-cizgi-roman .cr-soz{display:grid;gap:4px}.at-cizgi-roman .cr-soz label{margin-bottom:2px}
 .at-cizgi-roman .cr-soz small{font-size:.9rem}
@@ -108,3 +108,4 @@
 .at-cizgi-roman.cr-yazdir{max-width:none}
 .at-cizgi-roman.cr-yazdir .cr-kagit{max-width:none;box-shadow:none;padding:0}
 @media print{.at-cizgi-roman .cr-kareler{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:359px){.at-cizgi-roman .cr-alt{flex-wrap:wrap}.at-cizgi-roman .cr-serit{flex-basis:100%}}

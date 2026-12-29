@@ -89,6 +89,7 @@
 .at-karakterle-roportaj .kr-kayit:focus{outline:none}
 .at-karakterle-roportaj .kr-dokum{display:grid;gap:10px}
 .at-karakterle-roportaj .kr-dokum label{display:flex;gap:14px;padding:14px 16px;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuzey);cursor:pointer;line-height:1.5}
+.at-karakterle-roportaj .kr-kendim{display:grid;justify-items:end}.at-karakterle-roportaj .kr-kendim label{width:100%}
 .at-karakterle-roportaj .kr-dokum input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--ana)}
 .at-karakterle-roportaj .kr-dokum strong{display:block;font-weight:600}
 .at-karakterle-roportaj .kr-dy{display:block;margin-top:4px;font-family:var(--okuma);font-size:1.04rem}
@@ -113,3 +114,9 @@
 .at-karakterle-roportaj .kr-yanit{font-size:1.06rem;line-height:1.52}
 .at-karakterle-roportaj .kr-yuzler label{padding-top:22px}
 .at-karakterle-roportaj .kr-mini svg{width:54px;height:60px}}
+
+@media(max-width:360px){
+.at-karakterle-roportaj .kr-konuklar{gap:4px}
+.at-karakterle-roportaj .kr-kd{padding-left:1px;padding-right:1px}
+.at-karakterle-roportaj .kr-kd strong{font-size:.875rem;letter-spacing:-.03em}
+}

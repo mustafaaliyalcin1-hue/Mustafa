@@ -109,7 +109,7 @@ var OYKU = [];
 #Kaygı|Boncuk'un başına bir şey geldi mi diye düşünüyor. Yerinden ayrılamaması bunu gösteriyor.
 #Umut|Dolu kaba biraz daha koymak, hâlâ beklemek demek. Umut, kaygının yanında durabilir.
 #Özlem|Üç gün onun için uzun. Her akşamki buluşmayı arıyor.
-#Üzüntü|Başını yavaşça önüne çevirmesi buna yakışıyor. "Rüzgârmış," sözü ne kadar kısa.
+#Üzüntü|Başını yavaşça önüne çevirmesi buna yakışıyor. "Rüzgârmış" sözü ne kadar kısa.
 #Şefkat|Bir canlıyı kollamak istiyor. Bütün bekleyişin altında bu da var.
 ~Belki evden biraz uzak kalmak istedi derdik. Dolu kabı bir daha doldurması ise aklının başka birinde olduğunu düşündürürdü.
 >Babaannesi basamağa, yanına oturdu. "Beş dakika birlikte bekleyelim. Yarın da komşulara sorarız."

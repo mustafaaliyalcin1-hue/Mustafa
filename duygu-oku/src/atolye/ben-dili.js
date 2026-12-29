@@ -267,8 +267,8 @@ DO.atolye.ekle({
     function karistir(n) { var l = [], i, j, t; for (i = 0; i < n; i++) l.push(i); for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = l[i]; l[i] = l[j]; l[j] = t; } return l; }
     function yuvaDugmesi(i) {
       var p = parca(i, secim[i]), yuk = soylendi && p && p.not;
-      return el('button', { type: 'button', class: 'bt-yuva' + (p ? ' dolu' : '') + (yuk ? ' yuklu' : ''), 'data-y': i, 'aria-current': aktif === i ? 'true' : null, 'aria-label': SORU[i] + ' ' + (p ? p.metin + ' ' + SON[i] + '. Değiştirmek için seç.' : 'Boş yuva. Parça seçmek için seç.'), onclick: function () { aktif = i; tezgahCiz(); odakla('.bt-parca'); } },
-        [el('small', {}, SORU[i]), el('span', {}, p ? p.metin + (SON[i] ? ' ' + SON[i] : '') : '…' + (SON[i] ? ' ' + SON[i] : ' olunca')), yuk ? el('em', {}, 'Bu parçaya bir daha bak') : null]);
+      return el('button', { type: 'button', class: 'bt-yuva' + (p ? ' dolu' : '') + (yuk ? ' yuklu' : ''), 'data-y': i, 'aria-current': aktif === i ? 'true' : null, 'aria-label': SORU[i] + ' ' + (p ? p.metin + ' ' + SON[i] + '. Değiştirmek için seç.' : '… ' + (SON[i] || 'olunca') + '. Boş yuva, parça seçmek için seç.'), onclick: function () { aktif = i; tezgahCiz(); odakla('.bt-parca'); } },
+        [el('small', {}, SORU[i]), ' ', el('span', {}, p ? p.metin + (SON[i] ? ' ' + SON[i] : '') : '…' + (SON[i] ? ' ' + SON[i] : ' olunca')), yuk ? el('em', {}, 'Bu parçaya bir daha bak') : null]);
     }
     function odakla(s) { var h = tezgah.querySelector(s); if (h) h.focus({ preventScroll: true }); }
     function sec(yuva, i) {
@@ -339,7 +339,7 @@ DO.atolye.ekle({
       var ipucu = el('p', { class: 'bt-sonuc', role: 'status' }), hazir = el('button', { type: 'button', class: 'dugme bt-hazir', disabled: true, onclick: function () {
         a.bitir({ baslik: 'Cümlen hazır', metin: 'Söylemek için ikinizin de acele etmediği bir an seçebilirsin. Karşındaki hemen yanıt vermeyebilir ya da kendi tarafını anlatmak isteyebilir. Konu tek başına taşıyamayacağın kadar ağırsa güvendiğin bir yetişkinle konuşabilirsin.', duygular: [duygu.value], not: metin() });
       } }, 'Cümlem hazır');
-      function duzelt(s, son) { s = s.trim().replace(/\s+/g, ' ').replace(/[.,;!…]+$/, ''); if (son) s = s.replace(new RegExp('\\s+' + son + '$', 'i'), ''); return s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : ''; }
+      function duzelt(s, son) { s = s.trim().replace(/\s+/g, ' ').replace(/[.,;!…]+$/, ''); if (son) s = s.replace(new RegExp('\\s+(?:' + son + ')$', 'i'), ''); return s ? s.charAt(0).toLocaleUpperCase('tr') + s.slice(1) : ''; }
       function metin() { var o = duzelt(olunca.value), i = duzelt(istek.value, 'isterim|istiyorum'), g = duygu.value.toLocaleLowerCase('tr'); return (o || '… olunca') + ' ' + (g || '…') + ' hissediyorum. ' + (i || '…') + ' isterim.'; }
       function yenile() {
         var tamam = olunca.value.trim() && duygu.value && istek.value.trim(), s = (olunca.value + ' ' + istek.value).toLocaleLowerCase('tr').split(/[^a-zçğıöşüâîû]+/), genel = ['hep', 'hiç', 'sürekli', 'asla', 'daima', 'yine'].find(function (x) { return s.indexOf(x) >= 0; });

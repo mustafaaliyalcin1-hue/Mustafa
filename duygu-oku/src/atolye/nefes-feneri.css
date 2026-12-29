@@ -7,4 +7,4 @@
 .at-nefes-feneri .nf-duzen{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0;padding:0;border:0}.at-nefes-feneri legend{font-weight:600;padding:0;margin-bottom:8px}
 .at-nefes-feneri .nf-duzen label{display:flex;gap:12px;align-items:center;min-height:56px;padding:8px 14px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);cursor:pointer}
 .at-nefes-feneri .nf-duzen label:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
-.at-nefes-feneri .nf-duzen input{width:20px;height:20px;accent-color:var(--ana)}.at-nefes-feneri small{display:block;color:var(--soluk)}
+.at-nefes-feneri .nf-duzen input{width:20px;height:20px;accent-color:var(--ana)}.at-nefes-feneri small{display:block;font-size:.9rem;color:var(--soluk)}

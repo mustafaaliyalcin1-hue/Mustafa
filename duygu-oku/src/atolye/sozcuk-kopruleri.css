@@ -41,3 +41,4 @@
 @media(max-width:600px){.at-sozcuk-kopruleri .giris{font-size:1.05rem;line-height:1.45}.at-sozcuk-kopruleri .sk-panel{padding:12px 14px 12px 18px;bottom:-58px}.at-sozcuk-kopruleri .sk-kose .dugme{width:44px;padding:0}.at-sozcuk-kopruleri .sk-kose span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.at-sozcuk-kopruleri .sk-panel .at-dugmeler{grid-column:1/-1}
 .at-sozcuk-kopruleri .sk-soz{font-size:.95rem;line-height:1.45}.at-sozcuk-kopruleri .sk-sec{flex:1 1 40%;flex-direction:column;gap:4px;padding:8px}
 .at-sozcuk-kopruleri .sk-bol{gap:4px;width:100%}.at-sozcuk-kopruleri .sk-bol button{flex:1 1 44px;max-width:52px}}
+@media(max-width:350px){.at-sozcuk-kopruleri .tel .sk-ada span{padding:4px 6px;font-size:.875rem}}

@@ -237,6 +237,7 @@ DO.atolye.ekle({
     function serbestAc(odak) { mod = 'serbest'; if (!ara.serbest) ara.serbest = { gok: { y: serp() }, cizili: [] }; gok = ara.serbest.gok; cizili = ara.serbest.cizili; ac(odak); }
     function bakAc(s, odak, biten) { mod = 'bak'; gok = s; cizili = s.b.map(function (e) { return anahtar(e[0], e[1]); }); ac(odak, biten); }
     function benimKoy(ad) {
+      if (kayit.benim.length >= 8) { a.bildir('Atlasta senin için sekiz sayfa var, hepsi dolu. Yenisi için birini atlastan çıkarabilirsin.'); return; }
       var kul = {}; cizili.forEach(function (k) { k.split('-').forEach(function (i) { kul[i] = 1; }); }); var sira = Object.keys(kul), s = { ad: ad, y: sira.map(function (i) { return gok.y[i]; }), b: cizili.map(function (k) { return k.split('-').map(function (i) { return sira.indexOf(i); }); }) };
       kayit.benim.unshift(s); kayit.benim.splice(8); bitenler++; sakla(); delete ara.serbest; a.nota(392, 2.6, { guc: .05 }); a.nota(587, 3, { guc: .045, gecik: .35 }); bakAc(s, true, true);
     }

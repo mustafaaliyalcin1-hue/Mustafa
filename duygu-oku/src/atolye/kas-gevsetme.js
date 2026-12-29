@@ -26,7 +26,7 @@ var BOLGE = [
     cift: [
       ['Kürek kemiklerini birbirine hafifçe yaklaştır. Aralarında bir yaprak tutuyormuşsun gibi.', 'Yaprak düşsün. Sırtın genişlesin, kolların öne gelsin.'],
       ['Yeni uyanmış gibi göğsünü öne aç, dirseklerini azıcık geriye çek.', 'Gerinme bitti. Sırtın yuvarlansın, rahat bir yere yerleşsin.']],
-    fark: ['Nefes alırken sırtının da kıpırdadığını duyuyor musun?', 'Sırtının hangi yeri dinlenmeye daha istekli?'] },
+    fark: ['Nefes alırken sırtının da kıpırdadığını fark ediyor musun?', 'Sırtının hangi yeri dinlenmeye daha istekli?'] },
   { id: 'alin', ad: 'Alın', sade: 'Alnını ve kaşlarını fark et. Kaşlarının arasında bir çizgi varsa orada biraz bekle.',
     cift: [
       ['Kapının arkasından bir arkadaşın çıkmış gibi kaşlarını yukarı kaldır.', 'Kaşların yavaşça insin. Alnın, ütülenmiş bir çarşaf gibi düzelsin.'],
@@ -63,7 +63,7 @@ var SONUC = [
   { ad: 'Bulut gibi hafif', metin: 'Bedenin hafiflemiş. Bu hâli hatırlamak istersen neyin iyi geldiğini bir yere not edebilirsin.', d: ['Rahatlama'] },
   { ad: 'Yastık gibi ağır', metin: 'Ağırlık da bir gevşeme biçimi olabilir. Kalkmadan önce parmaklarını oynat, biraz esne, acele etme.', d: ['Rahatlama'] },
   { ad: 'Hâlâ biraz gergin', metin: 'Böyle de olur. Gerginlik bazen gitmek için zaman ister, bazen de sana bir şey hatırlatır. Uzun sürerse güvendiğin bir yetişkinle konuşabilirsin.', d: ['Tedirginlik', 'Kaygı'] },
-  { ad: 'Öncekiyle aynı', metin: 'Bir fark duymamak da bir gözlem. Başka bir gün, başka bir bölgede yeniden bakabilirsin.', d: ['Rahatlama', 'Merak'] }
+  { ad: 'Öncekiyle aynı', metin: 'Bir fark hissetmemek de bir gözlem. Başka bir gün, başka bir bölgede yeniden bakabilirsin.', d: ['Rahatlama', 'Merak'] }
 ];
 // Oto akışta evrelerin süresi (saniye)
 var SURE = { hazir: 6, sik: 5, birak: 13 };
@@ -273,7 +273,7 @@ DO.atolye.ekle({
 
     /* ---------- Sesli okuma ve tını ---------- */
     var sentez = window.speechSynthesis, trSes = null, konusan = 0; // konusan: okumanın en geç biteceği süre (sn)
-    function sesBul() { var v = sentez ? sentez.getVoices().filter(function (x) { return /^tr([-_]|$)/i.test(x.lang); }) : []; trSes = v.find(function (x) { return x.localService; }) || v[0] || null; sesA.hidden = !trSes; }
+    function sesBul() { var v = sentez ? sentez.getVoices().filter(function (x) { return /^tr([-_]|$)/i.test(x.lang); }) : []; trSes = v.find(function (x) { return x.localService; }) || null; /* yalnızca cihazdaki ses: internete istek gitmez */ sesA.hidden = !trSes; }
     function sus() { konusan = 0; if (sentez && sesli) sentez.cancel(); }
     function soyle(m) {
       if (!sesli || !trSes) return; sus(); var u = new SpeechSynthesisUtterance(m); u.lang = 'tr-TR'; u.voice = trSes; u.rate = .84; u.pitch = .95;

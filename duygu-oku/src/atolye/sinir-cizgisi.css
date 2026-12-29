@@ -74,3 +74,9 @@
 .at-sinir-cizgisi .sc-hal{min-height:0}.at-sinir-cizgisi .sc-soyle{width:100%}.at-sinir-cizgisi .sc-soz{justify-items:stretch}
 .at-sinir-cizgisi .sc-tahtalar{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 6px}
 }
+
+@media(max-width:360px){
+.at-sinir-cizgisi .sc-ton{margin:0 -12px}
+.at-sinir-cizgisi .sc-ton label{margin-left:12px}
+.at-sinir-cizgisi .sc-tonlar button{padding:4px 0;font-size:.875rem}
+}

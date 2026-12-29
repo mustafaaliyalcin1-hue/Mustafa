@@ -414,7 +414,7 @@ DO.atolye.ekle({
     function kaydir(o, dx, dy) { anla(); if (o.t === 'b') { var b = balonCiz(o, K()); o.x = b.x; o.y = b.y; } o.x += dx; o.y += dy; sinirla(o); sakla(); ciz(); }
     function boyut(o, q) { if (o.t === 'b') return; degis(() => { o.olc = sayi(Math.max(.4, Math.min(2.6, o.olc * q)) * 100) / 100; }); }
     function sil(o) { degis(() => { K().o = K().o.filter(q => q !== o); K().o.forEach(q => { if (q.kim === o.id) q.kim = 'yakin'; }); secili = null; }); panelCiz(); a.bildir('Çıkarıldı. İstersen geri alabilirsin.'); DO.$('[role=tab][tabindex="0"]', panel).focus({ preventScroll: true }); }
-    function sec(id, odakla) { secili = id; ciz(true); panelCiz(); if (odakla) { var h = DO.$('.cr-secili h4', panel); if (h) h.focus({ preventScroll: true }); } }
+    function sec(id, odakla) { secili = id; ciz(true); panelCiz(); if (odakla) { var h = DO.$('.cr-secili h3', panel); if (h) h.focus({ preventScroll: true }); } }
 
     // Sürükleme, dokunma ve klavye: dinleyiciler kökte durur, tezgâh yeniden kurulsa da çalışır
     var tut = null;
@@ -429,7 +429,7 @@ DO.atolye.ekle({
 
     /* ---------- Sağ taraf: ekleme sekmeleri ya da seçili öğe ---------- */
     var SEKME = { yer: { ad: 'Yer', ikon: 'map-pin' }, kisi: { ad: 'Kişi', ikon: 'users' }, balon: { ad: 'Balon', ikon: 'message-circle' }, efekt: { ad: 'Efekt', ikon: 'zap' }, esya: { ad: 'Eşya', ikon: 'backpack' } };
-    function ekle(o, soz) { if (K().o.length >= 14) { a.bildir('Bu kare epey doldu. Bir şey çıkarıp yenisini ekleyebilirsin.'); return; } anla(); o.id = K().o.reduce((m, q) => Math.max(m, q.id), 0) + 1; K().o.push(o); secili = o.id; sakla(); ciz(); panelCiz(); a.bildir(soz + ' kareye eklendi.'); var h = DO.$('.cr-secili .alan', panel) || DO.$('.cr-secili h4', panel); if (h) h.focus({ preventScroll: true }); panelGoster(); }
+    function ekle(o, soz) { if (K().o.length >= 14) { a.bildir('Bu kare epey doldu. Bir şey çıkarıp yenisini ekleyebilirsin.'); return; } anla(); o.id = K().o.reduce((m, q) => Math.max(m, q.id), 0) + 1; K().o.push(o); secili = o.id; sakla(); ciz(); panelCiz(); a.bildir(soz + ' kareye eklendi.'); var h = DO.$('.cr-secili .alan', panel) || DO.$('.cr-secili h3', panel); if (h) h.focus({ preventScroll: true }); panelGoster(); }
     // Telefonda sahne üstte sabit durur: seçenekleri hemen altına getir
     function panelGoster() { var g = kok.parentNode; if (getComputedStyle(tez).position !== 'sticky' && !masa.classList.contains('cr-yaziyor')) return; g.scrollTop += panel.getBoundingClientRect().top - Math.max(g.getBoundingClientRect().top, tez.getBoundingClientRect().bottom) - 12; }
     function bosYer() { var x = [130, 280, 205, 60, 350], k = K().o.filter(o => o.t === 'k'); return x.find(n => { return !k.some(o => Math.abs(o.x - n) < 55); }) || 200; }
@@ -447,7 +447,7 @@ DO.atolye.ekle({
         var renkler = secenekler('Zemin rengi', 'cr-t', ['Sarı', 'Su mavisi', 'Şeftali', 'Leylak', 'Yeşil'].map((t, n) => [n, t]), k.ton || 0, v => { degis(() => { K().ton = v; }); }, 'cr-metin'); renkler.hidden = k.y !== 'duz';
         govde.append(renkler, secenekler('Işık', 'cr-i', Object.keys(ISIK).map(n => [n, ISIK[n][0]]), k.i, v => { degis(() => { K().i = v; }); }, 'cr-metin'));
       } else if (sekme === 'kisi') {
-        govde.append(el('p', {}, 'Kareye kim girsin? Adları ve kim olduklarını öyküne göre değiştirebilirsin.'), el('div', { class: 'cr-izgara cr-kisiler' }, Object.keys(KISI).map(n => { return dugme('cr-koy', [el('span', { class: 'cr-goz', html: kucukSvg('-62 -196 124 204', kisiCiz({ kim: n, durus: 'duran', yuz: 'gulen' })) }), el('span', { class: 'cr-ad' }, KISI[n].ad)], () => { var x = bosYer(); ekle(kisi(n, x, 'duran', 'sakin', { yon: x > 200 ? -1 : 1 }), KISI[n].ad); }); })));
+        govde.append(el('p', {}, 'Kareye kim girsin? Bu adlar yalnızca birer öneri, öykünde bambaşka biri olabilirler.'), el('div', { class: 'cr-izgara cr-kisiler' }, Object.keys(KISI).map(n => { return dugme('cr-koy', [el('span', { class: 'cr-goz', html: kucukSvg('-62 -196 124 204', kisiCiz({ kim: n, durus: 'duran', yuz: 'gulen' })) }), el('span', { class: 'cr-ad' }, KISI[n].ad)], () => { var x = bosYer(); ekle(kisi(n, x, 'duran', 'sakin', { yon: x > 200 ? -1 : 1 }), KISI[n].ad); }); })));
       } else if (sekme === 'balon') {
         govde.append(el('p', {}, 'Balonun biçimi, sözün nasıl söylendiğini gösterir.'), el('div', { class: 'cr-izgara' }, Object.keys(BALON).map(t => { var o = balon(t, t === 'ses' ? 'Pat' : '', 200, t === 'anlat' ? 150 : 140, 9), b = balonCiz(o, { o: [{ t: 'k', id: 9, kim: 'elif', durus: 'duran', x: 160, y: 380, yon: 1, olc: 1 }] }); return dugme('cr-koy', [el('span', { class: 'cr-goz', html: kucukSvg('128 86 144 112', b.svg + b.yazi.map(y => '<text x="' + y.x + '" y="' + y.y + '" font-size="27" font-weight="800" text-anchor="middle" stroke="none" fill="' + MUREKKEP + '">' + y.t + '</text>').join('')) }), el('span', { class: 'cr-ad' }, BALON[t])], () => { var y = (t === 'anlat' ? [[200, 22], [200, 278]] : []).concat([[118, 44], [282, 44], [118, 118], [282, 118], [200, 190]]), b = K().o.filter(q => q.t === 'b'); y = y.find(n => b.every(q => Math.abs(q.x - n[0]) > 110 || Math.abs(q.y - n[1]) > 56)) || [200, 150]; ekle(balon(t, '', y[0], y[1]), BALON[t] + ' balonu'); }); })));
       } else if (sekme === 'efekt') {
@@ -475,7 +475,7 @@ DO.atolye.ekle({
         if (o.tur !== 'anlat' && o.tur !== 'ses' && kisiler.length) { var s = el('select', { class: 'alan', id: 'cr-k', onchange: () => { degis(() => { o.kim = /^\d+$/.test(s.value) ? +s.value : s.value; }); } }, [el('option', { value: 'yakin' }, 'En yakındaki kişi')].concat(kisiler.map(q => { return el('option', { value: q.id }, KISI[q.kim].ad); }), el('option', { value: 'yok' }, 'Karede görünmeyen biri'))); s.value = String(o.kim); if (!s.value) s.value = 'yakin'; ic.push(el('div', { class: 'cr-soz' }, [el('label', { for: 'cr-k' }, 'Kimin sözü?'), s])); }
         ic.push(secenekler('Balonun türü', 'cr-b', Object.keys(BALON).map(t => [t, BALON[t]]), o.tur, v => { degis(() => { o.tur = v; if (v === 'ses') o.m = o.m.slice(0, 14); }); panelCiz(); DO.$('[name=cr-b]:checked', panel).focus({ preventScroll: true }); }, 'cr-metin'));
       }
-      return el('section', { class: 'cr-secili', 'aria-label': ad }, [el('div', { class: 'cr-bas' }, [el('h4', { tabindex: '-1' }, ad), dugme('dugme ikincil', [a.ikon('check'), 'Oldu'], () => { secili = null; ciz(true); panelCiz(); DO.$('[role=tab][tabindex="0"]', panel).focus({ preventScroll: true }); })]), satir].concat(ic));
+      return el('section', { class: 'cr-secili', 'aria-label': ad }, [el('div', { class: 'cr-bas' }, [el('h3', { tabindex: '-1' }, ad), dugme('dugme ikincil', [a.ikon('check'), 'Oldu'], () => { secili = null; ciz(true); panelCiz(); DO.$('[role=tab][tabindex="0"]', panel).focus({ preventScroll: true }); })]), satir].concat(ic));
     }
 
     /* ---------- 3. Sayfa ---------- */

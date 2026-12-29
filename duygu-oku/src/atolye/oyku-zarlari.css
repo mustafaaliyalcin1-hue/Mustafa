@@ -87,7 +87,7 @@
 .at-oyku-zarlari .oz-mini svg{width:30px;height:30px;border-radius:5px}
 .at-oyku-zarlari .oz-oku{display:grid;gap:10px;max-width:66ch;padding:8px 0 14px;font:400 1.08rem/1.7 var(--okuma);overflow-wrap:anywhere}
 .at-oyku-zarlari details>.at-dugmeler{padding-bottom:16px}
-.at-oyku-zarlari .oz-hepsi h4{margin:14px 0 8px}
+.at-oyku-zarlari .oz-hepsi h3{margin:14px 0 8px;font-size:1.08rem}
 .at-oyku-zarlari .oz-hepsi ul{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:0;list-style:none}
 .at-oyku-zarlari .oz-hepsi li{font-size:.875rem;line-height:1.35}
 .at-oyku-zarlari .oz-hepsi li svg{height:auto;aspect-ratio:1;margin-bottom:6px;border-radius:9px}
@@ -120,3 +120,4 @@
 .at-oyku-zarlari .oz-baski-zar small{display:block;color:#555}
 .at-oyku-zarlari .oz-cizgiler i{display:block;height:8.4mm;border-bottom:.6pt solid #999}
 .at-oyku-zarlari.oz-sablon div{height:124mm;margin-bottom:5mm;break-inside:avoid}
+@media(max-width:359px){.at-oyku-zarlari{--b:58px}.at-oyku-zarlari .oz-at{padding:8px 4px;font-size:.92rem}.at-oyku-zarlari .oz-ad strong{font-size:.875rem}.at-oyku-zarlari .oz-kilit{padding:4px 6px;gap:4px}}

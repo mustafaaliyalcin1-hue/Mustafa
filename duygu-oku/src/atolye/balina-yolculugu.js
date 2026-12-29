@@ -260,7 +260,7 @@ DO.atolye.ekle({
     }
     function sozGoster() {
       var goster = ucuyor && (kay.metin || bitti); sozYaz(goster ? dizi[sozNo] : ucuyor ? '' : 'Hazır olunca yola çık. Gözlerin açık kalabilir.');
-      ileriD.hidden = !ucuyor || bitti || (!a.sakin && !kay.metin); ileriD.textContent = a.sakin ? 'İlerle' : 'Sonraki'; ileriD.setAttribute('aria-label', a.sakin ? 'Yolculukta ilerle' : 'Sonraki cümle');
+      ileriD.hidden = !ucuyor || bitti || (!a.sakin && !kay.metin); ileriD.textContent = a.sakin ? 'İlerle' : 'Sonraki'; ileriD.setAttribute('aria-label', a.sakin ? 'İlerle' : 'Sonraki cümle');
       sahne.classList.toggle('bos', !goster && ileriD.hidden && ucuyor);
     }
     function ilerle() {

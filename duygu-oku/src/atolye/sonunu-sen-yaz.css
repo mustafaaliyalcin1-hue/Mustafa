@@ -12,6 +12,7 @@
 .at-sonunu-sen-yaz .sy-kunye small{font-size:.875rem;font-weight:600}
 .at-sonunu-sen-yaz .sy-yazilan{display:grid;gap:10px;margin-top:12px}
 .at-sonunu-sen-yaz .sy-yazilan ul{list-style:none;padding:0;border-top:1px solid var(--cizgi)}
+.at-sonunu-sen-yaz .sy-yazilan small{font-size:.875rem}
 .at-sonunu-sen-yaz .sy-yazilan li{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--cizgi)}
 .at-sonunu-sen-yaz .sy-yazilan li>:first-child{flex:1;display:grid;gap:2px;min-width:0;overflow-wrap:anywhere;font-family:var(--okuma);line-height:1.5}
 .at-sonunu-sen-yaz .sy-acik{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:9px;border-radius:8px;background:#6b3a40;box-shadow:0 14px 30px -14px rgba(20,20,10,.55);perspective:1800px;overflow:hidden}

@@ -3,6 +3,7 @@
 .at-son-servis .ss-cerceve{position:relative;height:clamp(250px,42vh,400px);overflow:hidden}
 .at-son-servis .ss-cerceve svg{position:absolute;left:50%;bottom:0;height:100%;width:auto;aspect-ratio:800/440;transform:translateX(-50%);overflow:visible}
 .at-son-servis figcaption{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:9px 18px;background:#0b1529;color:#f1e6cf;font-size:.92rem;line-height:1.45}
+.at-son-servis .ss-durum{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px}
 .at-son-servis .ss-farlar{color:#c3d1e4}
 .at-son-servis svg :is(g,path,ellipse){transition:transform 1.2s ease,opacity 1.2s ease}
 .at-son-servis .ss-koni{transform-origin:395px 222px;transform:scaleX(var(--gen))}
@@ -45,4 +46,5 @@
 .at-son-servis .ss-duymak label:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
 .at-son-servis .ss-duymak input{width:20px;height:20px;flex:none;accent-color:var(--ana)}
 @media(max-width:600px){.at-son-servis .ss-cerceve{height:250px}.at-son-servis .giris{font-size:1.02rem;line-height:1.5}.at-son-servis .ss-metin{font-size:1.06rem;line-height:1.55}.at-son-servis figcaption{padding:8px 12px;font-size:.875rem}.at-son-servis .ss-sec button{grid-template-columns:42px minmax(0,1fr);padding:8px 12px}}
+@media(max-width:350px){.at-son-servis .ss-iz li .dugme{grid-area:4/1;justify-self:start;padding-left:0}}
 @media(prefers-reduced-motion:reduce){.at-son-servis [data-hava=kar] .ss-kar,.at-son-servis .ss-servis{animation:none}}

@@ -50,3 +50,4 @@
 .at-beden-haritasi .bh-cift{gap:14px}.at-beden-haritasi .bh-cift figure{grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start;align-content:start;gap:10px}.at-beden-haritasi .bh-cift svg{max-width:124px;margin:auto}
 .at-beden-haritasi .tablo :is(th,td){padding:9px 10px}
 .at-beden-haritasi.bh-karsi .bh-tahta{grid-template-columns:minmax(0,1fr)}.at-beden-haritasi.bh-karsi :is(.bh-lejant,.bh-arac){display:none}.at-beden-haritasi.bh-karsi .bh-sahne{min-height:0;aspect-ratio:480/448}}
+@media(max-width:360px){.at-beden-haritasi .tablo table{font-size:.875rem}.at-beden-haritasi .tablo :is(th,td){padding:8px 5px}.at-beden-haritasi .bh-iz{gap:5px;margin-right:0}}

@@ -145,7 +145,7 @@ var PLAN = [
     dur: [[2, 'Şu an Bora’nın önünde hangi seçenekler var?'], [3, 'Asya haritayı yırtmadı. Onu durduran neydi?'], [5, 'Öğretmen de bir şey söyledi. Bu neden önemli olabilir?']],
     soru: [['Asya’nın öfkesi ona ne anlatıyordu?', '3. ve 4. paragraflar. Öfkenin kendisi ile öfkeyle yapılan şeyi ayırın; haksızlığı fark ettirmesi de konuşulabilir.'],
       ['Bora’nın sınıfta konuşması, yalnızca Asya’ya söylemesinden neden farklı?', '5. paragraf. Yanlış herkesin önünde oluştuğu için düzeltme de orada yapıldı. Başka görüşlere yer açın.'],
-      ['Asya “Evet, hâlâ kızgınım” dedi, sonra kalemi uzattı. Bu bir çelişki mi?', '6. paragraf. Bir duygu sürerken ilişki de sürebilir.'],
+      ['Asya hâlâ kızgın olduğunu söyledi, sonra Bora’ya kalemi uzattı. Bu bir çelişki mi?', '6. paragraf. Bir duygu sürerken ilişki de sürebilir.'],
       ['Haritayı gösterirken adlar baştan yazılmış olsaydı ne değişirdi?', 'Grup işlerinde emeği görünür kılmanın yolları. Sınıf için küçük bir kural çıkabilir.']],
     kolay: 'Üç sütunun başlıklarını yarım cümle olarak verin: “… olduğunda”, “… hissettim”, “… istiyorum”.', derin: 'Öğrenciler Bora’nın o bir dakikada içinden geçenleri yazsın; bahane üretmeden, yalnızca anlatarak.',
     gozlem: 'Öğrenci “hep, hiç, her zaman” yerine gözlenebilen bir olayı yazıyor mu? İsteği karşıdaki için anlaşılır mı?',
@@ -158,7 +158,7 @@ var PLAN = [
     malzeme: ['Tahta ve kalem', 'Defter'], hazir: '4. paragraftaki yüz yüze özür ile 6. paragraftaki mesajı işaretleyin; dersin yarısı bu iki metnin karşılaştırması.',
     adim: [
       ['giris', 3, '“Bu mesaj silindi.”', 'Tahtaya yalnızca “Bu mesaj silindi.” yazın. Bu satırı gören üç kişi hayal edin: yazan, alan, uzaktan bakan. Her birinin aklından ne geçer?', 'Gerçek bir olay anlatmıyoruz, üç kişiyi biz uyduruyoruz.'],
-      ['oku', 9, 'Geri Al Tuşu', 'Öyküyü sesli okuyun. 2, 4 ve 6. paragrafların sonunda durun.', 'Yağız’ın aynı cümleyi iki kez okuduğu yere dikkat edin.'],
+      ['oku', 9, 'Geri Al Tuşu', 'Öyküyü sesli okuyun. 2, 4 ve 6. paragrafların sonunda durun.', 'Yağız’ın kendi yazdığını baştan okuduğu yere dikkat edin.'],
       ['etk', 10, 'Özür Tamircisi', {
         tahta: 'Etkinlikte “Islanan kitap” fincanını açın. Dört parçayı (ne yaptım, ne oldu, ne yapacağım, sana alan) sınıfça seçin. Çayı koymadan önce, sızdırabilecek bir yer görüyorlar mı, sorun.',
         cihaz: 'Öğrenciler ikişerli bir fincan seçip onarsın. Sızdıran bir cümle bulurlarsa hangi sözcüğün sızdırdığını birbirlerine göstersinler.',
@@ -293,7 +293,7 @@ DO.atolye.ekle({
           el('div', { class: 'dp-ekler' }, [el('label', {}, [ekOyku, 'Öyküyü de yazdır']), el('label', {}, [ekKagit, 'Öğrenci kâğıdını da yazdır'])]),
           el('div', { class: 'at-dugmeler' }, [dugme('dugme', a.ikon('printer'), 'Planı yazdır', function () { a.yazdir(baski(p, ekOyku.checked, ekKagit.checked)); }),
             dugme('dugme ikincil', a.ikon('check'), 'Hazırım', function () { a.bitir({ baslik: 'Ders hazır', metin: '“' + p.ad + '” için son bir bakış: ' + malzeme(p).map(function (m) { return m.charAt(0).toLocaleLowerCase('tr') + m.slice(1); }).join(', ') + '. Akış yarım kalırsa öyküyü ve konuşmayı koruyun, yazma adımı eve ya da başka bir güne kalabilir.' }); })])]));
-      kagit.querySelectorAll('textarea').forEach(function (t) { a.guvenli(t); });
+      kagit.querySelectorAll('textarea,input[type=text]').forEach(function (t) { a.guvenli(t); });
     }
 
     /* ---------- Öykü: sınıfa yansıtılacak büyük yazı ---------- */

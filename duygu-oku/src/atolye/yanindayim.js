@@ -71,7 +71,7 @@ var KISI = [
       ] },
       o1: { m: ['Şimdi sınıf grubuna yazacağım', 'Herkes öğrensin emeğimi çaldıklarını'], hal: 'kizgin', s: [
         ['taraf', 'Yaz! Ben de arkandan yazarım.', ['Yazıyorum'], 'Arkamda biri var diye sevindim. Öfkem de iki katına çıktı.', 'yazdi'],
-        ['adlandir', 'İki hafta uğraştın, adın yok. Ben olsam ben de kızardım.', ['Di mi ya', 'Gökyüzünü üç kere boyadım ben onun'], 'Öfkemi biri anlayınca bağırmama gerek kalmadı.', 'o2'],
+        ['adlandir', 'İki hafta uğraştın, adın yok. Ben olsam ben de kızardım.', ['Değil mi ya', 'Gökyüzünü üç kere boyadım ben onun'], 'Öfkemi biri anlayınca bağırmama gerek kalmadı.', 'o2'],
         ['cozum', 'Gruba yazma, öğretmene söyle.', ['Herkes bana ne yapacağımı söylüyor', 'Daha anlatmayı bitirmedim'], 'Belki doğruydu. Ama emir gibi geldi.', 'o2'],
         ['sor', 'Yazınca ne olsun istiyorsun?', ['Bilmem', 'Görsünler istiyorum. “Bunu Baran yaptı” desinler'], 'Bunu hiç düşünmemiştim. Asıl istediğim kavga değilmiş.', 'o2', 'bakar']
       ] },
@@ -117,7 +117,7 @@ var KISI = [
       ] },
       e1s: { m: [], hal: 'utanmis', s: [
         ['yan', 'Buradayım. Ne yazacağımı bilemedim, seni düşünüyordum.', ['Tamam', 'İyi ki söyledin'], 'Sessizliğin ne olduğunu öğrenince içim rahatladı.', 'e2', 'bakar'],
-        ['dinle', 'O an ben de güldüm. Söze güldüm, sana değil. Kırıldıysan anlat.', ['Of', 'Doğruyu söylediğin için sağ ol'], 'Önce canım sıkıldı. Sonra ona güvenebileceğimi düşündüm.', 'e2g', 'rahat'],
+        ['dinle', 'Yazdığını okuyunca ben de güldüm. Söze güldüm, sana değil. Kırıldıysan anlat.', ['Of', 'Doğruyu söylediğin için sağ ol'], 'Önce canım sıkıldı. Sonra ona güvenebileceğimi düşündüm.', 'e2g', 'rahat'],
         ['degistir', 'Yarın beden dersi var mı?', ['Var', 'Ama sorduğuma cevap vermedin'], 'Demek gülmüş, dedim içimden. Belki de öyle değildi.', 'e2', 'dalgin']
       ] },
       e2: { m: ['Yarın kapıdan girince herkes bana bakacak'], hal: 'bakar', s: [

@@ -43,5 +43,6 @@
 .at-melodi-okuma .mo-kusd>svg{width:52px;height:52px}
 .at-melodi-okuma .mo-etk{position:absolute;top:4px;right:2px;min-height:0;gap:0;padding:2px;border-radius:99px;background:var(--metin);color:var(--zemin)}.at-melodi-okuma .mo-etk:empty,.at-melodi-okuma .mo-uz,.at-melodi-okuma .mo-etk .nokta{display:none}.at-melodi-okuma .mo-etk .ikon{display:block;width:14px;height:14px;stroke-width:3}
 .at-melodi-okuma .mo-svg{height:300px}.at-melodi-okuma .mo-sahne{min-height:300px}.at-melodi-okuma .mo-svg.mini{height:150px}.at-melodi-okuma .mo-ayar{grid-template-columns:minmax(0,1fr)}.at-melodi-okuma .mo-durum{flex-basis:100%}.at-melodi-okuma .mo-son .dugme{flex:1 1 100%}}
+@media(max-width:360px){.at-melodi-okuma .mo-kusd strong{letter-spacing:-.045em}}
 @keyframes mo-cirp{from{transform:scaleY(1)}to{transform:scaleY(-.35)}}
 @keyframes mo-gel{from{opacity:0}to{opacity:1}}

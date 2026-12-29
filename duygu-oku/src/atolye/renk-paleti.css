@@ -63,3 +63,4 @@
 .at-renk-paleti .rp-renkad{min-height:0}
 .at-renk-paleti .rp-fircalar .rp-sir{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.at-renk-paleti .rp-kisa,.at-renk-paleti .rp-kisa .rp-sir{width:100%;gap:6px}.at-renk-paleti .rp-kisa .rp-et{flex:1;justify-content:center;padding:6px}
 .at-renk-paleti .rp-oda{padding:22px 14px 40px}.at-renk-paleti .rp-sergi{grid-template-columns:repeat(2,minmax(0,1fr));padding:20px 14px;gap:20px 14px}}
+@media(max-width:374px){.at-renk-paleti .rp-hucreler{grid-template-columns:repeat(3,minmax(0,1fr))}.at-renk-paleti .rp-boya{min-height:44px}.at-renk-paleti .rp-fircalar .rp-et{padding-inline:2px;letter-spacing:-.04em;text-align:center}}

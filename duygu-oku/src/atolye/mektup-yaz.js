@@ -270,7 +270,7 @@ DO.atolye.ekle({
         el('section', { class: 'mky-bolme' }, [el('h4', {}, 'Bu mektubu yazarken yanında hangi duygular vardı?'), sayi, duygular]), ornek,
         el('div', { class: 'at-dugmeler' }, [dug('', 'mail', 'Zarfa koy', function () { if (!metin.value.trim()) { a.bildir('Kâğıt henüz boş. Tek bir cümle bile yeter.'); metin.focus(); return; } sakla(); zarfEkrani(); }), dug('sade', 'arrow-left', 'Günü değiştir', function () { sakla(); gunEkrani(); }),
           dug('sade', 'eraser', 'Taslağı temizle', function (e) { var b = e.currentTarget; if (!b.dataset.emin) { b.dataset.emin = '1'; b.lastChild.textContent = 'Emin misin? Yazdıkların silinecek'; return; } clearTimeout(bekle); T = Object.assign({}, BOS, { sec: T.sec, ozel: T.ozel, duygular: [] }); sakla(); yaziEkrani(); a.bildir('Taslak temizlendi.'); })])]);
-      a.guvenli(metin); boy();
+      a.guvenli(metin); a.guvenli(hitap); a.guvenli(imza); boy();
     }
 
     /* 3. Zarf ve mühür */

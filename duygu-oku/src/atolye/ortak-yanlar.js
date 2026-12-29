@@ -27,7 +27,7 @@ var SEPET = {
     { s: 'Zil çaldı. İlk nereye gidersin?', o: [{ m: 'Bahçeye', ikon: 'trees' }, { m: 'Kantine', ikon: 'store' }, { m: 'Kitaplığa', ikon: 'library' }, { m: 'Sıramda kalırım', ikon: 'armchair' }],
       y: ['İkiniz de sınıftan çıkıp kalabalığa karışıyorsunuz.', 'İkiniz de sesin azaldığı bir köşe seçtiniz.'], k: 'Teneffüs iki katı uzun olsaydı ne yapardın?' },
     { s: 'Grup ödevinde hangi iş senin olsun?', o: [{ m: 'Araştırmak', ikon: 'search' }, { m: 'Yazmak', ikon: 'pen-line' }, { m: 'Çizmek', ikon: 'palette' }, { m: 'Anlatmak', ikon: 'mic' }],
-      y: ['İkiniz de ödevin içini hazırlamayı seçtiniz.', 'İkiniz de ödevi başkalarına ulaştırmayı seçtiniz.'], k: 'Birlikte bir ödev yapsaydınız işi nasıl bölüşürdünüz?' },
+      y: ['İkiniz de ödevin içini hazırlamayı seçtiniz.', 'İkiniz de ödevi başkalarına ulaştırmayı seçtiniz.'], k: 'Birlikte bir ödev yapsaydınız işi nasıl bölüşürdünüz?', tek: 'Küçük hâlinle aynı grupta olsan işi nasıl bölüşürdünüz?' },
     { s: 'Hangi oyuna hemen katılırsın?', o: [{ m: 'Saklambaç', ikon: 'eye-off' }, { m: 'Yakar top', ikon: 'volleyball' }, { m: 'İsim şehir', ikon: 'list-ordered' }, { m: 'Satranç', ikon: 'chess-knight' }],
       y: ['İkiniz de koşup kaçmalı bir oyun seçtiniz.', 'İkiniz de oturup düşünmeli bir oyun seçtiniz.'], k: 'Bu oyunda bildiğin bir incelik var mı?' },
     { s: 'Yeni bir şeyi en iyi nasıl öğrenirsin?', o: [{ m: 'İzleyerek', ikon: 'eye' }, { m: 'Okuyarak', ikon: 'book-open' }, { m: 'Deneyerek', ikon: 'wrench' }, { m: 'Birine anlatarak', ikon: 'messages-square' }],
@@ -225,9 +225,9 @@ DO.atolye.ekle({
         var t = durum(s), x = secim(s, 0), y = secim(s, 1), i = t === 'ayni' ? 0 : -1;
         var kunye = { ayni: 'Ortada', yakin: 'İple bağlı', ayri: 'İki ayrı kenarda', bos: 'Boş pul' }[t];
         var soz = t === 'ayni' ? 'İkiniz de aynı pulu seçtiniz: ' + x.m + '.' : t === 'yakin' ? s.q.y[s.c[0] < 2 ? 0 : 1] : t === 'ayri' ? 'Seçimler ayrı düştü. Bunu birbirinize anlatabilirsiniz.' : 'Boş bırakmak da bir seçim. İsteyen şimdi söyleyebilir, isteyen geçer.';
-        if (mod === 'tek' && t === 'ayri') soz = 'Seçimler ayrı düştü. Arada ne değişmiş olabilir?'; if (mod === 'tek' && t === 'bos') soz = 'Boş kalan pul da olur. Belki hatırlamadın, belki seçmek istemedin.';
+        if (mod === 'tek' && t === 'ayri') soz = 'Seçimler ayrı düştü. Arada ne değişmiş olabilir?'; if (mod === 'tek' && t === 'ayni') soz = 'İki hâlin de aynı pulu seçti: ' + x.m + '.'; if (mod === 'tek' && t === 'yakin') soz = 'İki hâlinin seçimleri birbirine yakın düştü.'; if (mod === 'tek' && t === 'bos') soz = 'Boş kalan pul da olur. Belki hatırlamadın, belki seçmek istemedin.';
         function satir(k, o) { return el('li', {}, [el('span', { class: 'oy-tahta oy-k' + k }, a.ikon(o ? o.ikon : 'minus')), el('span', {}, [el('small', {}, ad[k]), o ? o.m : 'Geçti'])]); }
-        panel.replaceChildren(el('p', { class: 'oy-kunye' }, kunye), el('h4', {}, s.q.s), i ? el('ul', {}, [satir(0, x), satir(1, y)]) : '', el('p', {}, soz), el('p', { class: 'oy-soru' }, (mod === 'tek' ? 'Kendine sor: ' : 'Birbirinize sorun: ') + s.q.k));
+        panel.replaceChildren(el('p', { class: 'oy-kunye' }, kunye), el('h4', {}, s.q.s), i ? el('ul', {}, [satir(0, x), satir(1, y)]) : '', el('p', {}, soz), el('p', { class: 'oy-soru' }, mod === 'tek' ? 'Kendine sor: ' + (s.q.tek || s.q.k) : 'Birbirinize sorun: ' + s.q.k));
         pullar.forEach(function (p) { p.d.classList.toggle('secili', p.s === s); }); ek.forEach(function (e) { e.d.classList.remove('secili'); });
       }
       function cevir(s) {
@@ -240,7 +240,7 @@ DO.atolye.ekle({
       function ac(i) { var s = sorular[i], t = cevir(s); if (t) { ses(t); yerles(); } anlat(s); dugmeler(); }
       function sirada() { for (var i = 0; i < sorular.length; i++) if (!sorular[i].acik) return i; return -1; }
       var ana = el('button', { type: 'button', class: 'dugme', onclick: function () { ac(sirada()); if (telefon.matches) panel.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' }); } }, 'Sıradaki pulları aç');
-      var hepsi = el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { sorular.forEach(cevir); pullar.forEach(function (p) { p.d.classList.remove('secili'); }); ses('ayni'); yerles(); dugmeler(); panel.replaceChildren(el('p', { class: 'oy-kunye' }, 'Hepsi açıldı'), el('p', {}, 'Bir pula dokun, o soru buraya gelsin. Ortadakiler ikinizin, iple bağlı olanlar birbirine yakın, ötekiler iki ayrı kenarda.')); } }, 'Hepsini aç');
+      var hepsi = el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { sorular.forEach(cevir); pullar.forEach(function (p) { p.d.classList.remove('secili'); }); ses('ayni'); yerles(); dugmeler(); panel.replaceChildren(el('p', { class: 'oy-kunye' }, 'Hepsi açıldı'), el('p', {}, 'Bir pula dokun, o soru buraya gelsin. ' + (mod === 'tek' ? 'Ortadakiler iki hâlinin de seçtikleri' : 'Ortadakiler ikinizin') + ', iple bağlı olanlar birbirine yakın, ötekiler iki ayrı kenarda.')); } }, 'Hepsini aç');
       var dizi = el('div', { class: 'at-dugmeler' }, [ana, hepsi]), alt = el('div', { class: 'oy-alt' });
       function dugmeler() { if (son || sirada() >= 0) return; son = true; var od = dizi.contains(document.activeElement); dizi.remove(); kapanis(); if (od) { panel.tabIndex = -1; odakla(panel); } }
 
@@ -265,7 +265,7 @@ DO.atolye.ekle({
         } }, 'Örtüleri topla')));
       }
       kok.replaceChildren(baslik, sahne, panel, dizi, alt);
-      panel.replaceChildren(el('p', {}, 'Pulların arkasındaki sayı sorunun sırası. Birlikte açın: aynı seçimler ortaya kayar, yakın olanlara bir ip bağlanır.'));
+      panel.replaceChildren(el('p', {}, 'Pulların arkasındaki sayı sorunun sırası. ' + (mod === 'tek' ? 'Açtıkça' : 'Birlikte açın:') + ' aynı seçimler ortaya kayar, yakın olanlara bir ip bağlanır.'));
       kur(); a.dinle(telefon, 'change', kur); if (!a.sakin) { sahne.classList.add('geliyor'); a.sonra(function () { sahne.classList.remove('geliyor'); }, 1300); }
       basa(); odakla(baslik);
     }

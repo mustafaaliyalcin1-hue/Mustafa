@@ -184,7 +184,7 @@ DO.atolye.ekle({
     }
 
     /* ---------- 1. Sofra ---------- */
-    var kart = el('article', { class: 'es-kart', role: 'status', 'aria-live': 'polite' }), destelerD = {};
+    var kart = el('div', { class: 'es-kart', role: 'status', 'aria-live': 'polite' }), destelerD = {};
     var desteler = el('div', { class: 'es-desteler', role: 'group', 'aria-label': 'Desteler' }, SIRA.map(function (d) {
       var c = el('span', { class: 'es-motif', 'aria-hidden': 'true' }); c.innerHTML = CIZIM[d];
       return destelerD[d] = el('button', { type: 'button', class: 'es-deste', 'data-deste': d, 'aria-label': DESTE[d].ad + ' destesinden kart çek', onclick: function () { cek(d); } }, [c, el('strong', {}, DESTE[d].ad)]);
@@ -282,7 +282,7 @@ DO.atolye.ekle({
       dolap.forEach(function (x, i) {
         var d = el('article', { class: 'es-notu', 'data-deste': x.z || '' }); d.innerHTML = miknatis(i + 1);
         d.append(el('p', { class: 'es-n-ust' }, x.u), el('p', { class: 'es-n-metin' }, x.m), x.e ? el('p', { class: 'es-n-ek' }, x.e) : '',
-          el('button', { type: 'button', class: 'es-indir', 'aria-label': 'Dolaptan indir: ' + x.m, onclick: function () { as(x); var h = DO.$$('.es-indir', kapi); (h[Math.min(i, h.length - 1)] || sekmeD.dolap).focus(); } }, [a.ikon('x'), 'İndir']));
+          el('button', { type: 'button', class: 'es-indir', 'aria-label': 'İndir, dolaptan: ' + x.m, onclick: function () { as(x); var h = DO.$$('.es-indir', kapi); (h[Math.min(i, h.length - 1)] || sekmeD.dolap).focus(); } }, [a.ikon('x'), 'İndir']));
         kapi.append(d);
       });
       sayac.textContent = dolap.length ? 'Kapakta ' + dolap.length + ' not asılı. Bu cihazda saklanır.' : 'Şimdilik yalnızca bir resim asılı.'; basimCiz();

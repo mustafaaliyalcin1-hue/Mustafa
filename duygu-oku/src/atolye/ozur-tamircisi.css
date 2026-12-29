@@ -45,7 +45,7 @@
 .at-ozur-tamircisi .oz-demlik{transform:translate(74px,212px);transition:transform .9s ease-in-out}
 .at-ozur-tamircisi .oz-sahne[data-dok] .oz-demlik{transform:translate(230px,24px) rotate(26deg)}
 .at-ozur-tamircisi .oz-akis{fill:none;stroke:#a4481c;stroke-width:6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
-.at-ozur-tamircisi .oz-sahne[data-dok] .oz-akis{animation:oz-dok 1.5s .85s both}
+.at-ozur-tamircisi .oz-sahne[data-dok] .oz-akis{animation:ot-dok 1.5s .85s both}
 .at-ozur-tamircisi .oz-birikinti{opacity:0;transition:opacity 2s .6s}
 .at-ozur-tamircisi .oz-sahne[data-cay=sizan] .oz-birikinti{opacity:.85}
 .at-ozur-tamircisi .oz-sizinti{display:none}
@@ -129,6 +129,11 @@
 @media(prefers-reduced-motion:reduce){.at-ozur-tamircisi .oz-sizinti circle{display:none}}
 @keyframes oz-ciz{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes oz-belir{0%,60%{opacity:0}}
-@keyframes oz-dok{0%{stroke-dashoffset:1;opacity:1}18%,80%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-1;opacity:1}}
+@keyframes ot-dok{0%{stroke-dashoffset:1;opacity:1}18%,80%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-1;opacity:1}}
 @keyframes oz-damla{0%{offset-distance:0%;opacity:0}15%{opacity:1}90%{opacity:1}100%{offset-distance:100%;opacity:0}}
 @keyframes oz-buhar{from{transform:translateY(4px)}to{transform:translateY(-7px)}}
+
+@media(max-width:360px){
+.at-ozur-tamircisi .oz-adimlar button{gap:6px;padding:4px 7px}
+.at-ozur-tamircisi .oz-adimlar .oz-mini{width:26px}
+}

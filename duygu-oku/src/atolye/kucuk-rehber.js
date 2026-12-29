@@ -208,7 +208,7 @@ DO.atolye.ekle({
         ciz: function () {
           var c = ekran({ bosMenu: genis }), acik = false, res = el('div', { class: 'kr-ses-resim', 'aria-hidden': 'true' }), b = dg('kr-ses', [], function () { acik = !acik; isaretle(null); ciz(); if (acik) [392, 494, 587].forEach(function (h, i) { a.nota(h, 1.4, { guc: .07, gecik: i * .22 }); }); soyle(acik ? 'Ses açık. Düğmenin adı “Sesi kapat” oldu.' : 'Ses kapandı. Site yine sessiz.'); });
           function ciz() { b.replaceChildren(acik ? a.ikon('volume-2') : a.ikon('volume-x'), acik ? 'Sesi kapat' : 'Sesi aç'); b.classList.toggle('acik', acik); res.classList.toggle('caliyor', acik); }
-          res.innerHTML = '<svg viewBox="0 0 240 170"><g class="kr-dalga" fill="none" stroke="#ffd98f" stroke-width="3" stroke-linecap="round"><path d="M70 62q-14 26 0 52M52 50q-24 38 0 76M170 62q14 26 0 52M188 50q24 38 0 76"/></g><g transform="translate(48 44) scale(1.2)">' + ADA_ALT + ADA.kesif + '</g><g class="kr-notalar" fill="#ffe7ad"><path d="M36 38q0-5 6-5V14l14-4v5l-10 3v18q0 6-6 6-4 0-4-4zM196 30q0-5 6-5V8h4v18q0 7-6 7-4 0-4-3z"/></g></svg>';
+          res.innerHTML = '<svg viewBox="0 0 240 170"><g class="rh-dalga" fill="none" stroke="#ffd98f" stroke-width="3" stroke-linecap="round"><path d="M70 62q-14 26 0 52M52 50q-24 38 0 76M170 62q14 26 0 52M188 50q24 38 0 76"/></g><g transform="translate(48 44) scale(1.2)">' + ADA_ALT + ADA.kesif + '</g><g class="kr-notalar" fill="#ffe7ad"><path d="M36 38q0-5 6-5V14l14-4v5l-10 3v18q0 6-6 6-4 0-4-4zM196 30q0-5 6-5V8h4v18q0 7-6 7-4 0-4-3z"/></g></svg>';
           ciz(); E.sayfa.classList.add('gece'); E.sayfa.append(el('div', { class: 'kr-sag' }, b), res); isaretle(b); return c;
         } },
       { ad: 'Açık, koyu, sistem', kisa: 'Tema', ik: a.ikon('moon'),

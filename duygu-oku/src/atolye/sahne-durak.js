@@ -149,7 +149,7 @@ return G(z[1]+b[0]*o.o-(o.once?16:0),z[2]-(o.H+138-b[1])*o.o-8,C(0,0,14,g?'#265'
 bul('[data-k=kedi]').setAttribute('aria-label','Durağın kedisi');
 s.style.display=q?'':'none';if(q){s.setAttribute('cx',q[1]);s.setAttribute('cy',q[2]+2)}
 anlar.childNodes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.an==v.an));
-durum.textContent=`${A.ad}: sekiz kişiden ${n} kişiye baktın. `+(hazir()?'Sürdürebilir ya da günü kapatabilirsin.':n>1?'Başka bir saate de geçebilirsin.':'Günü kapatmak için her saatte en az iki kişiye bak.');kapa.disabled=!hazir();
+durum.textContent=A.ad+(n?`: sekiz kişiden ${n} kişiye baktın. `:': durakta sekiz kişi var. ')+(hazir()?'Sürdürebilir ya da günü kapatabilirsin.':n>1?'Başka bir saate de geçebilirsin.':'Günü kapatmak için her saatte en az iki kişiye bak.');kapa.disabled=!hazir();
 }
 function git(n,k){v.an=n;secili=null;a.kaydet(v);soz.textContent=AN[n].soz;ciz();if(k)return ac(k);panel.replaceChildren(el('p',{class:'soluk'},'Başının üstünde büyüteç olan birine dokun.'));kayan.scrollLeft=0;canli.textContent=AN[n].ad+', saat '+AN[n].saat+'.'}
 function mercek(x,y,r,ad,m){var d=el('figure',{class:'yd-mercek',html:`<svg viewBox="${x-r} ${y-r} ${2*r} ${2*r}" aria-hidden="true"><use href="#yd-dunya"/></svg>`});d.append(el('figcaption',{},[el('strong',{},ad),m]));return d}

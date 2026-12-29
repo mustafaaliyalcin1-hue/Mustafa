@@ -31,7 +31,7 @@
 .at-duygu-bulmacasi .db-no+.db-harf{left:9px}
 .at-duygu-bulmacasi .db-kapi{fill:#5a3526;transition:fill .8s}.at-duygu-bulmacasi .bitti .db-kapi{fill:#d98c3f}
 .at-duygu-bulmacasi .db-son{opacity:0;transition:opacity .8s}.at-duygu-bulmacasi .bitti .db-son{opacity:1}
-.at-duygu-bulmacasi .db-panel{display:grid;gap:12px;padding:14px;border:1px solid var(--cizgi);border-radius:var(--kose);background:var(--yuzey);box-shadow:var(--golge)}
+.at-duygu-bulmacasi .db-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px;border:1px solid var(--cizgi);border-radius:var(--kose);background:var(--yuzey);box-shadow:var(--golge)}
 .at-duygu-bulmacasi .db-bas{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
 .at-duygu-bulmacasi .db-ok{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--cizgi2);border-radius:50%;background:none;color:var(--ana-koyu)}.at-duygu-bulmacasi .db-ok:hover{background:var(--ana-zemin)}
 .at-duygu-bulmacasi .db-ipucu{text-align:center;min-height:5em}
@@ -75,6 +75,12 @@
 }
 .at-duygu-bulmacasi.db-kagit{color:#000}
 .at-duygu-bulmacasi.db-kagit table{border-collapse:collapse;margin:14px 0}
-.at-duygu-bulmacasi.db-kagit td{width:34px;height:34px;padding:1px 3px;font-size:8pt;vertical-align:top;background:#ccc}
+.at-duygu-bulmacasi.db-kagit td{width:46px;height:46px;padding:1px 3px;font-size:8pt;vertical-align:top;background:#ccc}
 .at-duygu-bulmacasi.db-kagit td.v{border:1.5px solid #000;background:#fff}
 .at-duygu-bulmacasi.db-kagit section{margin-top:12px}.at-duygu-bulmacasi.db-kagit p{margin:3px 0}
+@media(max-width:350px){
+.at-duygu-bulmacasi .db-arac .ikon{display:none}
+.at-duygu-bulmacasi .db-harf{font-size:1.2rem}.at-duygu-bulmacasi .db-no+.db-harf{left:11px}.at-duygu-bulmacasi .db-p.tamam .db-no{left:3px}
+.at-duygu-bulmacasi .db-p.tamam .db-cam{background:#fff0c9}
+.at-duygu-bulmacasi .db-secim button{letter-spacing:-.02em}
+}

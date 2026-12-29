@@ -243,6 +243,7 @@ DO.atolye.ekle({
     function odak(d) { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
     function gorunur(d) { d.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); }
     function duzey() { var t = M.y[sec.y][2] - sec.z + HAL[sec.h][2]; return t <= -2 ? 0 : t <= 0 ? 1 : 2; }
+    function gonKucuk() { return M.gon.ad === 'Babası' ? 'babası' : M.gon.ad; }
     function okunus() { return M.b[sec.b].o[duzey()]; }
     function okurYuzu() {
       if (asama === 'ac') return ['duz', 'tebessum'][gercek ? 0 : 1];
@@ -265,8 +266,8 @@ DO.atolye.ekle({
         gonAd.textContent = M.gon.in + ' olduğu yer';
       } else {
         sonGercek = '';
-        if (M.id + o[1] !== sonSis) { sonSis = M.id + o[1]; svgYaz(gonSvg, '<g class="ya-sis">' + sisCiz(M.gon.k, o[1]) + '</g>', M.okur.in + ' kafasında canlanan ' + M.gon.ad + ', kurşun kalem çizimi'); }
-        gonAd.textContent = 'Kafasındaki ' + M.gon.ad;
+        if (M.id + o[1] !== sonSis) { sonSis = M.id + o[1]; svgYaz(gonSvg, '<g class="ya-sis">' + sisCiz(M.gon.k, o[1]) + '</g>', M.okur.in + ' kafasında canlanan ' + gonKucuk() + ', kurşun kalem çizimi'); }
+        gonAd.textContent = 'Kafasındaki ' + gonKucuk();
       }
     }
 
@@ -334,9 +335,9 @@ DO.atolye.ekle({
       asama = 'ac'; resimler(); var g = M.g[gercek], o = okunus(), bas = el('h3', {}, ilk ? 'Sis dağıldı' : 'Bir başka ihtimal');
       var sonraki = siradaki();
       alt.replaceChildren(bas,
-        el('dl', { class: 'ya-iki', role: 'status' }, [
+        el('div', { role: 'status' }, el('dl', { class: 'ya-iki' }, [
           el('div', {}, [el('dt', {}, 'Kafadaki'), el('dd', { class: 'kalem' }, '“' + o[0] + '”')]),
-          el('div', {}, [el('dt', {}, ilk ? 'Oradaki' : 'Orada bu da olabilirdi'), el('dd', {}, g[3])])]),
+          el('div', {}, [el('dt', {}, ilk ? 'Oradaki' : 'Orada bu da olabilirdi'), el('dd', {}, g[3])])])),
         el('p', { class: 'ya-geri' }, ilk ? SORU_NOT[soru[0]] : 'Gelen mesaj harfi harfine aynı, oda bambaşka. Mesaj tek başına hangi odadan geldiğini söylemiyor.'),
         el('div', { class: 'at-dugmeler' }, [
           sonraki == null ? null : el('button', { type: 'button', class: 'dugme ya-sonraki', onclick: function () { git(sonraki, true); } }, ['Sıradaki sohbet', a.ikon('arrow-right')]),

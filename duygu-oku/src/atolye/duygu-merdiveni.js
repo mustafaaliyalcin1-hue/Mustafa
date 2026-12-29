@@ -121,7 +121,7 @@ DO.atolye.ekle({
     alan.value = ''; L = m; n = m.s.length; var h = ara[m.id]; yer = h ? h.yer : m.s.map(function () { return null; }); havuz = h ? h.havuz : karistir(n);
     kok.dataset.kume = m.k; sahne.setAttribute('style', '--n:' + n + ';--g1:' + m.g[0] + ';--g2:' + m.g[1]);
     gok.innerHTML = UFUK + '<svg class="dm-resim" stroke-linecap="round" viewBox="0 0 140 110" aria-hidden="true">' + RESIM[m.id] + '</svg><span class="dm-bayrak" aria-hidden="true"><span>en güçlü</span></span>';
-    basD = m.s.map(function (x, i) { var b = el('button', { type: 'button', class: 'dm-bas', style: '--i:' + i, 'data-i': i, onclick: function (e) { dokunBas(i, e.detail === 0); }, onkeydown: function (e) { var y = { ArrowUp: i + 1, ArrowRight: i + 1, ArrowDown: i - 1, ArrowLeft: i - 1 }[e.key]; if (y == null || !basD[y]) return; e.preventDefault(); basD[y].focus(); } }); b.innerHTML = basamakResmi(i); b.append(el('span', { class: 'dm-soz' })); if (!i) b.append(el('small', { 'aria-hidden': 'true' }, 'en hafif')); surukle(b, function () { return mod === 'diz' ? yer[i] : null; }, true); return b; });
+    basD = m.s.map(function (x, i) { var b = el('button', { type: 'button', class: 'dm-bas', style: '--i:' + i, 'data-i': i, onclick: function (e) { dokunBas(i, e.detail === 0); }, onkeydown: function (e) { var y = { ArrowUp: i + 1, ArrowRight: i + 1, ArrowDown: i - 1, ArrowLeft: i - 1 }[e.key]; if (y == null || !basD[y]) return; e.preventDefault(); basD[y].focus(); } }); b.innerHTML = basamakResmi(i); b.append(el('span', { class: 'dm-soz' })); if (!i) b.append(' ', el('small', { 'aria-hidden': 'true' }, 'en hafif')); surukle(b, function () { return mod === 'diz' ? yer[i] : null; }, true); return b; });
     gok.append.apply(gok, basD);
     var k = el('span', { class: 'dm-kedi', 'aria-hidden': 'true' }); k.innerHTML = '<svg viewBox="0 0 64 64" stroke-linecap="round">' + KEDI + '</svg>'; gok.append(k);
     tasD = []; havuz.forEach(function (w) { var b = el('button', { type: 'button', class: 'dm-soz-tas', 'data-w': w, onclick: function (e) { dokunTas(w, e.detail === 0); } }, m.s[w][0]); surukle(b, function () { return w; }); tasD[w] = b; });
@@ -140,7 +140,7 @@ DO.atolye.ekle({
     basD.forEach(function (b, i) {
     var w = yer[i], s = b.querySelector('.dm-soz'), ad = w == null ? (i + 1) + '. basamak' : L.s[w][0]; s.textContent = ad; tak(b, 'dm-bos', w == null); tak(b, 'dm-secili', w != null && w === sec); tak(b, 'dm-hedef', sec != null && w !== sec);
     var su = mod === 'gez' && i === simdi; tak(b, 'dm-simdi', su); if (su) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-    b.setAttribute('aria-label', sirasi(i) + ': ' + (w == null ? 'boş' : ad + (w === sec ? ', seçili' : '')));
+    b.setAttribute('aria-label', w == null ? sirasi(i) + ': boş' : ad + (i ? ', ' : ', en hafif, ') + (i + 1) + '. basamak' + (i && i === n - 1 ? ', en güçlü' : '') + (w === sec ? ', seçili' : ''));
     });
     tasD.forEach(function (b, w) { b.hidden = yer.indexOf(w) >= 0; b.setAttribute('aria-pressed', String(sec === w)); });
     taslar.hidden = dolu(); gez.hidden = mod !== 'diz' || !dolu(); degis.hidden = mod !== 'gez'; yaprak.hidden = mod !== 'gez';

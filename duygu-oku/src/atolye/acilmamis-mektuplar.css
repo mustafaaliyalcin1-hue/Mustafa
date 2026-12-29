@@ -54,8 +54,8 @@
 @keyframes am-ucus{to{transform:translate(5px,-9px)}}
 @media(max-width:700px){
 .at-acilmamis-mektuplar .am-zarflar{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px;padding:24px 14px}
-.at-acilmamis-mektuplar .am-zarf{min-height:172px;padding:10px 12px}
-.at-acilmamis-mektuplar .am-zarf.am-kn{padding:3px 6px}
+.at-acilmamis-mektuplar .am-zarf{min-height:172px;padding:68px 12px 10px}
+.at-acilmamis-mektuplar .am-zarf.am-kn{padding:61px 6px 3px}
 .at-acilmamis-mektuplar :is(.am-resimler,.am-iki){grid-template-columns:minmax(0,1fr)}
 .at-acilmamis-mektuplar .am-kagit{margin:0 6px;padding:18px 18px 70px}
 .at-acilmamis-mektuplar .am-koy{justify-self:stretch}}

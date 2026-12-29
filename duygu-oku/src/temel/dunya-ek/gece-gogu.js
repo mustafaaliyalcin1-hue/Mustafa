@@ -160,13 +160,15 @@ DO.dunyaEk.push(function (ek) {
 
   var hepsi = [resim, cizgi, yildiz]; hepsi.forEach(function (m, i) { m.frustumCulled = false; m.visible = false; m.renderOrder = -8.9 + i * .1; ek.sahne.add(m); }); // ayın ve bulutların arkasında
 
+  (ek.D.sus = ek.D.sus || []).push(resim); // yavaş cihazda yalnız yıldızlar ve çizgiler kalır (zz-butce.js)
+
   /* ---------- Kareler ---------- */
   function kar(n, k) { var s = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); }
   function fark(a, b) { a = (a - b) % TAU; return a > Math.PI ? a - TAU : a < -Math.PI ? a + TAU : a; }
   var olay = -1, olayYon = 0, SURE = 12, boyut = new U.Vector2();
   ek.canli.push(function (t, dt) {
     var h = Math.max(0, Math.min(1, (ek.hava() - .5) / .42)); h = h * h * (3 - 2 * h);
-    var od = 0; ek.D.adalar.forEach(function (a) { od = Math.max(od, a.odak); }); ort.g.value = h * (1 - .65 * od); // bir adaya bakılırken kürelerin adları öne çıksın
+    var od = 0; ek.D.adalar.forEach(function (a) { od = Math.max(od, a.odak); }); ort.g.value = h * .74 * (1 - .6 * od); // bir adaya bakılırken kürelerin adları öne çıksın
     var ac = h > .004; hepsi.forEach(function (m) { m.visible = ac; }); if (!ac) { ort.b.value.fill(0); return; }
     var c = ek.kamera, e = c.matrixWorld.elements, yon = Math.atan2(-e[8], -e[10]), gen = Math.atan(1 / c.projectionMatrix.elements[0]), dik = c.projectionMatrix.elements[0] > c.projectionMatrix.elements[5], b = ort.b.value, i, T;
     ort.t.value = t; ek.D.cizer.getDrawingBufferSize(boyut); ort.px.value = boyut.y; cizgi.material.uniforms.en.value = Math.max(1, ek.D.cizer.getPixelRatio()) * .9;

@@ -80,3 +80,4 @@
 .at-akrostis .ak-kasa{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:6px}
 .at-akrostis .ak-tezgah{padding:10px 8px 14px}.at-akrostis .ak-yaprak{padding:16px 12px}.at-akrostis .ak-dize{grid-template-columns:44px minmax(0,1fr);gap:10px}.at-akrostis .ak-harf{width:42px;height:42px;font-size:1.5rem}.at-akrostis .ak-not{margin-left:0}
 .at-akrostis .ak-raflar{padding:8px 6px 10px 26px}.at-akrostis .ak-raf{padding:4px 4px 4px 0;gap:4px;flex-wrap:nowrap}.at-akrostis .ak-kol{left:7px}.at-akrostis .ak-rafsay{max-width:38px;text-align:center;line-height:1.2}.at-akrostis .ak-sozler{padding:12px 10px;gap:8px}}
+@media(max-width:359px){.at-akrostis .ak-goz-ad{font-size:.9rem;gap:4px}}

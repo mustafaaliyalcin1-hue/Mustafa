@@ -37,6 +37,7 @@
 @media(max-width:760px){.at-duygu-kartlari{gap:14px}.at-duygu-kartlari .giris{font-size:1.06rem;line-height:1.5}.at-duygu-kartlari label{display:none}.at-duygu-kartlari .dk-masa{gap:12px;padding:12px 12px 44px}.at-duygu-kartlari .dk-yigin{display:none}.at-duygu-kartlari .dk-sag{grid-column:3}.at-duygu-kartlari .dk-kart{order:1;grid-column:1/-1;justify-self:center;width:280px;height:386px}.at-duygu-kartlari .dk-dug{order:2;gap:10px}.at-duygu-kartlari .dk-dug .dugme{min-width:0;flex:0 1 190px;padding:9px 8px}.at-duygu-kartlari .dk-dug .ikincil svg{display:none}.at-duygu-kartlari .dk-arka{gap:7px;font-size:.92rem}.at-duygu-kartlari .dk-yayma>*{width:95px;font-size:.9rem}}
 /* Yazdırma: A4'te 8 kart, ortadan katlanır */
 .at-duygu-kartlari.dk-baski{display:grid;grid-template-columns:88mm 88mm;gap:3mm 2mm}
-.at-duygu-kartlari .dk-b{display:grid;grid-template-columns:1fr 1fr;height:61mm;border:.3mm dashed #876;break-inside:avoid;color:#2b2233;font:8pt/1.35 var(--yazi)}
+.at-duygu-kartlari .dk-b{display:grid;grid-template-columns:1fr 1fr;height:61mm;border:.3mm dashed #876;break-inside:avoid;color:#2b2233;font:8.8pt/1.35 var(--yazi)}
 .at-duygu-kartlari .dk-b>*{padding:2mm;display:grid;gap:1.6mm;align-content:center}
 .at-duygu-kartlari .dk-b svg{border-radius:0}
+@media(max-width:350px){.at-duygu-kartlari .dk-kart{width:100%;height:400px}.at-duygu-kartlari .dk-ust{gap:8px}.at-duygu-kartlari .dk-ust .dugme{padding:9px 10px}.at-duygu-kartlari .dk-ust select{padding-left:10px;padding-right:6px}}

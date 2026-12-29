@@ -205,8 +205,9 @@ kur:(kok,a)=>{
  var gB=simge(a.ikon('undo-2'),'Geri al',()=>{birak();ileri.push(m.kopyala());m.koy(geri.pop());dugmeler();soyle('Son iz geri alındı.')}),iB=simge(a.ikon('redo-2'),'Yinele',()=>{birak();geri.push(m.kopyala());m.koy(ileri.pop());dugmeler();soyle('İz yeniden kondu.')}),tB=simge(a.ikon('trash-2'),'Temizle',()=>{birak();sakla();m.koy(null);t.fr={};t.rn={};cizildi=false;ipucu.hidden=false;dugmeler();a.bildir('Kâğıt temizlendi. Geri al ile geri getirebilirsin.')});
  function simge(ik,ad,f){return btn('rp-arac',[ik,sp(ad)],f)}
  function sakla(){m.dok();geri.push(m.kopyala());if(geri.length>12)geri.shift();ileri=[]}
- function dugmeler(){gB.disabled=!geri.length;iB.disabled=!ileri.length;tB.disabled=!cizildi&&!geri.length;if(geri.length||ileri.length)cizildi=dolu()>0;ipucu.hidden=cizildi}
+ function dugmeler(){gB.disabled=!geri.length;iB.disabled=!ileri.length;tB.disabled=!cizildi&&!geri.length;if(geri.length||ileri.length)cizildi=izVar();ipucu.hidden=cizildi}
  function dolu(){m.dok();var c=tuval(40,34),x=c.getContext('2d');x.drawImage(m.P,0,0,40,34);var d=x.getImageData(0,0,40,34).data,n=0,i;for(i=3;i<d.length;i+=4)if(d[i]>14)n++;return n/1360}
+ function izVar(){m.dok();var w=ceil(W/4),h=ceil(H/4),x=tuval(w,h).getContext('2d'),i;x.imageSmoothingQuality='high';x.drawImage(m.P,0,0,w,h);var d=x.getImageData(0,0,w,h).data;for(i=3;i<d.length;i+=4)if(d[i]>24)return true;return false}// ince iplik izi de sayılır
  function indir(p){sakla();cizildi=true;ipucu.hidden=true;yum={x:p.x,y:p.y};m.basla(p.x,p.y);say(20)}
  function surukle(p){yum.x+=(p.x-yum.x)*.6;yum.y+=(p.y-yum.y)*.6;say(m.git(yum.x,yum.y))}
  function say(u){if(m.firca==='silgi')return;t.fr[m.firca]=(t.fr[m.firca]||0)+u+1;t.rn[adi()]=(t.rn[adi()]||0)+u+1}

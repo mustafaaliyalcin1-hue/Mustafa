@@ -178,7 +178,7 @@ a:[
 {ad:'Yerdeki bant işareti',kim:2,m:[[2,192,278,96]],soz:'Orada durmayı Nehir de istemişti. İnsan çoğu zaman aklındakiyle ilgili olanı fark eder.'},
 {ad:'Mikrofon',kim:3,m:[[0,100,100,110],[1,322,80,80],[2,326,104,100]],soz:'Üçünde de var. Elif için yarım kalmış bir türkü, Kerem ile Nehir için yanıtsız bir soru.'}],
 butun:['Elif’i kaçıran bir şey yoktu, çağıran biri vardı. Dedesi, sırtında bağlamasıyla kapıdan girmişti. Katlı kâğıtta türkünün sözleri onun el yazısıyla duruyordu.','Elif yanlış notayı duymamıştı bile. Nehir’in yüzünü de görmemişti, gözü kapıdaki ışıktaydı. Kerem ile Nehir, bilmedikleri yeri kendileriyle doldurdu.'],
-dort:['Kapıdaki dede','Salonda ot bir öğrenci','Provayı yöneten müzik öğretmeni']}
+dort:['Kapıdaki dede','Salonda oturan bir öğrenci','Provayı yöneten müzik öğretmeni']}
 ];
 function tuval(ic,vb,ad){return'<svg viewBox="'+(vb||'0 0 480 320')+'" preserveAspectRatio="xMidYMid slice" '+(ad?'role="img" aria-label="'+ad+'"':'aria-hidden="true"')+'>'+ic+'</svg>'}
 function perdeler(c){return yl('M0 0H64Q52 74 20 110Q8 160 0 176Z',c)+yl('M480 0H416Q428 74 460 110Q472 160 480 176Z',c)+yl('M22 0Q24 66 6 116M44 0Q40 62 16 102M458 0Q456 66 474 116M436 0Q440 62 464 102',0,'#0003',3)+rk(0,0,480,9,'#542')}
@@ -262,7 +262,7 @@ durKare=a.kare(function(t){var p=Math.min(1,t/1.1),y=p*p*(3-2*p);svg.setAttribut
 
 /* Buğu silinir: bütün sahne + dördüncü pencere */
 function genis(){
-simdi='genis';var t=tahmin==null?[]:['Başta “'+O.tahmin[tahmin]+'” demiştin. '+(tahmin===2?'Gerçekten de eksik olan çok şey varmış.':'Şimdi o cümleye hangi ayrıntıyı eklerdin?')];
+simdi='genis';var t=tahmin==null?[]:['Başta “'+O.tahmin[tahmin].replace(/\.$/,'')+'” demiştin. '+(tahmin===2?'Gerçekten de eksik olan çok şey varmış.':'Şimdi o cümleye hangi ayrıntıyı eklerdin?')];
 koy(tuval(O.genis(),0,'Olayın bütünü: '+O.ad+'')+'<span class="up-bugu"></span>','silinen',[el('h3',{},'Buğu silindi')].concat(paragraf(O.butun.concat(t))),true);
 var secili=0,alan=el('textarea',{class:'alan',id:'up-yazi',maxlength:600,placeholder:'Ben o sırada…'});alan.value=kayit.yazi[no]||'';
 alan.addEventListener('input',function(){kayit.yazi[no]=alan.value;a.kaydet(kayit)});

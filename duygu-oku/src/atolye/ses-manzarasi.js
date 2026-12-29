@@ -42,7 +42,7 @@ var ONERI=[
  'Sesler sana bir yer hatırlatıyor mu? Hatırlatmıyorsa bir yer uydur.',
  'Bu manzarada bir öykü kişisi olsaydı şu an nerede dururdu?',
  'Kendi odanda, bu manzaraya ait olmayan bir ses var mı? O da burada olabilir.',
- 'En sevmediğin sesi en alta al, bir de öyle dinle.',
+ 'En az sevdiğin sesi biraz kıs, bir de öyle dinle.',
  'Omuzların nerede duruyor, fark et. Değiştirmek zorunda değilsin.',
  'Okuduğun bir kitabın bir sahnesini düşün. Ona hangi sesler yakışırdı?',
  'Aklın başka yere giderse sorun değil. Dönmek istediğinde sesler burada.',
@@ -279,7 +279,7 @@ DO.atolye.ekle({
   var kisildi=false;zamanlar.append(kalan);
   function zamanla(){
    var m='Sen kapatana kadar sürer.',s=(bitis-Date.now())/1000;if(bitis){
-    if(s<=0){bitis=0;zamanlar.querySelector('input').checked=true;if(acik)sustur(.5);kapanis('Manzara yavaşça sustu');}else if(s<25){m='Sesler yavaş yavaş kısılıyor.';if(!kisildi&&acik){kisildi=true;motor.ana(0,26);}}else m=s<75?'Yaklaşık bir dakika sonra yavaşça kısılacak.':'Yaklaşık '+Math.round(s/60)+' dakika sonra yavaşça kısılacak.';
+    if(s<=0){bitis=0;zamanlar.querySelector('input').checked=true;var sesli=acik;if(acik)sustur(.5);kapanis(sesli?'Manzara yavaşça sustu':'');}else if(s<25){m=acik?'Sesler yavaş yavaş kısılıyor.':'Süre dolmak üzere.';if(!kisildi&&acik){kisildi=true;motor.ana(0,26);}}else m=s<75?'Yaklaşık bir dakika sonra yavaşça kısılacak.':'Yaklaşık '+Math.round(s/60)+' dakika sonra yavaşça kısılacak.';
    }if(kalan.textContent!==m)kalan.textContent=m;
   }
 

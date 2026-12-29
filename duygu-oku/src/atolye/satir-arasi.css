@@ -47,6 +47,7 @@
 .at-satir-arasi :is(.sa-alt,.sa-aciklar,.sa-kendi){display:grid;gap:12px}
 .at-satir-arasi .sa-devam{display:grid;gap:16px;justify-items:start}.at-satir-arasi :is(.sa-alt,.sa-aciklar,.sa-devam):empty{display:none}
 .at-satir-arasi .sa-son{font:400 1.14rem/1.6 var(--okuma)}.at-satir-arasi [tabindex="-1"]:focus{outline:none}
+.at-satir-arasi .sa-devam h4{margin-bottom:6px}
 .at-satir-arasi .sa-devam .sa-son{padding-top:16px;border-top:1px solid #a8946a}
 /* Boş yaprak */
 .at-satir-arasi .sa-kendi .sa-son{font-weight:700;font-size:1.3rem}

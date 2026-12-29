@@ -1,6 +1,6 @@
 // SES — varsayılan kapalı. Müzik, ada ortam sesleri, anlatıcı ve küçük efektler (ElevenLabs ile üretildi; src/ses/*.mp3, sayfaya gömülü).
 // DO.ses: ac/kapat → degistir(), ortam(kume), anlat(kume), cal(ad), kis(true|false) (sesli okuma sürerken kısar)
-var depo = null, tampon = {}, ctx = null, acik = false, ana, muzikG, ortamG = null, kume = null, soz = null, kisik = false, dugmeler = DO.$$('[data-ses]');
+var depo = null, tampon = {}, ctx = null, acik = false, ana, muzikG, ortamG = null, kume = null, soz = null, kisik = false, kisan = {}, dugmeler = DO.$$('[data-ses]');
 function veri(ad) { if (!depo) { var e = document.getElementById('do-sesler'); try { depo = JSON.parse(e ? e.textContent : '{}'); } catch (h) { depo = {}; } } return depo[ad]; }
 function yukle(ad) {
   if (tampon[ad]) return tampon[ad]; var b = veri(ad); if (!b) return Promise.reject(new Error('ses yok: ' + ad));
@@ -9,7 +9,7 @@ function yukle(ad) {
 }
 function cal(ad, guc, dongu, sn) {
   var g = ctx.createGain(), k = ctx.createBufferSource(); g.gain.value = 0; g.connect(ana); g.kaynak = k;
-  yukle(ad).then(function (b) { if (g.bitti) return; k.buffer = b; if (dongu) { k.loop = true; k.loopStart = .06; k.loopEnd = b.duration - .06; } k.connect(g); k.start(); git(g, guc, sn || .02); }).catch(function (e) { console.warn(e.message); });
+  yukle(ad).then(function (b) { if (g.bitti) return; k.buffer = b; if (dongu) { k.loop = true; k.loopStart = .06; k.loopEnd = b.duration - .06; } k.connect(g); k.start(); git(g, dongu && kisik ? 0 : guc, sn || .02); }).catch(function (e) { console.warn(e.message); });
   return g;
 }
 function git(g, d, sn) { var t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(d, t + sn); }
@@ -35,5 +35,6 @@ function anlat(k) {
 dugmeler.forEach(function (b) { b.addEventListener('click', degistir); });
 document.addEventListener('visibilitychange', function () { if (ctx && acik) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
 DO.ses = { degistir: degistir, ortam: ortam, anlat: anlat, cal: function (ad, guc) { if (acik && !kisik) cal(ad, guc || .5, false); },
-  kis: function (b) { kisik = b; if (!ctx) return; if (b) { sustur(soz, .2); soz = null; } if (muzikG) git(muzikG, muzikGuc(), .5); if (ortamG) git(ortamG, b ? 0 : .5, .5); },
+  // neden: aynı anda birden çok yer kısabilir (sesli okuma, atölye); hepsi bırakınca açılır
+  kis: function (b, neden) { kisan[neden || 'okuma'] = b; kisik = Object.keys(kisan).some(function (n) { return kisan[n]; }); b = kisik; if (!ctx) return; if (b) { sustur(soz, .2); soz = null; } if (muzikG) git(muzikG, muzikGuc(), .5); if (ortamG) git(ortamG, b ? 0 : .5, .5); },
   durum: function () { return { acik: acik, kume: kume, soz: !!soz, ctx: ctx && ctx.state, hazir: Object.keys(tampon) }; } };

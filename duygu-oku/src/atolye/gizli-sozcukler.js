@@ -226,7 +226,7 @@ DO.atolye.ekle({
       a.bitir({ baslik: T1.son, metin: T1.soyle + (w ? ' Bugün için “' + w.ad.toLocaleLowerCase('tr') + '” sözcüğünü seçtin.' : ' Başka bir gün başka bir sözcük yakın gelebilir.'), duygular: d, not: w ? 'Bugüne yakın sözcüğüm: ' + w.ad + '. ' + w.anlam : 'Bugün bulduğum sözcükler: ' + bulunan.map(x => x.ad.toLocaleLowerCase('tr')).join(', ') + '.' });
     }
     function sik(ad, w) { return dugme('dugme ' + (w ? 'ikincil' : 'sade'), ad, e => sec(w, e.currentTarget), { 'aria-pressed': 'false' }); }
-    sonD.hidden = false; anlamD.classList.remove('one');
+    sonD.hidden = false; anlamD.classList.remove('one'); kok.querySelector('.gs-alt button').hidden = true;
     sonD.replaceChildren(el('h3', { tabindex: '-1' }, 'Bugününe hangisi yakın?'), el('div', { class: 'at-dugmeler' }, bulunan.map(w => sik(w.ad, w)).concat(sik('Bugün hiçbiri'))));
     sonD.firstChild.focus({ preventScroll: true }); sonD.scrollIntoView({ block: 'center', behavior: a.sakin ? 'auto' : 'smooth' });
   }

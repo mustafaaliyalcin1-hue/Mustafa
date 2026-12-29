@@ -230,7 +230,7 @@ DO.atolye.ekle({
         D.sus.slice(0, 1).forEach(function (p) { s += top(p.x + 32, p.y - 80, 84, 'url(#db-isi)') + yol('M' + (p.x + 25) + ' ' + (p.y - 75) + 'h14l-2-14h-10z', '#ffe9ae'); });
         var u = rast(43); s += tekrar(D.g < 500 ? 16 : 22, function (i) { var x = yuv(16 + u() * (D.g - 32)), y = yuv(150 + u() * (D.y - 210)); return '<g class="db-ates" style="animation-delay:-' + i * 430 + 'ms">' + top(x, y, 9, 'url(#db-isi)') + top(x, y, 1.9, '#fff0b0') + '</g>'; });
       }
-      s += '<text x="' + tx + '" y="93" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="650" font-size="' + yb + '" fill="#3d2814">' + esc(ad) + '</text>';
+      s += '<text x="' + tx + '" y="93" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="650" font-size="' + yb + '" fill="' + (gece ? '#1d1206' : '#3d2814') + '">' + esc(ad) + '</text>';
       // Konuk
       var KL = KONUK.filter(function (k) { return !k[1] || k[1] === (gece ? 'gece' : 'gunduz'); }), konuk = KL[konukSira % KL.length], ks = 1 + Math.floor(konukYer * (DUZEN[D.tur].s - 1)), kr = Math.floor(konukYer * 97) % D.n, kx = yuv(6 + ks * D.h), ky = yuv(D.yy(kr, kx) + 15);
       s += '<g class="db-konuk" role="button" tabindex="0" aria-label="Bahçenin konuğu: ' + konuk[0] + '" transform="translate(' + kx + ' ' + ky + ')"><rect class="db-halka" x="-23" y="-38" width="46" height="46" rx="8" fill="transparent"/>' + konuk[3]() + '</g>';
@@ -240,7 +240,7 @@ DO.atolye.ekle({
         var v = !!E[p.ad], w = Math.min(D.h + 2, p.ad.length * 7.3 + 24), uzun = p.ad.length > 13, y = p.y + 20;
         s += '<g class="db-yer" role="button" data-ad="' + p.ad + '" tabindex="' + (p.ad === ilkYer ? 0 : -1) + '" aria-label="' + p.ad + ', ' + (v ? BITKI[p.ad][0] + ' büyüyor' : 'yeri boş') + '"><rect class="db-halka" x="' + yuv(p.x - D.h / 2 + 2) + '" y="' + yuv(p.y - 88) + '" width="' + yuv(D.h - 4) + '" height="' + 134 + '" rx="12" fill="transparent"/>' +
           (v ? '<rect x="' + yuv(p.x - w / 2) + '" y="' + yuv(y) + '" width="' + yuv(w) + '" height="23" rx="4" fill="#fbf1da"/>' : '') +
-          '<text x="' + p.x + '" y="' + yuv(y + 16.5) + '" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="' + (v ? 650 : 500) + '" font-size="' + (uzun ? 14 : 15) + '" fill="' + (v ? '#2b2417' : '#f8f1dd') + '">' + p.ad + '</text></g>';
+          '<text x="' + p.x + '" y="' + yuv(y + 16.5) + '" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="' + (v ? 650 : 500) + '" font-size="' + (uzun ? 14 : 15) + '" ' + (v ? 'fill="#2b2417"' : 'fill="#f8f1dd" stroke="#2f3a30" stroke-width="3" stroke-linejoin="round" paint-order="stroke"') + '>' + p.ad + '</text></g>';
       });
       sahne.innerHTML = '<svg viewBox="0 0 ' + D.g + ' ' + D.y + '" role="group" aria-label="Teraslı bir bahçe, ' + (gece ? 'gece' : 'gündüz') + '. Yerler arasında ok tuşlarıyla gezebilirsin.">' + s + '</svg>';
       sahne.className = 'db-sahne ' + D.tur + (gece ? ' gece' : '');
@@ -295,8 +295,8 @@ DO.atolye.ekle({
     function konukAc(k) { secili = ''; isaretle(); sayfaKoy(portre('<g transform="translate(-2 4) scale(1.7)">' + k[3]() + '</g>'), k[0], el('p', { class: 'db-alt' }, 'Bugünün konuğu'), [el('p', {}, k[2])], []); }
     function ek(ad) {
       if (ornek) { ornek = false; kip(); }
-      yeniler.push(ad); buyut = ad; if (!DO.defter.ekle(ad, 'bahce')) { buyut = ''; ciz(''); }
-      bitkiAc(ad); haber.textContent = BITKI[ad][0] + ' toprağa tutundu. ' + ad + ' defterine eklendi.'; a.nota(392, .9, { guc: .07 }); a.nota(523, 1.2, { guc: .06, gecik: .16 });
+      buyut = ad; var yeniMi = DO.defter.ekle(ad, 'bahce'); if (yeniMi) yeniler.push(ad); else { buyut = ''; ciz(''); }
+      bitkiAc(ad); haber.textContent = yeniMi ? BITKI[ad][0] + ' toprağa tutundu. ' + ad + ' defterine eklendi.' : BITKI[ad][0] + ' senin bahçende zaten var.'; a.nota(392, .9, { guc: .07 }); a.nota(523, 1.2, { guc: .06, gecik: .16 });
     }
     function damlat(ad) {
       a.nota(880, .25, { guc: .05 }); a.nota(660, .4, { guc: .05, gecik: .13 }); if (a.sakin) return;

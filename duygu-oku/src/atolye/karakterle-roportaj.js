@@ -293,13 +293,16 @@ DO.atolye.ekle({
 
     function kayitKapat() { kayit.replaceChildren(); sonuc.hidden = false; var b = kok.querySelector('.at-bitis'); if (b) b.remove(); }
     function yayiniBitir() {
-      kes(); var g = kayitlar().map(ac); if (g.length < 3) { a.bildir('Yayın daha çok kısa. En az üç soru sorunca bitirebilirsin.'); gorunsun(defter); return; }
+      kes(); var g = kayitlar().map(ac); if (g.length < 3) { a.bildir('Yayın henüz çok kısa. En az üç soru sorunca bitirebilirsin.'); gorunsun(defter); return; }
       var baslik = k.adlar[0], sec = -1, adA = el('input', { type: 'text', class: 'alan', id: 'kr-pa', maxlength: '60', value: baslik, oninput: function () { baslik = adA.value.trim(); } });
       var sp = el('div', { class: 'kr-adlar' }, k.adlar.map(function (x) { return el('button', { type: 'button', class: 'kr-bas', onclick: function () { adA.value = baslik = x; } }, x); }));
       var sayfa = el('section', { class: 'kr-kayit', tabindex: '-1', 'aria-labelledby': 'kr-yk' }, [el('h3', { id: 'kr-yk' }, 'Yayın kaydı: ' + k.ad),
         el('div', { class: 'kr-al' }, [el('label', { for: 'kr-pa' }, 'Programının adı'), adA, sp]),
         el('fieldset', { class: 'kr-dokum' }, [el('legend', {}, 'Dinleyicilere tek bir yanıtı yeniden dinletecek olsan hangisini seçerdin?')].concat(g.map(function (o, i) {
-          return el('label', {}, [el('input', { type: 'radio', name: 'kr-sec', value: String(i), onchange: function () { sec = i; } }), el('span', {}, [el('strong', {}, o.s), el('span', { class: 'kr-dy' }, o.y), o.kendi ? el('small', {}, 'Bu soruyu ve yanıtı sen yazdın') : null])]);
+          var satir = el('label', {}, [el('input', { type: 'radio', name: 'kr-sec', value: String(i), onchange: function () { sec = i; } }), el('span', {}, [el('strong', {}, o.s), el('span', { class: 'kr-dy' }, o.y), o.kendi ? el('small', {}, 'Bu soruyu ve yanıtı sen yazdın') : null])]);
+          return !o.kendi ? satir : el('div', { class: 'kr-kendim' }, [satir, el('button', { type: 'button', class: 'dugme sade', 'aria-label': 'Yazdığın soruyu sil: ' + o.s, onclick: function () {
+            var l = kayitlar(), n = l.indexOf(o); if (n > -1) l.splice(n, 1); sakla(); a.bildir('Yazdığın soru ve yanıt silindi.'); kayitKapat(); if (l.length > 2) yayiniBitir(); else gorunsun(defter);
+          } }, [a.ikon('trash-2'), 'Sil'])]);
         }))),
         el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme', onclick: function () {
           if (sec < 0) { a.bildir('Yeniden dinletmek istediğin yanıtı işaretle.'); return; }

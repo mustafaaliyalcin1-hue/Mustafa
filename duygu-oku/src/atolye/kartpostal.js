@@ -214,7 +214,7 @@ var YER = {
   ayna: { ad: 'Ayna Gölü', kume: 'kendilik', on: 'Göldeki yansımadan selam', anlat: 'Dağların yansıdığı durgun bir göl, ortasında bir kayık, üstte çiçekli bir dal.', bas: ['Suya bakınca kendime şunu sormak geldi içimden:', 'Yansımamın bana söyleyeceği nazik bir söz'] },
   sazlik: { ad: 'Ay Işığında Sazlık', kume: 'kendilik', on: 'Sazlıktan sessizce selam', anlat: 'Dolunayın altında durgun su, kıyıda bir balıkçıl, sazlar ve nilüferler.', bas: ['Balıkçıl hiç acele etmiyor. Ben de', 'Sazların arasında saklanmak isteyen yanım'] },
   filiz: { ad: 'Filiz Tarlası', kume: 'umut', on: 'Yeni filizlerden selam', anlat: 'Sıra sıra filizler, bir sera, yel değirmeni ve mavi bir sulama kabı.', bas: ['Daha çok küçükler ama topraktan çıkmışlar. Benim filizim', 'Bugün küçücük de olsa suladığım şey'] },
-  hindiba: { ad: 'Hindiba Tepesi', kume: 'umut', on: 'Uçuşan tohumlardan selam', anlat: 'Gün batımında tohumları uçuşan hindibalar, yeşil tepeler, küçük bir ev.', bas: ['Tohumlar uçarken birine şunu dilettim:', 'Rüzgâr alıp götürse, varmasını istediğim yer'] }
+  hindiba: { ad: 'Hindiba Tepesi', kume: 'umut', on: 'Uçuşan tohumlardan selam', anlat: 'Gün batımında tohumları uçuşan hindibalar, yeşil tepeler, küçük bir ev.', bas: ['Tohumlar uçarken içimden şunu diledim:', 'Rüzgâr alıp götürse, varmasını istediğim yer'] }
 };
 var ORTAK = ['Bugün aklımda kalan küçük an', 'Sana anlatmak istediğim şey', 'Burada en çok duyduğum ses'];
 var KIME = ['Kendime', 'Bir arkadaşıma', 'Okuduğum karaktere', 'Gelecek yaza'];

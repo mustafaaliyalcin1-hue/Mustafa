@@ -17,7 +17,7 @@ else fs.readdirSync(P).forEach(f => kullan.add(f.replace(/\.\w+$/, '')));
 const sirali = [...kullan].sort((a, b) => (SIRA.indexOf(a) + 1 || 99) - (SIRA.indexOf(b) + 1 || 99) || a.localeCompare(b));
 let html = adlar.map(govde).join('\n');
 // Her bölümün başlığı 3B manzaranın üstünde, geri kalanı kitap yaprağında (.yaprak) durur
-html = html.split(/(?=<section class="bolum")/).map(p => { if (!p.startsWith('<section class="bolum"')) return p; const i = p.indexOf('</h2>') + 5, j = p.lastIndexOf('</section>'); return p.slice(0, i) + '\n<div class="yaprak">' + p.slice(i, j) + '</div>\n' + p.slice(j); }).join('');
+html = html.split(/(?=<section class="bolum")/).map(p => { if (!p.startsWith('<section class="bolum"')) return p; const i = p.indexOf('</h2>') + 5, s = p.search(/<\/main>|<dialog/), j = p.lastIndexOf('</section>', s < 0 ? p.length : s); return p.slice(0, i) + '\n<div class="yaprak">' + p.slice(i, j) + '</div>\n' + p.slice(j); }).join('');
 const SES = path.join(src, 'ses'), sesler = fs.existsSync(SES) && !only ? Object.fromEntries(fs.readdirSync(SES).filter(f => f.endsWith('.mp3')).sort().map(f => [f.slice(0, -4), fs.readFileSync(path.join(SES, f)).toString('base64')])) : {};
 // Atölye etkinlikleri: src/atolye/<id>.js + .css (--tek id: yalnızca o etkinlik); öyküler src/temel/oyku/*.js; dünya ekleri src/temel/dunya-ek/*.js
 const AT = path.join(src, 'atolye'), tek = arg('tek')?.split(','), dizin = (d, u) => fs.existsSync(d) ? fs.readdirSync(d).filter(f => f.endsWith(u)).sort().map(f => f.slice(0, -u.length)) : [];

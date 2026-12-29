@@ -10,7 +10,7 @@ var ODA = [
   { id: 'uret', ad: 'Üretim Masası', kume: 'umut', ikon: 'sprout', soz: 'Çiz, yaz, tasarla. Duygudan yeni bir şey çıkar.' },
   { id: 'sinif', ad: 'Sınıf Köşesi', kume: 'gerilim', ikon: 'star', soz: 'Öğretmen, veli ve sınıf için sunum, plan ve çalışma kâğıtları.' }
 ];
-var liste = [], acik = null, bitirFn = null, kaynak = null, iter = false, ses = null;
+var liste = [], acik = null, bitirFn = null, kaynak = null, kapaniyor = null, ses = null;
 function etkinlik(id) { return liste.find(function (x) { return x.id === id; }); }
 function odasi(id) { return ODA.find(function (o) { return o.id === id; }); }
 
@@ -36,7 +36,7 @@ function yardimci(e, kok) {
     // Yumuşak nota: a.nota(frekans, süre sn, {tur:'sine', guc:.2, gecik:0})
     nota: function (hz, sn, o) { o = o || {}; var c = A.sesAc(); if (!c) return; var t = c.currentTime + (o.gecik || 0), g = c.createGain(), s = c.createOscillator(); s.type = o.tur || 'sine'; s.frequency.value = hz; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.guc || .16, t + Math.min(.04, sn / 4)); g.gain.exponentialRampToValueAtTime(.0008, t + sn); s.connect(g); g.connect(c.cikis); s.start(t); s.stop(t + sn + .05); },
     // AudioContext (yalnızca kullanıcı dokununca çağır); c.cikis ana ses düğümüdür, kapanınca susar
-    sesAc: function () { if (!ses) { try { ses = new (window.AudioContext || window.webkitAudioContext)(); } catch (h) { return null; } } if (!A._cikis) { A._cikis = ses.createGain(); A._cikis.connect(ses.destination); temiz.push(function () { var g = A._cikis; g.gain.linearRampToValueAtTime(0, ses.currentTime + .1); setTimeout(function () { g.disconnect(); }, 200); }); } ses.resume(); ses.cikis = A._cikis; return ses; },
+    sesAc: function () { if (!ses) { try { ses = new (window.AudioContext || window.webkitAudioContext)(); } catch (h) { return null; } } if (!A._cikis) { A._cikis = ses.createGain(); A._cikis.connect(ses.destination); temiz.push(function () { var g = A._cikis; g.gain.linearRampToValueAtTime(0, ses.currentTime + .1); setTimeout(function () { g.disconnect(); if (!acik && ses.state === 'running') ses.suspend(); /* etkinlik kapalıyken ses kartı boşa çalışmasın */ }, 200); }); } ses.resume(); ses.cikis = A._cikis; return ses; },
     // Çizimi resim olarak indirir (svg öğesi ya da canvas)
     png: function (kay, ad, gen) {
       function indir(c) { c.toBlob(function (b) { if (!b) { A.bildir('Resim hazırlanamadı.'); return; } var u = URL.createObjectURL(b), l = el('a', { href: u, download: ad + '.png' }); document.body.append(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); A.bildir('Resim indirildi.'); }, 'image/png'); }
@@ -61,22 +61,27 @@ function yardimci(e, kok) {
 }
 
 /* ---------- Etkinliği aç / kapat ---------- */
-function bosalt() { if (!acik) return; try { if (typeof bitirFn === 'function') bitirFn(); } catch (h) { console.error(h); } acik.a._temizle(); acik = null; bitirFn = null; govde.replaceChildren(); }
+function bosalt() { var d = $('#at-durum'); clearTimeout(d.t); d.classList.remove('acik'); d.textContent = ''; if (!acik) return; try { if (typeof bitirFn === 'function') bitirFn(); } catch (h) { console.error(h); } acik.a._temizle(); acik = null; bitirFn = null; govde.replaceChildren(); }
 function ac(id, yerinde) {
   var e = etkinlik(id); if (!e) return false; var o = odasi(e.oda);
-  if (!sahne.open) kaynak = document.activeElement; bosalt();
+  if (!sahne.open) kaynak = document.activeElement; bosalt(); sessizlik(true);
   sahne.dataset.kume = o.kume; sahne.dataset.oda = e.oda; $('#at-baslik').textContent = e.ad; $('#at-sure').textContent = e.sure || '';
   var kok = el('div', { class: 'at-ic at-' + e.id }), a = yardimci(e, kok); govde.append(kok); acik = { e: e, a: a };
   document.documentElement.classList.add('at-acik'); if (!sahne.open) sahne.showModal(); govde.scrollTop = 0; $('#at-baslik').focus({ preventScroll: true });
   try { bitirFn = e.kur(kok, a); } catch (h) { console.error('[atolye:' + e.id + ']', h); kok.replaceChildren(el('p', { class: 'not uyari' }, 'Bu etkinlik açılamadı. Atölyeden başka birini seçebilirsin.')); }
-  DO.yaz('duyguOkuAtolyeSon', e.id); if (!yerinde) { var u = '#atolye/' + e.id; try { if (location.hash !== u) { history.pushState({ at: e.id }, '', u); iter = true; } } catch (h) { /* çerçevede olabilir */ } }
+  DO.yaz('duyguOkuAtolyeSon', e.id); if (!yerinde) { var u = '#atolye/' + e.id; try { if (location.hash !== u) history.pushState({ at: e.id, derin: derinlik() + 1 }, '', u); } catch (h) { /* çerçevede olabilir */ } }
   return true;
 }
-function kapatGorsel() { if (!sahne.open) return; bosalt(); sahne.close(); document.documentElement.classList.remove('at-acik'); sonCiz(); if (kaynak && kaynak.isConnected && kaynak !== document.body) kaynak.focus({ preventScroll: true }); else { var b = $('#duygu-atolyesi'); if (b) b.scrollIntoView(); } dispatchEvent(new Event('scroll')); }
-function kapat() { var g = iter; iter = false; kapatGorsel(); if (/^#atolye\//.test(location.hash)) { try { if (g) history.back(); else history.replaceState(null, '', location.pathname + location.search); } catch (h) { /* çerçeve */ } } }
+// Kaç geçmiş adımı atölyeye ait: etkinlikten etkinliğe geçilince de “Atölye” düğmesi tek dokunuşta odalara döner
+function derinlik() { try { return /^#atolye\//.test(location.hash) && history.state && history.state.derin || 0; } catch (h) { return 0; } }
+// Etkinlik açıkken sayfanın müziği susar, süren sesli okuma durur
+function sessizlik(b) { if (b && !acik && window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel(); if (DO.ses && DO.ses.kis) DO.ses.kis(b, 'atolye'); }
+function kapatGorsel() { if (!sahne.open) return; var e = acik && acik.e; bosalt(); sahne.close(); sessizlik(false); document.documentElement.classList.remove('at-acik'); sonCiz(); if (kaynak && kaynak.isConnected && kaynak !== document.body) kaynak.focus({ preventScroll: true }); else { var b = $('#duygu-atolyesi'), k; if (e) { odaSec(e.oda); k = $('[data-id="' + e.id + '"]', panel); } if (k) { k.scrollIntoView({ block: 'center', behavior: 'instant' }); k.focus({ preventScroll: true }); } else if (b) b.scrollIntoView({ behavior: 'instant' }); } dispatchEvent(new Event('scroll')); }
+function adresiSil() { try { history.replaceState(null, '', location.pathname + location.search); } catch (h) { /* çerçeve */ } }
+function kapat() { var n = derinlik(); kapatGorsel(); if (!/^#atolye\//.test(location.hash)) return; if (n) { var y = scrollY, o = document.activeElement; kapaniyor = function () { if (sahne.open) return; scrollTo({ top: y, behavior: 'instant' }); if (o && o !== document.body) o.focus({ preventScroll: true }); }; history.go(-n); } else adresiSil(); }
 $('#at-geri').addEventListener('click', kapat);
-sahne.addEventListener('cancel', function (e) { e.preventDefault(); kapat(); });
-function adres() { var m = /^#atolye\/([\w-]+)$/.exec(location.hash); if (m && etkinlik(m[1])) { if (!acik || acik.e.id !== m[1]) { iter = false; ac(m[1], true); } } else if (sahne.open) { iter = false; kapatGorsel(); } }
+sahne.addEventListener('cancel', function (e) { if (e.target !== sahne) return; e.preventDefault(); kapat(); });
+function adres() { var m = /^#atolye\/([\w-]+)$/.exec(location.hash), k = kapaniyor; kapaniyor = null; if (k) { if (m) adresiSil(); k(); setTimeout(k); /* tarayıcı geri giderken odağı ve kaydırmayı bozabilir */ } else if (m && etkinlik(m[1])) { if (!acik || acik.e.id !== m[1]) ac(m[1], true); } else if (sahne.open) kapatGorsel(); }
 addEventListener('popstate', adres); addEventListener('hashchange', adres);
 
 /* ---------- Odalar ---------- */
@@ -102,5 +107,14 @@ function basla() {
   $('#at-basili').append(el('ul', { class: 'liste' }, dolu.map(function (o) { return el('li', {}, [el('strong', {}, o.ad + ': '), liste.filter(function (e) { return e.oda === o.id; }).map(function (e) { return e.ad; }).join(', ') + '.']); })));
   adres();
 }
+/* Ortak bilgisayar için: atölyede kaydedilen her şeyi siler (duygu defteri ayrıdır, ona dokunmaz) */
+(function () {
+  var b = $('#at-sil'), soru = $('#at-sil-soru'); if (!b) return;
+  function anahtarlar() { var a = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^duyguOkuAtolye(:|Son$)/.test(k)) a.push(k); } } catch (e) { /* kayıt kapalı */ } return a; }
+  function goster(v) { soru.hidden = !v; b.hidden = v; (v ? $('#at-sil-vazgec') : b).focus({ preventScroll: true }); }
+  b.addEventListener('click', function () { if (!anahtarlar().length) { DO.bildir('Atölyede kayıtlı bir şey yok.'); return; } goster(true); });
+  $('#at-sil-vazgec').addEventListener('click', function () { goster(false); });
+  $('#at-sil-evet').addEventListener('click', function () { anahtarlar().forEach(function (k) { DO.yaz(k, null); try { localStorage.removeItem(k); } catch (e) { /* kayıt kapalı */ } }); goster(false); sonCiz(); DO.bildir('Atölyedeki kayıtların silindi. Duygu defterin duruyor.'); });
+})();
 DO.atolye = { ekle: function (e) { liste.push(e); }, ac: ac, kapat: kapat, liste: liste, odalar: ODA, odaSec: odaSec, basla: basla };
 /* İkon adları (derleyici bulsun): ikon: 'book-open' ikon: 'puzzle' ikon: 'search' */

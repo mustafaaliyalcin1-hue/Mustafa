@@ -168,7 +168,7 @@ DO.atolye.ekle({
 id:'duygu-gunlugu-cizgisi',ad:'Günümün Çizgisi',oda:'fark',ikon:'mountain',sure:'3 dk',sira:9,kapak:KAPAK,
 ozet:'Gününü tek çizgiyle anlat, çizgin bir dağ manzarasına dönüşsün.',
 kur:function(kok,a){
-var el=a.el,kay=a.yukle(null)||{},gunler=Array.isArray(kay.gunler)?kay.gunler:[],d,k=[1,1,1,1,1],f=[],kim='bugun',kad='',gecmis=[],imlec=48,sec=-1,adim=0,bak=null,dur=null,odakta=false,W=0,H=0,soruNo=tab(Math.random()*SORU.length),onbellek=document.createElement('canvas');
+var el=a.el,kay=a.yukle(null)||{},gunler=(Array.isArray(kay.gunler)?kay.gunler:[]).filter(x=>x&&[x.v,x.k,x.f].every(Array.isArray)&&x.v.length===N),d,k=[1,1,1,1,1],f=[],kim='bugun',kad='',gecmis=[],imlec=48,sec=-1,adim=0,bak=null,dur=null,odakta=false,W=0,H=0,soruNo=tab(Math.random()*SORU.length),onbellek=document.createElement('canvas');
 function de(m){haber.textContent=m}
 function oz(o){Object.keys(o).forEach(x=>tuval.setAttribute(x,o[x]))}
 function odak(x){x.focus({preventScroll:true})}
@@ -187,12 +187,12 @@ var kadAlan=el('input',{class:'alan',type:'text',maxlength:'24',id:'gc-kad',auto
 var kadKutu=el('div',{class:'gc-kad'},[el('label',{for:'gc-kad'},'Karakterin adı'),kadAlan]);
 var kimler=el('fieldset',{class:'gc-kim'},[el('legend',{},'Kimin günü?')].concat([['bugun','Bugünüm'],['dun','Dünüm'],['karakter','Bir karakterin günü']].map(x=>el('label',{},[el('input',{type:'radio',name:'gc-kim',value:x[0],checked:kim===x[0],onchange:()=>{kim=x[0];kadKutu.hidden=kim!=='karakter';sakla()}}),el('span',{},x[1])]))));
 var kipir=el('div',{class:'gc-kipir',role:'group','aria-labelledby':'gc-kb'},DILIM.map((x,i)=>tus({onclick:()=>{it();k=k.slice();k[i]=(k[i]+1)%3;sakla();kipirCiz();ciz();de(x[0]+': '+KIPIR[k[i]][0])}})));
-function kipirCiz(){dler(kipir).forEach((b,i)=>{var s=KIPIR[k[i]];b.innerHTML='<span></span><svg viewBox="0 0 60 21" aria-hidden="true"><path d="'+s[1]+'"/></svg><strong></strong>';b.firstChild.textContent=DILIM[i][0];b.lastChild.textContent=s[0];b.setAttribute('aria-label',DILIM[i][0]+', içindeki hareket: '+s[0]+'. Değiştir')})}
+function kipirCiz(){dler(kipir).forEach((b,i)=>{var s=KIPIR[k[i]];b.innerHTML='<span></span> <svg viewBox="0 0 60 21" aria-hidden="true"><path d="'+s[1]+'"/></svg><strong></strong>';b.firstChild.textContent=DILIM[i][0];b.lastChild.textContent=s[0];b.setAttribute('aria-label',DILIM[i][0]+' '+s[0]+'. İçindeki hareketi değiştir')})}
 var kipirKutu=el('div',{class:'gc-kkutu'},[el('p',{id:'gc-kb'},'O saatlerde için ne kadar hareketliydi? Dokundukça değişir.'),kipir]);
 
 // bayrak düzenleyici (tek ve kalıcı; güvenlik taraması bir kez bağlanır)
 var bAlan=el('input',{class:'alan',type:'text',id:'gc-ne',maxlength:'20',autocomplete:'off',placeholder:'Kısa bir ad',oninput:()=>{if(f[sec]){f[sec].ad=bAlan.value.trim();sakla();ciz();liste()}}});
-var bSec=el('select',{class:'alan',id:'gc-du',onchange:()=>{if(f[sec]){f[sec].d=bSec.value;yenile()}}},[el('option',{value:''},'Duygu seçme')].concat(Object.keys(DO.kumeler).map(q=>el('optgroup',{label:DO.kumeler[q]},DO.duygular.filter(x=>x.kume===q).map(x=>el('option',{value:x.ad},x.ad))))));
+var bSec=el('select',{class:'alan',id:'gc-du',onchange:()=>{if(f[sec]){f[sec].d=bSec.value;yenile()}}},[el('option',{value:''},'Duygu eklemeden')].concat(Object.keys(DO.kumeler).map(q=>el('optgroup',{label:DO.kumeler[q]},DO.duygular.filter(x=>x.kume===q).map(x=>el('option',{value:x.ad},x.ad))))));
 var bBas=el('h3',{tabindex:'-1'}),bYak=el('div',{class:'gc-cip'}),bAn=el('div',{class:'gc-cip'},AN.map(x=>tus({onclick:()=>{bAlan.value=x;bAlan.dispatchEvent(new Event('input'));duzenle()}},x)));
 function kaydir(y){if(!f[sec])return;f[sec].x=sinir(f[sec].x+y/64,.005,sonX());yenile();de('Saat '+saat(f[sec].x))}
 var duzen=el('div',{class:'gc-duzen',hidden:true},[bBas,el('div',{class:'gc-iki'},[el('div',{},[el('label',{for:'gc-ne'},'Burada ne oldu?'),bAlan,bAn]),el('div',{},[el('label',{for:'gc-du'},'Yanına bir duygu (istersen)'),bSec,bYak])]),
@@ -252,7 +252,7 @@ dler(bAn).forEach(n=>n.setAttribute('aria-pressed',String(n.textContent===b.ad))
 bYak.replaceChildren(el('span',{class:'kucuk soluk'},'Çizgine bakınca yakın olabilir:'),...yakin(v,q).slice(0,4).map(x=>tus({'aria-pressed':String(b.d===x),onclick:()=>{b.d=b.d===x?'':x;yenile();var y=dler(bYak).find(n=>n.textContent===x);if(y)odak(y)}},[el('span',{class:'nokta','data-kume':DO.duygu(x).kume,'aria-hidden':'true'}),x])));
 }
 function liste(){// bayrakların yazılı hâli
-var l=sirali(bak&&bak.f);bListe.hidden=!l.length||adim===0;bListe.replaceChildren(...l.map((b,i)=>{var ic=[el('b',{},String(i+1)),el('span',{},saat(b.x)+(b.ad?', '+b.ad:'')),b.d?a.duygu(b.d):null];return el('li',{},adim===1?tus({'aria-current':f.indexOf(b)===sec?'true':null,'aria-label':(i+1)+'. bayrağı düzenle, '+saat(b.x)+' '+b.ad+' '+b.d,onclick:()=>{sec=f.indexOf(b);ciz();duzenle();odak(bBas)}},ic):ic)}));
+var l=sirali(bak&&bak.f);bListe.hidden=!l.length||adim===0;bListe.replaceChildren(...l.map((b,i)=>{var ic=[el('b',{},String(i+1)),el('span',{},saat(b.x)+(b.ad?', '+b.ad:'')),b.d?a.duygu(b.d):null];return el('li',{},adim===1?tus({'aria-current':f.indexOf(b)===sec?'true':null,'aria-label':(i+1)+' '+saat(b.x)+(b.ad?', '+b.ad:'')+' '+(b.d||'')+'. Bayrağı düzenle',onclick:()=>{sec=f.indexOf(b);ciz();duzenle();odak(bBas)}},ic):ic)}));
 }
 
 // manzara adımı

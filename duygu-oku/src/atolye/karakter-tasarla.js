@@ -276,7 +276,7 @@ DO.atolye.ekle({
 
     /* Sahne */
     var sahneD = el('div', { class: 'kt-resim' }), soz = el('p', { class: 'kt-anlat', role: 'status' });
-    var geriD = dugme('kt-arac', () => { if (!gecmis.length) return; d = gecmis.pop(); hepsi(); }, [a.ikon('undo-2'), 'Geri al']);
+    var geriD = dugme('kt-arac', () => { if (!gecmis.length) return; var e = gecmis.pop(); ['ad', 'duygu', 'neden', 'al', 'alOzel', 'no'].forEach(k => { e[k] = d[k]; }); d = e; hepsi(); }, [a.ikon('undo-2'), 'Geri al']);
     var zarD = dugme('kt-arac', () => { an(); d = rastgele(d); hepsi(); }, [a.ikon('dices'), 'Rastgele']);
     var solD = div('kt-sol', [div('kt-sahne', [sahneD, div('kt-araclar', [zarD, geriD])]), soz]);
     function an() { gecmis.push(kopya(d)); }
@@ -371,7 +371,7 @@ DO.atolye.ekle({
     function satirlar() { var n = NEDEN.find(x => x[0] === d.neden), s = [['En sevdiği yer', YER[d.yer].ad + '.'], ['Sakladığı duygu', d.duygu + (n ? '. ' + n[1] : '.')], ['Nereden sezilir?', SIZAN[d.duygu]]]; if (alisi(d)) s.push(['Küçük alışkanlığı', alisi(d)]); return s; }
     function bitti() {
       if (!d.duygu) { a.bildir('Karakterinin sakladığı bir duygu seç, kart onunla tamamlanıyor.'); var i = panel.querySelector('input[name=kt-duygu]'); i.focus({ preventScroll: true }); i.closest('fieldset').scrollIntoView({ block: 'center', behavior: KAY }); return; }
-      if (!d.no) d.no = Date.now(); var y = kopya(d), v = kadro.findIndex(k => k.no === d.no); if (v >= 0) kadro[v] = y; else kadro.unshift(y); kadro = kadro.slice(0, 12);
+      if (!d.no) d.no = Date.now(); var y = kopya(d), v = kadro.findIndex(k => k.no === d.no); if (v >= 0) kadro[v] = y; else kadro.unshift(y); kadro = kadro.slice(0, 24);
       a.kaydet({ taslak: null, kadro: kadro }); goster();
     }
     function goster() {

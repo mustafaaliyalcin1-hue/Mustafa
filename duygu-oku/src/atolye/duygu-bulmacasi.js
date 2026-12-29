@@ -144,7 +144,7 @@ DO.atolye.ekle({
     id = +id; var b = dugme[id], h = bul.h[id], c = harf[id], t = h.w.some(function (o) { return o && tamam(o); }), k = b.classList;
     b.querySelector('.db-harf').textContent = c.trim(); k.toggle('dolu', c !== ' '); k.toggle('tamam', t); k.toggle('sozcuk', aktif.h.indexOf(id) >= 0); k.toggle('secili', id === hucre); k.toggle('bak', !!bak[id]); b.tabIndex = id === hucre ? 0 : -1;
     var o = h.w[aktif.y] && aktif.h.indexOf(id) >= 0 ? aktif : h.w[0] || h.w[1];
-    b.setAttribute('aria-label', (c === ' ' ? 'Boş pencere' : c + ' harfi') + ', ' + o.no + ' ' + yonu(o) + ', ' + (o.h.indexOf(id) + 1) + '. harf' + (t ? ', sözcük tamam' : bak[id] ? ', bir daha bak' : ''));
+    b.setAttribute('aria-label', (c === ' ' ? 'Boş pencere' : c + ' harfi') + ', ' + o.no + ' ' + yonu(o) + ', ' + (o.h.indexOf(id) + 1) + '. harf' + (h.no && h.no !== o.no ? ', ' + h.no + ' numaralı sözcük de burada başlıyor' : '') + (t ? ', sözcük tamam' : bak[id] ? ', bir daha bak' : ''));
    });
    bul.sz.forEach(function (o) { var t = tamam(o), b = satir[o.i]; b.classList.toggle('tamam', t); b.setAttribute('aria-current', String(o === aktif)); b.replaceChildren(el('span', { class: 'db-sira' }, t ? a.ikon('check') : String(o.no)), el('span', {}, [t ? el('strong', {}, o.k) : null, t ? ': ' : '', o.tanim, t ? '' : ' (' + o.k.length + '\u00a0harf)', t ? el('span', { class: 'gizli-metin' }, ' tamamlandı') : ''])); });
    bina.classList.toggle('bitti', hepsi(bul));

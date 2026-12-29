@@ -128,7 +128,7 @@ DO.atolye.ekle({
 
     /* 1. Yüzü kur */
     var kurB = el('section', { class: 'yz-kur', 'aria-label': 'Yüzü kur' });
-    kurB.innerHTML = `<p class="giris yz-giris">Yüzdeki noktaları sürükle ya da çubukları oynat. Kurduğun yüzü birazdan üç ayrı sahnede göreceksin.</p><div class="yz-tuval"><svg viewBox="0 0 480 400" role="img">${S(DUVAR.bg)}<g transform="translate(240 172)"><g></g><g class="yz-t" aria-hidden="true"></g></g></svg></div>`;
+    kurB.innerHTML = `<p class="giris yz-giris">Yüzdeki noktaları sürükle ya da çubukları oynat. Kurduğun yüzü birazdan üç ayrı sahnede göreceksin.</p><div class="yz-tuval"><svg viewBox="0 0 480 400" role="img" aria-label="Çizgi yüz">${S(DUVAR.bg)}<g transform="translate(240 172)"><g></g><g class="yz-t" aria-hidden="true"></g></g></svg></div>`;
     var svg = kurB.querySelector('svg'), tG = svg.querySelector('.yz-t'), cG = tG.previousSibling, soyle = el('p', { class: 'yz-tarif', role: 'status' }), soyleZ;
     // Tutamaçlar: [yatay ayar, dikey ayar, yatay katsayı, dikey katsayı, grup, yer]
     var TUT = [

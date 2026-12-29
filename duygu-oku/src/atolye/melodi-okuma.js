@@ -149,7 +149,7 @@ DO.atolye.ekle({
 
  var durum = el('p', { class: 'mo-durum', role: 'status' }), calD = dug('dugme', function () { if (dur) durdur('Durdu. İstersen baştan dinle.'); else cals(); }),
   sesD = dug('dugme ikincil', function () { sessiz = !sessiz; if (sessiz) sustur(); sesCiz(); });
- function sesCiz() { sesD.replaceChildren(sessiz ? a.ikon('volume-x') : a.ikon('volume-2'), sessiz ? 'Sessiz izliyorsun' : 'Ses açık'); sesD.setAttribute('aria-label', sessiz ? 'Sesi aç' : 'Sesi kapat, yalnızca izle'); }
+ function sesCiz() { sesD.replaceChildren(sessiz ? a.ikon('volume-x') : a.ikon('volume-2'), sessiz ? 'Sessiz izliyorsun' : 'Ses açık'); sesD.setAttribute('aria-label', sessiz ? 'Sessiz izliyorsun. Sesi aç' : 'Ses açık. Sesi kapat, yalnızca izle'); }
  function calCiz() { [calD, calD2].forEach(function (b) { if (b) b.replaceChildren(dur ? a.ikon('square') : a.ikon('play'), dur ? 'Durdur' : b === calD ? 'Ezgiyi dinle' : 'Bu hâliyle dinle'); }); svg.classList.toggle('calar', !!dur); }
  q('.mo-calar').append(calD, sesD, durum);
  function durdur(m) { if (dur) dur(); dur = null; sustur(); poz = -1.6; mini(false); if (!a.sakin) { suru.classList.remove('gel'); void suru.getBoundingClientRect(); suru.classList.add('gel'); } yerlestir(); calCiz(); durum.textContent = m || ''; }
@@ -169,9 +169,9 @@ DO.atolye.ekle({
   var es = notalar.map(n => n.c), ea = alt.map(n => n.c); kurEzgi(); notalar.forEach(function (n, i) { n.c = es[i]; }); alt.forEach(function (n, i) { n.c = ea[i]; }); cizSuru();
  }
 
- var dugmeler = KUS.map(function (k) { var b = dug('mo-kusd', function () { kusSec(k); }); b.innerHTML = kusSvg(k) + '<strong>' + k.ad + '</strong><span class="mo-etk"></span>'; q('.mo-secim').append(b); return b; });
+ var dugmeler = KUS.map(function (k) { var b = dug('mo-kusd', function () { kusSec(k); }); b.innerHTML = kusSvg(k) + '<strong>' + k.ad + '</strong> <span class="mo-etk"></span>'; q('.mo-secim').append(b); return b; });
  function secimCiz() {
-  KUS.forEach(function (k, i) { var b = dugmeler[i], s = S[k.id], e = b.querySelector('.mo-etk'); b.setAttribute('aria-pressed', String(k === kus)); b.setAttribute('aria-label', k.ad + (s ? ', seçtiğin duygu: ' + s.join(' ve ') : ''));
+  KUS.forEach(function (k, i) { var b = dugmeler[i], s = S[k.id], e = b.querySelector('.mo-etk'); b.setAttribute('aria-pressed', String(k === kus)); b.setAttribute('aria-label', k.ad + (s ? ', ' + s.join(' ve ') + ' seçildi' : ''));
    if (s) { b.dataset.kume = DO.duygu(s[0]).kume; e.replaceChildren(el('span', { class: 'nokta' }), el('span', { class: 'mo-uz' }, s[0]), a.ikon('check')); } else { delete b.dataset.kume; e.replaceChildren(); } });
  }
  function kusSec(k, kaydir) {
@@ -235,7 +235,7 @@ DO.atolye.ekle({
  }
  function ozet(kolon) {
   var stil = getComputedStyle(kok);
-  var L = KUS.filter(k => S[k.id]), kl = Math.min(kolon, L.length), g = kolon > 2 ? 170 : 200, w = Math.max(kolon > 2 ? 850 : 400, kl * g), sat = Math.ceil(L.length / kl), h = sat * 150 + 96, s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" font-family="Lexend,system-ui,sans-serif">' + gok('mo-o' + kolon, 1000, h);
+  var L = KUS.filter(k => S[k.id]), kl = Math.min(kolon, L.length), g = kolon > 2 || kok.clientWidth < 330 ? 170 : 200, w = Math.max(kolon > 2 ? 850 : 2 * g, kl * g), sat = Math.ceil(L.length / kl), h = sat * 150 + 96, s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" font-family="Lexend,system-ui,sans-serif">' + gok('mo-o' + kolon, 1000, h);
   for (var r = 0; r < sat; r++) s += '<path d="M0 ' + (r * 150 + 87) + 'Q' + w / 2 + ' ' + (r * 150 + 101) + ' ' + w + ' ' + (r * 150 + 87) + '" stroke="#f6e6c8" stroke-width="2" fill="none"/>';
   L.forEach(function (k, i) { var r = Math.floor(i / kl), bu = Math.min(kl, L.length - r * kl), x = w / 2 + (i % kl - (bu - 1) / 2) * g, y = r * 150, u = (x / w - .5) * 2, t = S[k.id];
    s += '<g transform="translate(' + x + ' ' + (y + 7 * (1 - u * u)) + ')"><g transform="translate(-38 16) scale(1.18)">' + konan(k) + '</g><path d="M0 88v12" stroke="#f6e6c8" stroke-width="1.5"/><rect x="-82" y="100" width="164" height="' + (t.length > 1 ? 56 : 34) + '" rx="5" fill="#fff8e8"/>' + t.map((ad, j) => '<circle cx="-68" cy="' + (117 + j * 23) + '" r="6" fill="' + stil.getPropertyValue('--k-' + DO.duygu(ad).kume).trim() + '"/><text x="-55" y="' + (123 + j * 23) + '" font-size="17" fill="#1c2b26">' + ad + '</text>').join('') + '</g>'; });

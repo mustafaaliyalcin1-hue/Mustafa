@@ -290,7 +290,7 @@ DO.atolye.ekle({
     }
     function bitisKaldir() { var b = kok.querySelector('.at-bitis'); if (b) b.remove(); }
     function kaldir() {
-      var k = h.id && K.raf.findIndex(function (x) { return x.id === h.id; }); if (!h.id) h.id = 'h' + Date.now(); var y = kopya(h); if (k !== '' && k > -1) K.raf[k] = y; else K.raf.unshift(y); K.raf = K.raf.slice(0, 12);
+      var k = h.id && K.raf.findIndex(function (x) { return x.id === h.id; }); if (!h.id) h.id = 'h' + Date.now(); var y = kopya(h); if (k !== '' && k > -1) K.raf[k] = y; else K.raf.unshift(y); K.raf = K.raf.slice(0, 24);
       var ok = yaz(), f = h.d.map(function (d) { return d.f; }).filter(function (x, i, l) { return x && l.indexOf(x) === i; });
       if (ok) { K.acik = null; a.kaydet(K); rafCiz(); }
       a.bitir({ baslik: ok ? 'Haritan rafta' : 'Haritan hazır', metin: (ok ? 'Öyküyü yazarken yolunu kaybedersen dönüp bakabilirsin. ' : 'Bu cihaz kayda izin vermedi; resim olarak indirebilirsin. ') + 'Harita bir öneri, yazarken durakların yeri değişebilir.', duygular: f.length ? f.slice(0, 4) : ['Merak'], not: duzMetin() });
@@ -314,7 +314,7 @@ DO.atolye.ekle({
         sil.onclick = function () { if (!sil.dataset.sor) { sil.dataset.sor = 1; sil.append(' Silinsin mi?'); a.sonra(function () { if (sil.isConnected) { delete sil.dataset.sor; sil.lastChild.remove(); } }, 3500); return; } K.raf = K.raf.filter(function (y) { return y !== x; }); if (K.acik && K.acik.id === x.id) K.acik.id = ''; a.kaydet(K); rafCiz(); a.bildir('Harita silindi.'); raf.querySelector('button').focus(); };
         return el('li', {}, [ac, sil]);
       }
-      raf.replaceChildren(el('div', { class: 'oh-rafbas' }, [el('h3', {}, 'Harita rafı'), dug('ikincil', [a.ikon('map'), 'Yeni bir ada aç'], function () { if (h.d.some(dolu) && !h.id) { h.id = 'h' + Date.now(); K.raf.unshift(kopya(h)); K.raf = K.raf.slice(0, 12); a.bildir('Önceki haritan rafta duruyor.'); } basla(bos()); })]), el('ul', {}, K.raf.map(function (x) { return kutu(x); }).concat(ORNEK.map(function (o) { return kutu(ornekten(o), true); }))));
+      raf.replaceChildren(el('div', { class: 'oh-rafbas' }, [el('h3', {}, 'Harita rafı'), dug('ikincil', [a.ikon('map'), 'Yeni bir ada aç'], function () { if (h.d.some(dolu) && !h.id) { h.id = 'h' + Date.now(); K.raf.unshift(kopya(h)); K.raf = K.raf.slice(0, 24); a.bildir('Önceki haritan rafta duruyor.'); } basla(bos()); })]), el('ul', {}, K.raf.map(function (x) { return kutu(x); }).concat(ORNEK.map(function (o) { return kutu(ornekten(o), true); }))));
     }
     function basla(yeni) {
       bitisKaldir(); h = yeni; mod = 'yaz'; gorulen = {}; yer = 0; adA.value = h.ad; yaz(); haritaKur(); rafCiz(); raf.hidden = false; var ilk = h.d.findIndex(function (d) { return !dolu(d); }); durakAc(Math.max(0, ilk)); kaydir(kok);

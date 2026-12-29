@@ -62,3 +62,4 @@
 @media(max-width:600px){.at-bes-duyu .bd-sahne svg{aspect-ratio:560/420}.at-bes-duyu.at-ic{gap:14px}.at-bes-duyu .giris{font-size:1.06rem;line-height:1.5}.at-bes-duyu .bd-durum{margin-top:-4px;font-size:1rem;min-height:1.6em}
 .at-bes-duyu .bd-yol li{grid-template-columns:1fr;justify-items:center;gap:3px;padding:4px 0 9px;font-size:.9rem;text-align:center}.at-bes-duyu .bd-yol i{grid-column:1;gap:3px}.at-bes-duyu .bd-yol u{width:8px;height:8px}
 .at-bes-duyu .bd-panel{grid-template-columns:minmax(0,1fr)}.at-bes-duyu .bd-isaretler circle{stroke-width:3}}
+@media(max-width:380px){.at-bes-duyu .bd-yol li{font-size:.875rem;white-space:nowrap}}

@@ -7,10 +7,10 @@ DO.atolye.ekle({
   ozet: 'Fener nefesinle birlikte parlar, nefesinle birlikte söner.',
   kur: function (kok, a) {
     var el = a.el, duzen = 'yumusak', dur = null, tur = 0;
-    kok.innerHTML = '<p class="giris">Rahat bir yere otur. Fener büyürken nefes al, küçülürken ver. Başın dönerse ya da istemezsen bırak, normal nefesine dön.</p>' +
+    kok.innerHTML = '<p class="giris">Rahat bir yere otur. Fener parlarken nefes al, sönerken ver. Başın dönerse ya da istemezsen bırak, normal nefesine dön.</p>' +
       '<div class="nf-sahne"><svg viewBox="0 0 400 300" role="img" aria-label="Nefesle parlayan bir fener"><defs><radialGradient id="nf-isik"><stop offset="0" stop-color="#ffe9b8"/><stop offset=".3" stop-color="#ffc76b" stop-opacity=".6"/><stop offset="1" stop-color="#ffc76b" stop-opacity="0"/></radialGradient></defs><path class="nf-su" d="M-300 232q50-12 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0v68H-300z"/><circle class="nf-isik" cx="200" cy="140" r="150" fill="url(#nf-isik)"/><g class="nf-fener"><path d="M160 104h80l12 80q-52 24-104 0z" fill="#ffcf7d"/><path d="M160 104h80l-7-15h-66z" fill="#8a4f2a"/><path d="M148 184q52 24 104 0l-5 14q-47 19-94 0z" fill="#8a4f2a"/><path d="M180 104l-5 88M220 104l5 88M200 104v94" stroke="#c98435" stroke-width="3" fill="none"/></g><path class="nf-su on" d="M-300 256q50-12 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0v44H-300z"/></svg><p class="nf-soz" role="status" aria-live="polite"></p></div>';
     var soz = kok.querySelector('.nf-soz'), fener = kok.querySelector('.nf-fener'), isik = kok.querySelector('.nf-isik');
-    function goster(p) { isik.style.opacity = .25 + p * .75; isik.setAttribute('r', 95 + p * 65); fener.style.transform = a.sakin ? '' : 'scale(' + (.86 + p * .22) + ')'; }
+    function goster(p) { isik.style.opacity = .25 + p * .75; isik.setAttribute('r', a.sakin ? 140 : 95 + p * 65); fener.style.transform = a.sakin ? '' : 'scale(' + (.86 + p * .22) + ')'; }
     var basla = el('button', { type: 'button', class: 'dugme', onclick: function () { if (dur) durdur(); else yurut(); } });
     function yaz(m) { if (soz.textContent !== m) soz.textContent = m; }
     function durdur() { if (dur) dur(); dur = null; basla.textContent = 'Başla'; goster(.35); yaz('Hazır olunca başla.'); if (tur >= 2) a.bitir({ baslik: 'Fener yandı', metin: tur + ' nefes boyunca burada durdun. Şimdi bedeninde bir fark var mı? Olmasa da olur.', duygular: ['Rahatlama'] }); tur = 0; }

@@ -286,7 +286,8 @@ DO.atolye.ekle({
     var bakis = el('div', { class: 'kk-bakis', role: 'group', 'aria-label': 'Kitabın hangi yüzü görünsün?' }, Object.keys(BAK).map(function (k) { return bakD[k] = el('button', { type: 'button', onclick: function () { bak(k); } }, BAK[k][0]); }));
 
     function ciz() { Object.keys(yuzler).forEach(function (k) { yuzler[k].innerHTML = svgYap(kapakYap(s, k)); }); }
-    function degistir(o) { eski.push(JSON.stringify(s)); if (eski.length > 30) eski.shift(); Object.assign(s, o); tazele(); }
+    function adimSakla() { eski.push(JSON.stringify(s)); if (eski.length > 30) eski.shift(); geriD.disabled = false; }
+    function degistir(o) { adimSakla(); Object.assign(s, o); tazele(); }
     function tazele() { geriD.disabled = !eski.length; ciz(); sakla(); minikler(); }
 
     /* Seçenekler */
@@ -306,13 +307,13 @@ DO.atolye.ekle({
       });
     }
     function alanKur(baslik, giris, ek, not) { var d = el('div', { class: 'kk-alan' }, [el('label', { for: giris.id }, baslik), ek ? el('div', { class: 'kk-yan' }, [giris, ek]) : giris, not ? el('p', { class: 'kucuk soluk' }, not) : null]); return d; }
-    function yaz(alan, giris) { giris.value = s[alan]; giris.addEventListener('input', function () { s[alan] = giris.value; ciz(); sakla(); if (BAK[alan === 'arka' ? 'geri' : 'on']) onuGoster(alan === 'arka' ? 'geri' : 'on'); }); return giris; }
+    function yaz(alan, giris) { var yaziyor = false; giris.value = s[alan]; giris.addEventListener('blur', function () { yaziyor = false; }); giris.addEventListener('input', function () { if (!yaziyor) { yaziyor = true; adimSakla(); } s[alan] = giris.value; ciz(); sakla(); if (BAK[alan === 'arka' ? 'geri' : 'on']) onuGoster(alan === 'arka' ? 'geri' : 'on'); }); return giris; }
     function onuGoster(k) { if (Math.abs((((BAK[k][1] - aci) % 360) + 540) % 360 - 180) > 50) bak(k); }
     var SAYFA = {
       duzen: { ad: 'Düzen', ikon: a.ikon('layout-template'), kur: function () { return [secenekler('Kapak nasıl dursun?', 'duzen', 'd', DUZEN, 'kk-kapaklar', true), secenekler('Kapağın havası', 'hava', 'h', HAVA, 'kk-haplar')]; } },
       renk: { ad: 'Renk', ikon: a.ikon('palette'), kur: function () { return [el('p', { class: 'kucuk soluk' }, 'Aynı öykü başka renklerle başka bir ses verir. Birkaçını dene, hangisi senin öykünün sesine yakın?'), secenekler('Renk takımı', 'renk', 'r', RENK, 'kk-renkler', true, 'soz')]; } },
       motif: { ad: 'Motif', ikon: a.ikon('shapes'), kur: function () {
-        var boy = el('input', { type: 'range', id: 'kk-boy', min: '75', max: '120', step: '5', value: String(Math.round(s.b * 100)), oninput: function () { s.b = boy.value / 100; ciz(); }, onchange: function () { sakla(); minikler(); } });
+        var oynuyor = false, boy = el('input', { type: 'range', id: 'kk-boy', min: '75', max: '120', step: '5', value: String(Math.round(s.b * 100)), oninput: function () { if (!oynuyor) { oynuyor = true; adimSakla(); } s.b = boy.value / 100; ciz(); }, onchange: function () { oynuyor = false; sakla(); minikler(); } });
         var yon = el('button', { type: 'button', class: 'dugme ikincil', 'aria-pressed': String(s.y), onclick: function () { degistir({ y: !s.y }); yon.setAttribute('aria-pressed', String(s.y)); } }, [a.ikon('flip-horizontal'), 'Öbür yana baksın']);
         return [secenekler('Kapakta ne olsun?', 'motif', 'm', MOTIF, 'kk-motifler', true), el('div', { class: 'kk-boy' }, [el('label', { for: 'kk-boy' }, 'Büyüklüğü'), boy]), el('div', { class: 'at-dugmeler' }, yon)];
       } },

@@ -54,6 +54,7 @@
 .at-oykunun-rengi .or-cipler{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .at-oykunun-rengi .or-soz{padding-top:12px;border-top:1px solid var(--cizgi)}
 .at-oykunun-rengi .or-adla{display:grid;gap:6px;max-width:420px}.at-oykunun-rengi .or-adla label{font-weight:600}
+.at-oykunun-rengi .or-cipler .etiket{font-size:.875rem}
 @media(max-width:760px){
 .at-oykunun-rengi .or-raf{gap:8px}.at-oykunun-rengi .or-raf button{flex-direction:column;gap:4px;padding:8px 4px;text-align:center;justify-content:start}.at-oykunun-rengi .or-raf strong{font-size:.95rem}.at-oykunun-rengi :is(.or-raf small,.or-resim){display:none}.at-oykunun-rengi .or-kucuk{width:34px;height:34px}.at-oykunun-rengi .or-ust{top:-20px}.at-oykunun-rengi .or-sayfa h3{min-height:0;padding:0}.at-oykunun-rengi .giris{font-size:1.06rem;line-height:1.5}
 .at-oykunun-rengi .or-iki-sutun{grid-template-columns:minmax(0,1fr)}

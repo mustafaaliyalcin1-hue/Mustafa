@@ -57,7 +57,7 @@ main{max-width:880px;margin:0 auto;padding:40px 24px 64px;display:grid;gap:72px;
 .dugme:disabled{opacity:.45;cursor:not-allowed}
 .alan{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);color:var(--metin)}
 textarea.alan{min-height:100px;resize:vertical}
-.etiket{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;line-height:1.4;padding:3px 10px;border-radius:99px;border:1px solid var(--cizgi);background:var(--yuzey)}
+.etiket{display:inline-flex;align-items:center;gap:6px;font-size:.875rem;line-height:1.4;padding:3px 10px;border-radius:99px;border:1px solid var(--cizgi);background:var(--yuzey)}
 .nokta{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,var(--cizgi2))}
 [data-kume=gerilim]{--c:var(--k-gerilim)}[data-kume=ofke]{--c:var(--k-ofke)}[data-kume=bag]{--c:var(--k-bag)}[data-kume=kesif]{--c:var(--k-kesif)}[data-kume=kendilik]{--c:var(--k-kendilik)}[data-kume=umut]{--c:var(--k-umut)}
 .alt{text-align:center;color:var(--soluk);font-size:.9rem;padding:28px 20px 48px;border-top:1px solid var(--cizgi)}

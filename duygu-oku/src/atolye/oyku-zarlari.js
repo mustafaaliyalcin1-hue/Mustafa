@@ -124,7 +124,7 @@ DO.atolye.ekle({
       var kupE = el('span', { class: 'oz-kup' }), yuzler = z.y.map(function (s, j) { var f = el('span', { class: 'oz-yuz oz-y' + j, html: simge(i, j) }); kupE.append(f); return f; });
       var ad = el('strong', {}, ''), kil = el('span', { class: 'oz-kilit' });
       var b = el('button', { type: 'button', class: 'oz-zar', style: '--govde:' + z.govde + ';--sira:' + i, onclick: function () { if (donuyor) return; kilit[i] = !kilit[i]; a.nota(kilit[i] ? 330 : 262, .12, { tur: 'triangle', guc: .08 }); yazZar(i); durumYaz(); sakla(); } }, [
-        el('span', { class: 'oz-alan', 'aria-hidden': 'true' }, [el('span', { class: 'oz-golge' }), el('span', { class: 'oz-ucus' }, kupE)]), el('span', { class: 'oz-ad' }, [el('small', {}, z.tur), ad]), kil]);
+        el('span', { class: 'oz-alan', 'aria-hidden': 'true' }, [el('span', { class: 'oz-golge' }), el('span', { class: 'oz-ucus' }, kupE)]), el('span', { class: 'oz-ad' }, [el('small', {}, z.tur), ' ', ad]), ' ', kil]);
       return { b: b, kup: kupE, yuzler: yuzler, ad: ad, kil: kil, tx: 0, ty: 0 };
     });
     function yerlestir(i, don) { // zarı seçili yüze çevirir; don: kaç tur dönsün
@@ -135,7 +135,7 @@ DO.atolye.ekle({
     function yazZar(i) {
       var z = zarlar[i], ad = ZAR[i].y[yuz[i]].ad; z.b.disabled = !atildi; z.b.classList.toggle('kilitli', kilit[i]); z.ad.textContent = atildi ? DO.buyuk(ad) : ''; z.kil.hidden = !atildi;
       z.kil.replaceChildren(kilit[i] ? a.ikon('lock') : a.ikon('lock-open'), kilit[i] ? 'Kilitli' : 'Kilitle');
-      z.b.setAttribute('aria-pressed', String(kilit[i])); z.b.setAttribute('aria-label', ZAR[i].tur + ' zarı' + (atildi ? ': ' + ad + '. Kilitle' : ', henüz atılmadı'));
+      z.b.setAttribute('aria-pressed', String(kilit[i])); z.b.setAttribute('aria-label', ZAR[i].tur + (atildi ? ': ' + DO.buyuk(ad) + (kilit[i] ? ' Kilitli' : ' Kilitle') : ' zarı, henüz atılmadı'));
     }
     var kupa = el('button', { type: 'button', class: 'oz-kupa', onclick: at }, [el('span', { class: 'oz-kupa-ciz', 'aria-hidden': 'true', html: '<svg viewBox="0 0 100 100">' + ciz(KUPA) + '</svg>' }), el('span', { class: 'oz-at' }, '')]);
     var durum = el('p', { class: 'oz-durum', role: 'status' });
@@ -160,7 +160,7 @@ DO.atolye.ekle({
     var yazi = el('textarea', { class: 'alan oz-yazi', id: 'oz-yazi', rows: '9', maxlength: '6000', placeholder: 'Bir kişi, bir yer, bir an. Gerisi senden.', oninput: function () { metin = yazi.value; uyari.replaceChildren(); boy(); sakla(); } }); yazi.value = metin;
     function boy() { yazi.style.height = 'auto'; yazi.style.height = Math.max(296, yazi.scrollHeight + 4) + 'px'; }
     function cikartCiz() {
-      cikart.replaceChildren.apply(cikart, ZAR.map(function (z, i) { var s = z.y[yuz[i]]; return el('button', { type: 'button', 'aria-pressed': String(i === secili), 'aria-label': z.tur + ': ' + s.ad, style: '--govde:' + z.govde, onclick: function () { if (secili === i) soruNo[i]++; secili = i; DO.$$('button', cikart).forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); }); notCiz(); } }, [el('span', { class: 'oz-pul', html: simge(i, yuz[i]) }), el('span', { class: 'oz-pul-ad' }, [el('small', {}, z.tur), DO.buyuk(s.ad)])]); }));
+      cikart.replaceChildren.apply(cikart, ZAR.map(function (z, i) { var s = z.y[yuz[i]]; return el('button', { type: 'button', 'aria-pressed': String(i === secili), 'aria-label': z.tur + ': ' + DO.buyuk(s.ad), style: '--govde:' + z.govde, onclick: function () { if (secili === i) soruNo[i]++; secili = i; DO.$$('button', cikart).forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); }); notCiz(); } }, [el('span', { class: 'oz-pul', html: simge(i, yuz[i]) }), el('span', { class: 'oz-pul-ad' }, [el('small', {}, z.tur), ' ', DO.buyuk(s.ad)])]); }));
     }
     function notCiz() {
       var z = ZAR[secili], s = z.y[yuz[secili]]; notK.style.setProperty('--govde', z.govde);
@@ -181,7 +181,7 @@ DO.atolye.ekle({
       var m = metin.trim(); uyari.replaceChildren();
       if (!m && !sesli) { uyari.append(el('p', {}, 'Sayfa henüz boş. Bir cümle yazabilir ya da öyküyü birine sesli anlatabilirsin.'), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { bitir(true); } }, 'Sesli anlattım')); return; }
       var ad = baslik.trim(), duy = ZAR[3].y[yuz[3]].ad;
-      if (m) { if (!kimlik) kimlik = 'o' + Date.now(); raf = raf.filter(function (r) { return r.id !== kimlik; }); raf.unshift({ id: kimlik, ad: ad, metin: m, yuz: yuz.slice() }); raf = raf.slice(0, 12); }
+      if (m) { if (!kimlik) kimlik = 'o' + Date.now(); raf = raf.filter(function (r) { return r.id !== kimlik; }); raf.unshift({ id: kimlik, ad: ad, metin: m, yuz: yuz.slice() }); raf = raf.slice(0, 30); }
       sakla(true); rafCiz();
       a.bitir({ baslik: ad ? '“' + ad + '” tamam' : 'Öykün tamam', metin: (m ? 'Öykün rafa kondu, buraya her dönüşünde okuyabilirsin. ' : 'Sesle anlatılan öykü de öyküdür. ') + 'Zardan ' + duy.toLocaleLowerCase('tr') + ' çıktı. Yazarken yanına başka duygular da geldi mi?', duygular: [duy], not: m ? ozetMetni(ad, m, yuz) : 'Sesli anlattığım öykünün zarları: ' + liste(yuz).join(', ') });
     }
@@ -215,7 +215,7 @@ DO.atolye.ekle({
     var hepsi = el('details', { class: 'oz-hepsi' }, [el('summary', {}, 'Otuz simgenin hepsine göz at')]), acildi = false;
     hepsi.addEventListener('toggle', function () {
       if (acildi || !hepsi.open) return; acildi = true;
-      ZAR.forEach(function (z, i) { hepsi.append(el('h4', {}, z.tur), el('ul', {}, z.y.map(function (s, j) { return el('li', {}, [el('span', { html: simge(i, j) }), DO.buyuk(s.ad)]); }))); });
+      ZAR.forEach(function (z, i) { hepsi.append(el('h3', {}, z.tur), el('ul', {}, z.y.map(function (s, j) { return el('li', {}, [el('span', { html: simge(i, j) }), DO.buyuk(s.ad)]); }))); });
       hepsi.append(el('p', {}, 'Sınıfta elden ele dolaşsın istersen zarları kâğıttan da yapabilirsin.'), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { a.yazdir(el('div', { class: 'at-oyku-zarlari oz-sablon' }, ZAR.map(function (z, i) { return el('div', { html: acilim(i) }); }))); } }, [a.ikon('printer'), 'Kâğıt zar şablonunu yazdır']));
     });
 

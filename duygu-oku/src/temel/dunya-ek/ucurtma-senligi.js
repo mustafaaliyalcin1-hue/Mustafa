@@ -14,17 +14,14 @@ DO.dunyaEk.push(function (ek) {
   var RAF = V(1.66, .02, -.02); // Filiz Bahçesi'ndeki makara sehpası
   function makara(i) { return V(RAF.x + .02, .43, RAF.z + (i - 2.5) * .17); }
   var UC = [
-    { a: 0, ip: makara(3), yer: V(3.05, 2.2, -2.3), dar: V(1.75, 3.55, -2.2), k: .64, bicim: 'alti', renk: null, L: 2.5 },
-    { a: 1, ip: V(-.67, .93, .24), yer: V(2.75, 2.45, -2.3), dar: V(1.5, 3.5, -2.2), k: .56, bicim: 'kitap', renk: CAM, L: 2.1 },
+    { a: 0, ip: makara(3), yer: V(3.05, 2.2, -2.3), dar: V(1.75, 3.55, -2.2), k: .64, bicim: 'alti', renk: null, L: 2.5, bas: 1 },
+    { a: 1, ip: V(-.67, .93, .24), yer: V(2.75, 2.45, -2.3), dar: V(1.5, 3.5, -2.2), k: .56, bicim: 'kitap', renk: CAM, L: 2.1, bas: 1 },
     { a: 0, ip: makara(5), yer: V(4.5, 1.35, -1.8), dar: V(2.35, 2.35, -1.5), k: .42, bicim: 'baklava', renk: PEMBE, L: 1.9 },
     { a: 0, ip: makara(0), yer: V(2.2, 3.75, -3.7), dar: V(.75, 4.6, -3.2), k: .43, bicim: 'alti', renk: MAVI, L: 1.9 },
     { a: 1, ip: V(.8, .8, -.02), yer: V(4.05, 3.35, -3.0), dar: V(2.2, 4.4, -2.6), k: .46, bicim: 'baklava', renk: TURUNCU, L: 2.1 },
     { a: 1, ip: V(.43, .4, 1.36), yer: V(4.35, 1.15, -1.6), dar: V(2.3, 2.3, -1.4), k: .42, bicim: 'alti', renk: PEMBE, L: 1.7 },
-    { a: 0, ip: makara(2), yer: V(4.35, 3.5, -3.6), dar: V(1.95, 5.3, -3.2), k: .48, bicim: 'baklava', renk: SARI, L: 2.2 },
-    { a: 0, ip: makara(4), yer: V(5.9, 3.35, -3.2), k: .42, bicim: 'alti', renk: TURUNCU, L: 1.9 },
-    { a: 0, ip: makara(1), yer: V(3.1, 5.7, -4.6), k: .5, bicim: 'kitap', renk: YESIL, L: 2.2 },
-    { a: 1, ip: V(-.95, 1.25, -.25), yer: V(2.4, 4.7, -3.9), k: .46, bicim: 'alti', renk: SARI, L: 2 }
-  ].slice(0, hafif ? 7 : 10);
+    { a: 0, ip: makara(2), yer: V(4.35, 3.5, -3.6), dar: V(1.95, 5.3, -3.2), k: .48, bicim: 'baklava', renk: SARI, L: 2.2 }
+  ].filter(function (o) { return !hafif || o.renk !== MAVI; }); // telefonda ağacın önüne düşen mavi uçurtma yok. bas: uzaktan bakınca yalnız bunlar görünür
   // Balonlar: ikisi adalarının yanında bekler, üçüncüsü bütün takımadanın çevresini dolaşır
   var BL = [{ a: 0, yer: V(-3.75, 2.35, -2.9), dar: V(-1.9, 3.5, -3.4), k: .66 }, { a: 1, yer: V(-3.6, 2.45, -2.6), dar: V(-1.8, 3.6, -3.2), k: .62 }, { R: 12.8, y: 6.9, k: .86 }];
   var NU = UC.length, NB = BL.length;
@@ -167,26 +164,30 @@ DO.dunyaEk.push(function (ek) {
   /* ---------- Brülör ışığının halesi ---------- */
   var hp = new Float32Array(NB * 3), hc = new Float32Array(NB * 3), hg = new U.BufferGeometry(); hg.setAttribute('position', new U.BufferAttribute(hp, 3)); hg.setAttribute('color', new U.BufferAttribute(hc, 3));
   var hale = new U.Points(hg, new U.PointsMaterial({ size: 2.6, map: ek.isikDoku, vertexColors: true, transparent: true, depthWrite: false, blending: U.AdditiveBlending })); hale.frustumCulled = false; ek.sahne.add(hale);
+  (D.sus = D.sus || []).push(ag, hale); // yavaş cihazda çizilmez (zz-butce.js)
 
   /* ---------- Her karede: adaların yerine göre kökleri taşı ---------- */
   var v = V(), RZ = [.66, -.75];
   function yumusak(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
   function dunyaya(a, p, h) { var c = Math.cos(a.aci), s = Math.sin(a.aci), g = a.grup.position; return h.set(g.x + p.x * c + p.z * s, g.y + p.y, g.z - p.x * s + p.z * c); }
+  // Sadelik: bir adanın uçurtmaları ancak o adaya gelince hep birlikte görünür; bütün adalara uzaktan bakarken ada başına bir tane kalır
+  function gorunme(a, ks, genel, bas) { var g = a.grup.position, baska = 0, u = Math.hypot(g.x - ks.x, g.z - ks.z); D.adalar.forEach(function (b) { if (b !== a) baska = Math.max(baska, b.odak); }); return Math.max(yumusak(5, 6.8, u) * (1 - yumusak(14, 15.4, u)), bas ? genel : 0) * (1 - baska); }
   ek.canli.push(function (t) {
-    var ks = ek.kamera.position, dar = Math.hypot(ADA[0].grup.position.x, ADA[0].grup.position.z) < 8.5;
+    if (D.yavas) return;
+    var ks = ek.kamera.position, genel = yumusak(22.5, 25.5, Math.hypot(ks.x, ks.z)), dar = Math.hypot(ADA[0].grup.position.x, ADA[0].grup.position.z) < 8.5;
     un.zt.value = t; un.pik.value = 2 * Math.tan(ek.kamera.fov * Math.PI / 360) / (D.cizer.domElement.height || 800);
     ADA.forEach(function (a, i) { yaz(un.uI, i, a.grup.position.x, a.grup.position.y, a.grup.position.z, a.aci); });
     UC.forEach(function (o, i) {
       var a = ADA[o.a], c = Math.cos(a.aci), s = Math.sin(a.aci), p = dar ? o.dar || o.yer : o.yer; dunyaya(a, o.ip, v); yaz(un.uA, i, v.x, v.y, v.z, o.faz);
       // Adaya yaklaşılınca uçurtmalar duygu kürelerinin üstüne yükselir
-      dunyaya(a, p, v); v.y += a.odak * 1.1; var yakin = yumusak(4.5, 7.5, v.distanceTo(ks));
+      dunyaya(a, p, v); v.y += a.odak * 1.1; var yakin = yumusak(4.5, 7.5, v.distanceTo(ks)) * gorunme(a, ks, genel, o.bas);
       yaz(un.uP, i, v.x, v.y, v.z, o.k * yakin * (dar ? .8 : 1)); yaz(un.uR, i, RZ[0] * c + RZ[1] * s, -RZ[0] * s + RZ[1] * c, o.L * (dar ? .8 : 1) * yakin, o.alt);
     });
     BL.forEach(function (o, i) {
       // Alev yanar, balon biraz sonra yükselir; söner, ağır ağır iner
       var e = (t / 15 + i * .37 + .08) % 1, al = yumusak(0, .05, e) * (1 - yumusak(.2, .3, e)), h = -.3 * Math.cos((e - .12) * TAU), q;
       if (o.a != null) { var a = ADA[o.a]; dunyaya(a, dar ? o.dar : o.yer, v); v.y += a.odak * 3.4; } else { q = 1.1 + t * .012; v.set(Math.sin(q) * o.R, o.y, Math.cos(q) * o.R); }
-      v.x += Math.sin(t * .13 + i * 2) * .32; v.z += Math.cos(t * .11 + i) * .32; v.y += h; var k = o.k * (dar ? .8 : 1) * yumusak(4.5, 7, v.distanceTo(ks));
+      v.x += Math.sin(t * .13 + i * 2) * .32; v.z += Math.cos(t * .11 + i) * .32; v.y += h; var k = o.k * (dar ? .8 : 1) * yumusak(4.5, 7, v.distanceTo(ks)) * (o.a != null ? gorunme(ADA[o.a], ks, genel, !o.a) : 1);
       yaz(un.uB, i, v.x, v.y, v.z, k); yaz(un.uC, i, al, t * .035 + i * 1.3, Math.sin(t * .62 + i) * .05, Math.cos(t * .53 + i * 2) * .04);
       hp[i * 3] = v.x; hp[i * 3 + 1] = v.y - 1.5 * k; hp[i * 3 + 2] = v.z; var g = (.1 + .5 * al) * (k > 0 ? 1 : 0); hc[i * 3] = g; hc[i * 3 + 1] = g * .55; hc[i * 3 + 2] = g * .2;
     });

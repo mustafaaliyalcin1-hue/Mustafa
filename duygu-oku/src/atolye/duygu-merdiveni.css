@@ -52,3 +52,5 @@
 .at-duygu-merdiveni .dm-bayrak{height:54px;right:14px}.at-duygu-merdiveni .dm-yer{min-height:0;padding:10px;gap:8px}.at-duygu-merdiveni .dm-durum{line-height:1.45;min-height:2.9em;font-size:.96rem}
 .at-duygu-merdiveni .dm-soz-tas{padding:8px 13px}.at-duygu-merdiveni .dm-geziyor .dm-durum{position:absolute;clip-path:inset(50%)}.at-duygu-merdiveni .dm-geziyor .dm-sahne{--h:45px;--ust:62px}
 .at-duygu-merdiveni .dm-yaprak{padding:16px 16px 0 22px}.at-duygu-merdiveni .dm-gezinme{position:sticky;bottom:-64px;margin:0 -16px;padding:10px 16px;border-radius:0 0 16px;background:var(--yuzey);border-top:1px solid var(--cizgi)}}
+@media(max-width:350px){.at-duygu-merdiveni .dm-gezinme{flex-wrap:nowrap}.at-duygu-merdiveni .dm-gezinme .dugme:last-child .ikon{display:none}.at-duygu-merdiveni .dm-bas{padding-left:5px;padding-right:3px}.at-duygu-merdiveni .dm-bas .dm-soz{padding:3px 5px;font-size:.875rem;letter-spacing:-.035em;white-space:nowrap}
+.at-duygu-merdiveni .dm-gezinme .dugme{padding-left:12px;padding-right:12px}.at-duygu-merdiveni .dm-gezinme .dugme:last-child{white-space:nowrap}}

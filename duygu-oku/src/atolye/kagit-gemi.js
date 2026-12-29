@@ -203,7 +203,7 @@ DO.atolye.ekle({
       var c = KAM[7]; a.kare(function (t) { var k = yum(Math.min(1, t / 1.7)), z = ara(c[1], .6, k); gMasa.setAttribute('transform', 'translate(0 ' + n1(k * 370) + ')'); gKat.setAttribute('transform', 'translate(200 ' + n1(ara(150 - c[0] * c[1], 263 - 88 * .6, k)) + ') scale(' + z.toFixed(3) + ')'); if (t >= 1.7) { son(); return false; } });
     }
     function yuz() {
-      asama = 'yuz'; mesgul = true; yolda++; var bu = yolda, i = -1, S = YOL[su]; suSec.hidden = true; ana.hidden = true; iki.hidden = false; iki.textContent = 'Beklemeden devam et'; iki.focus({ preventScroll: true }); suBasla(); yaz(S[0], a.sakin ? '' : 'Suya dokunursan halkalar yayılır.'); etiket('Kâğıt gemi suda, yavaşça uzaklaşıyor');
+      asama = 'yuz'; mesgul = true; yolda++; var bu = yolda, i = -1, S = YOL[su]; suSec.hidden = true; ana.hidden = true; iki.hidden = false; iki.textContent = a.sakin ? 'Devam et' : 'Beklemeden devam et'; iki.focus({ preventScroll: true }); suBasla(); yaz(S[0], a.sakin ? '' : 'Suya dokunursan halkalar yayılır.'); etiket('Kâğıt gemi suda, yavaşça uzaklaşıyor');
       if (a.sakin) { gIsk.parentNode.insertBefore(gGemi, gIsk); gemiCiz(224, 182, .24, 0, true); return; }
       a.nota(294, 2.4, { guc: .05 }); a.nota(440, 2.6, { guc: .035, gecik: .5 }); var indi = false;
       a.kare(function (t) {

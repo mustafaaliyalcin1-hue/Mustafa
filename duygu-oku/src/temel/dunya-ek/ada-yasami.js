@@ -80,8 +80,8 @@ DO.dunyaEk.push(function (ek) {
       .replace(b, b + ['{vec3 e=normalize(gz);vec2 ile=normalize(e.xz),yan=vec2(ile.y,-ile.x),q=o.xz-vec2(-.1,.06);',
         'float sg=max(e.y,.16);vec2 a=vec2(dot(q,yan),dot(q,ile)*sg);', // bakışa göre yuvarlak kalan görüntü
         'a.x+=sin(a.y*95.+t*1.5)*.005*(1.-a.y*5.)+sin(a.y*41.-t*.9)*.005+hl*.05;float L=length(a);',
-        'float ay=smoothstep(.196,.182,L);float lk=.9+.1*sin(a.x*31.+1.)*sin(a.y*37.+a.x*13.);lk-=.2*smoothstep(.075,.02,length(a-vec2(-.06,.05)))+.16*smoothstep(.06,.02,length(a-vec2(.07,-.02)))+.13*smoothstep(.04,.01,length(a-vec2(.03,.1)));',
-        'float ks=smoothstep(.35,1.,sin(a.y*88.+t*1.1+sin(a.x*19.+t*.4)*1.7))*(.06+.5*smoothstep(.06,-.17,a.y));c=mix(c,vec3(1.,.93,.77)*lk,ay*(.94-ks));',
+        'float ay=smoothstep(.196,.182,L);float lk=.97+.03*sin(a.x*31.+1.)*sin(a.y*37.+a.x*13.);lk-=.2*smoothstep(.075,.02,length(a-vec2(-.06,.05)))+.16*smoothstep(.06,.02,length(a-vec2(.07,-.02)))+.13*smoothstep(.04,.01,length(a-vec2(.03,.1)));',
+        'float ks=smoothstep(.35,1.,sin(a.y*88.+t*1.1+sin(a.x*19.+t*.4)*1.7))*(.03+.42*smoothstep(.03,-.18,a.y));c=mix(c,vec3(1.,.85,.6)*lk*.92,ay*(.94-ks));',
         // ayın altında kıyıya uzanan kırık ışık yolu ve yumuşak hale
         'float yol=smoothstep(.13,.0,abs(a.x+sin(a.y*60.+t)*.02))*smoothstep(-.1,.04,a.y)*(1.-ay)*smoothstep(.1,.9,sin(q.y*34.-t*1.3+sin(q.x*11.)*1.2));c+=vec3(1.,.85,.62)*(yol*.34+exp(-L*L*26.)*.16*(1.-ay));',
         'c+=vec3(.85,.93,1.)*max(hl,0.)*.3;}'].join('\n'));
@@ -161,7 +161,7 @@ DO.dunyaEk.push(function (ek) {
   var q0 = V(), q1 = V(), yon = V(), dn = V(), tek1 = V(1, 1, 1), Q = new U.Quaternion(), E = new U.Euler(0, 0, 0, 'YXZ'), M1 = new U.Matrix4();
   function koy(no, g, yer, sap, yun, yat, boy) { cM[no].compose(yer, Q.setFromEuler(E.set(yun, sap, yat, 'YXZ')), tek1.setScalar(boy)).premultiply(M1.compose(g.position, g.quaternion, dn.set(1, 1, 1))); }
   // Martı: rüzgâr −x'ten eser. Karşıdan alırken ağırlaşır, arkasına alınca hızla döner.
-  function martiYeri(t, od, v) { var f = t / 18 * TAU + 1.2, a = f + .8 * Math.cos(f); v.set(.95 + Math.cos(a) * 2.0, 2.2 - .3 * Math.sin(a) + .16 * Math.sin(a * 2 + .6) + .06 * Math.sin(t * 1.7) + .04 * Math.sin(t * 2.9 + 1) + od * .95, -.15 + Math.sin(a) * 1.75); return Math.max(0, Math.sin(f)); }
+  function martiYeri(t, od, v) { var f = t / 18 * TAU + 1.2, a = f + .8 * Math.cos(f); v.set(.95 + Math.cos(a) * 2.0, 2.2 - .3 * Math.sin(a) + .16 * Math.sin(a * 2 + .6) + .06 * Math.sin(t * 1.7) + .04 * Math.sin(t * 2.9 + 1) + od * 1.8, -.15 + Math.sin(a) * 1.75); return Math.max(0, Math.sin(f)); }
   // Kelebek: çit direğinden direğe uçar, konunca kanadını ağır ağır açıp kapar; arada hepsi filizin çevresinde sarmala katılır
   var DUR = []; for (ki = 0; ki < 9; ki++) DUR.push(V(Math.cos(ki * .23 + .35) * 1.95, .37, Math.sin(ki * .23 + .35) * 1.95)); DUR.push(V(-.75, 1.76, -.75), V(1.25, .55, -.65), V(-.2, .52, 1.2), V(-1.35, .55, .45), V(1.05, .5, .95));
   function durak(i, n) { return DUR[(i * 5 + n * (3 + i % 3 * 2)) % DUR.length]; }
@@ -176,7 +176,7 @@ DO.dunyaEk.push(function (ek) {
     var g = ada.gerilim.grup, od = ada.gerilim.odak, ka = martiYeri(t, od, q0); martiYeri(t + .12, od, yon); yon.sub(q0);
     var sap = Math.atan2(yon.x, yon.z), sn = Math.sin((t + 1.2) / 18 * TAU), a = 0; martiYeri(t + .5, od, q1); martiYeri(t + .62, od, yon); a = Math.atan2(yon.x - q1.x, yon.z - q1.z) - sap; a = Math.atan2(Math.sin(a), Math.cos(a));
     var cir = Math.sin(t * 5.4) * (.12 + .3 * ka * (.6 + .4 * Math.sin(t * .8))); cK[0].set(.3 + cir, -.42 + Math.sin(t * 5.4 - 1.1) * (.1 + .26 * ka)); koy(0, g, q0, sap, -.1 * ka - .06 * sn, -Math.max(-.6, Math.min(.6, a * 1.3)) + .09 * Math.sin(t * 1.3) * ka, .92);
-    g = ada.umut.grup; for (var i = 0; i < KS; i++) { var uc = kelebekYeri(i, t, q0), y0 = q0.clone(); kelebekYeri(i, t + .09, yon); yon.sub(y0); var h2 = yon.length(), k = cM[i + 1]; if (h2 > .002) k.sap = Math.atan2(yon.x, yon.z); var f = uc > .5 ? .25 + Math.sin(t * (13 + i % 3) + i * 2) * .95 : .75 + .55 * Math.sin(t * 1.4 + i); cK[i + 1].set(f, 0); koy(i + 1, g, y0, k.sap || i, uc > .5 ? -.35 : -.1, 0, hafif ? 1.05 : .92); }
+    g = ada.umut.grup; for (var i = 0; i < KS; i++) { var uc = kelebekYeri(i, t, q0), y0 = q0.clone(); kelebekYeri(i, t + .09, yon); yon.sub(y0); var h2 = yon.length(), k = cM[i + 1]; if (h2 > .002) k.sap = Math.atan2(yon.x, yon.z); var f = uc > .5 ? .25 + Math.sin(t * (13 + i % 3) + i * 2) * .95 : .75 + .55 * Math.sin(t * 1.4 + i); cK[i + 1].set(f, 0); koy(i + 1, g, y0, k.sap || i, uc > .5 ? -.35 : -.1, 0, hafif ? .85 : .66); }
   }
 
   /* ---------- Nokta bulutu: huzmedeki toz, kor, polen ve ışık haleleri ---------- */

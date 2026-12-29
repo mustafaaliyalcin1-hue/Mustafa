@@ -198,7 +198,7 @@ kur:function(kok,a){
  var adK=el('input',{class:'alan',id:'kb-ad',maxlength:'40',autocomplete:'off',placeholder:'Örneğin: Rüzgârdan sonra',oninput:sakla});adK.value=kay&&typeof kay.ad==='string'?kay.ad:'';
  var adY=el('div',{class:'kb-ad'},[el('label',{for:'kb-ad'},'Bahçene bir ad ver (istersen)'),adK]);
  kok.append(aletler,el('div',{class:'kb-sahne'},[tuval]),el('div',{class:'kb-alt'},[durum,raf,islem]),el('div',{class:'at-dugmeler kb-orta'},[geriB,duzB,sesB]),
- el('div',{class:'kb-fikir'},[el('h4',{},'Bir fikir'),fikir,el('button',{type:'button',class:'dugme sade',onclick:function(){fikirNo=(fikirNo+1)%FIKIR.length;fikir.textContent=FIKIR[fikirNo]}},[a.ikon('lightbulb'),'Başka fikir'])]),el('div',{class:'kb-iki'},[isikS,kurS]),adY,
+ el('div',{class:'kb-fikir'},[el('h3',{},'Bir fikir'),fikir,el('button',{type:'button',class:'dugme sade',onclick:function(){fikirNo=(fikirNo+1)%FIKIR.length;fikir.textContent=FIKIR[fikirNo]}},[a.ikon('lightbulb'),'Başka fikir'])]),el('div',{class:'kb-iki'},[isikS,kurS]),adY,
  el('div',{class:'at-dugmeler'},[el('button',{type:'button',class:'dugme',onclick:bitirme},'Bahçeyi bitir'),dg(a.ikon('image-down'),'Resim olarak indir',indir)]),
  el('p',{class:'kucuk soluk kb-klavye'},'Klavyeyle: bahçeye gel, ok tuşlarıyla gezin. Boşluk tırmığı indirir ya da kaldırır, elindeki eşyayı koyar, üstündeysen eşyayı seçer. Shift ile daha büyük adım atarsın.'));
  fikir.setAttribute('aria-live','polite');a.guvenli(adK);sesYaz();
@@ -287,7 +287,7 @@ kur:function(kok,a){
  function bitirme(){
  dursun();sec(null);birak();if(emek)yaz();bitti=true;var say={},l=[],ad=adK.value.trim();esya.forEach(function(o){say[o.t]=(say[o.t]||0)+1});ESYALAR.forEach(function(k){if(say[k])l.push(say[k]+ ' '+ESYA[k].ad.toLocaleLowerCase('tr'))});
  var ic=l.length>1?l.slice(0,-1).join(', ')+ ' ve '+l[l.length-1]:l[0],kim=ad?'“'+ad+'”':'bahçem';
- a.bitir({baslik:ad||'Bahçen burada',metin:(emek?(ic?'Kumun üstünde '+ic+' var, gerisi kum ve çizgiler. ':'Bu bahçede yalnızca kum ve çizgilerin var. '):'Bugün kuma hiç dokunmadan da bakabilirsin. ')+ 'Gözünü bir çizgiye koy ve sonuna kadar izle. Tırmık elindeyken aklından geçenler hızlandı mı, yavaşladı mı, hep aynı mı kaldı? Üçü de olur.',duygular:['Rahatlama','Merak'],not:'Kum Bahçesi: '+kim +(ic?', içinde '+ic+' var':', yalnızca kum ve çizgiler')+ '. Işık: '+ISIK[isik].ad.toLocaleLowerCase('tr')+ '.'});
+ a.bitir({baslik:ad||'Bahçen burada',metin:(emek||kay?(ic?'Kumun üstünde '+ic+' var, gerisi kum ve çizgiler. ':'Bu bahçede yalnızca kum ve çizgilerin var. '):'Bugün kuma hiç dokunmadan da bakabilirsin. ')+ 'Gözünü bir çizgiye koy ve sonuna kadar izle. Tırmık elindeyken aklından geçenler hızlandı mı, yavaşladı mı, hep aynı mı kaldı? Üçü de olur.',duygular:['Rahatlama','Merak'],not:'Kum Bahçesi: '+kim +(ic?', içinde '+ic+' var':', yalnızca kum ve çizgiler')+ '. Işık: '+ISIK[isik].ad.toLocaleLowerCase('tr')+ '.'});
 }
 
  /* ---- Başlangıç ---- */

@@ -8,7 +8,7 @@
 .at-adini-koy .ak-kavanoz{position:relative;display:block;width:82%;max-width:128px;margin-bottom:-3px;container-type:inline-size;transition:transform .25s}
 .at-adini-koy .ak-goz button:hover .ak-kavanoz{transform:translateY(-5px) rotate(-1.5deg)}
 .at-adini-koy .ak-kavanoz svg{display:block;width:100%;height:auto}
-.at-adini-koy .ak-etiket{position:absolute;left:5%;right:5%;top:67.5%;height:26%;display:grid;place-items:center;padding:0 4px;background:#fbf1da;color:#1d3a44;border-radius:2px;transform:rotate(-.7deg);font:650 max(14px,11cqw)/1.08 var(--okuma);text-align:center;overflow:hidden}
+.at-adini-koy .ak-etiket{position:absolute;left:5%;right:5%;bottom:6.5%;min-height:26%;max-height:62%;display:grid;place-items:center;padding:0 4px;background:#fbf1da;color:#1d3a44;border-radius:2px;transform:rotate(-.7deg);font:650 max(14px,11cqw)/1.08 var(--okuma);text-align:center;overflow:hidden}
 .at-adini-koy .ak-etiket>span{max-width:100%;overflow-wrap:anywhere}
 .at-adini-koy .ak-etiket.bos>span{width:76%;height:0;border-top:2px dashed #b79f70}
 .at-adini-koy .ak-tahta{display:block;width:100%;height:20px;background:linear-gradient(#b67c49 0 9px,#7d4f2c 9px)}
@@ -55,4 +55,5 @@
 @media(max-width:700px){.at-adini-koy .ak-raf{grid-template-columns:repeat(3,minmax(0,1fr))}
 .at-adini-koy .ak-sahne,.at-adini-koy .ak-kart{grid-template-columns:minmax(0,1fr)}.at-adini-koy .ak-duran{padding:14px 0 0}.at-adini-koy .ak-duran .ak-kavanoz{width:138px}.at-adini-koy .ak-anlat{padding:14px 18px 20px}.at-adini-koy .ak-kart .ak-madde{padding:22px 20px}
 .at-adini-koy .ak-kitap{columns:1;padding:22px 18px}}
-@media print{.at-adini-koy .ak-sil{display:none}}
+@media print{.at-adini-koy .ak-sil{display:none}
+.at-adini-koy .ak-kitap{margin:4mm 0 0;box-shadow:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}}

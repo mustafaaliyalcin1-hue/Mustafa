@@ -58,7 +58,7 @@ function hedefle() {
   if (!D) return;
   var tm = kok.classList.contains('tam'), a = durum.ada && adaBul(durum.ada);
   if (a) { var o = durum.duygu && a.kureler.find(function (x) { return x.ad === durum.duygu; }), p = a.grup.position, yn = o ? o.u * .3 : 0, kay = o ? o.u * (dar ? 1.9 : 2.7) : 0;
-    hedef = { x: p.x + Math.cos(a.aci) * kay, y: a.taban + (o ? 1.55 : 1.05), z: p.z - Math.sin(a.aci) * kay, yaw: yakinAci(K.yaw, a.aci + yn), pit: dar ? .2 : .24, uz: dar ? (o ? 12.4 : 13.6) : (o ? 7.9 : 9.4), ox: dar ? 0 : -.2, oy: dar ? .19 : -.02 }; }
+    hedef = { x: p.x + Math.cos(a.aci) * kay, y: a.taban + (o ? 1.55 : 1.05), z: p.z - Math.sin(a.aci) * kay, yaw: yakinAci(K.yaw, a.aci + yn), pit: dar ? .2 : .24, uz: dar ? (o ? 12.4 : 13.6) : (o ? 7.9 : W < 1200 ? 10.3 : 9.4), ox: dar ? 0 : -.2, oy: dar ? .19 : -.02 }; }
   else hedef = { x: 0, y: dar ? 1.1 : 1.0, z: 0, yaw: serbest.yaw, pit: serbest.pit, uz: (dar ? 34 : tm ? 32 : 37) * serbest.yakin, ox: dar || tm ? 0 : -.195, oy: dar && !tm ? -.13 : -.015 };
 }
 function boyutla() {
@@ -103,7 +103,12 @@ function koyEt(b, p, op) { var g = op < .04 || !p.on; b.classList.toggle('gizli'
 function etiketle() {
   var sf = kok.classList.contains('tam') ? 1 : Math.max(0, 1 - Math.max(0, kat.getBoundingClientRect().top - kok.getBoundingClientRect().top) / (H * .22)), HB = kok.clientHeight; if (yer) sf = 0; if (sf !== etk.sf) { etk.sf = sf; etk.style.opacity = sf; golge.style.opacity = sf; etk.style.visibility = sf ? '' : 'hidden'; } if (!sf) return;
   var tm = kok.classList.contains('tam'), engelX = !dar && !tm ? kok.querySelector('.ev-sutun').offsetLeft + kok.querySelector('.ev-sutun').offsetWidth : 0, engelY = dar && !tm ? giris.offsetTop + giris.offsetHeight + 18 : 0;
-  D.adalar.forEach(function (a, i) { var p = ekran(a.grup, -1.15), op = durum.ada ? 0 : Math.max(0, Math.min(1, (K.uz + 5 - p.uz) / 6)); op = Math.max(op, durum.ada || dar ? 0 : .72); if (p.x - 70 < engelX && engelX) op = 0; if (p.y < engelY || p.y > HB - 104) op = 0; if (K.uz > hedef.uz + 9) op = 0; if (p.x < 10 || p.x > W - 10) op = 0; koyEt(adEt[i], p, op); });
+  var yerler = D.adalar.map(function (a) { return ekran(a.grup, -1.15); }), orta = yerler.reduce(function (t, q) { return t + q.x / yerler.length; }, 0);
+  D.adalar.forEach(function (a, i) { var p = yerler[i], op = durum.ada ? 0 : Math.max(0, Math.min(1, (K.uz + 5 - p.uz) / 6)); op = Math.max(op, durum.ada || dar ? 0 : .72); if (p.x - 70 < engelX && engelX) op = 0; if (p.y < engelY || p.y > HB - 104) op = 0; if (K.uz > hedef.uz + 9) op = 0; if (p.x < 10 || p.x > W - 10) op = 0;
+    // Arkadaki adanın adı, önünde duran başka adanın (ya da ortadaki kitabın) üstüne yazılmasın
+    if (p.uz > K.uz + 5) op *= Math.max(0, Math.min(1, Math.abs(p.x - orta) / (H / K.uz) - 4.6));
+    yerler.forEach(function (q, j) { if (j === i || !q.on || q.uz > p.uz - 3) return; var b = H / q.uz, dx = Math.abs(q.x - p.x) / (b * 3.6), dy = (q.y - p.y) / b; if (dy > -.8 && dy < 6.6) op *= Math.max(0, Math.min(1, (dx - .75) * 4)); });
+    koyEt(adEt[i], p, op); });
   D.kureler.forEach(function (o, i) { var b = kuEt[i]; if (o.ada.odak < .6) { b.classList.add('gizli'); return; } var p = ekran(o.grup, -.42 - o.sec * .1); b.classList.toggle('secili', durum.duygu === o.ad); var disi = durum.duygu !== o.ad && (p.x < 14 || p.x > W - 14); koyEt(b, p, disi || p.x < engelX + 20 && engelX ? 0 : (o.ada.odak - .6) / .4 * (durum.duygu && durum.duygu !== o.ad ? (dar ? 0 : .75) : 1)); });
 }
 

@@ -155,9 +155,8 @@ DO.atolye.ekle({
    '<g class="ss-huzme"><path d="M684 372L-60 330V436L684 396z" fill="url(#ss-huz)"/><g transform="translate(684 384) scale(2.6)">'+far('ss-far')+'</g></g>'+
    '<g class="ss-koni"><path class="ss-soguk" d="M378 222h34l108 164H270z" fill="url(#ss-sog)"/><path class="ss-sicak" d="M378 222h34l108 164H270z" fill="url(#ss-sic)"/><ellipse class="ss-sicak" cx="395" cy="387" rx="128" ry="8" fill="#ffcf7d" opacity=".5"/></g>'+LAMBA+'<path class="ss-ampul" d="M382 223h26" stroke-width="6"/>'+bank()+
    '<g class="ss-c ss-d">'+cocuk('d')+'</g><g class="ss-c ss-i">'+cocuk('i')+'</g><path class="ss-golge" d="M-400-400H1200V460H-400z" fill="#0a1630"/>'+
-   '<g class="ss-servis"></g><g class="ss-kar" fill="#eef4fb">'+kar+'<g transform="translate(0 -440)">'+kar+'</g></g></svg></div><figcaption><span class="ss-lamba"></span><span class="ss-farlar"></span></figcaption></figure><div class="ss-oyku"></div>';
+   '<g class="ss-servis"></g><g class="ss-kar" fill="#eef4fb">'+kar+'<g transform="translate(0 -440)">'+kar+'</g></g></svg></div><figcaption><div class="ss-durum" role="status"><span class="ss-lamba"></span> <span class="ss-farlar"></span></div></figcaption></figure><div class="ss-oyku"></div>';
   var q=x=>kok.querySelector(x),svg=q('svg'),oyku=q('.ss-oyku'),giris=q('.giris'),uzak=q('.ss-uzak'),servis=q('.ss-servis'),sahne=q('.ss-sahne'),pen=kok.querySelectorAll('.ss-pen');
-  q('figcaption').setAttribute('role','status');
   giris.textContent='Sen Deniz’sin, bankın öbür ucunda arkadaşın Ilgaz var. Durağın lambası konuşmanın sıcaklığını gösterir; hangi sözün doğru olduğunu söylemez.'+(kayit.son&&SON[kayit.son]?' Geçen akşam “'+SON[kayit.son].ad+'” ile bitmişti, bu akşam başka bir cümleyle başlayabilirsin.':'');
 
   /* ---------- Sahne ---------- */
