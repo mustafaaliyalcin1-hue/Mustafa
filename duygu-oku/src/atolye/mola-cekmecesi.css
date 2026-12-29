@@ -1,0 +1,75 @@
+/* MOLA ÇEKMECESİ — solda dolap, sağda çekmeceden çıkan kart, altta kendi listen */
+.at-mola-cekmecesi .mc-oda{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);align-items:start}
+.at-mola-cekmecesi .mc-dolap{display:block;width:100%;height:auto;border-radius:var(--kose);user-select:none}
+.at-mola-cekmecesi .mc-dolap text{font:600 17px/1 var(--yazi);fill:#33261a;text-anchor:middle}
+.at-mola-cekmecesi .mc-dolap .mc-dk{font-weight:500;fill:#6b4a2a}
+.at-mola-cekmecesi .mc-goz{cursor:pointer;outline:none}
+.at-mola-cekmecesi .mc-goz:hover .mc-on{fill:#d29654}
+.at-mola-cekmecesi .mc-goz:focus-visible .mc-on{stroke:#fff3cf;stroke-width:6}
+.at-mola-cekmecesi .mc-acik{pointer-events:none}
+.at-mola-cekmecesi .mc-goz[aria-pressed=true]:focus-visible~.mc-acik .mc-on{stroke:#fff3cf;stroke-width:5}
+.at-mola-cekmecesi .mc-one{animation:mc-one .38s cubic-bezier(.3,.8,.4,1)}
+.at-mola-cekmecesi .mc-kartlar{animation:mc-kartlar .5s cubic-bezier(.2,.9,.4,1.2)}
+.at-mola-cekmecesi .mc-kedi{transform-origin:200px 110px;animation:mc-soluk 4.5s ease-in-out infinite}
+@keyframes mc-one{from{transform:translateY(-24px)}}
+@keyframes mc-kartlar{from{transform:translateY(34px)}}
+@keyframes mc-soluk{50%{transform:scaleY(1.05)}}
+@keyframes mc-gel{from{transform:translateY(26px) rotate(-1.5deg);opacity:0}}
+
+/* Mola kartı: iki temada da krem kâğıt */
+.at-mola-cekmecesi .mc-yan{display:grid;gap:14px;align-content:start;min-width:0;scroll-margin:12px}
+.at-mola-cekmecesi .mc-kart{position:relative;display:grid;gap:10px;margin-top:34px;padding:22px 22px 24px;background:#fbf3dd;color:#33261a;border:1px solid #cdb384;border-radius:0 8px 8px 8px;box-shadow:5px 6px 0 -1px #ead7ab,5px 6px 0 0 #cdb384}
+.at-mola-cekmecesi .mc-gel{animation:mc-gel .32s ease-out}
+.at-mola-cekmecesi .mc-sekme{position:absolute;left:-1px;bottom:100%;padding:5px 16px 4px;font-size:.92rem;font-weight:600;line-height:1.5;background:#fbf3dd;border:1px solid #cdb384;border-bottom:0;border-radius:8px 8px 0 0;font-variant-numeric:tabular-nums}
+.at-mola-cekmecesi .mc-kart h3,.at-mola-cekmecesi .mc-kart h3:focus{color:inherit;outline:none}
+.at-mola-cekmecesi .mc-kart .mc-resim{padding-bottom:12px;border-bottom:2px solid #d98a74}
+.at-mola-cekmecesi .mc-resim .mc-cizim{display:block;width:168px;height:126px;margin:0 auto}
+.at-mola-cekmecesi .mc-tur{color:#6b4a2a;font-size:.92rem;margin-top:-6px}
+.at-mola-cekmecesi .mc-kart ol{margin:0;padding:0 0 0 1.5em;display:grid;gap:8px;font:400 1.08rem/1.5 var(--okuma)}
+.at-mola-cekmecesi .mc-kart li::marker{color:#8a4a34;font-weight:600}
+.at-mola-cekmecesi .mc-kucuk{font-size:.92rem;line-height:1.5;color:#5d452e;padding-top:10px;border-top:1px solid #dcc69a}
+.at-mola-cekmecesi .mc-molada{grid-template-columns:minmax(0,1fr) auto}
+.at-mola-cekmecesi .mc-molada>*{grid-column:1/-1}
+.at-mola-cekmecesi .mc-molada .mc-resim{grid-column:1}
+.at-mola-cekmecesi .mc-molada .mc-saat{grid-column:2;padding-bottom:12px;border-bottom:2px solid #d98a74;margin-left:-10px}
+.at-mola-cekmecesi .mc-saat svg{display:block;width:92px;height:126px}
+.at-mola-cekmecesi .mc-gez{justify-content:space-between}
+.at-mola-cekmecesi .mc-gez .mc-ileri{flex-direction:row-reverse}
+.at-mola-cekmecesi .mc-bos{display:grid;gap:14px;justify-items:center;padding:34px 24px;text-align:center;border:2px dashed var(--cizgi2);border-radius:8px;font:400 1.1rem/1.55 var(--okuma)}
+.at-mola-cekmecesi .mc-bos .mc-resim{padding:12px 18px;background:#fbf3dd;border-radius:8px}
+.at-mola-cekmecesi .mc-bos .mc-cizim{width:128px;height:96px}
+.at-mola-cekmecesi .mc-sonra{display:grid;gap:14px;padding:22px;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:8px}
+.at-mola-cekmecesi .mc-sonra h3:focus{outline:none}
+.at-mola-cekmecesi .mc-sonra .mc-resim{background:#fbf3dd;border-radius:6px;padding:10px}
+.at-mola-cekmecesi .mc-secim{display:grid;gap:8px}
+.at-mola-cekmecesi .mc-secim [aria-pressed=true]{background:var(--ana-zemin);border-color:var(--ana);box-shadow:inset 0 0 0 1px var(--ana)}
+.at-mola-cekmecesi .mc-yanit:empty{display:none}
+
+/* Liste */
+.at-mola-cekmecesi .mc-liste{display:grid;gap:14px;padding-top:22px;margin-top:4px;border-top:2px solid var(--metin)}
+.at-mola-cekmecesi .mc-ul{margin:0;padding:0;list-style:none;display:grid;gap:0 28px}
+.at-mola-cekmecesi .mc-ul li{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 0;border-bottom:1px solid var(--cizgi)}
+.at-mola-cekmecesi .mc-pul{flex:none;padding:4px 5px;background:#fbf3dd;border:1px solid #cdb384;border-radius:5px}
+.at-mola-cekmecesi .mc-pul .mc-cizim{display:block;width:56px;height:42px}
+.at-mola-cekmecesi .mc-ad{flex:1;min-width:0;padding-left:6px;line-height:1.35;overflow-wrap:anywhere}
+.at-mola-cekmecesi .mc-ad strong{display:block;font:600 1.05rem/1.3 var(--okuma)}
+.at-mola-cekmecesi .mc-ad small{font-size:.875rem;color:var(--soluk)}
+.at-mola-cekmecesi .mc-d{flex:none;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:var(--kose-k);background:none;color:var(--ana-koyu)}
+.at-mola-cekmecesi .mc-d:hover{background:var(--ana-zemin)}
+.at-mola-cekmecesi .mc-ipucu{color:var(--soluk)}
+.at-mola-cekmecesi .mc-ekle{display:grid;gap:6px;max-width:620px}
+.at-mola-cekmecesi .mc-ekle label{font-weight:600}
+.at-mola-cekmecesi .mc-satir{display:flex;gap:10px;align-items:flex-start}
+.at-mola-cekmecesi .mc-satir .alan{flex:1;min-width:0;min-height:46px;height:46px;resize:none}
+.at-mola-cekmecesi .mc-satir .dugme{min-height:46px}
+@media(max-width:600px){.at-mola-cekmecesi .mc-eylem .dugme{flex:1 1 auto}.at-mola-cekmecesi .mc-kart{padding:18px 18px 20px}.at-mola-cekmecesi .mc-satir .alan{height:70px}}
+@media(min-width:760px){.at-mola-cekmecesi .mc-oda{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:30px}.at-mola-cekmecesi .mc-ul{grid-template-columns:repeat(2,minmax(0,1fr))}.at-mola-cekmecesi .mc-bos{margin-top:34px;padding:54px 28px}}
+
+/* Kâğıda basılan liste */
+.at-mola-cekmecesi .mc-baski{color:#222;border:2px dashed #999;border-radius:10px;padding:8mm}
+.at-mola-cekmecesi .mc-baski h1{font-size:22pt;color:#222}
+.at-mola-cekmecesi .mc-baski ul{list-style:none;margin:5mm 0 0;padding:0}
+.at-mola-cekmecesi .mc-baski li{display:flex;gap:6mm;align-items:center;padding:3mm 0;border-top:1px solid #ccc;break-inside:avoid}
+.at-mola-cekmecesi .mc-baski .mc-cizim{display:block;width:26mm;height:19.5mm}
+.at-mola-cekmecesi .mc-baski strong{display:block;font:600 13pt/1.3 var(--okuma)}
+.at-mola-cekmecesi .mc-baski small{font-size:9.5pt;color:#555}

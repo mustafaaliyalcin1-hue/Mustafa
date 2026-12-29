@@ -1,0 +1,100 @@
+/* ORTAK YANLARIMIZ — çayırda iki piknik örtüsü, ahşap pullar */
+.at-ortak-yanlar h3:focus,.at-ortak-yanlar .oy-panel:focus{outline:none}
+.at-ortak-yanlar .oy-serit{height:210px;border-radius:var(--kose);overflow:hidden;background:#8fb377}
+.at-ortak-yanlar .oy-serit svg{display:block;width:100%;height:100%}
+.at-ortak-yanlar .oy-sec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0}
+.at-ortak-yanlar .oy-dort{grid-template-columns:repeat(4,minmax(0,1fr))}
+.at-ortak-yanlar legend{padding:0;margin-bottom:8px;font-weight:600}
+.at-ortak-yanlar .oy-sec label{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 12px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);line-height:1.35;cursor:pointer}
+.at-ortak-yanlar .oy-sec label:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
+.at-ortak-yanlar .oy-sec label:has(:focus-visible){outline:3px solid var(--ana);outline-offset:2px}
+.at-ortak-yanlar .oy-sec input{flex:none;width:20px;height:20px;accent-color:var(--ana)}
+.at-ortak-yanlar .oy-sec small{display:block;margin-top:2px;font-size:.875rem;color:var(--soluk)}
+.at-ortak-yanlar .oy-adlar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.at-ortak-yanlar .oy-adlar label{display:block;margin-bottom:6px;font-weight:600;line-height:1.35}
+
+/* Ahşap pul */
+.at-ortak-yanlar .oy-tahta{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:50%;background:#f0cf98;color:#4a2a10;border:2px solid #7c4d1f;box-shadow:inset 0 0 0 3px #f0cf98,inset 0 0 0 4px #c99a58}
+.at-ortak-yanlar .oy-tahta .ikon{width:26px;height:26px}
+
+/* Gizli yanıt ekranı: herkesin turu kendi örtüsünün üstünde */
+.at-ortak-yanlar .oy-tur{position:relative;display:grid;gap:18px;padding:32px 36px 22px;border-radius:var(--kose);overflow:hidden;border:5px solid #1f7a78}
+.at-ortak-yanlar .oy-kareli{border-color:#c9553a}
+.at-ortak-yanlar .oy-desen{position:absolute;inset:0}
+.at-ortak-yanlar .oy-desen svg{display:block}
+.at-ortak-yanlar .oy-tur>*:not(.oy-desen){position:relative}
+.at-ortak-yanlar .oy-kagit{display:grid;gap:6px;padding:18px 24px 22px;background:#fdf6e6;color:#2b2419;border-radius:3px;box-shadow:0 3px 10px rgba(50,40,20,.28);transform:rotate(-.5deg)}
+.at-ortak-yanlar .oy-kagit h3{color:inherit;font-size:1.55rem}
+.at-ortak-yanlar .oy-kim{display:flex;justify-content:space-between;gap:12px;padding-bottom:6px;border-bottom:1px solid #cdbb95;font-size:.94rem}
+.at-ortak-yanlar .oy-secenekler{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.at-ortak-yanlar .oy-secenekler button{display:flex;align-items:center;gap:14px;min-height:76px;padding:10px 16px;text-align:left;font-weight:600;line-height:1.3;border:2px solid #7c4d1f;border-radius:40px 14px 14px 40px;background:#fffaf0;color:#2b2419;box-shadow:0 2px 0 #7c4d1f}
+.at-ortak-yanlar .oy-secenekler button:hover{background:#ffeab0}
+.at-ortak-yanlar .oy-secenekler button:focus-visible{outline:4px solid #10302a;outline-offset:2px;border-radius:40px 14px 14px 40px}
+.at-ortak-yanlar .oy-secenekler .kapandi{background:#ffeab0;transform:translateY(2px);box-shadow:none}
+.at-ortak-yanlar .kapandi .oy-tahta{transform:rotateY(180deg);transition:transform .28s}
+.at-ortak-yanlar .kapandi .oy-tahta .ikon{opacity:0;transition:opacity .1s .1s}
+.at-ortak-yanlar .oy-yuva{display:flex;justify-content:center;gap:10px}
+.at-ortak-yanlar .oy-yuva span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px dashed #5a3a18;background:#fdf6e6;color:#4a2a10;font-size:.875rem;font-weight:600;line-height:1}
+.at-ortak-yanlar .oy-yuva .dolu{border-style:solid;background:#d9a963}
+.at-ortak-yanlar .oy-yuva .simdi{border-style:solid;box-shadow:0 0 0 3px #fdf6e6}
+.at-ortak-yanlar .oy-ayri{justify-content:space-between}
+.at-ortak-yanlar .oy-devir{display:grid;gap:14px;max-width:62ch}
+
+/* Üst üste gelen örtüler */
+.at-ortak-yanlar .oy-sahne{position:relative;border-radius:var(--kose);overflow:hidden;background:#8fb377;--dx:-90px;--dy:0px}
+.at-ortak-yanlar .oy-sahne.dikey{--dx:0px;--dy:-60px}
+.at-ortak-yanlar .oy-resim svg{display:block;width:100%;height:auto}
+.at-ortak-yanlar .oy-ad{position:absolute;max-width:46%;padding:4px 12px;border-radius:99px;background:#fdf6e6;color:#2b2419;border:3px solid #1f7a78;font-size:.94rem;line-height:1.35;overflow-wrap:anywhere}
+.at-ortak-yanlar .oy-ad1{left:12px;top:12px}
+.at-ortak-yanlar .oy-ad2{right:12px;bottom:12px;border-color:#c9553a}
+.at-ortak-yanlar .oy-pul{position:absolute;display:grid;place-items:center;width:var(--pul);aspect-ratio:1;padding:0;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #17605e;background:#f0cf98;color:#4a2a10;box-shadow:0 0 0 2px #fdf6e6,0 4px 6px rgba(50,40,20,.4);transition:left .6s ease-in-out,top .6s ease-in-out,opacity .2s}
+.at-ortak-yanlar .oy-pul.oy-k1{border:4px dotted #a63d24}
+.at-ortak-yanlar .oy-pul .ikon{width:52%;height:52%}
+.at-ortak-yanlar .oy-pul.kapali{background:#c68f4b;color:#2e1906}
+.at-ortak-yanlar .oy-no{font:700 1.15rem/1 var(--okuma)}
+.at-ortak-yanlar .oy-pul:hover{background:#ffe0ab}
+.at-ortak-yanlar .oy-pul.ortak{border:4px double #4a2a10;background:#fff6dc;z-index:2}
+.at-ortak-yanlar .oy-pul.secili{box-shadow:0 0 0 3px #fff,0 0 0 6px #17302a;z-index:3}
+.at-ortak-yanlar .oy-pul:focus-visible{outline:4px solid #17302a;outline-offset:3px;border-radius:50%;z-index:4}
+.at-ortak-yanlar .oy-pul.birlesti{opacity:0;pointer-events:none}
+.at-ortak-yanlar .geliyor .oy-ortu1{animation:oy-kay 1s ease-out}
+.at-ortak-yanlar .geliyor .oy-ortu2{animation:oy-kay2 1s ease-out}
+.at-ortak-yanlar .geliyor .oy-orta,.at-ortak-yanlar .geliyor .oy-pul{animation:oy-belir 1.25s}
+@keyframes oy-kay{from{transform:translate(var(--dx),var(--dy))}}
+@keyframes oy-kay2{from{transform:translate(calc(var(--dx)*-1),calc(var(--dy)*-1))}}
+@keyframes oy-belir{0%,70%{opacity:0}}
+.at-ortak-yanlar .oy-panel{display:grid;gap:8px;min-height:120px;align-content:start}
+.at-ortak-yanlar .oy-kunye{justify-self:start;padding:2px 12px;border-radius:99px;background:var(--metin);color:var(--zemin);font-size:.9rem;font-weight:600}
+.at-ortak-yanlar .oy-panel h4{font-size:1.25rem}
+.at-ortak-yanlar .oy-panel ul{display:flex;flex-wrap:wrap;gap:12px 32px;margin:4px 0;padding:0;list-style:none}
+.at-ortak-yanlar .oy-panel li{display:flex;align-items:center;gap:12px;font-weight:600;line-height:1.35}
+.at-ortak-yanlar .oy-panel li small{display:block;font-size:.875rem;font-weight:400;color:var(--soluk)}
+.at-ortak-yanlar .oy-panel .oy-k0{border:4px solid #17605e}
+.at-ortak-yanlar .oy-panel .oy-k1{border:4px dotted #a63d24}
+.at-ortak-yanlar .oy-soru{font:italic 400 1.12rem/1.55 var(--okuma)}
+.at-ortak-yanlar .oy-alt{display:grid;gap:14px}
+.at-ortak-yanlar .oy-alt:empty{display:none}
+.at-ortak-yanlar .oy-alt h4{margin-top:8px}
+.at-ortak-yanlar .oy-ozet{display:flex;flex-wrap:wrap;gap:16px 40px;padding:16px 0;border-top:2px dashed var(--cizgi2);border-bottom:2px dashed var(--cizgi2)}
+.at-ortak-yanlar .oy-ozet>div{flex:1 1 200px}
+.at-ortak-yanlar .oy-ozet dt{font:650 1.05rem/1.4 var(--okuma)}
+.at-ortak-yanlar .oy-ozet dd{margin:4px 0 0;line-height:1.5}
+.at-ortak-yanlar .oy-ozet ul{margin:0;padding-left:18px}
+.at-ortak-yanlar .oy-ek{display:grid;gap:8px;justify-items:start}
+.at-ortak-yanlar .oy-ek label{font-weight:600}
+.at-ortak-yanlar .oy-ek>div{display:flex;gap:10px;width:100%;max-width:560px}
+.at-ortak-yanlar .oy-ek .dugme{flex:none}
+@media(max-width:760px){.at-ortak-yanlar .oy-dort{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+.at-ortak-yanlar .oy-serit{height:140px}
+.at-ortak-yanlar .oy-sec label{padding:8px 10px;gap:8px}
+.at-ortak-yanlar .oy-tur{padding:18px 14px 16px;gap:14px}
+.at-ortak-yanlar .oy-kagit{padding:14px 16px 16px}
+.at-ortak-yanlar .oy-kagit h3{font-size:1.3rem}
+.at-ortak-yanlar .oy-secenekler{gap:10px}
+.at-ortak-yanlar .oy-secenekler button{flex-direction:column;justify-content:start;gap:8px;min-height:112px;padding:12px 8px;text-align:center;border-radius:14px}
+.at-ortak-yanlar .oy-secenekler button:focus-visible{border-radius:14px}
+.at-ortak-yanlar .oy-pul{border-width:3px}
+.at-ortak-yanlar .oy-pul.oy-k1{border-width:3px}
+.at-ortak-yanlar .oy-ad{padding:2px 10px;font-size:.875rem}
+}
