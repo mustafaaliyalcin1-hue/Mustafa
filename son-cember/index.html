@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Son Çember</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Son Çember: Karasu Adası'nda geçen, tarayıcıda oynanan birinci şahıs battle royale nişancı oyunu.">
+<meta name="theme-color" content="#0d1012">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Son Çember">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230d1012%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2710%27 fill=%27none%27 stroke=%27%23e8b23a%27 stroke-width=%273%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%272.5%27 fill=%27%23f2efe6%27/%3E%3C/svg%3E">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
+<link rel="stylesheet" href="css/temel.css">
+<!-- modül stilleri (SOZLESME §5 sırası; dosyası olmayan 404 verir, zararsız) -->
+<link rel="stylesheet" href="css/ayar.css">
+<link rel="stylesheet" href="css/girdi.css">
+<link rel="stylesheet" href="css/doku.css">
+<link rel="stylesheet" href="css/malzeme.css">
+<link rel="stylesheet" href="css/harita.css">
+<link rel="stylesheet" href="css/arazi.css">
+<link rel="stylesheet" href="css/fizik.css">
+<link rel="stylesheet" href="css/parcacik.css">
+<link rel="stylesheet" href="css/gok.css">
+<link rel="stylesheet" href="css/su.css">
+<link rel="stylesheet" href="css/efekt.css">
+<link rel="stylesheet" href="css/yol.css">
+<link rel="stylesheet" href="css/bina.css">
+<link rel="stylesheet" href="css/bina-sanayi.css">
+<link rel="stylesheet" href="css/bina-askeri.css">
+<link rel="stylesheet" href="css/esya.css">
+<link rel="stylesheet" href="css/doga.css">
+<link rel="stylesheet" href="css/hasar.css">
+<link rel="stylesheet" href="css/oyuncu.css">
+<link rel="stylesheet" href="css/kamera.css">
+<link rel="stylesheet" href="css/karakter.css">
+<link rel="stylesheet" href="css/karakter-anim.css">
+<link rel="stylesheet" href="css/silah-veri.css">
+<link rel="stylesheet" href="css/silah.css">
+<link rel="stylesheet" href="css/silah-model.css">
+<link rel="stylesheet" href="css/silah-model-tufek.css">
+<link rel="stylesheet" href="css/silah-model-agir.css">
+<link rel="stylesheet" href="css/silah-gorunum.css">
+<link rel="stylesheet" href="css/mermi-fx.css">
+<link rel="stylesheet" href="css/kan.css">
+<link rel="stylesheet" href="css/patlayici.css">
+<link rel="stylesheet" href="css/mod.css">
+<link rel="stylesheet" href="css/ucak.css">
+<link rel="stylesheet" href="css/cember.css">
+<link rel="stylesheet" href="css/ganimet.css">
+<link rel="stylesheet" href="css/ganimet-model.css">
+<link rel="stylesheet" href="css/arac.css">
+<link rel="stylesheet" href="css/arac-model.css">
+<link rel="stylesheet" href="css/ikmal.css">
+<link rel="stylesheet" href="css/sozlesme.css">
+<link rel="stylesheet" href="css/bot-nav.css">
+<link rel="stylesheet" href="css/bot.css">
+<link rel="stylesheet" href="css/bot-savas.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/harita-ui.css">
+<link rel="stylesheet" href="css/envanter-ui.css">
+<link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/dokunmatik.css">
+<link rel="stylesheet" href="css/ilerleme.css">
+<link rel="stylesheet" href="css/ses.css">
+<link rel="stylesheet" href="css/ses-silah.css">
+<link rel="stylesheet" href="css/ses-ortam.css">
+<link rel="stylesheet" href="css/ag.css">
+<link rel="stylesheet" href="css/ag-oyun.css">
+<link rel="stylesheet" href="css/ag-ui.css">
+</head>
+<body>
+<canvas id="tuval"></canvas>
+<div id="arayuz"></div>
+<div id="yukleme" role="status" aria-live="polite">
+  <div class="yk-ic">
+    <svg class="yk-halka" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="h1" cx="60" cy="60" r="54"/>
+      <circle class="h2" cx="60" cy="60" r="38"/>
+      <circle class="h3" cx="60" cy="60" r="3"/>
+    </svg>
+    <div class="yk-ad">SON ÇEMBER</div>
+    <div class="yk-alt">Karasu Adası</div>
+    <div class="yk-cubuk"><i></i></div>
+    <div class="yk-metin">Hazırlanıyor</div>
+    <div class="yk-ayrinti"></div>
+  </div>
+</div>
+<noscript><div id="jsyok">Son Çember için tarayıcıda JavaScript açık olmalı.</div></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

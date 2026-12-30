@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Son Çember · doku önizleme</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #15181a; color: #e9e6dc; font: 13px system-ui, sans-serif; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #etiket { position: absolute; inset: 0; display: grid; pointer-events: none; }
+  #etiket div { padding: 6px 8px; text-shadow: 0 1px 2px #000; }
+  #etiket b { color: #e8b23a; font-weight: 600; }
+  #yardim { position: absolute; left: 8px; bottom: 6px; opacity: .7; font-size: 12px; }
+  #duz { position: absolute; inset: 0; overflow: auto; display: none; padding: 8px; }
+  #duz canvas { position: static; display: inline-block; width: auto; height: auto; margin: 4px; image-rendering: auto; }
+</style>
+</head>
+<body>
+<canvas id="tuval"></canvas>
+<div id="etiket"></div>
+<div id="duz"></div>
+<div id="yardim">?ad=tugla,beton · ?sutun=3 · ?renk=5a6b3c · ?dunya (dünya UV'si) · ?duz[=map|normalMap|orm] (2×2 döşeme, düz) · ?dokuBoy=256 · ?isik=açı · sürükle: ışığı döndür</div>
+<script type="module">
+// Bütün dokular küre + 2×2 döşenmiş düzlem üstünde. foto aracıyla: node arac/foto.cjs "ad=tugla,beton,sivali" x.png --sayfa arac/doku-onizleme.html --t 0
+import { G, THREE } from '../js/cekirdek.js';
+import doku from '../js/doku.js';
+import malzeme from '../js/malzeme.js';
+
+const p = new URLSearchParams(location.search);
+const adlar = p.get('ad') ? p.get('ad').split(',') : doku.adlar;
+const tuval = document.getElementById('tuval');
+const R = new THREE.WebGLRenderer({ canvas: tuval, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+G.renderer = R; G.tuval = tuval; G.m.doku = doku; G.m.malzeme = malzeme;
+if (p.has('mobil')) G.mobil = true;
+await doku.kur();
+
+if (p.has('duz')) {                                   // düz görünüm: döşeme kenarı denetimi
+  const kap = document.getElementById('duz'); kap.style.display = 'block'; tuval.style.display = 'none';
+  const kanal = p.get('duz') || 'map';
+  for (const ad of adlar) {
+    const c = doku.tuval(ad, kanal), b = document.createElement('canvas'), n = c.width, s = +(p.get('boy') || 256);
+    b.width = b.height = s * 2; const x = b.getContext('2d');
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.drawImage(c, i * s, j * s, s, s);
+    x.fillStyle = '#000a'; x.fillRect(0, 0, 150, 20); x.fillStyle = '#e8b23a'; x.font = '13px system-ui'; x.fillText(ad + ' · ' + doku.sureler[ad] + ' ms', 5, 14);
+    kap.appendChild(b);
+  }
+  G.ciz = () => {}; G.hazir = true;
+} else {
+  const sahne = new THREE.Scene(); sahne.background = new THREE.Color(0x15181a);
+  // ortam haritası: kapalı gökyüzü benzeri basit sahne → PMREM (metal ve cam yansısın)
+  {
+    const o = new THREE.Scene();
+    const gok = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 d; void main(){ float y = d.y; vec3 c = mix(vec3(0.20,0.19,0.17), vec3(0.62,0.66,0.70), smoothstep(-0.05, 0.12, y)); c = mix(c, vec3(0.9,0.93,0.97), smoothstep(0.1, 0.9, y)); c += vec3(2.2,2.0,1.7) * pow(max(dot(d, normalize(vec3(0.5,0.6,0.4))), 0.0), 40.0); gl_FragColor = vec4(c, 1.0); }',
+    }));
+    o.add(gok);
+    const pm = new THREE.PMREMGenerator(R); sahne.environment = pm.fromScene(o, 0.02).texture; sahne.environmentIntensity = 0.75;
+  }
+  const gunes = new THREE.DirectionalLight(0xfff1dc, 2.6); sahne.add(gunes);
+  sahne.add(new THREE.HemisphereLight(0xbfd0e0, 0x4a4438, 0.35));
+  let aci = (+(p.get('isik') ?? 35)) * Math.PI / 180;
+  const isikKoy = () => gunes.position.set(Math.cos(aci) * 3, 2.2, Math.sin(aci) * 3 + 2.5);
+  isikKoy();
+
+  const sutun = +(p.get('sutun') || Math.ceil(Math.sqrt(adlar.length * 1.6))), satir = Math.ceil(adlar.length / sutun);
+  const GEN = 3.0, YUK = GEN / ((innerWidth / sutun) / (innerHeight / satir)), OLC = Math.min(1, YUK / 2.6);
+  const kam = new THREE.OrthographicCamera(0, sutun * GEN, 0, -satir * YUK, -50, 50);
+  kam.position.set(0, 0, 10);
+  G.sahne = sahne; G.kamera = kam;
+  const renk = p.get('renk') ? parseInt(p.get('renk'), 16) : undefined, dunya = p.has('dunya');
+  const et = document.getElementById('etiket'); et.style.gridTemplateColumns = `repeat(${sutun}, 1fr)`; et.style.gridTemplateRows = `repeat(${satir}, 1fr)`;
+  const kureG = new THREE.SphereGeometry(0.62, 64, 40), duzG = new THREE.PlaneGeometry(2.0, 2.0);
+  duzG.setAttribute('uv1', duzG.attributes.uv);
+  const kureler = [];
+  adlar.forEach((ad, i) => {
+    const cx = (i % sutun) * GEN, cy = -Math.floor(i / sutun) * YUK;
+    const t0 = performance.now();
+    const cam = ad === 'cam';
+    const m1 = cam ? malzeme.cam() : malzeme.al(ad, { renk, tekrar: dunya ? undefined : 2, dunya });
+    const m2 = cam ? malzeme.cam() : malzeme.al(ad, { renk, tekrar: dunya ? undefined : [3, 1.5], dunya });
+    const ms = (performance.now() - t0).toFixed(0);
+    const g = new THREE.Group(); g.position.set(cx, cy, 0); g.scale.setScalar(OLC); sahne.add(g);
+    const d = new THREE.Mesh(duzG, m1); d.position.set(1.1, -1.35, 0); d.rotation.x = -0.35; g.add(d);
+    const k = new THREE.Mesh(kureG, m2); k.position.set(2.3, -1.8, 1.2); g.add(k); kureler.push(k);
+    if (cam) { const a = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), malzeme.al('tugla', { tekrar: 1 })); a.position.set(1.1, -1.35, -0.6); g.add(a); }
+    const e = document.createElement('div');
+    e.innerHTML = `<b>${ad}</b> · ${doku.sureler[ad] ?? '?'} ms · ${doku.boy}px · ${doku.metre(ad)} m`;
+    et.appendChild(e);
+  });
+  const boyut = () => { R.setSize(innerWidth, innerHeight, false); };
+  boyut(); addEventListener('resize', boyut);
+  let don = 0;
+  G.ciz = () => { for (const k of kureler) k.rotation.y = don; R.render(sahne, kam); };
+  let surukle = null;
+  addEventListener('pointerdown', (e) => { surukle = e.clientX; });
+  addEventListener('pointerup', () => { surukle = null; });
+  addEventListener('pointermove', (e) => { if (surukle != null) { aci += (e.clientX - surukle) * 0.01; surukle = e.clientX; isikKoy(); } });
+  if (!p.has('dur')) { const dongu = () => { don += 0.004; G.ciz(); requestAnimationFrame(dongu); }; dongu(); } else G.ciz();
+  G.hazir = true;
+}
+window.SC = G;
+</script>
+</body>
+</html>
