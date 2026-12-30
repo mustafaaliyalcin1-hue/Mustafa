@@ -1474,14 +1474,15 @@ BUILDERS.buzul = {
 BUILDERS.volkan = {
   R: 25, seed: 404,
   // colour grade read by core/render.js every frame (haze only where the AO pass runs: high/ultra)
-  grade: { exposure: 1.0, contrast: 1.15, saturation: 1.12, vignette: 0.38, haze: { color: '#5a2010', density: 0.006, start: 28 } },
+  grade: { exposure: 0.95, contrast: 1.15, saturation: 1.08, vignette: 0.38, haze: { color: '#5a2010', density: 0.006, start: 28 } },
   build(k) {
     const R = k.R, GR = R + 2;
     makeSky(k, { top: '#120303', horizon: '#9a2a08', bottom: '#2a0602', exp: 0.7, neb: 0.55, nebA: '#3a0f05', nebB: '#6a2a0a',
       sunDir: [0.2, 0.15, -1], sunColor: '#ff6a20', sunSize: 0.0, sunGlow: 0.6 });
     k.scene.fog = new THREE.FogExp2('#3a1206', 0.0115);
-    const L = makeLights(k, { hemi: ['#ff9a60', '#2a0805', 0.65], key: ['#ffb890', 1.35, [0.3, 1, -0.5]], rim: ['#ff3a00', 1.1, [-0.5, 0.25, 0.8]],
-      fill: ['#ff5a1a', 0.6, [-0.3, -0.25, -0.6]], env: 0.3 });
+    // heroes keep their own colours here: softer orange hemi/fill, a less tinted key (white suits used to read hot salmon)
+    const L = makeLights(k, { hemi: ['#c88a70', '#2a0805', 0.36], key: ['#ffe4d2', 1.25, [0.3, 1, -0.5]], rim: ['#ff3a00', 1.0, [-0.5, 0.25, 0.8]],
+      fill: ['#c8603a', 0.4, [-0.3, -0.25, -0.6]], env: 0.3 });
     const ground = makeGround(k, {
       GR, color: '#2a2220', rough: 0.95, emissive: '#3a0a00',
       base: (D) => {
@@ -1615,8 +1616,8 @@ BUILDERS.volkan = {
       mistLayer(k, { inner: GR + 2, outer: 160, y: 0.4, color: '#ff4a10', opacity: 0.22, scale: 0.05, additive: true });
     }
     // lava light + embers + ash
-    const lavaLight = new THREE.PointLight('#ff5a10', 40, 45, 1.6);
-    lavaLight.position.set(0, 2.5, 0);
+    const lavaLight = new THREE.PointLight('#ff5a10', 12, 45, 1.6);
+    lavaLight.position.set(0, 4.2, 0); // high and weaker: a broad warm wash, no longer floods heroes standing under it
     k.scene.add(lavaLight);
     particles(k, { count: k.q(120, 260, 450), half: [R + 8, 9, R + 8], vel: [0.2, 1.4, 0.1], sway: 0.9, size: 0.07, color: '#ffb040', color2: '#ff3a00', opacity: 1 });
     particles(k, { count: k.q(40, 80, 140), half: [R + 15, 12, R + 15], vel: [0.5, 0.35, 0.2], sway: 1.2, size: 0.5, color: '#1a0d0a', opacity: 0.35, additive: false, y0: 2 });
@@ -1625,7 +1626,7 @@ BUILDERS.volkan = {
       const f = 0.85 + 0.15 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 7.1);
       gm.emissiveIntensity = f;
       calderaMat.color.setRGB(1.2 * f, 0.42 * f, 0.06);
-      lavaLight.intensity = 34 * f;
+      lavaLight.intensity = 10 * f;
       L.rim.intensity = 1.0 * f;
     });
   },

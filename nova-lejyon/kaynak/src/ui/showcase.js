@@ -30,7 +30,7 @@ function canvasTex(w, h, draw) {
 // Layout targets per mode/orientation: k = hero height fraction of view height, u/v = screen position of hero centre (0..1, v from bottom)
 const LAYOUT = {
   home:   { land: { k: 0.64, u: 0.6, v: 0.47 }, port: { k: 0.36, u: 0.5, v: 0.63 } },
-  detail: { land: { k: 0.7, u: 0.3, v: 0.47 }, port: { k: 0.42, u: 0.5, v: 0.7 } },
+  detail: { land: { k: 0.7, u: 0.3, v: 0.47 }, port: { k: 0.27, u: 0.5, v: 0.765 } }, // portrait: whole hero above the power chip and costume strip
   hidden: { land: { k: 0.5, u: 0.5, v: 0.5 }, port: { k: 0.4, u: 0.5, v: 0.6 } },
 };
 // lineup framing (home): hero sits right of the menu in landscape, upper half in portrait
@@ -891,12 +891,12 @@ let _ringGeo = null, _pillarGeo = null;
 function burst(parent, pos, power = 1, delay = 0) {
   if (!parent) return;
   _ringGeo = _ringGeo || new THREE.RingGeometry(0.85, 1, 48, 1);
-  _pillarGeo = _pillarGeo || new THREE.CylinderGeometry(0.55, 0.75, 3.2, 24, 1, true);
+  _pillarGeo = _pillarGeo || new THREE.CylinderGeometry(0.3, 0.42, 2.6, 24, 1, true);
   const ring = new THREE.Mesh(_ringGeo, new THREE.MeshBasicMaterial({ color: 0x9ff0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2;
   const pillar = new THREE.Mesh(_pillarGeo,
     new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  pillar.position.y = 1.6;
+  pillar.position.y = 1.3;
   const n = st.preset === 'low' ? 36 : 70, arr = new Float32Array(n * 3), vel = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 3 * power;
@@ -910,8 +910,9 @@ function burst(parent, pos, power = 1, delay = 0) {
   const grp = new THREE.Group(); grp.add(ring, pillar, sparks);
   grp.position.copy(pos); grp.position.y += 0.02;
   parent.add(grp);
-  st.bursts.push({ grp, ring, pillar, sparks, vel, t: -delay, life: 0.9, power });
+  st.bursts.push({ grp, ring, pillar, sparks, vel, t: -delay, life: 0.75, power });
 }
+// arrival beam: slim and faint (was a wide 0.7-opacity column that filled portrait views)
 function updateBursts(dt) {
   for (let i = st.bursts.length - 1; i >= 0; i--) {
     const b = st.bursts[i]; b.t += dt;
@@ -923,7 +924,7 @@ function updateBursts(dt) {
       st.bursts.splice(i, 1); continue;
     }
     const s = 0.3 + k * 2.6 * b.power; b.ring.scale.set(s, s, s); b.ring.material.opacity = (1 - k) * 0.9;
-    b.pillar.material.opacity = Math.sin(Math.min(1, k * 2.2) * Math.PI) * 0.7; b.pillar.scale.set(1 - k * 0.6, 1 + k * 0.5, 1 - k * 0.6);
+    b.pillar.material.opacity = Math.sin(Math.min(1, k * 2.2) * Math.PI) * 0.38; b.pillar.scale.set(1 - k * 0.6, 1 + k * 0.5, 1 - k * 0.6);
     const p = b.sparks.geometry.attributes.position.array;
     for (let j = 0; j < p.length; j += 3) {
       p[j] += b.vel[j] * dt; p[j + 1] += b.vel[j + 1] * dt; p[j + 2] += b.vel[j + 2] * dt; b.vel[j + 1] -= 6 * dt;
@@ -1091,7 +1092,7 @@ function update(dt) {
   st.t += dt;
   const lineup = st.view === 'lineup' && st.mode === 'home';
   if (st.skyMat) st.skyMat.uniforms.uTime.value = st.t;
-  if (st.coneMat) { st.coneMat.uniforms.uTime.value = st.t; st.coneMat.uniforms.uStrength.value = st.mode === 'hidden' ? 0.1 : 0.15; }
+  if (st.coneMat) { st.coneMat.uniforms.uTime.value = st.t; st.coneMat.uniforms.uStrength.value = st.mode === 'hidden' ? 0.1 : (viewSize().w < viewSize().h ? 0.08 : 0.15); } // portrait detail: the camera sits inside the cone's spread, keep it faint
   if (st.cone) st.cone.visible = !lineup; // the lineup uses the per-pad cones
   if (st.bokehMat) {
     st.bokehMat.uniforms.uTime.value = st.t;
