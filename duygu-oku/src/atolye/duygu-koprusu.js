@@ -76,7 +76,7 @@ var UZAK = '<path d="M-260 170C-200 120-150 120-90 158S20 96 90 130 160 165 210 
 function agac(x) { return '<g transform="translate(' + x + ' 188)"><path d="M-5 0q3-26-1-48M-3-24q12-6 16-20M-4-32q-12-6-16-16" stroke="#75512f" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-46-54q-8-22 14-28 4-24 28-22 24-8 34 14 24 4 16 28-4 18-26 14-14 12-30 2-28 10-36-8z" fill="#5f8a4c"/><path d="M-30-66q8-16 26-12M4-84q16-4 24 10M-8-56q14 6 28-2" stroke="#7fa862" stroke-width="5" fill="none" stroke-linecap="round"/></g>'; }
 function su(on) { return '<g class="dk-su' + (on ? ' dk-on' : '') + '"><path d="M-300 ' + (on ? '304q25-7 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0' : '282q30-7 60 0t60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0 60 0') + 'v80H-300z" fill="' + (on ? '#2f7681' : '#4b939b') + '"/></g>'; }
 
-/* ---------- Altı anlaşmazlık ----------
+/* ---------- Sekiz anlaşmazlık ----------
    anlat: {i|...} ihtiyacın, {d|...} duygunun ipucu. ihtiyac/duygu: [seçenek, taş koyar mı, geri bildirim]
    oneri: [metin, 1. kişinin yaklaşması (0-2), 2. kişininki, 1. kişinin sözü, 2. kişinin sözü] */
 var T = ['#f0c6a0', '#d9a074', '#b97a50', '#e6b48a'];
@@ -163,7 +163,35 @@ var DURUM = [
         duygu: [['Özlem', 1, 'Bunu açıkça söylüyor, ama Kuzey’e değil. Kuzey yalnızca “Bırak” sözünü duydu.'], ['Üzüntü', 1, 'Eski sohbetlerin azalması içini burkuyor olabilir.'], ['Hayranlık', 0, 'Kuzey’le gurur duyuyor da olabilir, ama burada anlattığı eksilen bir sohbet.'], ['Utanç', 0, 'Söylediği sözden pek hoşnut değil gibi. Yine de en açık ipucu son cümlede.']] }],
     ortak: 'İkisi de sevdiği insanlarla bağının kopmamasını istiyor.',
     oneri: [['Kuzey gruba “Yarım saat sonra bakarım” yazıp telefonu bıraksın, babası da projeyi sorsun.', 2, 2, 'Grup beni bekler. Projeyi sorması da hoşuma gitti.', 'Yarım saat bana yeter. Anlat bakalım, ne yapıyorsunuz?'], ['Telefon ters dursun, yalnızca biri ararsa bakılsın.', 1, 1, 'Mesajları göremem, aklım biraz orada kalır.', 'Göz göze geliriz. Ama ne düşündüğünü yine bilmem.'], ['Yemeğini bitiren kalksın.', 2, 0, 'Hızlıca yer, gruba dönerim.', 'Sofra on dakikada dağılır. Yine konuşamadık.'], ['Telefon akşamları hiç kullanılmasın.', 0, 1, 'Kararlar yine bensiz verilir.', 'Sofrada olur, ama küskün oturursa sesini yine duyamam.']],
-    ilk: 'Grup şu an karar veriyor, dışarıda kalmak istemiyorum. Kısa bir mesaj yazıp telefonu bıraksam olur mu?' }
+    ilk: 'Grup şu an karar veriyor, dışarıda kalmak istemiyorum. Kısa bir mesaj yazıp telefonu bıraksam olur mu?' },
+
+  { id: 'lakap', ad: 'Lakap', ikon: 'tag', yer: 'Deniz sınıfta Efe’ye bir lakapla sesleniyor. Efe bugün ilk kez karşılık verdi.',
+    k: [
+      { ad: 'Efe', nin: 'Efe’nin', yi: 'Efe’yi', esya: 'sirt', ciz: { sac: 'kisa', sacRenk: '#2c1b14', ten: T[1], ust: '#4f8a5e', kolRenk: '#42764f', alt: '#3d4458', gozluk: 1 },
+        der: 'Bana bir daha öyle seslenme!', anlat: 'İlk gün ben de gülmüştüm. Sonra {i|herkes adımı bırakıp onu söylemeye başladı}. Tahtaya kalkınca arkadan duyuyorum, {d|yüzüm yanıyor, ne diyeceğimi bilemiyorum}. Bugün artık tutamadım.',
+        ihtiyac: [['Kendi adıyla çağrılmak', 1, '“Adımı bırakıp” diyor. İstediği şey yalın: kendi adı.'], ['Sınırının ciddiye alınması', 1, 'İlk gün gülmüş, şimdi “Yeter” diyor. Fikrini değiştirebilir; duyulmak istiyor gibi.'], ['Deniz’le arkadaşlığı bitirmek', 0, 'Arkadaşlığı bitirmekten söz etmiyor. Onu rahatsız eden tek bir şey var; herkesin ne söylediğine bak.'], ['Sınıfta hiç şaka yapılmaması', 0, 'Şakaya karşı değil gibi, ilk gün kendisi de gülmüş. Sonra neyin değiştiğine bak.']],
+        duygu: [['Utanç', 1, '“Yüzüm yanıyor” diyor. Herkesin önünde olması bunu büyütüyor olabilir.'], ['Öfke', 1, '“Artık tutamadım” diyor. Öfke, bir sınırın aşıldığını haber veriyor olabilir.'], ['Sevinç', 0, 'İlk gün gülmüştü, doğru. Ama tahtaya kalktığı anı nasıl anlattığına bak.'], ['Merak', 0, 'Bir şeyi öğrenmek istediğini gösteren bir söz yok. Tahtadaki ana bak.']] },
+      { ad: 'Deniz', nin: 'Deniz’in', yi: 'Deniz’i', esya: 'bisiklet', ciz: { sac: 'kivircik', sacRenk: '#7a4a25', ten: T[3], ust: '#d9783f', kolRenk: '#c2652f', alt: '#44506a' },
+        der: 'Şaka yapıyoruz, ne var bunda?', anlat: 'Efe’yle hep şakalaşırız, {i|aramız böyle iyi sanıyordum}. İlk gün o da gülmüştü. Bugün herkesin içinde bağırınca kalakaldım. {d|Onu kırmışım, fark etmemişim}. Bunu söyleyeceğime kendimi savundum.',
+        ihtiyac: [['Efe’yle yakınlığını korumak', 1, 'Şakayı, aralarındaki yakınlığın işareti sanmış.'], ['Kötü niyetli sanılmamak', 1, '“Ne var bunda?” derken kendini savunuyor. Kırmak istemediği bilinsin istiyor olabilir.'], ['Efe’yi küçük düşürmek', 0, 'Efe böyle hissetmiş olabilir. Deniz’in anlattığında ise bu niyet görünmüyor; “sanıyordum” dediği yere bak.'], ['Sınıfı güldürüp öne çıkmak', 0, 'Olabilir, ama bunu düşündüren bir söz yok. Efe’yle arasını nasıl anlattığına bak.']],
+        duygu: [['Pişmanlık', 1, '“Kırmışım, fark etmemişim” diyor. Efe bunu henüz duymadı.'], ['Suçluluk', 1, 'Yaptığının Efe’yi incittiğini görmüş. Savunmaya geçmesi bundan olabilir.'], ['Hayret', 1, '“Kalakaldım” diyor; Efe’nin tepkisini beklemiyormuş.'], ['Gurur', 0, 'Dışarıdan öyle duyulabilir. Son iki cümlesi ise başka bir şey söylüyor.']] }],
+    ortak: 'İkisi de arkadaşlığın sürmesini ve sınıfta rahat olmayı istiyor.',
+    oneri: [['Deniz lakabı bıraksın, başkası söylediğinde de “Onun adı Efe” desin.', 2, 2, 'Adımı duymak bana yeter. Yanımda durması da iyi geldi.', 'Kırdığımı bilmiyordum. Şakalaşacak başka şey buluruz.'], ['Lakap yalnızca ikisi baş başayken söylensin.', 1, 2, 'Sınıfta duymam. Ama hoşuma gitmediğini bir daha söylemem gerekecek.', 'Bana uyar, aramızda kalır.'], ['Efe de Deniz’e bir lakap taksın, ödeşsinler.', 0, 1, 'Ben lakap takmak istemiyorum. Adımı istiyorum.', 'Olur. Ama bu iş büyüyecek gibi.'], ['Efe duymazdan gelsin, zamanla unutulur.', 0, 1, 'Tahtada yüzüm yine yanacak.', 'Benim için kolay. Ama onu kırdığımı artık biliyorum.']],
+    ilk: 'O lakabı duyunca herkesin önünde utanıyorum. Bana adımla seslenir misin?' },
+
+  { id: 'odunc', ad: 'Ödünç kitap', ikon: 'book-open', yer: 'Can, Nehir’den ödünç aldığı kitabı bugün geri verdi. Kapağı kıvrılmış, bir sayfası lekeli.',
+    k: [
+      { ad: 'Can', nin: 'Can’ın', yi: 'Can’ı', esya: 'canta', ciz: { sac: 'kisa', sacRenk: '#1f1713', ten: T[2], ust: '#d8b23f', kolRenk: '#bf9a2c', alt: '#3f4a5c' },
+        der: 'Altı üstü bir leke, bu kadar büyütme!', anlat: 'Kitap çantamdayken suluğum açılmış. Fark edince {i|kurutmaya, düzeltmeye uğraştım, olmadı}. {d|Nasıl söyleyeceğimi bilemedim, günlerce erteledim}. Sonunda sessizce geri verdim. O bağırınca ben de “Büyütme” dedim.',
+        ihtiyac: [['Bilerek yapmadığının bilinmesi', 1, 'Bir kazayı anlatıyor. Özensiz biri sanılmak istemiyor gibi.'], ['Hatasını telafi edebilmek', 1, 'Kurutmaya uğraşmış. Elinden bir şey gelsin istiyor.'], ['Sorumluluktan kurtulmak', 0, '“Büyütme” sözü öyle duyuluyor. Ama kitabı düzeltmek için ne yaptığına bak.'], ['Nehir’i üzmek', 0, 'Bunu düşündüren bir söz yok. Günlerce neyi ertelediğine bak.']],
+        duygu: [['Suçluluk', 1, 'Söylemeyi günlerce ertelemiş. İçini rahatsız eden bir şey var.'], ['Utanç', 1, '“Nasıl söyleyeceğimi bilemedim” diyor. Nehir’in yüzüne bakmak zor gelmiş olabilir.'], ['Tedirginlik', 1, 'Nehir’in ne diyeceğinden çekinmiş, o yüzden ertelemiş olabilir.'], ['Rahatlama', 0, 'Kitabı geri verince rahatlamış görünmüyor. Ertelediği günleri nasıl anlattığına bak.']] },
+      { ad: 'Nehir', nin: 'Nehir’in', yi: 'Nehir’i', esya: 'kitaplar', ciz: { sac: 'orgu', sacRenk: '#5a3420', ten: T[0], ust: '#a8577f', kolRenk: '#93486d', alt: '#4a5568', etek: 1 },
+        der: 'Sana bir daha hiçbir şey vermem!', anlat: 'O kitabı {i|anneannem doğum günümde vermişti, içine yazı da yazmıştı}. Verirken “Dikkat et” demiştim. Can geri getirdiğinde hiçbir şey söylemedi. {d|Lekeyi görünce içim cız etti}.',
+        ihtiyac: [['Değer verdiği şeye özen gösterilmesi', 1, 'Kitap anneannesinden kalma bir armağan. Özen, onun için saygı demek olabilir.'], ['Olanın kendisine söylenmesi', 1, '“Hiçbir şey söylemedi” diyor. Leke kadar sessizlik de dokunmuş gibi.'], ['Yeni bir kitap aldırmak', 0, 'Yenisi alınabilir. Ama bu kitabı özel yapan şeye bak: içinde ne yazıyor?'], ['Can’ı herkese kötü tanıtmak', 0, 'Bu, niyet okumak olur. Nehir kitabı ve anneannesini anlatıyor.']],
+        duygu: [['Üzüntü', 1, '“İçim cız etti” diyor. Değer verdiği bir şey zarar görmüş.'], ['Hayal kırıklığı', 1, 'Güvenip vermişti, beklediği özeni bulamadı.'], ['Öfke', 1, '“Bir daha vermem!” sert bir söz. Altında incinmiş bir güven var gibi.'], ['Kıskançlık', 0, 'Can’da olan bir şeyi istemiyor. Lekeyi gördüğü ana bak.']] }],
+    ortak: 'İkisi de birbirine güvenebilmek istiyor. İkisi de asıl söyleyeceğini henüz söylemedi.',
+    oneri: [['Can olanı anlatıp özür dilesin, kitabı onarmanın yolunu birlikte arasınlar.', 2, 2, 'Söyleyince hafifledim. Elimden geleni yapacağım.', 'Anlatması iyi geldi. Yazılı sayfa duruyor, bu da önemli.'], ['Can aynı kitabın yenisini alsın.', 1, 1, 'Alırım. Yine de ne olduğunu anlatamadım.', 'Yenisi güzel olur. Ama anneannemin yazısı onda yok.'], ['Nehir bundan sonra kimseye kitap vermesin.', 0, 1, 'Bu, “Sana güvenmiyorum” demek.', 'Kitaplarım korunur. Ama paylaşmayı seviyordum.'], ['“Kaza olmuş” deyip konuyu kapatsınlar.', 2, 0, 'Bana uyar, zaten bilerek yapmadım.', 'Benim için kapanmadı. Kitabın neden önemli olduğunu soran olmadı.']],
+    ilk: 'Kitabına su döküldü, söylemeye çekindim. Senin için değerli olduğunu biliyorum. Nasıl telafi edebilirim?' }
 ];
 
 /* ---------- Kapak: kilit taşını bekleyen köprü ---------- */
@@ -241,8 +269,9 @@ DO.atolye.ekle({
       D.k[i].anlat.split(/(\{[id]\|[^}]*\})/).forEach(function (s) { var m = /^\{([id])\|(.*)\}$/.exec(s); if (!m) p.append(s); else p.append((m[1] === 'i' ? y.ihtiyac : y.duygu) ? el('mark', {}, m[2]) : m[2]); });
       return el('div', { class: 'dk-anlati dk-k' + i }, [el('strong', {}, D.k[i].ad + ' anlatıyor'), p]);
     }
-    function panoya(baslik, icerik, odaksiz) {
-      var h = el('h3', { tabindex: '-1' }, baslik); pano.replaceChildren(); pano.append(h); icerik.forEach(function (x) { if (x) pano.append(x); });
+    var ADIM = ['Dinle', 'İhtiyaç', 'Duygu', 'Ortak yan', 'Öneri'];
+    function panoya(baslik, icerik, odaksiz, adim) {
+      var h = el('h3', { tabindex: '-1' }, [el('span', { class: 'dk-adim' }, adim ? 'Adım ' + adim + '/5 · ' + ADIM[adim - 1] : 'Son söz'), ' ', el('span', {}, baslik)]); pano.replaceChildren(); pano.append(h); icerik.forEach(function (x) { if (x) pano.append(x); });
       if (odaksiz) return; h.focus({ preventScroll: true }); gorunsun();
     }
     function gorunsun() { var g = document.getElementById('at-govde'), u = sahne.getBoundingClientRect().top - g.getBoundingClientRect().top; if (u < 0 || pano.getBoundingClientRect().top > innerHeight - 260) g.scrollBy({ top: u - 8, behavior: a.sakin ? 'auto' : 'smooth' }); }
@@ -257,32 +286,32 @@ DO.atolye.ekle({
           if (S.dinlenen[0] && S.dinlenen[1]) alt.replaceChildren(devam('İsteklerin altına bak', function () { sor(0, 'ihtiyac'); }));
         } }, [a.ikon('ear'), D.k[i].ad === 'Babası' ? 'Babasını dinle' : D.k[i].yi + ' dinle']); kutu.append(b); yer.append(kutu);
       });
-      panoya('Önce ikisini de dinle', [el('p', {}, D.yer), yer, alt], true);
+      panoya('Önce ikisini de dinle', [el('p', {}, D.yer), yer, alt], true, 1);
     }
 
     /* ----- 2-3. adım: ihtiyaç ve duygu ----- */
     function sor(i, tur) {
       var k = D.k[i], ih = tur === 'ihtiyac', geri = el('p', { class: 'dk-geri', role: 'status' }), alt = el('div', {}), aniYer = el('div', {}, anlati(i));
-      var ops = el('div', { class: 'dk-secenekler' }, karistir(k[tur]).map(function (s) {
+      var ops = el('div', { class: 'dk-secenekler', role: 'group', 'aria-label': ih ? 'Olası ihtiyaçlar' : 'Olası duygular' }, karistir(k[tur]).map(function (s) {
         var b = el('button', { type: 'button', class: 'dk-sec', onclick: function () {
           if (S.yanit[i][tur]) return; geri.textContent = s[2];
-          if (!s[1]) { b.classList.add('dk-bakildi'); b.setAttribute('aria-describedby', 'dk-geri'); return; }
+          if (!s[1]) { b.classList.add('dk-bakildi'); b.setAttribute('aria-describedby', 'dk-geri'); geri.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' }); return; }
           S.yanit[i][tur] = s[0]; b.classList.add('dk-konan'); b.prepend(a.ikon('check')); b.setAttribute('aria-pressed', 'true');
           ops.replaceChildren(b); pano.append(aniYer);
           aniYer.replaceChildren(anlati(i)); balonCiz(); tasKoy(ih ? (i ? 5 : 1) : (i ? 4 : 2)); hal(i, 'dusun', ih ? 'kavus' : 'yan'); yerlestir();
           var son = i && !ih; alt.append(devam(son ? 'Kilit taşına geç' : 'Sıradaki taş', function () { if (son) kilit(); else if (i) sor(0, 'duygu'); else sor(1, tur); })); alt.querySelector('button').focus({ preventScroll: true }); gorunsun();
         } }, [ih ? null : el('span', { class: 'nokta', 'data-kume': DO.duygu(s[0]).kume, 'aria-hidden': 'true' }), s[0]]); return b;
       })); geri.id = 'dk-geri';
-      panoya(buyuk(k.nin) + (ih ? ' bu isteğinin altında ne olabilir?' : ' içinden hangi duygu geçiyor olabilir?'), [aniYer, ops, geri, alt]);
+      panoya(buyuk(k.nin) + (ih ? ' bu isteğinin altında ne olabilir?' : ' içinden hangi duygu geçiyor olabilir?'), [aniYer, el('p', { class: 'kucuk soluk' }, 'Birden çok yanıt uyabilir. Emin değilsen ' + k.nin + ' anlattıklarına yeniden bak.'), ops, geri, alt], false, ih ? 2 : 3);
     }
 
     /* ----- 4. adım: kilit taşı ----- */
     function kilit() {
       var alt = el('div', {}, [el('p', {}, 'Kemeri ayakta tutan, en ortadaki kilit taşıdır. Bu köprüde o taş, ikisinin de istediği ortak şey. Sence ne olabilir? Bir an düşün, sonra taşı koy.'), devam('Kilit taşını koy', function () {
         tasKoy(3); sahne.classList.add('dk-tamam'); [0, 1].forEach(function (i) { hal(i, 'rahat', 'yan'); }); yerlestir();
-        var p = el('p', { class: 'dk-ortak', tabindex: '-1' }, D.ortak); pano.querySelector('h3').textContent = 'Köprü artık kendi başına duruyor'; alt.replaceChildren(p, el('p', {}, 'İskele artık gerekmiyor, taşlar birbirini tutuyor. Aynı fikirde değiller, ama artık birbirlerine yürüyebilirler.'), devam('Ortada buluşmayı dene', oneriler)); p.focus({ preventScroll: true }); gorunsun();
+        var p = el('p', { class: 'dk-ortak', tabindex: '-1' }, D.ortak); pano.querySelector('h3').lastChild.textContent = 'Köprü artık kendi başına duruyor'; alt.replaceChildren(p, el('p', {}, 'İskele artık gerekmiyor, taşlar birbirini tutuyor. Aynı fikirde değiller, ama artık birbirlerine yürüyebilirler.'), devam('Ortada buluşmayı dene', oneriler)); p.focus({ preventScroll: true }); gorunsun();
       })]);
-      panoya('Ortada bir boşluk kaldı', [alt]);
+      panoya('Ortada bir boşluk kaldı', [alt], false, 4);
     }
 
     /* ----- 5. adım: ortada buluşma önerileri ----- */
@@ -299,7 +328,7 @@ DO.atolye.ekle({
     function oneriler() {
       var y = S.yanit, geri = el('p', { class: 'dk-geri', role: 'status' }), alt = el('div', {}), secili = null, on = el('p', {}, D.k[0].ad + ' için önemli olan: ' + kucuk(y[0].ihtiyac) + '. ' + D.k[1].ad + ' için: ' + kucuk(y[1].ihtiyac) + '. Birkaç öneriyi dene, nereye kadar yürüdüklerine bak.');
       function sectir(metin, ad, soz) { S.oneri = metin; yaklastir(ad, soz); geri.textContent = yorum(ad); if (!alt.firstChild) on.replaceWith(geri, alt); if (!alt.firstChild) alt.append(devam('Bu öneride karar kıl', bitis)); gorunsun(); }
-      var ops = el('div', { class: 'dk-secenekler dk-tek' }, karistir(D.oneri).map(function (o) {
+      var ops = el('div', { class: 'dk-secenekler dk-tek', role: 'group', 'aria-label': 'Öneriler' }, karistir(D.oneri).map(function (o) {
         var b = el('button', { type: 'button', class: 'dk-sec', 'aria-pressed': 'false', onclick: function () { isaret(b); sectir(o[0], [o[1], o[2]], [o[3], o[4]]); } }, o[0]); return b;
       }));
       function isaret(b) { if (secili) { secili.classList.remove('dk-konan'); secili.setAttribute('aria-pressed', 'false'); } secili = b; if (b) { b.classList.add('dk-konan'); b.setAttribute('aria-pressed', 'true'); } }
@@ -310,20 +339,27 @@ DO.atolye.ekle({
       }), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () {
         var m = alan.value.trim(); if (!m) { a.bildir('Önce önerini bir cümleyle yaz.'); alan.focus(); return; } isaret(null); var soz = ['Bu bana uymadı, neyi kaçırdığımızı konuşalım.', 'Olabilir. Bir şey daha konuşsak iyi olur.', 'Buna varım.']; sectir(m, kendiAd.slice(), [soz[kendiAd[0]], soz[kendiAd[1]]]);
       } }, 'Köprüde dene')))]);
-      panoya('Hangi öneri ikisini ortaya getirir?', [on, geri, alt, ops, kendi]);
+      panoya('Hangi öneri ikisini ortaya getirir?', [on, geri, alt, ops, kendi], false, 5);
       a.guvenli(alan);
     }
 
     /* ----- Bitiş ----- */
     function bitis() {
-      var y = S.yanit, ort = S.adim[0] === 2 && S.adim[1] === 2; S.bitti = true;
-      if (bakilan.indexOf(D.id) < 0) bakilan.push(D.id); if (bakilan.length >= DURUM.length) bakilan = [D.id]; a.kaydet(bakilan);
-      var sonraki = siradaki(), nk = cumleler();
-      panoya('Söze nasıl başlanır?', [el('p', { class: 'dk-ilk' }, '“' + D.ilk + '”'), el('p', {}, 'Bu yalnızca bir örnek. İçinde bir ihtiyaç, bir de merak sorusu var; ikisi birden köprünün ilk taşı olabilir.'), el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { baslat(sonraki.id); pano.querySelector('h3').focus({ preventScroll: true }); gorunsun(); } }, [a.ikon(sonraki.ikon), 'Başka bir kıyı: ' + sonraki.ad]))]);
-      a.bitir({ baslik: ort ? 'Ortada buluştular' : 'Köprü kuruldu', metin: (ort ? 'Sen iki tarafı da dinledin, iki ihtiyacı da aynı öneriye sığdırdın.' : 'Henüz tam ortada değiller, ama artık birbirlerini duyabiliyorlar. Bazı anlaşmazlıklar birkaç konuşma ister.') + ' Ne istediklerini herkes duymuştu; neden istediklerini sen aradın. Kendi başına çözemediğin bir anlaşmazlıkta güvendiğin bir yetişkinden de yardım isteyebilirsin.',
-        duygular: [y[0].duygu, y[1].duygu].filter(function (x, i, d) { return d.indexOf(x) === i; }), not: 'İki Kıyı, ' + D.ad + '. ' + nk + ' Önerim: ' + S.oneri });
+      var y = S.yanit, ort = S.adim[0] === 2 && S.adim[1] === 2;
+      var alan = el('textarea', { class: 'alan', id: 'dk-ilk', rows: 2, maxlength: 200 }), alt = devam('Köprüyü tamamla', tamam);
+      var ozet = el('ul', { class: 'dk-ozet', 'aria-label': 'Bulduğun taşlar' }, D.k.map(function (k, i) { return el('li', {}, [el('strong', {}, k.ad + ': '), kucuk(y[i].ihtiyac) + ' ', a.duygu(y[i].duygu)]); }));
+      panoya('Söze nasıl başlanır?', [ozet, el('p', { class: 'dk-ilk' }, '“' + D.ilk + '”'), el('p', {}, 'Bu, ' + D.k[0].nin + ' söyleyebileceği bir ilk cümle; yalnızca bir örnek. İçinde bir ihtiyaç, bir de merak sorusu var. İkisi birden köprünün ilk taşı olabilir.'),
+        el('div', { class: 'dk-yaz' }, [el('label', { for: 'dk-ilk' }, 'İstersen kendi sözlerinle yaz: ' + D.k[1].ad + ' söze nasıl başlayabilir?'), alan]), alt]);
+      a.guvenli(alan);
+      function tamam() {
+        var m = alan.value.trim(), sonraki; S.bitti = true; alan.readOnly = true;
+        if (bakilan.indexOf(D.id) < 0) bakilan.push(D.id); if (bakilan.length >= DURUM.length) bakilan = [D.id]; a.kaydet(bakilan); sonraki = siradaki();
+        alt.replaceChildren(el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { baslat(sonraki.id); pano.querySelector('h3').focus({ preventScroll: true }); gorunsun(); } }, [a.ikon(sonraki.ikon), 'Başka bir kıyı: ' + sonraki.ad]));
+        a.bitir({ baslik: ort ? 'Ortada buluştular' : 'Köprü kuruldu', metin: (ort ? 'Sen iki tarafı da dinledin, iki ihtiyacı da aynı öneriye sığdırdın.' : 'Henüz tam ortada değiller, ama artık birbirlerini duyabiliyorlar. Bazı anlaşmazlıklar birkaç konuşma ister.') + ' Ne istediklerini herkes duymuştu; neden istediklerini sen aradın. Kendi başına çözemediğin bir anlaşmazlıkta güvendiğin bir yetişkinden de yardım isteyebilirsin.',
+          duygular: [y[0].duygu, y[1].duygu].filter(function (x, i, d) { return d.indexOf(x) === i; }), not: 'İki Kıyı, ' + D.ad + '. ' + cumleler() + ' Önerim: ' + S.oneri + (m ? ' İlk cümlem: ' + m : '') });
+      }
     }
-    function cumleler() { return D.k.map(function (k, i) { return buyuk(k.nin) + ' isteğinin altında şu olabilir: ' + kucuk(S.yanit[i].ihtiyac) + '.'; }).join(' '); }
+    function cumleler() { return D.k.map(function (k, i) { return buyuk(k.nin) + ' isteğinin altında şu olabilir: ' + kucuk(S.yanit[i].ihtiyac) + ' (' + S.yanit[i].duygu.toLocaleLowerCase('tr') + ').'; }).join(' '); }
     function siradaki() { return DURUM.find(function (d) { return bakilan.indexOf(d.id) < 0; }) || DURUM[0]; }
 
     function baslat(id) {

@@ -4,15 +4,15 @@
 
 <h3>Değişken adları hizalanmalı</h3>
 <p>Ana hedef ile üçüncü alt hedef aynı yapıyı farklı adlarla anıyor; iki listede ortak olan tek kavram okuma kaygısı. Bu durumda hipotezler, ölçekler ve bulgular birbirinden kopar. Aşağıdaki son sütun tek liste olarak benimsenmeli ve tüm metinlerde aynen kullanılmalıdır.</p>
-<div class="tablo kt-uyum" tabindex="0" role="region" aria-label="Uyum tablosu"><table>
+<div class="tablo kt-uyum"><table role="table">
 <caption class="gizli-metin">Değişkenlerin ana hedefte ve üçüncü alt hedefte geçişi ile önerilen tek liste</caption>
-<thead><tr><th scope="col">Değişken</th><th scope="col">Ana hedef</th><th scope="col">Üçüncü alt hedef</th><th scope="col">Önerilen tek listedeki rolü</th></tr></thead>
-<tbody>
-<tr><th scope="row">Okuma tutumu</th><td><span class="kt-var">{{ikon:check}} Var</span></td><td class="soluk">Yok</td><td>Bağımlı</td></tr>
-<tr><th scope="row">Okuma kaygısı</th><td><span class="kt-var">{{ikon:check}} Var</span></td><td><span class="kt-var">{{ikon:check}} Var</span></td><td>Bağımlı</td></tr>
-<tr><th scope="row">Okuma motivasyonu</th><td class="soluk">Yok</td><td><span class="kt-var">{{ikon:check}} Var</span></td><td>Bağımlı</td></tr>
-<tr><th scope="row">Okuma direnci</th><td class="soluk">Yok</td><td><span class="kt-var">{{ikon:check}} Var</span></td><td>Bağımlı / tanımsal</td></tr>
-<tr><th scope="row">Metinle özdeşim</th><td><span class="kt-var">{{ikon:check}} Var</span></td><td class="soluk">Yok</td><td>Ara değişken</td></tr>
+<thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Değişken</th><th role="columnheader" scope="col">Ana hedef</th><th role="columnheader" scope="col">Üçüncü alt hedef</th><th role="columnheader" scope="col">Önerilen tek listedeki rolü</th></tr></thead>
+<tbody role="rowgroup">
+<tr role="row"><th role="rowheader" scope="row">Okuma tutumu</th><td role="cell" data-ad="Ana hedef"><span class="kt-var">{{ikon:check}} Var</span></td><td role="cell" class="soluk" data-ad="Üçüncü alt hedef"><span class="kt-yok">{{ikon:minus}} Yok</span></td><td role="cell" data-ad="Tek listedeki rolü">Bağımlı</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Okuma kaygısı</th><td role="cell" data-ad="Ana hedef"><span class="kt-var">{{ikon:check}} Var</span></td><td role="cell" data-ad="Üçüncü alt hedef"><span class="kt-var">{{ikon:check}} Var</span></td><td role="cell" data-ad="Tek listedeki rolü">Bağımlı</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Okuma motivasyonu</th><td role="cell" class="soluk" data-ad="Ana hedef"><span class="kt-yok">{{ikon:minus}} Yok</span></td><td role="cell" data-ad="Üçüncü alt hedef"><span class="kt-var">{{ikon:check}} Var</span></td><td role="cell" data-ad="Tek listedeki rolü">Bağımlı</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Okuma direnci</th><td role="cell" class="soluk" data-ad="Ana hedef"><span class="kt-yok">{{ikon:minus}} Yok</span></td><td role="cell" data-ad="Üçüncü alt hedef"><span class="kt-var">{{ikon:check}} Var</span></td><td role="cell" data-ad="Tek listedeki rolü">Bağımlı / tanımsal</td></tr>
+<tr role="row"><th role="rowheader" scope="row">Metinle özdeşim</th><td role="cell" data-ad="Ana hedef"><span class="kt-var">{{ikon:check}} Var</span></td><td role="cell" class="soluk" data-ad="Üçüncü alt hedef"><span class="kt-yok">{{ikon:minus}} Yok</span></td><td role="cell" data-ad="Tek listedeki rolü">Ara değişken</td></tr>
 </tbody></table></div>
 <p><strong>Okuma direnci ayrıca tanımlanmalı.</strong> Bu kavram çoğu ölçekte doğrudan ölçülmez. Ya tutum ve motivasyonun alt boyutu olarak tanımlanmalı ya da gözlem, görüşme gibi ayrı bir araçla desteklenmelidir.</p>
 
@@ -41,36 +41,36 @@
 <title id="kt-g-ad">Önerilen aracılık modeli</title>
 <desc id="kt-g-ac">Duygu seçimi (bağımsız değişken), a yolu ile metinle özdeşime (ara değişken), özdeşim b yolu ile tutum ve kaygı değişimine (bağımlı değişken) bağlanır. Duygu seçiminden tutum ve kaygı değişimine c üssü ile gösterilen doğrudan bir yol da vardır.</desc>
 <defs><marker id="kt-ok-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
-<path class="kt-yol" marker-end="url(#kt-ok-g)" d="M122 206 282 78"/>
-<path class="kt-yol" marker-end="url(#kt-ok-g)" d="M518 78 678 206"/>
-<path class="kt-yol kt-dogrudan" marker-end="url(#kt-ok-g)" d="M242 250H556"/>
+<path class="kt-yol kt-y-a" marker-end="url(#kt-ok-g)" d="M122 206 282 78"/>
+<path class="kt-yol kt-y-b" marker-end="url(#kt-ok-g)" d="M518 78 678 206"/>
+<path class="kt-yol kt-dogrudan kt-y-c" marker-end="url(#kt-ok-g)" d="M242 250H556"/>
 <g class="kt-kutu"><rect x="285" y="10" width="230" height="86" rx="10"/><text x="400" y="47">Metinle özdeşim</text><text class="kt-rol" x="400" y="74">Ara değişken</text></g>
 <g class="kt-kutu"><rect x="2" y="208" width="238" height="86" rx="10"/><text x="121" y="245">Duygu seçimi</text><text class="kt-rol" x="121" y="272">Bağımsız değişken</text></g>
 <g class="kt-kutu"><rect x="560" y="208" width="238" height="86" rx="10"/><text x="679" y="245">Tutum/kaygı değişimi</text><text class="kt-rol" x="679" y="272">Bağımlı değişken</text></g>
-<text class="kt-harf" x="186" y="132">a</text><text class="kt-harf" x="614" y="132">b</text>
-<text class="kt-harf" x="400" y="238">c′</text><text class="kt-rol" x="400" y="274">doğrudan yol</text>
-<text class="kt-rol" x="400" y="150">dolaylı yol: a × b</text>
+<text class="kt-harf kt-y-a" x="186" y="132">a</text><text class="kt-harf kt-y-b" x="614" y="132">b</text>
+<text class="kt-harf kt-y-c" x="400" y="238">c′</text><text class="kt-rol kt-y-c" x="400" y="274">doğrudan yol</text>
+<text class="kt-rol kt-y-a kt-y-b" x="400" y="150">dolaylı yol: a × b</text>
 </svg>
 <svg class="kt-dar" viewBox="0 0 340 430" role="img" aria-labelledby="kt-d-ad kt-d-ac">
 <title id="kt-d-ad">Önerilen aracılık modeli</title>
 <desc id="kt-d-ac">Duygu seçimi (bağımsız değişken), a yolu ile metinle özdeşime (ara değişken), özdeşim b yolu ile tutum ve kaygı değişimine (bağımlı değişken) bağlanır. Duygu seçiminden tutum ve kaygı değişimine c üssü ile gösterilen doğrudan bir yol da vardır.</desc>
 <defs><marker id="kt-ok-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs>
-<path class="kt-yol" marker-end="url(#kt-ok-d)" d="M112 82V170"/>
-<path class="kt-yol" marker-end="url(#kt-ok-d)" d="M112 254V342"/>
-<path class="kt-yol kt-dogrudan" marker-end="url(#kt-ok-d)" d="M224 41H270Q286 41 286 57V369Q286 385 270 385H228"/>
+<path class="kt-yol kt-y-a" marker-end="url(#kt-ok-d)" d="M112 82V170"/>
+<path class="kt-yol kt-y-b" marker-end="url(#kt-ok-d)" d="M112 254V342"/>
+<path class="kt-yol kt-dogrudan kt-y-c" marker-end="url(#kt-ok-d)" d="M224 41H270Q286 41 286 57V369Q286 385 270 385H228"/>
 <g class="kt-kutu"><rect x="2" y="2" width="220" height="78" rx="10"/><text x="112" y="36">Duygu seçimi</text><text class="kt-rol" x="112" y="61">Bağımsız değişken</text></g>
 <g class="kt-kutu"><rect x="2" y="174" width="220" height="78" rx="10"/><text x="112" y="208">Metinle özdeşim</text><text class="kt-rol" x="112" y="233">Ara değişken</text></g>
 <g class="kt-kutu"><rect x="2" y="346" width="220" height="78" rx="10"/><text x="112" y="380">Tutum/kaygı değişimi</text><text class="kt-rol" x="112" y="405">Bağımlı değişken</text></g>
-<text class="kt-harf" x="90" y="132">a</text><text class="kt-harf" x="90" y="304">b</text>
-<text class="kt-harf" x="312" y="219">c′</text>
+<text class="kt-harf kt-y-a" x="90" y="132">a</text><text class="kt-harf kt-y-b" x="90" y="304">b</text>
+<text class="kt-harf kt-y-c" x="312" y="219">c′</text>
 </svg>
 <figcaption class="soluk kucuk">Önerilen model; sınanmış bir sonuç değildir.</figcaption>
 </figure>
-<dl class="kt-yollar">
-<div><dt>a</dt><dd>Duygu seçimi, öğrencinin metinle özdeşimini artırıyor mu?</dd></div>
-<div><dt>b</dt><dd>Özdeşim arttıkça tutum olumluya dönüyor, kaygı azalıyor mu?</dd></div>
-<div><dt>c′</dt><dd>Özdeşim hesaba katıldığında duygu seçiminin doğrudan etkisi kalıyor mu?</dd></div>
-<div><dt>a × b</dt><dd>Etkinin özdeşim üzerinden geçen dolaylı kısmı. Aracılık analizinin sınadığı değer budur.</dd></div>
+<dl class="kt-yollar" id="kt-yollar">
+<div data-yol="a"><dt>a</dt><dd>Duygu seçimi, öğrencinin metinle özdeşimini artırıyor mu?</dd></div>
+<div data-yol="b"><dt>b</dt><dd>Özdeşim arttıkça tutum olumluya dönüyor, kaygı azalıyor mu?</dd></div>
+<div data-yol="c"><dt>c′</dt><dd>Özdeşim hesaba katıldığında duygu seçiminin doğrudan etkisi kalıyor mu?</dd></div>
+<div data-yol="a b"><dt>a × b</dt><dd>Etkinin özdeşim üzerinden geçen dolaylı kısmı. Aracılık analizinin sınadığı değer budur.</dd></div>
 </dl>
 <p><strong>Tasarım koşulu (öneri):</strong> Özdeşim, son testten önce ölçülmelidir; oturum sonu ölçümü bu sıralamayı sağlar. Model gruplar arasında sınanacaksa aynı özdeşim maddeleri, metin okuyan karşılaştırma grubuna da uygulanmalıdır.</p>
 

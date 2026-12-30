@@ -34,5 +34,15 @@
 @media(max-width:760px){.b2a-govde{grid-template-columns:minmax(0,1fr)}.b2a-duzlem{height:560px}.b2a-iki{white-space:normal;width:min-content;line-height:15px}
 .b2a-bilgi{border-left:0;border-top:1px solid var(--cizgi);padding:16px;min-height:360px}
 .b2a-dugmeler button{padding:6px 10px}}
-@media print{.b2a-govde{grid-template-columns:minmax(0,1fr);break-inside:avoid}.b2a-duzlem{height:460px}.b2a-duygu[aria-pressed=true]{border-color:transparent}.b2a-duygu[aria-pressed=true] .b2a-ad{background:none}}
+/* Benzer/karşıt sözcük haritada varsa oraya götüren düğme */
+.b2a-git{padding:0;border:0;background:none;font:inherit;color:var(--ana-koyu);text-decoration:underline;text-underline-offset:3px}
+.b2a-git::after{content:"";position:absolute;inset:-10px -4px}.b2a-git{position:relative}
+.b2a-ipucu{position:absolute;left:12px;bottom:8px;font-size:.8125rem;line-height:18px;padding:0 6px;border-radius:4px;background:var(--yuzey2);color:var(--metin);display:none;pointer-events:none}
+.b2a-duzlem:has(.b2a-duygu:focus-visible) .b2a-ipucu{display:block}
+/* Telefonda tablo yana kaymaz: her küme bir kart, hücreler alt alta ve etiketli */
+@media screen and (max-width:600px){.b2a-tablo table{min-width:0}.b2a-tablo thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.b2a-tablo :is(table,tbody,tr,th,td){display:block}.b2a-tablo tbody th{min-width:0;border-bottom:0;padding:14px 14px 4px}
+.b2a-tablo td{border-bottom:0;padding:4px 14px}.b2a-tablo td::before{content:attr(data-b);display:block;font-size:.8125rem;color:var(--soluk)}
+.b2a-tablo tr{border-bottom:1px solid var(--cizgi);padding-bottom:10px}.b2a-tablo tr:last-child{border-bottom:0}}
+@media print{.b2a-duygu.geride .b2a-sekil{fill:var(--c);stroke:var(--metin)}.b2a-duygu.geride .b2a-ad{color:inherit;font-weight:500}.b2a-govde{grid-template-columns:minmax(0,1fr);break-inside:avoid}.b2a-duzlem{height:460px}.b2a-duygu[aria-pressed=true]{border-color:transparent}.b2a-duygu[aria-pressed=true] .b2a-ad{background:none}}
 @media(forced-colors:active){.b2a-duygu[aria-pressed=true]{border-color:Highlight}}

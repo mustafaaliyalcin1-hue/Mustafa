@@ -51,7 +51,7 @@ var OYKU={
   s('Aslında havayı sormayacaktım. Bugün aramız bir tuhaftı.',2,'defter','“Tuhaftı,” diyor Ilgaz. Bu kez sesi daha yakın.','Demek bunu bir tek ben hissetmemişim.'),
   y('Eldiveninin tekini uzat.',3,'yakin','Ilgaz eldivene bakıyor, sonra alıp eline geçiriyor. “Öbürü?” diyor. “Öbürü bende, yarı yarıya,” diyorsun.','Hâlâ benimle bir şeyini paylaşıyor.'),
   s('Yarın daha da soğuyacakmış.',1,'uzak','“Öyleymiş,” diyor Ilgaz.','İkimiz de asıl konunun çevresinde dolanıyoruz.')]},
- sus:{m:'Defteri tanıyorsun. İçinde Ilgaz’ın çizdiği, uzayda kaybolan bir salyangozun öyküsü var. Öğlen onu masadakilere sen göstermiştin.',sec:[
+ sus:{m:'Defteri tanıyorsun. İçinde Ilgaz’ın çizdiği, uzayda kaybolan bir salyangozun öyküsü var. Öğle arasında onu masadakilere sen göstermiştin.',sec:[
   s('Salyangoza yeni sayfa çizdin mi?',1,'defter','“Çizmedim,” diyor Ilgaz. “Bugün canım istemedi.”','Bunu sormasa daha iyiydi. Ama sorunca içimde de tutamadım.'),
   y('Çantanı bankın üstünden al, yer aç.',2,'yakin','Ilgaz boşalan yere bakıyor.','Bana yer açtı. Bazen söylemeden de anlaşılıyor.'),
   y('Telefonunu çıkar.',0,'uzak','Ekranın ışığı yüzüne vuruyor. Ilgaz öbür yana dönüyor.','Telefon benden daha ilginç demek ki.')]},
@@ -127,25 +127,26 @@ var OYKU={
 };
 // Sonlar: oturma = [pencere, kayma, bakış] (d: Deniz, i: Ilgaz)
 var SON={
- yan:{ad:'Yan yana iki koltuk',m:'Ilgaz cam kenarına geçiyor, sen yanına oturuyorsun. Servis yokuşu çıkarken çantalarınız birbirine çarpıyor. Kırgınlık bütünüyle silinmedi belki, ama artık bir adı var ve onu ikiniz de biliyorsunuz.',d:['Rahatlama','Suçluluk'],i:['Rahatlama','Umut'],yer:{i:[1,-25,1],d:[1,25,-1]}},
- sal:{ad:'Camdaki salyangoz',m:'Servisin camı buğulanmış. Ilgaz parmağıyla bir sarmal, ucuna da iki anten çiziyor. “Bunu göstermek serbest,” diyor. İkiniz de gülüyorsunuz. Defter çantada duruyor; ne zaman açılacağına Ilgaz karar verecek.',d:['Sevinç','Merak'],i:['Rahatlama','Sevinç'],yer:{i:[1,-25,1],d:[1,25,1]},sal:1},
- iki:{ad:'Yer tutan iki kişi',m:'Aynı sıradasınız, aranızda yalnızca çantalar var. Bu akşam iki şey öğrendin: Ilgaz defteri için kırılmış, sen de boş kalan yer için. Biri ötekini küçültmüyor. İkisi de söylenince yer açıldı.',d:['Rahatlama','Minnettarlık'],i:['Pişmanlık','Umut'],yer:{i:[2,-25,1],d:[2,25,-1]}},
- yarin:{ad:'Yarına kalan cümle',m:'Ilgaz ön tarafa oturuyor, sen onun bir arkasına. Camdaki yansımada göz göze geliyorsunuz, ikiniz de başınızı çevirmiyorsunuz. Her şey bu akşam çözülmedi. Bazı cümleler bir gece bekleyince daha kolay söylenir.',d:['Umut','Kaygı'],i:['Kararsızlık','Umut'],yer:{i:[1,0,0],d:[2,0,-1]}},
- az:{ad:'Az sözle',m:'Ilgaz koridorun öbür yanına, seninle aynı sıraya oturuyor. Pek konuşmuyorsunuz. İneceği durağa gelince “Yarın görüşürüz,” diyor. Konuşulmamış bir şey hâlâ var, ama sessizlik bankın üstündeki kadar ağır değil.',d:['Şefkat','Tedirginlik'],i:['Minnettarlık','Kararsızlık'],yer:{i:[1,14,1],d:[2,-14,-1]}},
- cam:{ad:'İki ayrı cam',m:'Sen en arkada, Ilgaz en önde. İkiniz de kendi camınızdan aynı sokağa bakıyorsunuz. Aranızdaki şey bu akşam konuşularak çözülmedi. Ama bir şeylerin değiştiğini fark ettin; yarın bunu sormak hâlâ mümkün.',d:['Yalnızlık','Merak'],i:['Hayal kırıklığı','Özlem'],yer:{i:[0,0,-1],d:[3,0,1]}},
- yanki:{ad:'Sokakta kalan ses',m:'Servis kalkarken durağın lambası arkanızda küçülüyor. Söylenenler kulağında dönüyor; kimi içtendi, kimi fazla sertti. Sert giden bir konuşma sonradan onarılabilir. İlk cümleyi yarın ya da başka bir gün kurabilirsin. Zor gelirse güvendiğin bir yetişkinle de konuşabilirsin.',d:['Öfke','Pişmanlık'],i:['Öfke','Üzüntü'],yer:{i:[0,0,2],d:[3,0,2]}}
+ yan:{k:'Kırgınlığa ad koymak, onu küçültmez; taşımayı kolaylaştırır.',ad:'Yan yana iki koltuk',m:'Ilgaz cam kenarına geçiyor, sen yanına oturuyorsun. Servis yokuşu çıkarken çantalarınız birbirine çarpıyor. Kırgınlık bütünüyle silinmedi belki, ama artık bir adı var ve onu ikiniz de biliyorsunuz.',d:['Rahatlama','Suçluluk'],i:['Rahatlama','Umut'],yer:{i:[1,-25,1],d:[1,25,-1]}},
+ sal:{k:'Güven, bir şeyi ne zaman göstereceğine karşındakinin karar vermesine izin vermektir.',ad:'Camdaki salyangoz',m:'Servisin camı buğulanmış. Ilgaz parmağıyla bir sarmal, ucuna da iki anten çiziyor. “Bunu göstermek serbest,” diyor. İkiniz de gülüyorsunuz. Defter çantada duruyor; ne zaman açılacağına Ilgaz karar verecek.',d:['Sevinç','Merak'],i:['Rahatlama','Sevinç'],yer:{i:[1,-25,1],d:[1,25,1]},sal:1},
+ iki:{k:'Aynı akşamda iki kişi de kırılmış olabilir; birini dinlemek ötekini silmez.',ad:'Yer tutan iki kişi',m:'Aynı sıradasınız, aranızda yalnızca çantalar var. Bu akşam iki şey öğrendin: Ilgaz defteri için kırılmış, sen de boş kalan yer için. Biri ötekini küçültmüyor. İkisi de söylenince yer açıldı.',d:['Rahatlama','Minnettarlık'],i:['Pişmanlık','Umut'],yer:{i:[2,-25,1],d:[2,25,-1]}},
+ yarin:{k:'Hemen çözülmeyen bir konuşma, bitmiş bir arkadaşlık demek değildir.',ad:'Yarına kalan cümle',m:'Ilgaz ön tarafa oturuyor, sen onun bir arkasına. Camdaki yansımada göz göze geliyorsunuz, ikiniz de başınızı çevirmiyorsunuz. Her şey bu akşam çözülmedi. Bazı cümleler bir gece bekleyince daha kolay söylenir.',d:['Umut','Kaygı'],i:['Kararsızlık','Umut'],yer:{i:[1,0,0],d:[2,0,-1]}},
+ az:{k:'Bazen yanında durmak, uzun bir açıklamadan daha çok şey söyler.',ad:'Az sözle',m:'Ilgaz koridorun öbür yanına, seninle aynı sıraya oturuyor. Pek konuşmuyorsunuz. İneceği durağa gelince “Yarın görüşürüz,” diyor. Konuşulmamış bir şey hâlâ var, ama sessizlik bankın üstündeki kadar ağır değil.',d:['Şefkat','Tedirginlik'],i:['Minnettarlık','Kararsızlık'],yer:{i:[1,14,1],d:[2,-14,-1]}},
+ cam:{k:'Bu akşam söylenemeyen söz kaybolmaz; yarın küçük bir “Nasılsın?” ile yeniden başlanabilir.',ad:'İki ayrı cam',m:'Sen en arkada, Ilgaz en önde. İkiniz de kendi camınızdan aynı sokağa bakıyorsunuz. Aranızdaki şey bu akşam konuşularak çözülmedi. Ama bir şeylerin değiştiğini fark ettin; yarın bunu sormak hâlâ mümkün.',d:['Yalnızlık','Merak'],i:['Hayal kırıklığı','Özlem'],yer:{i:[0,0,-1],d:[3,0,1]}},
+ yanki:{k:'Öfkeyle söylenen söz, o anki duyguyu gösterir; arkadaşlığın tamamını değil.',ad:'Sokakta kalan ses',m:'Servis kalkarken durağın lambası arkanızda küçülüyor. Söylenenler kulağında dönüyor; kimi içtendi, kimi fazla sertti. Sert giden bir konuşma sonradan onarılabilir. İlk cümleyi yarın ya da başka bir gün kurabilirsin. Zor gelirse güvendiğin bir yetişkinle de konuşabilirsin.',d:['Öfke','Pişmanlık'],i:['Öfke','Üzüntü'],yer:{i:[0,0,2],d:[3,0,2]}}
 };
 var ISIK=['kısık','solgun','ılık','sıcak','sıcak ve geniş'];
 var YOL=['tepedeki yol karanlık','tepede iki nokta','yokuşun ortasında','evlerin arasında','servis köşede','servis durakta'];
 var HAVA=[{id:'kar',m:'İnce ince kar atıyor.'},{id:'ayaz',m:'Gökyüzü açık, ayaz var.'},{id:'sis',m:'Sis, tepenin eteğini örtmüş.'}];
-var DUYMAK=['Bir şey mi oldu?','Özür dilerim, düşünemedim.','Ben de kırıldım, ikisini de konuşalım.','Şimdi istemezsen sonra da dinlerim.','Bir şey demesen de olur, buradayım.'];
+var DUYMAK=['Bir şey mi oldu?','Özür dilerim, düşünemedim.','Seni kırmak istememiştim.','Ben de kırıldım, ikisini de konuşalım.','Anlat, sözünü kesmeden dinlerim.','Şimdi istemezsen sonra da dinlerim.','Bir şey demesen de olur, buradayım.'];
+var SONLAR=Object.keys(SON);
 
 DO.atolye.ekle({
  id:'son-servis',ad:'Son Servis',oda:'oku',ikon:'bus',sure:'5 dk',sira:2,kapak:KAPAK,
  ozet:'Durakta iki arkadaş, arada küçük bir kırgınlık. Sözü sen seç.',
  kur:function (kok,a) {
   var el=a.el,kayit=a.yukle({})||{}; if (typeof kayit !=='object') kayit={};
-  var hava=HAVA[(kayit.n||0) % 3],iz=[],farDur=null,yildiz='',kar='';
+  var hava=HAVA[(kayit.n||0) % 3],iz=[],farDur=null,yildiz='',kar='',sayi=(kayit.n||0)+1,gor=(Array.isArray(kayit.gor)?kayit.gor:kayit.son?[kayit.son]:[]).filter(function (x,j,A) {return SON[x]&&A.indexOf(x)===j;});
   [[-120,40],[-40,90],[30,34],[88,110],[160,60],[214,24],[276,96],[330,44],[392,78],[452,26],[506,66],[590,36],[650,88],[716,30],[770,74],[850,40],[910,96]].forEach(function (p,i) {yildiz+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i % 3?1.4:2.1)+'"/>';});
   for (var k=0; k<44; k++) kar+='<circle cx="'+(-130+(k*137) % 1060)+'" cy="'+((k*83) % 440)+'" r="'+(1.6+k % 3*.7)+'"/>';
   var pencereler='',X=[226,346,466,586];
@@ -157,7 +158,7 @@ DO.atolye.ekle({
    '<g class="ss-c ss-d">'+cocuk('d')+'</g><g class="ss-c ss-i">'+cocuk('i')+'</g><path class="ss-golge" d="M-400-400H1200V460H-400z" fill="#0a1630"/>'+
    '<g class="ss-servis"></g><g class="ss-kar" fill="#eef4fb">'+kar+'<g transform="translate(0 -440)">'+kar+'</g></g></svg></div><figcaption><div class="ss-durum" role="status"><span class="ss-lamba"></span> <span class="ss-farlar"></span></div></figcaption></figure><div class="ss-oyku"></div>';
   var q=x=>kok.querySelector(x),svg=q('svg'),oyku=q('.ss-oyku'),giris=q('.giris'),uzak=q('.ss-uzak'),servis=q('.ss-servis'),sahne=q('.ss-sahne'),pen=kok.querySelectorAll('.ss-pen');
-  giris.textContent='Sen Deniz’sin, bankın öbür ucunda arkadaşın Ilgaz var. Durağın lambası konuşmanın sıcaklığını gösterir; hangi sözün doğru olduğunu söylemez.'+(kayit.son&&SON[kayit.son]?' Geçen akşam “'+SON[kayit.son].ad+'” ile bitmişti, bu akşam başka bir cümleyle başlayabilirsin.':'');
+  giris.textContent='Sen Deniz’sin, bankın öbür ucunda arkadaşın Ilgaz var. Servis gelene kadar beş kez ne söyleyeceğini ya da ne yapacağını seçeceksin. Durağın lambası konuşmanın sıcaklığını gösterir; hangi sözün doğru olduğunu söylemez.'+(kayit.son&&SON[kayit.son]?' Geçen akşam “'+SON[kayit.son].ad+'” ile bitmişti, bu akşam başka bir cümleyle başlayabilirsin.':'');
 
   /* ---------- Sahne ---------- */
   function yuzCiz(g,bak,i) {
@@ -173,12 +174,12 @@ DO.atolye.ekle({
    var E=EGRI[n],O=KONUM[n - 1]; if (!akici||a.sakin||!E||n>3) {koy(K[0],K[1],K[2]); return;}
    farDur=a.kare(function (t) {var p=Math.min(1,t / 3.2),u=p*p*(3 - 2*p),v=1 - u,B=j=>v*v*v*E[0][j]+3*v*v*u*E[1][j]+3*v*u*u*E[2][j]+u*u*u*E[3][j]; koy(B(0),B(1),O[2]+(K[2] - O[2])*u); if (p>=1) return false;});
  }
-  function sahneKur(i,n,son,akici) {
+  function sahneKur(i,n,son,akici,yon) {
    sahne.style.setProperty('--sicak',i / 4); sahne.style.setProperty('--soguk',[.8,.75,.4,.15,0][i]); sahne.style.setProperty('--golge',[.34,.26,.14,.06,0][i]); sahne.style.setProperty('--gen',[.62,.74,.9,1.02,1.14][i]);
    var ara=[112,100,82,64,50][i]; q('.ss-d').style.transform='translate('+(395 - ara)+'px,340px)'; q('.ss-i').style.transform='translate('+(395+ara)+'px,340px)';
    yuzCiz(q('.ss-d'),i<1?-1:i<2?0:1,i); yuzCiz(q('.ss-i'),i<1?1:i<3?2:-1,i);
    pen.forEach(function (p,j) {p.style.fill=(j*5) % 12<9 - n*2?'#e8b765':'#2a3f63';});
-   farKoy(n,akici); q('.ss-lamba').textContent='Lamba: '+ISIK[i]; q('.ss-farlar').textContent='Farlar: '+YOL[n];
+   farKoy(n,akici); q('.ss-lamba').textContent='Lamba: '+ISIK[i]+(yon||''); q('.ss-farlar').textContent='Farlar: '+YOL[n];
    q('title').textContent=son?'Servis durakta. '+SON[son].ad:'Gece, okul durağı. Bankta Deniz ve Ilgaz, '+(i<1?'iki ayrı uçta, sırtları dönük.':i<3?'aralarında boşlukla oturuyor.':'birbirine yakın, yüz yüze.');
    sahne.classList.toggle('ss-bitti',!!son); servis.innerHTML=son?servisCiz(son):'';
    if (son) ['i','d'].forEach(function (w) {yuzCiz(servis.querySelector('.ss-b'+w),SON[son].yer[w][2],/yarin|az/.test(son)?2:i);});
@@ -196,29 +197,30 @@ DO.atolye.ekle({
 
   /* ---------- Akış ---------- */
   function goster(ad,akici) {
-   var son=ad.charAt(0)==='#'?ad.slice(1):'',o=iz[iz.length - 1],i=o?o.c.i:1,n=iz.length,bas; if (son) n=5;
-   sahneKur(i,n,son,akici); giris.hidden=!!o; var eski=q('.at-bitis'); if (eski) eski.remove();
+   var son=ad.charAt(0)==='#'?ad.slice(1):'',o=iz[iz.length - 1],i=o?o.c.i:1,n=iz.length,bas,onc=n>1?iz[n - 2].c.i:1; if (son) n=5;
+   sahneKur(i,n,son,akici,o?i>onc?' (ısındı)':i<onc?' (soğudu)':' (aynı kaldı)':''); giris.hidden=!!o; var eski=q('.at-bitis'); if (eski) eski.remove();
    var metin=el('div',{class:'ss-metin',tabindex:'-1'},[o?el('p',{class:'ss-sen'},[el('span',{},'Sen'),' '+o.c.soz]):null,o?el('p',{},o.c.r):null]);
    if (son) {bas=el('h3',{},SON[son].ad); metin.append(bas,el('p',{},SON[son].m));}
    else metin.append(el('p',{},(o?'':hava.m+' ')+OYKU[ad].m));
    oyku.replaceChildren(metin);
-   if (son) sonlandir(son); else oyku.append(el('div',{class:'ss-sec',role:'group','aria-label':'Şimdi ne yapıyorsun?'},OYKU[ad].sec.map(function (c) {
+   if (son) sonlandir(son); else oyku.append(el('p',{class:'ss-adim'},'Seçim '+(n+1)+' / 5'),el('div',{class:'ss-sec',role:'group','aria-label':(n+1)+'. seçim: Şimdi ne yapıyorsun?'},OYKU[ad].sec.map(function (c) {
     return el('button',{type:'button','data-git':c.g,onclick:function () {iz.push({ad:ad,c:c}); goster(c.g,true);}},[el('small',{},c.t),el('span',{},c.soz)]);
   })));
    if (akici) {metin.focus({preventScroll:true}); sahne.scrollIntoView({block:'start',behavior:a.sakin?'auto':'smooth'});}
  }
   function duyguSatiri(kim,d) {return el('p',{class:'ss-duygu'},[el('span',{},kim)].concat(d.map(a.duygu)));}
   function sonlandir(son) {
-   var S=SON[son],secim=''; kayit={son:son,n:(kayit.n||0)+1}; a.kaydet(kayit);
+   var S=SON[son],secim='',yeni=gor.indexOf(son)<0; if (yeni) gor.push(son); kayit={son:son,n:sayi,gor:gor}; a.kaydet(kayit);
    oyku.append(el('div',{class:'ss-duygular'},[duyguSatiri('Deniz’de olabilir:',S.d),duyguSatiri('Ilgaz’da olabilir:',S.i)]));
    oyku.append(el('section',{class:'ss-iz'},[el('h4',{},'Konuşmanın izi'),el('p',{class:'soluk'},'Her sözden sonra Ilgaz’ın içinden ne geçtiğine bakabilirsin. Öyküde bunu görmek kolay; gerçekte ancak sorunca öğrenilir. İstediğin andan dönüp başka bir söz de deneyebilirsin.'),
     el('ol',{},iz.map(function (x,j) {
-     return el('li',{'data-i':x.c.i},[el('p',{class:'ss-soz'},x.c.soz),el('p',{class:'ss-kucuk'},'Lamba: '+ISIK[x.c.i]),el('details',{},[el('summary',{},'Ilgaz’ın içinden'),el('p',{},x.c.d)]),
+     return el('li',{'data-i':x.c.i},[el('p',{class:'ss-soz'},x.c.soz),el('p',{class:'ss-kucuk'},'Lamba: '+ISIK[x.c.i]),el('details',{},[el('summary',{'aria-label':'Ilgaz’ın içinden, '+(j+1)+'. söz'},'Ilgaz’ın içinden'),el('p',{},x.c.d)]),
       el('button',{type:'button',class:'dugme sade','aria-label':'Buraya dön: '+x.c.soz,onclick:function () {iz=iz.slice(0,j); goster(x.ad,true);}},[a.ikon('rotate-ccw'),'Buraya dön'])]);
    }))]));
-   oyku.append(el('fieldset',{class:'ss-duymak'},[el('legend',{},'Kırgın olduğun bir akşam, sen hangi cümleyi duymak isterdin?')].concat(DUYMAK.map(function (d,j) {return el('label',{},[el('input',{type:'radio',name:'ss-duymak',value:String(j),onchange:function () {secim=d;}}),el('span',{},'“'+d+'”')]);}))));
+   oyku.append(el('fieldset',{class:'ss-duymak'},[el('legend',{},'Kırgın olduğun bir akşam, sen hangi cümleyi duymak isterdin?')].concat(DUYMAK.map(function (d,j) {return el('label',{},[el('input',{type:'radio',name:'ss-duymak',value:String(j),onchange:function () {secim=d; var b=q('.at-bitis'); if (b) b.remove();}}),el('span',{},'“'+d+'”')]);}))));
+   oyku.append(el('p',{class:'ss-sonlar'},[el('strong',{},(yeni?'Yeni bir son: ':'Bu sonu daha önce de görmüştün. ')),'Bu öykünün '+SONLAR.length+' farklı sonu var; şimdiye dek '+gor.length+' tanesini gördün'+(gor.length<SONLAR.length?'. “Buraya dön” ile başka bir söz deneyerek ötekilere ulaşabilirsin.':'. Hepsini buldun.')]));
    oyku.append(el('div',{class:'at-dugmeler'},el('button',{type:'button',class:'dugme ss-bitir',onclick:function () {
-    a.bitir({baslik:'Servis yola çıktı',metin:secim?'“'+secim+'” Bunu duymak istemen, yakınlarına söyleyebileceğin bir şey de olabilir. Herkesin duymak istediği cümle aynı olmayabilir; en iyisi sormak.':'Aynı durakta aynı iki arkadaş, başka sözlerle başka bir akşam yaşayabilirdi. Bir konuşmanın yönünü tek bir kişi belirlemez.',duygular:S.d.concat(S.i).filter(function (x,j,A) {return A.indexOf(x)===j;}).slice(0,3),not:'Son Servis öyküsü: “'+S.ad+'” ile bitti.'+(secim?' Kırgınken duymak istediğim cümle: “'+secim+'”':'')});
+    a.bitir({baslik:'Servis yola çıktı',metin:S.k+' '+(secim?'Senin duymak istediğin cümle: “'+secim+'” Bunu sen de bir yakınına söyleyebilirsin. Herkesin duymak istediği cümle aynı olmayabilir; en iyisi sormak.':'Aynı durakta aynı iki arkadaş, başka sözlerle başka bir akşam yaşayabilirdi. Bir konuşmanın yönünü tek bir kişi belirlemez.'),duygular:S.d.concat(S.i).filter(function (x,j,A) {return A.indexOf(x)===j;}).slice(0,3),not:'Son Servis öyküsü: “'+S.ad+'” ile bitti.'+(secim?' Kırgınken duymak istediğim cümle: “'+secim+'”':'')});
   }},'Durağa veda et')));
  }
   goster('basla',false);

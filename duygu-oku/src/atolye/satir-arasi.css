@@ -44,7 +44,12 @@
 .at-satir-arasi .sa-duygular{display:flex;flex-wrap:wrap;gap:8px}
 .at-satir-arasi .sa-duygular button{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;border:1px solid var(--cizgi2);border-radius:99px;background:var(--yuzey)}
 .at-satir-arasi .sa-duygular [aria-pressed=true]{border-color:var(--metin);box-shadow:inset 0 0 0 1px var(--metin);font-weight:650}
-.at-satir-arasi :is(.sa-alt,.sa-aciklar,.sa-kendi){display:grid;gap:12px}
+.at-satir-arasi :is(.sa-alt,.sa-aciklar,.sa-kendi,.sa-soru,.sa-yanit){display:grid;gap:12px}
+.at-satir-arasi .sa-soru{padding-top:16px;border-top:1px solid #a8946a}.at-satir-arasi .sa-soru:empty,.at-satir-arasi .sa-ybil:empty{display:none}
+.at-satir-arasi .sa-yanit{gap:8px}
+.at-satir-arasi .sa-yanit button{min-height:48px;padding:10px 14px;border:1px solid var(--cizgi2);border-radius:10px;background:var(--yuzey);text-align:left;font:400 1.04rem/1.45 var(--okuma)}
+.at-satir-arasi .sa-yanit [aria-pressed=true]{border-color:var(--metin);box-shadow:inset 0 0 0 1px var(--metin)}
+.at-satir-arasi .sa-ybil{padding-left:14px;border-left:2px solid var(--ana);font-size:.98rem;line-height:1.55}
 .at-satir-arasi .sa-devam{display:grid;gap:16px;justify-items:start}.at-satir-arasi :is(.sa-alt,.sa-aciklar,.sa-devam):empty{display:none}
 .at-satir-arasi .sa-son{font:400 1.14rem/1.6 var(--okuma)}.at-satir-arasi [tabindex="-1"]:focus{outline:none}
 .at-satir-arasi .sa-devam h4{margin-bottom:6px}
@@ -60,3 +65,4 @@
 .at-satir-arasi .sa-sayfa{padding:16px 16px 18px}.at-satir-arasi .sa-sayfa.sol{background:none;border-right:0;border-bottom:1px solid #cbb684}.at-satir-arasi .sa-sayfa.sag{padding:8px 10px 24px;background:none}
 .at-satir-arasi :is(.sa-alt,.sa-kendi,.sag>.at-dugmeler){padding:0 6px}.at-satir-arasi .sa-kendi{padding-top:12px}
 .at-satir-arasi .sa-ayrac{grid-template-columns:repeat(8,minmax(0,1fr))}.at-satir-arasi .sa-cizim svg{height:156px}.at-satir-arasi .sa-iz-kutu{margin:10px 0 8px}}
+@media(max-width:375px){.at-satir-arasi .sa-ayrac{grid-template-columns:repeat(4,minmax(0,1fr))}.at-satir-arasi .sa-ayrac button{transform:none;border-left-width:1px;margin-left:-1px}.at-satir-arasi .sa-ayrac button:nth-child(4n+1){margin-left:0}.at-satir-arasi .sa-ayrac button:first-child{border-radius:8px 0 0}.at-satir-arasi .sa-ayrac button:nth-child(4){border-top-right-radius:8px}.at-satir-arasi .sa-ayrac button:last-child{border-radius:0}}

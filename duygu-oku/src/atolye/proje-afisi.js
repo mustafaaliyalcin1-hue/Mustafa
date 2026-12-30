@@ -175,6 +175,8 @@ function kunye(K, Y, v, x0, x1, y, r, silik) {
     var x = x0 + a[2] * g, en = a[3] * g, t = (a[1] || '').trim(); yazi(Y, a[0], x, y, { b: 13, k: 500, r: silik });
     if (!t) { s += '<path d="M' + yuv(x) + ' ' + (y + 31) + 'h' + yuv(en) + '" stroke="' + silik + '" stroke-width="1.4" stroke-dasharray="1.5 5" stroke-linecap="round" fill="none"/>'; return; }
     var b = sigan(t, en, 21, 15, 600, 'o'), sat = sar(t, en, b, 600, 'o'); if (sat.length > 1) { b = 14.5; sat = sar(t, en, b, 600, 'o'); }
+    while (sat.length > 2 && b > 11) { b -= .5; sat = sar(t, en, b, 600, 'o'); } // uzun okul adı kesilmesin, küçülerek iki satıra sığsın
+    if (sat.length > 2) { sat = sat.slice(0, 2); sat[1] += '…'; }
     sat.slice(0, 2).forEach(function (c, i) { var w = sigan(c, en, b, 8, 600, 'o'); yazi(Y, c, x, y + (sat.length > 1 ? 17 : 25) + i * 16, { b: w, k: 600, f: 'o', r: r }); });
   }); return s;
 }
@@ -263,7 +265,8 @@ DO.atolye.ekle({
   id: 'proje-afisi', ad: 'Proje Afişi', oda: 'sinif', ikon: 'image', sure: '2 dk', sira: 6, kapak: KAPAK,
   ozet: 'Okul panosu için projeyi anlatan afişi seç, adını ekle, yazdır.',
   kur: function (kok, a) {
-    var el = a.el, v = { ad: '', sinif: '', okul: '', soz: 0 }, tur = 'gok', boy = 'a4', yakin = false, bitti = false, son = null;
+    var el = a.el, kayit = a.yukle({}) || {}, v = { ad: '', sinif: '', okul: '', soz: SOZLER[kayit.soz] ? +kayit.soz : 0 }, tur = TASARIM[kayit.tur] ? kayit.tur : 'gok', boy = /^(a4|a3|iki)$/.test(kayit.boy) ? kayit.boy : 'a4', yakin = false, son = null;
+    function sakla() { a.kaydet({ tur: tur, soz: v.soz, boy: boy }); } // yalnızca seçimler saklanır; ad, sınıf, okul saklanmaz
     var BOYLAR = [['a4', 'A4', 'Okuldaki yazıcı için'], ['a3', 'A3', 'Kırtasiyede bastırmak için'], ['iki', 'İki A4’ten A3', 'Kenarlarını kes, iki yarıyı yapıştır']];
     var on = el('div', { class: 'pa-onizleme', tabindex: '0', role: 'group', 'aria-label': 'Afiş önizlemesi' }), durum = el('p', { class: 'gizli-metin', role: 'status' });
     var yakinD = el('button', { type: 'button', class: 'dugme sade', 'aria-pressed': 'false', onclick: function () { yakin = !yakin; yakinD.setAttribute('aria-pressed', String(yakin)); yakinD.replaceChildren(yakin ? a.ikon('zoom-out') : a.ikon('zoom-in'), yakin ? 'Tamamını göster' : 'Yakından bak'); on.classList.toggle('pa-yakin', yakin); on.scrollTop = 0; if (yakin) { on.scrollLeft = (on.scrollWidth - on.clientWidth) / 2; on.focus({ preventScroll: true }); } } }, [a.ikon('zoom-in'), 'Yakından bak']);
@@ -276,11 +279,11 @@ DO.atolye.ekle({
     function secenek(ad, baslik, sinif, liste, secili, degis) {
       return el('fieldset', { class: 'pa-grup ' + sinif }, [el('legend', {}, baslik)].concat(liste.map(function (s) { return el('label', {}, [el('input', { type: 'radio', name: 'pa-' + ad, value: s[0], checked: s[0] === secili, onchange: function () { degis(s[0]); } }), s[3] || null, el('span', {}, [el('strong', {}, s[1]), s[2] ? el('small', {}, s[2]) : null])]); })));
     }
-    var tasarimlar = secenek('t', 'Tasarım', 'pa-tasarim', Object.keys(TASARIM).map(function (k) { return [k, TASARIM[k].ad, TASARIM[k].acik, el('span', { class: 'pa-mini pa-mini-' + k })]; }), tur, function (k) { tur = k; ciz(); durum.textContent = TASARIM[k].ad + ' seçildi.'; });
-    var sozler = secenek('s', 'Başlığın altındaki cümle', 'pa-soz', SOZLER.map(function (s, i) { return [String(i), s]; }), '0', function (i) { v.soz = +i; ciz(); kucukler(); durum.textContent = 'Afişin cümlesi değişti.'; });
-    var boylar = secenek('b', 'Kâğıt', 'pa-boy', BOYLAR, boy, function (k) { boy = k; });
+    var tasarimlar = secenek('t', 'Tasarım', 'pa-tasarim', Object.keys(TASARIM).map(function (k) { return [k, TASARIM[k].ad, TASARIM[k].acik, el('span', { class: 'pa-mini pa-mini-' + k })]; }), tur, function (k) { tur = k; sakla(); ciz(); durum.textContent = TASARIM[k].ad + ' seçildi.'; });
+    var sozler = secenek('s', 'Başlığın altındaki cümle', 'pa-soz', SOZLER.map(function (s, i) { return [String(i), s]; }), String(v.soz), function (i) { v.soz = +i; sakla(); ciz(); kucukler(); durum.textContent = 'Afişin cümlesi değişti.'; });
+    var boylar = secenek('b', 'Kâğıt', 'pa-boy', BOYLAR, boy, function (k) { boy = k; sakla(); durum.textContent = 'Kâğıt: ' + BOYLAR.find(function (b) { return b[0] === k; })[1] + '.'; });
     var bekle = 0;
-    function alan(k, ad, uzun, ipucu) { var g = el('input', { type: 'text', class: 'alan', id: 'pa-a-' + k, maxlength: uzun, autocomplete: 'off', placeholder: ipucu, oninput: function () { v[k] = g.value; clearTimeout(bekle); bekle = a.sonra(ciz, 120); } }); return el('div', { class: 'pa-alan pa-alan-' + k }, [el('label', { for: 'pa-a-' + k }, ad), g]); }
+    function alan(k, ad, uzun, ipucu) { var g = el('input', { type: 'text', class: 'alan', id: 'pa-a-' + k, maxlength: uzun, autocomplete: 'off', placeholder: ipucu, oninput: function () { v[k] = g.value; clearTimeout(bekle); bekle = a.sonra(function () { ciz(); durum.textContent = g.value.trim() ? ad.replace(/[ıiu]n$/, '') + ' afişe yazıldı: ' + g.value.trim() : 'Bu alan boş, afişte elle yazmak için çizgi var.'; }, 400); } }); return el('div', { class: 'pa-alan pa-alan-' + k }, [el('label', { for: 'pa-a-' + k }, ad), g]); }
     var bilgiler = el('div', { class: 'pa-bilgi', role: 'group', 'aria-label': 'Afişe yazılacak bilgiler' }, [alan('ad', 'Adın', 48, 'İstersen yalnızca ilk adın'), alan('sinif', 'Sınıfın', 12, 'Örnek: 7-B'), alan('okul', 'Okulun', 70, 'Okulun adı'), el('p', { class: 'kucuk soluk' }, 'Yazdıkların kaydedilmez, buradan çıkınca silinir. Boş bıraktığın yere afişte elle yazman için çizgi çıkar.')]);
 
     /* Yazdırma: kâğıt boyu yalnızca yazdırırken geçerli bir @page ile verilir */
@@ -304,14 +307,16 @@ DO.atolye.ekle({
       i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMetni(p.cizim, 'width="' + W + '" height="' + H + '"'));
     }
     function bitir() {
-      if (bitti) return; bitti = true;
-      a.bitir({ baslik: 'Afişin hazır', metin: 'Asmadan önce bir kez daha oku: adın, sınıfın ve okulun istediğin gibi mi? Panoya asmak için öğretmeninden izin almayı unutma. Başka bir tasarım denemek istersen yukarıdaki seçenekler açık.', duygular: ['Gurur', 'Heyecan'] });
+      var bos = !(v.ad.trim() && v.sinif.trim() && v.okul.trim()), m = bos ? 'Boş bıraktığın çizgileri kalemle doldurabilirsin. ' : 'Asmadan önce bir kez daha oku: adın, sınıfın ve okulun doğru yazılmış mı? ';
+      if (tur === 'harita') m += 'Haritayı kuru boya ya da keçeli kalemle renklendir; her adaya, sana o duyguyu anımsatan rengi verebilirsin. ';
+      if (boy === 'iki') m += 'İki sayfanın beyaz kenarlarını kes, alt yarıyı üst yarının altına hizala ve arkadan bantla. '; else if (boy === 'a3') m += 'Yazıcın A3 basmıyorsa resmi indirip kırtasiyede bastırabilirsin. ';
+      a.bitir({ baslik: 'Afişin hazır', metin: m + 'Panoya asmak için öğretmeninden izin almayı unutma. Başka bir tasarım denemek istersen yukarıdaki seçenekler açık.', duygular: ['Gurur', 'Heyecan'] });
     }
     var resimD = el('button', { type: 'button', class: 'dugme ikincil', onclick: resim }, [a.ikon('download'), 'Resim olarak indir']), cerceve = document.documentElement.classList.contains('cercevede');
     if (cerceve) resimD.classList.remove('ikincil'); // başka sayfanın içinde yazdırma çalışmaz, ana eylem indirme olur
     var yazdirD = cerceve ? null : el('button', { type: 'button', class: 'dugme', onclick: yazdir }, [a.ikon('printer'), 'Yazdır']);
 
-    kok.append(el('p', { class: 'giris' }, 'Bir tasarım seç, adını ekle, okul panosuna as. Afişteki cümleler projenin kendi metninden gelir.'),
+    kok.append(el('p', { class: 'giris' }, 'Üç adımda afişin hazır: bir tasarım seç, adını ve okulunu yaz, sonra yazdır ya da resim olarak indir. Afişteki cümleler projenin kendi metninden gelir.'),
       el('div', { class: 'pa-duzen' }, [tasarimlar, el('div', { class: 'pa-sag' }, [on, yakinD]), el('div', { class: 'pa-ayar' }, [bilgiler, sozler, boylar, el('div', { class: 'at-dugmeler' }, [yazdirD, resimD])])]), durum);
     ['ad', 'sinif', 'okul'].forEach(function (k) { a.guvenli(kok.querySelector('#pa-a-' + k)); });
     ciz(); kucukler(); yaziHazir().then(function () { if (kok.isConnected) { ciz(); kucukler(); } });

@@ -1,7 +1,7 @@
 .at-ben-dili .bt-ust{display:grid;gap:4px;scroll-margin-top:12px}
 .at-ben-dili .bt-baslik:focus{outline:none}
 .at-ben-dili .bt-anlat{max-width:70ch}
-.at-ben-dili .bt-is{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0;border-radius:var(--kose);overflow:hidden;box-shadow:0 10px 26px rgba(30,40,30,.16)}
+.at-ben-dili .bt-is{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0;border-radius:var(--kose);overflow:hidden;box-shadow:0 10px 26px rgba(30,40,30,.16);scroll-margin-top:8px}
 /* Sahne */
 .at-ben-dili .bt-sahne{display:flex;flex-direction:column;gap:22px;padding-top:16px;overflow:hidden;scroll-margin-top:8px}
 .at-ben-dili .bt-cizim{margin-top:auto}
@@ -46,6 +46,8 @@
 .at-ben-dili .bt-parca .nokta{width:12px;height:12px}
 .at-ben-dili .bt-sonuc{display:grid;gap:8px;padding:13px 16px;border-radius:4px 12px 12px 4px;background:#fffaf0;color:#2a2118;line-height:1.55;box-shadow:inset 4px 0 0 #8f6039}
 .at-ben-dili .bt-sonuc:focus{outline:none}
+.at-ben-dili .bt-karar{display:flex;align-items:center;gap:8px;font-weight:600;color:#174f3d}
+.at-ben-dili .bt-karar:has(+p strong){color:#8a3319}
 .at-ben-dili .bt-tezgah .dugme{border-color:#174f3d;background:#1f6b52;color:#fff}
 .at-ben-dili .bt-tezgah .dugme:hover{background:#174f3d}
 .at-ben-dili .bt-tezgah .dugme.ikincil{background:#fbf0da;color:#2a2118;border-color:#8f6039}
@@ -82,6 +84,6 @@
 }
 /* Geniş ekranda tezgâh uzarsa sahne üstte kalır, altında tezgâhın tahtası görünür */
 @media(min-width:721px){
-.at-ben-dili .bt-is{overflow:clip;background:#c08f5a}
+.at-ben-dili .bt-is{overflow:clip;background:#c08f5a;scroll-margin-top:34px}
 .at-ben-dili .bt-sahne{position:sticky;top:8px;align-self:start;min-height:min(100%,500px)}
 }

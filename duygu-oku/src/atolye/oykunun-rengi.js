@@ -84,7 +84,16 @@ var OYKU = [
       'Zeynep provalar boyunca mukavvadan bir orman kurdu; her ağacın gövdesine küçük bir kapı çizdi.',
       'Oyun gecesi Baran ikinci perdede sözünü unuttu.', 'Salon sustu, perde arkasında Zeynep nefesini tuttu.', 'Baran en yakın ağaca yürüdü, küçük kapıyı tıklattı ve “Burada biri olmalıydı,” diyerek oyuna döndü.', 'Alkış bittiğinde ışıklar bir süre daha ormanın üstünde kaldı.'],
     o: [{ ad: 'İpek', in: 'İpek’in', v: 'm2:Koridor dolunca ben de listeyi merak ettim.|k3:En altta olmak canını sıkmıştır; hayal kırıklığı gördüm.|k2:İçinden “Neden ben değilim?” demiş olabilir.|o2:Haksızlık gibi gelmiş olmalı, Baran istemiyordu bile.|k2b:Hem kutluyor hem üzülüyor, ikisi aynı cümlede.|b2:Arkadaşının üzüldüğünü fark etti bence.|u3:Dekoru kendi işi yapmış, her kapıda emek var.|g3:Sahnede söz unutmayı düşünmek bile beni geriyor.|g3b:Nefesini tuttuysa Baran için endişelenmiş.|b3:Küçük kapı ikisini aynı oyunda buluşturdu.|u3:Işık ormanda kalınca Zeynep de alkışlandı diye okudum.' },
-      { ad: 'Arda', in: 'Arda’nın', v: 'g2:Liste beklemek beni hep gerer.|r1:Adını bulmuş. Ne hissettiğini henüz bilmiyorum.|m1:Baran’ın adını görünce şaşırdım.|m2:Şaşkınlık ağır bastı; demek ki fikri değişmiş.|b2:Sesi kısık da olsa arkadaşını kutluyor.|k2:Baran kendini biraz suçlu hissetti sanki.|m3:Her ağaca kapı çizmek, meraklı birinin işi.|k2:Herkesin önünde unutmak utandırıcı olabilir.|g2:O sessizlik bana uzun sürmüş gibi geldi.|u3m:Çözümü bulunca içim ferahladı.|b2:Kimse ormandan ayrılmak istememiş gibi geldi.' }] }
+      { ad: 'Arda', in: 'Arda’nın', v: 'g2:Liste beklemek beni hep gerer.|r1:Adını bulmuş. Ne hissettiğini henüz bilmiyorum.|m1:Baran’ın adını görünce şaşırdım.|m2:Şaşkınlık ağır bastı; demek ki fikri değişmiş.|b2:Sesi kısık da olsa arkadaşını kutluyor.|k2:Baran kendini biraz suçlu hissetti sanki.|m3:Her ağaca kapı çizmek, meraklı birinin işi.|k2:Herkesin önünde unutmak utandırıcı olabilir.|g2:O sessizlik bana uzun sürmüş gibi geldi.|u3m:Çözümü bulunca içim ferahladı.|b2:Kimse ormandan ayrılmak istememiş gibi geldi.' }] },
+  { id: 'bisiklet', ad: 'Mavi Bisiklet', ornek: 'Bir Tur Daha', res: '<path d="M4 53h52" stroke="#8c7f63" stroke-width="2.5" stroke-linecap="round"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="41" r="10.5" stroke="#4a412f" stroke-width="3"/><circle cx="45" cy="41" r="10.5" stroke="#4a412f" stroke-width="3"/><path d="M15 41l9-17h15l6 17M24 24l7 17h-16M31 41l8-17" stroke="#2f7fc4" stroke-width="3"/><path d="M20 23h8" stroke="#6b4a33" stroke-width="4"/><path d="M39 24l-2-6h5" stroke="#6b4a33" stroke-width="3"/></g><circle cx="31" cy="41" r="2.5" fill="#4a412f"/>',
+    par: [2, 2, 3, 2, 2], duy: { gerilim: 'Kaygı', ofke: 'Öfke', bag: 'Şefkat', kesif: 'Hayret', kendilik: 'Utanç', umut: 'Gurur' },
+    c: ['Deniz on iki yaşındaydı ve hâlâ bisiklet süremiyordu.', 'Bunu sınıfta kimse bilmiyordu; bisiklet gezisinin listesine adını yazarken eli biraz titredi.',
+      'Cumartesi sabahı ablası Ece, eski mavi bisikleti bodrumdan çıkardı.', '“Seleyi ben tutacağım,” dedi, “bırakmak yok.”',
+      'İlk denemede Deniz üç metre gidip çimlere devrildi.', 'Karşı balkondan küçük bir çocuk kıkırdadı.', 'Deniz bisikleti yerde bırakıp kaldırıma oturdu, dizindeki çimleri silkeledi.',
+      'Ece yanına çömeldi: “Ben öğrenirken dosdoğru çöp kovasına girmiştim.”', 'Deniz istemeden güldü, sonra yeniden seleye çıktı.',
+      'Sokağın sonuna vardığında arkasına baktı; Ece çoktan kaldırımda durmuş, el sallıyordu.', 'Deniz frene basmadı, bir tur daha attı.'],
+    o: [{ ad: 'Yağmur', in: 'Yağmur’un', v: 'k2:Yaşıtları sürerken sürememek onu utandırıyor diye düşündüm.|g3:Eli titriyorsa içinde sakladığı bir kaygı var.|b2:Ablası sabah sabah onun için uğraşıyor.|b3:“Bırakmak yok” sözü bana güven verdi.|k2:Hemen düşmek hevesini kırmıştır.|k3o:Birinin gülmesi hem utandırır hem kızdırır.|k2:Kaldırıma oturunca vazgeçmek üzere sandım.|b3:Ablası kendi düşüşünü anlatarak onu yalnız bırakmadı.|u2:Gülünce yeniden deneyecek gücü buldu.|m3u:Tek başına sürdüğünü görünce çok şaşırmıştır.|u3:Bir tur daha atması bana gurur gibi geldi.' },
+      { ad: 'Kaan', in: 'Kaan’ın', v: 'r1:Bu cümle bana yalnızca bilgi verdi.|g2k:Sır taşımak insanı gerer; biraz da utanıyor bence.|m2:Bodrumdan çıkan eski bisikleti merak ettim.|g2:Söz verilse bile düşmekten korkuyor olabilir.|g2:Devrilince ben de irkildim.|o2:Çocuğun gülmesi bana haksızlık gibi geldi.|o2k:Bence en çok kendine kızdı.|m2b:Ablasının da düştüğünü öğrenmek onu şaşırtmıştır.|u2:İstemeden gülmek, içinin hafiflediğini gösteriyor.|b2:El sallayan abla “Sana güveniyorum” diyor gibi.|u3:Frene basmaması, artık korkmadığını düşündürdü.' }] }
 ];
 var HARF = { g: 'gerilim', o: 'ofke', b: 'bag', m: 'kesif', k: 'kendilik', u: 'umut', r: 'r' };
 OYKU.forEach(o => { o.o.forEach(k => { k.v = k.v.split('|').map(s => { var i = s.indexOf(':'); return { k: HARF[s[0]], f: +s[1], i: HARF[s.slice(2, i)], n: s.slice(i + 1) }; }); }); });
@@ -103,7 +112,7 @@ DO.atolye.ekle({
   function sakla() { S.s = oyku.id; a.kaydet(S); }
   function siradaki(n) { for (var j = 1; j <= B.length; j++) if (!B[(n + j) % B.length]) return (n + j) % B.length; return -1; }
   var raf = el('div', { class: 'or-raf', role: 'group', 'aria-label': 'Öykü seç' }), yer = kutu('or-yer');
-  kok.append(el('p', { class: 'giris' }, 'Bir öykü seç, yavaşça oku ve her cümleye sende uyandırdığı rengi ver.'), raf, yer);
+  kok.append(el('p', { class: 'giris' }, 'Bir öykü seç ve yavaşça oku. Her cümle sende hangi duyguyu uyandırıyorsa boya kutusundan o rengi seç. Doğru ya da yanlış renk yok.'), raf, yer);
   function bitisSil() { var e = kok.querySelector('.at-bitis'); if (e) e.remove(); }
   function basa() { raf.scrollIntoView({ block: 'nearest' }); R.c[aktif].focus({ preventScroll: true }); }
   function rafCiz() {
@@ -122,20 +131,26 @@ DO.atolye.ekle({
     var n = 0, sayfa = el('article', { class: 'or-sayfa', 'aria-label': oyku.ad }); sayfa.innerHTML = resim(oyku, 'or-resim'); sayfa.append(el('h3', {}, oyku.ad)); R.c = [];
     oyku.par.forEach(say => { var p = el('p'); for (var j = 0; j < say; j++, n++) (i => {
       var not = el('span', { class: 'gizli-metin' }), ik = el('span', { class: 'or-im', 'aria-hidden': 'true' });
-      var c = el('span', { class: 'or-c', role: 'button', tabindex: '0', onclick: () => sec(i), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sec(i); } } }, [oyku.c[i], ik, not]); c.not = not; c.im = ik;
+      var c = el('span', { class: 'or-c', role: 'button', tabindex: '0', onclick: () => sec(i), onkeydown: e => tus(e, i) }, [oyku.c[i], ik, not]); c.not = not; c.im = ik;
       R.c[i] = c; p.append(c, ' ');
     })(n); sayfa.append(p); });
-    R.soru = el('p', { class: 'or-soru', role: 'status' });
+    R.soru = el('p', { class: 'or-soru', role: 'status' }); R.alt = el('small', { class: 'or-alt' });
     R.firca = [1, 2, 3].map(f => { var b = dug('', () => { firca = f; var v = B[aktif]; if (v && v.k !== 'r') { v.f = f; sakla(); canlan(); } tazele(); }, null, { 'aria-label': 'Fırça: ' + FIRCA[f], title: FIRCA[f] + ' fırça' }); b.innerHTML = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M6 14q8-7 14-2t14-3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="' + [0, 2.5, 6, 11][f] + '"/></svg>'; return b; });
     R.kap = KUME.concat('r').map(k => {
-      var b = dug('or-kap', () => ver(k), [el('span', { class: 'or-boya' + (k === 'r' ? ' or-yok' : '') }, ikonu(k)), ikiSatir(KISA[k], k === 'r' ? 'burada renk görmedim' : kucult(k, 2))], { 'data-kume': k === 'r' ? null : k }); b.k = k; return b;
+      var b = dug('or-kap', () => ver(k), [el('span', { class: 'or-boya' + (k === 'r' ? ' or-yok' : '') }, ikonu(k)), ikiSatir(KISA[k], k === 'r' ? 'burada renk görmedim' : k === 'ofke' ? 'kızgınlık, haksızlığa tepki' : kucult(k, 2))], { 'data-kume': k === 'r' ? null : k }); b.k = k; return b;
     });
     R.iki = dug('or-kap', () => { iki = !iki; tazele(); }, [el('span', { class: 'or-boya or-bos' }, a.ikon('blend')), ikiSatir('İki renk', 'bir cümleye iki duygu')]);
     R.gor = dug('dugme', () => sonuc(true), [a.ikon('brush'), 'Dalgamı gör']);
-    var palet = el('div', { class: 'or-palet', role: 'group', 'aria-label': 'Boya kutusu' }, [kutu('or-bas', [R.soru, el('div', { class: 'or-firca', role: 'group', 'aria-label': 'Fırça kalınlığı: duygu ne kadar güçlü?' }, R.firca)]), kutu('or-kaplar', R.kap.concat(R.iki)), R.gor]);
-    yer.replaceChildren(cizim, kutu('or-iki-sutun', [el('div', {}, [sayfa,
-      el('details', { class: 'or-acik' }, [el('summary', {}, 'Renkler ve fırçalar ne anlatıyor?'), el('ul', { class: 'liste' }, KUME.map(k => el('li', { 'data-kume': k }, [el('strong', {}, DO.kumeler[k] + ': '), kucult(k) + '.'])).concat(el('li', {}, [el('strong', {}, 'Fırça: '), 'İnce fırça hafif, kalın fırça güçlü bir duygu demek. Boyadığın cümleye dokunup rengini her zaman değiştirebilirsin.'])))])]), palet]));
+    var palet = el('div', { class: 'or-palet', role: 'group', 'aria-label': 'Boya kutusu' }, [kutu('or-bas', [el('div', {}, [R.soru, R.alt]), el('div', { class: 'or-firca', role: 'group', 'aria-label': 'Fırça kalınlığı: duygu ne kadar güçlü?' }, R.firca)]), kutu('or-kaplar', R.kap.concat(R.iki)), R.gor]);
+    yer.replaceChildren(cizim, kutu('or-iki-sutun', [el('div', { class: 'or-sol' }, [
+      el('details', { class: 'or-acik' }, [el('summary', {}, 'Renkler ve fırçalar ne anlatıyor?'), el('ul', { class: 'liste' }, KUME.map(k => el('li', { 'data-kume': k }, [el('strong', {}, DO.kumeler[k] + ': '), kucult(k) + '.'])).concat(el('li', {}, [el('strong', {}, 'Fırça: '), 'İnce fırça hafif, kalın fırça güçlü bir duygu demek. Boyadığın cümleye dokunup rengini her zaman değiştirebilirsin.']), el('li', {}, [el('strong', {}, 'Klavye: '), 'Ok tuşlarıyla cümleler arasında gez, Enter ile boya kutusuna geç.'])))]), sayfa]), palet]));
     tazele(); ciz();
+  }
+  // Klavye: cümleler tek sekme durağıdır; oklarla gezilir, Enter boya kutusuna geçer
+  function tus(e, i) {
+    var n = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: B.length - 1 }[e.key];
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sec(i); (R.kap.find(b => b.getAttribute('aria-pressed') === 'true') || R.kap[0]).focus(); }
+    else if (n != null) { e.preventDefault(); sec(Math.max(0, Math.min(B.length - 1, n))); R.c[aktif].focus(); }
   }
   function sec(i) { aktif = i; iki = !!(B[i] && B[i].i); if (B[i] && B[i].k !== 'r') firca = B[i].f; tazele(); canlan(); }
   function ver(k) {
@@ -148,11 +163,12 @@ DO.atolye.ekle({
   function tazele() {
     var bitti = B.every(Boolean);
     R.c.forEach((c, i) => {
-      var v = B[i]; c.className = 'or-c' + (i === aktif ? ' or-simdi' : '') + (v ? ' or-boyali or-f' + v.f : ''); if (i === aktif) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+      var v = B[i]; c.className = 'or-c' + (i === aktif ? ' or-simdi' : '') + (v ? ' or-boyali or-f' + v.f : ''); c.tabIndex = i === aktif ? 0 : -1; if (i === aktif) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
       c.style.setProperty('--r1', v ? RENK[v.k] + (v.k === 'r' ? '55' : '66') : ''); c.style.setProperty('--r2', v ? RENK[v.i || v.k] + (v.k === 'r' ? '55' : '66') : '');
       c.not.textContent = ` (${i + 1}. cümle, ${adi(v)})`; c.im.replaceChildren(...v ? ['\u00a0', ikonu(v.k)].concat(v.i ? ikonu(v.i) : []) : []);
     });
     R.soru.textContent = iki && B[aktif] && !B[aktif].i && B[aktif].k !== 'r' ? KISA[B[aktif].k] + ' yanına hangi renk?' : bitti ? (aktif + 1) + '. cümle: ' + adi(B[aktif]).split(',')[0] : (aktif + 1) + '. cümle hangi renk?';
+    R.alt.replaceChildren(el('span', {}, B.filter(Boolean).length + '/' + B.length + ' boyandı'), el('span', {}, FIRCA[firca] + ' fırça'));
     R.firca.forEach((b, i) => bas(b, firca === i + 1));
     R.kap.forEach(b => { var v = B[aktif]; bas(b, v && (v.k === b.k || v.i === b.k)); });
     bas(R.iki, iki); R.gor.hidden = !bitti;
@@ -169,8 +185,8 @@ DO.atolye.ekle({
     var h = dar ? 84 : 104, u1 = h + 34, T = 2 * h + 34 + 30 + 10, o = oyku.o[okur], s = (W - 2 * P) / B.length;
     d = dalga({ p: 'or-a', x: P, w: W - 2 * P, y: u1, h: h, yon: 1, v: B, H: H }); d2 = dalga({ p: 'or-b', x: P, w: W - 2 * P, y: u1 + 30, h: h, yon: -1, v: o.v });
     ic = `<rect x="${(P + bak * s).toFixed(1)}" y="4" width="${s.toFixed(1)}" height="${T - 8}" rx="6" fill="#e9d9b2"/>` + d.svg + d2.svg;
-    B.forEach((v, i) => { var x = (P + (i + .5) * s).toFixed(1); ic += (i === bak ? `<circle cx="${x}" cy="${u1 + 15}" r="13" fill="#2f2a20"/>` : '') + `<text x="${x}" y="${u1 + 20}" text-anchor="middle" font-size="14" font-weight="600" fill="` + (i === bak ? '#fbf3e1' : '#4a412f') + `">${i + 1}</text>`; });
-    cizim.innerHTML = `<svg viewBox="0 0 ${W} ${T}">` + ic + kayik(d.tepe(tekne + .5), dar ? .8 : 1.1) + '</svg>';
+    B.forEach((v, i) => { var x = (P + (i + .5) * s).toFixed(1), es = v.k === o.v[i].k; ic += (i === bak ? `<circle cx="${x}" cy="${u1 + 15}" r="13" fill="#2f2a20"/>` : es ? `<circle cx="${x}" cy="${u1 + 15}" r="12" fill="#fbf3e1" stroke="#4a412f" stroke-width="1.6"/>` : '') + `<text x="${x}" y="${u1 + 20}" text-anchor="middle" font-size="14" font-weight="600" fill="` + (i === bak ? '#fbf3e1' : '#4a412f') + `">${i + 1}</text>`; });
+    cizim.innerHTML = `<svg viewBox="0 0 ${W} ${T}" role="img" aria-label="Üstte senin dalgan, altta ${o.in} dalgası. Cümleleri aşağıdaki ok düğmeleriyle gezebilirsin.">` + ic + kayik(d.tepe(tekne + .5), dar ? .8 : 1.1) + '</svg>';
   }
   function canlan() {
     if (durKare) durKare(); durKare = null; var h0 = H.slice(), h1 = B.map(oran), t0 = tekne, t1 = gorunum === 'boya' ? aktif : bak;
@@ -181,18 +197,21 @@ DO.atolye.ekle({
   function sonuc(yeni) {
     gorunum = 'sonuc'; H = B.map(yeni && !a.sakin ? () => .12 : oran); bak = 0; for (var i = 0; i < B.length; i++) if (B[i].k !== oyku.o[okur].v[i].k) { bak = i; break; } tekne = bak;
     cizim = el('div', { class: 'or-kagit or-cift', onclick: e => { var r = cizim.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - 14) / (r.width - 28) * B.length); git(Math.max(0, Math.min(B.length - 1, i))); } });
-    R.okurAd = el('p', { class: 'or-kim' }); R.okurlar = oyku.o.map((o, n) => { return dug('', () => { okur = n; sonucTazele(); ciz(); }, o.ad); });
+    R.okurAd = el('p', { class: 'or-kim' }); R.uyum = el('p', { class: 'or-uyum' }); R.okurlar = oyku.o.map((o, n) => { return dug('', () => { okur = n; sonucTazele(); ciz(); }, o.ad); });
     R.no = el('strong', { class: 'or-no' }); R.cumle = el('blockquote', { class: 'or-alinti' }); R.sen = el('div'); R.o = el('div'); R.soz = el('p', { class: 'or-soz' }); R.neden = el('p');
-    var ad = el('input', { type: 'text', class: 'alan', id: 'or-ad', maxlength: '40', autocomplete: 'off', placeholder: 'Örneğin: ' + { semsiye: 'Islak Omuzlar', radyo: 'Tozlu Şehir', orman: 'Tıklatılan Kapı' }[oyku.id] }); ad.value = kayit(oyku).ad || '';
+    var ad = el('input', { type: 'text', class: 'alan', id: 'or-ad', maxlength: '40', autocomplete: 'off', placeholder: 'Örneğin: ' + ({ semsiye: 'Islak Omuzlar', radyo: 'Tozlu Şehir', orman: 'Tıklatılan Kapı' }[oyku.id] || oyku.ornek) }); ad.value = kayit(oyku).ad || '';
     ad.addEventListener('input', () => { kayit(oyku).ad = ad.value; sakla(); });
-    var baslik = el('h3', { tabindex: '-1' }, 'İki okur, iki dalga');
+    var baslik = el('h3', { tabindex: '-1' }, 'İki okur, iki dalga'), silD = dug('dugme sade', () => {
+      if (silD.emin) { S.r[oyku.id] = null; ac(oyku); basa(); return; }
+      silD.emin = true; silD.textContent = 'Emin misin? Silmek için yeniden bas'; a.sonra(() => { silD.emin = false; silD.textContent = 'Silip yeniden boya'; }, 5000);
+    }, 'Silip yeniden boya');
     yer.replaceChildren(kutu('or-sonuc', [baslik, el('p', {}, sekil()),
       kutu('or-okurlar', [el('span', { id: 'or-ok' }, 'Örnek okur:'), el('div', { class: 'or-dilim', role: 'group', 'aria-labelledby': 'or-ok' }, R.okurlar)]),
-      el('figure', { class: 'or-fig' }, [el('p', { class: 'or-kim' }, 'Senin dalgan'), cizim, R.okurAd]),
+      el('figure', { class: 'or-fig' }, [el('p', { class: 'or-kim' }, 'Senin dalgan'), cizim, R.okurAd, R.uyum]),
       el('section', { class: 'or-bakis', 'aria-label': 'Cümleye yakından bak' }, [kutu('or-gez', [dug('dugme ikincil', () => git((bak + B.length - 1) % B.length), a.ikon('arrow-left'), { 'aria-label': 'Önceki cümle' }), R.no, dug('dugme ikincil', () => git((bak + 1) % B.length), a.ikon('arrow-right'), { 'aria-label': 'Sonraki cümle' })]),
         el('div', { class: 'or-oku', role: 'status' }, [R.cumle, kutu('or-yan', [R.sen, R.o]), R.soz])]), anahtar(),
       kutu('or-adla', [el('label', { for: 'or-ad' }, 'Dalgana bir ad ver'), ad]),
-      kutu('at-dugmeler', [dug('dugme', bitti, [a.ikon('check'), 'Tamamla']), dug('dugme ikincil', indir, [a.ikon('download'), 'Resmi indir']), dug('dugme sade', () => { boya(); bitisSil(); basa(); }, 'Renkleri değiştir'), dug('dugme sade', () => { S.r[oyku.id] = null; ac(oyku); basa(); }, 'Silip yeniden boya')]),
+      kutu('at-dugmeler', [dug('dugme', bitti, [a.ikon('check'), 'Tamamla']), dug('dugme ikincil', indir, [a.ikon('download'), 'Resmi indir']), dug('dugme sade', () => { boya(); bitisSil(); basa(); }, 'Renkleri değiştir'), silD]),
       el('p', { class: 'kucuk soluk' }, 'Örnek okurlar bu etkinlik için yazıldı. Onların rengi cevap anahtarı değil, başka bir okuma.')]));
     a.guvenli(ad); sonucTazele(); if (yeni) { canlan(); baslik.focus({ preventScroll: true }); yer.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); } else ciz();
   }
@@ -211,7 +230,8 @@ DO.atolye.ekle({
   function git(i) { bak = i; sonucTazele(); canlan(); }
   function sonucTazele() {
     var o = oyku.o[okur], ov = o.v[bak], v = B[bak], ayni = v.k === ov.k && v.k !== 'r', ortak = !ayni && [v.k, v.i].some(k => k && k !== 'r' && (k === ov.k || k === ov.i));
-    R.okurAd.textContent = o.in + ' dalgası'; R.okurlar.forEach((b, n) => bas(b, n === okur));
+    R.okurAd.textContent = o.in + ' dalgası'; var es = B.map((x, i) => x.k === o.v[i].k ? (i + 1) + '.' : '').filter(Boolean);
+    R.uyum.textContent = es.length ? `${o.ad} ile aynı renkte buluştuğunuz cümleler: ${es.join(', ')} (${B.length} cümleden ${es.length}; dalgada numarası halkalı olanlar). Ayrıldığınız cümleler yanlış değil, üzerine en çok konuşulacak yerler.` : `${o.ad} ile hiçbir cümlede aynı renkte buluşmadınız. Öyküyü başka yerlerinden tutmuşsunuz; iki okuma da geçerli.`; R.okurlar.forEach((b, n) => bas(b, n === okur));
     R.no.textContent = (bak + 1) + '. cümle'; R.cumle.textContent = oyku.c[bak];
     R.sen.replaceChildren(el('h4', {}, 'Sen'), cip(v)); R.o.replaceChildren(el('h4', {}, o.ad), cip(ov), el('p', {}, ov.n));
     R.soz.textContent = v.k === 'r' && ov.k === 'r' ? 'İkiniz de bu cümleyi renksiz bırakmışsınız. Her cümle duygu taşımak zorunda değil.' : v.k === 'r' || ov.k === 'r' ? 'Biriniz renk görmüş, biriniz görmemiş. Bir cümle birine sessiz, birine dolu gelebilir.' : ayni ? AYNI[bak % AYNI.length] : ortak ? 'Renklerinizden biri ortak, biri ayrı. Bir cümlede birden çok duygu yan yana durabilir.' : FARK[(bak + okur) % FARK.length];

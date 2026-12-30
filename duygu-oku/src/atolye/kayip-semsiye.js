@@ -155,8 +155,9 @@ DO.atolye.ekle({
 id:'kayip-semsiye',ad:'Kayıp Şemsiye',oda:'oku',ikon:'umbrella',sure:'5 dk',sira:1,kapak:KAPAK,
 ozet:'Yağmurlu bir çıkış, başkasının şemsiyesi. Yolu sen seçersin.',
 kur:function(kok,a){
- var el=a.el,kayit=a.yukle(null)||{},gez=(Array.isArray(kayit.yol)?kayit.yol:[]).filter(function(k){return KENAR.indexOf(k)>=0;}),iz=['basla'],secN='basla',sesD=null;
- var giris=el('p',{class:'giris'},'Bu öykünün yönünü sen seçiyorsun. Bir sona varınca geri dönüp öteki yolları da deneyebilirsin.');
+ var el=a.el,kayit=a.yukle(null)||{},gez=(Array.isArray(kayit.yol)?kayit.yol:[]).filter(function(k){return KENAR.indexOf(k)>=0;}),iz=['basla'],secN='basla',sesD=null,cevap=kayit.cevap&&typeof kayit.cevap==='object'?kayit.cevap:{};
+ function sakla(){a.kaydet({yol:gez,cevap:cevap});}
+ var giris=el('p',{class:'giris'},'Bu öykünün yönünü sen seçiyorsun: metni oku, sonra Sarp’ın ne yapacağına karar ver. Altı ayrı son var; birine varınca geri dönüp öteki yolları da deneyebilirsin.');
  var kitap=el('article',{class:'ks-kitap'}),harita=el('section',{class:'ks-harita','aria-labelledby':'ks-h'}),durum=el('p',{class:'gizli-metin',role:'status'});
  kok.append(giris,kitap,durum,harita);
  function son(){return iz[iz.length - 1];}
@@ -177,7 +178,7 @@ kur:function(kok,a){
  function sesAyar(){if(!sesD)return;var k=son(),hafif=/sabah|sessiz/.test(k)||(k==='soz'&&iz[iz.length - 2]==='sabah')?0:k==='sacak'?.08:/basla|ara|not/.test(k)?.16:.34,t=sesD.c.currentTime;sesD.g.gain.setTargetAtTime(hafif,t,.5);sesD.f.frequency.setTargetAtTime(/basla|ara|not/.test(k)?900:2600,t,.4);}
 
 /* Sayfa */
- function git(k){var e=son()+'>'+k;if(gez.indexOf(e)<0){gez.push(e);a.kaydet({yol:gez});}iz.push(k);sayfa(true);}
+ function git(k){var e=son()+'>'+k;if(gez.indexOf(e)<0){gez.push(e);sakla();}iz.push(k);sayfa(true);}
  function don(k){ // yolu baştan kur
  var y=[k];while(y[0]!=='basla'){var h=y[0],b=gez.filter(function(x){return x.split('>')[1]===h;});y.unshift((b[b.length - 1]||'basla>').split('>')[0]);}iz=y;sayfa(true);
  }
@@ -199,23 +200,28 @@ kur:function(kok,a){
  }
  function sonuc(k,n){
  var sec=[],say=n.S.map(function(x){return x[0];}).concat(n.ek).sort(function(x,y){return x.localeCompare(y,'tr');});
- var kutu2=el('div',{class:'ks-cips',role:'group','aria-labelledby':'ks-ne'},say.map(function(d){var b=tus({'aria-pressed':'false','data-kume':DO.duygu(d).kume,onclick:function(){var i=sec.indexOf(d);if(i<0)sec.push(d);else sec.splice(i,1);b.setAttribute('aria-pressed',String(i<0));}},[el('span',{class:'nokta','aria-hidden':'true'}),d]);return b;}));
+ var kutu2=el('div',{class:'ks-cips',role:'group','aria-labelledby':'ks-ne'},say.map(function(d){var b=tus({'aria-pressed':'false','data-kume':(DO.duygu(d)||{}).kume,onclick:function(){var i=sec.indexOf(d);if(i<0)sec.push(d);else sec.splice(i,1);b.setAttribute('aria-pressed',String(i<0));}},[el('span',{class:'nokta','aria-hidden':'true'}),d]);return b;}));
  var yer2=el('div',{class:'ks-anlat',tabindex:'-1'}),din=dug('İkisini de dinle',dinlet,'ks-dinle',a.ikon('ear'));
  function kart2(kim,ad,l){return el('section',{class:'ks-ic'},[el('div',{class:'ks-kim'},[el('span',{html:'<svg viewBox="-30 -152 60 60"'+GIZ+kisi(0,0,1,{kim:kim,yuz:'duz'})+'</svg>'}),el('h4',{},ad+' anlatıyor')]),el('ul',{},l.map(function(x){return el('li',{},[a.duygu(x[0]),el('p',{},x[1])]);}))]);}
  function dinlet(){
-  var bizim=n.S.map(function(x){return x[0];}),ortak=sec.filter(function(d){return bizim.indexOf(d)>=0;}),baska=sec.filter(function(d){return bizim.indexOf(d)<0;}),y='';
+  var bizim=n.S.map(function(x){return x[0];}),ortak=sec.filter(function(d){return bizim.indexOf(d)>=0;}),baska=sec.filter(function(d){return bizim.indexOf(d)<0;}),eksik=bizim.filter(function(d){return sec.indexOf(d)<0;}),y='';
   if(ortak.length)y='Senin sezdiklerinden '+sirala(ortak)+', Sarp’ın anlattıklarında da var. ';
-  if(baska.length)y+=DO.buyuk(sirala(baska))+(baska.length>1?' için Sarp bir şey söylemedi. Bunları':' için Sarp bir şey söylemedi. Bunu')+' sana düşündüren yer neresiydi? Dönüp o satıra bir daha bakabilirsin.';
-  yer2.replaceChildren(y?el('p',{class:'not'},y):'',el('div',{class:'ks-iki'},[kart2('s','Sarp',n.S),kart2('h','Hazal',n.H)]),el('p',{class:'ks-soru'},n.soru),
+  if(baska.length)y+=DO.buyuk(sirala(baska))+(baska.length>1?' için Sarp bir şey söylemedi. Bunları':' için Sarp bir şey söylemedi. Bunu')+' sana düşündüren yer neresiydi? Dönüp o satıra bir daha bakabilirsin. ';
+  if(!sec.length)y='Seçmeden dinledin. Okurken aklından geçen duygu aşağıda var mı, bir bak.';
+  else if(eksik.length)y+='Sarp ayrıca '+sirala(eksik)+' duyduğunu anlatıyor.';else y+='Sarp’ın anlattığı her duyguyu sezmişsin.';
+  var alan=el('textarea',{class:'alan',id:'ks-yazi',rows:'3',maxlength:'400',oninput:function(){cevap[k]=alan.value.trim();sakla();}});alan.value=cevap[k]||'';
+  var yaz=el('div',{class:'ks-yaz'},[el('label',{for:'ks-yazi'},'İstersen cevabını yaz'),el('p',{class:'kucuk soluk',id:'ks-yb'},'Yazmak zorunda değilsin. Yazdığın yalnızca bu cihazda kalır.'),alan]);alan.setAttribute('aria-describedby','ks-yb');
+  yer2.replaceChildren(y?el('p',{class:'not'},y):'',el('div',{class:'ks-iki'},[kart2('s','Sarp',n.S),kart2('h','Hazal',n.H)]),el('p',{class:'ks-soru'},n.soru),yaz,
   sira([dug('Son ayrıma dön, başka yolu dene',geri,'',a.ikon('undo-2')),dug('Öyküyü burada bitir',function(){bitir(k,n);},'ikincil')]));
-  kitap.append(yer2);din.hidden=true;kutu2.querySelectorAll('button').forEach(function(b){b.disabled=true;});yer2.focus({preventScroll:true});yer2.scrollIntoView({block:'start',behavior:a.sakin?'auto':'smooth'});
+  kitap.append(yer2);a.guvenli(alan);din.hidden=true;kutu2.querySelectorAll('button').forEach(function(b){b.disabled=true;});yer2.focus({preventScroll:true});yer2.scrollIntoView({block:'start',behavior:a.sakin?'auto':'smooth'});
  }
  return [el('h4',{id:'ks-ne'},'Sence Sarp’ın içinde neler var?'),el('p',{class:'kucuk soluk'},'Birden çok seçebilir ya da seçmeden dinleyebilirsin.'),kutu2,sira(din)];
  }
  function sirala(l){l=l.map(function(x){return x.toLocaleLowerCase('tr');});return l.length>1?l.slice(0,-1).join(', ')+' ve '+l[l.length - 1]:l[0];}
  function bitir(k,n){
- var sonlar=Object.keys(O).filter(function(x){return O[x].son&&gidildi(x);}).map(function(x){return O[x].ad;}),hep=sonlar.length===6;
- a.bitir({baslik:'Şemsiyeyi kapatalım',metin:(sonlar.length>1?'Okuduğun sonlar: ':'Okuduğun son: ')+sonlar.join('; ')+'. '+(hep?'Aynı yağmur, aynı şemsiye. Küçük bir seçim iki kişinin gününü başka yerlere götürdü.':'Haritada soru işaretiyle duran yerler, başka bir gün için bekliyor.'),duygular:n.S.map(function(x){return x[0];}).slice(0,3),not:'Kayıp Şemsiye, okuduğum son: '+n.ad+'. Düşündüğüm soru: '+n.soru});
+ var sonlar=Object.keys(O).filter(function(x){return O[x].son&&gidildi(x);}).map(function(x){return O[x].ad;}),hep=sonlar.length===6,yazi=(cevap[k]||'').trim(),duy=[];
+ n.S.concat(n.H).forEach(function(x){if(duy.indexOf(x[0])<0&&duy.length<4)duy.push(x[0]);});
+ a.bitir({baslik:'Şemsiyeyi kapatalım',metin:(sonlar.length>1?'Okuduğun sonlar: ':'Okuduğun son: ')+sonlar.join('; ')+'. '+(hep?'Aynı yağmur, aynı şemsiye. Küçük bir seçim iki kişinin gününü başka yerlere götürdü.':'Altı sondan '+sonlar.length+' tanesini okudun. Haritada soru işaretiyle duran yerler başka bir gün için bekliyor.'),duygular:duy,not:'Kayıp Şemsiye, okuduğum son: '+n.ad+'. Düşündüğüm soru: '+n.soru+(yazi?' Cevabım: '+yazi:'')});
  }
 
 /* Yol haritası */
@@ -223,13 +229,13 @@ kur:function(kok,a){
  var cizgi=KENAR.map(function(e){var u=e.split('>'),p=YER[u[0]],q=YER[u[1]],o=(p[1]+q[1])/ 2,g=gez.indexOf(e)>=0;return '<path class="'+(g?'ks-g':'ks-y')+'" vector-effect="non-scaling-stroke" d="M'+p[0]+' '+p[1]+'C'+p[0]+' '+o+' '+q[0]+' '+o+' '+q[0]+' '+q[1]+'"/>';}).join('');
  var bilgi=el('div',{class:'ks-bilgi',role:'status'});
  var nok=Object.keys(YER).map(function(k){
-  var g=gidildi(k),b=son()===k,ad=g?O[k].ad:'Henüz gidilmemiş yer';
+  var g=gidildi(k),b=son()===k,ad=g?O[k].ad+(O[k].son?', son':', yol ayrımı'):'Henüz gidilmemiş '+(O[k].son?'son':'yol ayrımı');
   return tus({class:'ks-n'+(g?'':' ks-bos')+(b?' ks-bu':''),'data-n':k,style:'left:'+YER[k][0]+'%;top:'+YER[k][1]+'px','aria-label':ad+(b?', buradasın':''),onclick:function(){secN=k;bilgiYaz(bilgi);}},[el('span',{class:'ks-s',html:g?simge(k):'<b aria-hidden="true">?</b>'}),g?el('span',{class:'ks-ad','aria-hidden':'true'},O[k].ad):null]);
  });
- harita.replaceChildren(el('h3',{id:'ks-h'},'Gittiğin yollar'),el('p',{class:'soluk'},'Damlalar yol ayrımı, şemsiyeler son. Birine dokun, oraya dönebilirsin.'),
+ harita.replaceChildren(el('h3',{id:'ks-h'},'Gittiğin yollar'),el('p',{class:'soluk'},'Damlalar yol ayrımı, şemsiyeler son. '+(function(n){return n===6?'Altı sonun hepsini okudun.':n?'Altı sondan '+n+' tanesini okudun.':'Henüz bir sona varmadın.';})(Object.keys(O).filter(function(x){return O[x].son&&gidildi(x);}).length)+' Gittiğin bir yere dokunursan oraya dönebilirsin.'),
   el('div',{class:'ks-cizim'},[el('span',{html:'<svg viewBox="0 0 100 334" preserveAspectRatio="none"'+GIZ+cizgi+'</svg>'})].concat(nok)),bilgi);
  bilgiYaz(bilgi);
- if(gez.length)harita.append(sira(dug('Haritayı temizle',function(){gez=[];iz=['basla'];a.kaydet({yol:[]});sayfa(true);a.bildir('Harita temizlendi, öykü başa döndü.');},'sade',a.ikon('rotate-ccw'))));
+ if(gez.length)harita.append(sira(dug('Haritayı temizle',function(){gez=[];iz=['basla'];cevap={};sakla();sayfa(true);a.bildir('Harita temizlendi, öykü başa döndü.');},'sade',a.ikon('rotate-ccw'))));
  }
  function bilgiYaz(b){
  var k=secN,g=gidildi(k),bu=k===son(),y=!g?'Buraya giden yolu henüz seçmedin.':(O[k].son?'Bir son.':DO.buyuk(O[k].yer)+'.');
@@ -237,6 +243,6 @@ kur:function(kok,a){
  b.replaceChildren(el('p',{},[g?el('strong',{},O[k].ad+': '):null,y+(bu?' Şimdi buradasın.':'')]),g&&!bu?dug('Buraya dön',function(){don(k);},'ikincil'):'');
  }
  sesYaz();sayfa(false);
- return function(){sesD=null;};
+ return function(){var s=sesD;sesD=null;if(s){try{s.n.stop();}catch(h){/* durmuş olabilir */}}};
 }
 });

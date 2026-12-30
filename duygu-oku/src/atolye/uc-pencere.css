@@ -46,7 +46,10 @@
 .at-uc-pencere .up-soz{font-size:.97rem;line-height:1.6}
 .at-uc-pencere .up-ana{justify-self:start}
 .at-uc-pencere .up-kim{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.at-uc-pencere .up-kim .secili{background:var(--ana-zemin);border-color:var(--ana)}
+.at-uc-pencere .up-kim .secili,.at-uc-pencere .up-kim .var{background:var(--ana-zemin);border-color:var(--ana)}
+.at-uc-pencere .up-kim .denendi{border-style:dashed;background:none;color:var(--soluk)}
+.at-uc-pencere .up-yaz{display:grid;gap:6px}.at-uc-pencere .up-yaz label{font-weight:600}
+.at-uc-pencere .up-alt h3:not(:first-child){margin-top:10px}
 @media(max-width:720px){.at-uc-pencere .up-panel{grid-template-columns:minmax(0,1fr);gap:22px}.at-uc-pencere .up-sahne{position:relative}
 .at-uc-pencere .up-duvar{gap:10px;padding:14px 12px 8px}.at-uc-pencere .up-cam{height:84px;border-width:5px}
 .at-uc-pencere .up-ana{justify-self:stretch}}

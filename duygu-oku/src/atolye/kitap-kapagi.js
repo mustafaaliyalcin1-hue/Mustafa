@@ -33,70 +33,70 @@ function yaziRengi(R, zemin) { return karsitlik(R.i, R[zemin]) >= karsitlik(R.k,
 /* ---------- Motifler: 200x200 kutu, taban y=190 ---------- */
 // yer: kara (toprağa basar), su (dalgada durur), hava (uçar)
 var MOTIF = {
-  semsiye: { ad: 'Şemsiye', yer: 'kara', fikir: ['Yağmurdan Önce Gelen', 'İki Kişilik Şemsiye', 'Dördüncü Durak'], ciz: function (R) {
+  semsiye: { ad: 'Şemsiye', yer: 'kara', fikir: ['Yağmurdan Önce Gelen', 'İki Kişilik Şemsiye', 'Dördüncü Durak', 'Islak Ayakkabılar', 'Yağmur Dinince'], ciz: function (R) {
     return hat('M100 90V166q0 20-18 20t-17-18', R.i, 7) + yol('M16 104C18 50 56 20 100 20s82 30 84 84q-21-19-42 0-21-19-42 0-21-19-42 0-21-19-42 0z', R.v) +
       yol('M100 20C72 36 60 66 58 104q21-19 42 0 21-19 42 0C140 66 128 36 100 20z', R.i) + yol('M100 20v84q21-19 42 0C140 66 128 36 100 20z', R.s) + yol('M100 20c44 0 82 30 84 84q-21-19-42 0C140 66 128 36 100 20z', R.k, .16) + hat('M100 20V9', R.i, 6);
   } },
-  gemi: { ad: 'Kâğıt gemi', yer: 'su', fikir: ['Kâğıttan Kaptan', 'Su Birikintisinden Denize', 'Islanan Harfler'], ciz: function (R) {
+  gemi: { ad: 'Kâğıt gemi', yer: 'su', fikir: ['Kâğıttan Kaptan', 'Su Birikintisinden Denize', 'Islanan Harfler', 'Derenin Götürdüğü', 'Tek Yelkenli Sır'], ciz: function (R) {
     return yol('M100 34l52 104H48z', R.i) + yol('M100 34l52 104h-52z', R.s) + yol('M12 102l88 34v50H48z', R.i) + yol('M188 102l-88 34v50h52z', R.s) + hat('M100 136v50M12 102l88 34 88-34', R.k, 1.6, .4) +
       hat('M100 34V10', R.i, 3) + yol('M101 9l30 9-30 10z', R.v) + hat('M36 124l34 13M34 132l30 12', R.v2, 2.4, .7);
   } },
-  ucurtma: { ad: 'Uçurtma', yer: 'hava', fikir: ['İpin Öteki Ucu', 'Rüzgâr Sözü', 'Çatıdaki Uçurtma'], ciz: function (R) {
+  ucurtma: { ad: 'Uçurtma', yer: 'hava', fikir: ['İpin Öteki Ucu', 'Rüzgâr Sözü', 'Çatıdaki Uçurtma', 'Gökyüzüne Bağlı', 'Kuyruğu Kopan Uçurtma'], ciz: function (R) {
     return hat('M78 134c-14 14-34 8-42 24s6 26-12 34', R.i, 3) + [[60, 148, 20], [37, 166, 70], [28, 186, 10]].map(function (n) { return grup('translate(' + n[0] + ' ' + n[1] + ') rotate(' + n[2] + ')', yol('M0 0l-12-7v14zM0 0l12-7v14z', R.v2) + daire(0, 0, 2.6, R.i)); }).join('') +
       grup('rotate(24 100 100)', yol('M100 4L46 66h54z', R.v) + yol('M100 4l54 62h-54z', R.i) + yol('M46 66l54 76V66z', R.i) + yol('M154 66l-54 76V66z', R.v) + yol('M154 66l-54 76V4z', R.k, .12) + hat('M100 4v138M46 66h108', R.k, 2.2, .7) + daire(100, 66, 9, R.v2));
   } },
-  anahtar: { ad: 'Anahtar', yer: 'kara', fikir: ['Hiçbir Kapıya Uymayan', 'Yedinci Çekmece', 'Cebimdeki Anahtar'], ciz: function (R) {
+  anahtar: { ad: 'Anahtar', yer: 'kara', fikir: ['Hiçbir Kapıya Uymayan', 'Yedinci Çekmece', 'Cebimdeki Anahtar', 'Paspasın Altı', 'Kilidini Arayan Anahtar'], ciz: function (R) {
     return '<path fill-rule="evenodd" fill="' + R.v + '" d="M100 6c18 0 28 12 27 26 14-1 26 9 26 25s-13 26-27 25c0 8-6 12-14 14v94H88V96c-8-2-14-6-14-14-14 1-27-9-27-25s12-26 26-25C72 18 82 6 100 6zm0 15a12 12 0 1 0 .1 0zM74 46a11 11 0 1 0 .1 0zm52 0a11 11 0 1 0 .1 0z"/>' +
       yol('M112 132h28v14h-10v10h10v14h-28z', R.v) + yol('M104 96h8v94h-8z', R.k, .2) + kutu(82, 98, 36, 9, R.v2, 'rx="3"') + kutu(84, 112, 32, 5, R.i, 'rx="2"') + daire(100, 57, 8, R.v2) + hat('M94 122v60', R.i, 2.5, .7);
   } },
-  kule: { ad: 'Deniz feneri', yer: 'kara', fikir: ['Işığı Kim Yakıyor?', 'Sis Gecesi', 'Adanın Son Nöbeti'], ciz: function (R) {
+  kule: { ad: 'Deniz feneri', yer: 'kara', fikir: ['Işığı Kim Yakıyor?', 'Sis Gecesi', 'Adanın Son Nöbeti', 'Uzaktaki Işık', 'Fenerin Bekçisi Kim?'], ciz: function (R) {
     return yol('M88 44L-30 14v62z', R.v, .4) + yol('M112 44l118-30v62z', R.v, .4) + yol('M78 72h44l12 118H66z', R.i) + yol('M75.5 96h49l2.4 24H73z', R.v2) + yol('M70.6 144h58.8l2.4 24H68.2z', R.v2) + yol('M104 72h18l12 118h-22z', R.k, .16) +
       kutu(70, 64, 60, 9, R.s, 'rx="2"') + hat('M72 64V54M86 64V54M100 64V54M114 64V54M128 64V54M70 54h60', R.i, 2) + kutu(86, 30, 28, 34, R.v) + hat('M95 30v34M105 30v34', R.k, 2, .6) + yol('M80 32q4-20 20-24 16 4 20 24z', R.v2) + daire(100, 6, 4, R.i) +
       yol('M92 190v-16q8-10 16 0v16z', R.k) + kutu(94, 124, 10, 13, R.k, 'rx="4"');
   } },
-  kedi: { ad: 'Kedi', yer: 'kara', fikir: ['Pencereden Bakan', 'Apartmanın Kedisi', 'Üçüncü Kattaki Sessizlik'], ciz: function (R) {
+  kedi: { ad: 'Kedi', yer: 'kara', fikir: ['Pencereden Bakan', 'Apartmanın Kedisi', 'Üçüncü Kattaki Sessizlik', 'Dokuzuncu Gün', 'Kimsenin Kedisi'], ciz: function (R) {
     return hat('M136 180c34 8 52-10 46-36-4-16-20-14-20-2', R.i, 14) + hat('M181 140c-4-12-18-11-19 0', R.v, 14) + yol('M100 70c-34 4-52 48-48 104 1 10 6 16 16 16h64c10 0 15-6 16-16 4-56-14-100-48-104z', R.i) + yol('M112 72c24 12 38 52 36 102-1 10-6 16-16 16h-12c14-34 12-84-8-118z', R.s) +
       yol('M64 60L58 14l26 16q16-5 32 0l26-16-6 46q-4 30-36 30T64 60z', R.i) + yol('M64 60L58 14l26 16q-12 8-14 24z', R.v) + yol('M116 30l26-16-6 46q-2 14-12 22 6-26-8-52z', R.s) + yol('M63 26l14 9q-7 5-9 13zM137 26l-14 9q7 5 9 13z', R.v2) +
       hat('M100 100v14M90 104l-4 12M110 104l4 12', R.v, 5) + hat('M60 132q8-3 14 2M58 150q8-3 14 2M140 132q-8-3-14 2M142 150q-8-3-14 2', R.v, 5) + yol('M70 82q30 16 60 0l3 11q-33 17-66 0z', R.v2) + daire(100, 101, 6, R.v);
   } },
-  bisiklet: { ad: 'Bisiklet', yer: 'kara', fikir: ['Yokuş Aşağı', 'Zili Bozuk Bisiklet', 'Mahallenin Öbür Ucu'], ciz: function (R) {
+  bisiklet: { ad: 'Bisiklet', yer: 'kara', fikir: ['Yokuş Aşağı', 'Zili Bozuk Bisiklet', 'Mahallenin Öbür Ucu', 'İki Tekerlek, Bir Söz', 'Frene Basmadan'], ciz: function (R) {
     var teker = function (x) { return '<circle cx="' + x + '" cy="150" r="37" fill="none" stroke="' + R.i + '" stroke-width="6"/>' + grup('translate(' + x + ' 150)', kez(6, function (i) { return grup('rotate(' + i * 30 + ')', hat('M0-34V34', R.i, 1.2, .75)); }) + daire(0, 0, 5, R.i)); };
     return teker(42) + teker(158) + hat('M42 150h52L78 88 42 150M80 98l54-6M94 150l42-48M130 78l28 72', R.v, 7.5) + hat('M130 78q-2-12 10-12h10', R.i, 5.5) + hat('M78 88l-3-10', R.i, 5) + yol('M56 72q22-4 38 2 1 7-9 7H64q-9 0-8-9z', R.v2) + daire(94, 150, 9, R.i) + daire(94, 150, 4, R.k) + hat('M94 150l9 16h10', R.i, 4) +
       yol('M142 82h42l-6 28h-30z', R.i) + hat('M146 91h35M147 100h32M154 82l2 28M163 82v28M172 82l-2 28', R.k, 1.5, .45) + daire(152, 76, 8, R.v2) + daire(166, 71, 9, R.v) + daire(178, 77, 7, R.v2) + daire(152, 76, 2.8, R.i) + daire(166, 71, 3, R.i) + daire(178, 77, 2.5, R.i);
   } },
-  agac: { ad: 'Salıncaklı ağaç', yer: 'kara', fikir: ['Gölgesi Büyük Ağaç', 'Salıncak Boşken', 'Bahçedeki Yaşlı Dost'], ciz: function (R) {
+  agac: { ad: 'Salıncaklı ağaç', yer: 'kara', fikir: ['Gölgesi Büyük Ağaç', 'Salıncak Boşken', 'Bahçedeki Yaşlı Dost', 'Dallardaki İsimler', 'En Üst Dal'], ciz: function (R) {
     return hat('M150 98v66M176 98v66', R.i, 2.2) + kutu(144, 163, 38, 6, R.i, 'rx="2"') + yol('M66 190q12-20 10-60l-20-32 8-5 18 22 2-34h14l2 40 78-24 3 8-77 30q-2 40 14 55z', R.s) + yol('M92 190q-2-60 0-108h6l2 40-1 23q2 34 16 45z', R.k, .2) +
       [[48, 78, 34], [134, 60, 40], [92, 44, 42], [164, 80, 22]].map(function (n) { return daire(n[0], n[1], n[2], R.v2); }).join('') + [[40, 68, 20], [84, 32, 26], [130, 44, 23]].map(function (n) { return daire(n[0], n[1], n[2], R.i, .14); }).join('') +
       [[34, 84], [58, 64], [78, 26], [104, 56], [128, 32], [146, 74], [168, 84], [82, 80]].map(function (n) { return daire(n[0], n[1], 6, R.v) + daire(n[0] - 2, n[1] - 2, 1.6, R.i, .8); }).join('');
   } },
-  mektup: { ad: 'Mektup', yer: 'hava', fikir: ['Adresi Eksik', 'Geç Gelen Mektup', 'Pulun Altındaki Not'], ciz: function (R) {
+  mektup: { ad: 'Mektup', yer: 'hava', fikir: ['Adresi Eksik', 'Geç Gelen Mektup', 'Pulun Altındaki Not', 'Sevgili Kimse', 'Yazıp Göndermediklerim'], ciz: function (R) {
     return grup('rotate(-7 100 100)', yol('M36 30h128v90H36z', R.i) + hat('M52 48h80M52 62h94M52 76h60', R.k, 3, .35) + yol('M16 74l84 58 84-58v98H16z', R.s) + yol('M16 172l70-52 14 10 14-10 70 52z', R.i) + hat('M16 74l84 58 84-58', R.k, 1.8, .4) + hat('M16 172l68-50M184 172l-68-50', R.k, 1.8, .4) + daire(100, 132, 17, R.v) + daire(100, 132, 11.5, R.k, .16) + yol('M100 124q9 7 0 16-9-9 0-16z', R.i));
   } },
-  balina: { ad: 'Balina', yer: 'su', fikir: ['Derinden Gelen Ses', 'Denizin Büyük Sırrı', 'Balinaya Yol Soran Çocuk'], ciz: function (R) {
+  balina: { ad: 'Balina', yer: 'su', fikir: ['Derinden Gelen Ses', 'Denizin Büyük Sırrı', 'Balinaya Yol Soran Çocuk', 'Suyun Altındaki Şarkı', 'Okyanus Kadar Sabır'], ciz: function (R) {
     return hat('M62 58c0-18-6-26-20-28M62 58c0-18 6-26 20-28M62 58V22', R.i, 5) + yol('M8 136C8 90 44 66 86 70c36 3 44 34 62 30 10-3 10-18 6-30-14-2-24-12-24-28 16-2 28 5 32 17 6-12 18-18 33-15-1 18-10 28-24 30 12 54-6 98-64 104C44 184 8 176 8 136z', R.v2) +
       yol('M9 144c30 12 70 14 104-2 10 22-6 32-6 36-54 6-94-4-98-34z', R.i) + hat('M22 158q34 10 74 2M34 170q28 6 58 1', R.k, 1.8, .35) + yol('M82 138q26 0 34 26-26 2-40-16z', R.k, .3) + daire(42, 126, 5.5, R.k) + daire(40.5, 124.5, 1.8, R.i) + hat('M14 144q12 8 26 6', R.k, 2.4, .55) + daire(104, 92, 4, R.i, .5) + daire(120, 106, 3, R.i, .5) + daire(90, 84, 2.6, R.i, .5);
   } },
-  kus: { ad: 'Daldaki kuş', yer: 'hava', fikir: ['Dala Geri Dönen', 'Bir Kanatlık Cesaret', 'Sabahın İlk Sesi'], ciz: function (R) {
+  kus: { ad: 'Daldaki kuş', yer: 'hava', fikir: ['Dala Geri Dönen', 'Bir Kanatlık Cesaret', 'Sabahın İlk Sesi', 'Kışı Burada Geçiren', 'Tek Başına Öten'], ciz: function (R) {
     return hat('M4 172q90-20 192-8', R.s, 8) + hat('M150 162q14-14 30-16', R.s, 5) + yol('M182 146q6-18 22-18-2 18-22 18zM30 168q-14-10-12-26 16 6 12 26zM58 164q2-16 16-20 2 16-16 20z', R.v2) + hat('M92 144v18M108 144v18', R.i, 4) +
       yol('M126 112l66 8-10 10 6 8-54 4z', R.v2) + yol('M38 78c2-28 24-42 46-38 26 4 34 26 52 48 14 18 14 40-6 50-24 12-66 10-82-16-8-14-12-28-10-44z', R.v) + yol('M50 100c12 14 24 16 40 14-4 14 8 22 18 32-26 6-50-2-60-24z', R.i) + yol('M88 76c26-2 50 18 58 56-30 4-62-10-58-56z', R.v2) + hat('M100 90q20 10 32 32M96 102q12 12 26 22', R.i, 2.6, .8) +
       yol('M39 64L14 74l26 10z', R.i) + daire(62, 66, 6, R.k) + daire(60, 64, 2, R.i);
   } },
-  ev: { ad: 'Işıklı ev', yer: 'kara', fikir: ['Işığı Açık Ev', 'Taşındığımız Gün', 'Sokağın Sonu'], ciz: function (R) {
+  ev: { ad: 'Işıklı ev', yer: 'kara', fikir: ['Işığı Açık Ev', 'Taşındığımız Gün', 'Sokağın Sonu', 'Perdesi Kapanmayan Pencere', 'Yeni Komşular'], ciz: function (R) {
     return hat('M142 34c-10-10 10-14 0-26', R.i, 4, .7) + kutu(132, 40, 20, 44, R.v2) + kutu(129, 38, 26, 7, R.i) + kutu(32, 94, 136, 96, R.i) + kutu(118, 94, 50, 96, R.s) + yol('M100 26L14 98h172z', R.v) + yol('M100 26l18 72h68z', R.k, .15) + hat('M14 98h172', R.k, 3, .3) + daire(94, 74, 10, R.i) + hat('M94 64v20M84 74h20', R.v2, 2.4) +
       kutu(48, 112, 28, 30, R.v2) + kutu(51, 115, 22, 24, R.v) + hat('M62 115v24M51 127h22', R.v2, 2.6) + kutu(130, 112, 26, 30, R.v2) + kutu(133, 115, 20, 24, R.v) + hat('M143 115v24M133 127h20', R.v2, 2.6) + yol('M86 190v-42q13-14 26 0v42z', R.v2) + daire(106, 170, 2.6, R.i) + kutu(80, 187, 38, 5, R.k, .5) + yol('M44 146h36l-4 9H48z', R.v2) + daire(52, 144, 5, R.v) + daire(62, 142, 5.5, R.v) + daire(72, 144, 5, R.v);
   } },
-  fener: { ad: 'Gemici feneri', yer: 'kara', fikir: ['Elektrikler Kesilince', 'Küçük Bir Işık Yeter', 'Karanlıkta Yürüyen Fener'], ciz: function (R) {
+  fener: { ad: 'Gemici feneri', yer: 'kara', fikir: ['Elektrikler Kesilince', 'Küçük Bir Işık Yeter', 'Karanlıkta Yürüyen Fener', 'Gölgelerin Boyu', 'Fitili Kısık'], ciz: function (R) {
     return '<circle cx="100" cy="116" r="84" fill="' + R.v + '" opacity=".16"/><circle cx="100" cy="116" r="66" fill="' + R.v + '" opacity=".2"/>' + hat('M62 66C54 4 146 4 138 66', R.i, 5) + yol('M84 42h32l6 14H78z', R.v2) + yol('M66 56h68l8 16H58z', R.v2) + yol('M64 72h72l8 88H56z', R.i) + yol('M112 72h24l8 88h-26z', R.s) +
       yol('M100 92c18 22 20 34 16 46-4 10-28 10-32 0-4-12 6-18 16-46z', R.v) + yol('M100 116c8 12 9 18 7 24-3 6-12 6-14 0-2-7 4-12 7-24z', R.i) + hat('M80 72l-6 88M120 72l6 88', R.v2, 4) + yol('M50 160h100l6 16H44z', R.v2) + kutu(52, 176, 96, 14, R.v2, 'rx="4"') + kutu(52, 176, 96, 14, R.k, 'rx="4" opacity=".25"') + kutu(66, 64, 68, 3, R.i, .5);
   } },
-  filiz: { ad: 'Saksıda filiz', yer: 'kara', fikir: ['Pencere Önü', 'Bekleyen Tohum', 'Yavaş Büyüyen Şeyler'], ciz: function (R) {
+  filiz: { ad: 'Saksıda filiz', yer: 'kara', fikir: ['Pencere Önü', 'Bekleyen Tohum', 'Yavaş Büyüyen Şeyler', 'İlk Yaprak', 'Sulamayı Unuttuğum Gün'], ciz: function (R) {
     return hat('M100 130C102 96 92 74 102 34', R.i, 6) + yol('M100 98C66 104 42 88 34 56c34-2 60 10 66 42z', R.v) + yol('M98 78c26 4 54-8 64-42-34-4-58 10-64 42z', R.v) + yol('M102 36c-14-8-16-22-8-34 14 8 18 20 8 34z', R.v) + yol('M100 98C86 80 62 66 34 56c34-2 60 10 66 42zM98 78c12-18 36-34 64-42-34-4-58 10-64 42z', R.i, .3) +
       yol('M58 138h84l-10 52H68z', R.v2) + yol('M110 138h32l-10 52h-26z', R.k, .18) + kutu(50, 122, 100, 18, R.v2, 'rx="4"') + kutu(50, 136, 100, 4, R.k, .2) + hat('M66 156l12 10 12-10 12 10 12-10 12 10 8-7', R.i, 3.5);
   } },
-  ucak: { ad: 'Kâğıt uçak', yer: 'hava', fikir: ['Arka Sıradan Uçan', 'Katlanmış Cümleler', 'Sınıfın Gökyüzü'], ciz: function (R) {
+  ucak: { ad: 'Kâğıt uçak', yer: 'hava', fikir: ['Arka Sıradan Uçan', 'Katlanmış Cümleler', 'Sınıfın Gökyüzü', 'Teneffüse Beş Kala', 'Pencereden Çıkan Mektup'], ciz: function (R) {
     return hat('M8 186c30 6 52-10 44-26s-30-4-22 10 34 6 50-20', R.v, 4, 'stroke-dasharray="1 10"') + yol('M192 24L8 92l52 24z', R.i) + yol('M192 24L82 124l66 40z', R.i) + yol('M192 24L60 116l6 50z', R.s) + yol('M192 24L82 124l-16 42z', R.k, .28) + hat('M192 24L82 124M192 24L60 116', R.k, 1.5, .4) + hat('M116 116l28 17M122 107l28 17', R.v2, 2.6, .8);
   } },
-  kapi: { ad: 'Aralık kapı', yer: 'kara', fikir: ['Aralık Kapı', 'Öteki Odadan Gelen', 'Kapının Ardında Yaz'], ciz: function (R) {
+  kapi: { ad: 'Aralık kapı', yer: 'kara', fikir: ['Aralık Kapı', 'Öteki Odadan Gelen', 'Kapının Ardında Yaz', 'Çalmadan Önce', 'Eşikte Bekleyen'], ciz: function (R) {
     return yol('M100 190l74 0 18 10H60z', R.v, .5) + kutu(48, 10, 104, 180, R.i) + kutu(58, 20, 84, 170, R.v) + daire(116, 70, 18, R.i) + yol('M58 150q40-24 84-6v46H58z', R.v2) + yol('M58 20l44 14v150l-44 6z', R.v2) + yol('M58 20l44 14v150l-44 6z', R.k, .3) + yol('M66 38l28 8v46l-28-3zM66 104l28 2v62l-28 4z', R.i, .28) + daire(96, 112, 4, R.v) + hat('M48 10h104v180', R.k, 2, .25) + kutu(40, 186, 120, 6, R.s);
   } }
 };
@@ -236,7 +236,7 @@ function svgYap(k, yazisiz) {
 /* ---------- Sözler ---------- */
 var AD1 = ['Deniz', 'Rüzgâr', 'Yağmur', 'Toprak', 'Evren', 'Güneş', 'Ada', 'Çınar', 'Bulut', 'Nehir', 'Poyraz', 'Işık'];
 var AD2 = ['Mürekkep', 'Kâğıtçı', 'Pencere', 'Fenerli', 'Yolcu', 'Kurşunkalem', 'Defterdar', 'Gececi', 'Uzunyol', 'Sayfa', 'Kıvırcık', 'Martı'];
-var CUMLE = ['Her şey o sabah, ', 'Kimsenin fark etmediği bir şey vardı: ', 'Tek istediği ', 'Ama hesaba katmadığı biri vardı: ', 'Eve dönerken cebinde ', 'Peki ya ', 'O günden sonra mahallede ', 'Bazı sorular '];
+var CUMLE = ['Her şey o sabah, ', 'Kimsenin fark etmediği bir şey vardı: ', 'Tek istediği ', 'Ama hesaba katmadığı biri vardı: ', 'Eve dönerken cebinde ', 'Peki ya ', 'O günden sonra mahallede ', 'Bazı sorular ', 'Herkes onu sakin biri sanırdı, oysa ', 'Kapıyı açtığında karşısında ', 'Kimseye söyleyemediği tek şey ', 'Yolun yarısında anladı ki ', 'O gün sınıfta herkes sustu, çünkü ', 'Geri dönmek için artık çok geçti; '];
 var BASLA = [{ d: 'ufuk', r: 'vapur', m: 'kule', h: 'yildiz' }, { d: 'pencere', r: 'kiremit', m: 'kedi', h: 'yok' }, { d: 'daire', r: 'leylak', m: 'ucurtma', h: 'kuslar' }, { d: 'yol', r: 'zeytin', m: 'bisiklet', h: 'yok' }];
 function rast(d) { return d[Math.floor(Math.random() * d.length)]; }
 function yeniTaslak() { return Object.assign({ s: 'kitap', b: 1, y: false, ad: '', yazar: '', arka: '', duygu: [] }, rast(BASLA)); }
@@ -260,11 +260,11 @@ DO.atolye.ekle({
   id: 'kitap-kapagi', ad: 'Kitap Kapağı Tasarla', oda: 'uret', ikon: 'book-image', sure: '5 dk', sira: 5, kapak: KAPAK,
   ozet: 'Kendi öykünün ön kapağını, sırtını ve arka kapağını tasarla.',
   kur: function (kok, a) {
-    var el = a.el, kayit = a.yukle({}) || {}, raf = (Array.isArray(kayit.raf) ? kayit.raf : []).map(gecerli).filter(Boolean), s = gecerli(kayit.t) || yeniTaslak(), eski = [], fikirNo = 0, cumleNo = Math.floor(Math.random() * CUMLE.length), aci = 28, secili = 'duzen', atilan = '';
+    var el = a.el, ozet = el('p', { class: 'gizli-metin', id: 'kk-ozet' }), kayit = a.yukle({}) || {}, raf = (Array.isArray(kayit.raf) ? kayit.raf : []).map(gecerli).filter(Boolean), s = gecerli(kayit.t) || yeniTaslak(), eski = [], fikirNo = 0, cumleNo = Math.floor(Math.random() * CUMLE.length), aci = 28, secili = 'duzen', atilan = '';
     function sakla() { a.kaydet({ t: s, raf: raf }); }
 
     /* Tezgâh ve üç boyutlu kitap */
-    var kitap = el('div', { class: 'kk-kitap', tabindex: '0', role: 'slider', 'aria-label': 'Kitabı çevir', 'aria-valuemin': '0', 'aria-valuemax': '359' });
+    var kitap = el('div', { class: 'kk-kitap', tabindex: '0', role: 'slider', 'aria-label': 'Kitabı çevir', 'aria-describedby': 'kk-ozet', 'aria-valuemin': '0', 'aria-valuemax': '359' });
     kitap.innerHTML = '<div class="kk-golge"></div><div class="kk-yuz kk-on"></div><div class="kk-yuz kk-sirt"></div><div class="kk-yuz kk-geri"></div><div class="kk-yuz kk-yaprak"></div><div class="kk-yuz kk-tepe"></div>';
     var sahne = el('div', { class: 'kk-sahne' }); sahne.innerHTML = '<svg class="kk-oda" viewBox="0 0 440 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + kutu(-300, -200, 1040, 700, '#d9c49a') + kez(26, function (i) { return kutu(-300 + i * 42, -200, 20, 600, '#d0b98b'); }) +
       kutu(-300, 60, 1040, 9, '#8a5a34') + kutu(-300, 69, 1040, 5, '#5c3519', .25) + [[-150, 20, 78, '#7d1f35'], [-128, 15, 92, '#2b5674'], [-111, 24, 70, '#5d6d3c'], [16, 18, 84, '#5d6d3c'], [36, 24, 70, '#b1452e'], [62, 14, 90, '#483b69'], [78, 20, 76, '#2b7680'], [330, 22, 88, '#7d1f35'], [354, 16, 72, '#d9a441'], [372, 25, 82, '#1b3a55'], [540, 20, 80, '#b1452e'], [562, 24, 70, '#2b7680']].map(function (k) { return kutu(k[0], 60 - k[2], k[1], k[2], k[3], .8) + kutu(k[0], 74 - k[2], k[1], 3, '#f8edd6', .5); }).join('') +
@@ -285,7 +285,7 @@ DO.atolye.ekle({
     a.dinle(kitap, 'keydown', function (e) { var d = { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15 }[e.key]; if (d) { e.preventDefault(); cevir(aci + d, true); } else if (e.key === 'Home') { e.preventDefault(); bak('on'); } else if (e.key === 'End') { e.preventDefault(); bak('geri'); } });
     var bakis = el('div', { class: 'kk-bakis', role: 'group', 'aria-label': 'Kitabın hangi yüzü görünsün?' }, Object.keys(BAK).map(function (k) { return bakD[k] = el('button', { type: 'button', onclick: function () { bak(k); } }, BAK[k][0]); }));
 
-    function ciz() { Object.keys(yuzler).forEach(function (k) { yuzler[k].innerHTML = svgYap(kapakYap(s, k)); }); }
+    function ciz() { Object.keys(yuzler).forEach(function (k) { yuzler[k].innerHTML = svgYap(kapakYap(s, k)); }); ozet.textContent = 'Kapak: ' + (s.ad.trim() ? '“' + s.ad.trim() + '”' : 'adı henüz yazılmadı') + (s.yazar.trim() ? ', yazan ' + s.yazar.trim() : '') + '. ' + DUZEN[s.d].ad + ' düzeni, ' + RENK[s.r].ad + ' renkleri, ' + MOTIF[s.m].ad + ' motifi, hava ' + HAVA[s.h].ad.toLocaleLowerCase('tr') + '. Ok tuşlarıyla çevrilir.'; }
     function adimSakla() { eski.push(JSON.stringify(s)); if (eski.length > 30) eski.shift(); geriD.disabled = false; }
     function degistir(o) { adimSakla(); Object.assign(s, o); tazele(); }
     function tazele() { geriD.disabled = !eski.length; ciz(); sakla(); minikler(); }
@@ -306,7 +306,7 @@ DO.atolye.ekle({
         else r.innerHTML = '<svg viewBox="-14 -8 228 216">' + kutu(-14, -8, 228, 216, R.g) + (s.y ? grup('translate(200 0) scale(-1 1)', MOTIF[k].ciz(R)) : MOTIF[k].ciz(R)) + '</svg>';
       });
     }
-    function alanKur(baslik, giris, ek, not) { var d = el('div', { class: 'kk-alan' }, [el('label', { for: giris.id }, baslik), ek ? el('div', { class: 'kk-yan' }, [giris, ek]) : giris, not ? el('p', { class: 'kucuk soluk' }, not) : null]); return d; }
+    function alanKur(baslik, giris, ek, not) { return el('div', { class: 'kk-alan' + (ek ? ' kk-ikili' : '') }, [el('label', { for: giris.id }, baslik), giris, ek, not ? el('p', { class: 'kucuk soluk', id: giris.id + '-not' }, not) : null]); }
     function yaz(alan, giris) { var yaziyor = false; giris.value = s[alan]; giris.addEventListener('blur', function () { yaziyor = false; }); giris.addEventListener('input', function () { if (!yaziyor) { yaziyor = true; adimSakla(); } s[alan] = giris.value; ciz(); sakla(); if (BAK[alan === 'arka' ? 'geri' : 'on']) onuGoster(alan === 'arka' ? 'geri' : 'on'); }); return giris; }
     function onuGoster(k) { if (Math.abs((((BAK[k][1] - aci) % 360) + 540) % 360 - 180) > 50) bak(k); }
     var SAYFA = {
@@ -318,13 +318,13 @@ DO.atolye.ekle({
         return [secenekler('Kapakta ne olsun?', 'motif', 'm', MOTIF, 'kk-motifler', true), el('div', { class: 'kk-boy' }, [el('label', { for: 'kk-boy' }, 'Büyüklüğü'), boy]), el('div', { class: 'at-dugmeler' }, yon)];
       } },
       yazi: { ad: 'Yazı', ikon: a.ikon('type'), kur: function () {
-        var ad = yaz('ad', el('input', { class: 'alan', id: 'kk-baslik', type: 'text', maxlength: '60', autocomplete: 'off', placeholder: 'Öykünün adı' })), kim = yaz('yazar', el('input', { class: 'alan', id: 'kk-yazar', type: 'text', maxlength: '32', autocomplete: 'off', placeholder: 'Örneğin Bulut Mürekkep' }));
+        var ad = yaz('ad', el('input', { class: 'alan', id: 'kk-baslik', type: 'text', maxlength: '60', autocomplete: 'off', 'aria-describedby': 'kk-baslik-not', placeholder: 'Öykünün adı' })), kim = yaz('yazar', el('input', { class: 'alan', id: 'kk-yazar', type: 'text', maxlength: '32', autocomplete: 'off', 'aria-describedby': 'kk-yazar-not', placeholder: 'Örneğin Bulut Mürekkep' }));
         var d = [alanKur('Başlık', ad, el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { var l = MOTIF[s.m].fikir; ad.value = l[fikirNo++ % l.length]; degistir({ ad: ad.value }); a.bildir('Başlık fikri: ' + ad.value); } }, [a.ikon('lightbulb'), 'Fikir ver']), 'Fikirler seçtiğin motiften gelir. Beğendiğini kendi öyküne göre değiştir.'),
           alanKur('Yazar', kim, el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { kim.value = rast(AD1) + ' ' + rast(AD2); degistir({ yazar: kim.value }); a.bildir('Takma ad: ' + kim.value); } }, [a.ikon('dices'), 'Takma ad']), 'Kapağa gerçek adını yazman gerekmez. Pek çok yazar takma ad kullanır.'), secenekler('Harflerin biçimi', 'stil', 's', STIL, 'kk-haplar')];
         a.sonra(function () { a.guvenli(ad); a.guvenli(kim); }, 0); return d;
       } },
       arka: { ad: 'Arka', ikon: a.ikon('book-open-text'), kur: function () {
-        var say = el('span', { class: 'kucuk soluk' }), alan = yaz('arka', el('textarea', { class: 'alan', id: 'kk-arka', maxlength: '320', rows: '6', placeholder: 'Öyküde kim var? Neyi istiyor? Önüne ne çıkıyor?' }));
+        var say = el('span', { class: 'kucuk soluk' }), alan = yaz('arka', el('textarea', { class: 'alan', id: 'kk-arka', maxlength: '320', rows: '6', 'aria-describedby': 'kk-arka-not', placeholder: 'Öyküde kim var? Neyi istiyor? Önüne ne çıkıyor?' }));
         function sayac() { say.textContent = (320 - alan.value.length) + ' harflik yer var'; } alan.addEventListener('input', sayac); sayac();
         var d = [alanKur('Arka kapak yazısı', alan, null, 'Arka kapak öykünün sonunu söylemez, okurun aklına bir soru bırakır. İki üç cümle yeter.'), el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { var v = alan.value.replace(/\s+$/, ''), c = CUMLE[cumleNo++ % CUMLE.length]; if (v.length + c.length > 318) { a.bildir('Yer kalmadı. Önce biraz kısaltabilirsin.'); return; } alan.value = (v ? v + ' ' : '') + c; degistir({ arka: alan.value }); sayac(); alan.focus(); alan.setSelectionRange(alan.value.length, alan.value.length); } }, [a.ikon('pencil'), 'Cümle başı öner']), say]),
           el('fieldset', { class: 'kk-kume kk-duygular' }, [el('legend', {}, 'Bu öyküde hangi duygular dolaşıyor? (en çok üç)')].concat(DO.duygular.map(function (x) {
@@ -338,7 +338,7 @@ DO.atolye.ekle({
     var sekmeler = el('div', { class: 'kk-sekmeler', role: 'tablist', 'aria-label': 'Kapağın bölümleri' }, ADLAR.map(function (k, i) {
       return sekme[k] = el('button', { type: 'button', role: 'tab', id: 'kk-t-' + k, 'aria-controls': 'kk-panel', onclick: function () { sayfa(k); }, onkeydown: function (e) { var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: ADLAR.length - 1 }[e.key]; if (n == null) return; e.preventDefault(); n = ADLAR[(n + ADLAR.length) % ADLAR.length]; sayfa(n); sekme[n].focus(); } }, [SAYFA[k].ikon, SAYFA[k].ad]);
     }));
-    function sayfa(k, sessiz) { secili = k; ADLAR.forEach(function (x) { sekme[x].setAttribute('aria-selected', String(x === k)); sekme[x].tabIndex = x === k ? 0 : -1; }); panel.setAttribute('aria-labelledby', 'kk-t-' + k); panel.replaceChildren.apply(panel, SAYFA[k].kur()); minikler(); if (!sessiz) onuGoster(k === 'arka' ? 'geri' : 'on'); }
+    function sayfa(k, sessiz) { secili = k; ADLAR.forEach(function (x) { sekme[x].setAttribute('aria-selected', String(x === k)); sekme[x].tabIndex = x === k ? 0 : -1; }); panel.setAttribute('aria-labelledby', 'kk-t-' + k); panel.replaceChildren.apply(panel, SAYFA[k].kur()); minikler(); ileriCiz(); if (!sessiz) onuGoster(k === 'arka' ? 'geri' : 'on'); }
 
     /* Raf */
     var rafYer = el('div', { class: 'kk-tahta', role: 'group', 'aria-label': 'Rafındaki kitaplar' }), kaldir = el('button', { type: 'button', class: 'dugme sade', onclick: function () { raf = raf.filter(function (r) { return r.no !== s.no; }); delete s.no; atilan = JSON.stringify(s); sakla(); rafCiz(); yeniD.focus(); a.bildir('Kapak raftan kalktı. Tezgâhta duruyor; istersen yeniden koyabilirsin.'); } }, [a.ikon('trash-2'), 'Tezgâhtaki kitabı raftan kaldır']);
@@ -365,17 +365,22 @@ DO.atolye.ekle({
     }
 
     /* Alt düğmeler */
-    var geriD = el('button', { type: 'button', class: 'dugme sade', disabled: true, onclick: function () { if (!eski.length) return; var no = s.no; s = JSON.parse(eski.pop()); if (no) s.no = no; sayfa(secili, true); tazele(); } }, [a.ikon('undo-2'), 'Geri al']);
-    var karD = el('button', { type: 'button', class: 'dugme sade', onclick: function () { var k = function (o, x) { return rast(Object.keys(o).filter(function (y) { return y !== x; })); }; degistir({ d: k(DUZEN, s.d), r: k(RENK, s.r), m: k(MOTIF, s.m), h: k(HAVA), s: k(STIL) }); sayfa(secili, true); bak('on'); } }, [a.ikon('shuffle'), 'Karıştır']);
+    var geriD = el('button', { type: 'button', class: 'dugme sade', disabled: true, onclick: function () { if (!eski.length) return; var no = s.no; s = JSON.parse(eski.pop()); if (no) s.no = no; sayfa(secili, true); tazele(); if (geriD.disabled) sekme[secili].focus({ preventScroll: true }); a.bildir(eski.length ? 'Son değişiklik geri alındı.' : 'Geri alınacak başka değişiklik kalmadı.'); } }, [a.ikon('undo-2'), 'Geri al']);
+    var karD = el('button', { type: 'button', class: 'dugme sade', onclick: function () { var k = function (o, x) { return rast(Object.keys(o).filter(function (y) { return y !== x; })); }; degistir({ d: k(DUZEN, s.d), r: k(RENK, s.r), m: k(MOTIF, s.m), h: k(HAVA), s: k(STIL) }); sayfa(secili, true); bak('on'); a.bildir('Karıştırıldı: ' + DUZEN[s.d].ad + ', ' + RENK[s.r].ad + ', ' + MOTIF[s.m].ad + '. Beğenmediysen “Geri al”.'); } }, [a.ikon('shuffle'), 'Karıştır']);
+    // Sekmeleri sırayla gezdiren düğme; son sekmede yerini “Kitabı rafa koy”a bırakır
+    var ileriD = el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { var n = ADLAR[ADLAR.indexOf(secili) + 1]; if (!n) return; sayfa(n); sekme[n].focus({ preventScroll: true }); sekmeler.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); } });
+    function ileriCiz() { var n = ADLAR[ADLAR.indexOf(secili) + 1]; ileriD.hidden = !n; if (n) ileriD.replaceChildren(a.ikon('arrow-right'), 'Sıradaki: ' + SAYFA[n].ad); }
     var bitD = el('button', { type: 'button', class: 'dugme', onclick: function () {
       if (!s.ad.trim()) { sayfa('yazi'); kok.querySelector('#kk-baslik').focus(); a.bildir('Önce öyküne bir ad ver. Sonra değiştirebilirsin.'); return; }
       koy(); a.kaydet({ t: null, raf: raf }); rafCiz(); bak('on');
-      a.bitir({ baslik: '“' + s.ad.trim() + '” artık rafta', metin: 'Kapak, öykü başlamadan önce okura bir şey fısıldar. Kitabını birine göster ve sor: Bu kapağa bakınca içeride nasıl bir öykü bekliyorsun? Yanıtı seninkinden farklı olabilir.', duygular: s.duygu.slice(), not: 'Kitap kapağım: “' + s.ad.trim() + '”.' + (s.arka.trim() ? ' Arka kapağında şunlar yazıyor: ' + s.arka.trim() : '') });
+      var dy = s.duygu.slice(), secim = '“' + RENK[s.r].ad + '” renkleri, “' + DUZEN[s.d].ad + '” düzeni ve ' + MOTIF[s.m].ad.toLocaleLowerCase('tr') + ' motifi';
+      a.bitir({ baslik: '“' + s.ad.trim() + '” artık rafta', metin: secim + ' bu kapağın sesini oluşturdu. Kapak, öykü başlamadan önce okura bir şey fısıldar. Kitabını birine göster ve sor: “Bu kapağa bakınca içeride nasıl bir öykü bekliyorsun?” Yanıtı seninkinden farklı olabilir.' + (dy.length ? ' Bakalım o da ' + dy.join(', ').toLocaleLowerCase('tr') + ' diyecek mi?' : ' Arka sekmesinden öykünün duygularını seçersen arka kapakta onlar da görünür.'),
+        duygular: dy, not: 'Kitap kapağım: “' + s.ad.trim() + '” (' + secim + ').' + (dy.length ? ' İçinde dolaşan duygular: ' + dy.join(', ') + '.' : '') + (s.arka.trim() ? ' Arka kapağında şunlar yazıyor: ' + s.arka.trim() : '') });
     } }, [a.ikon('book-check'), 'Kitabı rafa koy']);
     var yeniD = el('button', { type: 'button', class: 'dugme sade', onclick: function () { var k = yerAc(); baslat(yeniTaslak(), k ? 'Yeni bir kapak. Öncekini rafa koyduk.' : 'Yeni bir kapak seni bekliyor.'); } }, [a.ikon('file-plus-2'), 'Yeni kapak']);
 
-    kok.append(el('p', { class: 'giris' }, 'Yazdığın ya da aklından geçen bir öykü için kitap yap. Kitabı parmağınla çevir; önü, sırtı ve arkası senin.'),
-      el('div', { class: 'kk-masa' }, [el('div', { class: 'kk-sol' }, [sahne, bakis]), el('div', { class: 'kk-sag' }, [sekmeler, panel, el('div', { class: 'at-dugmeler kk-is' }, [bitD, karD, geriD])])]),
+    kok.append(el('p', { class: 'giris' }, 'Yazdığın ya da aklından geçen bir öykü için kitap yap. Düzen, renk, motif, yazı ve arka kapak sekmelerini sırayla gez; kitabı sürükleyerek ya da ok tuşlarıyla çevirip her yüzüne bak.'), ozet,
+      el('div', { class: 'kk-masa' }, [el('div', { class: 'kk-sol' }, [sahne, bakis]), el('div', { class: 'kk-sag' }, [sekmeler, panel, el('div', { class: 'at-dugmeler kk-is' }, [ileriD, bitD, karD, geriD])])]),
       el('div', { class: 'kk-raf' }, [el('h3', {}, 'Rafın'), rafYer, el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { resim('on', 'on-kapak'); } }, [a.ikon('image-down'), 'Ön kapağı indir']), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { resim('tam', 'tam-kapak'); } }, [a.ikon('image-down'), 'Tam kapağı indir']), yeniD, kaldir])]));
     ciz(); sayfa('duzen', true); rafCiz(); cevir(28);
     // Kitap harfleri yüklenince ölçüler yeniden alınır

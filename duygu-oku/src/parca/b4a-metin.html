@@ -36,10 +36,10 @@
 </div>
 <div class="hy-secim">
 <p class="hy-soru" id="hy-soru">Naz’ın yerinde olsan ne yapardın?</p>
-<ul class="hy-yollar" aria-labelledby="hy-soru">
-<li><button type="button" class="dugme ikincil" data-yol="1"><span>“Benim fikrimi konuşmadık,” derim.</span><span class="hy-goruldu" hidden>Bu yolu gördün</span></button></li>
-<li><button type="button" class="dugme ikincil" data-yol="2"><span>Şimdi susar, ders çıkışında Bora’yla konuşurum.</span><span class="hy-goruldu" hidden>Bu yolu gördün</span></button></li>
-<li><button type="button" class="dugme ikincil" data-yol="3"><span>Ağacı bir kâğıda çizip masanın ortasına koyarım.</span><span class="hy-goruldu" hidden>Bu yolu gördün</span></button></li>
+<ul class="hy-yollar" role="list" aria-labelledby="hy-soru">
+<li><button type="button" class="dugme ikincil" data-yol="1"><span>“Benim fikrimi konuşmadık,” derim.</span><span class="hy-goruldu" hidden>{{ikon:check}} Bu yolu gördün</span></button></li>
+<li><button type="button" class="dugme ikincil" data-yol="2"><span>Şimdi susar, ders çıkışında Bora’yla konuşurum.</span><span class="hy-goruldu" hidden>{{ikon:check}} Bu yolu gördün</span></button></li>
+<li><button type="button" class="dugme ikincil" data-yol="3"><span>Ağacı bir kâğıda çizip masanın ortasına koyarım.</span><span class="hy-goruldu" hidden>{{ikon:check}} Bu yolu gördün</span></button></li>
 </ul>
 </div>
 <div class="hy-sonuc" data-sonuc="1">
@@ -61,6 +61,7 @@
 <p class="hy-dusun">Sen bir düşünceni anlatırken en çok hangi yolu kullanırsın: konuşmak, yazmak, çizmek?</p>
 </div>
 <div class="hy-son ekran" hidden>
+<p class="hy-durum soluk kucuk" hidden></p>
 <p class="hy-hepsi" hidden>Üç yolu da gördün. Aynı olay üç farklı biçimde ilerledi; sana en yakın gelen hangisiydi?</p>
 <button type="button" class="dugme" id="hy-don">{{ikon:undo-2}} Sahneye dön, başka yol dene</button>
 </div>

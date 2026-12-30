@@ -26,6 +26,14 @@
 .at-duygu-bahcesi .db-alt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--soluk)}
 .at-duygu-bahcesi .db-soru{padding-left:14px;border-left:3px solid var(--ana);font:500 1.1rem/1.5 var(--okuma)}
 .at-duygu-bahcesi .db-soru:empty{display:none}
+.at-duygu-bahcesi .db-kac{display:block;font:600 .8rem/1.4 var(--yazi);color:var(--soluk);letter-spacing:.02em}
+.at-duygu-bahcesi .db-ipucu{margin:0}
+.at-duygu-bahcesi .db-yazi:has(.db-soru:not(:empty)) .db-ipucu{display:none}
+.at-duygu-bahcesi .db-yanit{display:grid;gap:4px}
+.at-duygu-bahcesi .db-yanit[hidden]{display:none}
+.at-duygu-bahcesi .db-yanit label{font-weight:600;font-size:.95rem}
+.at-duygu-bahcesi .db-yanit textarea{width:100%;min-height:64px;resize:vertical}
+.at-duygu-bahcesi .db-yanit p{margin:0}
 .at-duygu-bahcesi .db-kapa{position:absolute;right:8px;top:8px;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:var(--kose-k);background:none;color:var(--soluk)}
 .at-duygu-bahcesi .db-kapa:hover{background:var(--yuzey2)}
 /* Araçlar */

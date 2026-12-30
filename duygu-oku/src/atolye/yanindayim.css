@@ -65,6 +65,11 @@
 .at-yanindayim dd{margin:0}
 .at-yanindayim .yy-kendi{display:grid;gap:6px}
 .at-yanindayim .yy-kendi label{font:650 1.15rem/1.4 var(--okuma)}
+.at-yanindayim .yy-hazir{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.at-yanindayim .yy-hazir button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;text-align:left;line-height:1.4;border:1px solid var(--cizgi2);border-radius:14px;background:var(--yuzey);color:var(--metin)}
+.at-yanindayim .yy-hazir button:hover{border-color:var(--ana);background:var(--ana-zemin)}
+.at-yanindayim .yy-hazir .ikon{flex:none;color:var(--ana-koyu)}
+.at-yanindayim .yy-ilerleme{margin-top:-6px}
 @keyframes yy-gel{from{opacity:0;transform:translateY(6px)}}
 @keyframes yy-nokta{0%,60%,100%{transform:none}30%{transform:translateY(-5px)}}
 

@@ -14,7 +14,7 @@
 .at-bedenden-ipucu .by-izler{margin:0;padding:0;list-style:none}
 .at-bedenden-ipucu .by-izler li{border-top:1px solid var(--cizgi)}
 .at-bedenden-ipucu .by-izler button{width:100%;min-height:44px;padding:8px 6px;border:0;background:none;text-align:left;font-weight:500}
-.at-bedenden-ipucu :is(.by-izler,.by-odalar) button:hover{background:var(--ana-zemin)}
+@media(hover:hover){.at-bedenden-ipucu :is(.by-izler,.by-odalar) button:hover{background:var(--ana-zemin)}}
 .at-bedenden-ipucu :is(.by-alt,.by-soru,.by-anlat){display:grid;gap:16px;margin:0;padding:0;border:0;min-width:0}
 .at-bedenden-ipucu .by-alt:empty{display:none}
 .at-bedenden-ipucu :is(legend,label[for]){padding:0;margin-bottom:6px;font:650 1.25rem/1.4 var(--okuma)}
@@ -22,6 +22,10 @@
 .at-bedenden-ipucu .by-sec label{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px 8px 12px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);cursor:pointer}
 .at-bedenden-ipucu .by-sec label:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
 .at-bedenden-ipucu .by-sec input{width:20px;height:20px;margin:0;accent-color:var(--ana)}
+.at-bedenden-ipucu .by-iz legend,.at-bedenden-ipucu .by-benim label{font-size:1.08rem}
+.at-bedenden-ipucu .by-benim{display:grid;gap:6px}
+.at-bedenden-ipucu .by-benim :is(label,p){margin:0}
+.at-bedenden-ipucu .by-benim textarea{min-height:72px;width:100%}
 .at-bedenden-ipucu h3:focus{outline:0}
 .at-bedenden-ipucu blockquote{margin:0;max-width:62ch;font:400 1.16rem/1.7 var(--okuma)}
 .at-bedenden-ipucu .by-odalar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding-top:18px;border-top:1px solid var(--cizgi)}

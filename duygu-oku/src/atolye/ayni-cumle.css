@@ -36,6 +36,7 @@
 .at-ayni-cumle .ac-yan{display:grid;gap:18px;padding-top:22px;border-top:2px solid var(--metin);margin-top:8px}
 .at-ayni-cumle .ac-yan ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 .at-ayni-cumle .ac-yan li{display:grid;gap:10px;align-content:start;line-height:1.45}
+.at-ayni-cumle .ac-dene{line-height:1.5;max-width:62ch}.at-ayni-cumle .ac-ileri{display:grid;gap:10px;justify-items:start}
 .at-ayni-cumle .ac-mad{display:flex;align-items:center;gap:7px}
 .at-ayni-cumle .ac-mini{background:#12303a;border-radius:4px}.at-ayni-cumle .ac-mini svg{display:block;width:100%;stroke:color-mix(in srgb,var(--c) 80%,#fff);stroke-width:5;stroke-linecap:round}
 @keyframes ac-in{from{transform:translateY(-100%)}}

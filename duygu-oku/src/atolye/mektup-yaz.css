@@ -38,6 +38,7 @@
 /* 2. Mektup kâğıdı: her satır 32 piksellik çizgiye oturur */
 .at-mektup-yaz .mky-masa{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
 .at-mektup-yaz .mky-sol{display:grid;gap:14px;align-content:start;min-width:0}
+.at-mektup-yaz .mky-sayac{margin:0;max-width:60ch}
 .at-mektup-yaz .mky-kagit{--k:46px;--murekkep:#26324a;--ince:#5d6272;--satir:#c3d2dc;padding:32px 30px 32px 62px;border-radius:3px;background:linear-gradient(90deg,transparent var(--k),#e0a59b var(--k) calc(var(--k) + 1px),transparent 0),repeating-linear-gradient(transparent 0 25px,var(--satir) 25px 26px,transparent 26px 32px) #fdf6e4;box-shadow:0 1px 0 #d8c9a6,0 10px 24px rgba(20,35,45,.16);color:var(--murekkep);font:400 1.1rem/32px var(--okuma)}
 .at-mektup-yaz .mky-kagit[data-kagit=kareli]{--satir:#d3dfe2;padding-left:32px;background:repeating-linear-gradient(90deg,transparent 0 15px,var(--satir) 15px 16px),repeating-linear-gradient(transparent 0 9px,var(--satir) 9px 10px,transparent 10px 16px) #fdf9ee}
 .at-mektup-yaz .mky-kagit[data-kagit=gece]{--murekkep:#f1f3fb;--ince:#b9c6e2;--satir:#3a5080;padding-left:32px;background:radial-gradient(circle at 92% 38px,#fbf0cf 0 9px,transparent 10px),radial-gradient(circle at 84% 24px,#fff3d0 0 1.5px,transparent 2px),repeating-linear-gradient(transparent 0 25px,var(--satir) 25px 26px,transparent 26px 32px) #1f3358}

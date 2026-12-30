@@ -112,9 +112,23 @@ var FIKIR=[
 'Işığı değiştir. Aynı bahçe ay ışığında nasıl görünüyor?',
 'Güzelce tırmıkladığın bir yeri düzle ve yeniden başla. İçinden ne geçti?',
 'Gözünle bir çizgiyi başından sonuna kadar izle, hiç acele etme.',
-'Taşları birbirine yakın mı, uzak mı koymak istiyorsun? İkisini de dene.'
+'Taşları birbirine yakın mı, uzak mı koymak istiyorsun? İkisini de dene.',
+'Bugün aklını en çok kurcalayan şey bir taş olsun. Onu koy, sonra çevresinde ona yer aç.',
+'Sakin bir anını çizgiyle, telaşlı bir anını başka bir çizgiyle anlat. Aralarındaki fark ne?',
+'Nefes verirken tırmığı çek, nefes alırken dur. Birkaç çizgi boyunca böyle git.',
+'İki ayrı tırmıkla aynı yolu çiz. Hangisi şu anki hâline daha çok benziyor?',
+'Bahçeyi bir arkadaşın için kur. Ona iyi gelsin diye nereye ne koyardın?',
+'Bir yaprağı rüzgâr getirmiş gibi kenara bırak. Düzenli çizgilerin içinde nasıl duruyor?',
+'Bahçene tek sözcüklük bir ad düşün. Aklına ilk gelen ne?'
 ];
-var bitti=false,yeniden=false;
+var bitti=false,yeniden=false,DOKUN=matchMedia('(hover:none)').matches;
+/* Kapanış sorusu: seçilen yanıt kapanış yazısını ve önerilen duygu sözcüklerini belirler */
+var HIS=[
+['sakin','Daha sakinim','Gerginliğin azalıp içinin hafiflemesine rahatlama denir. Bunu kendi ellerinle, acele etmeden yaptın. Gergin bir günün sonunda bu bahçe yine burada olacak.',['Rahatlama']],
+['merak','Daha uğraşasım var','Bir şeyin nasıl olacağını görmek isteyip durmak meraktır. Bir dahaki sefere başka bir ışık, başka bir alet ya da bomboş bir kum dene.',['Merak','Heyecan']],
+['ayni','Pek değişmedi','Bu da olur. Her yol herkese her gün iyi gelmez. Kum bahçesi işe yaramadıysa nefes almak, yürümek ya da biriyle konuşmak deneyebileceğin başka yollardır.',[]],
+['gergin','İçim hâlâ sıkışık','Kum her şeyi çözmez, çözmesi de gerekmez. İçindekine bir ad koymak ilk adımdır. Sıkıntı uzun sürerse güvendiğin bir büyüğe anlatmak yükü hafifletir.',['Tedirginlik','Kaygı']]
+];
 
 DO.atolye.ekle({
 id:'kum-bahcesi',ad:'Kum Bahçesi',oda:'sakin',ikon:'wind',sure:'4 dk',sira:4,kapak:KAPAK,
@@ -155,7 +169,7 @@ kur:function(kok,a){
 }
 }
  function nokta(v,x,y){
- var p=v.p,n=p.length;x=Math.round(x);y=Math.round(y);if(n&&Math.hypot(x-p[n-2],y-p[n-1])<4)return;p.push(x,y);n+=2;if(n===2){v.x=x;v.y=y;if(v.t==='avuc')sil(x,y,ALET.avuc.y);return}
+ var p=v.p,n=p.length;x=Math.round(x*2)/2;y=Math.round(y*2)/2;if(n&&Math.hypot(x-p[n-2],y-p[n-1])<4)return;p.push(x,y);n+=2;if(n===2){v.x=x;v.y=y;if(v.t==='avuc')sil(x,y,ALET.avuc.y);return}
  var mx=(p[n-4]+x)/2,my=(p[n-3]+y)/2;if(n===4)parca(v,p[0],p[1],(p[0]+mx)/2,(p[1]+my)/2,mx,my);else parca(v,(p[n-6]+p[n-4])/2,(p[n-5]+p[n-3])/2,p[n-4],p[n-3],mx,my);
 }
  function son(v){var p=v.p,n=p.length;if(n<4){if(v.t!=='avuc')return}else{var x=p[n-2],y=p[n-1],X=(p[n-4]+x)/2,Y=(p[n-3]+y)/2;parca(v,X,Y,(X+x)/2,(Y+y)/2,x,y)}izler.push([v.t].concat(p))}
@@ -179,14 +193,14 @@ kur:function(kok,a){
  kok.innerHTML='<p class="giris">Tırmığı kumda gezdir, eşyaları istediğin yere koy. Beğenmezsen düzle, yeniden başla.</p>';
  function mini(d){var s=el('span',{class:'kb-ik','aria-hidden':'true'});s.innerHTML='<svg viewBox="0 0 32 32">'+d+'</svg>';return s}
  var aletler=el('fieldset',{class:'kb-alet'},[el('legend',{class:'gizli-metin'},'Alet')].concat(ALETLER.map(function(k){return el('label',{},[el('input',{type:'radio',name:'kb-alet',value:k,checked:k===alet,onchange:function(){alet=k;birak();dursun();ciz=true;de(k==='avuc'?'Elini gezdirdiğin yer düzleşir.':ALET[k].ad+' elinde.')}}),mini(ALET[k].ik),el('span',{},ALET[k].ad)])})));
- var tuval=el('canvas',{class:'kb-tuval',width:W,height:H,tabindex:'0',role:'application','aria-label':'Kum bahçesi. Ok tuşlarıyla gezin, boşluk tuşuyla tırmığı indir ya da kaldır.'}),g=tuval.getContext('2d');
+ var tuval=el('canvas',{class:'kb-tuval',width:W,height:H,tabindex:'0',role:'application','aria-label':'Kum bahçesi. Ok tuşlarıyla gezin, boşluk tuşuyla tırmığı indir ya da kaldır.','aria-describedby':'kb-klavye'}),g=tuval.getContext('2d');
  var durum=el('p',{class:'kb-durum',role:'status','aria-live':'polite'});function de(m){if(durum.textContent!==m)durum.textContent=m}
  var raf=el('div',{class:'kb-raf',role:'group','aria-label':'Eşyalar'}),rafB={};
- ESYALAR.forEach(function(k,i){var c=el('canvas',{width:96,height:76,'aria-hidden':'true'});rafB[k]=el('button',{type:'button','aria-pressed':'false',onclick:function(){dursun();tasi=false;if(elde===k){birak();de('Eşyayı rafa bıraktın.')}else{birak();sec(null);elde=k;rafB[k].setAttribute('aria-pressed','true');de(ESYA[k].ad+' elinde. Bahçede koymak istediğin yere dokun.')}ciz=true}},[c,el('span',{},ESYA[k].ad)]);rafB[k].c=c;rafB[k].o={t:k,s:[4,2,5,3,6,1,1][i],a:k==='dal'?-.25:k==='yaprak'?-.5:0,b:1};raf.append(rafB[k])});
+ ESYALAR.forEach(function(k,i){var c=el('canvas',{width:96,height:76,'aria-hidden':'true'});rafB[k]=el('button',{type:'button','aria-pressed':'false',onclick:function(){dursun();tasi=false;if(elde===k){birak();de('Eşyayı rafa bıraktın.')}else{birak();sec(null);elde=k;rafB[k].setAttribute('aria-pressed','true');de(ESYA[k].ad+' elinde. '+(DOKUN?'Bahçede koymak istediğin yere dokun.':'Bahçede koymak istediğin yere tıkla ya da oraya gelip boşluk tuşuna bas.'))}ciz=true}},[c,el('span',{},ESYA[k].ad)]);rafB[k].c=c;rafB[k].o={t:k,s:[4,2,5,3,6,1,1][i],a:k==='dal'?-.25:k==='yaprak'?-.5:0,b:1};raf.append(rafB[k])});
  function rafCiz(){ESYALAR.forEach(function(k){var c=rafB[k].c,q=c.getContext('2d'),r=resim(rafB[k].o,isik),o=42/(ESYA[k].R*.96);q.fillStyle='rgb('+ISIK[isik].r[1]+ ')';q.fillRect(0,0,96,76);q.save();q.translate(48,38);q.scale(o,o);q.drawImage(r.k,-r.m/2,-r.m/2);q.drawImage(r.c,-r.B,-r.B,r.B*2,r.B*2);q.restore()})}
  function birak(){if(elde)rafB[elde].setAttribute('aria-pressed','false');elde=null;tasi=false;tasiB.setAttribute('aria-pressed','false')}
  function dg(ik,ad,f){return el('button',{type:'button',class:'dugme ikincil',onclick:f},[ik,ad])}
- var tasiB=dg(a.ikon('move'),'Taşı',function(){tasi=!tasi;tasiB.setAttribute('aria-pressed',String(tasi));de(tasi?'Yeni yerine dokun.':'Yerinde kaldı.')});
+ var tasiB=dg(a.ikon('move'),'Taşı',function(){tasi=!tasi;tasiB.setAttribute('aria-pressed',String(tasi));de(tasi?(DOKUN?'Yeni yerine dokun.':'Yeni yerine tıkla ya da oraya gelip boşluk tuşuna bas.'):'Yerinde kaldı.')});
  var islem=el('div',{class:'kb-islem',role:'group','aria-label':'Seçili eşya',hidden:true},[dg(a.ikon('target'),'Halka çiz',halka),tasiB,
  dg(a.ikon('rotate-cw'),'Çevir',function(){degis(function(o){o.a=+(o.a+.52).toFixed(2)},'çevrildi')}),dg(a.ikon('plus'),'Büyüt',function(){boy(1)}),dg(a.ikon('minus'),'Küçült',function(){boy(-1)}),
  dg(a.ikon('trash-2'),'Kaldır',function(){var o=secili;an();esya.splice(esya.indexOf(o),1);sec(null);odak();de(ESYA[o.t].ad+' kaldırıldı. Kumda izi kaldı.');sakla()})]);
@@ -194,13 +208,13 @@ kur:function(kok,a){
  var geriB=dg(a.ikon('undo-2'),'Geri al',geriAl),duzB=dg(a.ikon('eraser'),'Kumu düzle',supur),sesB=el('button',{type:'button',class:'dugme ikincil',onclick:function(){sesli=!sesli;sesYaz();if(sesli){sesKur();tok()}else hisirti(0,alet);sakla(1)}});geriB.disabled=true;
  function sesYaz(){sesB.replaceChildren(sesli?a.ikon('volume-2'):a.ikon('volume-x'),sesli?'Ses açık':'Ses kapalı');sesB.setAttribute('aria-pressed',String(sesli))}
  var fikir=el('p',{},FIKIR[fikirNo]),isikS=el('fieldset',{class:'kb-sec'},[el('legend',{},'Işık')].concat(Object.keys(ISIK).map(function(k){return el('label',{},[el('input',{type:'radio',name:'kb-isik',value:k,checked:k===isik,onchange:function(){isik=k;boya();rafCiz();sakla(1);de('Işık değişti: '+ISIK[k].ad+'.')}}),el('span',{class:'kb-renk',style:'background:linear-gradient(120deg,rgb('+ISIK[k].r[2]+ '),rgb('+ISIK[k].r[1]+ ') 50%,rgb('+ISIK[k].r[0]+ '))','aria-hidden':'true'}),el('span',{},ISIK[k].ad)])})));
- var kurS=el('div',{class:'kb-sec',role:'group','aria-labelledby':'kb-kur'},[el('p',{id:'kb-kur'},'Hazır bir bahçeyle başla')].concat([['Boş kum','bos'],['Ada','ada'],['Dere','dere'],['Kıyı','kiyi']].map(function(b){return el('button',{type:'button',class:'dugme ikincil',onclick:function(){dursun();an();hazir(b[1]);de(b[0]+ ' hazır. Önceki bahçene “Geri al” ile dönebilirsin.');kok.parentNode.scrollTop=0}},b[0])})));
+ var kurS=el('div',{class:'kb-sec',role:'group','aria-labelledby':'kb-kur'},[el('p',{id:'kb-kur'},'Hazır bir bahçeyle başla')].concat([['Boş kum','bos'],['Ada','ada'],['Dere','dere'],['Kıyı','kiyi'],['Sarmal','sarmal']].map(function(b){return el('button',{type:'button',class:'dugme ikincil',onclick:function(){dursun();an();hazir(b[1]);de(b[0]+ ' hazır. Önceki bahçene “Geri al” ile dönebilirsin.');kok.parentNode.scrollTop=0}},b[0])})));
  var adK=el('input',{class:'alan',id:'kb-ad',maxlength:'40',autocomplete:'off',placeholder:'Örneğin: Rüzgârdan sonra',oninput:sakla});adK.value=kay&&typeof kay.ad==='string'?kay.ad:'';
  var adY=el('div',{class:'kb-ad'},[el('label',{for:'kb-ad'},'Bahçene bir ad ver (istersen)'),adK]);
  kok.append(aletler,el('div',{class:'kb-sahne'},[tuval]),el('div',{class:'kb-alt'},[durum,raf,islem]),el('div',{class:'at-dugmeler kb-orta'},[geriB,duzB,sesB]),
  el('div',{class:'kb-fikir'},[el('h3',{},'Bir fikir'),fikir,el('button',{type:'button',class:'dugme sade',onclick:function(){fikirNo=(fikirNo+1)%FIKIR.length;fikir.textContent=FIKIR[fikirNo]}},[a.ikon('lightbulb'),'Başka fikir'])]),el('div',{class:'kb-iki'},[isikS,kurS]),adY,
  el('div',{class:'at-dugmeler'},[el('button',{type:'button',class:'dugme',onclick:bitirme},'Bahçeyi bitir'),dg(a.ikon('image-down'),'Resim olarak indir',indir)]),
- el('p',{class:'kucuk soluk kb-klavye'},'Klavyeyle: bahçeye gel, ok tuşlarıyla gezin. Boşluk tırmığı indirir ya da kaldırır, elindeki eşyayı koyar, üstündeysen eşyayı seçer. Shift ile daha büyük adım atarsın.'));
+ el('p',{class:'kucuk soluk kb-klavye',id:'kb-klavye'},'Klavyeyle: bahçeye gel, ok tuşlarıyla gezin. Boşluk tırmığı indirir ya da kaldırır, elindeki eşyayı koyar, üstündeysen eşyayı seçer. Shift ile daha büyük adım atarsın.'));
  fikir.setAttribute('aria-live','polite');a.guvenli(adK);sesYaz();
 
  /* ---- Eşyalar ---- */
@@ -230,7 +244,8 @@ kur:function(kok,a){
  function dalga(y,f,adim){p=[];for(x=-20;x<=W+20;x+=adim||14)p.push(x,y+f(x));tam('genis',p)}
  if(t==='ada'){for(y=F+40;y<H+40;y+=T)dalga(y,function(){return 0},40);var B=dar?.6:.66;e('kaya',B,.47,4,.2,1.15,3);e('yosun',B +(dar?-.085:-.06),.47+.11,8,.6,.72);if(!dar)e('yassi',.2,.7,2,-.3,.8,1);else e('yassi',.24,.82,2,-.3,.75,1)}
  if(t==='dere'){for(k=-1;k<2;k++)dalga(H*.5+k*T,function(x){return Math.sin(x/W*6.2)*H*.17});e('kaya',.3,.25,21,1,.9);e('yosun',.37,.17,3,0,.8);e('yassi',.74,.82,5,.3,.9);e('cakil',.6,.86,9,0,.8);e('dal',.82,.2,6,.2,.9)}
- if(t==='kiyi'){for(y=H*.56;y<H+40;y+=T)dalga(y,function(x){return Math.sin(x/62+y*.037)*17},10);e('kabuk',.24,.34,2,-.4,.95);e('kabuk',.33,.2,4,.5,.6);e('cakil',.75,.3,3,.4,.95);e('yaprak',.54,.22,7,.8,.8)}
+ if(t==='kiyi'){for(y=H*.56;y<H+40;y+=T)dalga(y,function(x){return Math.sin(x/62+y*.037)*17},16);e('kabuk',.24,.34,2,-.4,.95);e('kabuk',.33,.2,4,.5,.6);e('cakil',.75,.3,3,.4,.95);e('yaprak',.54,.22,7,.8,.8)}
+ if(t==='sarmal'){var R=Math.min(W,H)/2-F-26,c;p=[];for(c=0;34+c*5.25<R;c+=.07)p.push(W/2+Math.cos(c)*(34+c*5.25),H/2+Math.sin(c)*(34+c*5.25));tam('ince',p);e('yassi',.5,.5,7,.4,.6);e('yaprak',dar?.2:.12,dar?.1:.2,3,.9,.8)}
  esya.forEach(baski);kir(0,0,W,H);sakla();
 }
 
@@ -271,7 +286,7 @@ kur:function(kok,a){
  if(suruk){if(!suruk.oynadi&&Math.hypot(p[0]-suruk.x,p[1]-suruk.y)<7)return;if(!suruk.oynadi){an();suruk.oynadi=true}suruk.o.x=p[0]+suruk.dx;suruk.o.y=p[1]+suruk.dy;sinir(suruk.o);ciz=true;return}
  if(!aktif)return;var L=e.getCoalescedEvents?e.getCoalescedEvents():[];(L.length?L:[e]).forEach(function(c){var q=yer(c);nokta(aktif,q[0],q[1])});var u=Math.hypot(p[0]-im.x,p[1]-im.y),dt=Math.max(4,e.timeStamp-hz.t);hz.v=hz.v*.6+u/dt*400;hz.t=e.timeStamp;im.x=p[0];im.y=p[1];hisirti(hz.v,alet);
 });
- function kalk(e){if(e.pointerId!==on)return;on=null;if(suruk){var s=suruk;suruk=null;if(s.oynadi){s.o.h=0;baski(s.o);tok();de(ESYA[s.o.t].ad+' yeni yerinde.');sakla()}ciz=true}if(aktif){var bos=aktif.p.length<4&&aktif.t!=='avuc';dursun();if(bos){geri.pop();emek--;geriB.disabled=!geri.length}ciz=true}}
+ function kalk(e){if(e.pointerId!==on)return;on=null;if(suruk){var s=suruk;suruk=null;if(s.oynadi){s.o.h=0;baski(s.o);tok();de(ESYA[s.o.t].ad+' yeni yerinde.');sakla()}ciz=true}if(aktif){var bos=aktif.p.length<4&&aktif.t!=='avuc';dursun();if(bos){geri.pop();emek--;geriB.disabled=!geri.length;de('İz bırakmak için basılı tut ve kumda gezdir.')}ciz=true}}
  a.dinle(tuval,'pointerup',kalk);a.dinle(tuval,'pointercancel',kalk);a.dinle(tuval,'pointerleave',function(){im.gor=false;ciz=true});
  /* ---- Klavye ---- */
  a.dinle(tuval,'keydown',function(e){
@@ -284,10 +299,12 @@ kur:function(kok,a){
 
  /* ---- Bitirme ve resim ---- */
  function indir(){dursun();var ad=adK.value.trim(),E=ad?64:0,c=el('canvas',{width:W,height:H+E}),q=c.getContext('2d');bahce(q);tahta(q);if(E){q.fillStyle='#4a2f1a';q.fillRect(0,H,W,E);q.fillStyle='#f7ead0';q.font='600 26px Literata, Georgia, serif';q.textAlign='center';q.textBaseline='middle';q.fillText(ad,W/2,H+E/2,W-40)}a.png(c,'kum-bahcem')}
- function bitirme(){
- dursun();sec(null);birak();if(emek)yaz();bitti=true;var say={},l=[],ad=adK.value.trim();esya.forEach(function(o){say[o.t]=(say[o.t]||0)+1});ESYALAR.forEach(function(k){if(say[k])l.push(say[k]+ ' '+ESYA[k].ad.toLocaleLowerCase('tr'))});
+ function bitirme(his){
+ his=HIS.filter(function(h){return h[0]===his})[0];dursun();sec(null);birak();if(emek)yaz();bitti=true;var say={},l=[],ad=adK.value.trim();esya.forEach(function(o){say[o.t]=(say[o.t]||0)+1});ESYALAR.forEach(function(k){if(say[k])l.push(say[k]+ ' '+ESYA[k].ad.toLocaleLowerCase('tr'))});
  var ic=l.length>1?l.slice(0,-1).join(', ')+ ' ve '+l[l.length-1]:l[0],kim=ad?'“'+ad+'”':'bahçem';
- a.bitir({baslik:ad||'Bahçen burada',metin:(emek||kay?(ic?'Kumun üstünde '+ic+' var, gerisi kum ve çizgiler. ':'Bu bahçede yalnızca kum ve çizgilerin var. '):'Bugün kuma hiç dokunmadan da bakabilirsin. ')+ 'Gözünü bir çizgiye koy ve sonuna kadar izle. Tırmık elindeyken aklından geçenler hızlandı mı, yavaşladı mı, hep aynı mı kaldı? Üçü de olur.',duygular:['Rahatlama','Merak'],not:'Kum Bahçesi: '+kim +(ic?', içinde '+ic+' var':', yalnızca kum ve çizgiler')+ '. Işık: '+ISIK[isik].ad.toLocaleLowerCase('tr')+ '.'});
+ var kart=a.bitir({baslik:ad||'Bahçen burada',metin:(emek||kay?(ic?'Kumun üstünde '+ic+' var, gerisi kum ve çizgiler. ':'Bu bahçede yalnızca kum ve çizgilerin var. '):'Bugün kuma hiç dokunmadan da bakabilirsin. ')+ (his?his[2]:'Gözünü bir çizgiye koy ve sonuna kadar izle. Tırmık elindeyken aklından geçenler hızlandı mı, yavaşladı mı, hep aynı mı kaldı? Üçü de olur.'),duygular:his?his[3]:['Rahatlama','Merak'],not:'Kum Bahçesi: '+kim +(ic?', içinde '+ic+' var':', yalnızca kum ve çizgiler')+ '. Işık: '+ISIK[isik].ad.toLocaleLowerCase('tr')+ '.' +(his?' Sonrasında: '+his[1].toLocaleLowerCase('tr')+ '.':'')});
+ var soru=el('div',{class:'kb-his',role:'group','aria-labelledby':'kb-his-s'},[el('p',{id:'kb-his-s'},'Şu an kendini nasıl buluyorsun?'),el('div',{class:'at-dugmeler'},HIS.map(function(h){return el('button',{type:'button',class:'dugme ikincil','aria-pressed':String(h===his),onclick:function(){bitirme(h[0])}},h[1])}))]);
+ kart.insertBefore(soru,kart.children[2]||null);
 }
 
  /* ---- Başlangıç ---- */

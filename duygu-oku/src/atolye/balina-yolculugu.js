@@ -20,6 +20,9 @@ var ROTA = {
       'Bir adanın yanından geçiyorsunuz. Biri penceresinde ışığı yakmış, dışarıya çorba kokusu geliyor.',
       'Omuzların şu an nasıl duruyor? İstersen biraz aşağı bırak, istemezsen öyle kalsın.',
       'Bugünden aklında kalan küçük bir şey varsa onu bir bulutun üstüne koyabilirsin. Bulut bir süre taşır.',
+      'Aşağıda sokak lambaları tek tek yanıyor. Hangisinin önce yanacağını kimse bilmiyor.',
+      'Balinanın gölgesi bulutların üstünden kayıyor. Gölgenin de acelesi yok.',
+      'Uzaktan bir ezgi geliyor, belki bir radyodan. Sözlerini seçemiyorsun, seçmen de gerekmiyor.',
       'Güneş ufka iniyor. Gün kapanırken yetişmen gereken bir yer yok, yalnızca bakıyorsun.'] },
   gece: { ad: 'Yıldızlı Gece', acik: 'Ay ışığı, uykudaki adalar', gok: ['#0c1d35', '#1d4259', '#4b7f88'], bulut: ['#7fa9b0', '#3c6978'], uzak: '#2c5669', balina: ['#336f8a', '#4f8fa3', '#cfe0da'], cim: '#4f8570', kaya: '#36485a', yildiz: 90, pus: .42,
     soz: ['Gece serin ama balinanın sırtı ılık. Sırtını yasla, yerini bul.',
@@ -29,6 +32,9 @@ var ROTA = {
       'Rüzgâr yüzüne değip geçiyor. Nereden geldiğini merak edebilirsin, bulman gerekmiyor.',
       'Uzakta bir yıldız kaydı. Dilek tutmak istersen tut, istemezsen yalnızca izle.',
       'Ellerin nerede? Altlarında ne var: kumaş mı, masa mı, kendi dizin mi?',
+      'Bir baykuş kısa bir ses verip sustu. Sessizlik geri geldi, eskisinden biraz daha yumuşak.',
+      'Gözlerin karanlığa alıştı. Az önce göremediğin soluk yıldızlar da şimdi orada.',
+      'Aşağıda bir dere ay ışığında parlıyor. İnce, gümüş bir çizgi gibi kıvrılıp gidiyor.',
       'Ay, bulutların üstünü gümüş bir yola çevirdi. Balina yolu biliyor.'] },
   safak: { ad: 'Sabah Serinliği', acik: 'Açık mavi, renkli balonlar', gok: ['#5b93b8', '#aecfd3', '#fbe3bd'], bulut: ['#fffaf0', '#c9dada'], uzak: '#93b7bf', balina: ['#3f86a4', '#69a9bb', '#f7efdc'], cim: '#83b37a', kaya: '#7d7f83', yildiz: 0, pus: .38,
     soz: ['Sabahın ilk saati. Çimenlerde çiy var, balina uykulu uykulu geriniyor.',
@@ -38,6 +44,9 @@ var ROTA = {
       'Bulutların kenarı altın gibi parlıyor. Birinin şekli sana bir şeye benziyor mu?',
       'Çenen ve alnın şu an nasıl? Sıkıysa gevşetebilirsin, değilse olduğu gibi kalsın.',
       'Gün daha yeni. Bugün için küçücük bir şey dilemek istersen balina duyar.',
+      'Bir horoz ötüyor, ardından bir başkası. Sabah, adadan adaya haber veriyor.',
+      'Balinanın sırtındaki çimenler ayak bileklerine değiyor. Serin ve biraz ıslak.',
+      'Aşağıda biri balkona çamaşır asıyor. Size el sallıyor, istersen sen de salla.',
       'Güneş yüzüne vurdu. Bir an gözlerini kısıp sıcaklığın yerini bul.'] },
   yagmur: { ad: 'Yağmur Sonrası', acik: 'Islak bulutlar, gökkuşağı', gok: ['#46687a', '#8fb0b4', '#dfe4cf'], bulut: ['#eef3ee', '#94aeb3'], uzak: '#7597a0', balina: ['#386f86', '#5d97a7', '#e6ece0'], cim: '#6ba374', kaya: '#5f6c74', yildiz: 0, pus: .42,
     soz: ['Yağmur az önce dindi. Balinanın sırtındaki ağaçtan hâlâ birkaç damla düşüyor.',
@@ -47,6 +56,9 @@ var ROTA = {
       'Bir çatıdan su damlıyor: tık, tık, tık. Araları gittikçe uzuyor.',
       'Ayaklarının yere değdiği yeri fark et. Balina seni taşıyor, yer de öyle.',
       'İçinde hâlâ yağan bir şey varsa o da olur. Yağmurun da bir süresi var.',
+      'Yaprakların ucunda damlalar bekliyor. Biri düşüyor, yerine yenisi geliyor.',
+      'Bulutların arasından bir ışık demeti iniyor. Değdiği ada bir an parlıyor.',
+      'Aşağıdaki su birikintilerinde gökyüzü görünüyor. Üstlerinden geçerken bir an siz de görünüyorsunuz.',
       'Hava yıkanmış gibi berrak. Uzaktaki adalar bile yakın görünüyor.'] }
 };
 var YOLDAS = {
@@ -57,6 +69,14 @@ var YOLDAS = {
 };
 var SON = 'Balina yavaşladı. İstersen burada in, istersen biraz daha süzülün.';
 var DENGE = [294, 330, 392, 440, 523, 587];
+// İnince sorulan kısa yoklama: seçime göre kapanış sözü ve deftere eklenebilecek sözcükler
+var HAL = [
+  { ad: 'Daha sakin', duygu: ['Rahatlama', 'Umut'], soz: 'Yavaşlamak sana iyi gelmiş. Gün içinde sıkıştığında bu yolculuğu hatırlamak için bir nefes yeter.', not: 'İndiğimde daha sakindim.' },
+  { ad: 'Meraklı', duygu: ['Merak', 'Hayranlık'], soz: 'Gökyüzü aklına yeni sorular getirmiş. Birini unutmadan bir kenara yazabilirsin.', not: 'İndiğimde içimde merak vardı.' },
+  { ad: 'Biraz özlemli', duygu: ['Özlem', 'Şefkat'], soz: 'Ortalık sakinleşince birini ya da bir yeri özlediğini fark edebilirsin. Özlediğin şey senin için değerli demektir.', not: 'İndiğimde biraz özlem duydum.' },
+  { ad: 'Hâlâ gergin', duygu: ['Tedirginlik'], soz: 'Tek bir yolculuk her şeyi hafifletmeyebilir, bu da olur. Aklındakini güvendiğin biriyle konuşmak çoğu zaman yükü azaltır.', not: 'İndiğimde hâlâ biraz gergindim.' },
+  { ad: 'Pek değişmedi', duygu: [], soz: 'İçin aynıysa da olur, balina yine gelir.', not: 'İçimde pek bir şey değişmedi.' }
+];
 
 /* ---------- Çizim yardımcıları ---------- */
 function yol(x, p, renk) { x.fillStyle = renk; x.fill(new Path2D(p)); }
@@ -152,14 +172,14 @@ DO.atolye.ekle({
   kur: function (kok, a) {
     var el = a.el, kay = Object.assign({ rota: 'aksam', yoldas: 'kedi', metin: true, ses: true }, a.yukle({}));
     if (!ROTA[kay.rota]) kay.rota = 'aksam'; if (!YOLDAS[kay.yoldas]) kay.yoldas = 'kedi';
-    var R = ROTA[kay.rota], ucuyor = false, durdu = false, bitti = false, yaktim = false;
+    var R = ROTA[kay.rota], ucuyor = false, durdu = false, bitti = false, yanan = 0;
     var W = 800, H = 400, olc = 1, k = 1, cam0 = arasi(0, 900), hiz = 0, zaman = 0, ilerleme = 0;
     var by = 205, hedefY = 205, vy = 0, sozNo = -1, sozSure = 0, dizi = [], fener = [], isiklar = [], kivilcim = [], sark = 0, resimler = {}, iz = [], kayan = null, kayanBekle = 9;
 
     var tuval = el('canvas', { class: 'by-tuval', role: 'img', 'aria-label': 'Gökyüzünde süzülen bir balina. Sırtında küçük bir bahçe, bir ev ve bir yolcu var; çevresinde adalar, bulutlar ve sönük fenerler.' });
     var soz = el('p', { class: 'by-soz', role: 'status', 'aria-live': 'polite' }), haber = el('p', { class: 'gizli-metin', role: 'status', 'aria-live': 'polite' });
     var ileriD = el('button', { type: 'button', class: 'by-ileri', onclick: function () { ilerle(); } }), x = tuval.getContext('2d');
-    var sahne = el('div', { class: 'by-sahne' }, [tuval, el('div', { class: 'by-serit' }, [soz, ileriD]), haber]);
+    var yolI = el('i'), sahne = el('div', { class: 'by-sahne' }, [tuval, el('div', { class: 'by-yol', 'aria-hidden': 'true' }, yolI), el('div', { class: 'by-serit' }, [soz, ileriD]), haber]);
 
     /* ---- Boyut ve ön çizimler ---- */
     function resim(w, h, ciz, renk, guc) { var c = document.createElement('canvas'); c.width = Math.ceil(w * olc); c.height = Math.ceil(h * olc); var y = c.getContext('2d'); y.scale(olc, olc); ciz(y); if (renk) { y.globalCompositeOperation = 'source-atop'; y.globalAlpha = guc; y.fillStyle = renk; y.fillRect(0, 0, w, h); } return { c: c, w: w, h: h }; }
@@ -203,9 +223,9 @@ DO.atolye.ekle({
       if (f.yanik > .01) { x.globalAlpha = f.yanik * .85; x.globalCompositeOperation = 'screen'; x.drawImage(resimler.isik.c, p.x - 85, p.y - 85, 170, 170); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
     }
     function yak(f) {
-      if (f.hedef) return; f.hedef = 1; yaktim = true; if (a.sakin) f.yanik = 1; if (isiklar.length < 12) isiklar.push({ y: by, p: a.sakin ? 1 : 0, sx: f.x - 13, sy: fenerYeri(f).y });
+      if (f.hedef) return; f.hedef = 1; yanan++; if (a.sakin) f.yanik = 1; if (isiklar.length < 12) isiklar.push({ y: by, p: a.sakin ? 1 : 0, sx: f.x - 13, sy: fenerYeri(f).y });
       if (kay.ses) { var n = DENGE[Math.floor(Math.random() * DENGE.length)]; a.nota(n, 2.4, { guc: .1 }); a.nota(n * 1.5, 2, { guc: .035, gecik: .14 }); }
-      haber.textContent = ''; a.sonra(function () { haber.textContent = 'Bir fener yandı.'; }, 60); if (a.sakin) ciz();
+      haber.textContent = ''; a.sonra(function () { haber.textContent = yanan < 2 ? 'Bir fener yandı.' : yanan + ' fener yandı.'; }, 60); if (a.sakin) ciz();
     }
     function enYakin() { var bx = W * .46, e = null; fener.forEach(function (f) { if (f.hedef || f.x < 26 || f.x > W - 22) return; if (!e || Math.abs(f.x - bx) < Math.abs(e.x - bx)) e = f; }); return e; }
 
@@ -260,7 +280,7 @@ DO.atolye.ekle({
     }
     function sozGoster() {
       var goster = ucuyor && (kay.metin || bitti); sozYaz(goster ? dizi[sozNo] : ucuyor ? '' : 'Hazır olunca yola çık. Gözlerin açık kalabilir.');
-      ileriD.hidden = !ucuyor || bitti || (!a.sakin && !kay.metin); ileriD.textContent = a.sakin ? 'İlerle' : 'Sonraki'; ileriD.setAttribute('aria-label', a.sakin ? 'İlerle' : 'Sonraki cümle');
+      ileriD.hidden = !ucuyor || bitti || (!a.sakin && !kay.metin); ileriD.textContent = a.sakin ? 'İlerle' : 'Sonraki'; ileriD.setAttribute('aria-label', a.sakin ? 'İlerle' : 'Sonraki cümle'); yolI.style.width = (ucuyor ? (sozNo + 1) / dizi.length * 100 : 0) + '%';
       sahne.classList.toggle('bos', !goster && ileriD.hidden && ucuyor);
     }
     function ilerle() {
@@ -322,19 +342,25 @@ DO.atolye.ekle({
     }
 
     /* ---- Yolculuk ---- */
-    function diziKur() { dizi = R.soz.slice(); dizi.splice(3, 0, YOLDAS[kay.yoldas].soz); dizi.push(SON); }
+    function diziKur() { var s = R.soz, orta = s.slice(2, -1); while (orta.length > 5) orta.splice(Math.floor(Math.random() * orta.length), 1); dizi = [s[0], s[1]].concat(orta, s[s.length - 1]); dizi.splice(3, 0, YOLDAS[kay.yoldas].soz); dizi.push(SON); }
     function yolaCik() {
-      var e = kok.querySelector('.at-bitis'); if (e) e.remove(); ucuyor = true; durdu = bitti = false; sozNo = -1; ilerleme = 0; yaktim = false; diziKur(); ruzgarAc(); dugCiz(); sozGec(); if (a.sakin) ciz();
+      var e = kok.querySelector('.at-bitis'); if (e) e.remove(); ucuyor = true; durdu = bitti = false; sozNo = -1; ilerleme = 0; yanan = 0; diziKur(); ruzgarAc(); dugCiz(); sozGec(); if (a.sakin) ciz();
       sahne.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' });
     }
     function in_() {
       ucuyor = durdu = false; ruzgarKapat(); dugCiz(); sozGoster();
-      a.bitir({ baslik: 'Balina seni yerine bıraktı', metin: (yaktim ? 'Geçtiğin yolda yanan fenerler kaldı. ' : 'Hiçbir fenere dokunmadan geçmek de olur, yol yine senindi. ') + 'Şimdi çevrende gördüğün ilk üç şeye bak ve buraya dön. İçin aynıysa da olur, balina yine gelir.',
-        duygular: ['Rahatlama', 'Merak'], not: 'Gök balinasıyla “' + R.ad + '” rotasında süzüldüm. Yanımda ' + YOLDAS[kay.yoldas].yaninda + ' vardı.' });
+      var eski = kok.querySelector('.at-bitis'); if (eski) eski.remove();
+      var y = el('section', { class: 'at-bitis', tabindex: '-1', 'aria-labelledby': 'by-yokla' }, [el('h3', { id: 'by-yokla' }, 'Balina seni yerine bıraktı'), el('p', {}, 'Kalkmadan önce içine bir bak. Şu an sana en yakın olan hangisi?'),
+        el('div', { class: 'at-dugmeler' }, HAL.map(function (h) { return el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { kapanis(h); } }, h.ad); }))]);
+      kok.append(y); y.focus({ preventScroll: true }); y.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' });
+    }
+    function kapanis(h) {
+      a.bitir({ baslik: 'Yolculuk burada bitti', metin: (yanan ? 'Geçtiğin yolda ' + (yanan < 2 ? 'bir' : yanan) + ' fener yanık kaldı. ' : 'Hiçbir fenere dokunmadan geçmek de olur, yol yine senindi. ') + h.soz + ' Şimdi çevrende gördüğün ilk üç şeye bak, sonra gününe dön.',
+        duygular: h.duygu, not: 'Gök balinasıyla “' + R.ad + '” rotasında süzüldüm. Yanımda ' + YOLDAS[kay.yoldas].yaninda + ' vardı. ' + h.not });
     }
     function dugCiz() { basla.textContent = ucuyor ? 'Burada in' : 'Yola çık'; durCiz(); }
 
-    kok.append(el('p', { class: 'giris' }, 'Balinanın sırtına otur ve biraz süzül. Fenere dokunursan yanar, gökyüzüne dokunursan balina o yüksekliğe gider.'), sahne,
+    kok.append(el('p', { class: 'giris' }, 'Balinanın sırtına otur ve biraz süzül. Fenere dokunursan yanar, gökyüzüne dokunursan balina o yüksekliğe gider, balinaya dokunursan şarkı söyler. Alttaki düğmeler de aynı işi görür.'), sahne,
       el('div', { class: 'at-dugmeler by-orta' }, [basla, durD]), yon,
       el('div', { class: 'by-ayar' }, [anahtar('Hayal metni', 'metin', function () { if (ucuyor) sozGoster(); }), anahtar('Ses', 'ses', function () { if (kay.ses) ruzgarAc(); else ruzgarKapat(); })]),
       grup('Rota', 'rota', ROTA, 'rota', minik), grup('Yanına ne alırsın?', 'yoldas', YOLDAS, 'yoldas', function (y) { return '<svg viewBox="0 0 36 36">' + y.svg + '</svg>'; }));

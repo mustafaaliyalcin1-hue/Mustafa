@@ -207,9 +207,9 @@ var SAHNE = {
   saha: () => duvar(-200, 800, '#bcdde6') + bulut(30, 70, '#eef7f8', 1.3) + bulut(290, 30, '#eef7f8', 1) + [[-290, 150, 120, '#e0b98f'], [-150, 210, 110, '#c98f7a'], [-20, 160, 110, '#e8d2a6'], [120, 230, 90, '#b9a4b8'], [236, 180, 100, '#e0b98f'], [360, 130, 110, '#c98f7a'], [490, 200, 130, '#e8d2a6']].map(b => { var s = kutu(b[0], b[1], b[2], 300, b[3]) + kutu(b[0] - 3, b[1] - 6, b[2] + 6, 8, koyu(b[3], .82)); for (var i = 0; i < 18; i++) s += kutu(b[0] + 14 + i % 3 * (b[2] - 40) / 2, b[1] + 20 + Math.floor(i / 3) * 40, 15, 20, i % 4 ? '#6f93a5' : '#f4e6c0', 2); return s; }).join('') + tekrar(42, i => cizgi('M' + (-320 + i * 24) + ' 290l100 150M' + (-220 + i * 24) + ' 290l-100 150', '#7e8f8f', 1.4, 'opacity=".55"')) + cizgi('M-300 288H700', '#5f7373', 5) + tekrar(8, i => kutu(-280 + i * 130, 284, 6, 160, '#5f7373')) + duvar(438, 400, '#6da56b') + tekrar(6, i => yol('M' + (-300 + i * 170) + ' 438h85l-50 400h-120z', '#7ab077')) + cizgi('M40 440V300H360V440', '#fdfdf8', 8) + cizgi('M-300 442H700M-60 442L-110 560H510L460 442', '#f4f8ee', 4) + daire(70, 520, 15, '#fbfbf6', 'stroke="#3b4652" stroke-width="2.4"') + yol('M70 512l8 6-3 9h-10l-3-9z', '#3b4652'),
 };
 var YER = {
-  ada: { ad: 'Haritada olmayan bir ada', kisa: 'Gizli ada', giris: ['O gece ada ilk kez yerinden oynadı ve bunu yalnızca {ad} fark etti.', '{ad} adaya her gelişinde aynı taşa otururdu. Bu kez taşın üstünde bir not vardı.'] },
+  ada: { ad: 'Haritada olmayan bir ada', kisa: 'Gizli ada', giris: ['O gece ada ilk kez yerinden oynadı ve bunu yalnızca {ad} fark etti.', '{ad} adaya her gelişinde aynı taşa otururdu. Bu kez taşın üstünde bir not vardı.', 'Sis kalkınca {ad} kıyıda dün orada olmayan bir kayık gördü.'] },
   iskele: { ad: 'İskelenin ucu', kisa: 'İskele', giris: ['{ad} iskelenin son tahtasına geldiğinde vapur çoktan uzaklaşmıştı.', 'Su o gün çok durgundu. {ad} cebindeki şeyi atıp atmamakta kararsızdı.', '{ad} iskeleye bir şey söylemeye gelmişti, ama orada zaten biri vardı.'] },
-  agac: { ad: 'Eski incir ağacının altı', kisa: 'İncir ağacı', giris: ['İncir ağacının gövdesinde bir oyuk vardı ve {ad} oraya kimsenin bakmadığını sanıyordu.', '{ad} ağacın altına vardığında dallardan biri kırılmıştı.'] },
+  agac: { ad: 'Eski incir ağacının altı', kisa: 'İncir ağacı', giris: ['İncir ağacının gövdesinde bir oyuk vardı ve {ad} oraya kimsenin bakmadığını sanıyordu.', '{ad} ağacın altına vardığında dallardan biri kırılmıştı.', '{ad} incir ağacına yaslanmış, elindeki mektubu açıp açmamayı düşünüyordu.'] },
   kutuphane: { ad: 'Kütüphanede pencere kenarı', kisa: 'Kütüphane', giris: ['{ad} kitabı açınca arasından bir fotoğraf düştü.', 'Pencerenin önündeki minder boştu ama hâlâ sıcaktı. {ad} çevresine bakındı.', '{ad} aynı kitabı üçüncü kez ödünç alıyordu ve görevli bu kez nedenini sordu.'] },
   saha: { ad: 'Mahalledeki saha', kisa: 'Saha', giris: ['Maç bitmiş, herkes dağılmıştı. {ad} hâlâ kalenin önündeydi.', '{ad} sahaya geldiğinde top yoktu ama iki takım da onu bekliyordu.', 'Fileye asılı kalan kırmızı atkı kimindi? {ad} bunu öğrenmeden gitmeyecekti.'] },
 };
@@ -223,6 +223,19 @@ var SIZAN = {
   'Hayal kırıklığı': '“Zaten çok istemiyordum” diyor, biraz fazla hızlı.', 'Umut': 'Takvimdeki bir günün köşesine küçük bir nokta koymuş.', 'Sevinç': 'Yüzünü ciddi tutmaya çalışırken şarkı mırıldanıyor.',
   'Gurur': 'Yaptığı işi “öylesine” diye gösteriyor ama yanından ayrılmıyor.', 'Rahatlama': 'Omuzları iniyor, bunu kendisi de sonradan fark ediyor.', 'Minnettarlık': 'Bir teşekkür notunu üç gündür cebinde taşıyor.', 'Hayranlık': 'Resme uzaktan bakıyor, yalnız kalınca yaklaşıp yeniden bakıyor.'
 };
+// Aynı duygu için ikinci bir ipucu ("Başka bir ipucu" düğmesi)
+var SIZAN2 = {
+  'Kaygı': 'Yanıtını bildiği soruyu bir kez daha soruyor.', 'Tedirginlik': 'Ceketini çıkarmadan oturuyor.', 'Kararsızlık': 'İki kitabı da eline alıyor, ikisini de rafa geri koyuyor.',
+  'Öfke': 'Kısa yanıtlar veriyor, cümlelerinin sonu sert bitiyor.', 'Yalnızlık': 'Teneffüste kalemlerini tek tek, uzun uzun diziyor.', 'Özlem': 'Eski bir şarkı çalınca elindeki işi bırakıp dinliyor.',
+  'Üzüntü': 'Çok sevdiği şakaya bu kez yalnızca gülümsüyor.', 'Şefkat': 'Sokak kedisinin su kabını kimse görmeden dolduruyor.', 'Merak': 'Yarım kalan cümleyi duyunca adımlarını yavaşlatıyor.',
+  'Heyecan': 'Saate bakıyor, bir dakika sonra yine bakıyor.', 'Hayret': 'Aynı fotoğrafı evirip çevirip yeniden inceliyor.', 'Utanç': 'Kazağının kolunu parmak uçlarına kadar çekiyor.',
+  'Suçluluk': 'Göz göze gelince önce o başını çeviriyor.', 'Pişmanlık': 'Yazdığı mesajı siliyor, yeniden yazıyor, yine siliyor.', 'Kıskançlık': 'Arkadaşının resmini övüyor, sonra kendi defterini kapatıyor.',
+  'Hayal kırıklığı': 'Hazırladığı afişi katlayıp çantasının dibine koyuyor.', 'Umut': 'Pencereye küçük bir saksı koymuş, her sabah toprağına bakıyor.', 'Sevinç': 'Merdivenleri ikişer ikişer çıkıyor.',
+  'Gurur': 'Karnesini çantasının en üstüne, kolay bulunacak yere koyuyor.', 'Rahatlama': 'Derin bir nefes veriyor, sonra ilk kez çevresine bakıyor.', 'Minnettarlık': 'Ödünç aldığı kalemi ucunu açıp geri veriyor.', 'Hayranlık': 'Sevdiği oyuncunun hareketini aynanın önünde deniyor.'
+};
+function sizan(d) { return d.ipucu && SIZAN2[d.duygu] || SIZAN[d.duygu]; }
+// Kart yazıları: rastgele görünüş ve geri al bunlara dokunmaz
+var YAZI = ['ad', 'duygu', 'neden', 'al', 'alOzel', 'no', 'ipucu', 'gn', 'devam'];
 var NEDEN = [['ad', 'Henüz adını koyamadı.'], ['uzme', 'Birini üzmekten çekiniyor.'], ['sor', 'Kimse sormadı.'], ['an', 'Doğru anı bekliyor.'], ['ken', 'Bir süre kendine saklamak istiyor.'], ['gul', 'Önemsenmeyeceğini sanıyor.']];
 var ALISKANLIK = ['Merdiven basamaklarını sayar.', 'Kitabın önce son cümlesini okur.', 'Cebinde hep küçük bir taş taşır.', 'Düşünürken kalemini parmaklarında çevirir.', 'Sokaktaki kedilere ad takar.', 'Yağmurda şemsiyesini açmayı hep unutur.', 'Bulutları eşyalara benzetir.', 'Yeni öğrendiği sözcükleri küçük bir deftere yazar.', 'Kaldırımda çizgilere basmadan yürür.', 'Beklerken bildiği bir ezgiyi ıslıkla çalar.', 'Mandalinayı tek parça soymaya çalışır.', 'Bir şey anlatırken masaya parmağıyla resim çizer.', 'Eski biletleri, fişleri kitap ayracı yapar.', 'Söz vermeden önce ona kadar sayar.', 'Pencere camına nefesiyle buğu yapıp harf yazar.'];
 var SORU = { gerilim: 'Beklediği şey gerçekleşirse ilk ne yapar?', ofke: 'Bu öfke ona neyi korumak istediğini söylüyor olabilir?', bag: 'Bu duyguyu kime anlatsa biraz hafifler?', kesif: 'Bu duygunun peşinden gitse yol onu nereye çıkarır?', kendilik: 'Kendine bir arkadaşıyla konuşur gibi ne söyleyebilir?', umut: 'Bu duyguyu saklamayı bırakıp paylaşsa ilk kime koşar?' };
@@ -235,8 +248,7 @@ function rastgele(eski) {
   d.altR = sec(KUMAS.filter(k => k[0] !== d.ustR))[0];
   d.esya = [kap].concat(ESYA.map(e => e[0]).filter(e => ['bere', 'kulaklik', 'sirt', 'capraz'].indexOf(e) < 0 && Math.random() < .17), sec(['', '', 'sirt', 'capraz'])).filter(Boolean);
   if (kap && d.sac === 'ortu') d.esya.shift();
-  // Rastgele görünüş kart yazılarını değiştirmez
-  ['ad', 'duygu', 'neden', 'al', 'alOzel', 'no'].forEach(k => { d[k] = eski ? eski[k] : ''; });
+  YAZI.forEach(k => { d[k] = eski ? eski[k] : ''; });
   return d;
 }
 function gecerli(d) {
@@ -266,7 +278,7 @@ DO.atolye.ekle({
   id: 'karakter-tasarla', ad: 'Karakterini Tasarla', oda: 'uret', ikon: 'person-standing', sure: '5 dk', sira: 2, kapak: KAPAK,
   ozet: 'Bir öykü kahramanı çiz, sonra ona sakladığı bir duygu ver.',
   kur: (kok, a) => {
-    var el = a.el, kayit = a.yukle({}) || {}, kadro = (Array.isArray(kayit.kadro) ? kayit.kadro : []).filter(gecerli), d = gecerli(kayit.taslak) ? kayit.taslak : rastgele(), sekme = 'sac', gecmis = [], kucukler = [], girisNo = 0, gorus = null, durdur = null;
+    var el = a.el, kayit = a.yukle({}) || {}, kadro = (Array.isArray(kayit.kadro) ? kayit.kadro : []).filter(gecerli), d = gecerli(kayit.taslak) ? kayit.taslak : rastgele(), sekme = 'sac', gecmis = [], kucukler = [], gorus = null, durdur = null;
     var cerceve = document.documentElement.classList.contains('cercevede');
     function div(sinif, ic) { return el('div', { class: sinif }, ic); }
     function dugme(sinif, f, ic) { return el('button', { type: 'button', class: sinif, onclick: f }, ic); }
@@ -276,7 +288,7 @@ DO.atolye.ekle({
 
     /* Sahne */
     var sahneD = el('div', { class: 'kt-resim' }), soz = el('p', { class: 'kt-anlat', role: 'status' });
-    var geriD = dugme('kt-arac', () => { if (!gecmis.length) return; var e = gecmis.pop(); ['ad', 'duygu', 'neden', 'al', 'alOzel', 'no'].forEach(k => { e[k] = d[k]; }); d = e; hepsi(); }, [a.ikon('undo-2'), 'Geri al']);
+    var geriD = dugme('kt-arac', () => { if (!gecmis.length) return; var e = gecmis.pop(); YAZI.forEach(k => { e[k] = d[k]; }); d = e; hepsi(); if (!gecmis.length) zarD.focus({ preventScroll: true }); }, [a.ikon('undo-2'), 'Geri al']);
     var zarD = dugme('kt-arac', () => { an(); d = rastgele(d); hepsi(); }, [a.ikon('dices'), 'Rastgele']);
     var solD = div('kt-sol', [div('kt-sahne', [sahneD, div('kt-araclar', [zarD, geriD])]), soz]);
     function an() { gecmis.push(kopya(d)); }
@@ -335,17 +347,19 @@ DO.atolye.ekle({
       var siz = el('p', { class: 'kt-sizan', role: 'status' });
       function sizCiz() {
         siz.replaceChildren(); siz.hidden = !d.duygu;
-        if (d.duygu) siz.append(el('strong', {}, 'Nereden sezilir? '), SIZAN[d.duygu]);
+        if (d.duygu) siz.append(el('strong', {}, 'Nereden sezilir? '), sizan(d));
+        ipD.hidden = !d.duygu || !SIZAN2[d.duygu];
       }
+      var ipD = dugme('dugme sade kt-baska', () => { d.ipucu = d.ipucu ? 0 : 1; sakla(); sizCiz(); }, [a.ikon('refresh-cw'), 'Başka bir ipucu']);
       sizCiz();
-      var duyK = cipler('Sakladığı duygu', 'duygu', DO.duygular.map(x => [x.ad, x.ad, x.kume]), sizCiz);
+      var duyK = cipler('Sakladığı duygu (kart için gerekli)', 'duygu', DO.duygular.map(x => [x.ad, x.ad, x.kume]), () => { d.ipucu = 0; sakla(); sizCiz(); });
       var nedK = cipler('Neden saklıyor?', 'neden', NEDEN);
       var ozA = el('textarea', { class: 'alan', id: 'kt-ozel', maxlength: 90, rows: 2, oninput: () => { d.alOzel = ozA.value; sakla(); } }); ozA.value = d.alOzel || '';
       var ozK = el('div', { class: 'kt-ozel', hidden: d.al !== 'ozel' }, [el('label', { for: 'kt-ozel' }, 'Kendi cümlen (en çok 90 harf)'), ozA]);
       var alK = cipler('Küçük bir alışkanlığı', 'al', aliskanlikSec().map(i => [String(i), ALISKANLIK[i]]).concat([['ozel', 'Kendim yazacağım']]), v => { ozK.hidden = v !== 'ozel'; if (v === 'ozel') ozA.focus(); });
       var baska = dugme('dugme sade kt-baska', () => { alSira = (alSira + 5) % ALISKANLIK.length; panel.replaceChildren(...kartFormu()); panel.querySelector('.kt-baska').focus({ preventScroll: true }); }, [a.ikon('refresh-cw'), 'Başka alışkanlıklar']);
       a.sonra(() => { a.guvenli(ozA); a.guvenli(adA); }, 0);
-      return [adK, yerK, div('kt-obek', [duyK, siz]), nedK, div('kt-obek', [alK, ozK, baska])];
+      return [el('p', { class: 'kt-yonerge' }, 'Görünüşü tamam. Şimdi içine bak: ona bir ad, sevdiği bir yer ve dışarıdan hemen görülmeyen bir duygu ver. Yalnızca duygu zorunlu, gerisi sana kalmış.'), adK, yerK, div('kt-obek', [duyK, siz, ipD]), nedK, div('kt-obek', [alK, ozK, baska])];
     }
     var alSira = Math.floor(Math.random() * ALISKANLIK.length);
     function aliskanlikSec() { var l = [0, 1, 2, 3, 4].map(i => (alSira + i) % ALISKANLIK.length), s = d.al !== '' && d.al !== 'ozel' ? +d.al : -1; if (s >= 0 && l.indexOf(s) < 0) l.unshift(s); return l; }
@@ -361,30 +375,38 @@ DO.atolye.ekle({
       var i = sekmeNo(); ileri.replaceChildren(i < 5 ? 'Sıradaki: ' + SEKME[i + 1][1] : 'Kartı hazırla');
     }
     function git(id, odak) {
-      sekme = id; Array.from(sekmeD.children).forEach((b, i) => { var s = SEKME[i][0] === id; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; if (s && odak) b.focus({ preventScroll: true }); });
+      sekme = id; if (solD.parentNode) solD.parentNode.dataset.sekme = id; Array.from(sekmeD.children).forEach((b, i) => { var s = SEKME[i][0] === id; b.setAttribute('aria-selected', String(s)); b.tabIndex = s ? 0 : -1; if (s && odak) b.focus({ preventScroll: true }); });
       panelCiz(); yaklas();
     }
 
     /* Bitmiş kart */
     function baslik() { return (d.ad || '').trim() || 'Adı henüz konmadı'; }
-    function giris() { var l = YER[d.yer].giris; return l[girisNo % l.length].replace('{ad}', (d.ad || '').trim() || 'bizimki').replace(/^./, h => h.toLocaleUpperCase('tr')); }
-    function satirlar() { var n = NEDEN.find(x => x[0] === d.neden), s = [['En sevdiği yer', YER[d.yer].ad + '.'], ['Sakladığı duygu', d.duygu + (n ? '. ' + n[1] : '.')], ['Nereden sezilir?', SIZAN[d.duygu]]]; if (alisi(d)) s.push(['Küçük alışkanlığı', alisi(d)]); return s; }
+    function giris() { var l = YER[d.yer].giris; return l[(d.gn || 0) % l.length].replace('{ad}', (d.ad || '').trim() || 'bizimki').replace(/^./, h => h.toLocaleUpperCase('tr')); }
+    function satirlar() { var n = NEDEN.find(x => x[0] === d.neden), s = [['En sevdiği yer', YER[d.yer].ad + '.'], ['Sakladığı duygu', d.duygu + (n ? '. ' + n[1] : '.')], ['Nereden sezilir?', sizan(d)]]; if (alisi(d)) s.push(['Küçük alışkanlığı', alisi(d)]); return s; }
     function bitti() {
       if (!d.duygu) { a.bildir('Karakterinin sakladığı bir duygu seç, kart onunla tamamlanıyor.'); var i = panel.querySelector('input[name=kt-duygu]'); i.focus({ preventScroll: true }); i.closest('fieldset').scrollIntoView({ block: 'center', behavior: KAY }); return; }
       if (!d.no) d.no = Date.now(); var y = kopya(d), v = kadro.findIndex(k => k.no === d.no); if (v >= 0) kadro[v] = y; else kadro.unshift(y); kadro = kadro.slice(0, 24);
       a.kaydet({ taslak: null, kadro: kadro }); goster();
     }
+    // Bitmiş karttaki değişiklik (giriş, devam cümlesi) kadrodaki kopyaya da yazılır
+    function kadroYaz() { var v = kadro.findIndex(k => k.no === d.no); if (v >= 0) kadro[v] = kopya(d); a.kaydet({ taslak: null, kadro: kadro }); }
+    function devam() { return (d.devam || '').trim(); }
     function goster() {
       var g = el('p', { class: 'kt-giris', role: 'status' }, giris()), bas = el('h3', { tabindex: '-1' }, baslik()), port = el('div', { class: 'kt-port' });
       port.innerHTML = resim(d, '20 32 360 516', anlat(d));
-      var kume = DO.duygu(d.duygu).kume, kart = el('article', { class: 'kt-kart', 'data-kume': kume }, [port, div('kt-yazi', [bas, el('dl', {}, satirlar().map(s => el('div', {}, [el('dt', {}, s[0]), el('dd', {}, s[1])]))), div('kt-ilk', [el('h4', {}, 'Öyküsü şöyle başlayabilir'), g])])]);
+      var kume = DO.duygu(d.duygu).kume, kart = el('article', { class: 'kt-kart', 'data-kume': kume }, [port, div('kt-yazi', [bas, el('dl', {}, satirlar().map(s => el('div', {}, [el('dt', {}, s[0]), el('dd', {}, s[1])]))), div('kt-ilk', [el('h4', {}, 'Öyküsü şöyle başlayabilir'), g, devam() ? el('p', { class: 'kt-giris kt-devam' }, devam()) : null])])]);
+      var dvA = el('textarea', { class: 'alan', id: 'kt-devam', maxlength: 140, rows: 2 }); dvA.value = d.devam || '';
+      var dvK = el('section', { class: 'kt-surdur' }, [el('label', { for: 'kt-devam', class: 'kt-baslik' }, 'Öyküyü sen sürdür'), el('p', { class: 'kucuk soluk', id: 'kt-devam-ack' }, 'İlk cümleden sonra ne olur? Sakladığı duyguyu adıyla yazma, bir davranışla sezdir. İsteğe bağlı, en çok 140 harf.'), dvA,
+        dugme('dugme ikincil kt-baska', () => { d.devam = dvA.value.trim(); kadroYaz(); goster(); a.bildir(d.devam ? 'Cümlen karta eklendi.' : 'Cümlen karttan çıkarıldı.'); }, [a.ikon('pencil'), devam() ? 'Cümleyi güncelle' : 'Karta ekle'])]);
+      dvA.setAttribute('aria-describedby', 'kt-devam-ack');
       kok.replaceChildren(kart, div('at-dugmeler', [
         dugme('dugme', indir, [a.ikon('image-down'), 'Resim olarak indir']),
         cerceve ? null : dugme('dugme ikincil', () => { a.yazdir(div('at-karakter-tasarla', kart.cloneNode(true))); }, [a.ikon('printer'), 'Yazdır']),
-        dugme('dugme ikincil', () => { girisNo++; g.textContent = giris(); }, [a.ikon('refresh-cw'), 'Başka bir giriş']),
+        dugme('dugme ikincil', () => { d.gn = (d.gn || 0) + 1; kadroYaz(); g.textContent = giris(); }, [a.ikon('refresh-cw'), 'Başka bir giriş']),
         dugme('dugme sade', () => { sakla(); masa('kart'); }, [a.ikon('pencil'), 'Düzenle'])].filter(Boolean)),
-        el('p', { class: 'kt-soru' }, [el('strong', {}, 'Yazarken düşün: '), SORU[kume] + ' Bir ipucu tek başına kanıt değildir.']));
-      a.bitir({ baslik: 'Karakterin hazır', metin: 'Şimdi onu bir öyküye koyabilirsin. “Baştan” dersen yeni bir karakterle başlarsın, bu kart da kadronda kalır.', duygular: [d.duygu], not: 'Karakterim: ' + baslik() + '. ' + satirlar().map(s => s[0].replace('?', '') + ': ' + s[1]).join(' ') + ' İlk cümle: ' + giris() });
+        el('p', { class: 'kt-soru' }, [el('strong', {}, 'Yazarken düşün: '), SORU[kume] + ' Bir ipucu tek başına kanıt değildir.']), dvK);
+      a.guvenli(dvA);
+      a.bitir({ baslik: 'Karakterin hazır', metin: 'Şimdi onu bir öyküye koyabilirsin. “Baştan” dersen yeni bir karakterle başlarsın, bu kart da kadronda kalır.', duygular: [d.duygu], not: 'Karakterim: ' + baslik() + '. ' + satirlar().map(s => s[0].replace('?', '') + ': ' + s[1]).join(' ') + ' İlk cümle: ' + giris() + (devam() ? ' ' + devam() : '') });
       bas.focus({ preventScroll: true }); kart.scrollIntoView({ block: 'start', behavior: 'auto' });
     }
 
@@ -393,11 +415,15 @@ DO.atolye.ekle({
       var W = 1600, H = 1100, c = el('canvas', { width: W, height: H }), x = c.getContext('2d'), r = new Image(), k = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       k.setAttribute('viewBox', '20 32 360 516'); k.setAttribute('width', 684); k.setAttribute('height', 980); k.innerHTML = SAHNE[d.yer]() + figur(d);
       function yaz(m, px, py, gen, yazi, renk, ara) { x.font = yazi; x.fillStyle = renk; var s = ''; m.split(/\s+/).forEach(w => { var t = s ? s + ' ' + w : w; if (x.measureText(t).width > gen && s) { x.fillText(s, px, py); py += ara; s = w; } else s = t; }); if (s) { x.fillText(s, px, py); py += ara; } return py; }
-      function yap() {
-        x.fillStyle = '#fbf5e6'; x.fillRect(0, 0, W, H); x.drawImage(r, 60, 60, 684, 980); x.strokeStyle = '#c9b68c'; x.lineWidth = 3; x.strokeRect(60, 60, 684, 980);
+      function boya() {
+        x.fillStyle = '#fbf5e6'; x.fillRect(0, 0, W, c.height); x.drawImage(r, 60, 60, 684, 980); x.strokeStyle = '#c9b68c'; x.lineWidth = 3; x.strokeRect(60, 60, 684, 980);
         var X = 810, G = 720, y = yaz(baslik(), X, 130, G, '650 68px Literata, Georgia, serif', '#22312c', 74); x.fillStyle = '#22312c'; x.fillRect(X, y - 46, G, 4); y += 22;
         satirlar().forEach(s => { y = yaz(s[0], X, y, G, '600 25px Lexend, sans-serif', '#1f6b52', 38); y = yaz(s[1], X, y + 2, G, '400 32px Literata, Georgia, serif', '#22312c', 43) + 24; });
-        y += 6; x.fillStyle = '#c9b68c'; x.fillRect(X, y - 34, G, 2); y += 14; y = yaz('Öyküsü şöyle başlayabilir', X, y, G, '600 25px Lexend, sans-serif', '#1f6b52', 42); yaz(giris(), X, y + 2, G, 'italic 400 34px Literata, Georgia, serif', '#22312c', 46);
+        y += 6; x.fillStyle = '#c9b68c'; x.fillRect(X, y - 34, G, 2); y += 14; y = yaz('Öyküsü şöyle başlayabilir', X, y, G, '600 25px Lexend, sans-serif', '#1f6b52', 42); y = yaz(giris(), X, y + 2, G, 'italic 400 34px Literata, Georgia, serif', '#22312c', 46); if (devam()) y = yaz(devam(), X, y + 12, G, 'italic 400 34px Literata, Georgia, serif', '#22312c', 46);
+        return y;
+      }
+      function yap() {
+        var y = boya(); if (y + 20 > c.height) { c.height = Math.ceil(y + 20); boya(); } /* uzun yazı sığmazsa kâğıt uzar */
         a.png(c, 'karakter-' + (baslik().toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kartim'));
       }
       r.onload = () => { var f = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('650 68px Literata', 'Ağş'), document.fonts.load('600 25px Lexend', 'Ağş')]) : Promise.resolve(); f.then(yap, yap); }; r.onerror = () => { a.bildir('Resim hazırlanamadı.'); };

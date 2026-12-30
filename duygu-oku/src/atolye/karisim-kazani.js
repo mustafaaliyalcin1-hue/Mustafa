@@ -66,10 +66,37 @@ Minnettarlık|Taşan teşekkür;İki kez sağ ol;Elden ele iyilik|Kaybettiği c�
 #Gurur
 Minnettarlık|El birliği kıvancı;Paylaşılan başarı;Teşekkürlü gurur|Bilim fuarında projeleri çok ilgi gördü. Mercan anlatırken sık sık “Bunu Işıl buldu” dedi.|Kendi emeğini görmek, yardım edenleri görmeyi engellemez.
 #Hayranlık
-Umut|Bir gün ben de;Uzaktaki ışık;Yol gösteren beğeni|Büyük sınıflardan biri tek başına bir oyun yazmış. Nehir oyundan çıkınca defterinin ilk sayfasına “Sahne 1” yazdı.|Hayranlık yukarı baktırır, umut oraya bir merdiven düşünür.`.split('\n').forEach(s=>{if(s[0]=='#'){ILK=s.slice(1);return}var p=s.split('|');T.push({a:ILK,b:p[0],ad:p[1].split(';'),soz:p[2],not:p[3]})});
+Umut|Bir gün ben de;Uzaktaki ışık;Yol gösteren beğeni|Büyük sınıflardan biri tek başına bir oyun yazmış. Nehir oyundan çıkınca defterinin ilk sayfasına “Sahne 1” yazdı.|Hayranlık yukarı baktırır, umut oraya bir merdiven düşünür.
+#Kaygı
+Merak|Kâğıdın ucundan bakma;Çekingen merak;Ya ne çıkacak hâli|Sınav kâğıtları dağıtılıyor. Kaan kâğıdını ters çevirip sıraya koydu, sonra ucunu azıcık kaldırıp baktı.|Sonucu bilmek istemek ile bilmekten çekinmek aynı anda gelebilir.
+#Tedirginlik
+Heyecan|İlk gün kıpırtısı;Basamaktaki duraksama;Ürkek sabırsızlık|Kampa ilk kez ailesiz gidiyor. Efe çantasını üç kez kontrol etti, otobüsün kapısında bir an durup öyle bindi.|Yeni bir şeye başlarken geri çekilme ve ileri atılma isteği birlikte gelebilir.
+#Kararsızlık
+Suçluluk|İki söz arası;Bölünen cumartesi;Hangisine hayır hâli|Aynı güne iki davet düştü: kuzeninin doğum günü ve arkadaşının maçı. Arda ikisine de “Bakarım” dedi, telefonu elinden bırakamıyor.|Seçmek zorlaşır, çünkü birini seçmek ötekini kırmak gibi gelir. Durumu açıkça söylemek yükü hafifletebilir.
+#Öfke
+Hayal kırıklığı|Bozulan plan;Sönen hevesin öfkesi;Dolaba itilen çanta|Hafta sonu için söz verilen gezi son anda iptal oldu. Yiğit hazırladığı çantayı dolabın dibine itti.|Çok beklediğin bir şey olmayınca kırıklık, öfkenin sesiyle konuşabilir.
+Suçluluk|Geri alınamayan söz;Dilin ucundaki özür;Soğuyan kızgınlık|Tartışırken ağzından ağır bir söz çıktı. Melis hâlâ haklı olduğunu düşünüyor, o cümle için ise “Keşke söylemeseydim” diyor.|Haklı olmak ile kırıcı olmak ayrı şeylerdir. İkisini ayırmak özür dilemeyi kolaylaştırabilir.
+#Yalnızlık
+Kıskançlık|Camın dışı;Davetsiz kalma;Uzaktan izlenen kahkaha|Arkadaşları hafta sonu buluşmuş, fotoğrafları gruba atmışlar. Sude fotoğrafı büyüttü, sonra telefonu ters çevirdi.|Burada istenen şey belki o gün değil, oraya ait olmaktır.
+#Özlem
+Minnettarlık|Tatlı hatıra;İyi ki dedirten özlem;Saklanan not|Eski öğretmeninin defterine yazdığı notu buldu. İrem notu okudu, katlayıp kalemliğine koydu.|Özlediğin şey sana iyi gelmişse, özlemin içinde bir teşekkür de bulunabilir.
+#Üzüntü
+Gurur|Başı dik veda;Islak gözlü alkış;Emeğin hatırı|Final maçını kaybettiler. Alp soyunma odasında sessizdi, formasını yine de özenle katladı.|Sonuç üzebilir, verdiğin emek yine de senindir.
+#Heyecan
+Gurur|Adını duyma anı;Dizleri titreyen kıvanç;Sahne ışığı|Törende adı okundu. Lara sahneye yürürken dizleri titriyordu, belgeyi alırken sırtı dimdikti.|Emeğinin görülmesi hem kalbini hızlandırabilir hem seni dikleştirebilir.
+Sevinç|Coşku;Yerinde duramama;Taşan kıpırtı|Yarın sınıfça geziye gidiyorlar. Bade çantasını akşamdan hazırladı, yatakta bir sağa bir sola döndü.|Sevinç olanı kutlar, heyecan olacak olanı bekler. İkisi birleşince yerinde durmak zorlaşır.
+#Utanç
+Suçluluk|Yere bakan özür;Kızaran pişmanlık;Göz göze gelememe|Şaka diye söylediği söz arkadaşını herkesin içinde kırdı. Kuzey ertesi gün onunla göz göze gelemedi.|Utanç “Ben nasıl biriyim?” diye, suçluluk “Ne yaptım?” diye sorar. İkinci soru onarmak için bir yol gösterebilir.
+Rahatlama|Birlikte gülme;Geçen kızarıklık;İnen omuzlar|Sunumda slaytları karıştırdı, bir an dondu. Sonra kendi hâline güldü, sınıf da onunla güldü. Tolga kaldığı yerden devam etti.|Utanç saklandıkça büyüyebilir. Paylaşılınca hafiflediği de olur.
+#Kıskançlık
+Üzüntü|Buruk bakış;İçe batan karşılaştırma;Kenarda kalma|En yakın arkadaşı yeni biriyle çok iyi anlaşıyor. Yaren onların gülüşmesini izlerken çantasının fermuarıyla oynuyor.|Kıskançlığın altında bazen kaybetme korkusu, bazen de şimdiden özlemek vardır.
+#Minnettarlık
+Şefkat|Sıcak teşekkür;Çorba buharı;Karşılık verme isteği|Hasta yatarken babaannesi çorba getirdi. Güneş iyileşince ona papatya çayı demledi.|İyilik görmek, iyilik yapma isteğini uyandırabilir.
+#Rahatlama
+Gurur|Derin nefesli kıvanç;Bitiş çizgisi;Yapabildim hâli|Haftalardır çalıştığı parçayı dinletide hatasız çaldı. Sarp yerine otururken omuzları indi, yüzü aydınlandı.|Zor bir işi bitirince önce yük kalkar, sonra emeğini fark edersin.`.split('\n').forEach(s=>{if(s[0]=='#'){ILK=s.slice(1);return}var p=s.split('|');T.push({a:ILK,b:p[0],ad:p[1].split(';'),soz:p[2],not:p[3]})});
 function S(e,k,v){e.setAttribute(k,v)}
 function anahtar(a,b){return[a,b].sort().join('+')}
-var BAS=['Servis durağında beklerken ','Kantin sırasında ','Karne günü eve giderken ','Akrabalar gelmeden az önce ','Antrenmandan çıkınca ','Telefonu kapattıktan sonra ','Eski bir fotoğrafa bakarken '];
+var BAS=['Servis durağında beklerken ','Kantin sırasında ','Karne günü eve giderken ','Akrabalar gelmeden az önce ','Antrenmandan çıkınca ','Telefonu kapattıktan sonra ','Eski bir fotoğrafa bakarken ','Sınıf listesi asıldığında ','Otobüste cam kenarında otururken ','Zil çalmadan hemen önce '];
 var M=Math,PS={preventScroll:true},ORAN=[[3,1],[2,1],[1,1],[1,2],[1,3]];
 
 /* Renk: OKLab içinde karışır ki çamurlaşmasın */
@@ -102,7 +129,7 @@ var KAPAK='<svg viewBox="0 0 320 180"><g transform="scale(.5455) translate(-200)
 DO.atolye.ekle({
  id:'karisim-kazani',ad:'Karışım Kazanı',oda:'adlandir',ikon:'flask-conical',sure:'3 dk',sira:7,kapak:KAPAK,ozet:'İki duyguyu kazana dök, çıkan karışıma sahne ve ad bul.',
  kur:(kok,a)=>{
- var el=a.el,kayit=a.yukle({})||{},defter=(kayit.t||[]).filter(x=>x&&D[x.a]&&D[x.b]&&x.ad),denendi=kayit.d||[];
+ var el=a.el,kayit=a.yukle({})||{},dizi=v=>Array.isArray(v)?v:[],defter=dizi(kayit.t).filter(x=>x&&D[x.a]&&D[x.b]&&x.ad),denendi=dizi(kayit.d);
  var Y='fdf3df',sec=[],hal='sec',kuyruk=[],bugun=[],kaydir,don=null,elde=false,birik=0;
  function q(s){return kok.querySelector(s)}
  function dugme(sinif,ic,f){return el('button',{type:'button',class:sinif,onclick:f},ic)}
@@ -164,10 +191,11 @@ DO.atolye.ekle({
  dolap.append(el('div',{class:'kk-raf',role:'group','aria-label':'Duygu şişeleri'},siseler.concat(dugme('kk-sise kk-rast',[a.ikon('shuffle'),el('span',{},'Benim yerime iki şişe seç')],()=>{
   var k=T.filter(t=>!denendi.includes(anahtar(t.a,t.b))),t;if(!k.length)k=T;t=k[M.floor(M.random()*k.length)];sec=[];sifir();sisede(t.a);sisede(t.b);
  }))),bilgi);
+ function bulunan(){return T.filter(t=>denendi.includes(anahtar(t.a,t.b))).length}
  function tarif(x,y){var k=anahtar(x,y);return T.find(t=>anahtar(t.a,t.b)==k)}
  function rafCiz(){
   siseler.forEach(b=>{var ad=b.dataset.ad,i=sec.includes(ad),h=sec.length==1&&!i&&!!tarif(sec[0],ad);S(b,'aria-pressed',String(i));b.classList.toggle('hazir',h);S(b,'aria-label',ad+(i?', kazanda. Geri almak için bas':h?', hazır tarifi var':''))});
-  bilgi.textContent=sec.length==1?'Boynunda kâğıt olan şişelerle hazır bir tarif var. Ötekilerle tarifi sen yazarsın.':'Seçtiğin şişeyi geri almak için ona bir daha dokun.';
+  var n=bulunan();bilgi.textContent=(sec.length?'Seçtiğin şişeyi geri almak için ona bir daha dokun. ':'')+(n?T.length+' hazır tariften '+n+' tanesini buldun.':'Rafta '+T.length+' hazır tarif saklı.')+' Hazır tarifi olmayan ikililerde tarifi sen yazarsın.';
  }
  function sisede(ad){
   if(hal!='sec')return;var i=sec.indexOf(ad);if(i>=0){sec.splice(i,1);sifir();return}
@@ -186,7 +214,7 @@ DO.atolye.ekle({
   }
   if(!git.isConnected)bar.replaceChildren(el('div',{class:'kk-yuvalar'}),durum,git);
   bar.firstChild.replaceChildren(yuva(0),'+',yuva(1));
-  durum.textContent=hal=='don'?'Renkler birbirine dolanıyor.':!x?'Raftan ilk duyguyu seç.':!y?x+' kazanda. Yanına bir duygu daha seç.':kuyruk.length?'Şişeler boşalıyor.':a.sakin?'Şimdi karıştır.':'Şimdi karıştır. İstersen parmağını kazanın içinde gezdir.';
+  durum.textContent=hal=='don'?'Renkler birbirine dolanıyor.':!x?'Raftan ilk duyguyu seç.':!y?x+' kazanda. İkincisini seç. Kâğıtlı şişelerin hazır tarifi var.':kuyruk.length?'Şişeler boşalıyor.':a.sakin?'Şimdi karıştır.':'Şimdi karıştır. İstersen parmağını kazanın içinde gezdir.';
  }
  // Kaşığı elle çevirme
  a.dinle(cv,'pointerdown',e=>{if(!cv.classList.contains('kk-tut'))return;elde=true;birik=0;cv.setPointerCapture(e.pointerId);surukle(e);e.preventDefault()});
@@ -203,27 +231,26 @@ DO.atolye.ekle({
   function kar(p,r){p=p.toLocaleLowerCase('tr');return p+(/[aeıiuü]$/.test(p)?'y':'')+(/([eiöü][^aıou]*|kat)$/.test(p)?'le':'la')+' karışık '+r.toLocaleLowerCase('tr')}
   function sif(p,r){return D[p][1]?D[p][1]+' '+r.toLocaleLowerCase('tr'):kar(p,r)}
   var adlar=t?t.ad:[sif(x,y),sif(y,x),kar(x,y),kar(y,x)].filter((n,i,l)=>l.indexOf(n)==i).slice(0,3).map(DO.buyuk),bos=t?adlar[0]:'Bu tarifi sen yazacaksın';
-  var baslik=el('h3',{tabindex:'-1'},bos),alan=null,kendi=el('input',{type:'text',class:'alan',maxlength:40,id:'kk-kendi',placeholder:'Bir iki sözcük yeter',autocomplete:'off',oninput:()=>{var i=q('[name=kk-ad]:checked');if(i&&kendi.value.trim())i.checked=false;degisti()}});
+  var baslik=el('h3',{tabindex:'-1'},bos),alan=el('textarea',{class:'alan',id:'kk-sahne',maxlength:400,rows:t?2:4,placeholder:t?'İstersen bir iki cümleyle yaz':'Neredeydi, ne oldu, ikisi nasıl yan yana geldi?',oninput:()=>degisti()}),kendi=el('input',{type:'text',class:'alan',maxlength:40,id:'kk-kendi',placeholder:'Bir iki sözcük yeter',autocomplete:'off',oninput:()=>{var i=q('[name=kk-ad]:checked');if(i&&kendi.value.trim())i.checked=false;degisti()}});
   function ad(){var i=q('[name=kk-ad]:checked');return kendi.value.trim()||(i?i.value:'')}
   function degisti(){baslik.textContent=ad()||bos;yaz.disabled=false;yaz.lastChild.textContent='Tarif defterime yaz'}
-  function kayitli(){return {a:x,b:y,o:+kaydir.value,ad:ad(),soz:t?t.soz:alan.value.trim()}}
+  function kayitli(){return {a:x,b:y,o:+kaydir.value,ad:ad(),soz:alan.value.trim()||(t?t.soz:'')}}
   var yaz=dugme('dugme',[a.ikon('notebook-pen'),el('span',{},'Tarif defterime yaz')],()=>{
   var o=kayitli(),f=z=>z.ad!=o.ad||anahtar(z.a,z.b)!=k;if(!o.ad){a.bildir('Önce karışıma bir ad seç ya da yaz.');kendi.focus();return}
   defter=[o].concat(defter.filter(f)).slice(0,40);bugun=bugun.filter(f).concat(o);sakla();arsivCiz();yaz.disabled=true;yaz.lastChild.textContent='Defterinde';yeni.className='dugme';a.bildir('“'+o.ad+'” tarif defterine yazıldı.');yeni.focus(PS);
   }),yeni=dugme('dugme ikincil','Yeni karışım',()=>{var b=q('.at-bitis');if(b)b.remove();hal='sec';sec=[];sayfa.hidden=true;dolap.hidden=false;sifir();ocak.scrollIntoView({block:'nearest'});siseler[0].focus(PS)}),
   son=dugme('dugme sade','Bugünlük bitir',()=>{
   var l=bugun.length?bugun:ad()?[kayitli()]:[],du=[];l.concat({a:x,b:y}).forEach(z=>{[z.a,z.b].forEach(d=>{if(!du.includes(d))du.push(d)})});
-  a.bitir({baslik:'Kazan dinlenmeye geçti',metin:(l.length?'Bugün kazandan çıkanlar: '+l.map(z=>z.ad).join(', ')+'. ':'')+'Bir dahaki sefere “Ne hissettiğimi bilmiyorum” dersen, belki de iki duygu birden gelmiştir.',duygular:du.slice(0,4),not:l.map(z=>z.ad+' ('+z.a+' ve '+z.b+')'+(z.soz?': '+z.soz:'')).join('\n')});
+  a.bitir({baslik:'Kazan dinlenmeye geçti',metin:(l.length?'Bugün kazandan çıkanlar: '+l.map(z=>z.ad).join(', ')+'. ':'')+T.length+' hazır tariften '+bulunan()+' tanesini buldun. Bir dahaki sefere “Ne hissettiğimi bilmiyorum” dersen, belki de iki duygu birden gelmiştir.',duygular:du.slice(0,4),not:l.map(z=>z.ad+' ('+z.a+' ve '+z.b+')'+(z.soz?': '+z.soz:'')).join('\n')});
   }),sol=[el('div',{class:'at-dugmeler'},[a.duygu(x),'+',a.duygu(y)]),baslik];
-  if(t)sol.push(el('p',{class:'kk-soz'},t.soz),el('p',{class:'kk-not'},t.not));
+  if(t)sol.push(el('p',{class:'kk-soz'},t.soz),el('p',{class:'kk-not'},t.not),el('label',{for:'kk-sahne'},'Sana da olduysa: senin anın'),alan);
   else{
-  alan=el('textarea',{class:'alan',id:'kk-sahne',maxlength:400,rows:4,placeholder:'Neredeydi, ne oldu, ikisi nasıl yan yana geldi?',oninput:degisti});
   sol.push(el('p',{class:'kk-soz'},'Bu ikili için hazır bir tarifim yok. Sence bu iki duygu hangi anda yan yana gelir?'),el('ul',{class:'kk-ipucu'},[x,y].map(d=>el('li',{},[el('strong',{},d+': '),DO.duygu(d).ornek]))),el('label',{for:'kk-sahne'},'Senin sahnen'),alan,dugme('dugme ikincil',[a.ikon('pen-line'),'Bana bir başlangıç ver'],()=>{
    var v=alan.value,l=BAS.filter(b=>b!=v);if(v.trim()&&l.length==BAS.length){a.bildir('Yazdıkların duruyor. Yeni başlangıç için önce alanı boşalt.');return}alan.value=l[M.floor(M.random()*l.length)];alan.focus();
   }));
   }
   sayfa.replaceChildren(el('div',{class:'kk-sol'},sol),el('div',{class:'kk-sag'},[el('fieldset',{},[el('legend',{},t?'Sen buna ne derdin?':'Ad önerileri')].concat(adlar.map((n,i)=>el('label',{},[el('input',{type:'radio',name:'kk-ad',value:n,checked:!!t&&!i,onchange:()=>{kendi.value='';degisti()}}),n])))),el('label',{for:'kk-kendi'},'Ya da kendi adın'),kendi]),el('div',{class:'at-dugmeler kk-alt'},[yaz,yeni,son]));
-  sayfa.hidden=false;dolap.hidden=true;a.guvenli(kendi);if(alan)a.guvenli(alan);barCiz();baslik.focus(PS);bar.scrollIntoView({block:'start',behavior:a.sakin?'auto':'smooth'});
+  sayfa.hidden=false;dolap.hidden=true;a.guvenli(kendi);a.guvenli(alan);barCiz();baslik.focus(PS);bar.scrollIntoView({block:'start',behavior:a.sakin?'auto':'smooth'});
  }
 
  /* Tarif defteri */
@@ -231,7 +258,7 @@ DO.atolye.ekle({
  function damga(z){var x=D[z.a][0],y=D[z.b][0],o=ORAN[z.o]||ORAN[2],k=o[1]/(o[0]+o[1]);return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="rgb('+karis(x,y,k)+')" stroke="#a8582f" stroke-width="3"/><g fill="none" stroke-linecap="round"><path d="M8 26C7 12 24 5 34 13c8 7 3 18-6 17" stroke="'+x+'" stroke-width="'+(11-6*k)+'"/><path d="M40 22c1 14-16 21-26 13-7-6-4-16 4-17" stroke="'+y+'" stroke-width="'+(5+6*k)+'"/></g></svg>'}
  function arsivCiz(){
   arsiv.hidden=!defter.length;arsiv.replaceChildren(el('h3',{tabindex:'-1'},'Tarif defterin'),el('ul',{},defter.map(z=>{
-  var g=el('li'),b=dugme('kk-sil',a.ikon('trash-2'),()=>{defter=defter.filter(d=>d!=z);sakla();arsivCiz();arsiv.firstChild.focus(PS);a.bildir('Tarif silindi.')});S(b,'aria-label',z.ad+' tarifini sil');
+  var g=el('li'),b=dugme('kk-sil',a.ikon('trash-2'),()=>{defter=defter.filter(d=>d!=z);sakla();arsivCiz();(defter.length?arsiv.firstChild:hal=='tarif'?q('.kk-sayfa h3'):siseler[0]).focus(PS);a.bildir('Tarif silindi.')});S(b,'aria-label',z.ad+' tarifini sil');
   g.innerHTML=damga(z);g.append(el('div',{},[el('strong',{},z.ad),el('small',{},z.a+' ve '+z.b),z.soz?el('p',{},z.soz):null]),b);return g;
   })));
  }

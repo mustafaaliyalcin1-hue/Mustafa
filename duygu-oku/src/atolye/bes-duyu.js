@@ -80,28 +80,28 @@ var FIKIR = {
   ev: [
     ['Köşesi yuvarlanmış bir şey ara.', 'Her gün gördüğün ama hiç bakmadığın bir yere bak.', 'Işığın düştüğü bir nokta bul.', 'Aynı renkten iki ayrı şey bul.', 'Evdeki en küçük düğmeyi ara.', 'Birinden kalan bir iz ara: bir bardak, bir terlik, katlanmış bir gazete.', 'Tavana bak. Orada ne var?'],
     ['Kolunun kumaşına dokun. Dikişini bulabiliyor musun?', 'Serin bir yüzey bul: bardak, kapı kolu, masa.', 'Yastığın ya da minderin bir köşesini yokla.', 'Bir kitabın sayfa kenarlarında parmağını gezdir.', 'Ayaklarının yere değdiği yeri fark et.', 'Cebindeki bir şeyi bakmadan tanımaya çalış.'],
-    ['Buzdolabının uğultusunu duyabiliyor musun?', 'Başka bir odadan gelen sesi ara.', 'Pencerenin ardında ne var, dinle.', 'En kısa süren sesi yakala.', 'Kendi nefesinin sesi de bir ses.'],
-    ['Kolunun kumaşını kokla. Belki sabun, belki yemek kokar.', 'Bir kitabın arasını aç, kâğıdını kokla.', 'Mutfaktan gelen bir koku var mı?', 'Elinin içini kokla.'],
-    ['Bir yudum su iç. Suyun da bir tadı var mı?', 'Son yediğin şeyden bir iz kaldı mı?', 'Bir lokmayı her zamankinden yavaş çiğne.', 'Dilini damağında gezdir, ne fark ediyorsun?']],
+    ['Buzdolabının uğultusunu duyabiliyor musun?', 'Başka bir odadan gelen sesi ara.', 'Pencerenin ardında ne var, dinle.', 'En kısa süren sesi yakala.', 'Kendi nefesinin sesi de bir ses.', 'Saatin tıkırtısı ya da bir cihazın vızıltısı var mı?', 'Yakın bir ses ve uzak bir ses bul.'],
+    ['Kolunun kumaşını kokla. Belki sabun, belki yemek kokar.', 'Bir kitabın arasını aç, kâğıdını kokla.', 'Mutfaktan gelen bir koku var mı?', 'Elinin içini kokla.', 'Yastığını ya da battaniyeni kokla.', 'Pencereyi arala. İçerinin kokusuyla dışarınınki aynı mı?'],
+    ['Bir yudum su iç. Suyun da bir tadı var mı?', 'Son yediğin şeyden bir iz kaldı mı?', 'Bir lokmayı her zamankinden yavaş çiğne.', 'Dilini damağında gezdir, ne fark ediyorsun?', 'Ağzındaki tat tatlıya mı, ekşiye mi, tuzluya mı yakın?']],
   okul: [
     ['Duvardaki bir çiziği ya da izi bul.', 'Sıraların bacaklarına bak. Hepsi aynı mı?', 'Tahtanın kenarında ne var?', 'Pencereden görünen en uzak şeyi bul.', 'Üç ayrı mavi ara.', 'Kalemliğinde uzun zamandır kullanmadığın bir şey bul.', 'Panoda köşesi kıvrılmış bir kâğıt var mı?'],
     ['Kaleminin ucuna değil, gövdesine dokun.', 'Defterinin kapağıyla sayfasını parmağınla karşılaştır.', 'Sıranın altını değil, üstünü yokla: düz mü, çizik mi?', 'Çantanın fermuarında parmağını gezdir.', 'Silginin köşesine dokun.', 'Sırtının sandalyeye değdiği yeri fark et.'],
-    ['Koridordan gelen bir ses var mı?', 'Kalem, kâğıt ya da sandalye sesi ara.', 'En uzaktaki sesi bul.', 'Pencerenin dışını dinle.', 'Sürekli duran, fark etmediğin bir uğultu olabilir.'],
-    ['Silgini kokla.', 'Yeni bir defterle eski bir defterin kokusunu karşılaştır.', 'Kantinden bir koku geliyor mu?', 'Atkının ya da hırkanın yakasını kokla.'],
-    ['Matarandan bir yudum su al.', 'Kahvaltından kalan bir tat var mı?', 'Beslenmenden küçük bir lokma olabilir.', 'Hiçbir tat yoksa “tatsız” da bir yanıt.']],
+    ['Koridordan gelen bir ses var mı?', 'Kalem, kâğıt ya da sandalye sesi ara.', 'En uzaktaki sesi bul.', 'Pencerenin dışını dinle.', 'Sürekli duran, fark etmediğin bir uğultu olabilir.', 'Bir sayfanın çevrildiğini duyabiliyor musun?', 'Sınıf sustuğunda geriye hangi ses kalıyor?'],
+    ['Silgini kokla.', 'Yeni bir defterle eski bir defterin kokusunu karşılaştır.', 'Kantinden bir koku geliyor mu?', 'Atkının ya da hırkanın yakasını kokla.', 'Kalemtıraştan çıkan talaşı kokla.', 'Çantanı aç. İçi nasıl kokuyor?'],
+    ['Matarandan bir yudum su al.', 'Kahvaltından kalan bir tat var mı?', 'Beslenmenden küçük bir lokma olabilir.', 'Hiçbir tat yoksa “tatsız” da bir yanıt.', 'Suyu yutmadan önce bir an ağzında tut.']],
   dis: [
     ['Gökyüzünde bir şekil ara.', 'Yerde, ayağının yakınında küçük bir şey bul.', 'Hareket eden üç şey say.', 'En yüksek noktayı bul.', 'Bir pencerede duran bir şeye bak.', 'Gölgelerden birini seç. Kimin gölgesi?', 'Aynı ağacın iki farklı yeşilini bul.'],
     ['Montunun cebini yokla.', 'Rüzgâr yüzünün neresine değiyor?', 'Oturduğun bankın yüzeyine dokun.', 'Çantanın askısını avucunda hisset.', 'Güneş mi, gölge mi? Teninde fark et.', 'Ayakkabının içinde parmaklarını oynat.'],
-    ['Kuş sesi var mı?', 'Yaklaşan ve uzaklaşan bir ses bul.', 'Birinin adımlarını dinle.', 'Rüzgârın değdiği bir şeyin sesini ara.', 'Sesler arasındaki kısa sessizliği yakala.'],
-    ['Havanın kendisini kokla: nemli mi, kuru mu?', 'Yakında fırın, ağaç ya da toprak kokusu var mı?', 'Atkını ya da yakanı kokla.', 'Rüzgârla gelip geçen bir koku bekle.'],
-    ['Yanında su varsa bir yudum al.', 'Havanın serinliği ağzında nasıl duruyor?', 'Son yediğin şeyi hatırla. Tadı hâlâ orada mı?', 'Çantanda bir atıştırmalık varsa küçük bir ısırık al.']]
+    ['Kuş sesi var mı?', 'Yaklaşan ve uzaklaşan bir ses bul.', 'Birinin adımlarını dinle.', 'Rüzgârın değdiği bir şeyin sesini ara.', 'Sesler arasındaki kısa sessizliği yakala.', 'En alçak sesi ve en yüksek sesi bul.', 'Yaprak, bayrak ya da poşet: rüzgârda hışırdayan bir şey var mı?'],
+    ['Havanın kendisini kokla: nemli mi, kuru mu?', 'Yakında fırın, ağaç ya da toprak kokusu var mı?', 'Atkını ya da yakanı kokla.', 'Rüzgârla gelip geçen bir koku bekle.', 'Yağmurdan sonra mı, güneşte mi? Havanın kokusu neye benziyor?', 'Ellerini kokla. Az önce neye dokunmuştun?'],
+    ['Yanında su varsa bir yudum al.', 'Havanın serinliği ağzında nasıl duruyor?', 'Son yediğin şeyi hatırla. Tadı hâlâ orada mı?', 'Çantanda bir atıştırmalık varsa küçük bir ısırık al.', 'Derin bir nefes al. Havanın bir tadı var mı?']]
 };
 var YER = { ev: 'Evde', okul: 'Okulda', dis: 'Dışarıda' }, SAYI = ['', 'Bir', 'İki', 'Üç', 'Dört'], NOTA = [262, 294, 330, 392, 440, 523, 587, 659];
 var SON = [
   ['Biraz yavaşladım', 'Dikkatini çevrende gezdirdin ve bir şeyler yavaşladı. Aynı molayı sırada, yolda, uyumadan önce de verebilirsin; ekrana gerek yok.', ['Rahatlama', 'Merak']],
-  ['Aynı gibiyim', 'Bu da olur. Mola her seferinde bir şey değiştirmek zorunda değil. Fark ettiğin şeyler yine de senin.', ['Merak']],
-  ['Hâlâ kıpır kıpırım', 'Kıpırtı bazen hemen geçmez. Biraz yürümek, esnemek ya da baştan bir tur daha denemek isteyebilirsin. Uzun sürerse güvendiğin bir yetişkine anlatabilirsin.', ['Heyecan', 'Kaygı']],
-  ['Adını koyamıyorum', 'Adı olmayan hâller de var. Belki iki şeyi birden hissediyorsun. İstersen bir süre öylece dursun.', ['Merak']]
+  ['Aynı gibiyim', 'Bu da olur. Mola her seferinde bir şey değiştirmek zorunda değil. Fark ettiğin şeyler yine de senin.', ['Merak', 'Rahatlama']],
+  ['Hâlâ kıpır kıpırım', 'Kıpırtı bazen hemen geçmez. Biraz yürümek, esnemek ya da baştan bir tur daha denemek isteyebilirsin. Uzun sürerse güvendiğin bir yetişkine anlatabilirsin.', ['Heyecan', 'Kaygı', 'Tedirginlik']],
+  ['Adını koyamıyorum', 'Adı olmayan hâller de var. Belki iki şeyi birden hissediyorsun. İstersen bir süre öylece dursun.', ['Merak', 'Kararsızlık']]
 ];
 var KAPAK = (function () { var P = VAKIT[0], S = sekil(P, 'bdk'); function hep(f) { return SIRA.map(function (k) { return f(S[k]); }).join(''); }
   return '<svg viewBox="96 0 748 420" preserveAspectRatio="xMidYMid slice">' + tanim(P, 'bdk') + '<defs><clipPath id="bdk-c"><path d="M0 -10H640Q590 40 612 90T560 180T600 250T540 330T566 430H0z"/></clipPath></defs><rect x="-80" width="1100" height="420" fill="' + KAGIT + '"/>' + hep(kalem) + '<g clip-path="url(#bdk-c)">' + hep(String) + '</g></svg>'; })();
@@ -114,26 +114,27 @@ DO.atolye.ekle({
     var P = VAKIT[vakit], S = sekil(P, 'bd-'), adim = 0, gecmis = [], uyanik = {}, sonDokunus = 0, fikirNo = [], bitti = false;
     function sakla() { a.kaydet({ vakit: vakit, yer: yer, ses: sesli }); } sakla();
     ADIM.forEach(function (x, i) { fikirNo[i] = Math.floor(Math.random() * FIKIR.ev[i].length); });
-    kok.innerHTML = '<p class="giris">Bu koy şimdilik kurşun kalem. Bulunduğun yerde bir şey fark ettikçe bir parçası renklenecek.</p><div class="bd-sahne"><svg viewBox="-70 0 1040 420" preserveAspectRatio="xMidYMax slice" role="img">' + tanim(P, 'bd-') + '<rect x="-80" y="-5" width="1060" height="430" fill="' + KAGIT + '"/>' +
-      SIRA.map(function (k) { return '<g class="bd-n" data-n="' + k + '"><g class="bd-k">' + kalem(S[k]) + '</g><g class="bd-r">' + S[k] + '</g></g>'; }).join('') + '<g class="bd-isaretler"></g></svg></div><p class="bd-durum" role="status"></p>';
+    kok.innerHTML = '<p class="giris">Bu koy şimdilik kurşun kalem. Çevrende bir şey fark ettikçe düğmeye ya da resimdeki işaretli bir yere dokun; bir parçası renklenir.</p><div class="bd-ust"><div class="bd-sahne"><svg viewBox="-70 0 1040 420" preserveAspectRatio="xMidYMax slice" role="img">' + tanim(P, 'bd-') + '<rect x="-80" y="-5" width="1060" height="430" fill="' + KAGIT + '"/>' +
+      SIRA.map(function (k) { return '<g class="bd-n" data-n="' + k + '"><g class="bd-k">' + kalem(S[k]) + '</g><g class="bd-r">' + S[k] + '</g></g>'; }).join('') + '<g class="bd-isaretler"></g></svg></div><p class="bd-durum" role="status"></p></div>';
     var svg = kok.querySelector('svg'), durum = kok.querySelector('.bd-durum'), isaret = kok.querySelector('.bd-isaretler');
     function kalan(i) { return Object.keys(NESNE).filter(function (k) { return NESNE[k][0] === i && !uyanik[k]; }); }
     function toplam(i) { return 5 - i; }
+    function sayilan() { return gecmis.filter(function (g) { return g.id; }).length; }
 
     /* Panel */
     var yol = el('ol', { class: 'bd-yol', 'aria-label': 'Adımlar' }, ADIM.map(function (x, i) { return el('li', {}, [a.ikon(x.ikon), el('span', {}, [el('b', {}, String(toplam(i))), ' ' + x.ad]), el('i', { 'aria-hidden': 'true' }), el('span', { class: 'gizli-metin' })]); }));
     var baslik = el('h3', {}), acik = el('p', {}), fikir = el('p', { class: 'bd-fikir', 'aria-live': 'polite' });
     var fikirD = el('button', { type: 'button', class: 'dugme sade', onclick: function () { fikirNo[adim]++; fikirYaz(); } }, [a.ikon('refresh-cw'), 'Başka fikir']);
-    var alan = el('input', { type: 'text', class: 'alan', id: 'bd-ad', maxlength: '40', autocomplete: 'off', onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); say(); } } });
+    var alan = el('input', { type: 'text', class: 'alan', id: 'bd-ad', maxlength: '40', autocomplete: 'off', enterkeyhint: 'done', onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); say(); } } });
     var ana = el('button', { type: 'button', class: 'dugme bd-ana', onclick: function () { say(); } });
     var geri = el('button', { type: 'button', class: 'dugme sade', onclick: geriAl }, [a.ikon('undo-2'), 'Geri al']);
-    var gec = el('button', { type: 'button', class: 'dugme sade', onclick: function () { ilerle(ADIM[adim].ad + ' adımını geçtin. Çizgi kalan yerler de resmin parçası.'); } }, 'Bu adımı geç');
+    var gec = el('button', { type: 'button', class: 'dugme sade', onclick: function () { if (bitti) return; gecmis.push({ gec: adim }); ilerle(ADIM[adim].ad + ' adımını geçtin. Çizgi kalan yerler de resmin parçası.'); } }, [a.ikon('skip-forward'), 'Bu adımı geç']);
     var sozler = el('ul', { class: 'bd-sozler', 'aria-label': 'Yazdıkların' });
     var sesD = el('button', { type: 'button', class: 'dugme sade', onclick: function () { sesli = !sesli; sakla(); sesYaz(); if (sesli) a.nota(392, 1.2, { guc: .06 }); } });
     function sesYaz() { sesD.replaceChildren(sesli ? a.ikon('volume-2') : a.ikon('volume-x'), sesli ? 'Tını açık' : 'Tını kapalı'); sesD.setAttribute('aria-pressed', String(sesli)); }
     var yerler = el('fieldset', { class: 'bd-yer' }, [el('legend', {}, 'Neredesin?')].concat(Object.keys(YER).map(function (k) { return el('label', {}, [el('input', { type: 'radio', name: 'bd-yer', value: k, checked: k === yer, onchange: function () { yer = k; sakla(); fikirYaz(); } }), el('span', {}, YER[k])]); })));
     var panel = el('div', { class: 'bd-panel' }, [el('div', { class: 'bd-sol' }, [baslik, acik, ana, el('div', { class: 'at-dugmeler bd-kucuk' }, [geri, gec])]),
-      el('div', { class: 'bd-sag' }, [el('div', { class: 'bd-fikirler' }, [fikir, fikirD]), el('label', { for: 'bd-ad' }, ['Adı ', el('span', { class: 'soluk' }, '(istersen yaz, boş da olur)')]), alan, sozler])]);
+      el('div', { class: 'bd-sag' }, [el('div', { class: 'bd-fikirler' }, [fikir, fikirD]), el('label', { for: 'bd-ad' }, ['Ne fark ettin? ', el('span', { class: 'soluk' }, '(istersen yaz, boş da olur)')]), alan, sozler])]);
     var alt = el('div', { class: 'bd-alt' }, [yerler, sesD]);
     kok.append(yol, panel, alt); a.guvenli(alan); sesYaz();
     function fikirYaz() { var f = FIKIR[yer][adim]; fikir.textContent = f[fikirNo[adim] % f.length]; }
@@ -152,14 +153,14 @@ DO.atolye.ekle({
       var simdi = Date.now(); if (bitti || simdi - sonDokunus < 320) return; sonDokunus = simdi;
       var k = kalan(adim); id = k.indexOf(id) >= 0 ? id : k[0]; if (!id) return;
       uyanik[id] = true; gecmis.push({ id: id, soz: alan.value.trim() }); alan.value = '';
-      if (sesli && adim !== 2) { var n = NOTA[(gecmis.length - 1) % NOTA.length]; a.nota(n, 1.8, { guc: .07 }); a.nota(n * 1.5, 1.4, { guc: .025, gecik: .08 }); }
+      if (sesli && adim !== 2) { var n = NOTA[(sayilan() - 1) % NOTA.length]; a.nota(n, 1.8, { guc: .07 }); a.nota(n * 1.5, 1.4, { guc: .025, gecik: .08 }); }
       var m = NESNE[id][3]; if (k.length > 1) { durum.textContent = m + ' ' + SAYI[k.length - 1] + ' tane daha.'; ciz(); } else ilerle(m);
     }
     function ilerle(m) {
       if (adim < 4) { adim++; durum.textContent = m + ' Sırada: ' + ADIM[adim].ad.toLocaleLowerCase('tr') + '.'; alan.value = ''; ciz(); return; }
       bitti = true; durum.textContent = m + ' Mola tamam.'; ciz(); kapanis();
     }
-    function geriAl() { var g = gecmis.pop(); if (!g) return; uyanik[g.id] = false; adim = NESNE[g.id][0]; durum.textContent = 'Son parça yeniden kurşun kalem oldu.'; ciz(); if (geri.disabled) ana.focus({ preventScroll: true }); }
+    function geriAl() { var g = gecmis.pop(); if (!g) return; if (g.id) { uyanik[g.id] = false; adim = NESNE[g.id][0]; durum.textContent = 'Son parça yeniden kurşun kalem oldu.'; if (g.soz && !alan.value) alan.value = g.soz; } else { adim = g.gec; durum.textContent = ADIM[adim].ad + ' adımına geri döndün.'; } ciz(); if (geri.disabled) ana.focus({ preventScroll: true }); }
     svg.addEventListener('click', function (e) {
       var g = e.target.closest('.bd-n'), id = g && g.dataset.n;
       if (bitti) { if (id && !uyanik[id]) { uyanik[id] = true; durum.textContent = NESNE[id][3]; ciz(); } return; }
@@ -172,14 +173,14 @@ DO.atolye.ekle({
     function kapanis() {
       var yazili = ADIM.map(function (x, i) { var s = gecmis.filter(function (g) { return g.soz && NESNE[g.id][0] === i; }).map(function (g) { return g.soz; }); return s.length ? [x.liste, s.join(', ')] : null; }).filter(Boolean);
       var not = yazili.length ? 'Beş Duyu Molası. ' + yazili.map(function (y) { return y[0] + ': ' + y[1] + '.'; }).join(' ') : '';
-      var b = el('h3', { tabindex: '-1' }, 'Bir nefes boyu koya bak'), son = el('div', { class: 'bd-son' }, [b, el('p', {}, gecmis.length === 15 ? 'On beş küçük şey fark ettin, resim onlarla doldu. Şimdi sende ne var?' : 'Resmin bir kısmı kurşun kalem kaldı; istersen dokunup onu da renklendirebilirsin. Şimdi sende ne var?'),
+      var tam = sayilan() === 15, b = el('h3', { tabindex: '-1' }, 'Bir nefes boyu koya bak'), son = el('div', { class: 'bd-son' }, [b, el('p', {}, tam ? 'On beş küçük şey fark ettin, resim onlarla doldu. Şimdi sende ne var?' : (sayilan() ? 'On beş parçanın ' + sayilan() + ' tanesi senin fark ettiklerinle renklendi. ' : '') + 'Kurşun kalem kalan yerlere dokunup onları da renklendirebilirsin. Şimdi sende ne var?'),
         yazili.length ? el('dl', {}, yazili.map(function (y) { return el('div', {}, [el('dt', {}, y[0]), el('dd', {}, y[1])]); })) : null,
         el('div', { class: 'bd-hal', role: 'group', 'aria-label': 'Şimdi nasılsın?' }, SON.map(function (s) { return el('button', { type: 'button', class: 'dugme ikincil', 'aria-pressed': 'false', onclick: function (e) { Array.from(son.querySelectorAll('.bd-hal button')).forEach(function (d) { d.setAttribute('aria-pressed', String(d === e.currentTarget)); }); a.bitir({ baslik: s[0], metin: s[1], duygular: s[2], not: not }); } }, s[0]); })),
-        el('div', { class: 'at-dugmeler' }, [gecmis.length === 15 ? null : el('button', { type: 'button', class: 'dugme sade', onclick: function (e) { SIRA.forEach(function (k) { uyanik[k] = true; }); durum.textContent = 'Kalan parçalar da renklendi.'; ciz(); b.focus({ preventScroll: true }); e.currentTarget.remove(); } }, [a.ikon('palette'), 'Kalanı da renklendir']),
+        el('div', { class: 'at-dugmeler' }, [tam ? null : el('button', { type: 'button', class: 'dugme sade', onclick: function (e) { SIRA.forEach(function (k) { uyanik[k] = true; }); durum.textContent = 'Kalan parçalar da renklendi.'; ciz(); b.focus({ preventScroll: true }); e.currentTarget.remove(); } }, [a.ikon('palette'), 'Kalanı da renklendir']),
           el('button', { type: 'button', class: 'dugme sade', onclick: resim }, [a.ikon('download'), 'Resmini indir'])])]);
       kok.querySelector('.giris').remove(); yol.remove(); panel.remove(); alt.remove(); kok.append(son); b.focus({ preventScroll: true }); svg.parentNode.scrollIntoView({ block: 'center', behavior: a.sakin ? 'auto' : 'smooth' });
     }
     function resim() { var d = document.createElement('div'); d.innerHTML = '<svg viewBox="-70 0 1040 420">' + tanim(P, 'bdp') + '<rect x="-80" y="-5" width="1060" height="430" fill="' + KAGIT + '"/>' + SIRA.map(function (k) { return uyanik[k] ? S[k].replace(/#bd-/g, '#bdp') : kalem(S[k]); }).join('') + '</svg>'; a.png(d.firstChild, 'bes-duyu-koyu', 1560); }
-    durum.textContent = 'İşaretli bir yere ya da düğmeye dokun.'; ciz();
+    durum.textContent = 'Beş duyu, on beş küçük şey. Acele yok.'; ciz();
   }
 });

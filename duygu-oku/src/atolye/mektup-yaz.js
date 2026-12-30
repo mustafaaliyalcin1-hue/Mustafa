@@ -33,7 +33,9 @@ var KONU = {
     ['Bu hafta okuduğum ya da dinlediğim bir şeyde', 'Aklında kalan bir cümle, bir sahne ya da bir ses.'],
     ['Bugün çantamda', 'Çantadakiler günü iyi anlatır. Üç eşya say.'],
     ['Bu sıralar konuşmayı en çok sevdiğim kişi', 'Onunla daha çok nelerden söz ediyorsunuz?'],
-    ['Bugünün havası', 'Dışarıdaki hava ile içindeki hava aynı mıydı?']]],
+    ['Bugünün havası', 'Dışarıdaki hava ile içindeki hava aynı mıydı?'],
+    ['Bu aralar dilimden düşmeyen şarkı', 'Adını yaz. O gün dinlediğinde bugünü hatırlatabilir.'],
+    ['Teneffüste genellikle', 'Nerede durursun, kiminle, ne yaparsın?']]],
   merak: ['Merak ettiklerim', [
     ['Sana sormak istediğim ilk soru', 'Sorunun bugünkü cevabını da yazarsan ikisini karşılaştırabilirsin.'],
     ['Şu an bir türlü bitiremediğim', 'Bir kitap, bir resim, bir maket. O gün bitmiş olacak mı?'],
@@ -41,7 +43,9 @@ var KONU = {
     ['Bugün bana çok büyük görünen bir konu var:', 'O gün gözüne nasıl görüneceğini tahmin et.'],
     ['Umarım bu arada öğrenmişsindir:', 'Bir yemek tarifi, bir çalgı, bir oyun, bir dilden üç sözcük.'],
     ['Yeni tanıştığın insanlar arasında', 'Nasıl biriyle karşılaşmış olmayı isterdin?'],
-    ['Fikrini değiştirdin mi diye soracağım konu', 'Bugün ne düşündüğünü de yaz.']]],
+    ['Fikrini değiştirdin mi diye soracağım konu', 'Bugün ne düşündüğünü de yaz.'],
+    ['Boyun kaç santim uzadı, bilmiyorum ama', 'Değişen başka neler olabilir? Bir tahmin yaz.'],
+    ['En sevdiğin ders hâlâ', 'Bugün hangisi ve neden? O gün karşılaştırırsın.']]],
   duygu: ['İçimden geçenler', [
     ['Bugün içimde en çok yer kaplayan duygu', 'Birden fazla olabilir. Yan yana yaz.'],
     ['Son günlerde beni tedirgin eden şey', 'Ağır geliyorsa yazmak zorunda değilsin. Güvendiğin bir yetişkinle de konuşabilirsin.'],
@@ -49,7 +53,9 @@ var KONU = {
     ['Teşekkür etmek istediğim kişi', 'Neyi, ne zaman yaptı? Sana ne hissettirdi?'],
     ['İçimin rahatladığı bir an', 'Neredeydin, yanında kim vardı?'],
     ['Şu an umut ettiğim şey', 'Küçük bir umut da mektuba sığar.'],
-    ['Bugünkü hâlime bir renk versem', 'Neden o renk? İlk aklına gelen yeter.']]],
+    ['Bugünkü hâlime bir renk versem', 'Neden o renk? İlk aklına gelen yeter.'],
+    ['Aynı anda iki duygu hissettiğim bir an oldu:', 'Hem sevinç hem özlem gibi. İkisini de yaz.'],
+    ['Bugünlerde kolayca sinirlendiğim şey', 'Öfkenin altında başka bir duygu da olabilir. Ne olabilir?']]],
   soz: ['Küçük bir söz', [
     ['O güne kadar denemek istediğim küçük şey', 'Bir akşamda başlayabileceğin kadar küçük olsun.'],
     ['Zorlandığımda kendime söylemek istediğim cümle', 'Bir arkadaşın zorlansa ona ne derdin?'],
@@ -57,7 +63,9 @@ var KONU = {
     ['Haftada bir kez', 'Gün ve saat yazarsan hatırlaması kolay olur.'],
     ['Bir arkadaşım için yapmak istediğim şey', 'Birlikte yürümek, bir kitabı ödünç vermek, dinlemek.'],
     ['Yardım istemem gerekirse', 'Kime, hangi cümleyle söylerdin?'],
-    ['Zaman ayırmak istediğim biri var:', 'Belki büyükannen, belki kardeşin, belki sensin.']]],
+    ['Zaman ayırmak istediğim biri var:', 'Belki büyükannen, belki kardeşin, belki sensin.'],
+    ['Kırdığım biri varsa', 'Ona ne söylemek isterdin? Burada prova edebilirsin.'],
+    ['Kendime iyi bakmak için', 'Uyku, su, hareket, mola. Birini seç, küçük tut.']]],
   unutma: ['Unutma diye', [
     ['Unutmanı istemediğim bir gün var:', 'O günden bir ses, bir koku, bir renk ekle.'],
     ['Şu an bana iyi gelen üç şey:', 'Çay kokusu kadar sıradan olabilir.'],
@@ -65,15 +73,18 @@ var KONU = {
     ['Bu günlerde sık duyduğum bir söz var:', 'Evde, okulda ya da otobüste. Kimin sesi?'],
     ['Bu yaşta olmanın en güzel yanı', 'Tek cümle bile yeter.'],
     ['Bizim sokağın', 'Fırın, ağaç, kedi, komşu. Bir gün değişebilecek bir şeyi anlat.'],
-    ['Bugünden bir ses saklasam', 'Zil, vapur, kapı, kahkaha. Hangisini seçerdin?']]]
+    ['Bugünden bir ses saklasam', 'Zil, vapur, kapı, kahkaha. Hangisini seçerdin?'],
+    ['Bugünlerde en sevdiğim yemek', 'Kim yapıyor, sofrada kimler var?'],
+    ['Sınıfta herkesin bildiği bir şaka var:', 'O gün hâlâ komik gelecek mi, merak et.']]]
 };
-var HITAP = ['Sevgili gelecekteki ben,', 'Merhaba ben,', 'Bu satırları okuyan bana,', 'Biraz büyümüş hâlim, selam,', 'Uzaktaki arkadaşım, yani ben,'];
+var HITAP = ['Sevgili gelecekteki ben,', 'Merhaba ben,', 'Bu satırları okuyan bana,', 'Biraz büyümüş hâlim, selam,', 'Uzaktaki arkadaşım, yani ben,', 'Selam, ileride bir yerdeki ben,', 'Canım kendim,'];
 var ORNEK = [
   ['Elif, bir ay sonrası için', 'Sevgili gelecekteki ben,', 'Şu an oturduğum yerden görünen ilk şey, kuruması için radyatöre astığım eldivenler. Biri hep düşüyor.\n\nYarın bilgi yarışması için seçme var. Hem heyecanlıyım hem de içimde küçük bir taş gibi duran bir tedirginlik var. Bu ikisi aynı anda nasıl duruyor, bilmiyorum ama duruyor.\n\nSeçildiysen bana o günü anlat. Seçilmediysen Mert’le çalışırken ne kadar güldüğümüzü hatırla. O kısım zaten gerçekleşti.', 'Elif'],
   ['Baran, bir yıl sonrası için', 'Merhaba ben,', 'Bizim sokağın köşesindeki dut ağacını budadılar. Şimdi kocaman bir tarak gibi görünüyor. Sen okurken yine gölge yapıyor mu?\n\nDedemden bağlama öğreniyorum. Parmaklarım yanlış tele gidince dedem “Tel kaçmaz, acele etme” diyor. Umarım bu arada bir türküyü baştan sona çalabilmişsindir. Çalamadıysan da dedemle geçirdiğin akşamlar sende kaldı.\n\nSana sorum şu: Hâlâ en çok ona mı benziyorsun?', 'Baran'],
-  ['Zehra, altı ay sonrası için', 'Bu satırları okuyan bana,', 'Yeni okuldaki ikinci haftam. Kantinin yerini öğrendim, isimleri öğrenemedim. Eski sınıfımı özlüyorum. Bunu burada söylemek kolay geldi.\n\nBugün Defne adında bir kız kalemliğime bakıp “Bunu sen mi diktin?” dedi. Evet dedim. Sonra konuşma bitti ama kötü bitmedi.\n\nO güne kadar denemek istediğim küçük şey, bir öğle arasında onun yanına oturmak. Yaptın mı? Yapmadıysan yarın da öğle arası var.', 'Zehra']
+  ['Zehra, altı ay sonrası için', 'Bu satırları okuyan bana,', 'Yeni okuldaki ikinci haftam. Kantinin yerini öğrendim, isimleri öğrenemedim. Eski sınıfımı özlüyorum. Bunu burada söylemek kolay geldi.\n\nBugün Defne adında bir kız kalemliğime bakıp “Bunu sen mi diktin?” dedi. Evet dedim. Sonra konuşma bitti ama kötü bitmedi.\n\nO güne kadar denemek istediğim küçük şey, bir öğle arasında onun yanına oturmak. Yaptın mı? Yapmadıysan yarın da öğle arası var.', 'Zehra'],
+  ['Kaan, üç ay sonrası için', 'Selam, ileride bir yerdeki ben,', 'Bu aralar herkes sınavdan söz ediyor. Ben de çalışıyorum ama bazen sayfaya bakıp hiçbir şey okumadığımı fark ediyorum. Adına ne denir bilmiyorum; biraz kaygı, biraz yorgunluk.\n\nBugün annemle balkonda çay içtik. “Elinden geleni yapıyorsun, görüyorum” dedi. İçim rahatladı. Bunu unutma diye yazıyorum.\n\nHaftada bir kez, pazar sabahları top oynamaya inmeyi bırakmayacağım. Bıraktıysam bu mektup sana hatırlatsın.', 'Kaan']
 ];
-var CEVAP = ['O gün merak ettiğin bir şeyin cevabını artık biliyor musun?', 'Mektuptaki hangi cümle seni şaşırttı?', 'O gün büyük görünen şey bugün nasıl görünüyor?', 'Mektubu yazan hâline bugün ne söylemek istersin?', 'O günden bugüne değişmeyen ne var?'];
+var CEVAP = ['O gün merak ettiğin bir şeyin cevabını artık biliyor musun?', 'Mektuptaki hangi cümle seni şaşırttı?', 'O gün büyük görünen şey bugün nasıl görünüyor?', 'Mektubu yazan hâline bugün ne söylemek istersin?', 'O günden bugüne değişmeyen ne var?', 'O gün hissettiğin duygulardan hangisi hâlâ yanında, hangisi gitti?', 'Kendine verdiğin küçük söz ne oldu? Olmadıysa bugün ona nasıl bakıyorsun?', 'Mektubu yazan hâline bir teşekkür etsen ne için ederdin?'];
 
 /* Çizimler */
 function daire(x, y, r, f, ek) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"' + (ek || '') + '/>'; }
@@ -189,7 +200,7 @@ DO.atolye.ekle({
   kur: function (kok, a) {
     var el = a.el, EN_COK = 12, cercevede = document.documentElement.classList.contains('cercevede'), BOS = { sec: 'ay1', ozel: '', hitap: HITAP[0], metin: '', imza: '', duygular: [], kagit: 'cizgili', zarf: 'kraft', pul: 'ada', mum: 'kiremit', sekil: 'yildiz' };
     var D = a.yukle(null) || {}, mektuplar = (Array.isArray(D.mektuplar) ? D.mektuplar : []).filter(function (m) { return m && oku(m.ac) && oku(m.yazildi) && ZARF[m.zarf] && MUM[m.mum] && SEKIL[m.sekil]; });
-    var T = Object.assign({}, BOS, D.taslak || {}), yer = el('div', { class: 'mky-yer' }), kayitVar = true, ilk = true, calisiyor = false; if (!ZARF[T.zarf] || !PUL[T.pul] || !MUM[T.mum] || !SEKIL[T.sekil] || !KAGIT[T.kagit]) T = Object.assign({}, BOS);
+    var T = Object.assign({}, BOS, D.taslak || {}), yer = el('div', { class: 'mky-yer' }), kayitVar = true, ilk = true, calisiyor = false, bekle = 0; if (!ZARF[T.zarf] || !PUL[T.pul] || !MUM[T.mum] || !SEKIL[T.sekil] || !KAGIT[T.kagit]) T = Object.assign({}, BOS);
     if (T.sec === 'ozel' && !(oku(T.ozel) && kala(T.ozel) > 0)) T.sec = 'ay1';
     kok.append(yer);
 
@@ -209,6 +220,17 @@ DO.atolye.ekle({
         return el('label', {}, [el('input', { type: 'radio', name: 'mky-' + ad, value: k, checked: k === deger, onchange: function () { f(k); } }), ciz ? svgKap('mky-ornek mky-o-' + k, ciz(k)) : null, el('span', {}, isim)]);
       }))]);
     }
+
+    // Duygu seçici: dizi yerinde değişir, en çok üç
+    function duyguSec(dizi, ad, f) {
+      return el('div', { class: 'mky-duygular', role: 'group', 'aria-label': ad }, DO.duygular.map(function (d) {
+        var b = el('button', { type: 'button', 'data-kume': d.kume, 'aria-pressed': String(dizi.indexOf(d.ad) > -1), onclick: function () {
+          var i = dizi.indexOf(d.ad); if (i > -1) dizi.splice(i, 1); else if (dizi.length >= 3) { a.bildir('En çok üç duygu seçebilirsin. Birini bırakıp yenisini alabilirsin.'); return; } else dizi.push(d.ad);
+          b.setAttribute('aria-pressed', String(i < 0)); f();
+        } }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), d.ad]); return b;
+      }));
+    }
+    function veIle(dizi) { return dizi.length < 2 ? dizi.join('') : dizi.slice(0, -1).join(', ') + ' ve ' + dizi[dizi.length - 1]; }
 
     /* 1. Gün */
     function gunEkrani() {
@@ -236,18 +258,20 @@ DO.atolye.ekle({
 
     /* 2. Mektup */
     function yaziEkrani() {
-      var konu = 'bugun', sira = {}, bekle = 0;
+      var konu = 'bugun', sira = {};
       var hitap = el('input', { type: 'text', class: 'mky-hitap', maxlength: '60', 'aria-label': 'Hitap', oninput: function () { T.hitap = hitap.value; gec(); } }); hitap.value = T.hitap;
-      var metin = el('textarea', { class: 'mky-metin', maxlength: '4000', rows: '9', 'aria-label': 'Mektubun', placeholder: 'Buradan başla. Kısa da olur, uzun da.', oninput: function () { T.metin = metin.value; boy(); gec(); } }); metin.value = T.metin;
+      var metin = el('textarea', { class: 'mky-metin', maxlength: '4000', rows: '9', 'aria-label': 'Mektubun', placeholder: 'Buradan başla. Kısa da olur, uzun da.', oninput: function () { T.metin = metin.value; boy(); sayacYaz(); gec(); } }); metin.value = T.metin;
       var imza = el('input', { type: 'text', class: 'mky-imza', maxlength: '30', placeholder: 'İmzan', 'aria-label': 'İmza', oninput: function () { T.imza = imza.value; gec(); } }); imza.value = T.imza;
       var kagit = el('figure', { class: 'mky-kagit', 'data-kagit': T.kagit }, [el('p', { class: 'mky-tarihsatiri' }, uzun(iso(new Date()))), hitap, metin, imza]);
+      var sayac = el('p', { class: 'mky-sayac kucuk soluk' });
+      function sayacYaz() { var v = metin.value.trim(), n = v ? v.split(/\s+/).length : 0, kalan = 4000 - metin.value.length; sayac.textContent = !n ? 'Kâğıt boş. Tek bir cümle bile yeter.' : kalan < 300 ? 'Kâğıdın sonuna yaklaşıyorsun: ' + kalan + ' harflik yer kaldı.' : n + ' sözcük yazdın.' + (n < 15 ? ' İstersen bir ayrıntı daha ekle: ne gördün, ne duydun, ne hissettin?' : n < 60 ? ' Güzel gidiyor. Gelecekteki sen bu ayrıntıları sevecek.' : ' Mektubun dolu dolu oldu. Hazır olunca zarfa koyabilirsin.'); }
       function boy() { metin.style.height = 'auto'; metin.style.height = Math.max(288, Math.ceil(metin.scrollHeight / 32) * 32) + 'px'; }
-      function gec() { clearTimeout(bekle); bekle = a.sonra(sakla, 400); }
+      function gec() { clearTimeout(bekle); bekle = setTimeout(sakla, 400); }
       // başlatıcı kartı
       var cumle = el('p', { class: 'mky-cumle' }), ipucu = el('p', { class: 'mky-ipucu' }), oneri = el('div', { class: 'mky-oneri', role: 'status' }, [cumle, ipucu]);
       function kartCiz() { if (sira[konu] == null) sira[konu] = Math.floor(Math.random() * KONU[konu][1].length); var k = KONU[konu][1][sira[konu]]; cumle.textContent = k[0].replace(/:$/, '') + '…'; ipucu.textContent = k[1]; }
       function ekle() {
-        var c = KONU[konu][1][sira[konu]][0], v = metin.value.replace(/\s+$/, ''); metin.value = (v ? v + '\n\n' : '') + c + ' '; T.metin = metin.value; boy(); sakla(); metin.focus({ preventScroll: true }); metin.setSelectionRange(metin.value.length, metin.value.length);
+        var c = KONU[konu][1][sira[konu]][0], v = metin.value.replace(/\s+$/, ''); metin.value = (v ? v + '\n\n' : '') + c + ' '; T.metin = metin.value; boy(); sayacYaz(); sakla(); metin.focus({ preventScroll: true }); metin.setSelectionRange(metin.value.length, metin.value.length);
         metin.scrollIntoView({ block: 'end', behavior: a.sakin ? 'auto' : 'smooth' }); a.bildir('Cümlenin başı mektuba eklendi. Devamı sende.');
       }
       var yardim = el('section', { class: 'mky-yardim', 'aria-label': 'Cümle başları' }, [takim('Kalem takılırsa', 'konu', KONU, konu, null, function (k) { konu = k; kartCiz(); }, 'mky-konu'), oneri,
@@ -257,20 +281,16 @@ DO.atolye.ekle({
       // duygular
       var sayi = el('span', { class: 'kucuk soluk', role: 'status' });
       function sayYaz() { sayi.textContent = T.duygular.length ? 'Zarfa giren: ' + T.duygular.join(', ') : 'En çok üç tane. Boş da kalabilir.'; }
-      var duygular = el('div', { class: 'mky-duygular' }, DO.duygular.map(function (d) {
-        var b = el('button', { type: 'button', 'data-kume': d.kume, 'aria-pressed': String(T.duygular.indexOf(d.ad) > -1), onclick: function () {
-          var i = T.duygular.indexOf(d.ad); if (i > -1) T.duygular.splice(i, 1); else if (T.duygular.length >= 3) { a.bildir('Zarfa en çok üç duygu sığıyor. Birini bırakıp yenisini alabilirsin.'); return; } else T.duygular.push(d.ad);
-          b.setAttribute('aria-pressed', String(i < 0)); sakla(); sayYaz();
-        } }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), d.ad]); return b;
-      })); T.duygular = T.duygular.filter(function (d) { return DO.duygu(d); }).slice(0, 3); sayYaz();
+      T.duygular = T.duygular.filter(function (d) { return DO.duygu(d); }).slice(0, 3); sayYaz();
+      var duygular = duyguSec(T.duygular, 'Mektubu yazarken yanındaki duygular', function () { sakla(); sayYaz(); });
       var ornek = el('details', { class: 'mky-katlan' }, [el('summary', {}, 'Örnek mektuplar oku')].concat(ORNEK.map(function (o) { return el('div', { class: 'mky-ornekmektup' }, [el('h4', {}, o[0]), el('p', {}, o[1] + '\n\n' + o[2] + '\n\n' + o[3])]); })));
       goster([adimlar(1), el('h3', {}, 'Mektubunu yaz'), el('p', { class: 'mky-alt' }, 'Bu mektup ' + uzun(acilis()) + ' günü açılacak. Yazdıkça taslağın bu cihazda saklanır.'),
-        el('div', { class: 'mky-masa' }, [el('div', { class: 'mky-sol' }, kagit), yardim]),
+        el('div', { class: 'mky-masa' }, [el('div', { class: 'mky-sol' }, [kagit, sayac]), yardim]),
         el('div', { class: 'mky-ayar' }, [takim('Kâğıt', 'kagit', KAGIT, T.kagit, function () { return ''; }, function (k) { T.kagit = k; kagit.dataset.kagit = k; sakla(); }), hitapD]),
         el('section', { class: 'mky-bolme' }, [el('h4', {}, 'Bu mektubu yazarken yanında hangi duygular vardı?'), sayi, duygular]), ornek,
         el('div', { class: 'at-dugmeler' }, [dug('', 'mail', 'Zarfa koy', function () { if (!metin.value.trim()) { a.bildir('Kâğıt henüz boş. Tek bir cümle bile yeter.'); metin.focus(); return; } sakla(); zarfEkrani(); }), dug('sade', 'arrow-left', 'Günü değiştir', function () { sakla(); gunEkrani(); }),
           dug('sade', 'eraser', 'Taslağı temizle', function (e) { var b = e.currentTarget; if (!b.dataset.emin) { b.dataset.emin = '1'; b.lastChild.textContent = 'Emin misin? Yazdıkların silinecek'; return; } clearTimeout(bekle); T = Object.assign({}, BOS, { sec: T.sec, ozel: T.ozel, duygular: [] }); sakla(); yaziEkrani(); a.bildir('Taslak temizlendi.'); })])]);
-      a.guvenli(metin); a.guvenli(hitap); a.guvenli(imza); boy();
+      a.guvenli(metin); a.guvenli(hitap); a.guvenli(imza); boy(); sayacYaz();
     }
 
     /* 3. Zarf ve mühür */
@@ -332,7 +352,7 @@ DO.atolye.ekle({
             dug('sade', 'trash-2', 'Raftan kaldır', function () { sor('Bu mektup silinsin mi? Sonradan geri getirilemez.', 'Evet, sil', 'trash-2', function () { mektuplar = mektuplar.filter(function (x) { return x !== m; }); sakla(); a.bildir('Mektup raftan kaldırıldı.'); rafEkrani(); }, 'Vazgeç'); }));
         }
         function sor(s, evet, ikon, f, hayir) { var h = dug('ikincil', '', hayir, function () { esas(); islem.querySelector('button').focus(); }); islem.replaceChildren(el('p', { class: 'mky-sor' }, s), dug('ikincil', ikon, evet, f), h); h.focus(); }
-        kutu.replaceChildren(svgKap('mky-kunyepul', PUL[m.pul] ? pulSvg(m.pul) : ''), el('div', {}, [el('h4', {}, 'Açılış günü: ' + uzun(m.ac, true)), el('p', { class: 'soluk' }, uzun(m.yazildi) + ' günü yazdın. ' + (m.acildi ? 'Bu mektubu açtın' + (m.cevap ? ' ve arkasına cevap yazdın.' : '.') : k > 0 ? 'Açılmasına ' + k + ' gün var.' : 'Bekleme bitti, açabilirsin.')), (m.duygular || []).length ? el('p', { class: 'mky-cipler' }, m.duygular.filter(function (d) { return DO.duygu(d); }).map(a.duygu)) : null, islem])); esas();
+        kutu.replaceChildren(svgKap('mky-kunyepul', PUL[m.pul] ? pulSvg(m.pul) : ''), el('div', {}, [el('h4', {}, 'Açılış günü: ' + uzun(m.ac, true)), el('p', { class: 'soluk' }, uzun(m.yazildi) + ' günü yazdın. ' + (m.acildi ? 'Bu mektubu açtın' + (m.cevap ? ' ve arkasına cevap yazdın.' : '.') + ((m.bugun || []).length ? ' Açtığın gün yanında: ' + veIle(m.bugun) + '.' : '') : k > 0 ? 'Açılmasına ' + k + ' gün var.' : 'Bekleme bitti, açabilirsin.')), (m.duygular || []).length ? el('p', { class: 'mky-cipler' }, m.duygular.filter(function (d) { return DO.duygu(d); }).map(a.duygu)) : null, islem])); esas();
         if (dokundu) kutu.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' });
       }
       var tac = svgKap('mky-tac', '<svg viewBox="0 0 900 92" preserveAspectRatio="xMidYMax slice">' + yol('M0 92V66H270C330 66 360 10 450 10S570 66 630 66H900V92z', '#7a4f33') + yol('M0 66H270C330 66 360 10 450 10S570 66 630 66H900V74H632C566 74 536 20 450 20S334 74 268 74H0z', '#9a6a47') + daire(450, 58, 26, '#e0b25a') + daire(450, 58, 21, '#fdf6e4') + cizgi('M450 41v4M450 71v4M433 58h4M463 58h4', '#5e3d2c', 2.5) + cizgi('M450 58V46M450 58l9 6', '#5e3d2c', 3) + yol('M340 66v-6h30v6z', '#5e3d2c') + yol('M346 60V40h18v20z', '#f6efdf') + yol('M355 38c-7-7-1-12 0-18 2 6 8 11 0 18z', '#ffc15a') + '</svg>');
@@ -347,17 +367,21 @@ DO.atolye.ekle({
     function okuEkrani(m) {
       var gecen = -kala(m.yazildi), erken = kala(m.ac) > 0, s = Math.floor(Math.random() * CEVAP.length); if (!m.acildi) { m.acildi = iso(new Date()); sakla(); }
       var soru = el('p', { class: 'mky-soru', role: 'status' }, CEVAP[s]), cevap = el('textarea', { class: 'alan', maxlength: '1500', rows: '4', 'aria-label': 'Mektubu yazan hâline cevabın' }); cevap.value = m.cevap || '';
-      var kap = el('div', { class: 'mky-cevap' }, [el('h4', {}, 'Arkasına bir cevap yaz'), soru, el('p', { class: 'mky-alanp' }, cevap), el('div', { class: 'at-dugmeler' }, [dug('', 'check', 'Cevabı sakla', function () {
-        var v = cevap.value.trim(); if (!v) { a.bildir('Önce bir iki sözcük yaz.'); cevap.focus(); return; } m.cevap = v; m.cevapGun = iso(new Date()); var ok = sakla();
-        a.bitir({ baslik: 'İki gün yan yana', metin: (ok ? 'Cevabın mektubun arkasına eklendi. ' : 'Tarayıcı cevabı kaydedemedi; bir kâğıda geçirebilirsin. ') + 'Mektubu yazan da sendin, okuyan da. İkisinin aynı düşünmesi gerekmiyor.', duygular: (m.duygular || []).length ? m.duygular : ['Merak'], not: 'Geçmişteki bana cevabım: ' + v });
+      var eski = (m.duygular || []).filter(function (d) { return DO.duygu(d); }), bugun = (m.bugun || []).filter(function (d) { return DO.duygu(d); }).slice(0, 3), bugunYazi = el('span', { class: 'kucuk soluk', role: 'status' });
+      function bugunYaz() { bugunYazi.textContent = bugun.length ? 'Bugün yanında: ' + veIle(bugun) + '.' : 'En çok üç tane. Boş da kalabilir.'; m.bugun = bugun; }
+      var bugunSec = el('section', { class: 'mky-bolme' }, [el('h4', {}, 'Bugün yanında hangi duygular var?'), eski.length ? el('p', { class: 'mky-cipler' }, [el('span', {}, 'O gün yanında olanlar:')].concat(eski.map(a.duygu))) : null, bugunYazi, duyguSec(bugun, 'Bugün yanındaki duygular', function () { bugunYaz(); sakla(); })]); bugunYaz();
+      var kap = el('div', { class: 'mky-cevap' }, [el('h4', {}, 'Arkasına bir cevap yaz'), soru, el('p', { class: 'mky-alanp' }, cevap), el('div', { class: 'at-dugmeler' }, [dug('', 'check', 'Sakla ve bitir', function () {
+        var v = cevap.value.trim(); if (!v && !bugun.length) { a.bildir('Önce bir iki sözcük yaz ya da bugünkü duygunu seç.'); cevap.focus(); return; } if (v) { m.cevap = v; m.cevapGun = iso(new Date()); } var ok = sakla(), ayni = eski.filter(function (d) { return bugun.indexOf(d) > -1; });
+        var fark = !bugun.length || !eski.length ? '' : ayni.length === eski.length && eski.length === bugun.length ? 'O gün de bugün de yanında ' + veIle(bugun) + ' var. Bazı duygular uzun süre eşlik eder. ' : 'O gün yanında ' + veIle(eski) + ' vardı, bugün ' + veIle(bugun) + ' var. Duygular da günler gibi değişir. ';
+        a.bitir({ baslik: 'İki gün yan yana', metin: (!ok ? 'Tarayıcı bunu kaydedemedi; bir kâğıda geçirebilirsin. ' : v ? 'Cevabın mektubun arkasına eklendi. ' : 'Bugünkü duyguların mektubun yanına eklendi. ') + fark + 'Mektubu yazan da sendin, okuyan da. İkisinin aynı düşünmesi gerekmiyor.', duygular: bugun.length ? bugun.slice() : eski.length ? eski : ['Merak'], not: v ? 'Geçmişteki bana cevabım: ' + v : 'Eski mektubumu okudum. ' + fark.trim() });
       }), dug('sade', 'shuffle', 'Başka bir soru', function () { s = (s + 1) % CEVAP.length; soru.textContent = CEVAP[s]; })])]);
       goster([el('h3', {}, 'Geçmişten sana'), el('p', { class: 'mky-alt' }, (gecen > 0 ? 'Bu mektubu ' + gecen + ' gün önce yazdın.' : 'Bu mektubu bugün yazdın.') + (erken ? ' Gününden önce açtın; olabilir, mektup senin.' : '')), el('div', { class: 'mky-masa mky-tek' }, kagitDugumu(m)),
-        (m.duygular || []).length ? el('p', { class: 'mky-cipler' }, [el('span', {}, 'O gün yanında olanlar:')].concat(m.duygular.filter(function (d) { return DO.duygu(d); }).map(a.duygu), el('span', {}, 'Bugün hangileri yanında?'))) : null, kap,
+        bugunSec, kap,
         el('div', { class: 'at-dugmeler' }, [dug('ikincil', 'archive', 'Rafa dön', function () { rafEkrani(m.id); }), cercevede ? null : dug('sade', 'printer', 'Yazdır', function () { yazdir(m); })])]);
       a.guvenli(cevap);
     }
 
     if (mektuplar.length && (!T.metin.trim() || mektuplar.some(function (m) { return !m.acildi && kala(m.ac) <= 0; }))) rafEkrani(); else if (T.metin.trim()) yaziEkrani(); else gunEkrani();
-    return function () { if (!calisiyor && T.metin) sakla(); };
+    return function () { clearTimeout(bekle); if (!calisiyor && T.metin) sakla(); };
   }
 });

@@ -8,6 +8,7 @@
 .at-iki-baloncuk .ib-kare{scroll-margin-top:12px}
 .at-iki-baloncuk .ib-kare>svg{display:block;width:100%;height:auto}
 .at-iki-baloncuk .ib-soru{font-weight:600}
+.at-iki-baloncuk .ib-soru small{display:block;margin-top:2px;font-size:.9rem;font-weight:400;color:var(--soluk)}
 /* Düşünce kâğıtları: baloncuğa benzer yuvarlak köşeler, solda iki küçük yuvar */
 .at-iki-baloncuk .ib-dusler{display:grid;gap:10px}
 .at-iki-baloncuk .ib-dus{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;margin-left:26px;padding:8px 18px;text-align:left;line-height:1.4;color:var(--metin);background:#fff;border:2px solid var(--metin);border-radius:26px;transition:background .15s,transform .15s}
@@ -24,6 +25,7 @@
 .at-iki-baloncuk .ib-kendi{display:grid;gap:12px;margin-left:26px;padding:4px 0 6px}
 .at-iki-baloncuk .ib-kendi>label{font-weight:600}
 .at-iki-baloncuk .ib-kendi textarea.alan{min-height:72px}
+.at-iki-baloncuk .ib-alan{display:grid;gap:6px}
 .at-iki-baloncuk .ib-kendi .dugme{justify-self:start}
 .at-iki-baloncuk .ib-yuzler{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:0;padding:0;border:0;min-width:0}
 .at-iki-baloncuk .ib-yuzler legend{padding:0;margin-bottom:8px;font-weight:600}
@@ -42,13 +44,16 @@
 .at-iki-baloncuk .ib-tur span{display:grid;place-items:center;min-height:46px;padding:6px 10px;text-align:center;line-height:1.3}
 .at-iki-baloncuk .ib-tur :checked+span{background:var(--metin);color:#fffaf0;font-weight:600}
 .at-iki-baloncuk .ib-tur :focus-visible+span{outline-offset:-5px;outline-color:#6fa98f}
+.at-iki-baloncuk .ib-dene{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;line-height:1.45;background:var(--ana-zemin);border-left:4px solid var(--ana);border-radius:4px}
+.at-iki-baloncuk .ib-dene[hidden]{display:none}
+.at-iki-baloncuk .ib-dene .ikon{flex:none;margin-top:3px;color:var(--ana)}
 .at-iki-baloncuk .ib-yazi{min-height:3.1em;font:500 1.12rem/1.55 var(--okuma)}
 .at-iki-baloncuk .ib-ip{display:grid;gap:10px;padding-top:12px;border-top:2px dotted var(--cizgi2);line-height:1.6}
 .at-iki-baloncuk .ib-duygu{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .at-iki-baloncuk .ib-duygu .etiket{font-size:.9rem}
 .at-iki-baloncuk .ib-kar{padding:12px 16px;background:#f8dc8f;border:2px solid var(--metin);font:500 1.05rem/1.5 var(--okuma)}
 /* Sahne şeridi */
-.at-iki-baloncuk .ib-serit{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.at-iki-baloncuk .ib-serit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .at-iki-baloncuk .ib-serit button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;text-align:left;font-size:.9rem;line-height:1.25;color:var(--metin);background:var(--yuzey);border:1px solid var(--cizgi2);border-radius:4px}
 .at-iki-baloncuk .ib-serit button:hover{background:var(--yuzey2)}
 .at-iki-baloncuk .ib-serit [aria-current]{border-color:var(--metin);box-shadow:inset 0 -4px 0 var(--metin)}

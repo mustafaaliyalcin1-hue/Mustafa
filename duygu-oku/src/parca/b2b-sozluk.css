@@ -23,6 +23,11 @@
 .b2b-ayrinti dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px}
 .b2b-ayrinti dt{color:var(--soluk)}.b2b-ayrinti dd{margin:0}
 .b2b-ayrinti dd .nokta{display:inline-block;margin-right:8px}
+.b2b-adet{font-size:.8rem;font-weight:500;color:var(--soluk);font-variant-numeric:tabular-nums}
+/* Görünüşü metin bağlantısı, dokunma alanı ::after ile büyütülür */
+.b2b-git{position:relative;padding:0;border:0;background:none;font:inherit;color:var(--ana-koyu);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
+.b2b-git::after{content:"";position:absolute;inset:-11px -4px}
+.b2b-git:hover{text-decoration-thickness:2px}
 .b2b-defter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .b2b-bos{display:grid;gap:12px;justify-items:start}
 .b2b-baski{display:none}

@@ -150,8 +150,8 @@ DO.atolye.ekle({
 id:'ayni-cumle',ad:'Aynı Cümle',oda:'oku',ikon:'theater',sure:'3 dk',sira:9,kapak:KAPAK,
 ozet:'Sahne değişince aynı söz bambaşka duyulur. Tonunu sen seç.',
 kur:(kok,a)=>{
-var el=a.el,no,sh,S,c,sec={},simdi,anim,calan,sesTr,sen=window.speechSynthesis;
-kok.innerHTML='<p class="giris">Sahneyi değiştir, cümle aynı kalsın. Bak bakalım ses ve duygu nereye gidiyor.</p><div class="ac-kartlar" role="group" aria-label="Sahneler"></div><div class="ac-duzen"><div class="ac-tiyatro"></div><div class="ac-sag"><div class="ac-anlat"><h3 class="ac-ad" tabindex="-1"></h3><p class="ac-metin"></p></div><div class="ac-sor"><fieldset><legend></legend><div class="ac-secler"></div></fieldset><div class="ac-yanit" role="status"></div><div class="ac-ileri"></div></div></div><div class="ac-serit"><svg class="ac-ses" viewBox="0 0 560 184" role="img"><path class="ac-kil" d="M14 30H546M14 60H546M14 90H546"/><g class="ac-iz"></g></svg><p class="ac-ton"></p><div class="ac-alt"></div></div></div><section class="ac-yan" hidden></section>';
+var el=a.el,no,sh,S,c,sec={},kayit=a.yukle(0),simdi,anim,calan,sesTr,sen=window.speechSynthesis;
+kok.innerHTML='<p class="giris">Aynı cümle üç ayrı sahnede söyleniyor. Her sahnede metni oku, duyguyu seç. Ses çizgisinin nasıl değiştiğine bak, istersen dinle.</p><div class="ac-kartlar" role="group" aria-label="Sahneler"></div><div class="ac-duzen"><div class="ac-tiyatro"></div><div class="ac-sag"><div class="ac-anlat"><h3 class="ac-ad" tabindex="-1"></h3><p class="ac-metin"></p></div><div class="ac-sor"><fieldset><legend></legend><div class="ac-secler"></div></fieldset><div class="ac-yanit" role="status"></div><div class="ac-ileri"></div></div></div><div class="ac-serit"><svg class="ac-ses" viewBox="0 0 560 184" role="img"><path class="ac-kil" d="M14 30H546M14 60H546M14 90H546"/><g class="ac-iz"></g></svg><p class="ac-ton"></p><div class="ac-alt"></div></div></div><section class="ac-yan" hidden></section>';
 function q(s){return kok.querySelector(s)}
 function koy(s,L){var d=q(s);d.replaceChildren.apply(d,L)}
 function dug(ic,f,sinif,ek){return el('button',Object.assign({type:'button',class:'dugme '+(sinif||''),onclick:f},ek),ic)}
@@ -159,12 +159,14 @@ function nokta(){return el('span',{class:'nokta','aria-hidden':'true'})}
 function kume(ad){return DO.duygu(ad).kume}
 function kucuk(x){return x.toLocaleLowerCase('tr')}
 function secim(s){return sec[no+'-'+s]}
+function tamam(n){return[0,1,2].every(s=>sec[n+'-'+s])}
+function sakla(){a.kaydet({no:no,sec:sec})}
 function tonAd(){return secim(sh)||S[6].split('|')[0]}
 var kay={behavior:a.sakin?'auto':'smooth'},svg=q('.ac-ses'),iz=q('.ac-iz'),yan=q('.ac-yan'),sayac=el('strong',{});
 
 /* Dinleme: sözcüksüz mırıltı; cihazda Türkçe ses varsa cümlenin kendisi */
 var mirD=dug('',()=>{if(calan)sus();else mirilda()},'ikincil'),sozD=dug([a.ikon('message-circle'),'Sözle dinle'],soyle,'ikincil',{hidden:true});
-koy('.ac-alt',[mirD,sozD,el('div',{class:'ac-gez'},[dug(a.ikon('arrow-left'),()=>{cumleye(no+7)},'ikincil',{'aria-label':'Önceki cümle'}),sayac,dug(a.ikon('arrow-right'),()=>{cumleye(no+1)},'ikincil',{'aria-label':'Sonraki cümle'})])]);
+koy('.ac-alt',[mirD,sozD,el('div',{class:'ac-gez',role:'group','aria-label':'Cümle seçimi'},[dug(a.ikon('arrow-left'),()=>{cumleye(no+7)},'ikincil',{'aria-label':'Önceki cümle'}),sayac,dug(a.ikon('arrow-right'),()=>{cumleye(no+1)},'ikincil',{'aria-label':'Sonraki cümle'})])]);
 function sesBak(){sesTr=sen.getVoices().filter(x=>{return/^tr/i.test(x.lang)&&x.localService})[0];sozD.hidden=!sesTr}
 if(sen){sesBak();if(sen.addEventListener)a.dinle(sen,'voiceschanged',sesBak)}
 function soyle(){sus();var t=TON[tonAd()],u=new SpeechSynthesisUtterance(c);u.voice=sesTr;u.lang='tr-TR';u.rate=t[3];u.pitch=(S[2]<180?.4:.9)+(t[0]+t[1])*.35+t[2]*.3;u.volume=.45+t[4]*.55;sen.speak(u)}
@@ -199,34 +201,38 @@ if(birden||a.sakin||!v0){v0=hed;ara(1)}else anim=a.kare(t=>{var k=Math.min(1,t/.
 function sahneye(i,odak){
 sh=i;S=CUMLE[no][i+1];sus();
 var k=S[5].map(x=>x.push?x[0]:x).filter(x=>x[0]==='*')[0].slice(1).split(' '),x=+k[0],yon=x<330?-1:1,bx=x+yon*78,by=Math.max(62,296-208*k[1]);
-q('.ac-tiyatro').innerHTML='<svg viewBox="0 0 640 340" role="img" aria-label="'+S[0]+' sahnesinin kâğıt kesme çizimi"><g class="ac-inen">'+ciz(S[5])+'</g><g class="ac-balon">'+P('M'+(bx-yon*6)+' '+(by+16)+'L'+(x+yon*34)+' '+(by+42)+'L'+(bx-yon*36)+' '+(by+8)+'z',KREM)+R(bx-58,by-25,116,50,KREM,23)+C(cok([5,12,20,10,17,25,14,8,4],(h,i)=>{return'M'+(bx-32+i*8)+' '+(by-h/2)+'v'+h}),CZ,3.4)+'</g>'+CERCEVE+'</svg>';
+q('.ac-tiyatro').innerHTML='<svg viewBox="0 0 640 340" role="img" aria-label="'+S[0]+' sahnesinin kâğıt kesme çizimi. Konuşan: '+S[1]+'."><g class="ac-inen">'+ciz(S[5])+'</g><g class="ac-balon">'+P('M'+(bx-yon*6)+' '+(by+16)+'L'+(x+yon*34)+' '+(by+42)+'L'+(bx-yon*36)+' '+(by+8)+'z',KREM)+R(bx-58,by-25,116,50,KREM,23)+C(cok([5,12,20,10,17,25,14,8,4],(h,i)=>{return'M'+(bx-32+i*8)+' '+(by-h/2)+'v'+h}),CZ,3.4)+'</g>'+CERCEVE+'</svg>';
 q('.ac-ad').textContent=S[0];q('legend').textContent=S[1]+' bu cümleyi hangi duyguyla söylüyor?';
-koy('.ac-secler',[0,1,2].map(j=>{var d=S[6+(j+no+sh*2+1)% 3].split('|')[0];return el('label',{'data-kume':kume(d)},[el('input',{type:'radio',name:'ac-duygu',value:d,checked:secim(sh)===d,onchange:()=>{sus();sec[no+'-'+sh]=d;sonuc();tonla()}}),nokta(),d])}));
+koy('.ac-secler',[0,1,2].map(j=>{var d=S[6+(j+no+sh*2+1)% 3].split('|')[0];return el('label',{'data-kume':kume(d)},[el('input',{type:'radio',name:'ac-duygu',value:d,checked:secim(sh)===d,onchange:()=>{sus();sec[no+'-'+sh]=d;sakla();sonuc();tonla()}}),nokta(),d])}));
 sonuc();tonla();if(odak){q('.ac-ad').focus({preventScroll:true});q('.ac-kartlar').scrollIntoView(Object.assign({block:'nearest'},kay))}
 }
 function sonuc(){
+var eski=q('.at-bitis');if(eski)eski.remove();
 var ad=secim(sh),d=S.slice(6).map(x=>x.split('|')).filter(x=>x[0]===ad)[0],m=S[4],i,bos=[1,2].map(k=>{return(sh+k)% 3}).filter(s=>{return!secim(s)})[0];
 i=d?d[1].split('-'):[0,0];m=m.split(' ');koy('.ac-metin',[m.slice(0,i[0]).join(' ')+' ',el('mark',{},m.slice(i[0],i[1]).join(' ')),' '+m.slice(i[1]).join(' ')]);
 koy('.ac-yanit',[d?d[2]:'Metinde bir ipucu ara. Birkaç duygu bir arada olabilir, en baskın bulduğunu seç.']);
-koy('.ac-ileri',!d?[]:[bos!=null?dug(['Sahneyi değiştir',a.ikon('arrow-right')],()=>{sahneye(bos,true)}):dug(['Üç sesi yan yana gör',a.ikon('chevron-down')],()=>{yan.scrollIntoView(kay);q('.ac-yan h3').focus({preventScroll:true})})]);
+koy('.ac-ileri',!d?[]:[el('p',{class:'kucuk soluk'},'Öteki duyguları da seçip ses çizgisini karşılaştırabilirsin.'),bos!=null?dug(['Sahneyi değiştir',a.ikon('arrow-right')],()=>{sahneye(bos,true)}):dug(['Üç sesi yan yana gör',a.ikon('chevron-down')],()=>{yan.scrollIntoView(kay);q('.ac-yan h3').focus({preventScroll:true})})]);
 [].forEach.call(q('.ac-kartlar').children,(b,i)=>{var s=secim(i),k=b.lastChild;b.setAttribute('aria-pressed',String(i===sh));k.dataset.kume=s?kume(s):'';k.replaceChildren(s?nokta():'',s||(i===sh?'Şimdi burada':'Bakılmadı'))});
 yan.hidden=!(d&&bos==null);if(!yan.hidden)yanYana();
 }
 function cumleye(n,odak){
-no=n % 8;c=CUMLE[no][0];simdi=null;iz.replaceChildren();var b=q('.at-bitis');if(b)b.remove();a.kaydet(no);sayac.textContent=no+1+' / 8';
+no=n % 8;c=CUMLE[no][0];simdi=null;iz.replaceChildren();sakla();sayac.textContent='Cümle '+(no+1)+' / 8';
 koy('.ac-kartlar',CUMLE[no].slice(1).map((s,i)=>el('button',{type:'button',class:'ac-kart',onclick:()=>{sahneye(i)}},[el('span',{class:'ac-kucuk','aria-hidden':'true',html:'<svg viewBox="100 40 440 270" preserveAspectRatio="xMidYMid slice">'+ciz(s[5])+'</svg>'}),el('strong',{},s[0]),el('small',{})])));sahneye(0,odak);
 }
 
 /* Üç ses yan yana ve bitiş */
 function yanYana(){
 koy('.ac-yan',[el('h3',{tabindex:'-1'},'“'+c+'” üç ayrı ses'),el('ul',{},CUMLE[no].slice(1).map((s,i)=>{var ad=secim(i);return el('li',{'data-kume':kume(ad)},[el('div',{class:'ac-mini','aria-hidden':'true',html:'<svg viewBox="70 0 420 118">'+mini(c,ad,s[3])+'</svg>'}),el('div',{},[el('strong',{},s[0]),el('p',{class:'ac-mad'},[nokta(),ad]),el('p',{class:'kucuk soluk'},TON[ad][7])])])})),
+el('p',{class:'ac-dene'},[el('strong',{},'Sıra sende: '),'Cümleyi bu duygularla, yüksek sesle ya da içinden söyle. Sesin nerede yükseliyor, nerede yavaşlıyor?']),
 el('div',{class:'at-dugmeler'},[dug(['Sıradaki cümle',a.ikon('arrow-right')],()=>{cumleye(no+1,true)}),dug('Burada bitir',bitti,'ikincil')])]);
 }
 function bitti(){
-sus();a.kaydet((no+1)% 8);var L=[0,1,2].map(secim),tek=L.filter((x,i)=>L.indexOf(x)===i);
-a.bitir({baslik:'Sözcükler aynı, ses başka',metin:'“'+c+'” sözünü üç sahnede '+(tek.length>1?kucuk(tek.slice(0,-1).join(', ')+' ve '+tek[tek.length-1]):'de '+kucuk(tek[0]))+' ile okudun. Başka biri aynı sahnelerde başka bir ses duyabilir. Bir sözün nasıl söylendiğinden emin olamazsan sormak iyi bir yoldur.',duygular:tek,not:'Aynı Cümle: “'+c+'” '+L.map((x,i)=>CUMLE[no][i+1][0]+': '+kucuk(x)).join('; ')+'.'});
+sus();var L=[0,1,2].map(secim),tek=L.filter((x,i)=>L.indexOf(x)===i),kac=CUMLE.filter((x,i)=>tamam(i)).length;
+if(kac<8)a.kaydet({no:(no+1)% 8,sec:sec});else a.kaydet(null); /* hepsi bittiyse “Baştan” temiz başlar */
+a.bitir({baslik:'Sözcükler aynı, ses başka',metin:'“'+c+'” sözünü üç sahnede '+(tek.length>1?kucuk(tek.slice(0,-1).join(', ')+' ve '+tek[tek.length-1]):'de '+kucuk(tek[0]))+' ile okudun. Başka biri aynı sahnelerde başka bir ses duyabilir. Bir sözün nasıl söylendiğinden emin olamazsan sormak iyi bir yoldur. '+(kac<8?'Sekiz cümleden '+kac+' tanesini tamamladın.':'Sekiz cümlenin hepsini tamamladın.'),duygular:tek,not:'Aynı Cümle: “'+c+'” '+L.map((x,i)=>CUMLE[no][i+1][0]+': '+kucuk(x)).join('; ')+'.'});
 }
-cumleye(+a.yukle(0)||0);if(document.fonts)document.fonts.load('600 34px Literata').then(()=>{if(kok.isConnected)tonla(true)});
+if(kayit&&kayit.sec)Object.keys(kayit.sec).forEach(k=>{if(/^[0-7]-[0-2]$/.test(k)&&TON[kayit.sec[k]])sec[k]=kayit.sec[k]});
+cumleye(+(kayit&&kayit.no!=null?kayit.no:kayit)||0);if(document.fonts)document.fonts.load('600 34px Literata').then(()=>{if(kok.isConnected)tonla(true)});
 return ()=>{if(sen)sen.cancel()};
 }
 });

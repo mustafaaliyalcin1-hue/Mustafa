@@ -23,11 +23,19 @@ function goster(i) {
   bilgi.replaceChildren(
     DO.el('div', {}, [DO.el('h4', {}, d.ad), DO.el('span', { class: 'b2a-kume' }, [sekil(d.kume), DO.kumeler[d.kume]])]),
     DO.el('p', {}, d.tanim),
-    DO.el('dl', {}, [satir('Örnek', d.ornek), satir('Benzer', d.benzer), satir('Karşıt', d.karsit)]));
+    DO.el('dl', {}, [satir('Örnek', d.ornek), satir('Benzer', bagla(d.benzer)), satir('Karşıt', bagla(d.karsit))]));
+}
+/* Benzer/karşıt metnindeki sözcük haritadaki bir duyguysa düğme olur; metin aynı kalır */
+function bagla(m) {
+  return String(m || '').split(/(, | veya )/).map(function (p) {
+    var i = sirali.findIndex(function (d) { return d.ad.toLocaleLowerCase('tr') === p.toLocaleLowerCase('tr'); });
+    return i < 0 ? p : DO.el('button', { type: 'button', class: 'b2a-git', title: 'Haritada göster', onclick: function () { sec(i); n[i].b.focus({ preventScroll: true }); } }, p);
+  });
 }
 function sec(i) {
   [secili, i].forEach(function (j) { n[j].b.setAttribute('aria-pressed', String(j === i)); n[j].b.tabIndex = j === i ? 0 : -1; });
   secili = i; goster(i);
+  if (kume && sirali[i].kume !== kume) kumeSec(''); // öne çıkarılan kümenin dışından seçim: süzgeç kalkar
 }
 
 /* Küme düğmeleri: aynı zamanda gösterge (lejant) */
@@ -68,7 +76,7 @@ duzlem.addEventListener('pointermove', function (e) { if (e.pointerType === 'mou
 duzlem.addEventListener('pointerleave', function () { uzerineGel(-1); });
 duzlem.addEventListener('keydown', function (e) {
   var yon = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], i;
-  if (yon) i = (secili + yon + n.length) % n.length; else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = n.length - 1; else return;
+  if (yon) { i = secili; do i = (i + yon + n.length) % n.length; while (kume && sirali[i].kume !== kume && i !== secili); } else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = n.length - 1; else return;
   e.preventDefault(); n[i].b.focus();
 });
 

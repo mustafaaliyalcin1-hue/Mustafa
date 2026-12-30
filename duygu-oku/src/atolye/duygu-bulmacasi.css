@@ -53,6 +53,12 @@
 .at-duygu-bulmacasi .db-listeler [aria-current=true]{background:var(--ana-zemin);box-shadow:inset 3px 0 0 var(--ana)}
 .at-duygu-bulmacasi .db-sira{font-weight:700;text-align:center;color:var(--ana-koyu)}
 .at-duygu-bulmacasi .db-alt{justify-content:center}
+.at-duygu-bulmacasi .db-klavye{margin:-6px 0 12px}
+.at-duygu-bulmacasi .db-sayac{grid-column:1/-1;margin:0;font-size:.95rem;font-weight:600;color:var(--ana-koyu)}
+.at-duygu-bulmacasi .db-cumle{display:grid;gap:8px}
+.at-duygu-bulmacasi .db-cumle label{font-weight:600}
+.at-duygu-bulmacasi .db-cumle textarea{width:100%;min-height:64px}
+@media(prefers-reduced-motion:reduce){.at-duygu-bulmacasi .db-cam,.at-duygu-bulmacasi .db-kapi,.at-duygu-bulmacasi .db-son{transition:none}}
 @media(max-width:800px){
 .at-duygu-bulmacasi .db-duzen{display:block}
 .at-duygu-bulmacasi .db-bina{max-width:440px;margin:0 auto}

@@ -3,6 +3,8 @@
 .at-sahne-durak button:not(.dugme){display:inline-flex;align-items:center;gap:10px;min-height:48px;border:1px solid var(--cizgi2);background:var(--yuzey)}
 .at-sahne-durak .yd-anlar button[aria-pressed=true]{border-color:var(--ana);background:var(--ana-zemin);box-shadow:inset 0 -3px 0 var(--ana)}
 .at-sahne-durak small{display:block;font-size:.875rem;color:var(--soluk)}
+.at-sahne-durak .yd-anlar small{display:flex;flex-wrap:wrap;column-gap:8px}
+.at-sahne-durak .yd-say{font-weight:600;color:var(--metin)}
 .at-sahne-durak .yd-cerceve{--g:min(100vw - 48px,1080px);width:var(--g);margin-left:calc((100% - var(--g))/2);border-radius:var(--kose);overflow:hidden}
 .at-sahne-durak .yd-kayan{overflow:auto hidden;scrollbar-width:thin}
 .at-sahne-durak .yd-kayan>svg{display:block;width:100%;min-width:900px}
@@ -22,6 +24,7 @@
 .at-sahne-durak .yd-ipucu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px}
 .at-sahne-durak .yd-mercek{display:flex;align-items:center;gap:18px;max-width:560px}
 .at-sahne-durak .yd-mercek svg{flex:none;width:clamp(104px,14vw,136px);aspect-ratio:1;border-radius:50%;border:5px solid var(--yuzey);outline:2px solid var(--cizgi2)}
+.at-sahne-durak .yd-mercek>span{flex:none;display:flex}
 .at-sahne-durak .yd-mercek strong{display:block;font-family:var(--okuma)}
 .at-sahne-durak .secim{padding:8px 18px;border-radius:99px;font-weight:600}
 .at-sahne-durak .secim.secim[aria-pressed=true]{box-shadow:0 0 0 2px var(--metin);background:var(--yuzey2)}
@@ -31,7 +34,11 @@
 .at-sahne-durak .yd-alt p{flex:1 1 280px}
 .at-sahne-durak .yd-iz ul{margin:0;padding:0;list-style:none}
 .at-sahne-durak .yd-iz li{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 0;border-bottom:1px solid var(--cizgi)}
-.at-sahne-durak .yd-iz strong{width:130px}
+.at-sahne-durak .yd-iz li strong{width:130px}
+.at-sahne-durak .yd-iz{display:grid;gap:10px}
+.at-sahne-durak .yd-sor{display:grid;gap:4px;max-width:70ch;margin-top:8px}
+.at-sahne-durak .yd-iz .alan{max-width:70ch;min-height:72px}
+.at-sahne-durak .yd-panel h3:focus{outline:none}
 .at-sahne-durak .yd-an{display:inline-flex;align-items:center;gap:8px;margin-right:18px}
 @media(max-width:940px){.at-sahne-durak .yd-kaydir{display:block}}
 @media(max-width:700px){.at-sahne-durak .yd-cerceve{--g:100vw;border-radius:0}.at-sahne-durak .yd-kayan>svg{min-width:860px}.at-sahne-durak .yd-anlar .ikon{display:none}}

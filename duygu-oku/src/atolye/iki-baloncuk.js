@@ -222,7 +222,21 @@ var SAHNE = [
       { d: 'Ya birden havlarsa?', du: ['Kaygı'], ip: 'Çekindiğini söylemek yerine küçük bir bahane bulmak çok yaygındır. Köpekten çekinmek ayıp değil.', ic: ['kaygi in gogus', 'gulum in in', 'sis', 'Yusuf bir adım geri çekildi. Can fark etmeyip köpeği ona doğru yaklaştırdı.'], soyle: ['utanc in ense', 'sicak in uzat', 'ferah', 'Can köpeği yanına oturttu. “Uzaktan da tanışabilirsiniz,” dedi.', 'Köpeklerden biraz çekiniyorum.'] },
       { d: 'Bizim Pamuk’a ne çok benziyor.', du: ['Özlem', 'Üzüntü'], ip: 'Bir benzerlik eski bir anıyı getirebilir. O zaman elini uzatmak zor gelir.', ic: ['uzgun in in', 'merak in in', 'serin', 'Yusuf köpeğin kulaklarına uzun uzun baktı, sonra başını çevirdi.'], soyle: ['uzgun in gogus', 'sicak in in', 'ferah', 'Can bir şey demedi, yanında yer açtı. Köpek ikisinin arasına oturdu.', 'Eski köpeğimize benziyor. Onu özledim.'] },
       { d: 'Az önce pamuk şeker yedim, tüyüne yapışır!', du: ['Şefkat'], ip: 'Bazen söylenen ile düşünülen aynıdır. Her sözün altında gizli bir şey aramak gerekmez.', ic: ['kaygi hava hava', 'merak in in', 'pembe', 'Yusuf ellerini havada tuttu. Can onun köpekten korktuğunu sandı.'], soyle: ['sevinc hava hava', 'sevinc in uzat', 'sicak', 'Can çeşmeyi gösterdi. Yusuf ellerini yıkayıp koşarak döndü.', 'Elim şekerli, tüyüne bulaşmasın!'] }],
-    kar: 'Söz bir bahane de olabilir, düpedüz gerçek de. Merak ediyorsan sormak bir yoldur.' }
+    kar: 'Söz bir bahane de olabilir, düpedüz gerçek de. Merak ediyorsan sormak bir yoldur.' },
+  { ad: 'Sınav kâğıdı', fon: 'koridor', a: 'Selin', b: 'Nehir', yon: -1, pa: 'notr in gogus', pb: 'merak in in',
+    bag: 'Matematik kâğıtları dağıtıldı. Selin kâğıdını hemen ikiye katladı. Nehir “Seninki nasıl?” diye sordu.', soz: 'Fena değil.',
+    dus: [
+      { d: 'O kadar çalıştım, yine de istediğim olmadı.', du: ['Hayal kırıklığı', 'Üzüntü'], ip: 'Emek verip beklediğini alamamak insanın içini burkar. “Fena değil” demek konuyu kapatmanın kısa yolu olabilir.', ic: ['uzgun in in', 'notr in in', 'serin', 'Selin kâğıdı defterinin arasına koydu. Nehir üstelemedi, konu orada kaldı.'], soyle: ['uzgun in gogus', 'sicak in uzat', 'ferah', '“Şu soruyu ben de yapamadım,” dedi Nehir. “Teneffüste birlikte bakalım mı?”', 'Çok çalışmıştım, beklediğim gibi olmadı.'] },
+      { d: 'İlk kez bu kadar iyi yaptım! Söylesem övünmüş olur muyum?', du: ['Gurur', 'Kararsızlık'], ip: 'İnsan sevincini de saklayabilir. Karşısındaki üzülür ya da yanlış anlar diye çekinebilir.', ic: ['zoraki in in', 'kaygi in cene', 'pembe', 'Selin gülümsemesini tutmaya çalıştı. Nehir onun notunu kötü sandı.'], soyle: ['heyecan in hava', 'sevinc in gogus', 'sicak', '“Emeğinin karşılığı!” dedi Nehir. Selin’in sevinci paylaşınca büyüdü.', 'Aslında ilk kez bu kadar iyi yaptım!'] },
+      { d: 'Nehir’in notu düşükse onu üzmek istemem.', du: ['Şefkat', 'Tedirginlik'], ip: 'Kısa yanıt bazen karşıdakini korumak içindir. Ama söylenmeyince bu incelik görünmez.', ic: ['dalgin in in', 'kirgin in in', 'sis', 'Selin başka bir şey demedi. Nehir, benimle paylaşmak istemiyor, diye düşündü.'], soyle: ['merak in uzat', 'gulum in gogus', 'ferah', 'Nehir güldü. “Benimki de fena değil. Yanlışlara birlikte bakalım,” dedi.', 'Önce sen söyle, seninki nasıl geçti?'] }],
+    kar: '“Fena değil” üzüntüyü de saklayabiliyor, sevinci de. Nehir hangisi olduğunu yalnızca sözden çıkaramaz.' },
+  { ad: 'Hafta sonu planı', fon: 'park', a: 'Zeynep', b: 'Ece', yon: 1, pa: 'notr in in', pb: 'gulum in acik',
+    bag: 'Ece cumartesi sinemaya gidecekleri sayıyordu. Zeynep’e dönüp “Sen de gelir misin?” dedi.', soz: 'Bakarım, belli olmaz.',
+    dus: [
+      { d: 'Bu hafta harçlığım yetmez. Bunu nasıl söylerim?', du: ['Utanç'], ip: 'Parayla ilgili konuları söylemek zor gelebilir. Belirsiz bir yanıt, açıklama yapmaktan kurtarır.', ic: ['utanc in ense', 'merak in in', 'pembe', '“Haber verirsin,” dedi Ece. Zeynep cumartesi evde kaldı, Ece nedenini bilemedi.'], soyle: ['utanc in gogus', 'sicak in uzat', 'ferah', 'Ece biraz düşündü. “O zaman parkta buluşalım, bisikletleri getiririz,” dedi.', 'Bu hafta harçlığım yetmeyebilir.'] },
+      { d: 'Beni en son sordu. Sonradan mı aklına geldim?', du: ['Hayal kırıklığı', 'Üzüntü'], ip: 'En son çağrılmak insana “yedek” gibi hissettirebilir. Belki de Ece yalnızca sırayla soruyordu.', ic: ['kirgin kavus', 'saskin in in', 'sis', 'Zeynep kollarını kavuşturdu. Ece onun gelmek istemediğini düşündü.'], soyle: ['kirgin in gogus', 'saskin in gogus', 'ferah', '“Listeye ilk seni yazmıştım, bak,” dedi Ece ve defterini gösterdi.', 'Beni en son sordun, biraz bozuldum.'] },
+      { d: 'Cumartesi kuzenim geliyor. İkisine de yetişir miyim?', du: ['Kararsızlık', 'Heyecan'], ip: 'Belirsiz bir yanıt bazen tam da göründüğü gibidir: Karar gerçekten belli değildir.', ic: ['dalgin in cene', 'uzgun in in', 'sis', 'Zeynep saatleri aklında hesaplayıp durdu. Ece ise yanıtı “hayır” saydı.'], soyle: ['gulum in acik', 'sevinc in hava', 'sicak', '“Kuzenini de getir!” dedi Ece. Zeynep’in hesabı bir anda kolaylaştı.', 'Kuzenim geliyor, saatine göre gelirim.'] }],
+    kar: '“Bakarım” sözü çekinmeyi de taşıyabiliyor, kırgınlığı da, gerçek bir kararsızlığı da.' }
 ];
 // Kendi yazdığı düşünce için yüz seçenekleri: ad, yüz, hava
 var YUZSEC = [['Sakin', 'rahat', 'ferah'], ['Neşeli', 'sevinc', 'sicak'], ['Üzgün', 'uzgun', 'serin'], ['Kızgın', 'kizgin', 'kizil'], ['Endişeli', 'kaygi', 'sis'], ['Mahcup', 'utanc', 'pembe']];
@@ -258,9 +272,9 @@ DO.atolye.ekle({
   id: 'iki-baloncuk', ad: 'İki Baloncuk', oda: 'anla', ikon: 'message-circle', sure: '4 dk', sira: 1, kapak: KAPAK,
   ozet: 'Söylenen söz belli. Düşünceyi sen seç, sonraki kare çizilsin.',
   kur: function (kok, a) {
-    var el = a.el, v = a.yukle(null) || {}, bak = v.bak || {}, kendi = v.kendi || {}, no = SAHNE[v.no] ? v.no : 0, secili = -1, soylendi = false, sonDuygu = [];
+    var el = a.el, v = a.yukle(null) || {}, bak = v.bak || {}, kendi = v.kendi || {}, no = SAHNE[v.no] ? v.no : 0, secili = -1, soylendi = false, soylenen = {};
     var KENDI = 3; // dördüncü baloncuk: kendi yazdığı
-    kok.innerHTML = '<p class="giris">Kimin ne dediği belli. Aklından ne geçtiğini ise dışarıdan göremeyiz. Bulutu doldur, sonraki kareyi gör.</p>' +
+    kok.innerHTML = '<p class="giris">Kimin ne dediği belli. Aklından ne geçtiğini ise dışarıdan göremeyiz. Bir düşünce seç, bulut dolsun. Sonra aynı düşünce içinde kalınca ve söylenince ne olduğuna bak.</p>' +
       '<div class="ib-sayfa"><header><h3 tabindex="-1"></h3><p class="ib-bag"></p></header><div class="ib-sutun"><div class="ib-kare" data-k="0"></div><p class="ib-soru" id="ib-soru"></p><div class="ib-dusler" role="group" aria-labelledby="ib-soru"></div><div class="ib-kendi" hidden></div></div>' +
       '<div class="ib-sutun ib-sag"><div class="ib-kare" data-k="1"></div><div class="ib-sonra"></div></div><p class="ib-kar" hidden></p></div><p class="gizli-metin" role="status"></p><div class="at-dugmeler ib-alt"></div><nav class="ib-serit" aria-label="Sahneler"></nav>';
     var q = function (s) { return kok.querySelector(s); }, K1 = q('[data-k="0"]'), K2 = q('[data-k="1"]'), dusler = q('.ib-dusler'), sonra = q('.ib-sonra'), kendiK = q('.ib-kendi'), kar = q('.ib-kar'), serit = q('.ib-serit'), alt = q('.ib-alt'), durum = q('[role=status]');
@@ -275,14 +289,14 @@ DO.atolye.ekle({
     }
     function sonraCiz() {
       if (secili < 0) { sonra.replaceChildren(el('p', { class: 'ib-bekle' }, 'Sonraki kare, seçtiğin düşünceye göre çizilecek.')); return; }
-      var d = dus(), yaz = el('p', { class: 'ib-yazi' }, (soylendi ? d.soyle : d.ic)[3]), tur = el('fieldset', { class: 'ib-tur' }, [el('legend', { class: 'gizli-metin' }, 'Bu düşünce ne olsun?')].concat([['İçinde kalırsa', false], ['Söylerse', true]].map(function (t) {
-        return el('label', {}, [el('input', { type: 'radio', name: 'ib-tur', checked: soylendi === t[1], onchange: function () { soylendi = t[1]; kareler(true); yaz.textContent = (soylendi ? d.soyle : d.ic)[3]; durum.textContent = yaz.textContent; } }), el('span', {}, t[0])]);
-      })));
-      sonra.replaceChildren(tur, yaz);
+      var s = SAHNE[no], d = dus(), yaz = el('p', { class: 'ib-yazi' }, (soylendi ? d.soyle : d.ic)[3]), tur = el('fieldset', { class: 'ib-tur' }, [el('legend', { class: 'gizli-metin' }, 'Bu düşünce ne olsun?')].concat([['İçinde kalırsa', false], ['Söylerse', true]].map(function (t) {
+        return el('label', {}, [el('input', { type: 'radio', name: 'ib-tur', checked: soylendi === t[1], onchange: function () { soylendi = t[1]; if (soylendi) { soylenen[no + '-' + secili] = 1; dene.hidden = true; } kareler(true); yaz.textContent = (soylendi ? d.soyle : d.ic)[3]; durum.textContent = (soylendi ? s.a + ' düşüncesini söyledi: “' + d.soyle[4] + '” ' : 'Düşünce içinde kaldı. ') + yaz.textContent; } }), el('span', {}, t[0])]);
+      }))), dene = el('p', { class: 'ib-dene', hidden: soylenen[no + '-' + secili] ? '' : null }, [a.ikon('arrow-up'), 'Şimdi “Söylerse”yi seç. Aynı düşünce söze dökülünce kare nasıl değişiyor?']);
+      sonra.replaceChildren(tur, dene, yaz);
       if (d.ip) sonra.append(el('div', { class: 'ib-ip' }, [el('p', {}, d.ip), el('div', { class: 'ib-duygu' }, [el('span', { class: 'kucuk' }, d.du.length > 1 ? 'Akla gelen duygular:' : 'Akla gelen duygu:')].concat(d.du.map(a.duygu)))]));
     }
     function duslerCiz() {
-      var s = SAHNE[no]; q('.ib-soru').textContent = s.a + ' o sırada ne düşünüyor olabilir?';
+      var s = SAHNE[no]; var kac = denenen().filter(function (i) { return i !== KENDI; }).length; q('.ib-soru').replaceChildren(s.a + ' o sırada ne düşünüyor olabilir? ', el('small', {}, kac ? (kac < 3 ? '3 düşünceden ' + kac + '’' + (kac === 1 ? 'ini' : 'sini') + ' denedin. Bir başkasını da dene.' : 'Üçünü de denedin.') : 'Birini seç.'));
       dusler.replaceChildren.apply(dusler, s.dus.map(function (d, i) { return dugme(i, d.d); }).concat(dugme(KENDI, kendi[no] ? kendi[no].m : 'Kendim yazayım')));
     }
     function dugme(i, m) {
@@ -291,7 +305,7 @@ DO.atolye.ekle({
     }
     function odakDus(i) { var b = dusler.children[i]; if (b) b.focus({ preventScroll: true }); }
     function sec(i) {
-      secili = i; soylendi = false; var l = denenen().slice(); if (l.indexOf(i) < 0) l.push(i); bak[no] = l; if (i !== KENDI) { kendiK.hidden = true; sonDuygu = SAHNE[no].dus[i].du.concat(sonDuygu).filter(function (x, j, t) { return t.indexOf(x) === j; }).slice(0, 4); }
+      secili = i; soylendi = false; var l = denenen().slice(); if (l.indexOf(i) < 0) l.push(i); bak[no] = l; if (i !== KENDI) kendiK.hidden = true; var eski = kok.querySelector('.at-bitis'); if (eski) eski.remove();
       sakla(); duslerCiz(); odakDus(i); kareler(true); sonraCiz(); karCiz(); altCiz(); seritCiz(); durum.textContent = 'Baloncuk doldu. Sonraki kare: ' + dus().ic[3];
       if (kok.clientWidth < 700) a.sonra(function () { K2.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); }, 650);
     }
@@ -300,19 +314,21 @@ DO.atolye.ekle({
     function yazAc() {
       var acik = !kendiK.hidden; if (acik) { kendiK.hidden = true; duslerCiz(); odakDus(KENDI); return; }
       var s = SAHNE[no], k = kendi[no] || { m: '', y: 0 }, y = k.y, kisiK = kime(s.a);
-      var alan = el('textarea', { class: 'alan', id: 'ib-metin', rows: '2', maxlength: '70' }); alan.value = k.m;
+      var alan = el('textarea', { class: 'alan', id: 'ib-metin', rows: '2', maxlength: '70' }); alan.value = k.m; alan.setAttribute('aria-describedby', 'ib-kalan');
+      var kalan = el('p', { class: 'kucuk soluk ib-kalan', id: 'ib-kalan' }); function say() { kalan.textContent = 'Kısa tut, balona sığsın: ' + (70 - alan.value.length) + ' harf kaldı.'; } say(); alan.addEventListener('input', say);
       var yuzler = el('fieldset', { class: 'ib-yuzler' }, [el('legend', {}, 'Bu düşünceyle yüzü nasıl olur?')].concat(YUZSEC.map(function (t, i) { return el('label', {}, [el('input', { type: 'radio', name: 'ib-yuz', checked: i === y, onchange: function () { y = i; } }), el('span', { html: '<svg viewBox="-46 -58 96 106" aria-hidden="true">' + grup('scale(' + s.yon + ' 1)', kisi(kisiK, t[1], s.yon > 0 ? 0 : -4, 0, 1, 1)) + '</svg>' + t[0] })]); })));
-      kendiK.replaceChildren(el('label', { for: 'ib-metin' }, s.a + ' şunu düşünüyor olabilir:'), alan, yuzler, el('button', { type: 'button', class: 'dugme', onclick: function () {
-        var m = alan.value.trim().replace(/\s+/g, ' '); if (!m && kendi[no]) { delete kendi[no]; git(no); odakDus(KENDI); a.bildir('Yazdığın düşünce silindi.'); return; } if (!m) { a.bildir('Önce bulutun içine bir düşünce yaz.'); alan.focus(); return; }
-        kendi[no] = { m: m, y: y }; kendiK.hidden = true; sec(KENDI);
+      kendiK.replaceChildren(el('label', { for: 'ib-metin' }, s.a + ' şunu düşünüyor olabilir:'), el('div', { class: 'ib-alan' }, [alan, kalan]), yuzler, el('button', { type: 'button', class: 'dugme', onclick: function () {
+        var m = alan.value.trim().replace(/\s+/g, ' '); if (!m && kendi[no]) { delete kendi[no]; bak[no] = denenen().filter(function (i) { return i !== KENDI; }); if (!bak[no].length) delete bak[no]; git(no); odakDus(KENDI); a.bildir('Yazdığın düşünce silindi.'); return; } if (!m) { a.bildir('Önce bulutun içine bir düşünce yaz.'); alan.focus(); return; }
+        kendi[no] = { m: m, y: y }; kendiK.hidden = !(DO.tara && DO.tara(m)); /* destek kutusu açıksa görünür kalsın */ sec(KENDI);
       } }, 'Baloncuğa koy'));
       kendiK.hidden = false; a.guvenli(alan); duslerCiz(); alan.focus();
     }
     /* Alt düğmeler ve sahne şeridi */
     function siradaki() { for (var i = 1; i <= SAHNE.length; i++) { var n = (no + i) % SAHNE.length; if (!bak[n]) return n; } return (no + 1) % SAHNE.length; }
+    function denenenToplam() { return Object.keys(bak).reduce(function (t, i) { return t + bak[i].length; }, 0); }
     function bakilan() { return SAHNE.filter(function (s, i) { return bak[i]; }).length; }
     function altCiz() {
-      var hepsi = bakilan() === SAHNE.length, bitirD = bakilan() >= 2 ? el('button', { type: 'button', class: hepsi ? 'dugme' : 'dugme sade', onclick: bitir }, 'Sayfayı bitir') : null, ileri = el('button', { type: 'button', class: hepsi ? 'dugme ikincil' : 'dugme', onclick: function () { git(siradaki(), true); } }, [hepsi ? 'Başka sahneye dön' : 'Sonraki sahne', a.ikon('arrow-right')]);
+      var hepsi = bakilan() === SAHNE.length, bitirD = denenenToplam() >= 2 ? el('button', { type: 'button', class: hepsi ? 'dugme' : 'dugme sade', onclick: bitir }, 'Sayfayı bitir') : null, ileri = el('button', { type: 'button', class: hepsi ? 'dugme ikincil' : 'dugme', onclick: function () { git(siradaki(), true); } }, [hepsi ? 'Başka sahneye dön' : 'Sonraki sahne', a.ikon('arrow-right')]);
       alt.replaceChildren.apply(alt, (secili < 0 ? [] : [ileri, el('button', { type: 'button', class: 'dugme ikincil', onclick: indir }, [a.ikon('image-down'), 'İki kareyi indir'])]).concat(bitirD || [])); alt.hidden = !alt.childElementCount;
     }
     function seritCiz() {
@@ -328,8 +344,10 @@ DO.atolye.ekle({
       t.innerHTML = '<svg viewBox="0 0 816 ' + (376 + s.length * 24) + '">' + kutu(0, 0, 816, 480, KREM, 0, 0) + grup('translate(16 16)', ic(K1)) + grup('translate(400 16)', ic(K2)) + yazi(s, 408, 362 + s.length * 12, PT) + '</svg>'; a.png(t.firstChild, 'iki-baloncuk-' + (no + 1), 1632);
     }
     function bitir() {
-      var yazdigi = Object.keys(kendi).map(function (i) { return SAHNE[i].a + ' “' + SAHNE[i].soz + '” derken: ' + kendi[i].m; }), son = secili >= 0 ? SAHNE[no].a + ' “' + SAHNE[no].soz + '” dedi. Belki de şunu düşünüyordu: ' + dus().d : '';
-      a.bitir({ baslik: 'Sayfa doldu', metin: 'Söz aynı kaldı, altındaki düşünce değişince sonraki kare de değişti. Birinin aklından geçeni dışarıdan bilemeyiz. Merak ettiğinde sorabilir, istersen kendi baloncuğunu da söyleyebilirsin.', duygular: sonDuygu, not: yazdigi.join('\n') || son });
+      var yazdigi = Object.keys(kendi).map(function (i) { return SAHNE[i].a + ' “' + SAHNE[i].soz + '” derken: ' + kendi[i].m; }), son = secili >= 0 ? SAHNE[no].a + ' “' + SAHNE[no].soz + '” dedi. Belki de şunu düşünüyordu: ' + dus().d : '', du = [];
+      // Önce bu sahnede, sonra öbür sahnelerde denenen düşüncelerin duyguları (kayıttan; sayfa yenilense de durur)
+      [no].concat(Object.keys(bak).map(Number).reverse()).forEach(function (n) { (bak[n] || []).slice().reverse().forEach(function (i) { if (i !== KENDI) SAHNE[n].dus[i].du.forEach(function (x) { if (du.indexOf(x) < 0) du.push(x); }); }); });
+      a.bitir({ baslik: bakilan() === SAHNE.length ? 'Sayfalar doldu' : 'Sayfa doldu', metin: bakilan() + ' sahnede ' + denenenToplam() + ' düşünce denedin. Söz aynı kaldı, altındaki düşünce değişince sonraki kare de değişti. Birinin aklından geçeni dışarıdan bilemeyiz. Merak ettiğinde sorabilir, istersen kendi baloncuğunu da söyleyebilirsin. Bugün sen hangi sözü söyleyip altındakini içinde tuttun?', duygular: du.slice(0, 4), not: yazdigi.join('\n') || son });
     }
     git(no); // Yazı tipi geç yüklenirse balonlar yeniden ölçülür
     if (document.fonts && document.fonts.load) document.fonts.load('500 18px Lexend', 'ağ').then(function () { if (kok.isConnected && secili < 0) kareler(); });

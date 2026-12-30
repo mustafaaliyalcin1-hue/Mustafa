@@ -232,6 +232,7 @@ DO.atolye.ekle({
     var el = a.el, kayit = a.yukle({}) || {}, no = 0, ton = 1, soylendi = false, adim = 0, D = DURUM[0];
     if (!Array.isArray(kayit.bakilan)) kayit.bakilan = [];
     if (!BEN[kayit.ben]) kayit.ben = 0;
+    if (!Array.isArray(kayit.ton) || kayit.ton.length !== 5) kayit.ton = [0, 0, 0, 0, 0];
     var ilk = DURUM.findIndex(function (d, i) { return kayit.bakilan.indexOf(i) < 0; }); no = ilk < 0 ? 0 : ilk;
     kok.innerHTML = '<p class="giris">Biri senden istemediğin bir şey isterse ne dersin? Sesinin tonunu ayarla, aranızdaki çizgiye bak.</p>' +
       '<div class="sc-durum"><h3 tabindex="-1"></h3><p class="sc-anlat"></p></div>' +
@@ -251,9 +252,9 @@ DO.atolye.ekle({
     function tonKur() {
       surgu = el('input', { type: 'range', class: 'sc-surgu', id: 'sc-ton', min: 0, max: 4, step: 1, value: ton, oninput: function () { tonSec(+surgu.value); } });
       tonlar = HAL.map(function (h, i) { return el('button', { type: 'button', tabindex: '-1', 'aria-hidden': 'true', onclick: function () { surgu.value = i; tonSec(i); } }, h[0]); });
-      hal = el('p', { class: 'sc-hal' });
+      hal = el('p', { class: 'sc-hal' }); var ipucu = kayit.bakilan.length ? null : el('p', { class: 'kucuk soluk', id: 'sc-ipucu' }, 'Sürgüyü kaydır ya da bir tona dokun: Cümlen ve aranızdaki çizgi değişir. Sonra “Bunu söyle”ye bas.');
       sozBtn = el('button', { type: 'button', class: 'dugme sc-soyle', onclick: soyle }, [a.ikon('message-circle'), 'Bunu söyle']);
-      alt.replaceChildren(el('div', { class: 'sc-ton' }, [el('label', { for: 'sc-ton' }, 'Sesinin tonu'), el('div', { class: 'sc-ray' }, surgu), el('div', { class: 'sc-tonlar' }, tonlar)]), el('div', { class: 'sc-soz' }, [hal, sozBtn]));
+      alt.replaceChildren(el('div', { class: 'sc-ton' }, [el('label', { for: 'sc-ton' }, 'Sesinin tonu'), el('div', { class: 'sc-ray' }, surgu), el('div', { class: 'sc-tonlar' }, tonlar), ipucu]), el('div', { class: 'sc-soz' }, [hal, sozBtn]));
     }
     function tonSec(n) {
       ton = n; soylendi = false; sonuc.replaceChildren(); cizgi(n);
@@ -265,18 +266,21 @@ DO.atolye.ekle({
       svg.setAttribute('aria-label', 'Sen ve ' + (D.kim === 'Ablan' ? 'ablan' : D.kim) + ' karşı karşıya. Aranızda: ' + HAL[n][1].toLocaleLowerCase('tr') + '.');
     }
     function soyle() {
-      var t = D.tepki[ton]; soylendi = true; isaretle(); bs.classList.remove('taslak'); sozBtn.disabled = true;
+      var t = D.tepki[ton]; soylendi = true; kayit.ton[ton]++; a.kaydet(kayit); isaretle(); bs.classList.remove('taslak'); sozBtn.disabled = true;
       oCiz(t[0], 590 + KAY[ton]); balon(bo, D.kim, t[1]);
       var israr = el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { israrEt(israr); } }, 'Israr ederse?');
-      sonuc.replaceChildren(el('p', { class: 'sc-oldu' }, t[2]), el('p', { class: 'kucuk soluk' }, ton === 2 ? 'Merak edersen aynı sözü başka bir tonda da deneyebilirsin.' : 'Sürgüyü oynatıp aynı sözü başka bir tonda da deneyebilirsin.'), el('div', { class: 'at-dugmeler' }, [israr, sonrakiBtn()]));
+      sonuc.replaceChildren(yanit(D.kim, t[1]), el('p', { class: 'sc-oldu' }, t[2]), el('p', { class: 'kucuk soluk' }, ton === 2 ? 'Merak edersen aynı sözü başka bir tonda da deneyebilirsin.' : 'Sürgüyü oynatıp aynı sözü başka bir tonda da deneyebilirsin.'), el('div', { class: 'at-dugmeler' }, [israr, sonrakiBtn(), kendiBtn()]));
       sonuc.querySelectorAll('button')[0].focus({ preventScroll: true }); goster(sonuc);
     }
     function israrEt(b) {
       cizgi(2); oCiz('kirgin', 590); benCiz('sakin', 'dur', 308); balon(bo, D.kim, D.israr[0]); balon(bs, 'Sen', D.israr[1]); bs.className = 'sc-balon sc-bs t2';
       surgu.value = 2; surgu.style.setProperty('--p', .5); surgu.setAttribute('aria-valuetext', 'Net. ' + D.israr[1]); tonlar.forEach(function (x, i) { x.classList.toggle('secili', i === 2); }); hal.replaceChildren(el('strong', {}, 'Çit yerinde duruyor. '), 'Sesini yükseltmeden de çizgini koruyabilirsin.');
-      sonuc.replaceChildren(el('p', { class: 'sc-oldu' }, [el('strong', {}, D.kim + ': '), '“' + D.israr[0] + '” ', el('strong', {}, 'Sen: '), '“' + D.israr[1] + '”']), el('p', {}, 'Israr edilince yeni bir neden bulman gerekmiyor. Aynı sınırı aynı sakinlikle yineleyebilir, istersen oradan ayrılabilirsin.'), el('div', { class: 'at-dugmeler' }, sonrakiBtn()));
+      sonuc.replaceChildren(el('p', { class: 'sc-oldu' }, [el('strong', {}, D.kim + ': '), '“' + D.israr[0] + '” ', el('strong', {}, 'Sen: '), '“' + D.israr[1] + '”']), el('p', {}, 'Israr edilince yeni bir neden bulman gerekmiyor. Aynı sınırı aynı sakinlikle yineleyebilir, istersen oradan ayrılabilirsin.'), el('div', { class: 'at-dugmeler' }, [sonrakiBtn(), kendiBtn()]));
       sonuc.querySelector('button').focus({ preventScroll: true }); goster(sonuc);
     }
+    function yanit(kim, soz) { return el('p', { class: 'sc-yanit' }, [el('strong', {}, kim + ': '), '“' + soz + '”']); }
+    // Birkaç durum denendikten sonra kapanışa giden kısa yol
+    function kendiBtn() { return kayit.bakilan.length < 3 ? null : el('button', { type: 'button', class: 'dugme sade', onclick: function () { alan.focus({ preventScroll: true }); q('.sc-kendi').scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); } }, 'Kendi cümlene geç'); }
     function sonrakiBtn() { var n = (no + 1) % DURUM.length; return el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { ac(n, true); } }, ['Sonraki: ' + DURUM[n].ad, a.ikon('arrow-right')]); }
 
     /* Çizginin yetmediği durumlar: ışıklı taşlardan bir yetişkine */
@@ -301,14 +305,15 @@ DO.atolye.ekle({
     function anlat(n, y) {
       yolAdim(3); benCiz('sakin', 'rahat', 488); kapiG.querySelector('g').innerHTML = kisi(y, 'anla', 'rahat'); balon(bs, 'Sen', D.soyle[n]); bs.classList.add('kapida'); balon(bo, 'Yetişkin', 'İyi ki anlattın. Bundan sonrasını birlikte düşünelim.');
       svg.setAttribute('aria-label', 'Üç taş da ışıklı. Güvendiğin yetişkinin yanındasın.');
-      alt.replaceChildren(el('div', { class: 'sc-yol' }, [el('p', { class: 'sc-oldu' }, 'Korkutan bir sırrı anlatmak ispiyonculuk değildir, yardım istemektir.'), el('ul', { class: 'liste' }, [el('li', {}, 'İlk anlattığın kişi seni duymazsa bir başkasına anlat. Biri dinleyene kadar anlatabilirsin.'), el('li', {}, 'O an hayır diyememiş olsan da bu senin suçun değil.')]), el('div', { class: 'at-dugmeler' }, sonrakiBtn())])); odakla();
+      alt.replaceChildren(el('div', { class: 'sc-yol' }, [yanit('Yetişkin', 'İyi ki anlattın. Bundan sonrasını birlikte düşünelim.'), el('p', { class: 'sc-oldu' }, 'Korkutan bir sırrı anlatmak ispiyonculuk değildir, yardım istemektir.'), el('ul', { class: 'liste' }, [el('li', {}, 'İlk anlattığın kişi seni duymazsa bir başkasına anlat. Biri dinleyene kadar anlatabilirsin.'), el('li', {}, 'O an hayır diyememiş olsan da bu senin suçun değil.')]), el('div', { class: 'at-dugmeler' }, [sonrakiBtn(), kendiBtn()])])); odakla();
     }
     function odakla() { var b = alt.querySelector('fieldset button, .at-dugmeler button'); if (b) b.focus({ preventScroll: true }); goster(alt); }
 
     /* Çit tahtalarından durum seçimi */
     var tahtalar = DURUM.map(function (d, i) { return el('button', { type: 'button', title: d.ad, onclick: function () { ac(i, true); } }, a.ikon(d.ikon)); });
+    var sayac = el('span', { class: 'sc-sayac kucuk soluk' });
     function isaretle() { if (kayit.bakilan.indexOf(no) < 0) { kayit.bakilan.push(no); a.kaydet(kayit); } tahtaCiz(); }
-    function tahtaCiz() { tahtalar.forEach(function (b, i) { var v = kayit.bakilan.indexOf(i) >= 0; b.classList.toggle('boyali', v); b.setAttribute('aria-label', DURUM[i].ad + (v ? ', denedin' : '')); if (i === no) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
+    function tahtaCiz() { tahtalar.forEach(function (b, i) { var v = kayit.bakilan.indexOf(i) >= 0; b.classList.toggle('boyali', v); b.setAttribute('aria-label', DURUM[i].ad + (v ? ', denedin' : '')); if (i === no) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); sayac.textContent = 'Denediğin durum: ' + kayit.bakilan.length + ' / ' + DURUM.length; }
     function ac(i, odak) {
       no = i; D = DURUM[i]; ton = 1; q('.sc-durum h3').textContent = D.ad; q('.sc-anlat').textContent = D.anlat; q('.sc-arka').innerHTML = YER[D.yer](); oG.classList.remove('gitti'); kapiG.innerHTML = '';
       var e = q('.sc-uyanan'); if (e) e.remove(); q('.sc-durum').append(el('p', { class: 'sc-uyanan' }, [el('span', { class: 'kucuk soluk' }, 'İçinde uyanabilecekler:')].concat(D.duygu.map(a.duygu))));
@@ -317,14 +322,17 @@ DO.atolye.ekle({
     }
 
     /* Kendi cümlen: kaldırıma tebeşirle */
-    var alan = el('textarea', { class: 'sc-tebesir', id: 'sc-kendi', rows: 3, maxlength: 240, placeholder: 'Örneğin: Şu an konuşmak istemiyorum, akşam seni ararım.' });
-    function ekle(m) { alan.value = (alan.value.trim() ? alan.value.trim() + ' ' : '') + m; alan.focus(); }
+    var alan = el('textarea', { class: 'sc-tebesir', id: 'sc-kendi', rows: 3, maxlength: 240, placeholder: 'Örneğin: Şu an konuşmak istemiyorum, akşam seni ararım.', 'aria-describedby': 'sc-kalip', onchange: function () { kayit.cumle = alan.value.trim(); a.kaydet(kayit); } });
+    if (typeof kayit.cumle === 'string') alan.value = kayit.cumle.slice(0, 240);
+    function ekle(m) { alan.value = ((alan.value.trim() ? alan.value.trim() + ' ' : '') + m).slice(0, 240); kayit.cumle = alan.value; a.kaydet(kayit); alan.focus(); }
+    var KAPANIS = ['En çok yumuşak tonları denedin. Yumuşak söz, seni iyi tanıyan biriyle yetebilir. Duyulmadığını görürsen bir adım netleşebilirsin.', 'En çok net tonu denedin. Neyi istemediğini ve nasıl olabileceğini yan yana söylemek çoğu zaman duyulur.', 'En çok keskin tonu denedin. Vakit azken ya da sözün dinlenmediğinde kısa ve keskin konuşmak yerinde olabilir.', 'En çok sert tonu denedin. Sert söz çizgiyi duvara çevirir, karşındaki sınırını değil sözünü duyar. Aynı hayırı net bir tonla da söyleyebilirsin.'];
+    function ozet() { var t = kayit.ton, g = [t[0] + t[1], t[2], t[3], t[4]], en = 0; g.forEach(function (x, i) { if (x > g[en]) en = i; }); return g[en] ? KAPANIS[en] + ' ' : ''; }
     var degis = el('button', { type: 'button', class: 'sc-degis', 'aria-label': 'Karakterim, değiştir', title: 'Karakterimi değiştir', onclick: function () { kayit.ben = (kayit.ben + 1) % BEN.length; a.kaydet(kayit); if (D.yol) benCiz(['mahcup', 'notr', 'notr', 'sakin'][adim], 'rahat', [308, 352, 424, 488][adim]); else benCiz(BENYUZ[+surgu.value], BENKOL[+surgu.value], 308); a.bildir('Karakterin değişti.'); } }, [a.ikon('refresh-cw'), el('span', {}, 'Karakterim')]);
     q('.sc-sahne').append(degis);
-    kok.append(el('nav', { class: 'sc-secici', 'aria-label': 'Durumlar' }, [el('p', {}, 'Başka bir duruma geç'), el('div', { class: 'sc-tahtalar' }, tahtalar)]),
-      el('section', { class: 'sc-kendi' }, [el('h3', {}, 'Cebinde dursun'), el('label', { for: 'sc-kendi' }, 'Hayır demekte zorlandığın bir an düşün. Kendi sesinle nasıl söylerdin? İstersen boş bırak.'), alan,
-        el('div', { class: 'sc-parcalar' }, ['Bunu istemiyorum.', 'Önce bana sor.', 'Şu an hazır değilim.', 'Onun yerine şunu yapabiliriz:'].map(function (m) { return el('button', { type: 'button', onclick: function () { ekle(m); } }, [a.ikon('plus'), m]); })),
-        el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme ikincil sc-bitir', onclick: function () { var y = alan.value.trim(); a.bitir({ baslik: 'Çizgi senin, kapısı da', metin: 'Hayır demek bir kişiyi değil, bir isteği geri çevirmektir. Ardından hem rahatlayıp hem biraz suçluluk duyabilirsin, ikisi bir arada olabilir. Bugün söyleyemediğin bir hayırı yarın da söyleyebilirsin.', duygular: ['Rahatlama', 'Suçluluk'], not: y ? 'Hayır derken: ' + y : '' }); } }, 'Bitir'))]));
+    kok.append(el('nav', { class: 'sc-secici', 'aria-label': 'Durumlar' }, [el('p', {}, ['Başka bir duruma geç ', sayac]), el('div', { class: 'sc-tahtalar' }, tahtalar)]),
+      el('section', { class: 'sc-kendi' }, [el('h3', {}, 'Cebinde dursun'), el('label', { for: 'sc-kendi' }, 'Hayır demekte zorlandığın bir an düşün. Kendi sesinle nasıl söylerdin? İstersen boş bırak.'), el('p', { class: 'kucuk soluk', id: 'sc-kalip' }, 'Net bir hayır kısa olabilir: Önce neyi istemediğini söyle. İstersen nedenini ya da başka bir yol ekle.'), alan,
+        el('div', { class: 'sc-parcalar' }, ['Bunu istemiyorum.', 'Hayır, teşekkür ederim.', 'Önce bana sor.', 'Şu an hazır değilim.', 'Biraz düşünmem gerek.', 'Onun yerine şunu yapabiliriz:'].map(function (m) { return el('button', { type: 'button', onclick: function () { ekle(m); } }, [a.ikon('plus'), m]); })),
+        el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme ikincil sc-bitir', onclick: function () { var y = alan.value.trim(); kayit.cumle = y; a.kaydet(kayit); a.bitir({ baslik: 'Çizgi senin, kapısı da', metin: ozet() + 'Hayır demek bir kişiyi değil, bir isteği geri çevirmektir. Ardından hem rahatlayıp hem biraz suçluluk duyabilirsin, ikisi bir arada olabilir. Bugün söyleyemediğin bir hayırı yarın da söyleyebilirsin.', duygular: ['Rahatlama', 'Suçluluk'], not: y ? 'Hayır derken: ' + y : '' }); } }, 'Bitir'))]));
     a.guvenli(alan); ac(no);
   }
 });

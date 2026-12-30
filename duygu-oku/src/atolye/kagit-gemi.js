@@ -17,10 +17,10 @@ var ADIM = [null,
   ['Tepedeki iki ucu yavaşça yanlara çek.', 'Uçları çek', 'Gemin hazır.']];
 var YOL = { sabah: ['Su onu yavaşça aldı.', 'Hafif bir esinti var. Gemi acele etmiyor.', 'Martıların altından geçiyor.', 'Artık küçük bir nokta.'], aksam: ['Su onu yavaşça aldı.', 'Güneşin suda bıraktığı yola giriyor.', 'Yelkeni turuncuya boyandı.', 'Artık küçük bir nokta.'], gece: ['Su onu yavaşça aldı.', 'Işığı suda titreyerek ilerliyor.', 'Yıldızlar da suda, gemi aralarından geçiyor.', 'Işığı uzaktaki bir yıldız kadar kaldı.'] };
 var HAL = [
-  ['Biraz hafifledi', 'Bir düşünceye durup dışarıdan bakmak bazen ona biraz yer açar.', ['Rahatlama', 'Umut']],
-  ['Aynı duruyor', 'Bu da olur. Bir düşünce tek kâğıda sığmayabilir, başka bir gün yeniden yazabilirsin.', ['Kaygı', 'Üzüntü']],
-  ['Daha çok düşündürdü', 'Durup bakınca bazı şeyler daha görünür olur ve bu yorabilir. Şimdi biraz ara verip sevdiğin bir şeyle ilgilenebilirsin.', ['Tedirginlik', 'Üzüntü']],
-  ['Tam bilmiyorum', 'Hemen adını koyman gerekmiyor. Biraz sonra yeniden kendine sorabilirsin.', ['Kararsızlık']]];
+  ['Biraz hafifledi', 'Bir düşünceye durup dışarıdan bakmak bazen ona biraz yer açar.', ['Rahatlama', 'Umut'], ['Omuzlarını gevşet, yavaşça bir nefes al ve bu hafifliği fark et.', 'Sevdiğin bir şeye on dakika ayır.']],
+  ['Aynı duruyor', 'Bu da olur. Bir düşünce tek kâğıda sığmayabilir, başka bir gün yeniden yazabilirsin.', ['Kaygı', 'Üzüntü'], ['Bir bardak su iç ve bir süre pencereden dışarı bak.', 'Aklındakini tek bir cümleyle güvendiğin birine söylemeyi dene.']],
+  ['Daha çok düşündürdü', 'Durup bakınca bazı şeyler daha görünür olur ve bu yorabilir. Şimdi biraz ara verip sevdiğin bir şeyle ilgilenebilirsin.', ['Tedirginlik', 'Üzüntü'], ['Ayağa kalk, gerin ve odada biraz dolaş.', 'Sevdiğin bir şarkıyı aç ya da birkaç dakika resim çiz.']],
+  ['Tam bilmiyorum', 'Hemen adını koyman gerekmiyor. Biraz sonra yeniden kendine sorabilirsin.', ['Kararsızlık'], ['Akşam yatmadan önce kendine bir kez daha sor: Şimdi nasıl duruyor?', 'Çevrende gördüğün beş şeyi içinden say, sonra yeniden kendini yokla.']]];
 
 var PI = Math.PI, S2 = 100 * Math.SQRT1_2;
 function ara(a, b, k) { return a + (b - a) * k; }
@@ -119,7 +119,7 @@ DO.atolye.ekle({
   id: 'kagit-gemi', ad: 'Kâğıt Gemi', oda: 'sakin', ikon: 'sailboat', sure: '3 dk', sira: 3, kapak: KAPAK,
   ozet: 'Aklını kurcalayanı yaz, kâğıdı gemiye katla, suya bırak.',
   kur: function (kok, a) {
-    var el = a.el, tur = 'cizgili', su = 'aksam', yazi = '', asama = 'yaz', adim = 1, p = 0, mesgul = false, zor = false, uyarildi = false, dar = null, olcek = 1, dur = null, suSes = null, sonB = -1, yolda = 0;
+    var el = a.el, tur = 'cizgili', su = 'aksam', yazi = '', asama = 'yaz', adim = 1, p = 0, mesgul = false, zor = false, uyarildi = false, dar = null, olcek = 1, dur = null, suSes = null, sonB = -1, yolda = 0, sira = false, basT = 0;
     kok.innerHTML = '<p class="giris">Aklını kurcalayan bir şeyi kâğıda yaz. Sonra kâğıdı katlayıp suya bırakacaksın. Yazmak istemezsen kâğıt boş da kalabilir.</p>' +
       '<div class="kg-alan"><div class="kg-sahne"><svg><g class="kg-dunya"></g><g class="kg-halka" fill="none" stroke="#fff"></g><g class="kg-gemi"></g><g class="kg-iskele"></g><g class="kg-masa"></g><g class="kg-kat"></g><g class="kg-tut"></g></svg></div>' +
       '<span class="kg-kagit"><textarea maxlength="600" spellcheck="false" autocomplete="off" aria-label="Aklını kurcalayan şey" placeholder="Aklını ne kurcalıyor? Tek bir sözcük de olur."></textarea></span><span class="kg-ayna" aria-hidden="true" hidden><span class="kg-yari"><span class="kg-ic"></span></span><span class="kg-yari kg-altta"><span class="kg-ic"></span></span></span></div>' +
@@ -128,7 +128,7 @@ DO.atolye.ekle({
     var svg = q('svg'), alan = q('.kg-alan'), sahne = q('.kg-sahne'), gDunya = q('.kg-dunya'), gGemi = q('.kg-gemi'), gIsk = q('.kg-iskele'), gMasa = q('.kg-masa'), gKat = q('.kg-kat'), gTut = q('.kg-tut'), gHalka = q('.kg-halka'), kagit = q('.kg-kagit'), ta = q('textarea'), aynaD = q('.kg-ayna'), yari = kok.querySelectorAll('.kg-yari'), ic = kok.querySelectorAll('.kg-ic'), soz = q('.kg-soz'), giris = q('.giris');
     svg.setAttribute('role', 'img'); gMasa.innerHTML = tahta(); a.guvenli(ta);
 
-    var ana = el('button', { type: 'button', class: 'dugme', onclick: function () { if (!mesgul) anaBas(); } }), dolu = false;
+    var ana = el('button', { type: 'button', class: 'dugme', onclick: function () { if (!mesgul) anaBas(); else if (asama === 'katla' && dur && performance.now() - basT > 350) sira = true; /* katlanırken basılırsa sıradaki adım bekletilir */ } }), dolu = false;
     var iki = el('button', { type: 'button', class: 'dugme sade', onclick: function () { if (!mesgul || asama === 'yuz') ikiBas(); } });
     function secim(ad, leg, V, sec, f) { return el('fieldset', { class: 'kg-sec' }, [el('legend', {}, leg), el('div', {}, Object.keys(V).map(function (k) { return el('label', { class: ad + '-' + k }, [el('input', { type: 'radio', name: ad, value: k, checked: k === sec, onchange: function () { f(k); } }), el('span', { class: 'kg-ornek', 'aria-hidden': 'true' }), el('span', {}, V[k][0])]); }))]); }
     var kagitSec = secim('kg-k', 'Kâğıdını seç', KAGIT, tur, function (k) { tur = k; alan.dataset.kagit = k; ciz(); });
@@ -176,7 +176,7 @@ DO.atolye.ekle({
       if (a.sakin) { p = hedef; mesgul = false; bitti(); return; }
       dur = a.kare(function (t) { var k = Math.min(1, t / sn); p = ara(p0, hedef, yum(k)); if (k >= 1) { p = hedef; mesgul = false; dur = null; bitti(); return false; } ciz(); });
     }
-    function katTamam() { hisirti(); oynat(1, Math.max(.35, 1.25 * (1 - p)), function () { var ol = adim === 1 && !dolu ? 'Boş kâğıt ikiye katlandı. Aklından geçen sende kaldı.' : ADIM[adim][2]; if (adim === 7) { ciz(); kiyi(); return; } adim++; p = 0; adimYaz(ol); }); }
+    function katTamam() { hisirti(); sira = false; basT = performance.now(); oynat(1, Math.max(.35, 1.25 * (1 - p)), function () { var ol = adim === 1 && !dolu ? 'Boş kâğıt ikiye katlandı. Aklından geçen sende kaldı.' : ADIM[adim][2]; if (adim === 7) { ciz(); kiyi(); return; } adim++; p = 0; adimYaz(ol); if (sira) katTamam(); }); }
     function adimYaz(ilk) {
       ciz(); yaz(ilk, ADIM[adim][0]); ana.textContent = ADIM[adim][1]; iki.textContent = 'Bir adım geri'; iki.hidden = false;
       etiket('Katlanan kâğıt. Adım ' + adim + ' / 7'); sayac.textContent = 'Adım ' + adim + ' / 7'; sayac.hidden = false;
@@ -197,14 +197,15 @@ DO.atolye.ekle({
       asama = 'yaz'; adim = 1; p = 0; ana.textContent = 'Katlamaya başla'; iki.textContent = 'Başlangıç öner'; sayac.hidden = true; soz.hidden = true; giris.hidden = gizli.hidden = kagitSec.hidden = false; etiket('Ahşap bir iskelede duran kâğıt, yanında kalem ve bir bardak çay'); ciz();
     }
     function kiyi() {
-      asama = 'kiyi'; mesgul = true; gTut.innerHTML = ''; sayac.hidden = true; iki.hidden = true; suSec.hidden = false; kagitSec.hidden = gizli.hidden = true; ana.textContent = 'Suya bırak'; dunyaCiz(); etiket('İskelenin ucunda duran kâğıt gemi, önünde sakin su ve uzakta tepeler'); yaz('Gemin hazır. Başını kaldırdın, önünde su var.', 'Nereye bırakacağını seç.');
+      asama = 'kiyi'; mesgul = true; gTut.innerHTML = ''; sayac.hidden = true; iki.hidden = true; satir.before(suSec); suSec.hidden = false; kagitSec.hidden = gizli.hidden = true; ana.textContent = 'Suya bırak'; dunyaCiz(); etiket('İskelenin ucunda duran kâğıt gemi, önünde sakin su ve uzakta tepeler'); yaz('Gemin hazır. Başını kaldırdın, önünde su var.', 'Nereye bırakacağını seç.');
       function son() { gKat.innerHTML = ''; gMasa.setAttribute('visibility', 'hidden'); gemiCiz(200, 263, .6, 0, false); gGemi.parentNode.insertBefore(gIsk, gGemi); mesgul = false; }
       if (a.sakin) { son(); return; }
       var c = KAM[7]; a.kare(function (t) { var k = yum(Math.min(1, t / 1.7)), z = ara(c[1], .6, k); gMasa.setAttribute('transform', 'translate(0 ' + n1(k * 370) + ')'); gKat.setAttribute('transform', 'translate(200 ' + n1(ara(150 - c[0] * c[1], 263 - 88 * .6, k)) + ') scale(' + z.toFixed(3) + ')'); if (t >= 1.7) { son(); return false; } });
     }
     function yuz() {
       asama = 'yuz'; mesgul = true; yolda++; var bu = yolda, i = -1, S = YOL[su]; suSec.hidden = true; ana.hidden = true; iki.hidden = false; iki.textContent = a.sakin ? 'Devam et' : 'Beklemeden devam et'; iki.focus({ preventScroll: true }); suBasla(); yaz(S[0], a.sakin ? '' : 'Suya dokunursan halkalar yayılır.'); etiket('Kâğıt gemi suda, yavaşça uzaklaşıyor');
-      if (a.sakin) { gIsk.parentNode.insertBefore(gGemi, gIsk); gemiCiz(224, 182, .24, 0, true); return; }
+      if (a.sakin) { // hareket azaltılmışsa gemi kaymaz; yol dört durakta, yazısıyla birlikte ilerler
+        gIsk.parentNode.insertBefore(gGemi, gIsk); var durak = function (j) { if (bu !== yolda) return; var kk = [.1, .34, .62, .9][j], ss = .6 / (1 + 12 * Math.pow(kk, 1.7)); gemiCiz(200 + 34 * kk, UFUK + 106 * ss / .6, ss, 0, true); yaz(S[j], j === 3 ? 'Hazır olunca devam et.' : ''); if (j < 3) a.sonra(function () { durak(j + 1); }, 4000); }; durak(0); return; }
       a.nota(294, 2.4, { guc: .05 }); a.nota(440, 2.6, { guc: .035, gecik: .5 }); var indi = false;
       a.kare(function (t) {
         if (bu !== yolda) return false;
@@ -222,7 +223,8 @@ DO.atolye.ekle({
     }
     function kapan(h) {
       kok.querySelectorAll('.yansit-destek').forEach(function (k) { k.hidden = true; });
-      var b = a.bitir({ baslik: 'Gemi yola çıktı', metin: h[1] + ' Kâğıdın gitmesi, sorunun çözüldüğü anlamına gelmez. İstersen aklındakini güvendiğin bir yetişkine de anlatabilirsin.', duygular: h[2] });
+      var b = a.bitir({ baslik: 'Gemi yola çıktı', metin: h[1] + ' Kâğıdın gitmesi, sorunun çözüldüğü anlamına gelmez. İstersen aklındakini güvendiğin bir yetişkine de anlatabilirsin.', duygular: h[2] }), ilk = b.querySelector('p');
+      if (ilk) ilk.after(el('p', { class: 'kg-adim' }, [el('strong', {}, 'Şimdi küçük bir adım: '), h[3][Math.floor(Math.random() * h[3].length)]]));
       if (DO.destek) { var d = el('div'); b.append(d); DO.destek(d, true); if (zor) { var ac = d.querySelector('.yansit-destek-ac'); if (ac) ac.click(); } }
     }
     function anaBas() {
@@ -233,10 +235,11 @@ DO.atolye.ekle({
       } else if (asama === 'katla') katTamam(); else if (asama === 'kiyi') yuz();
     }
     function ikiBas() {
-      if (asama === 'yaz') { var n; do { n = Math.floor(Math.random() * BASLANGIC.length); } while (n === sonB); sonB = n; var v = ta.value, bas = BASLANGIC.find(function (x) { return v === x; }); ta.value = (bas ? '' : v && !/\s$/.test(v) ? v + '\n' : v) + BASLANGIC[n]; ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
-      else if (asama === 'katla') { hisirti(); if (adim === 1) { yazAsama(); ta.focus({ preventScroll: true }); return; } adim--; p = 1; oynat(0, .8, function () { adimYaz('Kâğıt bir önceki hâline döndü.'); }); }
+      if (asama === 'yaz') { var n; do { n = Math.floor(Math.random() * BASLANGIC.length); } while (n === sonB); sonB = n; var v = ta.value, bas = BASLANGIC.find(function (x) { return v === x; }); ta.value = ((bas ? '' : v && !/\s$/.test(v) ? v + '\n' : v) + BASLANGIC[n]).slice(0, 600); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      else if (asama === 'katla') { sira = false; hisirti(); if (adim === 1) { yazAsama(); ta.focus({ preventScroll: true }); return; } adim--; p = 1; oynat(0, .8, function () { adimYaz('Kâğıt bir önceki hâline döndü.'); }); }
       else if (asama === 'yuz') gitti();
     }
+    a.dinle(ta, 'input', function () { if (ta.value.length >= 600) a.bildir('Kâğıt doldu. Bu kadarı gemiye yeter.'); });
     olc(); yazAsama(); a.dinle(window, 'resize', function () { olc(); if (asama === 'yaz' || asama === 'katla') ciz(); });
     return function () { yazi = ''; ta.value = ''; if (suSes) suSes.kes(.2); };
   }

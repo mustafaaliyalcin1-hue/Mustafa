@@ -186,14 +186,23 @@ DO.atolye.ekle({
 
     /* ---------- Kumanda ---------- */
     var geri = el('button', { type: 'button', class: 'dugme ikincil', onclick: onceki }, [a.ikon('arrow-left'), el('span', {}, 'Geri')]), ileriAd = el('span', {}, 'İleri'), ileri = el('button', { type: 'button', class: 'dugme', onclick: sonraki }, [ileriAd, a.ikon('arrow-right')]);
-    var gemiYeri = el('i', { class: 'sm-gemi', html: svg(100, 62, gemi(50, 46, 1)) }), sayi = el('p', { class: 'sm-sayi' }), rota = el('div', { class: 'sm-rota', 'aria-hidden': 'true' }, [SLAYT.map(function (s, i) { return el('i', { style: 'left:' + i / (N - 1) * 100 + '%' }); }), gemiYeri].flat());
+    var gemiYeri = el('i', { class: 'sm-gemi', html: svg(100, 62, gemi(50, 46, 1)) }), sayi = el('p', { class: 'sm-sayi' }), saat = el('p', { class: 'sm-saat', role: 'timer', hidden: true }), rota = el('div', { class: 'sm-rota', 'aria-hidden': 'true' }, [SLAYT.map(function (s, i) { return el('i', { style: 'left:' + i / (N - 1) * 100 + '%' }); }), gemiYeri].flat());
     function arac(ikon, ad, f, oz) { return el('button', Object.assign({ type: 'button', class: 'dugme sade', onclick: f }, oz), [ikon, ad]); }
-    var dizin = el('ol', { class: 'sm-dizin', hidden: true }, SLAYT.map(function (s, i) { return el('li', {}, el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { git(i, 0); dizinAc(false); } }, [el('b', {}, String(i + 1)), s.ad])); }));
-    var dizinD = arac(a.ikon('layout-grid'), 'Slaytlar', function () { dizinAc(dizin.hidden); }, { 'aria-expanded': 'false' }), notD = arac(a.ikon('notebook-text'), 'Konuşmacı notu', function () { notAc(!notAcik); }), tamD = document.fullscreenEnabled ? arac(a.ikon('maximize'), 'Tam ekran', tam) : null;
+    var dizin = el('ol', { class: 'sm-dizin', hidden: true }, SLAYT.map(function (s, i) { return el('li', {}, el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { git(i, 0); dizinAc(false, true); } }, [el('b', {}, String(i + 1)), s.ad])); }));
+    var dizinD = arac(a.ikon('layout-grid'), 'Slaytlar', function () { dizinAc(dizin.hidden, true); }, { 'aria-expanded': 'false' }), notD = arac(a.ikon('notebook-text'), 'Konuşmacı notu', function () { notAc(!notAcik); }), tamD = document.fullscreenEnabled ? arac(a.ikon('maximize'), 'Tam ekran', tam) : null, sureD = arac(a.ikon('timer'), 'Prova süresi', function () { sureAc(!olcuyor); }, { 'aria-pressed': 'false' });
+    /* ---------- Prova süresi: isteyen açar; toplam süreyi ve en uzun durulan slaytı kapanışta söyler ---------- */
+    var olcuyor = false, gecen = 0, pay = SLAYT.map(function () { return 0; });
+    function sn(t, uzun) { var dk = Math.floor(t / 60), s = t % 60; return uzun ? (dk ? dk + ' dakika ' : '') + s + ' saniye' : (dk < 10 ? '0' : '') + dk + ':' + (s < 10 ? '0' : '') + s; }
+    function saatCiz() { saat.textContent = sn(gecen); saat.setAttribute('aria-label', 'Prova süresi: ' + sn(gecen, true)); }
+    function sureAc(v, sessiz) {
+      if (v) { gecen = 0; pay = pay.map(function () { return 0; }); saatCiz(); a.bildir('Prova süresi başladı. Sunumu sesli anlatarak ilerle.'); } else if (olcuyor && !sessiz) a.bildir('Prova süresi durdu: ' + sn(gecen, true) + '.');
+      olcuyor = v; saat.hidden = !v; sureD.setAttribute('aria-pressed', String(v)); sureD.lastChild.textContent = v ? 'Süreyi durdur' : 'Prova süresi';
+    }
+    a.surekli(function () { if (!olcuyor || document.hidden) return; gecen++; pay[no]++; saatCiz(); }, 1000);
     var notMetin = el('div', { class: 'sm-soyle' }), kendi = el('textarea', { class: 'alan', id: 'sm-kendi', rows: '2', maxlength: '600', placeholder: 'Bu slaytta kendi cümlen' }), notlar = el('section', { class: 'kart sm-notlar', 'aria-label': 'Konuşmacı notu' }, [notMetin, el('div', { class: 'sm-kendi' }, [el('label', { for: 'sm-kendi' }, 'Kendi notum'), kendi, el('p', { class: 'kucuk soluk' }, 'Bu cihazda, bu tarayıcıda kalır.')])]);
     kendi.addEventListener('input', function () { benim[no] = kendi.value; kaydet(); });
     function kaydet() { a.kaydet({ not: benim, acik: notAcik, kimlik: kimlik }); }
-    function dizinAc(v) { dizin.hidden = !v; dizinD.setAttribute('aria-expanded', String(v)); olc(); }
+    function dizinAc(v, odak) { dizin.hidden = !v; dizinD.setAttribute('aria-expanded', String(v)); olc(); if (odak) (v ? dizin.querySelector('[aria-current]') : dizinD).focus({ preventScroll: !v }); }
     function notAc(v) { notAcik = v; notlar.hidden = !v; notD.setAttribute('aria-pressed', String(v)); kaydet(); olc(); if (v && !document.fullscreenElement) notlar.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' }); }
 
     /* ---------- Gezinme ---------- */
@@ -203,10 +212,17 @@ DO.atolye.ekle({
       var s = SLAYT[no]; basamak(slaytlar[no], adim); gemiYeri.style.left = no / (N - 1) * 100 + '%'; sayi.innerHTML = '<b>' + (no + 1) + '</b> / ' + N + '<span> ' + s.ad + '</span>'; geri.disabled = !no && !adim; ileriAd.textContent = no === N - 1 ? 'Bitir' : 'İleri';
       dizin.querySelectorAll('button').forEach(function (b, i) { if (i === no) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
       if (degisti) { notMetin.replaceChildren.apply(notMetin, s.not.map(function (m) { return el('p', {}, m); })); kendi.value = benim[no] || ''; duyuru.textContent = 'Slayt ' + (no + 1) + ' / ' + N + ': ' + s.ad; olc(); }
+      else if (s.adim) { var ac = slaytlar[no].querySelectorAll('[data-ac="' + adim + '"]'); duyuru.textContent = 'Adım ' + (adim + 1) + ' / ' + s.adim + (ac.length ? ': ' + ac[ac.length - 1].innerText.replace(/\s+/g, ' ').trim().slice(0, 140) : ''); }
+      var eski = kok.querySelector('.at-bitis'); if (eski && no < N - 1) eski.remove();
     }
     function sonraki() { if (adim < (SLAYT[no].adim || 1) - 1) git(no, adim + 1); else if (no < N - 1) git(no + 1, 0); else bitti(); }
     function onceki() { if (adim > 0) git(no, adim - 1); else if (no > 0) git(no - 1, (SLAYT[no - 1].adim || 1) - 1); }
-    function bitti() { if (document.fullscreenElement) document.exitFullscreen(); a.bitir({ baslik: 'Sunum tamam', metin: 'Bir kez de yüksek sesle prova edebilirsin. Notları kendi cümlelerinle değiştirmek, anlatırken işini kolaylaştırır. Heyecanlanırsan bu da olağan.', duygular: ['Heyecan', 'Gurur'] }); }
+    function bitti() { if (document.fullscreenElement) document.exitFullscreen(); var yazili = Object.keys(benim).filter(function (k) { return (benim[k] || '').trim(); }).length, m = 'Sunumun sonuna geldin. ', uzun = pay.indexOf(Math.max.apply(null, pay));
+      if (olcuyor && gecen > 4) m += 'Bu prova ' + sn(gecen, true) + ' sürdü; en uzun “' + SLAYT[uzun].ad + '” slaytında durdun (' + sn(pay[uzun], true) + '). ';
+      else m += 'Bir sonraki sefer “Prova süresi”ni açıp yüksek sesle anlatmayı deneyebilirsin. ';
+      m += yazili ? yazili + ' slayta kendi notunu yazdın; anlatırken en çok bunlar işine yarar. ' : 'Konuşmacı notlarının yanına kendi cümlelerini yazarsan anlatmak kolaylaşır. ';
+      if (olcuyor) sureAc(false, true);
+      a.bitir({ baslik: 'Prova tamam', metin: m + 'Sunumdan önce heyecanlanmak ya da tedirgin olmak olağandır; çoğu kişi yaşar.', duygular: ['Heyecan', 'Tedirginlik', 'Gurur'] }); }
     a.dinle(document, 'keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName)) return;
       var dugmede = e.target.closest && e.target.closest('button,a'), k = e.key;
@@ -227,7 +243,7 @@ DO.atolye.ekle({
       else if (b.dataset.secenek) {
         var v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(v)); var y = s.querySelector('.sm-yanit');
         if (!s.querySelector('.sm-secenek [aria-pressed=true]')) y.textContent = 'Birden fazlası seçilebilir.';
-        else if (v) y.textContent = IPUCU.indexOf(b.dataset.secenek) >= 0 ? '“İçim daralıyor” sözü ve yaklaşan konuşma kaygı, utanç ya da tedirginlikle ilişkilendirilebilir.' : 'Bu da farklı bir yorum. Cümlede sana bunu düşündüren ne oldu?';
+        else y.textContent = IPUCU.indexOf((v ? b : s.querySelector('.sm-secenek [aria-pressed=true]')).dataset.secenek) >= 0 ? '“İçim daralıyor” sözü ve yaklaşan konuşma kaygı, utanç ya da tedirginlikle ilişkilendirilebilir.' : 'Bu da farklı bir yorum. Cümlede sana bunu düşündüren ne oldu?';
       } else if (b.dataset.git) { var h = b.dataset.git; if (document.fullscreenElement) document.exitFullscreen(); DO.atolye.kapat(); setTimeout(function () { location.hash = '#' + h; var y = document.getElementById(h); if (y) y.scrollIntoView(); }, 160); }
     });
     // Ad ve sınıf boş gelir; yazılırsa yalnızca bu tarayıcıda kalır
@@ -251,10 +267,10 @@ DO.atolye.ekle({
       })));
     }
 
-    var kumanda = el('div', { class: 'sm-kumanda' }, [geri, el('div', { class: 'sm-orta' }, [sayi, rota]), ileri]), araclar = el('div', { class: 'at-dugmeler sm-araclar' }, [dizinD, notD, tamD, baski ? arac(a.ikon('printer'), 'Slaytları yazdır', function () { yazdir(false); }) : null, baski ? arac(a.ikon('printer'), 'Notlarla yazdır', function () { yazdir(true); }) : null]);
+    var kumanda = el('div', { class: 'sm-kumanda' }, [geri, el('div', { class: 'sm-orta' }, [el('div', { class: 'sm-ust' }, [sayi, saat]), rota]), ileri]), araclar = el('div', { class: 'at-dugmeler sm-araclar' }, [dizinD, notD, sureD, tamD, baski ? arac(a.ikon('printer'), 'Slaytları yazdır', function () { yazdir(false); }) : null, baski ? arac(a.ikon('printer'), 'Notlarla yazdır', function () { yazdir(true); }) : null]);
     kap.append(sahne, kumanda, dizin, notlar);
-    kok.append(el('p', { class: 'giris sm-giris' }, 'Ok tuşlarıyla ya da kaydırarak ilerle. Adalara, odalara ve altı çizili sözcüklere dokunabilirsin.'), kap, araclar, duyuru);
+    kok.append(el('p', { class: 'giris sm-giris' }, (matchMedia('(pointer:coarse)').matches ? '“İleri”ye dokunarak ya da slaytı yana kaydırarak ilerle.' : 'Ok tuşlarıyla ya da “İleri” düğmesiyle ilerle (N: notlar' + (tamD ? ', F: tam ekran' : '') + ').') + ' Adalara, odalara ve altı çizili sözcüklere dokunabilirsin. Hazır olunca “Prova süresi”ni açıp sesli anlat.'), kap, araclar, duyuru);
     a.guvenli(kendi); notAc(notAcik); git(0, 0); olc(); a.sonra(olc, 120);
   }
 });
-/* İkonlar: ikon: 'presentation' */
+/* İkonlar: ikon: 'presentation' ikon: 'timer' */

@@ -156,6 +156,7 @@ a:[
 {ad:'Camekânda kalan tek simit',kim:1,m:[[1,150,92,104]],soz:'Ege’nin gözü ondaydı. Arkasındaki Deniz’i bu yüzden fark etmemiş olabilir.'},
 {ad:'Devrilen tepsi',kim:3,m:[[0,262,224,190],[1,418,240,150],[2,196,220,130]],soz:'Üçü de gördü. Ama Deniz’e bir haksızlık, Ege’ye bir suç, Defne’ye bir yanlış anlama gibi göründü.'}],
 butun:['Yer ıslaktı, uyarı levhası masanın altına kaymıştı. Ege küçük öğrenciye basmamak için geri çekildi. Defne, Arda’nın süt bıyığına gülüyordu. Tepside Ege için bir teşekkür vardı.','Kimse yalan söylemedi. Herkes kendi penceresinden görüneni anlattı, göremediği yeri tahminle doldurdu.'],
+kopru:[['Ege','Seni görmedim. Yerdeki paralara basmamak için geri çekildim. Toplamana yardım edeyim mi?','Ege yalnızca kendisinin gördüğünü anlatıyor, yardım da öneriyor. Deniz’in “bile bile yaptı” tahmini böylece yanıt bulurdu.'],['Deniz','Bana güldünüz, hepinizi gördüm!','Kırgınlığı anlaşılır. Ama bu cümle bir tahmini kesin bilgi gibi söylüyor, Defne’ye neye güldüğünü anlatma fırsatı bırakmıyor.'],['Defne','Sana gülmüyordum, Arda’nın süt bıyığına gülüyordum. Sen iyi misin?','Defne, Deniz’in göremediği yeri tamamlıyor, bir de hâlini soruyor. Yanlış anlama büyümeden çözülebilirdi.']],
 dort:['Paralarını toplayan küçük öğrenci','Süt bıyıklı Arda','Tezgâhtaki Nuran abla']},
 {ad:'Yarım kalan türkü',yer:'Okul salonu, prova',genis:s2d,
 bilinen:['Provada Elif türkünün ortasında sustu. Mikrofonu bırakıp sahneden koşarak indi. Salonda fısıldaşmalar başladı.'],
@@ -178,6 +179,7 @@ a:[
 {ad:'Yerdeki bant işareti',kim:2,m:[[2,192,278,96]],soz:'Orada durmayı Nehir de istemişti. İnsan çoğu zaman aklındakiyle ilgili olanı fark eder.'},
 {ad:'Mikrofon',kim:3,m:[[0,100,100,110],[1,322,80,80],[2,326,104,100]],soz:'Üçünde de var. Elif için yarım kalmış bir türkü, Kerem ile Nehir için yanıtsız bir soru.'}],
 butun:['Elif’i kaçıran bir şey yoktu, çağıran biri vardı. Dedesi, sırtında bağlamasıyla kapıdan girmişti. Katlı kâğıtta türkünün sözleri onun el yazısıyla duruyordu.','Elif yanlış notayı duymamıştı bile. Nehir’in yüzünü de görmemişti, gözü kapıdaki ışıktaydı. Kerem ile Nehir, bilmedikleri yeri kendileriyle doldurdu.'],
+kopru:[['Kerem','Yanlış tuşa bastım. Bu yüzden mi sustun?','Kerem tahminini soruya çeviriyor. Elif “Duymadım bile” diyebilir, Kerem’in omzundaki yük de hafiflerdi.'],['Nehir','Benim yüzümden gittin, biliyorum.','Bu bir soru değil, kesin bilgi gibi söylenmiş bir tahmin. Elif’e ne gördüğünü anlatma fırsatı bırakmıyor.'],['Elif','Dedem geldi! Kapıda onu görünce duramadım. Kaldığımız yerden sürdürelim mi?','Elif yalnızca kendisinin gördüğünü paylaşıyor. Kerem ile Nehir’in içindeki soru böylece yanıt bulurdu.']],
 dort:['Kapıdaki dede','Salonda oturan bir öğrenci','Provayı yöneten müzik öğretmeni']}
 ];
 function tuval(ic,vb,ad){return'<svg viewBox="'+(vb||'0 0 480 320')+'" preserveAspectRatio="xMidYMid slice" '+(ad?'role="img" aria-label="'+ad+'"':'aria-hidden="true"')+'>'+ic+'</svg>'}
@@ -194,14 +196,14 @@ DO.atolye.ekle({
 id:'uc-pencere',ad:'Üç Pencere',oda:'oku',ikon:'panels-top-left',sure:'4 dk',sira:4,kapak:KAPAK,
 ozet:'Aynı an, üç ayrı göz. Pencere değişince öykü de değişir.',
 kur:function(kok,a){
-var el=a.el,kayit=a.yukle({})||{},no=kayit.son===0?1:0,O,acik,secim,tahmin,sira,adim,bulundu,simdi,durKare,basladi;
-kayit.yazi=kayit.yazi||{};
-kok.append(el('p',{class:'giris'},'Üç kişi oradaydı, üçü de başka bir şey gördü. Bir pencereye dokun, olayı oradan izle.'));
+var el=a.el,kayit=a.yukle({})||{},no=kayit.son===0?1:0,O,acik,secim,tahmin,sira,adim,bulundu,simdi,durKare,basladi,kopru;
+kayit.yazi=kayit.yazi||{};kayit.kim=kayit.kim||{};
+kok.append(el('p',{class:'giris'},'Üç kişi oradaydı, üçü de başka bir şey gördü. Önce üç pencereyi sırayla aç, sonra ayrıntıların izini sür. En sonda buğu silinir.'));
 kok.append(el('fieldset',{class:'up-olay'},[el('legend',{class:'gizli-metin'},'Olay seç')].concat(OLAY.map(function(o,i){return el('label',{},[el('input',{type:'radio',name:'up-olay',value:i,checked:i===no,onchange:function(){no=i;basla()}}),el('span',{},[el('strong',{},o.ad),el('small',{},o.yer)])])}))));
 var duvar=el('div',{class:'up-duvar'}),panel=el('section',{class:'up-panel'}),sahne=el('div',{class:'up-sahne'}),metin=el('div',{class:'up-metin'}),alt=el('div',{class:'up-alt'});
 panel.append(sahne,metin);kok.append(duvar,panel,alt);
 
-function basla(){O=OLAY[no];acik=[false,false,false];secim=[];tahmin=null;adim=0;bulundu=basladi=false;sira=O.a.slice().sort(function(){return Math.random()-.5});alt.replaceChildren();var b=kok.querySelector('.at-bitis');if(b)b.remove();duvarCiz();bugu()}
+function basla(){O=OLAY[no];acik=[false,false,false];secim=[];tahmin=kopru=null;adim=0;bulundu=basladi=false;sira=O.a.slice().sort(function(){return Math.random()-.5});alt.replaceChildren();var b=kok.querySelector('.at-bitis');if(b)b.remove();duvarCiz();bugu()}
 function duvarCiz(){
 duvar.replaceChildren.apply(duvar,O.k.map(function(k,i){
 var c=el('span',{class:'up-cam','aria-hidden':'true'});c.innerHTML=tuval(k.ciz())+'<i></i><i></i>';c.style.setProperty('--pc',k.perde);
@@ -232,7 +234,7 @@ function pencere(i){
 var k=O.k[i];simdi=i;acik[i]=true;
 var soz=durum();function yaz(){soz.textContent=secim[i]==null?'':k.d[secim[i]][1]+' Başka bir duygu da yanında durabilir.'}yaz();
 var kalan=[1,2].map(function(n){return(i+n)%3}).filter(function(n){return!acik[n]})[0];
-koy(tuval(k.ciz()+perdeler(k.perde),0,'Olay '+k.in+' gözünden'),'cerceve',[el('h3',{},k.in+' penceresi')].concat(paragraf(k.yazi),[
+koy(tuval(k.ciz()+perdeler(k.perde),0,'Olay '+k.in+' gözünden'),'cerceve',[el('p',{class:'kucuk soluk'},basladi?'Yeniden bakış':'Pencere '+acik.filter(Boolean).length+' / 3'),el('h3',{},k.in+' penceresi')].concat(paragraf(k.yazi),[
 el('p',{class:'up-ic'},[el('small',{},'İçinden geçen'),'“'+k.ic+'”']),
 sorular('Sence bu pencerede hangisi ağır basıyor?',k.d.map(function(d){return a.duygu(d[0])}),'up-duygu'+i,secim[i],function(n){secim[i]=n;yaz()}),soz,
 kalan!=null?ana(O.k[kalan].in+' penceresini aç',function(){pencere(kalan)}):ana(basladi?'Ayrıntılara dön':'Ayrıntıların izini sür',kesif,a.ikon('search'))]),true);
@@ -248,10 +250,13 @@ if(bulundu)ac(true);
 function cevap(i){
 if(bulundu)return;
 if(i===A.kim){bulundu=true;soz.textContent=A.soz;ileri.hidden=false;ac(false);ileri.focus({preventScroll:true});ileri.scrollIntoView({block:'nearest',behavior:a.sakin?'auto':'smooth'});return}
-soz.textContent=A.kim===3?'Evet, '+O.k[i].in+' penceresinde var. Peki öbür ikisinde?':i===3?'Üçü birden bundan söz etmiyor. Yalnızca biri bunu görebilecek yerdeydi.':O.k[i].goz+' Bu ayrıntıyı anlatmadı. Bir de öbür pencereleri düşün.';
+var b=dug.children[i];
+if(A.kim===3&&i<3){if(!b.classList.contains('var')){b.classList.add('var');b.prepend(a.ikon('check'))}soz.textContent=dug.querySelectorAll('.var').length>2?'Üç pencerede de buldun. O hâlde yanıt hangi düğme?':'Evet, '+O.k[i].in+' penceresinde var. Peki öbür ikisinde?';return}
+b.classList.add('denendi');b.setAttribute('aria-label',b.textContent+', denendi');
+soz.textContent=i===3?'Üçü birden bundan söz etmiyor. Yalnızca biri bunu görebilecek yerdeydi.':O.k[i].goz+' Bu ayrıntıyı anlatmadı. Bir de öbür pencereleri düşün.';
 }
 function ac(hemen){
-[].forEach.call(dug.children,function(b,i){b.disabled=i!==A.kim;b.classList.toggle('secili',i===A.kim);if(i===A.kim){b.prepend(a.ikon('check'));b.setAttribute('aria-pressed','true')}});
+[].forEach.call(dug.children,function(b,i){b.disabled=i!==A.kim;b.classList.remove('denendi');b.removeAttribute('aria-label');b.classList.toggle('secili',i===A.kim);if(i===A.kim){b.prepend(a.ikon('check'));b.setAttribute('aria-pressed','true')}});
 if(A.kim===3){sahne.className='up-sahne uclu';sahne.innerHTML='<div role="img" aria-label="Aynı şey üç pencerede de görünüyor">'+A.m.map(function(q,i){return'<span>'+tuval(O.k[q[0]].ciz(),[q[1]-q[3]/2,q[2]-q[3]/2,q[3],q[3]].join(' '))+'<b>'+O.k[i].ad+'</b></span>'}).join('')+'</div>';return}
 var svg=sahne.querySelector('svg'),son=[0,0,480,320],r=m[3]*.5;sahne.classList.add('acildi');svg.setAttribute('aria-label',A.ad+', '+O.k[m[0]].in+' penceresinde');
 svg.insertAdjacentHTML('beforeend',['#123" stroke-width="8','#fe8" stroke-width="4'].map(function(c){return'<circle cx="'+m[1]+'" cy="'+m[2]+'" r="'+r+'" fill="none" stroke="'+c+'"/>'}).join(''));
@@ -264,15 +269,17 @@ durKare=a.kare(function(t){var p=Math.min(1,t/1.1),y=p*p*(3-2*p);svg.setAttribut
 function genis(){
 simdi='genis';var t=tahmin==null?[]:['Başta “'+O.tahmin[tahmin].replace(/\.$/,'')+'” demiştin. '+(tahmin===2?'Gerçekten de eksik olan çok şey varmış.':'Şimdi o cümleye hangi ayrıntıyı eklerdin?')];
 koy(tuval(O.genis(),0,'Olayın bütünü: '+O.ad+'')+'<span class="up-bugu"></span>','silinen',[el('h3',{},'Buğu silindi')].concat(paragraf(O.butun.concat(t))),true);
-var secili=0,alan=el('textarea',{class:'alan',id:'up-yazi',maxlength:600,placeholder:'Ben o sırada…'});alan.value=kayit.yazi[no]||'';
+var secili=kayit.kim[no]||0,ks=durum(kopru==null?'':O.kopru[kopru][2]),alan=el('textarea',{class:'alan',id:'up-yazi',maxlength:600,placeholder:'Ben o sırada…'});alan.value=kayit.yazi[no]||'';
 alan.addEventListener('input',function(){kayit.yazi[no]=alan.value;a.kaydet(kayit)});
 var son=ana('Bitir',function(){
-var ad=[];O.k.forEach(function(k,i){var d=k.d[secim[i]||0][0];if(ad.indexOf(d)<0)ad.push(d)});kayit.son=no;a.kaydet(kayit);var y=alan.value.trim();
+var ad=[];O.k.forEach(function(k,i){var d=k.d[secim[i]||0][0];if(ad.indexOf(d)<0)ad.push(d)});kayit.son=no;a.kaydet(kayit);var y=alan.value.trim(),kp=kopru==null?null:O.kopru[kopru];
 a.bitir({baslik:'Üç pencere de açık kaldı',metin:'Birine kızdığında ya da kendini suçladığında sorabilirsin: “O, durduğu yerden ne görüyordu?” “Baştan” dersen öbür olay açılır.',duygular:ad,
-not:'Üç Pencere, “'+O.ad+'”: '+(y?O.dort[secili]+' gözünden: '+y:'Aynı ana üç kişinin yerinden baktım. “'+O.a[1].ad+'” yalnızca '+O.k[1].in+' penceresinde vardı.')});
+not:'Üç Pencere, “'+O.ad+'”: '+(y?O.dort[secili]+' gözünden: '+y:kp?'Buğuyu dağıtabilecek bir söz ('+kp[0]+'): “'+kp[1]+'”':'Aynı ana üç kişinin yerinden baktım. “'+O.a[1].ad+'” yalnızca '+O.k[1].in+' penceresinde vardı.')});
 },null);
-alt.replaceChildren(el('h3',{},'Dördüncü pencere senin'),el('p',{},'Orada biri daha vardı. İstersen o anı iki üç cümleyle onun gözünden anlat. Neyi gördü, neyi göremedi?'),
-sorular('Kimin gözünden?',O.dort,'up-dort',0,function(i){secili=i}),el('div',{},[el('label',{for:'up-yazi'},'Onun penceresinden'),alan]),son);a.guvenli(alan);
+alt.replaceChildren(el('h3',{},'Bir söz yeter'),el('p',{},'Olaydan sonra üçü de sustu. Oysa biri konuşsaydı buğu daha erken dağılabilirdi.'),
+sorular('Sence hangi söz buğuyu en çok dağıtırdı?',O.kopru.map(function(q){return el('span',{},[el('strong',{},q[0]+': '),'“'+q[1]+'”'])}),'up-kopru',kopru,function(i){kopru=i;ks.textContent=O.kopru[i][2]}),ks,
+el('h3',{},'Dördüncü pencere senin'),el('p',{},'Orada biri daha vardı. İstersen o anı iki üç cümleyle onun gözünden anlat. Neyi gördü, neyi göremedi?'),
+sorular('Kimin gözünden?',O.dort,'up-dort',secili,function(i){secili=i;kayit.kim[no]=i;a.kaydet(kayit)}),el('div',{class:'up-yaz'},[el('label',{for:'up-yazi'},'Onun penceresinden (istersen)'),alan]),son);a.guvenli(alan);
 }
 basla();
 }

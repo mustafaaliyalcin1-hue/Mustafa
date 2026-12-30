@@ -8,7 +8,7 @@
 .at-kas-gevsetme .kg-soz i{display:none;position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffcf7d;transform:scaleX(0);transform-origin:0 50%}
 .at-kas-gevsetme .kg-soz.akan i{display:block}
 
-.at-kas-gevsetme .kg-anlat{min-height:9.2em}.at-kas-gevsetme .kg-anlat:focus{outline:none}
+.at-kas-gevsetme .kg-anlat{min-height:9.2em}.at-kas-gevsetme.kg-sonda .kg-anlat{min-height:0}.at-kas-gevsetme .kg-anlat:focus{outline:none}
 .at-kas-gevsetme .kg-ad{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:4px}
 .at-kas-gevsetme .kg-kac{font-size:.92rem}
 .at-kas-gevsetme .kg-metin{font:400 1.24rem/1.55 var(--okuma);max-width:62ch;text-wrap:pretty}

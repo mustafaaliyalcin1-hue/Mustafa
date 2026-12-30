@@ -47,6 +47,8 @@
 .at-ders-planlari .dp-bolum>p{max-width:72ch}
 .at-ders-planlari .dp-madde{padding-left:1.15em;display:grid;gap:5px;max-width:72ch}
 .at-ders-planlari .dp-madde li::marker{color:var(--ana)}
+.at-ders-planlari .dp-sozluk{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 36px}
+.at-ders-planlari .dp-sozluk li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
 /* Cetvel */
 .at-ders-planlari .dp-cetvel{padding:10px 16px 6px;border-radius:5px;color:#3a2a10;background:repeating-linear-gradient(2deg,rgba(122,82,28,.09) 0 2px,transparent 2px 9px),linear-gradient(#efd08a,#e2b863);box-shadow:inset 0 -3px 0 #b98a38,0 2px 5px rgba(40,25,5,.25)}
 .at-ders-planlari .dp-cic{position:relative}
@@ -115,7 +117,11 @@
   .at-ders-planlari .dp-akis li{grid-template-columns:36px minmax(0,1fr);gap:8px 12px}
   .at-ders-planlari .dp-ayar{grid-column:2;justify-self:start}
   .at-ders-planlari .dp-okuma h3{font-size:1.7rem}
-  .at-ders-planlari .dp-oarac{top:-20px}
+  .at-ders-planlari .dp-oarac{top:-20px;gap:6px;padding:8px}
+  .at-ders-planlari .dp-oarac .dugme[aria-label]{width:48px;padding-inline:0}
+  .at-ders-planlari .dp-oarac .dp-goster{flex-basis:100%;padding-left:6px}
+  .at-ders-planlari .dp-sozluk{grid-template-columns:minmax(0,1fr);gap:12px}
+  .at-ders-planlari .dp-sozluk li{display:grid;justify-items:start;gap:2px}
   .at-ders-planlari .dp-par{grid-template-columns:1.2rem minmax(0,1fr)}
   .at-ders-planlari .dp-dur{margin-left:0}
 }
@@ -131,7 +137,7 @@
   .at-ders-planlari .dp-sayfa .dp-bolum>*+*{margin-top:4pt}
   .at-ders-planlari .dp-sayfa .dp-bolum>h4{font-size:11.5pt}
   .at-ders-planlari .dp-sayfa :is(.dp-bolum>p,ul,ol){max-width:none}
-  .at-ders-planlari .dp-sayfa :is(.dp-madde,.dp-durak,.dp-soru,.dp-uyar){gap:3pt}
+  .at-ders-planlari .dp-sayfa :is(.dp-madde,.dp-durak,.dp-soru,.dp-uyar,.dp-sozluk){gap:3pt 6mm}
   .at-ders-planlari .dp-sayfa li{break-inside:avoid}
   .at-ders-planlari .dp-sayfa .dp-soru li>p:first-child{font-size:10pt}
   .at-ders-planlari .dp-bakis{margin:6pt 0 0;padding:0;list-style:none}

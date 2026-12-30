@@ -46,47 +46,61 @@ var KAPAK = '<svg viewBox="0 0 320 180"><svg width="320" height="180" viewBox="0
   [[116, 372, 12, 0, 0], [156, 378, -20, 1, 1], [198, 374, 30, 2, 2], [240, 378, -8, 3, 0], [282, 370, 24, 4, 1], [136, 338, 40, 5, 1], [178, 340, -12, 3, 2], [220, 340, 16, 0, 1], [262, 338, -34, 2, 0], [118, 304, -18, 4, 0], [158, 300, 24, 1, 0], [202, 304, -40, 5, 0], [246, 302, 10, 1, 2], [284, 318, 60, 0, 2], [182, 268, 14, 2, 1], [226, 268, -22, 4, 2]].map(function (k) { return kagitKoy(k[0], k[1], k[2], k[3], k[4], 1.15); }).join('') + KAVANOZ_ON + kagitKoy(200, 62, -18, 0, 0, 1.25) + '</g>' +
   '<path d="M152 6q-3-3-1-6M166 5q3-2 2-5" fill="none" stroke="#fff3cf" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg>';
 
-/* ---------- İpuçları: [soru, cümle başı] ---------- */
+/* ---------- İpuçları: [soru, cümle başı]; d: kapanışta önerilen duygu sözcüğü ---------- */
 var TUR = [
-  { id: 'insan', ad: 'Bir insana', ip: [
+  { id: 'insan', ad: 'Bir insana', d: 'Şefkat', ip: [
     ['Bu hafta seni bekleyen ya da sana yer açan biri oldu mu?', 'Beni beklediğin için teşekkürler, '],
     ['Günü kolaylaştıran ama adını pek anmadığın biri var mı? Servis şoförü, kantindeki görevli, bir komşu olabilir.', 'Belki farkında değilsin ama '],
     ['Seni sözünü kesmeden dinleyen biri aklına geliyor mu?', 'Beni dinlediğinde '],
     ['Biri sana bir şey öğretti mi? Küçücük bir püf noktası da olur.', 'Senden öğrendiğim '],
     ['Sen söylemeden neye ihtiyacın olduğunu anlayan biri oldu mu?', 'Ben söylemeden '],
     ['Son zamanlarda seni kim güldürdü?', 'Beni güldürdüğün an '],
-    ['Uzakta olan ama aklından geçen biri var mı?', 'Uzaktasın ama ']] },
-  { id: 'canli', ad: 'Bir hayvana, bitkiye', ip: [
+    ['Uzakta olan ama aklından geçen biri var mı?', 'Uzaktasın ama '],
+    ['Anlamadığın bir konuyu sana sabırla anlatan biri oldu mu?', 'Bana bir kez daha anlattığın için '],
+    ['Takımda, oyunda ya da grup çalışmasında sana güvenen biri oldu mu?', 'Bana güvendiğinde '],
+    ['Zor bir günde yanında duran biri oldu mu? Hiçbir şey söylememiş bile olabilir.', 'Yanımda durduğun için ']] },
+  { id: 'canli', ad: 'Bir hayvana, bitkiye', d: 'Şefkat', ip: [
     ['Sokağında sık sık karşılaştığın bir hayvan var mı?', 'Seni kapının önünde görünce '],
     ['Gölgesinde durduğun bir ağaç geliyor mu aklına?', 'Gölgen için teşekkürler, '],
     ['Evde ya da sınıfta büyüyen bir bitkide neyi fark ettin?', 'Yeni yaprağını görünce '],
     ['Bir kuş sesi, bir kedi mırıltısı: Bugün ne duydun?', 'Sesini duyunca '],
-    ['Yanındayken kendin gibi olduğun bir hayvan var mı?', 'Senin yanında ']] },
-  { id: 'yer', ad: 'Bir yere', ip: [
+    ['Yanındayken kendin gibi olduğun bir hayvan var mı?', 'Senin yanında '],
+    ['Bu mevsimde doğada en çok neyi seviyorsun?', 'Bu mevsimde '],
+    ['Balkonda, pencerede ya da yol kenarında gözüne çarpan bir çiçek oldu mu?', 'Seni fark edince ']] },
+  { id: 'yer', ad: 'Bir yere', d: 'Rahatlama', ip: [
     ['Kendini rahat hissettiğin bir köşe var mı?', 'Bu köşede '],
     ['Her gün geçtiğin yolda hoşuna giden ne var?', 'Her sabah yolda '],
     ['Yağmurdan, soğuktan ya da kalabalıktan kaçıp sığındığın bir yer oldu mu?', 'İyi ki oradaydın, çünkü '],
     ['Okulda, parkta ya da kütüphanede en sevdiğin yer neresi?', 'Orada otururken '],
-    ['Özlediğin bir yer var mı?', 'Orayı düşününce ']] },
-  { id: 'esya', ad: 'Bir eşyaya', ip: [
+    ['Özlediğin bir yer var mı?', 'Orayı düşününce '],
+    ['Kapısından girince omuzlarının gevşediği bir yer var mı?', 'İçeri girince '],
+    ['Arkadaşlarınla buluştuğun bir yer aklına geliyor mu?', 'Orada buluştuğumuzda ']] },
+  { id: 'esya', ad: 'Bir eşyaya', d: 'Sevinç', ip: [
     ['Eskimiş ama hâlâ işini gören bir eşyan var mı?', 'Biraz eskidin ama '],
     ['Çantanda olduğunu bilmek seni rahatlatan bir şey var mı?', 'Çantamda olduğunu bilmek '],
     ['Bir kitap ya da defter sana ne zaman iyi geldi?', 'Sayfalarını açınca '],
     ['Birinden sana gelen bir eşya kimi hatırlatıyor?', 'Seni her gördüğümde '],
-    ['Ortada olmayınca değerini anladığın bir eşya oldu mu?', 'Sen olmayınca ']] },
-  { id: 'an', ad: 'Küçük bir ana', ip: [
+    ['Ortada olmayınca değerini anladığın bir eşya oldu mu?', 'Sen olmayınca '],
+    ['Soğukta ya da yağmurda seni koruyan bir giysin var mı?', 'Seni giyince '],
+    ['Bir şarkı, bir oyun ya da bir film sana ne zaman iyi geldi?', 'Seni açtığımda ']] },
+  { id: 'an', ad: 'Küçük bir ana', d: 'Sevinç', ip: [
     ['Bugün yüzünün gevşediği bir an oldu mu? Bir saniyelik bile olabilir.', 'Bir an durdum ve '],
     ['Beklediğinden kolay geçen bir şey var mı?', 'Zor olacak sanıyordum ama '],
     ['Bugün gökyüzünde, camda ya da duvarda gözüne ne takıldı?', 'Başımı kaldırınca '],
     ['Bugün hangi koku sana iyi geldi?', 'Kokuyu alınca '],
     ['Bugün duyduğun hoş bir söz ya da ses neydi?', 'Kulağımda kalan '],
-    ['En son neye güldün?', 'Gülmeye başladık, çünkü ']] },
-  { id: 'kendim', ad: 'Kendime', ip: [
+    ['En son neye güldün?', 'Gülmeye başladık, çünkü '],
+    ['Bugün yediğin ya da içtiğin şeylerden hangisi sana iyi geldi?', 'İlk lokmada '],
+    ['Bugün kimse seni aceleye getirmeden yaptığın bir şey oldu mu?', 'Acele etmeden '],
+    ['Bu hafta “İyi ki oldu.” dediğin bir an var mı?', 'İyi ki ']] },
+  { id: 'kendim', ad: 'Kendime', d: 'Gurur', ip: [
     ['Zor gelse de denediğin bir şey oldu mu?', 'Denediğim için '],
     ['Kimse görmeden yaptığın bir iyilik var mı?', 'Kimse görmedi ama '],
     ['Ne zaman kendine mola verdin?', 'Kendime izin verdim ve '],
     ['“Hayır” ya da “Yardım eder misin?” diyebildiğin bir an oldu mu?', 'Söyleyebildiğim için '],
-    ['Bugün kendine hangi konuda biraz daha yumuşak davrandın?', 'Kendime kızmak yerine ']] }
+    ['Bugün kendine hangi konuda biraz daha yumuşak davrandın?', 'Kendime kızmak yerine '],
+    ['Yarım bıraktığın bir şeye geri döndün mü?', 'Yeniden başladım, çünkü '],
+    ['Yanlış yaptığını fark edip düzelttiğin bir an oldu mu?', 'Fark edip düzelttiğim için ']] }
 ];
 var EN_COK = 80, EN_UZUN = 180;
 function rast(n) { return Math.floor(Math.random() * n); }
@@ -96,10 +110,12 @@ DO.atolye.ekle({
   ozet: 'Küçük bir teşekkür yaz, katla, kavanoza bırak. Sonra açar okursun.',
   kur: function (kok, a) {
     var el = a.el, kayit = a.yukle({ k: [] }), kagitlar = kayit && Array.isArray(kayit.k) ? kayit.k.filter(function (k) { return k && typeof k.m === 'string'; }) : [];
-    var renk = rast(KAGIT.length), tur = TUR[4], ipSira = {}, mesgul = false, acikK = null, sonCekilen = null, buGun = [], silinen = null;
+    var renk = rast(KAGIT.length), tur = TUR.find(function (t) { return kayit && t.id === kayit.tt; }) || TUR[4], ipSira = {}, mesgul = false, acikK = null, sonCekilen = null, buGun = [], buTur = [], okunan = 0, silinen = null;
     TUR.forEach(function (t) { ipSira[t.id] = rast(t.ip.length); });
-    function sakla() { if (a.kaydet({ k: kagitlar }) === false) a.bildir('Kâğıtlar kaydedilemedi. Tarayıcının kayıt izni kapalı olabilir.'); }
+    // Yarım kalan yazı (tas) ve seçili tür (tt) de saklanır; etkinlik yanlışlıkla kapanırsa kaybolmaz
+    function sakla() { if (a.kaydet({ k: kagitlar, tas: alan.value.slice(0, EN_UZUN), tt: tur.id }) === false) a.bildir('Kâğıtlar kaydedilemedi. Tarayıcının kayıt izni kapalı olabilir.'); }
     function tarih(z) { return new Date(z).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); }
+    function once(z) { var g = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(z).setHours(0, 0, 0, 0)) / 864e5); return g < 1 ? '' : g === 1 ? ' (dün)' : g < 7 ? ' (' + g + ' gün önce)' : g < 60 ? ' (' + Math.floor(g / 7) + ' hafta önce)' : g < 365 ? ' (' + Math.floor(g / 30) + ' ay önce)' : ' (bir yıldan uzun süre önce)'; }
     function turAdi(id) { var t = TUR.find(function (x) { return x.id === id; }); return t ? t.ad : ''; }
 
     /* ----- İskelet ----- */
@@ -116,15 +132,16 @@ DO.atolye.ekle({
     /* ----- Yazma tarafı ----- */
     var soru = el('p', { class: 'mk-soru', 'aria-live': 'polite' });
     var turler = el('fieldset', { class: 'mk-turler' }, [el('legend', {}, 'Teşekkürün kime ya da neye?'), el('div', { class: 'mk-cipler' }, TUR.map(function (t) {
-      return el('label', {}, [el('input', { type: 'radio', name: 'mk-tur', value: t.id, checked: t === tur, onchange: function () { tur = t; ipucu(0); } }), el('span', {}, t.ad)]);
+      return el('label', {}, [el('input', { type: 'radio', name: 'mk-tur', value: t.id, checked: t === tur, onchange: function () { tur = t; ipucu(0); sakla(); } }), el('span', {}, t.ad)]);
     }))]);
-    var alan = el('textarea', { class: 'mk-alan', maxlength: EN_UZUN, rows: 4, placeholder: 'Bir sözcük de yeter.', oninput: kalan });
-    var kalanY = el('span', { class: 'mk-kalan' });
+    var alan = el('textarea', { class: 'mk-alan', maxlength: EN_UZUN, rows: 4, placeholder: 'Bir sözcük de yeter.', 'aria-label': 'Kâğıdına yaz', 'aria-describedby': 'mk-kalan', 'aria-keyshortcuts': 'Control+Enter', oninput: function () { kalan(); sakla(); },
+      onkeydown: function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); birak(false); } } });
+    var kalanY = el('span', { class: 'mk-kalan', id: 'mk-kalan' });
     var kagit = el('label', { class: 'mk-kagit' }, [el('span', { class: 'mk-kagit-ad' }, 'Kâğıdına yaz'), alan, kalanY]);
     var renkAd = el('span', {}), renkler = el('fieldset', { class: 'mk-renkler' }, [el('legend', {}, ['Kâğıt: ', renkAd]), el('div', {}, KAGIT.map(function (k, i) {
       return el('label', { class: 'mk-r' + i }, [el('input', { type: 'radio', name: 'mk-renk', value: i, checked: i === renk, 'aria-label': k.ad, onchange: function () { renk = i; renkle(); } }), a.ikon('check')]);
     }))]);
-    var at = el('button', { type: 'button', class: 'dugme', onclick: function () { birak(false); } }, 'Katla ve kavanoza at');
+    var at = el('button', { type: 'button', class: 'dugme', title: 'Kısayol: Ctrl + Enter', onclick: function () { birak(false); } }, 'Katla ve kavanoza at');
     var zor = el('div', { class: 'not mk-zor', hidden: true, tabindex: '-1' }, [
       el('p', {}, 'Zorunda değilsin. Bazı günler teşekkür edecek bir şey bulunmaz, bu da o günün gerçeği. Minnet duymak, seni üzen şeyi yok saymak değildir; seni inciten birine teşekkür borcun da yok.'),
       el('p', {}, 'Ağır gelen bir şey varsa bunu güvendiğin bir yetişkinle konuşabilirsin. Kavanoz ise bekler.'),
@@ -209,7 +226,7 @@ DO.atolye.ekle({
       if (!bos && !m) { a.bildir('Kâğıt henüz boş. Bir sözcük bile yeter.'); alan.focus(); return; }
       if (kagitlar.length >= EN_COK) { a.bildir('Kavanoz ağzına kadar dolu. Listeden birkaç kâğıt çıkarırsan yer açılır.'); listeD.open = true; return; }
       if (acikK) katla(true);
-      var k = { m: m, t: bos ? '' : tur.id, r: renk, z: Date.now() }; kagitlar.push(k); if (m) buGun.push(m); silinen = null; sakla(); mesgul = true;
+      var k = { m: m, t: bos ? '' : tur.id, r: renk, z: Date.now() }; kagitlar.push(k); if (m) { buGun.push(m); buTur.push(tur); } silinen = null; sakla(); mesgul = true;
       if (bos) { zor.hidden = true; zorD.setAttribute('aria-expanded', 'false'); at.focus({ preventScroll: true }); }
       function indi() {
         mesgul = false; dusur(k);
@@ -217,7 +234,7 @@ DO.atolye.ekle({
       }
       if (a.sakin || !kagit.animate) { if (!bos) temizleAlan(); sahne.scrollIntoView({ block: 'nearest' }); indi(); } else ucur(m, indi, bos);
     }
-    function temizleAlan() { alan.value = ''; kalan(); renk = (renk + 1 + rast(KAGIT.length - 1)) % KAGIT.length; renkler.querySelectorAll('input')[renk].checked = true; renkle(); ipucu(1); }
+    function temizleAlan() { alan.value = ''; kalan(); sakla(); renk = (renk + 1 + rast(KAGIT.length - 1)) % KAGIT.length; renkler.querySelectorAll('input')[renk].checked = true; renkle(); ipucu(1); }
     // Kâğıdın bir kopyası önce alttan, sonra yandan katlanır; ardından kavanozun ağzına uçar
     function ucur(metin, bitti, bos) {
       var r = kagit.getBoundingClientRect(), o = kok.getBoundingClientRect(), G = r.width, Y = r.height;
@@ -244,9 +261,9 @@ DO.atolye.ekle({
     function cek() { var l = kagitlar.filter(function (k) { return k !== sonCekilen && k !== acikK; }); if (!l.length) l = kagitlar.filter(function (k) { return k !== acikK; }); if (l.length) ac(l[rast(l.length)]); }
     var acikE = null, donus = null;
     function ac(k) {
-      if (mesgul) return; if (acikK) katla(true); donus = document.activeElement; acikK = sonCekilen = k; cisimAl(k); calistir(); a.nota(660, .3, { guc: .03 });
+      if (mesgul) return; if (acikK) katla(true); donus = document.activeElement; acikK = sonCekilen = k; okunan++; cisimAl(k); calistir(); a.nota(660, .3, { guc: .03 });
       acikE = el('div', { class: 'mk-acik', role: 'group', 'aria-label': 'Açılan kâğıt', onclick: function (e) { if (e.target === acikE) katla(); } }, el('div', { class: 'mk-kagit mk-okunan mk-r' + k.r, tabindex: '-1' }, [
-        el('p', { class: 'mk-tarih' }, tarih(k.z) + (k.t ? ' · ' + turAdi(k.t) : '')), k.m ? el('p', { class: 'mk-metin' }, k.m) : el('p', { class: 'mk-metin mk-soluk' }, 'Bu kâğıt boş. O gün yazmak istememiştin, kâğıt yine de burada.'),
+        el('p', { class: 'mk-tarih' }, tarih(k.z) + once(k.z) + (k.t ? ' · ' + turAdi(k.t) : '')), k.m ? el('p', { class: 'mk-metin' }, k.m) : el('p', { class: 'mk-metin mk-soluk' }, 'Bu kâğıt boş. O gün yazmak istememiştin, kâğıt yine de burada.'),
         el('div', { class: 'mk-acik-d' }, [el('button', { type: 'button', class: 'mk-kd', onclick: function () { katla(); } }, 'Geri katla'), el('button', { type: 'button', class: 'mk-kd mk-cizgili', onclick: cikar }, [a.ikon('trash-2'), 'Çıkar'])])]));
       sahne.append(acikE); acikE.firstChild.focus({ preventScroll: true }); sahne.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' }); geriAl.hidden = true; durum.textContent = 'Bir kâğıt açıldı.';
     }
@@ -270,15 +287,22 @@ DO.atolye.ekle({
       var n = kagitlar.length; geriAl.hidden = !silinen; durum.textContent = soz || (n ? 'Kavanozda ' + n + ' kâğıt var. Birine dokunursan açılır.' : 'Kavanoz şimdilik boş. İlk kâğıdı sen bırakabilirsin.');
       svg.setAttribute('aria-label', 'Akşam vakti pencere önünde bir cam kavanoz. ' + (n ? 'İçinde katlanmış ' + n + ' kâğıt var.' : 'İçi boş.')); cekD.disabled = sallaD.disabled = !n; sahne.classList.toggle('mk-dolu', !!n);
       listeD.hidden = !n; ozetS.textContent = 'Kâğıtları liste olarak gör (' + n + ')';
+      var odakS = [].indexOf.call(listeU.querySelectorAll('button'), document.activeElement); // liste yeniden çizilince odak kaybolmasın
       listeU.replaceChildren.apply(listeU, kagitlar.slice().reverse().map(function (k) { return el('li', {}, el('button', { type: 'button', onclick: function () { ac(k); } }, [el('span', { class: 'mk-pul mk-r' + k.r, 'aria-hidden': 'true' }), el('span', { class: 'mk-satir' }, k.m || 'Boş kâğıt'), el('small', {}, tarih(k.z))])); }));
+      if (odakS >= 0) { var ld = listeU.querySelectorAll('button'); (ld[Math.min(odakS, ld.length - 1)] || cekD).focus({ preventScroll: true }); }
       bosD.replaceChildren(el('button', { type: 'button', class: 'dugme sade', onclick: sor }, [a.ikon('trash-2'), 'Kavanozu boşalt']));
     }
     function sor() { var evet = el('button', { type: 'button', class: 'dugme ikincil', onclick: bosalt }, 'Evet, boşalt'); bosD.replaceChildren(el('span', {}, 'Bütün kâğıtlar çıkarılsın mı?'), evet, el('button', { type: 'button', class: 'dugme sade', onclick: function () { yenile(); bosD.firstChild.focus(); } }, 'Vazgeç')); evet.focus(); }
     function bitir() {
-      if (acikK) katla(true); var n = buGun.length;
-      a.bitir({ baslik: 'Kavanoz pencerenin önünde', metin: n ? 'Bugün yazdıkların içeride duruyor. İstersen birini sahibine kendi sözlerinle söyleyebilirsin; istemezsen kavanozda kalması da yeter.' : 'Bugün bir şey yazmadın, bu da olur. Kavanoz yerinde duruyor; canın istediğinde bir kâğıt bırakır ya da eski bir kâğıdı okursun.',
-        duygular: ['Minnettarlık', 'Sevinç', 'Şefkat'], not: n ? 'Minnet kavanozumdan: ' + buGun.map(function (m) { return '“' + m + '”'; }).join(' ') : '' });
+      if (acikK) katla(true); var n = buGun.length, duygular = ['Minnettarlık'];
+      buTur.forEach(function (t) { if (duygular.indexOf(t.d) < 0) duygular.push(t.d); }); ['Sevinç', 'Şefkat'].forEach(function (d) { if (duygular.length < 3 && duygular.indexOf(d) < 0) duygular.push(d); });
+      a.bitir({ baslik: 'Kavanoz pencerenin önünde',
+        metin: n ? 'Bugün kavanoza ' + n + ' kâğıt bıraktın. İstersen ' + (n > 1 ? 'birini' : 'yazdığını') + ' sahibine kendi sözlerinle söyleyebilirsin; istemezsen kavanozda kalması da yeter. Yazarken içinden geçen duygu aşağıdakilerden biri olabilir.'
+          : okunan ? 'Bugün yeni bir kâğıt yazmadın ama eski kâğıtlarını okudun. Eski bir teşekkürü yeniden hatırlamak da iyi gelebilir. Kavanoz yerinde duruyor.'
+            : 'Bugün bir şey yazmadın, bu da olur. Kavanoz yerinde duruyor; canın istediğinde bir kâğıt bırakır ya da eski bir kâğıdı okursun.',
+        duygular: duygular.slice(0, 3), not: n ? 'Minnet kavanozumdan: ' + buGun.map(function (m) { return '“' + m + '”'; }).join(' ') : '' });
     }
+    if (kayit && typeof kayit.tas === 'string' && kayit.tas.trim()) { alan.value = kayit.tas.slice(0, EN_UZUN); kalan(); a.sonra(function () { a.bildir('Yarım kalan yazın kâğıtta duruyor.'); }, 400); }
     renkle(); ipucu(0); doldur(); yenile();
     return function () { cisim = []; };
   }

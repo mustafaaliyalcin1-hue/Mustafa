@@ -23,7 +23,7 @@ var COCUK = [
     on: S('c9954f M-76 2C-94-44-82-92-44-106C-30-122 6-124 22-112C62-112 92-60 76 2C74-22 70-36 60-48C50-44 42-50 36-60C26-46 6-46-2-62C-14-46-34-44-42-58C-50-44-68-34-76 2Z|e3ba7c/3.5 M-52-88q14-16 32-12M-6-104q22-8 36 8M46-88q14 10 16 24') }
 ];
 /* Ayarlar: anahtar → [ad, sol uç, sağ uç] */
-var AYAR = { ic: ['Kaşın iç ucu', 'aşağıda', 'yukarıda'], dis: ['Kaşın dış ucu', 'aşağıda', 'yukarıda'], goz: ['Göz kapağı', 'kapalı', 'iri açık'], bx: ['Bakış, yana', 'sola', 'sağa'], by: ['Bakış, dikey', 'yukarı', 'aşağı'], kose: ['Ağız köşeleri', 'aşağıda', 'yukarıda'], ac: ['Ağzın açıklığı', 'kapalı', 'açık'], gen: ['Ağzın genişliği', 'dar', 'geniş'], egim: ['Yana eğim', 'sola', 'sağa'], on: ['Öne ve arkaya', 'çene yukarıda', 'baş önde'], don: ['Dönüş', 'sola', 'sağa'], al: ['Yanaklar', 'solgun', 'kızarık'] };
+var AYAR = { ic: ['Kaşın iç ucu', 'aşağıda', 'yukarıda'], dis: ['Kaşın dış ucu', 'aşağıda', 'yukarıda'], goz: ['Göz kapağı', 'kapalı', 'iri açık'], bx: ['Bakış: sağ-sol', 'sola', 'sağa'], by: ['Bakış: yukarı-aşağı', 'yukarı', 'aşağı'], kose: ['Ağız köşeleri', 'aşağıda', 'yukarıda'], ac: ['Ağzın açıklığı', 'kapalı', 'açık'], gen: ['Ağzın genişliği', 'dar', 'geniş'], egim: ['Yana eğim', 'sola', 'sağa'], on: ['Öne-arkaya eğim', 'çene yukarıda', 'baş önde'], don: ['Dönüş', 'sola', 'sağa'], al: ['Yanaklar', 'solgun', 'kızarık'] };
 function alt(k) { return /^(goz|ac|al)$/.test(k) ? 0 : -100; } // bu üçü 0…100, ötekiler -100…100
 var GRUP = { 'Kaş': ['ic', 'dis'], 'Göz': ['goz', 'bx', 'by'], 'Ağız': ['kose', 'ac', 'gen'], 'Baş': ['egim', 'on', 'don', 'al'] };
 function yuzu(o) { return Object.assign({ ic: 0, dis: 0, goz: 55, bx: 0, by: 0, kose: 0, ac: 0, gen: 0, egim: 0, on: 0, don: 0, al: 15 }, o); }
@@ -85,6 +85,14 @@ var SAHNE = [
     bg: 'cfe6e2 0 0 480 400|a7cf9a M0 210q80-60 170-26t170-14 140 2v228H0z|7fb377 M0 290q130-26 250-6t230-10v126H0z|7b5a44/13 M70 280V150M70 200l-30-30M70 186l26-30|5c9463 o 70 96 56|4f8456 o 26 136 34|6ba472 o 112 136 34|46566a/9 M432 290V130|ffe3a3 M414 130h36l-7-34h-22z|46566a/5 M414 130h36l-7-34h-22z|ffe M350 50q10-18 26-8 18-10 26 8 12 2 8 12h-66q-6-8 6-12z|b5743f/20 M20 316h440M20 346h440',
     on: 'a5652f 0 384 480 16|e39a4b M282 386q-6-46 44-48 34 0 54 18 20 8 22 30zM280 342l-2-24 20 12zM328 342l4-24-21 11z|e39a4b/13 M402 384q26-2 22-28|e9a75b o 304 352 27 23|322/4 M290 350h9M311 350h9|9a5a22/3 M304 358v4M304 362q-5 5-9 1M304 362q5 5 9 1M346 344l-5 16M364 348l-5 16',
     oku: { 'Şefkat': 'Küçük bir canlıya usulca yaklaşmak istiyor olabilir.', 'Merak': 'Kedinin ne yapacağını düşünüyor olabilir.', 'Tedirginlik': 'Kedilerden çekiniyorsa mesafesini ayarlıyor olabilir.', 'Sevinç': 'Sıradan bir yolda hoş bir şeyle karşılaştı.', 'Özlem': 'Bu kedi ona bir zamanlar tanıdığı başka bir kediyi hatırlatmış olabilir.' }, soru: 'Kedileri sever misin, yoksa çekinir misin?' },
+  { kol: 1, ad: 'Yeni sıra arkadaşı', soz: 'Sınıfa bugün yeni bir öğrenci geldi. Öğretmen onu {A} ile aynı sıraya oturttu.',
+    bg: 'dfe8dc 0 0 480 400|b7c9b0 0 250 480 150|ffe 340 30 116 130 4|a9d3de 350 40 96 110|ffe/6 M398 40v110M350 96h96|7b5a44 24 70 120 8|c65 M40 78h26l6 70H34z|3e6f94 M92 78h26l8 78H84z|322/4 M53 68v10M105 68v10',
+    on: 'b97a43 0 352 480 48|d69a60 0 352 480 7|5d9a8d 40 366 84 22 9|ffe/3 M56 377h52|ffe M318 364l84-6 6 34-84 6z|7a6bb0/4 M334 376l50-4M336 388l36-3|e0a43a M428 352q-4-58 30-62h22v62z|c4862a/5 M448 300v44',
+    oku: { 'Merak': 'Yanına oturan kişinin nasıl biri olduğunu anlamaya çalışıyor olabilir.', 'Heyecan': 'Yeni biriyle tanışmak ona iyi gelmiş olabilir.', 'Tedirginlik': 'Anlaşıp anlaşamayacaklarını henüz bilmiyor.', 'Şefkat': 'Yeni bir okula gelmenin zor olduğunu düşünüyor olabilir.', 'Özlem': 'Eski sıra arkadaşı başka sıraya geçti; aklı onda kalmış olabilir.' }, soru: 'Yeni sıra arkadaşınla ilk ders nasıl geçti?' },
+  { kol: 2, ad: 'Resim sergisi', soz: 'Okul koridorunda resim sergisi açıldı. {A} kendi resmini panonun tam ortasında gördü.',
+    bg: 'e9e2d2 0 0 480 400|c79a66 14 28 452 232 8|ffe 34 50 96 76 3|f2c14e o 58 72 10|6fae68 M34 112q26-22 48-8t48-4v26H34z|ffe 40 146 88 84 3|4c7196 M52 200h64l-10 16H62z|c65 M84 196v-36l22 36z|ffe 350 46 96 80 3|c65 M372 112v-26l24-18 24 18v26z|4c7196 390 96 12 16|ffe 356 146 86 84 3|7a6bb0 o 386 180 16|5d9a8d o 412 198 18|e0a43a/5 M368 218h62|a33 o 82 54 4|a33 o 84 150 4|a33 o 398 50 4|a33 o 399 150 4|cdbf9f 0 300 480 100|9a8a6a/5 M0 300h480',
+    on: '46566a/6 M62 400v-46|ffe 28 320 68 36 3|d99/3 M38 332h46M38 343h30',
+    oku: { 'Gurur': 'Emek verdiği resim herkesin göreceği yerde duruyor.', 'Utanç': 'Gelip geçen herkesin resmine bakması onu sıkmış olabilir.', 'Hayret': 'Resminin ortaya asılmasını beklemiyor olabilir.', 'Sevinç': 'Resminin beğenildiğini düşünüyor olabilir.', 'Kaygı': '“Ya beğenmezlerse?” diye düşünüyor olabilir.' }, soru: 'Resmini orada görmek sana nasıl geldi?' },
   { kol: 2, ad: 'Perde arkası', soz: 'Okul gösterisinin başlamasına iki dakika var. {A} perdenin kenarında sırasını bekliyor.',
     bg: '2b2233 0 0 480 400|f6e2a8 M300 0L210 400H480V0z|fbeec6 M330 0L262 400H480V0z|a8323a M0 0h176q-20 90 0 200t-14 200H0z|7f2029/7 M40 0q-14 120 0 220t-8 180M92 0q-14 120 0 220t-8 180M140 0q-14 110 0 210t-10 190|c23f45 M0 0h480v26q-30 30-60 0-30 30-60 0-30 30-60 0-30 30-60 0-30 30-60 0-30 30-60 0-30 30-60 0-30 30-60 0z|46566a/7 M428 340V190l-22-18M404 344h48|46566a o 402 168 13',
     on: '8a5a34 0 380 480 20|46566a 22 342 84 38|e0a43a/5 M34 356h.1M50 356h.1M66 356h26M34 368h58',
@@ -100,7 +108,7 @@ function resim(c, s, sh, ek) { return `<svg viewBox="0 0 480 400" ${ek || 'aria-
 
 var KAPAK = '<svg viewBox="0 0 320 180"><rect width="320" height="180" fill="#f1e6cd"/>' + [0, 3, 4].map((i, n) => { var x = 8 + n * 103, y = 13 + n % 2 * 5; return `<g transform="rotate(${[-1.6, .8, -.6][n]} ${x + 49} 90)"><rect x="${x}" y="${y}" width="98" height="148" rx="3" fill="#fffdf6" stroke="#d3c193"/>${resim(COCUK[0], yuzu({ ic: 62, dis: 5, goz: 72, bx: 40, kose: 12, ac: 10, egim: 22, al: 30 }), SAHNE[i], `preserveAspectRatio="xMidYMid slice" x="${x + 5}" y="${y + 5}" width="88" height="138"`)}</g>`; }).join('') + '</svg>';
 
-var DAVET = ['Yalnızca kaşları oynat. Yüz ne kadar değişti?', 'Bir gülümseme kur, sonra gözleri kıs. Gülümseme hâlâ aynı mı?', 'Bakışı yana kaydır. Sanki aklında ne var?', 'Parçaları birbirine uymayan bir yüz kur: gülen ağız, çatık kaş gibi.', 'Başı öne eğ, bakışı yukarı kaldır. Sonra tersini dene.', 'Gözleri kapat. Geriye kalan parçalar ne anlatıyor?'];
+var DAVET = ['Yalnızca kaşları oynat. Yüz ne kadar değişti?', 'Bir gülümseme kur, sonra gözleri kıs. Gülümseme hâlâ aynı mı?', 'Bakışı yana kaydır. Sence aklında ne var?', 'Parçaları birbirine uymayan bir yüz kur: gülen ağız, çatık kaş gibi.', 'Başı öne eğ, bakışı yukarı kaldır. Sonra tersini dene.', 'Gözleri kapat. Geriye kalan parçalar ne anlatıyor?', 'Kaşın yalnızca iç ucunu kaldır. Yüz ne anlatmaya başladı?', 'Yanakları kızart, başka hiçbir şeye dokunma. Yüz şimdi nasıl görünüyor?'];
 
 /* Yüzü sözle anlatır (ekran okuyucu ve geri bildirim için) */
 function tarif(s) {
@@ -167,13 +175,13 @@ DO.atolye.ekle({
     a.dinle(svg, 'pointermove', e => { if (!tutan) return; var t = tutan.t, y = {}; function koy(k, ilk, d) { y[k] = M.round(sinir(ilk + d * tutan.o, alt(k), 100)); } if (t[0]) koy(t[0], tutan.hx, (e.clientX - tutan.x) * t[2]); koy(t[1], tutan.hy, (e.clientY - tutan.y) * t[3]); git(y, true); });
     ['pointerup', 'pointercancel'].forEach(n => { a.dinle(svg, n, () => { tutan = null; ciz(); }); });
 
-    var hazir = K('yz-hazir'), kim = el('div', { class: 'yz-kim', role: 'radiogroup', 'aria-label': 'Kimin yüzü' }), dv = M.floor(M.random() * 6), davet = el('span', { 'aria-live': 'polite' }, DAVET[dv]);
+    var hazir = K('yz-hazir'), kim = el('div', { class: 'yz-kim', role: 'radiogroup', 'aria-label': 'Kimin yüzü' }), dv = M.floor(M.random() * DAVET.length), davet = el('span', { 'aria-live': 'polite' }, DAVET[dv]);
     function kucuk(cc, y, v) { return `<svg viewBox="${v || '-80 -78 160 176'}" aria-hidden="true">${yuz(cc, yuzu(y))}</svg>`; }
     function hazirCiz() { HAZIR.forEach((h, i) => { hazir.children[i].firstChild.innerHTML = kucuk(c, h[1]); }); }
     HAZIR.forEach(h => { hazir.append(el('button', { type: 'button', onclick: () => { git(yuzu(h[1])); } }, [el('span', { class: 'yz-bas' }), h[0]])); });
     COCUK.forEach(x => { kim.append(el('label', {}, [el('input', { type: 'radio', name: 'yz-c', checked: x === c, onchange: () => { c = x; ciz(); hazirCiz(); anlat(); } }), el('span', { class: 'yz-bas', html: kucuk(x, { kose: 25 }, '-112 -136 224 246') }), x.ad])); });
     kurB.append(
-      K('yz-pano', [sekme, cub, el('p', { class: 'yz-davet' }, [davet, D('sade', a.ikon('shuffle'), 'Başka öneri', () => { davet.textContent = DAVET[dv = (dv + 1) % 6]; })])]),
+      K('yz-pano', [sekme, cub, el('p', { class: 'yz-davet' }, [davet, D('sade', a.ikon('shuffle'), 'Başka öneri', () => { davet.textContent = DAVET[dv = (dv + 1) % DAVET.length]; })])]),
       K('yz-alt', [soyle, K('at-dugmeler', [D('', a.ikon('arrow-right'), 'Sahneye koy', sahneyeKoy),
         D('ikincil', a.ikon('dices'), 'Rastgele yüz', () => { var y = {}; Object.keys(DUZ).forEach(k => { y[k] = M.round((alt(k) + M.random() * (100 - alt(k))) * (/egim|on$/.test(k) ? .6 : 1) / 5) * 5; }); git(y); }),
         D('sade', a.ikon('download'), 'Resmi indir', () => { indir(resim(c, hedef, DUVAR), 'yuz-atolyesi'); })])]),
@@ -182,7 +190,7 @@ DO.atolye.ekle({
 
     /* 2. Aynı yüz, üç sahne */
     var sahB = el('section', { class: 'yz-sah', 'aria-label': 'Üç sahne', hidden: true }), deste = [[], [], []], uc = [], sira = 0, imza = '';
-    var serit = el('ol', { class: 'yz-serit' }), buyuk = K('yz-buyuk'), bas = el('h3', { tabindex: '-1' }), oyku = el('p', { class: 'yz-oyku' }), sec = el('div', { class: 'yz-sec', role: 'group', 'aria-label': 'Olası duygular' }), yorum = el('div', { class: 'yz-yorum', role: 'status' });
+    var serit = el('ol', { class: 'yz-serit', 'aria-label': 'Sahneler' }), buyuk = K('yz-buyuk'), bas = el('h3', { tabindex: '-1' }), oyku = el('p', { class: 'yz-oyku' }), sec = el('div', { class: 'yz-sec', role: 'group', 'aria-label': 'Olası duygular' }), yorum = el('div', { class: 'yz-yorum', role: 'status' });
     var sonraki = D('', null, '', () => { if (sira < 2) goster(sira + 1); else bitis(); }), indirD = D('ikincil', a.ikon('download'), 'Şeridi indir', () => { indir(seritSvg(), 'ayni-yuz-uc-sahne', 1500); });
     var degis = D('ikincil', a.ikon('shuffle'), 'Bu sahneyi değiştir', () => { uc[sira] = { sh: cek(uc[sira].sh.kol), oku: [] }; goster(sira); }), yeni = D('ikincil', a.ikon('shuffle'), 'Üç yeni sahne', () => { dagit(); goster(0); });
     sahB.append(serit, K('yz-ana', [buyuk, K('yz-metin', [bas, oyku, el('p', { class: 'yz-soru' }, 'Sence ne hissediyor olabilir? Birden çok sözcük seçebilirsin.'), sec, yorum])]),
@@ -200,7 +208,7 @@ DO.atolye.ekle({
       sonMu(false); sira = i; var x = uc[i], sh = x.sh;
       serit.replaceChildren.apply(serit, uc.map((y, j) => { return el('li', {}, el('button', { type: 'button', 'aria-current': j === i ? 'step' : null, onclick: () => { goster(j); } }, [el('span', { html: resim(c, hedef, y.sh) }), el('strong', {}, y.sh.ad), el('small', {}, dedin(y))])); }));
       buyuk.innerHTML = resim(c, hedef, sh, 'role="img"'); buyuk.firstChild.setAttribute('aria-label', sh.ad + '. ' + sozlu());
-      bas.textContent = sh.ad; oyku.textContent = sh.soz.replace('{A}', c.ad).replace('{Ae}', c.e);
+      bas.replaceChildren(el('small', {}, 'Sahne ' + (i + 1) + '/3 '), sh.ad); oyku.textContent = sh.soz.replace('{A}', c.ad).replace('{Ae}', c.e);
       sec.replaceChildren.apply(sec, Object.keys(sh.oku).map(function (ad) { return el('button', { type: 'button', 'data-kume': DO.duygu(ad).kume, 'aria-pressed': String(x.oku.indexOf(ad) >= 0), onclick: function () { var n = x.oku.indexOf(ad); if (n < 0) x.oku.push(ad); else x.oku.splice(n, 1); this.setAttribute('aria-pressed', String(n < 0)); serit.children[i].querySelector('small').textContent = dedin(x); yorumla(); } }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), ad]); }));
       yorumla(); sonraki.replaceChildren(a.ikon('arrow-right'), i < 2 ? 'Sıradaki sahne' : 'Üçünü yan yana koy'); bas.focus({ preventScroll: true }); kaydir(kok);
     }
@@ -221,7 +229,7 @@ DO.atolye.ekle({
       var hep = []; uc.forEach(x => { x.oku.forEach(o => { if (hep.indexOf(o) < 0) hep.push(o); }); });
       var ortak = hep.find(o => uc.every(x => x.oku.indexOf(o) >= 0));
       sonMu(true); a.bitir({ baslik: 'Üç sahne, bir yüz', duygular: hep.slice(0, 5), not: hep.length ? 'Yüz Atölyesi: Aynı yüzü üç sahnede okudum. ' + uc.map(x => x.sh.ad + ': ' + (virgul(x.oku) || 'sözcük seçmedim')).join('. ') + '.' : '',
-        metin: !hep.length ? 'Hiç sözcük seçmedin. Bir yüze bakıp emin olamamak da olağan; o zaman sormak iyi bir yoldur.' : ortak ? `“${ortak}” üç sahnede de var. Yüz bu kez sahneden ağır basmış olabilir. Kaşı ya da ağzı biraz değiştirip yeniden bakabilirsin.` : 'Yüzün tek çizgisi bile değişmedi; değişen, çevresiydi. Birinin yüzünü okurken nerede olduğuna ve ne yaşadığına da bakıyoruz.' });
+        metin: !hep.length ? 'Hiç sözcük seçmedin. Bir yüze bakıp emin olamamak da olağan; o zaman sormak iyi bir yoldur.' : ortak ? `“${ortak}” üç sahnede de var. Yüz bu kez sahneden ağır basmış olabilir. Kaşı ya da ağzı biraz değiştirip yeniden bakabilirsin.` : 'Yüzün tek çizgisi bile değişmedi; değişen, çevresiydi. Birinin yüzünü okurken nerede olduğuna ve ne yaşadığına da bakıyoruz. Emin olamadığında en kısa yol sormaktır.' + (uc.some(x => !x.oku.length) ? ' Sözcük seçmediğin sahneye şeritten dokunup dönebilirsin.' : '') });
       kaydir(kok);
     }
     kok.append(kurB, sahB); grupSec(0); hazirCiz(); cubuklar(); anlat();

@@ -1,7 +1,7 @@
 <section class="bolum" id="takvim"><h2><span class="no">7</span> Örnek Uygulama Takvimi</h2>
 <p class="giris">Takvim iki parçadan oluşur: 0-9. hafta hazırlık, ölçüm ve oturumları kapsayan on haftalık uygulama; 13-14. hafta izleme.</p>
 <p>10-12. haftalarda planlı etkinlik yoktur. Bu ara, etkinin oturumlar bittikten sonra da sürüp sürmediğini görebilmek içindir.</p>
-<figure class="tk-gantt">
+<figure class="tk-gantt" role="group" aria-label="Uygulama takvimi çizelgesi">
 <div class="tk-satir tk-eksen" aria-hidden="true"><span class="tk-ad"></span><div class="tk-hafta"><b style="grid-column:1/11">Uygulama: 0-9. hafta</b><b style="grid-column:14/16" class="tk-son">İzleme</b><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span></div></div>
 <div class="tk-grup"><h4>Hazırlık</h4><ul>
 <li class="tk-satir"><span class="tk-ad">İzinler, onam formları, pilot metin havuzu<small>0. hafta</small></span><div class="tk-iz" aria-hidden="true"><i class="tk-cubuk tk-diger" style="grid-column:1/2"></i></div></li>
@@ -20,7 +20,7 @@
 <li class="tk-satir"><span class="tk-ad">Planlanan karşılaştırma uygulaması<small>2-4 ve 6-8. hafta</small></span><div class="tk-iz" aria-hidden="true"><i class="tk-cubuk tk-oturum" style="grid-column:3/6"></i><i class="tk-cubuk tk-oturum" style="grid-column:7/10"></i></div></li>
 <li class="tk-satir"><span class="tk-ad">Sistemin gruba sunulması<small>13-14. hafta, izleme testinden sonra</small></span><div class="tk-iz" aria-hidden="true"><i class="tk-cubuk tk-diger" style="grid-column:14/16"></i></div></li>
 </ul></div>
-<figcaption><span><i class="tk-ornek tk-olcum"></i>Ölçüm</span><span><i class="tk-ornek tk-oturum"></i>Oturum veya uygulama</span><span><i class="tk-ornek tk-diger"></i>Hazırlık, ara değerlendirme, sunum</span></figcaption>
+<figcaption><span><i class="tk-ornek tk-olcum"></i>Ölçüm</span><span><i class="tk-ornek tk-oturum"></i>Oturum veya uygulama</span><span><i class="tk-ornek tk-diger"></i>Hazırlık, ara değerlendirme, sunum</span><span><i class="tk-ornek tk-bos"></i>Planlı etkinlik yok</span></figcaption>
 </figure>
 
 <h3>Haftalara göre etkinlikler</h3>
@@ -46,12 +46,12 @@
 <section class="bolum" id="riskler"><h2><span class="no">8</span> Riskler ve Sınırlılıklar</h2>
 <p class="giris">Yedi risk, gerçekleşme olasılığı ve araştırmaya etkisi bakımından aşağıda konumlandırılmıştır.</p>
 <p class="not uyari"><strong>Yerleşim öneridir.</strong> Olasılık ve etki düzeyleri veriye değil ön değerlendirmeye dayanır; proje ekibi kendi okulunun koşullarına göre yeniden belirlemelidir.</p>
-<figure class="rk-sekil">
+<figure class="rk-sekil" role="group" aria-label="Risk matrisi">
 <table class="rk-matris"><caption class="gizli-metin">Risklerin olasılık ve etki düzeyine göre önerilen yeri</caption>
 <thead><tr><td></td><th scope="col">Düşük<span> etki</span></th><th scope="col">Orta<span> etki</span></th><th scope="col">Yüksek<span> etki</span></th></tr></thead><tbody>
-<tr><th scope="row">Yüksek<span> olasılık</span></th><td class="rk-d2"></td><td class="rk-d3"><button type="button" class="rk-dugme" data-risk="2" aria-pressed="false"><b>2</b> Yenilik etkisi</button><button type="button" class="rk-dugme" data-risk="7" aria-pressed="false"><b>7</b> Bildirim yanlılığı</button></td><td class="rk-d4"><button type="button" class="rk-dugme" data-risk="1" aria-pressed="false"><b>1</b> Atama güçlüğü</button></td></tr>
-<tr><th scope="row">Orta<span> olasılık</span></th><td class="rk-d1"><button type="button" class="rk-dugme" data-risk="6" aria-pressed="false"><b>6</b> Teknik sorunlar</button></td><td class="rk-d2"><button type="button" class="rk-dugme" data-risk="3" aria-pressed="false"><b>3</b> Gözlenme etkisi</button></td><td class="rk-d3"><button type="button" class="rk-dugme" data-risk="4" aria-pressed="false"><b>4</b> Öğrenci kaybı</button></td></tr>
-<tr><th scope="row">Düşük<span> olasılık</span></th><td class="rk-d0"></td><td class="rk-d1"></td><td class="rk-d2"><button type="button" class="rk-dugme" data-risk="5" aria-pressed="false"><b>5</b> Zorlayıcı içerik</button></td></tr>
+<tr><th scope="row">Yüksek<span> olasılık</span></th><td class="rk-d2"></td><td class="rk-d3"><button type="button" class="rk-dugme" aria-controls="rk-ozet" data-risk="2" aria-pressed="false"><b>2</b> Yenilik etkisi</button><button type="button" class="rk-dugme" aria-controls="rk-ozet" data-risk="7" aria-pressed="false"><b>7</b> Bildirim yanlılığı</button></td><td class="rk-d4"><button type="button" class="rk-dugme" aria-controls="rk-ozet" data-risk="1" aria-pressed="false"><b>1</b> Atama güçlüğü</button></td></tr>
+<tr><th scope="row">Orta<span> olasılık</span></th><td class="rk-d1"><button type="button" class="rk-dugme" aria-controls="rk-ozet" data-risk="6" aria-pressed="false"><b>6</b> Teknik sorunlar</button></td><td class="rk-d2"><button type="button" class="rk-dugme" aria-controls="rk-ozet" data-risk="3" aria-pressed="false"><b>3</b> Gözlenme etkisi</button></td><td class="rk-d3"><button type="button" class="rk-dugme" aria-controls="rk-ozet" data-risk="4" aria-pressed="false"><b>4</b> Öğrenci kaybı</button></td></tr>
+<tr><th scope="row">Düşük<span> olasılık</span></th><td class="rk-d0"></td><td class="rk-d1"></td><td class="rk-d2"><button type="button" class="rk-dugme" aria-controls="rk-ozet" data-risk="5" aria-pressed="false"><b>5</b> Zorlayıcı içerik</button></td></tr>
 </tbody></table>
 <figcaption class="kucuk soluk">Sağ üst köşeye yaklaştıkça riskin daha önce ele alınması önerilir.<span class="ekran"> Bir riske dokunduğunuzda özeti altta açılır ve tablodaki satırı vurgulanır.</span></figcaption>
 </figure>

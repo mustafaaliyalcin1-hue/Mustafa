@@ -14,23 +14,24 @@ var SOZ={
   '0':['İçinde güneş var. Işık pencereden girip odanın köşelerine kadar uzanıyor.','Bugün ışık senden yana. Gölgeler var ama renkler yerli yerinde.','İçeride aydınlık bir gün var. Kedi bile güneşli yeri bulmuş.'],
   '1':['Bulutlar gökyüzüne oturmuş, kalkmaya niyetli görünmüyor. Işık var ama perdenin arkasında.','İçinde bulutlu bir hava var. Yağmıyor, açmıyor; bekliyor gibi.','Bugün üstünde bulutlar dolaşıyor. Kimi ağır, kimi yalnızca geçiyor.'],
   '2':['İçinde bir rüzgâr dolaşıyor. Perdeler kabarıyor, sayfalar kendiliğinden çevriliyor.','Bugün içeride her şey biraz yerinden oynuyor. Rüzgâr nereden geldiğini söylemiyor.','Hava yerinde durmuyor. Dallar, perdeler, düşünceler hep kıpırdıyor.'],
-  '3':['İçinde yağmur yağıyor. Damlalar çatıda, sen sesini dinliyorsun.','Yağmur başlamış. Nedenini bilmek şart değil, bazen yalnızca yağar.'],
+  '3':['İçinde yağmur yağıyor. Damlalar çatıda, sen sesini dinliyorsun.','Yağmur başlamış. Nedenini bilmek şart değil, bazen yalnızca yağar.','Bugün içeride yağmurlu bir gün var. Islak sokak da bir süre sonra kurur.'],
   '4':['İçinde sis var. Yakındakiler görünüyor, uzaktakiler şimdilik saklı.','Bugün yolun sonu pek seçilmiyor. Siste yavaş yürümek de yürümektir.','Her şey biraz tülün arkasında. Ne hissettiğini hemen adlandırman gerekmiyor.'],
   '01':['Güneşle bulut sırayla geçiyor. Bir aydınlık, bir gölge; ikisi de bugünün.','Bulutların arasından ışık sızıyor. Gökyüzü tek bir şeye karar vermek zorunda değil.','İçinde parçalı bir gün var. Gölge gelince ışık gitmiş olmuyor, arkada duruyor.'],
-  '02':['Güneş var, rüzgâr da var. Uçurtma çıkaranlarla şapkasını kovalayanların günü.','Hava aydınlık ama hareketli. Yerinde durmak zor, belki de gerekmiyor.'],
+  '02':['Güneş var, rüzgâr da var. Uçurtma çıkaranlarla şapkasını kovalayanların günü.','Hava aydınlık ama hareketli. Yerinde durmak zor, belki de gerekmiyor.','İçinde hem ışık hem kıpırtı var. Enerjin yerinde, yönünü rüzgâr seçiyor gibi.'],
   '03':['Bir yandan yağıyor, bir yandan güneş var. İkisi aynı gökyüzünde durabiliyor.','İçinde güneşli bir yağmur yağıyor. Gökkuşağı için ikisi de gerekiyor.','Islanıyorsun ama içerisi aydınlık. Karışık görünse de bu da bir hava.'],
-  '04':['Güneş sisin ardında soluk bir daire. Işık geliyor, yalnızca kenarları belirsiz.','Işıkla sis birbirine karışmış. İyi bir şey var ama adı henüz net değil.'],
-  '12':['Rüzgâr bulutları sürüklüyor. Gökyüzü her baktığında biraz başka.','Hava bulutlu ve hareketli. Bir şey yaklaşıyor gibi, belki de yalnızca geçiyor.'],
+  '04':['Güneş sisin ardında soluk bir daire. Işık geliyor, yalnızca kenarları belirsiz.','Işıkla sis birbirine karışmış. İyi bir şey var ama adı henüz net değil.','Sisin içinden ılık bir ışık geçiyor. Önünü tam göremesen de üşümüyorsun.'],
+  '12':['Rüzgâr bulutları sürüklüyor. Gökyüzü her baktığında biraz başka.','Hava bulutlu ve hareketli. Bir şey yaklaşıyor gibi, belki de yalnızca geçiyor.','Bulutlar yerinde durmuyor. Bugün aklın da bir konudan ötekine geçebilir.'],
   '13':['Gökyüzü alçalmış, yağmur acele etmeden yağıyor. Bugün pencere kenarı günü.','Bulutlar taşıdıklarını bırakıyor. Sokaklar ıslak, sesler yumuşak.','İçinde gri, ıslak bir gün var. Işıkları erken yakmakta sakınca yok.'],
-  '14':['Yukarısı bulut, aşağısı sis. Dünya bugün küçük ve sessiz.','Her yer birbirine benzer bir gri. Böyle günlerde yakındaki bir ışık çok işe yarar.'],
-  '23':['İçinde fırtınaya benzer bir hava var. Rüzgâr yağmuru bir o yana bir bu yana savuruyor.','Hareketli, ıslak bir hava bu. Dışarısı gürültülüyken içeride bekleyebilirsin.'],
+  '14':['Yukarısı bulut, aşağısı sis. Dünya bugün küçük ve sessiz.','Her yer birbirine benzer bir gri. Böyle günlerde yakındaki bir ışık çok işe yarar.','Gökyüzü de yol da kapalı. Bugün yavaş gitmek, kaybolmak demek değil.'],
+  '23':['İçinde fırtınaya benzer bir hava var. Rüzgâr yağmuru bir o yana bir bu yana savuruyor.','Hareketli, ıslak bir hava bu. Dışarısı gürültülüyken içeride bekleyebilirsin.','Rüzgâr da yağmur da sesini yükseltmiş. En sert fırtına bile bir yerde yorulur.'],
   '24':['Rüzgâr sisi parça parça dağıtıyor. Yol bir görünüyor, bir kayboluyor.','Sisin içinde bir esinti var. Ne olduğunu görmeden sesini duyuyorsun.','Hava hem belirsiz hem kıpır kıpır. Merakla tedirginlik böyle günlerde yan yana yürüyebilir.'],
-  '34':['Yağmurla sis birbirine karışmış. Sesler yakından, görüntüler uzaktan geliyor.','İçeride ıslak ve puslu bir hava var. Acele eden yok, yol da kaçmıyor.'],
+  '34':['Yağmurla sis birbirine karışmış. Sesler yakından, görüntüler uzaktan geliyor.','İçeride ıslak ve puslu bir hava var. Acele eden yok, yol da kaçmıyor.','Yağmur yağıyor, sis de kalkmamış. Bugün her şeyi net görmen beklenmiyor.'],
 hepsi:['Bugün gökyüzünde ne varsa hepsi sende. Kalabalık bir hava, yorulman doğal.','İçinde dört mevsim aynı güne sığmış. Hepsini birden anlamaya çalışman gerekmiyor.','Hava her dakika başka bir şey söylüyor. Şimdilik yalnızca en yakınındakini dinleyebilirsin.']
 };
 // Tahmin: [öğe, en az düzey, cümle]; öğe -1 her havada
 var TAHMIN=[[-1,0,'Akşama doğru hava değişebilir, böyle de kalabilir. İkisi de olur.'],[0,2,'Işığı biriktirmen gerekmiyor, tadını çıkarman yeter.'],[1,3,'Bulutun altında yavaşlamak serbest.'],[2,3,'Rüzgâr dinene kadar büyük kararları bekletebilirsin.'],[3,3,'Yağmur uzun sürerse yanına birini çağırabilirsin. Şemsiyenin altına iki kişi sığar.'],[4,3,'Görüş mesafesi kısa. Bugün için bir sonraki adımı görmek yeter.'],
 [-1,0,'Bu bülten yalnızca şu an için geçerli. Bir saat sonra yenisini yazabilirsin.'],[2,2,'Uçup gitmesini istemediğin bir düşünce varsa bir yere yaz.'],[3,2,'Çatının sesi iyi geliyorsa biraz daha dinle.'],
+[0,3,'Bu kadar güneşte gölgede oturan birine yer açmak kolaylaşır.'],[1,2,'Bulut geçerken beklemek de bir iştir.'],[4,2,'Sis kalkınca yol aynı yerde duruyor olacak.'],
 [-1,0,'Başkasının havası seninkinden farklı olabilir. Aynı evde iki ayrı gökyüzü bulunur.'],[-1,0,'Şimdilik bir şey yapman gerekmiyor. Havayı fark etmek de yeter.'],[-1,0,'Yarın için kesin bir şey söylenemiyor. İç hava önceden haber vermeyi pek sevmez.']];
 var ESYA=[
 {id:'semsiye',ad:'Şemsiye',ikon:'umbrella',s:'Şemsiyen açık; yağmuru durdurmaz ama altında yer açar.'},
@@ -150,7 +151,11 @@ var l=SOZ[hep?'hepsi':iki.join('')];
 return{an:l[v%l.length]+(ek==null?'':' '+OGE[ek].ek[h[ek]>2?1:0]),tahmin:sira.length?uy[(v*3+h[0]+h[1]+h[2]+h[3]+h[4])%uy.length][2]:['Sessizlik de bir hava durumudur.',TAHMIN[0][2],TAHMIN[TAHMIN.length-2][2]][v%3]};
 }
 function ozet(h){var a=OGE.map((o,i)=>h[i]?o.ad.toLocaleLowerCase('tr')+' '+o.d[h[i]]:null).filter(Boolean);return a.length?a.join(', '):'açık ve durgun bir gece'}
-function esyaSoz(l){if(!l.length)return '';if(l.length===1)return ESYA.find(x=>x.id===l[0]).s;var ad=ESYA.filter(x=>l.indexOf(x.id)>=0).map(x=>x.ad.toLocaleLowerCase('tr')),son=ad.pop();return 'Yanında '+ad.join(', ')+' ve '+son+' var.'}
+function ve(a){a=a.slice();var son=a.pop();return a.length?a.join(', ')+' ve '+son:son}
+// Kapanışta sorulur: en baskın öğeye göre (sonuncusu durgun hava için)
+var SORU=['Bu ışığı bugün sana ne getirdi: bir kişi, bir haber, yoksa küçük bir an mı?','Bulutların neyin önünde durduğunu biliyor musun? Bilmiyorsan da olur.','İçindeki rüzgârı en çok ne estiriyor: bekleyen bir iş, bir söz, yoksa bir heyecan mı?','Yağmur yağarken yanında kim olsun isterdin?','Siste şu an en net görebildiğin şey ne?','Bu durgunluk sana iyi geliyor mu, yoksa biraz boş mu?'];
+function kiyas(h,o){var art=[],az=[];OGE.forEach((x,i)=>{var ad=x.ad.toLocaleLowerCase('tr');if(h[i]>o[i])art.push(ad);else if(h[i]<o[i])az.push(ad)});return art.length||az.length?[art.length?ve(art)+' arttı':'',az.length?ve(az)+' azaldı':''].filter(Boolean).join(', ')+'.':'hava aynı.'}
+function esyaSoz(l){if(!l.length)return '';if(l.length===1)return ESYA.find(x=>x.id===l[0]).s;return 'Yanında '+ve(ESYA.filter(x=>l.indexOf(x.id)>=0).map(x=>x.ad.toLocaleLowerCase('tr')))+' var.'}
 var KISA={day:'numeric',month:'long'},YZ='500 34px Literata,serif';
 function say(h){return h.map(x=>x/4)}
 function esyaMap(l){var m={};l.forEach(x=>m[x]=1);return m}
@@ -197,9 +202,9 @@ kur:(kok,a)=>{
 
  // duygular
  var duyD=el('div',{class:'ih-secim',role:'group','aria-labelledby':'ih-b2'});
+ function oner(bas,n){var l=bas.slice(),s=[0,1,2,3,4].filter(i=>h[i]).sort((x,y)=>h[y]-h[x]);if(!s.length)s=[4,0];for(var j=0;j<6;j++)s.slice(0,3).forEach(i=>{var ad=DUYGU[i][j];if(l.length<n&&l.indexOf(ad)<0)l.push(ad)});return l}
  function duyguCiz(odak){
-  var l=sec.slice(),s=[0,1,2,3,4].filter(i=>h[i]).sort((x,y)=>h[y]-h[x]);if(!s.length)s=[4,0];
-  if(hepsi)l=DO.duygular.map(x=>x.ad);else for(var j=0;j<6;j++)s.slice(0,3).forEach(i=>{var ad=DUYGU[i][j];if(l.length<8&&l.indexOf(ad)<0)l.push(ad)});
+  var l=hepsi?DO.duygular.map(x=>x.ad):oner(sec,8);
   duyD.replaceChildren.apply(duyD,l.map(ad=>cip(sec,ad,[el('span',{class:'nokta','aria-hidden':'true'}),ad],null,{'data-kume':DO.duygu(ad).kume,'data-ad':ad})).concat(dg('ih-cip ih-hepsi',hepsi?'Daha az göster':'Bütün duygular',()=>{hepsi=!hepsi;duyguCiz(true)},{'aria-expanded':String(hepsi)})));
   if(odak)duyD.lastChild.focus({preventScroll:true});
 }
@@ -209,8 +214,9 @@ kur:(kok,a)=>{
  // kayıt
  function yazdir(){var g={};Object.keys(gunler).sort().slice(-40).forEach(k=>g[k]=gunler[k]);return a.kaydet({g:g})}
  var kayD=dg('dugme',null,()=>{
+  var on=Object.keys(gunler).filter(k=>k<bugun).sort().pop(),ot=on&&on.split('-'),bask=[0,1,2,3,4].filter(i=>h[i]).sort((x,y)=>h[y]-h[x]||x-y)[0];
   gunler[bugun]={h:h.slice(),e:esya.slice(),d:sec.slice(),n:not.value.trim(),v:v};var ok=yazdir(),b=bulten(h,v);kayYaz();acikGun=bugun;takvimCiz();gunAc(bugun);
-  a.bitir({baslik:'Bugünün havası takvimde',metin:(ok?'':'Tarayıcı kayda izin vermiyor, bu yüzden sayfa kapanınca silinir. ')+'Gün içinde hava değişirse yeniden gelip güncelleyebilirsin. Hangi öğeyi ayarlarken biraz durup düşündün?',duygular:sec.slice(0,4),not:'İç hava bültenim, '+tarih(simdi,KISA)+': '+b.an+(not.value.trim()?' '+not.value.trim():'')});
+  a.bitir({baslik:'Bugünün havası takvimde',metin:(ok?'':'Tarayıcı kayda izin vermiyor, bu yüzden sayfa kapanınca silinir. ')+'Bugün: '+ozet(h)+'. '+(on?'Bir önceki kaydına ('+tarih(new Date(+ot[0],ot[1]-1,+ot[2]),KISA)+') göre '+kiyas(h,gunler[on].h)+' ':'')+SORU[bask==null?5:bask]+(sec.length?'':' Duygu seçmedin; bu havaya sık eşlik eden birkaç sözcük aşağıda.')+' Gün içinde hava değişirse yeniden gelip güncelleyebilirsin.',duygular:sec.length?sec.slice(0,4):oner([],3),not:'İç hava bültenim, '+tarih(simdi,KISA)+': '+b.an+(not.value.trim()?' '+not.value.trim():'')});
 });
  function kayYaz(){kayD.replaceChildren(a.ikon('calendar-days'),gunler[bugun]?'Bugünün havasını güncelle':'Bugünün havasını kaydet')}kayYaz();
  var pngD=dg('dugme ikincil',[a.ikon('download'),'Resim olarak indir'],resim);
@@ -222,7 +228,7 @@ kur:(kok,a)=>{
 }
 
  // takvim
- var izgara=el('div',{class:'ih-takvim'}),ayr=el('div',{class:'ih-gun','aria-live':'polite'}),acikGun='';
+ var izgara=el('div',{class:'ih-takvim',role:'group','aria-labelledby':'ih-b3'}),ayr=el('div',{class:'ih-gun','aria-live':'polite'}),acikGun='';
  function takvimCiz(){
   izgara.replaceChildren.apply(izgara,Array.from({length:14},(_,i)=>{
    var t=new Date(simdi.getFullYear(),simdi.getMonth(),simdi.getDate()-13+i),k=gunAd(t),x=gunler[k],us=[el('small',{},k===bugun?'Bugün':tarih(t,{weekday:'short'})),el(x?'strong':'span',{},t.getDate())];
@@ -236,8 +242,8 @@ kur:(kok,a)=>{
   var x=gunler[k];if(!x){ayr.replaceChildren(P('soluk',Object.keys(gunler).length?'Bir güne dokun, o günün bültenini aç.':'Kaydettiğin günler burada küçük birer pencere olur.'));return}
   var p=k.split('-'),t=new Date(+p[0],p[1]-1,+p[2]),b=bulten(x.h,x.v),m=tuval(480,300);m.setAttribute('aria-hidden','true');ciz(m,say(x.h),esyaMap(x.e),4,3);
   ayr.replaceChildren(m,el('div',{},[el('h4',{},tarih(t)),P('kucuk soluk',DO.buyuk(ozet(x.h))+'.'),P('ih-oku',b.an),x.n?el('p',{},'“'+x.n+'”'):null,x.d.length?el('div',{class:'ih-secim'},x.d.map(a.duygu)):null,dg('dugme sade',[a.ikon('trash-2'),'Bu günü sil'],()=>{
-   function koy(g){yazdir();acikGun=g;kayYaz();takvimCiz()}delete gunler[k];koy('');
-   var g=dg('dugme ikincil',[a.ikon('undo-2'),'Geri al'],()=>{gunler[k]=x;koy(k);gunAc(k)});ayr.replaceChildren(el('div',{},[el('p',{},tarih(t,KISA)+' silindi.'),g]));g.focus({preventScroll:true});
+   function koy(g){yazdir();acikGun=g;kayYaz();takvimCiz()}delete gunler[k];koy('');var bt=DO.$('.at-bitis',kok);if(bt&&k===bugun)bt.remove();
+   var g=dg('dugme ikincil',[a.ikon('undo-2'),'Geri al'],()=>{gunler[k]=x;koy(k);gunAc(k);var hc=DO.$('[data-g="'+k+'"]',izgara);if(hc)hc.focus({preventScroll:true})});ayr.replaceChildren(el('div',{},[el('p',{},tarih(t,KISA)+' silindi.'),g]));g.focus({preventScroll:true});
 })]));
 }
 
@@ -251,12 +257,12 @@ kur:(kok,a)=>{
  a.surekli(sesAyar,800);a.kapaninca(()=>{if(sesli){var k=sesli.k;setTimeout(()=>{try{k.stop()}catch(x){/* durmuş */}},250)}});
 
  function bol(l){return el('section',{class:'ih-bolum'},l)}
- kok.append(P('giris','İçinde bugün hava nasıl? Kaydırıcılarla göğü kur. Yağmur da güneş de sana ne anlatıyorsa odur.'),
+ kok.append(P('giris','İçinde bugün hava nasıl? Kaydırıcılarla göğü kur. Yağmur da güneş de sana ne anlatıyorsa odur; doğru ya da yanlış hava yok.'),
   el('div',{class:'ih-ust'},[kutu,panel]),kagit,dur,
   bol([el('h3',{id:'ih-b1'},'Bu havaya çıkarken yanına ne alırsın?'),esyaD]),
   bol([el('h3',{id:'ih-b2'},'Bu havanın içinde bir duygu var mı?'),P('soluk','Aynı yağmur birine üzüntü, birine rahatlama getirir. Sana uyan varsa seç, birden çok da olabilir.'),duyD,notK]),
   el('div',{class:'at-dugmeler'},[kayD,pngD]),
-  bol([el('h3',{},'Son 14 gün'),izgara,ayr,P('kucuk soluk','Boş günler boş kalabilir. Kayıtlar yalnızca bu tarayıcıda durur. İçindeki hava uzun süre ağır kalırsa bunu tek başına taşımak zorunda değilsin, güvendiğin bir yetişkinle konuşabilirsin.')]));
+  bol([el('h3',{id:'ih-b3'},'Son 14 gün'),izgara,ayr,P('kucuk soluk','Boş günler boş kalabilir. Kayıtlar yalnızca bu tarayıcıda durur. İçindeki hava uzun süre ağır kalırsa bunu tek başına taşımak zorunda değilsin, güvendiğin bir yetişkinle konuşabilirsin.')]));
  a.guvenli(not);havaYaz();duyguCiz();tekCiz();takvimCiz();gunAc('');a.dinle(window,'resize',tekCiz);
  var g=new IntersectionObserver(x=>{gorunur=x[x.length-1].isIntersecting});g.observe(cv);a.kapaninca(()=>g.disconnect());
  if(!a.sakin)a.kare((t,dt)=>{T+=dt;ak+=dt*(.12+su[2]*3.4);var q=Math.min(1,dt*3.2);for(var i=0;i<5;i++)su[i]+=(h[i]/4-su[i])*q;ESYA.forEach(x=>{var n=esya.indexOf(x.id)>=0?1:0;es[x.id]=(es[x.id]||0)+(n-(es[x.id]||0))*q});if(gorunur){boyut();ciz(cv,su,es,T,ak)}});

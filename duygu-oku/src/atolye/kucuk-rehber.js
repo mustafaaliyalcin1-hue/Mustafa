@@ -30,7 +30,7 @@ var KAPAK = '<svg viewBox="0 0 320 180"><defs><linearGradient id="kr-kg" x1="0" 
 
 /* ---------- Menüdeki bölümlerin tek cümlelik açıklaması (ad menüden gelir) ---------- */
 var BOLUM = {
-  'ozet-analiz': 'Projenin kısa özeti ve genel değerlendirmesi.', 'uygulamali-prototip': 'Duygu seçip öykü okuduğun altı adımlı oturum.',
+  'ozet-analiz': 'Projenin kısa özeti ve genel değerlendirmesi.', 'uygulamali-prototip': 'Duygu seçip öykü okuduğun altı adımlı oturum.', 'sinif-panosu': 'Panoya eklenenlerin seçtiği duygular, okuduğu öyküler ve sözcükler.',
   'kuramsal-tutarlilik': 'Projenin dayandığı düşünceler ve kavramlar.', 'metin-havuzu': 'Duygu haritası, duygu sözlüğü ve öykü kataloğu.',
   'arayuz-gunluk': 'Ekranların ve günlüğün nasıl tasarlandığı.', 'oyunla-ogrenme': 'Duygu Dedektifi ve Kelime Avı burada.',
   'duygu-atolyesi': 'Kısa etkinliklerin odaları.', 'etik': 'İzinler, öğrencinin hakları ve verilerin korunması.',
@@ -60,7 +60,8 @@ DO.atolye.ekle({
       return { id: b.hash.slice(1), no: n, ad: n ? m.slice(n.length).trim() : m };
     });
     var odalar = DO.atolye.odalar.filter(function (o) { return DO.atolye.liste.some(function (e) { return e.oda === o.id; }); });
-    var kayit = a.yukle({}) || {}, yer = 0, kim = kayit.kim === 'ogretmen' ? 'ogretmen' : 'ogrenci', genis = matchMedia(SEKMEN).matches, bakildi = {}, yol = null, E = null;
+    var kayit = a.yukle({}) || {}, yer = 0, sayac = el('p', { class: 'kr-sayac' }), sinavda = false, puan = null, kim = kayit.kim === 'ogretmen' ? 'ogretmen' : 'ogrenci', genis = matchMedia(SEKMEN).matches, bakildi = {}, yol = null, E = null;
+    function sakla() { a.kaydet({ kim: kim, yer: yer, bak: Object.keys(bakildi).map(Number) }); }
     var cercevede = document.documentElement.classList.contains('cercevede');
 
     /* ----- Gerçek yerlere gidiş: önce atölye kapanır, geçmiş yerine oturunca iş yapılır ----- */
@@ -86,7 +87,7 @@ DO.atolye.ekle({
         : [{ outline: '4px solid #ffd98f', outlineOffset: '12px' }, { outline: '4px solid #ffd98f', outlineOffset: '3px' }], { duration: a.sakin ? 3600 : 900, iterations: a.sakin ? 1 : 4, easing: 'ease-out' });
     }
     function menudeParlat(sec) {
-      var dar = !matchMedia(SEKMEN).matches; if (dar) DO.$('#gz-ac').click();
+      var dar = !matchMedia(SEKMEN).matches; var mac = DO.$('#gz-ac'); if (dar && mac) mac.click();
       setTimeout(function () { var d = DO.$(sec); if (!d || !d.offsetParent) d = DO.$('.gz-alt'); parlat(d); }, dar ? 320 : 80);
     }
     function menudeGoster(sec) { ayril(function () { menudeParlat(sec); }); }
@@ -114,19 +115,20 @@ DO.atolye.ekle({
     // o: {menu:{...}} → telefonda önce “Menü” düğmesine dokunulur
     function ekran(o) {
       var s = el('div', { class: 'kr-sayfa' }), m = o.menu || o.bosMenu || genis ? menuCiz(o.menu || {}) : null, c;
-      E = { sayfa: s, menu: m, cekmece: function () {} };
+      E = { sayfa: s, menu: m, hedef: o.menu && o.menu.hedef, cekmece: function () {} };
       if (genis) c = [m, s];
       else {
         var mb = o.menu ? dg('kr-mac', [a.ikon('menu'), 'Menü'], function () { E.cekmece(m.hidden); }, { 'aria-expanded': 'false' }) : el('span', { class: 'kr-mac', 'aria-hidden': 'true' }, [a.ikon('menu'), 'Menü']);
         if (m) m.hidden = true;
-        E.cekmece = function (ac) { if (!m) return; m.hidden = !ac; cihaz.classList.toggle('kr-ortulu', ac); if (o.menu) mb.setAttribute('aria-expanded', String(ac)); if (ac) { isaretle(o.menu.hedef === 'liste' ? null : m.querySelector('[data-h],.kr-tema')); soyle(o.menu.acilinca); } };
+        E.cekmece = function (ac) { if (!m) return; m.hidden = !ac; cihaz.classList.toggle('kr-ortulu', ac); if (o.menu) mb.setAttribute('aria-expanded', String(ac)); if (ac) { isaretle(o.menu.hedef === 'liste' ? null : halkaYeri()); soyle(o.menu.acilinca); } };
         E.mb = mb; c = [el('div', { class: 'kr-cubuk' }, [el('span', { 'aria-hidden': 'true' }, 'DUYGU-OKU'), mb]), s, m];
       }
       var cihaz = el('div', { class: 'kr-cihaz ' + (genis ? 'genis' : 'tel') }, el('div', { class: 'kr-cam' }, c));
       E.cihaz = cihaz; return cihaz;
     }
     // Menüde işi olan duraklarda ilk halka: telefonda “Menü”, bilgisayarda öğenin kendisi
-    function ilkHalka() { isaretle(genis ? E.menu.querySelector('[data-h],.kr-tema,.kr-ml.acik') : E.mb); }
+    function halkaYeri() { return E.menu.querySelector(E.hedef === 'tema' ? '.kr-tema' : E.hedef === 'liste' ? '.kr-ml' : '[data-h]'); }
+    function ilkHalka() { isaretle(genis ? halkaYeri() : E.mb); }
     function soyle(m) { if (m) soz.textContent = m; }
     function sayfaBasi(ad) { return el('div', { class: 'kr-manzara' }, el('strong', {}, ad)); }
 
@@ -280,28 +282,64 @@ DO.atolye.ekle({
     function hedefKoy(h) { gitD.replaceChildren(); if (h) gitD.append(el('button', { type: 'button', class: 'dugme ikincil', onclick: h.is }, [h.ad, a.ikon('arrow-right')])); }
     function ipucuYaz() { not.replaceChildren(el('strong', {}, kim === 'ogretmen' ? 'Öğretmen ve veli için: ' : 'Küçük bir öneri: '), DURAK[yer][kim]); }
     function ciz() {
-      var d = DURAK[yer], son = yer === DURAK.length - 1; bakildi[yer] = true; yol = null;
+      var d = DURAK[yer], son = yer === DURAK.length - 1; bakildi[yer] = true; yol = null; sinavda = false; sakla();
+      sayac.textContent = 'Bakılan durak: ' + Object.keys(bakildi).length + ' / ' + DURAK.length;
       ust.replaceChildren(el('h3', { tabindex: '-1' }, d.ad), el('p', {}, d.metin)); yuva.replaceChildren(d.ciz()); soz.textContent = typeof d.ipucu === 'function' ? d.ipucu() : d.ipucu; hedefKoy(d.hedef); ipucuYaz();
       Array.from(rota.children).forEach(function (li, i) { var b = li.firstChild; if (i === yer) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); b.classList.toggle('bakildi', !!bakildi[i]); b.lastChild.textContent = i !== yer && bakildi[i] ? ', baktın' : ''; });
       alt.replaceChildren(); if (yer) alt.append(dg('dugme sade', [a.ikon('arrow-left'), 'Önceki'], function () { git(yer - 1, true); }));
       if (son && !cercevede) alt.append(dg('dugme sade', [a.ikon('printer'), 'Rehberi yazdır'], yazdir));
+      if (son) alt.append(dg('dugme ikincil', [a.ikon('circle-help'), 'Kendini dene'], sinav));
       alt.append(dg('dugme kr-ileri', son ? 'Geziyi bitir' : ['Sıradaki: ' + DURAK[yer + 1].kisa, a.ikon('arrow-right')], function () { if (son) bitir(); else git(yer + 1, true); }));
     }
     function git(i, odak) { yer = i; var b = DO.$('.at-bitis', kok); if (b) b.remove(); ciz(); if (odak) { ust.firstChild.focus({ preventScroll: true }); var g = kok.parentNode, f = gezi.getBoundingClientRect().top - g.getBoundingClientRect().top; if (f < 0) g.scrollTo({ top: g.scrollTop + f - 12, behavior: a.sakin ? 'auto' : 'smooth' }); } }
+    /* ----- Kendini dene: dört kısa soru. Not yok; yanlışta ilgili durağa dönülebilir ----- */
+    var SORU = [
+      { s: 'Telefonda bölümlerin listesini nasıl açarsın?', c: ['Sayfayı yenilerim', 'Sağ üstteki “Menü” düğmesine dokunurum', 'Sesi açarım'], d: 1, evet: 'Evet. Bilgisayarda ise menü solda hep açık durur.', durak: 1 },
+      { s: 'Öyküde anlamını bilmediğin bir duygu sözcüğü gördün. Ne yaparsın?', c: ['Altı çizili sözcüğe dokunurum', '“Yazdır / PDF” düğmesine basarım', 'Temayı değiştiririm'], d: 0, evet: 'Evet. Anlam kartı açılır; istersen sözcüğü defterine de alırsın.', durak: 3 },
+      { s: 'Defterine yazdığın notlar nereye gider?', c: ['Öğretmenine gönderilir', 'İnternette herkes görür', 'Hiçbir yere; yalnızca bu cihazda kalır'], d: 2, evet: 'Evet. Yazdıkların bu cihazda, bu tarayıcıda durur. Paylaşmak senin kararın.', durak: 4 },
+      { s: 'Atölyede hangi etkinliği seçeceğine karar veremedin. Hangisi işine yarar?', c: ['“Sesi aç” düğmesi', '“Yazdır / PDF” düğmesi', '“Bana bir tane seç” düğmesi'], d: 2, evet: 'Evet. O düğme senin yerine bir etkinlik seçer.', durak: 8 }
+    ];
+    function sinav() {
+      var n = 0, ilkte = 0; sinavda = true; puan = null; var b = DO.$('.at-bitis', kok); if (b) b.remove();
+      ust.replaceChildren(el('h3', { tabindex: '-1' }, 'Kendini dene'), el('p', {}, 'Dört kısa soru. Not yok, süre yok. Yanılırsan bir daha deneyebilirsin.'));
+      not.replaceChildren(el('strong', {}, 'Küçük bir öneri: '), 'Emin olamadığın soruda turnanın gösterdiği durağa dönüp bakabilirsin.');
+      alt.replaceChildren(dg('dugme sade', [a.ikon('arrow-left'), 'Tabelalara dön'], function () { git(DURAK.length - 1, true); }), dg('dugme kr-ileri', 'Geziyi bitir', bitir));
+      function sor() {
+        var q = SORU[n], yanildi = false, ileri = el('div', { class: 'kr-soru-ileri' });
+        var sik = el('div', { class: 'kr-siklar', role: 'group', 'aria-label': 'Seçenekler' }, q.c.map(function (c, i) {
+          return dg('kr-sik', [el('i', { 'aria-hidden': 'true' }), el('span', {}, c)], function (e) {
+            var d = e.currentTarget; if (d.getAttribute('aria-disabled') === 'true') return;
+            if (i !== q.d) { yanildi = true; d.classList.add('degil'); d.setAttribute('aria-disabled', 'true'); d.firstChild.replaceChildren(a.ikon('x')); d.append(el('span', { class: 'gizli-metin' }, ', bu değil')); soyle('Tam değil. İpucu “' + DURAK[q.durak].kisa + '” durağında. Bir daha dene ya da durağa dönüp bak.'); hedefKoy({ ad: '“' + DURAK[q.durak].kisa + '” durağına dön', is: function () { git(q.durak, true); } }); return; }
+            if (!yanildi) ilkte++; d.classList.add('dogru'); d.firstChild.replaceChildren(a.ikon('check')); d.append(el('span', { class: 'gizli-metin' }, ', doğru')); Array.from(sik.children).forEach(function (x) { x.setAttribute('aria-disabled', 'true'); }); hedefKoy(null); a.nota(587, .5, { guc: .06 });
+            var sonS = n === SORU.length - 1, dv = dg('kr-yesil', [sonS ? 'Sonucu gör' : 'Sıradaki soru', a.ikon('arrow-right')], function () { if (sonS) { puan = ilkte; bitir(); } else { n++; sor(); } });
+            soyle(q.evet); ileri.replaceChildren(dv); dv.focus({ preventScroll: true });
+          }, { 'aria-disabled': 'false' });
+        }));
+        var kart = el('div', { class: 'kr-soru' }, [el('p', { class: 'kr-soru-no' }, 'Soru ' + (n + 1) + ' / ' + SORU.length), el('strong', { tabindex: '-1' }, q.s), sik, ileri]);
+        yuva.replaceChildren(kart); hedefKoy(null); soz.textContent = 'Sence hangisi?'; if (n) kart.children[1].focus({ preventScroll: true });
+      }
+      sor(); ust.firstChild.focus({ preventScroll: true });
+    }
     function yazdir() {
       a.yazdir(el('div', { class: 'at-kucuk-rehber kr-baski' }, [el('h1', {}, 'DUYGU-OKU nasıl kullanılır?'), el('ol', {}, DURAK.slice(0, -1).map(function (d) { return el('li', {}, [el('strong', {}, d.ad + '. '), d.metin, el('em', {}, ' ' + d[kim])]); })),
         el('h2', {}, 'Atölye odaları'), el('ul', {}, odalar.map(function (o) { return el('li', {}, [el('strong', {}, o.ad + ': '), o.soz]); }))]));
     }
     function bitir() {
-      a.bitir({ baslik: 'Artık yolu biliyorsun', metin: (yol ? 'İlk durağın için “' + yol + '” tabelasını seçtin. Yukarıdaki “Buradan başla” düğmesi seni oraya götürür. ' : 'Bir tabela seçmedin; bu da olur, menü hep elinin altında. ') + 'Unuttuğun bir şey olursa istediğin durağa yeniden dokunabilirsin.', duygular: ['Merak'], not: yol ? 'DUYGU-OKU’da ilk uğramak istediğim yer: ' + yol + '.' : null });
+      var bak = Object.keys(bakildi).length, hepsi = bak === DURAK.length;
+      var sonuc = puan === null ? '' : puan === SORU.length ? 'Soruların hepsini ilk denemede bildin. ' : SORU.length + ' sorudan ' + puan + ' tanesini ilk denemede bildin; kalanını da deneyerek buldun. ';
+      var kart = a.bitir({ baslik: hepsi ? 'Artık yolu biliyorsun' : 'Gezi burada bitti', metin: (hepsi ? 'On durağın hepsine baktın. ' : DURAK.length + ' duraktan ' + bak + ' tanesine baktın; kalanlara istediğin zaman dönebilirsin. ') + sonuc + (yol ? 'İlk uğrayacağın yer için “' + yol + '” tabelasını seçtin. ' : sinavda ? '' : 'Bir tabela seçmedin; bu da olur, menü hep elinin altında. ') + 'Yeni bir yeri tanırken içinden geçen duyguya yakın bir sözcük varsa defterine alabilirsin.', duygular: ['Merak', 'Heyecan', 'Rahatlama'], not: yol ? 'DUYGU-OKU’da ilk uğramak istediğim yer: ' + yol + '.' : null });
+      a.kaydet({ kim: kim, yer: 0, bak: [] }); // “Baştan” gerçekten baştan başlasın
+      return kart;
     }
-    var gezi = el('div', { class: 'kr-gezi' }, [el('nav', { class: 'kr-yol', 'aria-label': 'Rehberin durakları' }, rota), el('div', { class: 'kr-durak' }, [ust, sahne, gitD, not, alt])]);
+    var gezi = el('div', { class: 'kr-gezi' }, [el('nav', { class: 'kr-yol', 'aria-label': 'Rehberin durakları' }, [rota, sayac]), el('div', { class: 'kr-durak' }, [ust, sahne, gitD, not, alt])]);
     kok.append(el('p', { class: 'giris' }, 'Siteye yeni mi geldin? On kısa durakta neyin nerede olduğuna bakalım. Çizimdeki ekranlara dokunabilirsin; sırayla gitmek zorunda değilsin.'),
-      el('div', { class: 'kr-ayar' }, [secim('kim', 'Kim geziyor?', kim, [['ogrenci', 'Öğrenci'], ['ogretmen', 'Öğretmen, veli']], function (v) { kim = v; a.kaydet({ kim: v }); if (yer === DURAK.length - 1) ciz(); else ipucuYaz(); }),
-        el('div', { class: 'kr-ekran-sec' }, secim('ekran', 'Çizimdeki ekran', genis ? 'g' : 't', [['g', 'Bilgisayar'], ['t', 'Telefon']], function (v) { genis = v === 'g'; ciz(); }))]), gezi);
+      el('div', { class: 'kr-ayar' }, [secim('kim', 'Kim geziyor?', kim, [['ogrenci', 'Öğrenci'], ['ogretmen', 'Öğretmen, veli']], function (v) { kim = v; sakla(); if (sinavda) return; if (yer === DURAK.length - 1) ciz(); else ipucuYaz(); }),
+        el('div', { class: 'kr-ekran-sec' }, secim('ekran', 'Çizimdeki ekran', genis ? 'g' : 't', [['g', 'Bilgisayar'], ['t', 'Telefon']], function (v) { genis = v === 'g'; if (!sinavda) ciz(); }))]), gezi);
+    (Array.isArray(kayit.bak) ? kayit.bak : []).forEach(function (i) { if (DURAK[i]) bakildi[i] = true; });
+    if (kayit.yer > 0 && kayit.yer < DURAK.length) { yer = kayit.yer; a.bildir('Kaldığın duraktan devam ediyorsun: ' + DURAK[yer].kisa + '.'); }
     ciz();
     // Pencere daralırsa geniş çizim sığmaz, telefon çizimine geçilir
-    var dar = matchMedia('(max-width:759px)'); function daral() { if (dar.matches && genis) { genis = false; var r = DO.$('[name=kr-ekran][value=t]', kok); if (r) r.checked = true; ciz(); } }
+    var dar = matchMedia('(max-width:759px)'); function daral() { if (dar.matches && genis) { genis = false; var r = DO.$('[name=kr-ekran][value=t]', kok); if (r) r.checked = true; if (!sinavda) ciz(); } }
     a.dinle(window, 'resize', daral);
   }
 });

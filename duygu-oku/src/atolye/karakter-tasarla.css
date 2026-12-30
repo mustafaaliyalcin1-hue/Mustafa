@@ -47,6 +47,11 @@
 .at-karakter-tasarla .kt-ozel{display:grid;gap:6px;font-size:.94rem}
 .at-karakter-tasarla textarea.alan{min-height:76px}
 .at-karakter-tasarla .kt-baska{justify-self:start}
+.at-karakter-tasarla .kt-yonerge{color:var(--soluk);font-size:1rem;line-height:1.5}
+.at-karakter-tasarla .kt-soru{line-height:1.5}
+.at-karakter-tasarla .kt-surdur{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);padding-top:16px;border-top:1px solid var(--cizgi)}
+.at-karakter-tasarla .kt-surdur .kt-baslik{margin:0}
+.at-karakter-tasarla .kt-surdur textarea.alan{min-height:108px}
 
 /* Bitmiş kart: defterden kopmuş krem yaprak, koyu temada da kâğıt kalır */
 .at-karakter-tasarla .kt-kart{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);background:#fbf5e6;color:#22312c;border:1px solid #d6c69f;border-radius:4px 16px 16px 4px;overflow:hidden;scroll-margin:12px}
@@ -57,7 +62,7 @@
 .at-karakter-tasarla :is(dt,.kt-ilk h4){color:#1f6b52;font:600 .94rem/1.4 var(--yazi)}
 .at-karakter-tasarla dd{margin:0;font:400 1.1rem/1.5 var(--okuma);overflow-wrap:anywhere}
 .at-karakter-tasarla .kt-ilk{display:grid;gap:4px;padding-top:16px;border-top:1px solid #d6c69f}
-.at-karakter-tasarla .kt-giris{font:italic 400 1.18rem/1.55 var(--okuma)}
+.at-karakter-tasarla .kt-giris{font:italic 400 1.18rem/1.55 var(--okuma);overflow-wrap:anywhere}
 
 .at-karakter-tasarla .kt-kadro{display:grid;gap:8px;margin-top:12px;padding-top:20px;border-top:1px solid var(--cizgi)}
 .at-karakter-tasarla .kt-kadro ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px;margin:0;padding:0;list-style:none}
@@ -74,6 +79,8 @@
 .at-karakter-tasarla .kt-masa{gap:14px}
 .at-karakter-tasarla .kt-sol{position:sticky;top:-20px;z-index:3;background:var(--zemin);padding-bottom:6px}
 .at-karakter-tasarla .kt-resim{height:min(42vh,330px)}
+/* Kart sekmesi yazı ağırlıklı: resim küçülür, seçeneklere yer kalır */
+.at-karakter-tasarla .kt-masa[data-sekme=kart] .kt-resim{height:min(27vh,210px)}
 .at-karakter-tasarla .kt-anlat{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);min-height:0}
 .at-karakter-tasarla .kt-kutular,.at-karakter-tasarla .kt-kutular.genis{grid-template-columns:repeat(3,minmax(0,1fr))}
 .at-karakter-tasarla .kt-kart{grid-template-columns:minmax(0,1fr)}

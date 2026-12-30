@@ -36,7 +36,7 @@
 .at-ic-hava-durumu .ih-hucre[aria-pressed=true] .ih-kucuk{outline:3px solid var(--ana);outline-offset:2px}
 .at-ic-hava-durumu .ih-gun{display:grid;gap:18px;align-items:start}
 .at-ic-hava-durumu .ih-gun canvas{width:100%;max-width:340px;border-radius:var(--kose-k)}
-.at-ic-hava-durumu .ih-gun>div{display:grid;gap:8px;justify-items:start}
+.at-ic-hava-durumu .ih-gun>div{display:grid;gap:8px;justify-items:start;min-width:0;overflow-wrap:anywhere}
 @media(min-width:760px){.at-ic-hava-durumu .ih-ust{grid-template-columns:minmax(0,1fr) 300px}
 .at-ic-hava-durumu .ih-gun:has(canvas){grid-template-columns:300px 1fr}}
 @media(max-width:759px){.at-ic-hava-durumu .ih-sahne{position:sticky;top:0;z-index:2}

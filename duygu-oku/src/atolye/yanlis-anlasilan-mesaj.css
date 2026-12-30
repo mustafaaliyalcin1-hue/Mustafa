@@ -62,6 +62,21 @@
 .at-yanlis-anlasilan-mesaj .ya-iki .kalem{font-style:italic}
 .at-yanlis-anlasilan-mesaj .ya-once{display:grid;gap:8px;padding-left:1.4em;font:400 1.1rem/1.5 var(--okuma)}
 
+/* Adımlar ve kendi cümlen */
+.at-yanlis-anlasilan-mesaj .ya-adim{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:.92rem;line-height:1.4;color:var(--soluk)}
+.at-yanlis-anlasilan-mesaj .ya-adim li{display:flex;align-items:center;gap:6px}
+.at-yanlis-anlasilan-mesaj .ya-adim span{display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--cizgi2);border-radius:50%;font-size:.85rem;font-weight:600}
+.at-yanlis-anlasilan-mesaj .ya-adim [aria-current]{color:var(--metin);font-weight:600}
+.at-yanlis-anlasilan-mesaj .ya-adim [aria-current] span,.at-yanlis-anlasilan-mesaj .ya-adim .gecti span{border-color:var(--ana);background:var(--ana-zemin);color:var(--metin)}
+.at-yanlis-anlasilan-mesaj .ya-kendi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:end;justify-self:end;width:min(100%,620px)}
+.at-yanlis-anlasilan-mesaj .ya-kendi label{grid-column:1/-1;font-weight:600}
+.at-yanlis-anlasilan-mesaj .ya-kendi-alan{grid-area:2/1;min-width:0}
+.at-yanlis-anlasilan-mesaj .ya-kendi textarea{display:block;min-height:52px;resize:none;border-radius:18px 18px 4px 18px}
+.at-yanlis-anlasilan-mesaj .ya-kendi>.dugme{grid-area:2/2;min-height:52px}
+.at-yanlis-anlasilan-mesaj .ya-kendi>:not(label):not(.ya-kendi-alan):not(.dugme){grid-column:1/-1}
+.at-yanlis-anlasilan-mesaj .ya-ozet{display:grid;gap:8px}
+.at-yanlis-anlasilan-mesaj .ya-sorulan{display:grid;gap:6px;padding-left:1.2em;font:italic 400 1.05rem/1.5 var(--okuma)}
+
 /* Sohbet listesi */
 .at-yanlis-anlasilan-mesaj .ya-nav{display:grid;gap:10px;margin-top:10px}
 .at-yanlis-anlasilan-mesaj .ya-nav h3{font-size:1.1rem}

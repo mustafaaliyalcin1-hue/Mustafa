@@ -8,7 +8,7 @@ var KIPIR=[['Sakin','M2 11q14-5 28 0t28 0'],['Orta','M2 11q5-8 9 0t9 0 9 0 9 0 9
 var KUME={gerilim:'#257de0',ofke:'#f47230',bag:'#00b894',kesif:'#f2a600',kendilik:'#ee7fac',umut:'#1f9a3a'};
 var GOK=[[0,'#e6a68f'],[.13,'#f0cda4'],[.34,'#94c8d8'],[.56,'#8fc0cf'],[.7,'#dfc09a'],[.8,'#c98d80'],[.91,'#5d4f80'],[1,'#262e58']];
 var DAG=[[0,'#83596c'],[.16,'#86715f'],[.34,'#3f8172'],[.56,'#4b7c5c'],[.7,'#77704c'],[.8,'#6f4660'],[.9,'#36335f'],[1,'#1c2347']];
-var AN=['Uyanış','Ders','Teneffüs','Eve dönüş','Ödev','Oyun','Sohbet','Uyku öncesi'];
+var AN=['Uyanış','Yolda','Ders','Sınav','Teneffüs','Yemek','Eve dönüş','Ödev','Oyun','Antrenman','Sohbet','Uyku öncesi'];
 // Yazılmış örnek günler: p = [saat, yükseklik], k = beş dilimin kıpırtısı, f = [saat, etiket, duygu]
 var ORNEK=[
 {ad:'Defne',gun:'Taşınma günü',p:[[7,-.2],[8.6,-.72],[11,-.35],[13,.1],[15.3,.62],[18,.12],[20,-.42],[23,.3]],k:[0,2,1,1,0],f:[[8.6,'Boş oda','Üzüntü'],[15.3,'Yeni komşu','Merak'],[20,'Gelen fotoğraf','Özlem']],
@@ -20,9 +20,13 @@ oyku:'Zehra okuldan dönünce kedisi Zeytin’i bulamadı. Kardeşiyle bütün s
 {ad:'Baran',gun:'Yağmurlu pazar',p:[[7,.02],[9,-.14],[12,.04],[15,.24],[18,.1],[21,-.06],[23,.05]],k:[0,0,0,1,0],f:[[9,'Maç ertelendi','Hayal kırıklığı'],[15,'Dedemle yapboz','Rahatlama']],
 oyku:'Maç ertelendi, yağmur bütün gün sürdü. Baran dedesiyle büyük bir yapbozun kenarlarını bitirdi. Akşam gününün nasıl geçtiğini sorduklarında “Normaldi” dedi.',soru:'“Normaldi” sözünün içine neler sığmış olabilir?'},
 {ad:'Ela',gun:'Takım seçmesi',p:[[7,.4],[8.4,.66],[11,.3],[13.4,.1],[14.7,-.85],[16,-.72],[17.6,-.35],[20,.02],[23,.12]],k:[2,1,0,0,0],f:[[8.4,'Yola çıkış','Heyecan'],[14.7,'Liste asıldı','Hayal kırıklığı'],[17.6,'Ece beklemiş','Minnettarlık']],
-oyku:'Ela’nın adı listede yoktu. Çantasını yavaş yavaş topladı. Ece kapıda onu bekliyordu. Yol boyunca pek konuşmadılar, ama yan yana yürüdüler.',soru:'Çizgi akşama doğru azar azar yükseliyor. Ela’ya iyi gelen ne olabilir?'}
+oyku:'Ela’nın adı listede yoktu. Çantasını yavaş yavaş topladı. Ece kapıda onu bekliyordu. Yol boyunca pek konuşmadılar, ama yan yana yürüdüler.',soru:'Çizgi akşama doğru azar azar yükseliyor. Ela’ya iyi gelen ne olabilir?'},
+{ad:'Mert',gun:'Kırıcı söz',p:[[7,.2],[9,.3],[10.3,-.6],[11.5,-.3],[13.5,-.75],[16,-.5],[18.5,-.3],[19.5,.45],[23,.35]],k:[0,2,1,1,0],f:[[10.3,'Ağzımdan kaçtı','Öfke'],[13.5,'Yüzüne bakamadım','Pişmanlık'],[19.5,'Mesaj yazdım','Rahatlama']],
+oyku:'Mert teneffüste oyunu kaybedince en yakın arkadaşına kırıcı bir söz söyledi. Öğleden sonra aynı sırada oturdular ama hiç konuşmadılar. Akşam uzun uzun düşündü, sonra özür dileyen bir mesaj yazdı.',soru:'Çizgi en aşağıya sözün söylendiği anda değil, daha sonra inmiş. Sence neden?'},
+{ad:'Nil',gun:'Gezi günü',p:[[7,.55],[8,.72],[9.5,.45],[11,.88],[13,.6],[15.5,.25],[17,.1],[19,.35],[21,.55],[23,.4]],k:[2,2,1,0,0],f:[[8,'Otobüs kalktı','Heyecan'],[11,'Dev iskelet','Hayret'],[21,'Günlüğe yazdım','Sevinç']],
+oyku:'Nil gezi sabahı alarmdan önce uyandı. Müzede tavana asılı dev bir iskeletin altında uzun süre durdu. Dönüş yolunda otobüste uyuyakaldı. Akşam gördüklerini günlüğüne yazdı.',soru:'Çizgi bütün gün yukarıda ama dönüş yolunda biraz alçalmış. Güzel bir günün içinde yorgunluk nerede duruyor?'}
 ];
-var SORU=['Çizginin yön değiştirdiği yerde ne oldu: bir söz mü, bir kişi mi, yoksa yalnızca zaman mı geçti?','Bu günü başka biri çizseydi, örneğin sıra arkadaşın, çizgisi nerede seninkinden ayrılırdı?','Çizginin en düz yeri neresi? Orada da küçük bir şey olmuş olabilir mi?','Bu manzaraya bir ad versen ne derdin?','Bu çizgide yarına taşımak istediğin bir an var mı?','Birine bu günü anlatacak olsan hangi bayraktan başlardın?','Aynı anda iki duygu olan bir yer var mı? Çizgi orada hangisini göstermiş?'];
+var SORU=['Çizginin yön değiştirdiği yerde ne oldu: bir söz mü, bir kişi mi, yoksa yalnızca zaman mı geçti?','Bu günü başka biri çizseydi, örneğin sıra arkadaşın, çizgisi nerede seninkinden ayrılırdı?','Çizginin en düz yeri neresi? Orada da küçük bir şey olmuş olabilir mi?','Bu manzaraya bir ad versen ne derdin?','Bu çizgide yarına taşımak istediğin bir an var mı?','Birine bu günü anlatacak olsan hangi bayraktan başlardın?','Aynı anda iki duygu olan bir yer var mı? Çizgi orada hangisini göstermiş?','Çizginin yükseldiği bir yerde sana iyi gelen neydi? Onu başka bir güne de taşıyabilir misin?','Çizgi aşağıdayken yanında kim vardı ya da kimin olmasını isterdin?','Yarının çizgisini şimdiden tahmin etsen, bugünkünden nerede ayrılırdı?'];
 var AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 
 // Küçük araçlar
@@ -175,14 +179,14 @@ function odak(x){x.focus({preventScroll:true})}
 function durdur(){if(dur)dur();dur=null}
 function yumus(){return a.sakin?'auto':'smooth'}
 function bosD(){var x=[];for(var i=0;i<N;i++)x.push(null);return x}d=bosD();
-var T=kay.taslak;if(T&&Array.isArray(T.d)&&T.d.length===N&&new Date(T.t).toDateString()===new Date().toDateString()){d=T.d.map(x=>x==null?null:x/100);k=T.k;f=T.f;kim=T.kim;kad=T.ad||''}
+var T=kay.taslak;if(T&&Array.isArray(T.d)&&T.d.length===N&&[T.k,T.f].every(Array.isArray)&&T.k.length===5&&new Date(T.t).toDateString()===new Date().toDateString()){d=T.d.map(x=>x==null?null:x/100);k=T.k;f=T.f;kim=T.kim;kad=T.ad||''}
 function sakla(tas){return a.kaydet({gunler,taslak:tas===false?null:{t:Date.now(),d:d.map(x=>x==null?null:yuv(x*100)),k,f,kim,ad:kad}})}
 function gun(){return Object.assign(doldur(d),{k,f,kim,ad:kad,t:Date.now()})}
 
 // iskelet
 var adimlar=el('ol',{class:'gc-adim','aria-label':'Adımlar'},['Çiz','İşaretle','Manzara'].map(x=>el('li',{},x)));
 var giris=el('p',{class:'giris'}),tuval=el('canvas',{class:'gc-tuval'}),sahne=el('div',{class:'gc-sahne'},tuval),c=tuval.getContext('2d');
-var haber=el('p',{class:'gizli-metin',role:'status'});
+var haber=el('p',{class:'gizli-metin',role:'status'}),ipucu=el('p',{class:'gc-ipucu kucuk soluk'});
 var kadAlan=el('input',{class:'alan',type:'text',maxlength:'24',id:'gc-kad',autocomplete:'off',placeholder:'Okuduğun bir öyküden olabilir',oninput:()=>{kad=kadAlan.value.trim();sakla()}});kadAlan.value=kad;
 var kadKutu=el('div',{class:'gc-kad'},[el('label',{for:'gc-kad'},'Karakterin adı'),kadAlan]);
 var kimler=el('fieldset',{class:'gc-kim'},[el('legend',{},'Kimin günü?')].concat([['bugun','Bugünüm'],['dun','Dünüm'],['karakter','Bir karakterin günü']].map(x=>el('label',{},[el('input',{type:'radio',name:'gc-kim',value:x[0],checked:kim===x[0],onchange:()=>{kim=x[0];kadKutu.hidden=kim!=='karakter';sakla()}}),el('span',{},x[1])]))));
@@ -197,9 +201,9 @@ var bBas=el('h3',{tabindex:'-1'}),bYak=el('div',{class:'gc-cip'}),bAn=el('div',{
 function kaydir(y){if(!f[sec])return;f[sec].x=sinir(f[sec].x+y/64,.005,sonX());yenile();de('Saat '+saat(f[sec].x))}
 var duzen=el('div',{class:'gc-duzen',hidden:true},[bBas,el('div',{class:'gc-iki'},[el('div',{},[el('label',{for:'gc-ne'},'Burada ne oldu?'),bAlan,bAn]),el('div',{},[el('label',{for:'gc-du'},'Yanına bir duygu (istersen)'),bSec,bYak])]),
 el('div',{class:'at-dugmeler'},[dg('dugme ikincil','Biraz önce',()=>kaydir(-1),'',a.ikon('arrow-left')),dg('dugme ikincil','Biraz sonra',()=>kaydir(1),'',a.ikon('arrow-right')),dg('dugme sade','Bayrağı kaldır',()=>{f.splice(sec,1);sec=-1;yenile();de('Bayrak kaldırıldı.');odak(tuval)},'',a.ikon('trash-2'))])]);
-var bListe=el('ol',{class:'gc-bayraklar'});
+var bListe=el('ol',{class:'gc-bayraklar','aria-label':'Bayraklar'});
 var metin=el('div',{class:'gc-metin'}),dugmeler=el('div',{class:'at-dugmeler'}),raf=el('section',{class:'gc-raf'});
-kok.append(adimlar,giris,kimler,kadKutu,sahne,haber,kipirKutu,duzen,bListe,metin,dugmeler,raf);
+kok.append(adimlar,giris,kimler,kadKutu,sahne,ipucu,haber,kipirKutu,duzen,bListe,metin,dugmeler,raf);
 a.guvenli(kadAlan);a.guvenli(bAlan);
 
 // çizim adımı
@@ -218,7 +222,7 @@ if(g){
 var P=[],n=yuv(W/3),x,q;for(i=yuv(g.ilk/(N-1)*n);i<=yuv(g.son/(N-1)*n);i++){x=i/n;q=kAt(k,x);P.push([x*W,y(degerAt(g.v,x))+sn(i*1.15)*(q<1?q*1.2:ara(1.2,4.6,q-1))])}
 if(P.length<2)P.push([P[0][0]+.1,P[0][1]]);dolu(c,'rgba(28,39,71,.16)',[[P[0][0],H-R]].concat(P,[[P[P.length-1][0],H-R]]));
 cek(c,'#1c2747',9,P);cek(c,'#fffaf0',4.5,P);
-}else{var ip=[];for(i=0;i<=60;i++)ip.push([ara(.05,.95,i/60)*W,y(.5*sn(i*.19)*Math.cos(i*.06))]);c.setLineDash([2,11]);cek(c,'rgba(28,39,71,.5)',4,ip);c.setLineDash([]);hap(c,'Soldan sağa sürükle ya da yer yer dokun',W/2,H*.3,S,'orta')}
+}else{var ip=[];for(i=0;i<=60;i++)ip.push([ara(.05,.95,i/60)*W,y(.5*sn(i*.19)*Math.cos(i*.06))]);c.setLineDash([2,11]);cek(c,'rgba(28,39,71,.5)',4,ip);c.setLineDash([]);hap(c,W<350?'Soldan sağa sürükle':'Soldan sağa sürükle ya da yer yer dokun',W/2,H*.3,S,'orta')}
 hap(c,'hoş',8,24,S);hap(c,'zor',8,H-R-18,S);cetvel(c,W,H,R,S);
 if(adim===1&&g)f.forEach((b,n)=>{var X=b.x*W,Y=y(degerAt(g.v,b.x)),dd=DO.duygu(b.d),s=X>W-40?-1:1,yk=Y<70?1:-1;var u=Y+yk*44;cek(c,'#1c2747',3,[[X,Y],[X,u]]);dolu(c,dd?KUME[dd.kume]:'#fff9ec',[[X,u],[X+s*25,u+9],[X,u+18]]);c.lineWidth=1.5;c.stroke();daire(c,'#fff9ec',X,Y,11);c.lineWidth=n===sec?4:2;c.stroke();yazi(c,14,650);bas(c,sirali().indexOf(b)+1,X,Y+1,'#1c2747')});
 if(odakta){x=imlec/(N-1)*W;cek(c,'#1c2747',2,[[x,8],[x,H-R]]);daire(c,'#ffd98f',x,y(g?g.v[imlec]:0),9);c.stroke()}
@@ -266,7 +270,7 @@ function resim(g){var t=el('canvas',{width:1600,height:900}),x=t.getContext('2d'
 function git(n,g){
 adim=n;bak=g||null;durdur();var es=DO.$('.at-bitis',kok);if(es)es.remove();if(n!==1)sec=-1;
 DO.$$('li',adimlar).forEach((l,i)=>{if(i===n)l.setAttribute('aria-current','step');else l.removeAttribute('aria-current')});adimlar.hidden=!!(bak&&bak.disi);
-kimler.hidden=kipirKutu.hidden=!!n;kadKutu.hidden=n||kim!=='karakter';metin.hidden=n!==2;tuval.classList.toggle('gc-cizer',n===0);tuval.style.cursor=['crosshair','pointer'][n]||'';
+kimler.hidden=kipirKutu.hidden=!!n;ipucu.hidden=n>1;ipucu.textContent='Klavyeyle: sağ ve sol ok saati seçer, '+(n?'Enter seçtiğin saate bayrak diker.':'yukarı ve aşağı ok çizgiyi oynatır.');kadKutu.hidden=n||kim!=='karakter';metin.hidden=n!==2;tuval.classList.toggle('gc-cizer',n===0);tuval.style.cursor=['crosshair','pointer'][n]||'';
 if(n<2)oz({role:'slider',tabindex:0,'aria-valuemin':-100,'aria-valuemax':100,'aria-label':'Gün çizgisi. Sağ sol oklarla saat seç, '+(n?'Enter ile bayrak dik.':'yukarı aşağı oklarla çizgiyi hoşa ya da zora götür.')});
 if(n===0){giris.textContent='Hoş anlarda çizgi yukarı, zor anlarda aşağı gitsin. Gün henüz bitmediyse yaşadığın yere kadar çiz.';dugmeler.replaceChildren(dg('dugme','Anları işaretle',()=>odakla(1),'cizgi',a.ikon('flag')),dg('dugme ikincil','Geri al',()=>{var s=gecmis.pop();if(s){d=s.d;k=s.k;f=s.f;sakla();kipirCiz();ciz()}},'gecmis',a.ikon('undo-2')),dg('dugme sade','Temizle',()=>{it();d=bosD();f=[];sakla();ciz()},'cizgi'))}
 else if(n===1){var sx=sonX();f.forEach(b=>{b.x=enk(b.x,sx)});giris.textContent='Çizginin üstünde aklında kalan bir ana dokun, oraya bir bayrak dikilsin. En çok beş tane. İstersen hiç dikmeden de geçebilirsin.';dugmeler.replaceChildren(dg('dugme','Manzaraya çevir',()=>odakla(2),'cizgi',a.ikon('mountain')),dg('dugme sade','Çizgiye dön',()=>odakla(0),'',a.ikon('arrow-left')))}
@@ -277,7 +281,7 @@ function dler(y){return DO.$$('button',y)}
 function dg(s,m,fn,gerek,ik){return tus({class:s,onclick:fn,'data-gerek':gerek||null},[ik||null,m])}
 function odakla(n,g){git(n,g);kok.closest('.at-govde').scrollTo({top:0,behavior:yumus()});giris.tabIndex=-1;odak(giris)}
 function manzaraAc(){
-var g=bak||(bak=gun()),o=g.kim==='ornek',an=anlat(g);['now','min','max','text'].forEach(x=>tuval.removeAttribute('aria-value'+x));oz({role:'img',tabindex:-1,'aria-label':'Gün çizgisinden oluşan dağ manzarası. '+an.metin[0]});
+var g=bak||(bak=gun()),o=g.kim==='ornek',an=anlat(g);['now','min','max','text'].forEach(x=>tuval.removeAttribute('aria-value'+x));oz({role:'img',tabindex:-1,'aria-label':'Gün çizgisinden oluşan dağ manzarası. '+an.metin[0]+(g.f.length?' Bayraklar: '+bayrakYazi(g)+'.':'')});
 giris.textContent=o?g.o.oyku:g.disi?baslik(g)+' manzarası.':'Çizgin artık bir dağ sırtı. Sakin saatler yumuşak tepeler, kıpır kıpır saatler sivri kayalar oldu.';
 var soru=el('p',{class:'gc-soru'}),dolu=sirali().filter(b=>b.ad);function sor(){var l=!o&&!g.disi&&dolu.length?SORU.concat(['“'+dolu[0].ad+'” anında yanında biri var mıydı? O anı o kişi nasıl çizerdi?','“'+dolu[dolu.length-1].ad+'” bayrağını bir saat sonra dikseydin aynı duyguyu yazar mıydın?']):SORU;soru.textContent=o?g.o.soru:l[soruNo%l.length]}sor();
 metin.replaceChildren(el('div',{},an.metin.map(m=>el('p',{},m))),el('div',{class:'gc-dusun'},[el('h3',{},'Bir de şunu düşün'),soru,o?null:dg('dugme sade','Başka bir soru',()=>{soruNo++;sor();de(soru.textContent)},'',a.ikon('rotate-ccw'))]));
@@ -285,13 +289,14 @@ var ind=dg('dugme ikincil','Resim olarak indir',()=>resim(g),'',a.ikon('download
 if(g.disi){
 var emin,sil=o?null:dg('dugme sade','Bu günü sil',()=>{if(!emin){emin=true;sil.lastChild.textContent='Silmek için bir daha dokun';return}gunler=gunler.filter(x=>x.id!==g.id);sakla();rafCiz();odakla(0);a.bildir('Gün silindi.')},'',a.ikon('trash-2'));
 dugmeler.replaceChildren(dg('dugme','Kendi çizgime dön',()=>odakla(0),'',a.ikon('pencil-line')),ind);if(sil)dugmeler.append(sil);
-}else{var kd=dg('dugme','Bu günü sakla',()=>{sakla2(g,an);kd.disabled=true},'',a.ikon('bookmark-plus'));dugmeler.replaceChildren(kd,ind,dg('dugme sade','Çizgiyi değiştir',()=>odakla(0),'',a.ikon('arrow-left')))}
+}else{var kd=dg('dugme','Bu günü sakla',()=>{kapanis(g,an,true);kd.disabled=true},'',a.ikon('bookmark-plus'));dugmeler.replaceChildren(kd,ind,dg('dugme sade','Saklamadan bitir',()=>kapanis(g,an,false),'',a.ikon('check')),dg('dugme sade','Çizgiyi değiştir',()=>odakla(0),'',a.ikon('arrow-left')))}
 goster(g,!g.disi||o);
 }
-function sakla2(g,an){
-gunler.unshift({id:Date.now(),t:g.t,kim:g.kim,ad:g.ad,son:g.son,v:g.v.map(x=>yuv(x*100)),k:g.k.slice(),f:g.f.map(b=>({x:b.x,ad:b.ad,d:b.d}))});gunler=gunler.slice(0,14);
-var ok=sakla(false),du=[];g.f.forEach(b=>{if(b.d&&du.indexOf(b.d)<0)du.push(b.d)});rafCiz();
-a.bitir({baslik:g.kim==='karakter'?'Bir günün manzarası hazır':'Bir gün, bir sıradağ',metin:(ok?'Manzaran aşağıdaki rafta duruyor; yalnızca bu cihazda saklanır.':'Tarayıcı saklamaya izin vermedi, istersen resim olarak indirebilirsin.')+' Yüksek yerler de alçak yerler de o günün parçası. Başka bir gün yeniden çizersen iki manzarayı yan yana görebilirsin.',duygular:(du.length?du:an.duygu).slice(0,3),not:'Günümün çizgisi ('+baslik(g)+'). '+an.metin[0]+(g.f.length?' Bayraklar: '+sirali().map(b=>[saat(b.x),b.ad,b.d?'('+b.d+')':''].filter(Boolean).join(' ')).join(', ')+'.':'')});
+function bayrakYazi(g){return sirali(g.f).map(b=>[saat(b.x),b.ad,b.d?'('+b.d+')':''].filter(Boolean).join(' ')).join(', ')}
+function kapanis(g,an,sakli){// sakli: rafa da koy; değilse yalnızca kapanış kartı
+var ok=false,du=[],n=g.f.length;if(sakli){gunler.unshift({id:Date.now(),t:g.t,kim:g.kim,ad:g.ad,son:g.son,v:g.v.map(x=>yuv(x*100)),k:g.k.slice(),f:g.f.map(b=>({x:b.x,ad:b.ad,d:b.d}))});gunler=gunler.slice(0,14);ok=sakla(false);rafCiz()}
+g.f.forEach(b=>{if(b.d&&du.indexOf(b.d)<0)du.push(b.d)});
+a.bitir({baslik:g.kim==='karakter'?'Bir günün manzarası hazır':'Bir gün, bir sıradağ',metin:(!sakli?'Bu manzara rafa konmadı; istersen resim olarak indirebilirsin.':ok?'Manzaran aşağıdaki rafta duruyor; yalnızca bu cihazda saklanır.':'Tarayıcı saklamaya izin vermedi, istersen resim olarak indirebilirsin.')+(n?' '+n+' anı bayrakla işaretledin'+(du.length?', '+du.length+' duyguya ad verdin':'')+'.':'')+' Yüksek yerler de alçak yerler de o günün parçası. Başka bir gün yeniden çizersen iki manzarayı yan yana görebilirsin.',duygular:(du.length?du:an.duygu).slice(0,3),not:'Günümün çizgisi ('+baslik(g)+'). '+an.metin[0]+(n?' Bayraklar: '+bayrakYazi(g)+'.':'')});
 kok.append(raf);// raf bitiş kartının altında kalsın
 }
 
@@ -301,7 +306,7 @@ var ornekK=null;
 function rafCiz(){
 ornekK=ornekK||ORNEK.map(o=>kucuk(ornekten(o),o.ad,o.gun));var ic=[];
 if(gunler.length)ic.push(el('h3',{},'Sakladığın günler'),el('div',{class:'gc-izgara'},gunler.map(s=>{var g=Object.assign({},s,{v:s.v.map(x=>x/100)}),b=baslik(g).split(' · ');return kucuk(g,b[0],b[1]||(g.kim==='dun'?'Bir gün sonra çizildi':'O gün çizildi'))})));
-ic.push(el('h3',{},'Başka günlerin çizgisi'),el('p',{},'Beş çocuğun bir günü. Birine dokun, çizgisini oku.'),el('div',{class:'gc-izgara'},ornekK));raf.replaceChildren(...ic);
+ic.push(el('h3',{},'Başka günlerin çizgisi'),el('p',{},'Yedi çocuğun bir günü. Birine dokun, çizgisini ve öyküsünü oku.'),el('div',{class:'gc-izgara'},ornekK));raf.replaceChildren(...ic);
 }
 kipirCiz();boyut();git(0);rafCiz();
 var bekle;a.dinle(window,'resize',()=>{clearTimeout(bekle);bekle=a.sonra(()=>{if(yuv(sahne.clientWidth)===W)return;boyut();if(adim<2)cizgi();else goster(bak,false)},160)});

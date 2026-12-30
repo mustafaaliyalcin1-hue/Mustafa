@@ -47,6 +47,7 @@
 .at-yuz-atolyesi .yz-ana{gap:20px 24px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 .at-yuz-atolyesi .yz-buyuk{padding:10px;align-self:start;background:#fffdf6;border-radius:4px;box-shadow:0 1px 0 #d3c193,0 8px 22px #0003}
 .at-yuz-atolyesi h3:focus{outline:none}
+.at-yuz-atolyesi .yz-metin h3 small{display:block;margin-bottom:2px;font:600 .875rem var(--yazi);color:var(--soluk)}
 .at-yuz-atolyesi .yz-oyku{font:400 1.14rem/1.6 var(--okuma)}
 .at-yuz-atolyesi .yz-soru{font-weight:600;font-size:.95rem;line-height:1.5}
 .at-yuz-atolyesi .yz-sec{display:flex;flex-wrap:wrap;gap:8px}
@@ -69,4 +70,5 @@
 .at-yuz-atolyesi .yz-serit button{grid-template:auto/minmax(0,1fr)}
 .at-yuz-atolyesi .yz-serit span{grid-row:auto}
 .at-yuz-atolyesi .yz-serit strong{font-size:.875rem}
-.at-yuz-atolyesi .yz-ana,.at-yuz-atolyesi .yz-son .yz-serit{grid-template-columns:minmax(0,1fr)}}
+.at-yuz-atolyesi .yz-ana{grid-template-columns:minmax(0,1fr)}
+.at-yuz-atolyesi .yz-son .yz-serit button{padding:4px 4px 10px}}

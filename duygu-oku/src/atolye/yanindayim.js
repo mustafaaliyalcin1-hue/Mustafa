@@ -250,7 +250,8 @@ DO.atolye.ekle({
   id: 'yanindayim', ad: 'Yanındayım', oda: 'anla', ikon: 'message-circle-heart', sure: '5 dk', sira: 3, kapak: KAPAK,
   ozet: 'Bir arkadaşın yazıyor. Ne yazarsan konuşma oradan devam ediyor.',
   kur: function (kok, a) {
-    var el = a.el, ikon = a.ikon, kayit = a.yukle({}) || {}, konusulan = Array.isArray(kayit.konusulan) ? kayit.konusulan : [];
+    var el = a.el, ikon = a.ikon, kayit = a.yukle({}) || {}, konusulan = Array.isArray(kayit.konusulan) ? kayit.konusulan : [], sonlar = kayit.sonlar && typeof kayit.sonlar === 'object' ? kayit.sonlar : {};
+    var EK = ['', '1’i', '2’si', '3’ü', '4’ü'], HAZIR = ['Buradayım, acelem yok.', 'Anlatmak istersen dinlerim.', 'Bunu tek başına taşımanı istemem.', 'Dinlememi mi istersin, birlikte bir yol mu arayalım?'];
     var k = null, gecmis = [], dugum = 'b', sefer = 0, cumle = '', sahne, durum, gunluk, alt, kaydirma = kok.closest('#at-govde');
 
     function temizle() { sefer++; kok.replaceChildren(); }
@@ -258,16 +259,22 @@ DO.atolye.ekle({
     function odakla(d) { d.focus({ preventScroll: true }); }
     function html(sinif, icerik) { var d = el('div', { class: sinif }); d.innerHTML = icerik; return d; }
 
+    // Bu arkadaşla görülen sonuç sayısı: başka yanıtlarla yeniden denemeye çağırır
+    function gorulen(x) {
+      var hepsi = Object.keys(x.ag).filter(function (n) { return x.ag[n].son; }), n = (Array.isArray(sonlar[x.id]) ? sonlar[x.id] : []).filter(function (d) { return hepsi.indexOf(d) >= 0; }).length;
+      return !n ? 'Daha önce konuştunuz' : n >= hepsi.length ? 'Bütün sonuçlarını gördün' : hepsi.length + ' sonuçtan ' + EK[n] + 'ni gördün';
+    }
     /* ----- Apartman: arkadaş seçimi ----- */
     function apartman(odak) {
       temizle(); k = null;
       var pencereler = el('div', { class: 'yy-pencereler' }, KISI.map(function (x) {
         var d = el('button', { type: 'button', class: 'yy-pencere', 'data-kisi': x.id, onclick: function () { basla(x); } });
         d.innerHTML = '<span class="yy-cam">' + oda(x, x.ag.b.hal, true) + '</span>';
-        d.append(el('span', { class: 'yy-pervaz' }, [el('strong', {}, x.ad), el('span', {}, x.ilk), konusulan.indexOf(x.id) >= 0 ? el('small', {}, 'Daha önce konuştunuz') : null]));
+        d.append(el('span', { class: 'yy-pervaz' }, [el('strong', {}, x.ad), el('span', {}, x.ilk), konusulan.indexOf(x.id) >= 0 ? el('small', {}, gorulen(x)) : null]));
         return d;
       }));
       kok.append(el('p', { class: 'giris' }, 'Karşı apartmanda dört pencere ışıklı, dördünden de mesaj gelmiş. Birini seç ve yaz. Tek bir doğru yanıt yok; konuşma senin yazdığına göre başka yere gidiyor.'),
+        konusulan.length ? el('p', { class: 'kucuk soluk yy-ilerleme' }, konusulan.length >= KISI.length ? 'Dört pencerenin dördüyle de konuştun. Aynı arkadaşa başka yanıtlar yazarsan konuşma başka yerde biter.' : 'Dört pencereden ' + EK[konusulan.length] + 'yle konuştun.') : null,
         el('div', { class: 'yy-bina', role: 'group', 'aria-label': 'Karşı apartman: arkadaşını seç' }, [html('yy-cati', CATI), pencereler, html('yy-sokak', SOKAK)]));
       basaKaydir(); if (odak) odakla(pencereler.firstChild);
     }
@@ -307,7 +314,7 @@ DO.atolye.ekle({
     function karistir(d) { d = d.slice(); for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t; } return d; }
     function secenekler(d) {
       var bas = el('h3', { class: 'yy-soru', tabindex: '-1' }, 'Ne yazarsın?');
-      alt.replaceChildren(bas, el('div', { class: 'yy-secenekler' }, karistir(d.s).map(function (s) {
+      alt.replaceChildren(bas, gecmis.length ? null : el('p', { class: 'kucuk soluk' }, 'Taslaklardan birini seç, mesajın gider. Yanlış yanıt yok; sonra geri dönüp başkasını deneyebilirsin.'), el('div', { class: 'yy-secenekler', role: 'group', 'aria-label': 'Mesaj taslakları' }, karistir(d.s).map(function (s) {
         return el('button', { type: 'button', class: 'yy-taslak' + (s[0] === 'sus' ? ' sus' : ''), 'data-tur': s[0], onclick: function () { sec(s); } }, [el('span', {}, s[1]), s[0] === 'sus' ? a.ikon('hourglass') : a.ikon('send')]);
       })));
       if (gecmis.length) alt.append(el('button', { type: 'button', class: 'dugme sade yy-geri', onclick: function () { geriDon(gecmis.length - 1); } }, [a.ikon('undo-2'), 'Son yanıtımı değiştir']));
@@ -324,7 +331,8 @@ DO.atolye.ekle({
       dugum = yer; durus(i ? (eski[i - 1].s[5] && !k.ag[yer].m.length ? eski[i - 1].s[5] : k.ag[yer].hal) : k.ag.b.hal); secenekler(k.ag[yer]);
     }
     function sonGoster() {
-      if (konusulan.indexOf(k.id) < 0) { konusulan.push(k.id); a.kaydet({ konusulan: konusulan }); }
+      var gs = Array.isArray(sonlar[k.id]) ? sonlar[k.id] : (sonlar[k.id] = []);
+      if (konusulan.indexOf(k.id) < 0 || gs.indexOf(dugum) < 0) { if (konusulan.indexOf(k.id) < 0) konusulan.push(k.id); if (gs.indexOf(dugum) < 0) gs.push(dugum); a.kaydet({ konusulan: konusulan, sonlar: sonlar }); }
       var s = k.ag[dugum].son, bas = el('h3', { tabindex: '-1' }, s[0]);
       alt.replaceChildren(el('div', { class: 'yy-son' }, [bas, el('p', {}, s[1]), k.ek ? el('p', { class: 'not' }, k.ek) : null, el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme', 'data-is': 'obur', onclick: oburPencere }, [a.ikon('app-window'), 'Konuşmaya ' + k.iyelik + ' penceresinden bak']))]));
       odakla(bas); sonaBak();
@@ -335,6 +343,9 @@ DO.atolye.ekle({
       var hal = k.ag[dugum].hal, son = k.ag[dugum].son; temizle();
       var bas = el('h3', { tabindex: '-1' }, k.iyelik + ' penceresinden');
       var alan = el('textarea', { class: 'alan', id: 'yy-cumle', maxlength: '300', rows: '3' }); alan.value = cumle; alan.addEventListener('input', function () { cumle = alan.value; });
+      var hazir = el('div', { class: 'yy-hazir', role: 'group', 'aria-label': 'Hazır cümleler' }, HAZIR.map(function (c) {
+        return el('button', { type: 'button', onclick: function () { alan.value = ((alan.value.trim() ? alan.value.replace(/\s+$/, '') + ' ' : '') + c).slice(0, 300); alan.dispatchEvent(new Event('input', { bubbles: true })); odakla(alan); } }, [a.ikon('plus'), c]);
+      }));
       var turler = []; gecmis.forEach(function (g) { if (turler.indexOf(g.s[0]) < 0) turler.push(g.s[0]); });
       kok.append(
         el('div', { class: 'yy-ust' }, [html('yy-sahne', oda(k, hal)), el('div', {}, [bas, el('p', {}, 'Mesajda yalnızca sözler görünür. ' + k.ad + ' bu sırada içinden şunları geçirdi. Başka biri aynı sözleri başka türlü duyabilirdi.')])]),
@@ -345,13 +356,15 @@ DO.atolye.ekle({
             el('button', { type: 'button', class: 'dugme sade', onclick: function () { geriDon(i); } }, [a.ikon('undo-2'), 'Buradan başka bir yanıt dene'])]);
         })),
         el('details', { class: 'yy-haller' }, [el('summary', {}, 'Bu konuşmada kullandığın yanıt türleri'), el('dl', {}, turler.reduce(function (d, t) { d.push(el('dt', {}, [ikon(TUR[t].ikon), TUR[t].ad]), el('dd', {}, TUR[t].soz)); return d; }, []))]),
-        el('div', { class: 'yy-kendi' }, [el('label', { for: 'yy-cumle' }, k.ad + '’' + { defne: 'ye', baran: 'a', elif: 'e', mirac: 'a' }[k.id] + ' kendi cümlenle ne yazardın?'), el('p', { class: 'kucuk soluk' }, 'İstersen boş bırak. Yazdığın, yalnızca sen istersen defterine not olarak eklenir.'), alan]),
+        el('div', { class: 'yy-kendi' }, [el('label', { for: 'yy-cumle' }, k.ad + '’' + { defne: 'ye', baran: 'a', elif: 'e', mirac: 'a' }[k.id] + ' kendi cümlenle ne yazardın?'), el('p', { class: 'kucuk soluk' }, 'İstersen boş bırak ya da aşağıdaki cümlelerden birini ekleyip kendine göre değiştir. Yazdığın, yalnızca sen istersen defterine not olarak eklenir.'), alan, hazir]),
         el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme', 'data-is': 'bitir', onclick: function () { bitir(son); } }, 'Konuşmayı bitir'), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { apartman(true); } }, 'Başka bir pencereye geç')]));
       a.guvenli(alan); basaKaydir(); odakla(bas);
     }
     function bitir(son) {
-      var c = cumle.trim();
-      a.bitir({ baslik: son[0], metin: 'Yanında durmak her zaman aynı görünmüyor: bazen soru, bazen sessizlik, bazen bir öneri. Emin olamadığında “Dinlememi mi istersin, birlikte bir yol mu arayalım?” diye sorabilirsin.', duygular: son[2],
+      var c = cumle.trim(), ad = [], kalan = KISI.length - konusulan.length;
+      gecmis.forEach(function (g) { var t = TUR[g.s[0]].ad.toLocaleLowerCase('tr'); if (ad.indexOf(t) < 0) ad.push(t); });
+      var ozet = ad.length ? 'Bu konuşmada ' + (ad.length > 1 ? ad.slice(0, -1).join(', ') + ' ve ' : '') + ad[ad.length - 1] + '. ' : '';
+      a.bitir({ baslik: son[0], metin: ozet + 'Yanında durmak her zaman aynı görünmüyor: bazen soru, bazen sessizlik, bazen bir öneri. Emin olamadığında “Dinlememi mi istersin, birlikte bir yol mu arayalım?” diye sorabilirsin.' + (kalan > 0 ? ' Karşı apartmanda konuşmadığın ' + (kalan > 1 ? kalan + ' pencere' : 'bir pencere') + ' daha var.' : ''), duygular: son[2],
         not: 'Yanındayım, ' + k.ad + ' ile konuşma: ' + (c ? '“' + c + '”' : 'Dinlememi mi istersin, birlikte bir yol mu arayalım?') });
     }
     apartman(false);

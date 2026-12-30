@@ -53,13 +53,24 @@ var AN = {
  'Hayal kırıklığı': ['Takım listesinde adını iki kez aradın, yok.', 'Günlerce hazırlandığın deney çalışmadı.'], Umut: ['Ektiğin fasulyeden minik bir yeşil uç çıktı.', 'Küstüğün arkadaşın uzaktan el salladı.'], Sevinç: ['Kapı çaldı, uzun süredir görmediğin kuzenin geldi.', 'Son ders boş geçti, hava da güneşli.'],
  Gurur: ['Haftalarca çalıştığın parçayı baştan sona çaldın.', 'Kardeşin senden öğrendiği oyunu başkasına anlatıyor.'], Rahatlama: ['Sunum bitti, yerine oturdun.', 'Kaybettiğini sandığın anahtar cebinden çıktı.'], Minnettarlık: ['Hastayken arkadaşın notlarını sana getirdi.', 'Komşunuz yağmurda şemsiyesini uzattı.'], Hayranlık: ['Ablan uzun bir şiiri ezberden okudu.', 'Bir usta, çamurdan birkaç dakikada testi yaptı.']
 };
-var ES = [['Heyecan', 'Kaygı'], ['Öfke', 'Utanç'], ['Üzüntü', 'Özlem'], ['Sevinç', 'Gurur'], ['Merak', 'Tedirginlik'], ['Suçluluk', 'Pişmanlık'], ['Rahatlama', 'Umut'], ['Hayret', 'Hayranlık']];
+// Her duyguya üçüncü bir an
+var AN3 = { Kaygı: 'Karne günü, zarf henüz kapalı.', Tedirginlik: 'Kalabalık bir otobüstesin, ineceğin durağı tam bilmiyorsun.', Kararsızlık: 'Harçlığın ya kitaba ya oyuna yetiyor.', Öfke: 'Sıranı bekliyordun, biri önüne geçti.', Yalnızlık: 'Teneffüste herkes dışarıda, sen sınıfta kaldın.', Özlem: 'Eski mahallenden bir fotoğraf karşına çıktı.',
+ Üzüntü: 'En iyi arkadaşın başka bir şehre taşınacağını söyledi.', Şefkat: 'Arkadaşının gözleri dolmuş, yanına oturdun.', Merak: 'Öğretmen “Yarın bir sürprizim var.” deyip çıktı.', Heyecan: 'Maçın son dakikası, top sende.', Hayret: 'Yıllardır önünden geçtiğin duvarda bir kapı fark ettin.', Utanç: 'Sunumda sesin birden titredi, bir an sustun.',
+ Suçluluk: '“Ödevi yaptım.” dedin, defterin boş.', Pişmanlık: 'Sinirle yazdığın mesajı gönderdin, geri alamıyorsun.', Kıskançlık: 'Herkes arkadaşının yeni bisikletini konuşuyor.', 'Hayal kırıklığı': 'Doğum gününde beklediğin kişi aramadı.', Umut: 'Yağmur dindi, maç iptal olmayabilir.', Sevinç: 'En sevdiğin yemek sofrada, haberin yoktu.',
+ Gurur: 'Bisikletini ilk kez tek başına tamir ettin.', Rahatlama: 'Geç kaldığını sandın, zil henüz çalmamış.', Minnettarlık: 'Öğretmenin, anlamadığın konuyu teneffüste yeniden anlattı.', Hayranlık: 'Sınıf arkadaşın tahtaya birkaç çizgiyle bir at çizdi.' };
+Object.keys(AN3).forEach(function(k) { AN[k].push(AN3[k])});
+// İşaret fark edilince denenebilecek küçük şeyler (kapanışta, haritada kullanılan işaretlere göre)
+var DENE = { sicak: 'Serin bir su iç ya da yüzünü yıka.', soguk: 'Ellerini birbirine sürtüp ısıt.', sikisik: 'Omuzlarını kulaklarına doğru kaldır, yavaşça bırak.', kipir: 'Ayağa kalk, birkaç adım at ya da kollarını silkele.', titrek: 'Ayak tabanlarını yere bastır, ağırlığını hisset.', agir: 'Kollarını yukarı uzat, iyice gerin.', dugum: 'Bir yudum su iç, nefesini uzun uzun ver.', bos: 'Çevrende gördüğün üç şeyin adını içinden say.', hafif: 'O sırada sana neyin iyi geldiğini aklında tut.', gevsek: 'O sırada sana neyin iyi geldiğini aklında tut.' };
+var ES = [['Yalnızlık', 'Hayal kırıklığı'], ['Kıskançlık', 'Kararsızlık'], ['Şefkat', 'Minnettarlık'], ['Heyecan', 'Kaygı'], ['Öfke', 'Utanç'], ['Üzüntü', 'Özlem'], ['Sevinç', 'Gurur'], ['Merak', 'Tedirginlik'], ['Suçluluk', 'Pişmanlık'], ['Rahatlama', 'Umut'], ['Hayret', 'Hayranlık']];
 var ORNEK = [
  ['Heyecan', ['Defne', 'Gösteriden önce karnım kıpır kıpır, ellerim buz gibi oluyor.', { karin: 'kipir', el: 'soguk' }], ['Baran', 'Yola çıkacağımız sabah ayaklarım yerinde durmuyor, göğsüm de tüy gibi.', { ayak: 'kipir', bacak: 'kipir', gogus: 'hafif' }]],
  ['Öfke', ['Zeynep', 'Haksızlık görünce yüzüm yanıyor, ellerimi sıkıyorum.', { yuz: 'sicak', el: 'sikisik' }], ['Mert', 'Ben kızınca susuyorum. Boğazım düğümleniyor, omuzlarım ağırlaşıyor.', { bogaz: 'dugum', omuz: 'agir' }]],
  ['Üzüntü', ['Elif', 'Göğsümün üstünde taş var gibi. Boğazım da düğümlü.', { gogus: 'agir', bogaz: 'dugum' }], ['Hasan', 'Sanki göğsümün içi boşalıyor, bacaklarım yavaşlıyor.', { gogus: 'bos', bacak: 'agir' }]],
  ['Utanç', ['Asya', 'Yanaklarım al al oluyor, karnım büzülüyor.', { yuz: 'sicak', karin: 'sikisik' }], ['Yiğit', 'Ellerimi nereye koyacağımı bilemiyorum, omuzlarım kulağıma çıkıyor.', { el: 'kipir', omuz: 'sikisik' }]],
- ['Rahatlama', ['Nehir', 'Omuzlarım aşağı iniyor, karnım yumuşuyor.', { omuz: 'gevsek', karin: 'gevsek' }], ['Kerem', 'Önce bacaklarım titriyor, sonra başım hafifliyor.', { bacak: 'titrek', bas: 'hafif' }]]];
+ ['Rahatlama', ['Nehir', 'Omuzlarım aşağı iniyor, karnım yumuşuyor.', { omuz: 'gevsek', karin: 'gevsek' }], ['Kerem', 'Önce bacaklarım titriyor, sonra başım hafifliyor.', { bacak: 'titrek', bas: 'hafif' }]],
+ ['Kaygı', ['İpek', 'Sınavdan önce karnıma düğüm atılıyor, ellerim sıcacık oluyor.', { karin: 'dugum', el: 'sicak' }], ['Onur', 'Benim bacaklarım titriyor, göğsüm daralıyor.', { bacak: 'titrek', gogus: 'sikisik' }]],
+ ['Sevinç', ['Duru', 'Göğsüm genişliyor, yüzüm ısınıyor.', { gogus: 'hafif', yuz: 'sicak' }], ['Emir', 'Ben yerimde duramıyorum; kollarım, bacaklarım kıpır kıpır.', { kol: 'kipir', bacak: 'kipir' }]],
+ ['Yalnızlık', ['Ada', 'Karnımda bir boşluk oluyor, ellerim üşüyor.', { karin: 'bos', el: 'soguk' }], ['Çınar', 'Göğsüm ağırlaşıyor, boğazım sıkışıyor.', { gogus: 'agir', bogaz: 'sikisik' }]]];
 var SORU = ['Bu iki duyguyu ayırmana en çok ne yardım ediyor: yeri mi, hissi mi, o sırada olan şey mi?', 'Bu işaretlerden hangisini en erken fark edersin?', 'Bu işaretlerden birini fark ettiğinde sana ne iyi gelir?', 'Aynı duyguyu bir yıl önce çizseydin harita nerede değişirdi?', 'Bu haritayı görmesini isteyeceğin biri var mı? Ona ne anlatırdın?'];
 function kucuk(k) {return DESEN[k][0].toLocaleLowerCase('tr')}
 function adlari(r) {return sirala(Object.keys(r).map(kucuk))}
@@ -157,7 +168,7 @@ DO.atolye.ekle({
   var lejant = secenek('desen', 'Harita işaretleri', 'bh-lejant', DK.map(function(k) { var d = DESEN[k], im = karo(k, 34); return [k, [im, el('span', { class: 'bh-des' }, [el('strong', {}, d[0]), el('small', {}, d[1])])]]}), desen, function(k) { desen = k; if (arac === 'silgi') { arac = 'firca'; aracSec.querySelector('[value=firca]').checked = true; duzen()} bolgeCiz()});
   var aracSec = secenek('arac', 'Araç', 'bh-parca', [['firca', [a.ikon('brush'), 'Fırça']], ['bolge', [a.ikon('paint-bucket'), 'Bölge']], ['silgi', [a.ikon('eraser'), 'Silgi']]], arac, function(k) { arac = k; duzen()});
   var kalinSec = secenek('kalin', 'Fırça kalınlığı', 'bh-parca bh-kalin', [['15', [el('i', { class: 'bh-uc', 'aria-hidden': 'true' }), 'İnce']], ['30', [el('i', { class: 'bh-uc iri', 'aria-hidden': 'true' }), 'Kalın']]], '30', function(k) { kalin = +k});
-  var geri = dg('dugme ikincil', function() { var g = gecmis.pop(); if (!g || !H[g[0]]) return; H[g[0]].b = g[1]; if (g[0] !== aktif) { aktif = g[0]; duzen()} yenile()}, [a.ikon('undo-2'), 'Geri al'], { disabled: true });
+  var geri = dg('dugme ikincil', function() { var g = gecmis.pop(); if (!g || !H[g[0]]) return; H[g[0]].b = g[1]; if (g[0] !== aktif) { aktif = g[0]; duzen()} yenile(); a.bildir('Son işaret geri alındı.'); if (geri.disabled) temizle.focus()}, [a.ikon('undo-2'), 'Geri al'], { disabled: true });
   var temizle = dg('dugme sade', function() { if (H[aktif].b.length) degis(function(m) { m.b = []})}, [a.ikon('trash-2'), 'Temizle']);
   var ipucu = el('p', { class: 'kucuk soluk bh-ipucu' }), bolgeler = el('div', { class: 'bh-bolgeler', role: 'group', 'aria-label': 'Beden bölgeleri' });
   BOLGE.forEach(function(b) { bolgeler.append(el('button', { type: 'button', 'data-y': b[0], 'aria-pressed': 'false', onclick: function() { bolgeBas(b[0])} }, b[1]))});
@@ -178,7 +189,7 @@ DO.atolye.ekle({
 
   /* Karşılaştırma */
   var kars = el('section', { class: 'bh-kars', hidden: true }), ana = dg('dugme', function() { if (H.length < 2) ikinci(); else karsilastir()}), tek = dg('dugme sade', bitir, 'Tek haritayla bitir');
-  function ikinci() { var ad = H[0].ad, e = ES.find(c => c.includes(ad)) || ['Heyecan']; H.push({ ad: e[e[0] === ad ? 1 : 0], b: [] }); aktif = 1; yanyana = false; susle(); cizAda(1); duzen(); adlar(); notYaz(); bolgeCiz(); sakla(); a.bildir('İkinci ada hazır. Duygusunu değiştirebilirsin.'); svgKutu.scrollIntoView({ block: 'nearest', behavior: kay })}
+  function ikinci() { var ad = H[0].ad, e = ES.find(c => c.includes(ad)) || ['Heyecan']; H.push({ ad: e[e[0] === ad ? 1 : 0], b: [] }); aktif = 1; yanyana = false; susle(); cizAda(1); duzen(); adlar(); notYaz(); bolgeCiz(); sakla(); a.bildir('İkinci ada hazır: ' + H[1].ad + '. Duygusunu yukarıdan değiştirebilirsin.'); if (genis) svgKutu.scrollIntoView({ block: 'nearest', behavior: kay }); else etk.scrollIntoView({ block: 'start', behavior: kay })}
   function hucre(r) {return el('td', {}, r ? Object.keys(r).map(function(k) {return el('span', { class: 'bh-iz' }, [karo(k, 22), DESEN[k][0]])}) : el('span', { class: 'soluk' }, 'işaret yok'))}
   function yorum(x, y) {
    var A = H[0].ad, B = H[1].ad, ayni = [], yer = [], his = [], X = Object.keys(x).length, Y = Object.keys(y).length; if (!X && !Y) return 'İki harita da boş. Bedende bir iz fark etmemek de olur. İstersen bir an düşünüp yeniden bakabilirsin.';
@@ -207,7 +218,8 @@ DO.atolye.ekle({
   }
   function bitir() {
    var o = H.map(ozet), dolu = o.some(Boolean), yazi = H.map((m, i) => m.ad + ': ' + (o[i] || 'işaret yok') + '.').join(' '); sakla(true);
-   a.bitir({ baslik: H.length > 1 ? 'İki ada, iki harita' : 'Haritanın adı: ' + H[0].ad, metin: (dolu ? yazi + ' ' : '') + 'Bedendeki bir iz tek başına duyguyu söylemez, ama “şu an bende ne oluyor?” diye sormak için iyi bir yer olur. Seni sık sık zorlayan bir his varsa güvendiğin bir yetişkinle konuşabilirsin.', duygular: H.map(m => m.ad), not: dolu || soz.trim() ? 'Beden haritam. ' + yazi + (soz.trim() ? ' ' + soz.trim() : '') : null });
+   var kul = DK.filter(k => H.some(m => m.b.some(s => s.d === k))), oneri = kul.map(k => DENE[k]).filter((x, i, d) => d.indexOf(x) === i).slice(0, 3), kart = a.bitir({ baslik: H.length > 1 ? 'İki ada, iki harita' : 'Haritanın adı: ' + H[0].ad, metin: (dolu ? yazi + ' ' : '') + 'Bedendeki bir iz tek başına duyguyu söylemez, ama “şu an bende ne oluyor?” diye sormak için iyi bir yer olur. Seni sık sık zorlayan bir his varsa güvendiğin bir yetişkinle konuşabilirsin.', duygular: H.map(m => m.ad), not: dolu || soz.trim() ? 'Beden haritam. ' + yazi + (soz.trim() ? ' ' + soz.trim() : '') : null });
+   if (oneri.length) kart.querySelector('p').after(el('div', { class: 'bh-dene' }, [el('h4', {}, 'Bu işaretleri fark edince deneyebilirsin'), el('ul', {}, kul.filter(k => oneri.includes(DENE[k])).filter((k, i, d) => d.findIndex(j => DENE[j] === DENE[k]) === i).map(k => el('li', {}, [karo(k, 22), el('span', {}, [el('strong', {}, DESEN[k][0] + ': '), DENE[k]])])))]));
   }
 
   /* Başkalarının haritaları */
@@ -222,11 +234,11 @@ DO.atolye.ekle({
   function duzen() {
    genis = !dar.matches; var karsi = yanyana && !genis && H.length > 1; kok.classList.toggle('bh-karsi', karsi); svg.dataset.arac = arac;
    ust(); gorunum(); adlar(); notYaz(); bolgeCiz(); bolgeler.hidden = arac !== 'bolge' || karsi; kalinSec.hidden = arac !== 'firca'; tek.hidden = H.length > 1;
-   ana.replaceChildren(a.ikon(H.length > 1 ? 'columns-2' : 'plus'), H.length > 1 ? 'Haritaları karşılaştır' : 'Yanına ikinci duygu ekle'); if (!kars.hidden) ana.hidden = true;
-   ipucu.textContent = karsi ? 'Bir haritayı değiştirmek için üstüne dokun.' : { firca: 'Bir işaret seç, bedenin üstünde sürerek boya.', bolge: 'Bedende bir yere ya da aşağıdaki adlardan birine dokun. Yeniden dokununca silinir.', silgi: 'Silmek istediğin işaretin üstüne dokun.' }[arac];
+   ana.replaceChildren(H.length > 1 ? a.ikon('columns-2') : a.ikon('plus'), H.length > 1 ? 'Haritaları karşılaştır' : 'Yanına ikinci duygu ekle'); if (!kars.hidden) ana.hidden = true;
+   ipucu.textContent = karsi ? 'Bir haritayı değiştirmek için üstüne dokun.' : { firca: 'Bir işaret seç, bedenin üstünde sürerek boya. Klavyeyle ya da tek dokunuşla işaretlemek için “Bölge” aracını seç.', bolge: 'Bedende bir yere ya da aşağıdaki adlardan birine dokun. Yeniden dokununca silinir.', silgi: 'Silmek istediğin işaretin üstüne dokun.' }[arac];
   }
-  if (eski) { var don = el('p', { class: 'bh-don' }, dg('dugme sade', function() { H = eski.h; soz = eski.soz || ''; alan.value = soz; aktif = 0; gecmis = []; geri.disabled = true; don.remove(); susle(); cizAda(0); cizAda(1); duzen(); canlan(); sakla()}, [a.ikon('map'), 'Son haritamı getir']))}
-  kok.append(el('p', { class: 'giris' }, 'Duygular bedende de iz bırakır. Bir duygu seç, onu nerede ve nasıl hissettiğini bu adaya işaretle.'), el('div', { class: 'bh-ust' }, [el('div', { class: 'bh-sec' }, [etk, sec]), an]));
+  if (eski) { var don = el('p', { class: 'bh-don' }, dg('dugme sade', function() { H = eski.h; soz = eski.soz || ''; alan.value = soz; aktif = 0; gecmis = []; geri.disabled = true; don.remove(); susle(); cizAda(0); cizAda(1); duzen(); canlan(); sakla(); sec.focus()}, [a.ikon('map'), 'Son haritamı getir']))}
+  kok.append(el('p', { class: 'giris' }, 'Duygular bedende de iz bırakır. Bir duygu seç; onu bedeninin neresinde, nasıl hissettiğini bu adaya işaretle. Sonra yanına ikinci bir duygu ekleyip iki haritayı karşılaştırabilirsin.'), el('div', { class: 'bh-ust' }, [el('div', { class: 'bh-sec' }, [etk, sec]), an]));
   if (don) kok.append(don);
   kok.append(sekme, el('div', { class: 'bh-tahta' }, [svgKutu, lejant]), el('div', { class: 'bh-arac' }, [aracSec, kalinSec, geri, temizle]), ipucu, bolgeler, not, el('div', { class: 'at-dugmeler' }, [ana, tek]), kars, ornek);
   a.guvenli(alan); genis = !dar.matches; susle(); cizAda(0); cizAda(1); duzen(); ornekCiz(); canlan();

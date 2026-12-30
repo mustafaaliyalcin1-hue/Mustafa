@@ -38,6 +38,9 @@
 .at-cizgi-roman .cr-simge{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);color:var(--ana-koyu)}
 .at-cizgi-roman .cr-simge:hover{background:var(--ana-zemin)}
 .at-cizgi-roman .cr-simge:disabled{opacity:.45;cursor:not-allowed}
+.at-cizgi-roman .cr-hazir{display:flex;flex-wrap:wrap;gap:8px}
+.at-cizgi-roman .cr-hazir .dugme{min-height:44px;padding:8px 14px}
+@media(hover:none){.at-cizgi-roman .cr-klavye{display:none}}
 /* Sekmeler ve seçenekler */
 .at-cizgi-roman .cr-sekme{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:2px solid var(--metin)}
 .at-cizgi-roman .cr-sekme button{display:grid;justify-items:center;gap:2px;min-height:58px;padding:8px 2px;border:0;border-radius:8px 8px 0 0;background:none;font-size:.9rem;font-weight:500;line-height:1.3}

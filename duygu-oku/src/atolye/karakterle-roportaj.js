@@ -22,7 +22,7 @@ var SAC = {
 /* Yüz ifadeleri: goz(ler), kas, agiz. k = kaş/ağız rengi */
 var IFADE = {
   sakin: { ad: 'Sakin', kas: 'M-24-13Q-16-17-9-14M24-13Q16-17 9-14', agiz: 'M-9 29Q0 34 9 29' },
-  gul: { ad: 'Gülümsüyor', kas: 'M-24-15Q-16-20-9-16M24-15Q16-20 9-16', agiz: 'M-13 26Q0 41 13 26', yay: 'M-22 5Q-16-3-10 5M10 5Q16-3 22 5', al: 1 },
+  gul: { ad: 'Neşeli', kas: 'M-24-15Q-16-20-9-16M24-15Q16-20 9-16', agiz: 'M-13 26Q0 41 13 26', yay: 'M-22 5Q-16-3-10 5M10 5Q16-3 22 5', al: 1 },
   dusun: { ad: 'Düşünceli', kas: 'M-24-14Q-16-17-9-15M24-19Q16-23 9-18', agiz: 'M-7 31Q2 28 9 30', dx: 3.5, dy: -4 },
   uzgun: { ad: 'Üzgün', kas: 'M-25-11Q-17-15-9-19M25-11Q17-15 9-19', agiz: 'M-9 33Q0 26 9 33', dy: 2 },
   mahcup: { ad: 'Mahcup', kas: 'M-24-13Q-16-17-9-17M24-13Q16-17 9-17', agiz: 'M-7 30Q-2 33 2 30Q6 28 9 30', yay: 'M-22 5Q-16 11-10 5M10 5Q16 11 22 5', al: 2 },
@@ -158,7 +158,7 @@ var KONUK = [
       { s: 'Perşembe kulaklığında ne çalacak?', y: 'Daha karar vermedim. Seçiyorum, vazgeçiyorum, yeniden seçiyorum. Sırayla dinleyeceğiz çünkü. Üç hafta sonra ilk kez kulaklığın içi önemli oldu.', i: 'gul', c: 1, k: 'İçinde bir şey çalsın ama, sırayla dinleriz.', a: 6 }
     ] }
 ];
-var BASLAR = ['Hangi an', 'Ne zaman fark ettin ki', 'Şimdi olsa', 'Sence o sırada']; // soru başlangıçları
+var BASLAR = ['Hangi an', 'Ne zaman fark ettin ki', 'Şimdi olsa', 'Sence o sırada', 'O an içinden', 'En zor yeri']; // soru başlangıçları
 
 /* ---------- Stüdyo ---------- */
 function studyo(k, ifade) {
@@ -203,7 +203,7 @@ DO.atolye.ekle({
     function kayitlar() { return d.sor[k.id] || (d.sor[k.id] = []); }
     function ac(g) { return typeof g === 'number' ? k.soru[g] : g; }
 
-    kok.append(el('p', { class: 'giris' }, 'Bu akşamın sunucusu sensin. Konuğunu seç, defterinden bir soru sor. Bazı yanıtlar yeni bir soru doğurur, kulağın onda olsun.'));
+    kok.append(el('p', { class: 'giris' }, 'Bu akşamın sunucusu sensin. Konuğunu seç, defterinden bir soru sor. Bazı yanıtlar yeni bir soru doğurur, kulağın onda olsun. En az üç soru sorunca yayını bitirebilirsin.'));
 
     /* Konuk seçimi */
     var secim = el('div', { class: 'kr-konuklar', role: 'group', 'aria-label': 'Konuk seç' }); kok.append(secim);
@@ -223,13 +223,13 @@ DO.atolye.ekle({
 
     /* Soru defteri */
     var liste = el('ul', { class: 'kr-sorular' }), bitirD = el('button', { type: 'button', class: 'dugme', onclick: yayiniBitir }, [a.ikon('radio'), 'Yayını bitir']);
-    var defter = el('section', { class: 'kr-defter', 'aria-labelledby': 'kr-db' }, [el('h3', { id: 'kr-db' }, 'Soru defterin'), liste, el('p', { class: 'kr-defter-alt' }, 'Sorduğun soruyu yeniden sorabilirsin. Kendi sorunu yazacağın sayfa hemen aşağıda.')]);
+    var defter = el('section', { class: 'kr-defter', 'aria-labelledby': 'kr-db' }, [el('h3', { id: 'kr-db' }, 'Soru defterin'), liste, el('p', { class: 'kr-defter-alt' }, 'Sorduğun soruyu yeniden sorabilirsin. Masadaki eşyaya dokunursan onun sorusu sorulur. Kendi sorunu yazacağın sayfa hemen aşağıda.')]);
     kok.append(el('div', { class: 'kr-iki' }, [studyoK, defter]));
     var satirlar = [];
 
     /* Kendi sorusu */
     var kendi = el('section', { class: 'kr-kendi', 'aria-labelledby': 'kr-kb' }); kok.append(kendi);
-    var sonuc = el('div', { class: 'kr-son' }, bitirD); kok.append(sonuc);
+    var sayacP = el('p', { class: 'kr-sayac', role: 'status' }), sonuc = el('div', { class: 'kr-son' }, [sayacP, bitirD]); kok.append(sonuc);
     var kayit = el('div', { class: 'kr-kayitK' }); kok.append(kayit);
     var oykuK = el('details', { class: 'kr-oyku' }); kok.append(oykuK);
 
@@ -255,6 +255,7 @@ DO.atolye.ekle({
     }
     function gorunsun(h) { var g = kok.closest('.at-govde'); if (!g) return; var y = h.getBoundingClientRect().top - g.getBoundingClientRect().top; if (y < 0 || y > 90) g.scrollTo({ top: g.scrollTop + y - 10, behavior: a.sakin ? 'auto' : 'smooth' }); }
 
+    function sayac() { var n = kayitlar().length; sayacP.textContent = n > 2 ? n + ' soru soruldu. Yayını bitirebilir ya da sormayı sürdürebilirsin.' : n ? 'Yayını bitirmek için ' + (3 - n) + ' soru daha sor.' : 'Yayını bitirmek için en az üç soru sor.'; }
     function sorulduMu(i) { return kayitlar().indexOf(i) > -1; }
     function defteriTazele(yeni) {
       satirlar.forEach(function (li, i) {
@@ -265,7 +266,7 @@ DO.atolye.ekle({
     }
     function sorSoru(i) {
       if (!studyoK.classList.contains('yayinda')) { studyoK.classList.add('yayinda'); if (sesli) cingil(); }
-      kayitKapat(); if (!sorulduMu(i)) { kayitlar().push(i); sakla(); }
+      kayitKapat(); if (!sorulduMu(i)) { kayitlar().push(i); sakla(); } sayac();
       satirlar[i].classList.remove('yeni'); satirlar[i].classList.add('soruldu'); satirlar[i].querySelector('.kr-iz').textContent = 'Soruldu';
       gorunsun(studyoK); konus(k.soru[i], false, function () { defteriTazele(true); });
     }
@@ -285,7 +286,7 @@ DO.atolye.ekle({
           var s = sAl.value.trim(), y = yAl.value.trim();
           if (!s) { a.bildir('Önce sorunu yaz.'); sAl.focus(); return; }
           if (!y) { a.bildir('Bir de yanıtı düşün, tek cümle yeter.'); yAl.focus(); return; }
-          var o = { s: s, y: y, i: ifd, kendi: 1 }; kayitlar().push(o); sakla(); studyoK.classList.add('yayinda'); kayitKapat(); gorunsun(studyoK);
+          var o = { s: s, y: y, i: ifd, kendi: 1 }; kayitlar().push(o); sakla(); sayac(); studyoK.classList.add('yayinda'); kayitKapat(); gorunsun(studyoK);
           konus(o, false, function () { a.bildir('Sorun yayına girdi. Başka bir okur ' + ad + ' için bambaşka bir yanıt yazabilir, o da olur.'); }); sAl.value = ''; yAl.value = '';
         } }, [a.ikon('mic'), 'Yayına al'])));
       a.guvenli(sAl); a.guvenli(yAl);
@@ -301,12 +302,12 @@ DO.atolye.ekle({
         el('fieldset', { class: 'kr-dokum' }, [el('legend', {}, 'Dinleyicilere tek bir yanıtı yeniden dinletecek olsan hangisini seçerdin?')].concat(g.map(function (o, i) {
           var satir = el('label', {}, [el('input', { type: 'radio', name: 'kr-sec', value: String(i), onchange: function () { sec = i; } }), el('span', {}, [el('strong', {}, o.s), el('span', { class: 'kr-dy' }, o.y), o.kendi ? el('small', {}, 'Bu soruyu ve yanıtı sen yazdın') : null])]);
           return !o.kendi ? satir : el('div', { class: 'kr-kendim' }, [satir, el('button', { type: 'button', class: 'dugme sade', 'aria-label': 'Yazdığın soruyu sil: ' + o.s, onclick: function () {
-            var l = kayitlar(), n = l.indexOf(o); if (n > -1) l.splice(n, 1); sakla(); a.bildir('Yazdığın soru ve yanıt silindi.'); kayitKapat(); if (l.length > 2) yayiniBitir(); else gorunsun(defter);
+            var l = kayitlar(), n = l.indexOf(o); if (n > -1) l.splice(n, 1); sakla(); sayac(); if (simdi === o) konus({ y: k.giris, i: 'sakin' }, true); a.bildir('Yazdığın soru ve yanıt silindi.'); kayitKapat(); if (l.length > 2) yayiniBitir(); else gorunsun(defter);
           } }, [a.ikon('trash-2'), 'Sil'])]);
         }))),
         el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme', onclick: function () {
           if (sec < 0) { a.bildir('Yeniden dinletmek istediğin yanıtı işaretle.'); return; }
-          var o = g[sec], prg = baslik || k.adlar[0]; d.bitti[k.id] = 1; d.sor[k.id] = []; sakla(); konukTazele();
+          var o = g[sec], prg = baslik || k.adlar[0]; d.bitti[k.id] = 1; d.sor[k.id] = []; sakla(); konukTazele(); kayit.replaceChildren();
           d.sor[k.id] = kayitlar().concat(g.map(function (x) { var n = k.soru.indexOf(x); return n > -1 ? n : x; }));
           a.bitir({ baslik: '“' + prg + '” yayından çıktı', metin: k.veda + ' Senin seçtiğin yanıt dinleyicide kaldı. ' + (o.c || o.kendi ? 'O yanıt öyküde yazmıyordu, karakteri tanıyarak düşünüldü.' : 'O yanıtın izi öyküde de duruyor.'), duygular: k.duygular, not: k.ile + ' röportaj, “' + prg + '”. Sorum: ' + o.s + ' Aklımda kalan yanıt: ' + o.y });
         } }, [a.ikon('check'), 'Kaydı tamamla']), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () {
@@ -321,7 +322,7 @@ DO.atolye.ekle({
       studyoK.dataset.kume = defter.dataset.kume = kendi.dataset.kume = k.kume; studyoK.classList.toggle('yayinda', kayitlar().length > 0); sahne.innerHTML = studyo(k, 'sakin');
       var es = sahne.querySelector('.kr-esya'), ei = k.soru.findIndex(function (q) { return q.e; }); es.addEventListener('click', function () { sorSoru(ei); });
       satirlar = k.soru.map(function (q, i) { return el('li', {}, el('button', { type: 'button', onclick: function () { sorSoru(i); } }, [a.ikon('message-circle'), el('span', {}, [el('span', { class: 'kr-iz' }), ' ', q.s])])); }); liste.replaceChildren.apply(liste, satirlar);
-      defteriTazele(); kendiKur();
+      defteriTazele(); sayac(); kendiKur();
       var h = DO.hikaye && DO.hikaye(k.oyku); oykuK.hidden = !h; oykuK.open = false;
       if (h) oykuK.replaceChildren(el('summary', {}, 'Öyküyü hatırlamak istersen: ' + h.baslik), el('div', {}, h.paragraflar.map(function (p) { return el('p', {}, p.replace(/\[\[[^|\]]*\|([^\]]*)\]\]/g, '$1')); })));
       konus({ y: k.giris, i: 'sakin' }, true);

@@ -36,7 +36,18 @@ var OYKU = [
     { d: 'Sevinç', m: '[O gece] Baran fenerini üç kez yaktı. Mavi perde aralandı, karşıdan acemi bir ışık üç kez göz kırptı.', r: '<path d="M40 7h40v46H40z" fill="#2c4a5a"/><circle cx="62" cy="31" r="8" fill="#f3cf6b" stroke="none"/><path d="M41 8h12q1 24-7 44h-5zM79 8h-6q-1 24 3 44h3z" fill="#5f9fc4"/><path d="M34 55h52M92 22l9-5M94 31h11M92 40l9 5" /><path d="M28 22l-9-5M26 31H15M28 40l-9 5"/>' }],
   bag: [[0, 1, '“Her akşam” süren bir alışkanlığı anlatıyor. Ada taşınmadan önceki günlerden söz ediyor olabilir.'], [1, 2, 'Karşı pencere neden karanlık? “Sonraki akşamlar” sözü, bir şeyin ardından geldiğini söylüyor.'], [1, 4, 'Mektup Ada’nın “yeni adresine” gidiyor. Demek ki Ada o sırada taşınmış.'], [2, 3, '“Derken bir gün” uzun süren bir şeyin ortasına giriyor. O pencere bundan önce bir süre karanlık kalmış olabilir.'], [3, 5, 'Aralanan mavi perde önce bir gün oraya asılmış olmalı. O sayfaya bir daha bak.']],
   yol: y => y(4) < y(2) ? 'Mektubu taşınmanın hemen ardına koydun. Baran özlemi beklemeden bir işe dönüştürüyor.' : y(4) > y(5) ? 'Mektubu en sona koydun. Baran yeni ışığı gördükten sonra da Ada’yı unutmuyor.' : 'Mektubu karanlık akşamlarla yeni ışığın arasına koydun. Umut, özlemin içinden çıkıyor gibi.',
-  soru: { s: 5, m: 'Karşıdaki ışık üç kez göz kırpınca Baran’ın içinden en çok hangisi geçmiş olabilir?', o: { 'Sevinç': 'Karanlık pencereden bir yanıt geldi. Eski oyun yeniden başlamış gibi.', 'Umut': 'Işık “acemi”ydi. Henüz tanışmadılar ama bir arkadaşlık başlayabilir.', 'Özlem': 'Aynı işaret Ada’yı da akla getirir. İnsan sevinirken özleyebilir de.' } } }
+  soru: { s: 5, m: 'Karşıdaki ışık üç kez göz kırpınca Baran’ın içinden en çok hangisi geçmiş olabilir?', o: { 'Sevinç': 'Karanlık pencereden bir yanıt geldi. Eski oyun yeniden başlamış gibi.', 'Umut': 'Işık “acemi”ydi. Henüz tanışmadılar ama bir arkadaşlık başlayabilir.', 'Özlem': 'Aynı işaret Ada’yı da akla getirir. İnsan sevinirken özleyebilir de.' } } },
+  { id: 'kitap', ad: 'Ödünç Kitap', kim: 'Elif ile lekeli sayfalar',
+  s: [
+    { d: 'Heyecan', m: 'Mert, yeni bitirdiği macera kitabını [cuma günü] Elif’e ödünç verdi. “Pazartesi getirirsin,” dedi. Elif kitabı çantasına özenle koydu.', r: '<path d="M30 14h26q4 0 4 4v32q0-4-4-4H30z" fill="#5f9fc4"/><path d="M90 14H64q-4 0-4 4v32q0-4 4-4h26z" fill="#fffaf0"/><path d="M43 23l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#e9b44c"/><path d="M68 23h15M68 31h15M68 39h10"/>' },
+    { d: 'Suçluluk', m: '[O akşam] Elif okurken dirseği bardağa çarptı. Çay kitabın üstüne döküldü, sayfalar kahverengiye döndü.', r: '<path d="M40 46q16-9 32-3t28 3q-8 9-30 9t-30-9z" fill="#b07a35"/><path d="M22 20h22l-3 26H25z" fill="#fffaf0" transform="rotate(62 33 33)"/><path d="M62 28l3 6M72 24l2 6M82 30l2 5"/>' },
+    { d: 'Pişmanlık', m: '“[Keşke] bardağı masanın öbür ucuna koysaydım,” diye düşündü Elif. Kitap ona emanetti; [şimdi] kapağına dokunmaya bile çekiniyordu.', r: '<path d="M30 12h48v38H30z" fill="#5f9fc4"/><path d="M38 12v38"/><path d="M52 26q8-6 14 2t-2 12q-10 4-14-4t2-10z" fill="#b07a35" stroke="none"/><circle cx="96" cy="22" r="7" fill="#fffaf0"/><circle cx="106" cy="9" r="3"/>' },
+    { d: 'Kaygı', m: 'Sayfaları [gece boyunca] kaloriferin üstünde kuruttu. Kâğıt kabardı, leke [yine de] çıkmadı. Mert ne diyecekti?', r: '<path d="M22 24h76v30H22z" fill="#dcd2b6"/><path d="M34 24v30M46 24v30M58 24v30M70 24v30M86 24v30"/><path d="M38 22l22-9 22 9z" fill="#fffaf0"/><path d="M48 9q-3-3 0-6M60 7q-3-3 0-6M72 9q-3-3 0-6"/>' },
+    { d: 'Rahatlama', m: '[Pazartesi] Elif, Mert’in sırasına iki kez gidip döndü. [Üçüncüsünde] kitabı açtı: “Özür dilerim, üstüne çay döktüm.” Mert sayfalara baktı. “Hâlâ okunuyor. Söylediğin iyi oldu,” dedi.', r: '<path d="M22 14q19-6 38 2v34q-19-8-38-2z" fill="#fffaf0"/><path d="M98 14q-19-6-38 2v34q19-8 38-2z" fill="#fffaf0"/><path d="M70 26q8-4 14 1t-1 10q-8 4-13-1t0-10z" fill="#d8b98a" stroke="none"/><path d="M30 24h20M30 32h20M30 40h14"/>' },
+    { d: 'Şefkat', m: '[Salı günü] Mert kalın sözlüklerini getirdi. Kabaran sayfaları birlikte sözlüklerin altına koydular. Elif, kitabın arasına kendi yaptığı bir ayraç bıraktı.', r: '<path d="M26 40h68v12H26z" fill="#5f9fc4"/><path d="M30 26h60v14H30z" fill="#c8553d"/><path d="M34 14h52v12H34z" fill="#e9b44c"/><path d="M40 20h20M38 33h24"/><path d="M74 40h9v17l-4.500-4-4.500 4z" fill="#fffaf0"/>' }],
+  bag: [[0, 1, 'Çayın döküldüğü kitap Elif’e nasıl gelmişti? Ödünç verildiği sayfa daha önce olabilir.'], [1, 2, '“Keşke” sözü olup bitmiş bir şeye bakar. Elif neye “keşke” diyor olabilir?'], [1, 3, 'Sayfalar kurutuluyorsa önce ıslanmış olmalı. Çayın döküldüğü sayfaya bir daha bak.'], [2, 4, 'Elif bir sayfada kitabın kapağına dokunmaya çekiniyor, bir sayfada kitabı Mert’in önünde açıyor. Çekindiği an daha önce olabilir.'], [3, 4, '“Mert ne diyecekti?” sorusu bir sayfada soruluyor, bir sayfada yanıtını buluyor. Hangisi önce olabilir?'], [4, 5, 'Salı, pazartesiden sonra gelir. Sayfaları birlikte düzeltmeleri için Mert’in olanı öğrenmiş olması gerek.']],
+  yol: y => y(2) < y(3) ? 'Önce pişmanlık, sonra kaygı geldi. Elif önce olup bitene, sonra olacaklara baktı.' : 'Önce kaygı, sonra pişmanlık geldi. Elif lekeyi çıkaramayınca “keşke” demeye başladı.',
+  soru: { s: 4, m: 'Mert “Söylediğin iyi oldu,” deyince Elif’in içinden en çok hangisi geçmiş olabilir?', o: { 'Rahatlama': 'Günlerdir taşıdığı “Mert ne diyecek?” sorusu yanıtını buldu. İçindeki sıkışıklık gevşemiş olabilir.', 'Utanç': 'Lekeli sayfalar hâlâ ikisinin arasında duruyor. İnsan anlayış görse de bir süre utanabilir.', 'Minnettarlık': 'Mert kızabilirdi, kızmadı. Elif bu anlayışı içinde taşımış olabilir.' } } }
 ];
 DO.atolye.ekle({
   id: 'karisik-sayfalar', ad: 'Karışık Sayfalar', oda: 'oku', ikon: 'shuffle', sure: '4 dk', sira: 5, kapak: KAPAK,
@@ -53,7 +64,7 @@ DO.atolye.ekle({
   var ot = 'M0 26V16'; for (var g = 0; g < 100; g++) ot += 'l3 -' + (5 + g * 37 % 9) + 'l6 ' + (5 + g * 37 % 9); ot += 'V26z';
   avlu.innerHTML = '<div class="ks-gok"><svg class="ks-tepe" viewBox="0 0 900 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 96q170-70 360-22t540-34v150H0z" fill="#2c6068"/><path d="M0 142q220-52 460-18t440-20v86H0z" fill="#275650"/></svg><i class="ks-direk"></i><i class="ks-direk sag"></i></div><div class="ks-yer"><svg class="ks-ot" viewBox="0 0 900 26" preserveAspectRatio="xMinYMin slice" aria-hidden="true"><path d="' + ot + '" fill="#3b6b4c"/></svg></div>';
   avlu.querySelector('.ks-gok').append(ip); avlu.querySelector('.ks-yer').append(soz, yer, orta);
-  kok.append(el('p', { class: 'giris' }, 'Rüzgâr öykünün altı sayfasını avluya dağıttı. Sayfalara sırayla dokun, ipe as. Zaman sözcükleri ve duyguların akışı sana yol gösterir.'), raf, ipuclari, avlu, oku);
+  kok.append(el('p', { class: 'giris' }, 'Rüzgâr öykünün altı sayfasını avluya dağıttı. Önce hepsini oku. Sonra sence ilk olan sayfaya dokun, ipe asılsın; öbürlerini de sırayla as. Takılırsan “İpucu sözcükleri” zamanı gösteren sözcüklerin altını çizer.'), raf, ipuclari, avlu, oku);
   function soyle(m) { soz.textContent = m || varsayilan(); }
   function bitisSil() { var b = kok.querySelector('.at-bitis'); if (b) b.remove(); }
   function odak(b) { b.focus({ preventScroll: true }); }
@@ -79,7 +90,7 @@ DO.atolye.ekle({
     var ts = D.yuva.map((p, s) => {
     var li = el('li', { class: 'ks-yuva' + (p === null && s === D.hedef ? ' hedef' : ''), 'data-y': s });
     li.innerHTML = IP3.replace('0 0 100', (s % 3) * 100 + ' 0 100') + IP2.replace('0 0 100', (s % 2) * 100 + ' 0 100') + '<span class="ks-mandal" aria-hidden="true"></span>';
-    if (yolAcik) { var d = O.s[s].d; li.append(el('span', { class: 'ks-duygu', 'data-kume': DO.duygu(d).kume }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), d])); }
+    if (yolAcik) { var d = O.s[s].d; li.append(el('span', { class: 'ks-duygu', 'data-kume': DO.duygu(d).kume }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), el('span', { class: 'gizli-metin' }, 'Yazarın duygusu: '), d])); }
     if (p === null) li.append(dugme('ks-bos', [el('b', {}, String(s + 1)), s === D.hedef ? ' sıradaki' : ''], () => { bosaDokun(s); }, { 'aria-label': s === D.hedef ? (s + 1) + ' sıradaki mandal, boş. Sayfa buraya asılacak' : (s + 1) + '. mandal boş', 'aria-current': s === D.hedef ? 'true' : null }));
     else li.append(kartlar[p]);
     return li;
@@ -149,18 +160,18 @@ DO.atolye.ekle({
     svg.innerHTML = ipCiz(null); kalan = OYKU.filter(o => !okunan[o.id]);
     function kapat() { oku.hidden = true; avlu.hidden = false; ipuclari.hidden = false; ciziver(); soyle(''); }
     var kitap = el('article', { class: 'ks-kitap' }, [el('h3', { tabindex: '-1' }, O.ad)].concat(D.yuva.map((p, i) => el('p', {}, [el('span', { class: 'ks-no', 'aria-hidden': 'true' }, String(i + 1)), O.s[p].m.replace(/[\[\]]/g, '')]))));
-    var sorular = el('fieldset', { class: 'ks-soru' }, [el('legend', {}, O.soru.m), kutu('ks-secenek', Object.keys(O.soru.o).map(d => { return el('label', { 'data-kume': DO.duygu(d).kume }, [el('input', { type: 'radio', name: 'ks-duygu', value: d, onchange: () => { secim = d; svg.innerHTML = ipCiz(d); tepkiYaz(); } }), el('span', { class: 'nokta', 'aria-hidden': 'true' }), d]); }))]);
+    var sorular = el('fieldset', { class: 'ks-soru' }, [el('legend', {}, (D.yuva.indexOf(O.soru.s) + 1) + '. sayfa: ' + O.soru.m), kutu('ks-secenek', Object.keys(O.soru.o).map(d => { return el('label', { 'data-kume': DO.duygu(d).kume }, [el('input', { type: 'radio', name: 'ks-duygu', value: d, onchange: () => { secim = d; svg.innerHTML = ipCiz(d); tepkiYaz(); } }), el('span', { class: 'nokta', 'aria-hidden': 'true' }), d]); }))]);
     function tepkiYaz() {
     bitisSil();
     tepki.replaceChildren(el('p', {}, O.soru.o[secim] + ' Başka bir okur aynı anda başka bir duygu görebilir.'));
-    eylem.replaceChildren.apply(eylem, [kalan.length ? dugme('dugme', [a.ikon('wind'), 'Sıradaki öykü: ' + kalan[0].ad], () => { sec(kalan[0]); gor(raf, 'start'); odak(kartlar[D.yigin[0]].b); }) : null, dugme(kalan.length ? 'dugme ikincil ks-bitir' : 'dugme ks-bitir', 'Burada bitir', bitir)].filter(Boolean));
+    eylem.replaceChildren.apply(eylem, [kalan.length ? dugme('dugme', [a.ikon('wind'), 'Sıradaki öykü: ' + kalan[0].ad], () => { sec(kalan[0]); gor(raf, 'start'); odak(kartlar[D.yigin[0]].b); }) : null, dugme(kalan.length ? 'dugme ikincil ks-bitir' : 'dugme ks-bitir', 'Burada bitir', bitir), geri].filter(Boolean));
     }
     function bitir() {
     var ds = D.yuva.map(p => p === O.soru.s ? secim : O.s[p].d), son = [secim, ds[0] === secim ? ds[1] : ds[0], ds[5]].filter((d, i, l) => l.indexOf(d) === i);
-    a.bitir({ baslik: 'Sayfalar ipte', metin: '“' + O.ad + '” öyküsünü kendi sıranla okudun. Bir öyküde duygular tek başına durmaz; biri ötekinin ardından gelir, bazen de yan yana durur.', duygular: son, not: 'Karışık Sayfalar, “' + O.ad + '”. Benim sıramda duygular şöyle aktı: ' + ds.join(', ') + '.' });
+    a.bitir({ baslik: 'Sayfalar ipte', metin: '“' + O.ad + '” öyküsünü kendi sıranla okudun. Bir öyküde duygular tek başına durmaz; biri ötekinin ardından gelir, bazen de yan yana durur. ' + (kalan.length ? 'Rafta okumadığın ' + kalan.length + ' öykü daha var.' : 'Raftaki dört öyküyü de okudun.'), duygular: son, not: 'Karışık Sayfalar, “' + O.ad + '”. Benim sıramda duygular şöyle aktı: ' + ds.join(', ') + '.' });
     }
-    var eylem = kutu('at-dugmeler', dugme('dugme sade', [a.ikon('undo-2'), 'İpe geri dön'], () => { kapat(); odak(kartlar[D.yuva[0]].b); }));
-    oku.replaceChildren(kitap, kutu('ks-alt', [el('figure', {}, [el('figcaption', {}, 'Duygu ipi'), svg]), kutu('ks-yan', [el('p', { class: 'ks-yorum' }, ozgur ? 'Bu dizilişte zaman ileri geri gidiyor. Bazı öyküler böyle kurulur, parçaları okur birleştirir.' : O.yol(yeri) + ' Bu öyküde birden çok sıra olur.'), sorular, tepki, eylem])]));
+    var geri = dugme('dugme sade', [a.ikon('undo-2'), 'İpe geri dön'], () => { kapat(); odak(kartlar[D.yuva[0]].b); }), eylem = kutu('at-dugmeler', geri);
+    oku.replaceChildren(kitap, kutu('ks-alt', [el('figure', {}, [el('figcaption', {}, 'Duygu ipi'), svg]), kutu('ks-yan', [el('p', { class: 'ks-yorum' }, ozgur ? 'Bu dizilişte zaman ileri geri gidiyor. Bazı öyküler böyle kurulur, parçaları okur birleştirir.' : 'Sıran öyküdeki ipuçlarıyla uyuşuyor. ' + O.yol(yeri) + ' Bu öyküde birden çok sıra olur.'), sorular, tepki, eylem])]));
     bitisSil(); avlu.hidden = true; ipuclari.hidden = true; oku.hidden = false;
     odak(kitap.firstChild); gor(kitap, 'start');
   }
@@ -172,7 +183,7 @@ DO.atolye.ekle({
     bitisSil(); kartlar = O.s.map(kartYap); oku.hidden = true; avlu.hidden = false; ipuclari.hidden = false; rafCiz(); ciziver(); soyle('');
     if (!a.sakin) D.yigin.forEach((p, i) => { var k = kartlar[p]; if (yeri(p) < 0 && k.animate) k.animate([{ transform: 'translate(-' + (260 + i * 60) + 'px,-' + (150 - i * 12) + 'px) rotate(-38deg)', opacity: 0 }, { transform: 'translate(18px,-10px) rotate(6deg)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: i * 60, easing: 'ease-out', fill: 'backwards' }); });
   }
-  sec(OYKU.find(o => !okunan[o.id]) || OYKU[Math.floor(Math.random() * 3)]);
+  sec(OYKU.find(o => !okunan[o.id]) || OYKU[Math.floor(Math.random() * OYKU.length)]);
   return () => { surukle = null; };
   }
 });

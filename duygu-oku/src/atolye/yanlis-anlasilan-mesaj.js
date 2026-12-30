@@ -159,8 +159,11 @@ var SORU_NOT = {
   soru: 'Soru açık kaldı. Karşındaki, senin tahminini düzeltmek yerine kendi yanıtını verebildi.',
   ben: 'Önce kendi aklından geçeni söyledin. Böyle bir cümlede karşındaki suçlanmış hissetmeden yanıt verebilir.',
   varsay: 'Bu da yazılabilir. Yalnız cümle, kafandaki okunuşu baştan kesin sayıyor; karşındaki önce kendini savunmak isteyebilir. Aynı merakı soruya çevirmeyi de deneyebilirsin.',
-  bekle: 'Yazıyı bırakıp sesini duymak da bir yol. Ses tonu ve yüz, yazıda eksik kalan yeri doldurabilir.'
+  bekle: 'Yazıyı bırakıp sesini duymak da bir yol. Ses tonu ve yüz, yazıda eksik kalan yeri doldurabilir.',
+  kendi: 'Kendi cümlenle sordun, kapı açık kaldı. Karşındaki kendi yanıtını verebildi.',
+  kendiDuz: 'Kendi cümleni yazdın. İçinde soru yok; karşındaki neyi merak ettiğini tahmin etmek zorunda kalabilir. Sonuna kısa bir soru eklemeyi deneyebilirsin.'
 };
+var ADIM = ['Okunuşu değiştir', 'Soru sor', 'Gerçeği gör'];
 var MESAJ = [
   { id: 'tamam', okur: { ad: 'Ela', in: 'Ela’nın', mekan: 'oda', k: { ten: 'a', sac: 'h', bicim: 'uzun', ust: '#c4523b', desen: 'cizgi' } }, gon: { ad: 'Mert', in: 'Mert’in', e: 'Mert’e', k: { ten: 'b', sac: 'k', bicim: 'kisa', ust: '#e5a03a', desen: 'kapsonlu' } },
     bas: [0, 1, 2], y: [['Tamam.', 'nokta', -1], ['tamam', 'kucuk', 0], ['Tamam!', 'unlem', 1]], z: [['Hemen', '16.06'], ['3 saat sonra', '19.10']], saat: '16.05',
@@ -216,7 +219,7 @@ var MESAJ = [
     b: [{ ad: 'Sunum sırası', s: 'Sunumda önce sen mi konuşmak istersin, ben mi?', o: [['Sunum umurunda değil. Her şey bana kaldı.', 'kizgin', ['Öfke', 'Hayal kırıklığı']], ['İstemiyor mu, çekiniyor mu?', 'uzak', ['Merak', 'Kararsızlık']], ['İkisine de hazır, bana güveniyor.', 'tebessum', ['Rahatlama', 'Gurur']]] },
       { ad: 'Doğum günü', s: 'Doğum günü pastan çilekli mi olsun, çikolatalı mı?', o: [['Hiç hevesi yok, boşuna uğraşıyorum.', 'kizgin', ['Hayal kırıklığı', 'Üzüntü']], ['Söylemeye çekindiği bir isteği mi var?', 'duz', ['Merak', 'Kararsızlık']], ['Pastadan çok, birlikte olmayı önemsiyor.', 'gulen', ['Sevinç', 'Şefkat']]] }],
     s: [['soru', 'Biri biraz daha ağır basıyor mu, yoksa ikisi de aynı mı?'], ['varsay', 'Zaten hiçbir şey umurunda değil.', 'Bunu okuyunca biraz şaşırdım.'], ['ben', 'Seçimi tek başıma yapınca içim rahat etmiyor. Bir ipucu verir misin?']],
-    g: [['bahce', 'tebessum', 'teker', 'Aslı bisikletinin zincirini takıyor, elleri yağ içinde. Telefona parmağının ucuyla dokunup kısa kesmiş.', 'Ellerim zincir yağıydı, kısa yazdım. İkisi de olur gerçekten.'],
+    g: [['bahce', 'tebessum', 'teker', 'Aslı bisikletinin zincirini takıyor, elleri yağ içinde. Telefona parmağının ucuyla dokunup kısa kesmiş.', 'Ellerim zincir yağı içindeydi, kısa yazdım. İkisi de olur gerçekten.'],
       ['yatak', 'uzak', 'telefon', 'Aslı iki seçenek arasında gidip gelmiş, bir türlü seçememiş. “Fark etmez” demek kolayına gelmiş.', 'Aslında karar veremedim. Birlikte seçelim mi?']] }
 ];
 var ONCE_SOR = ['Bu sözü başka bir ses tonuyla da okuyabilir miyim?', 'Ne kadarı gerçekten yazıyor, ne kadarını ben ekledim?', 'Şu anki hâlim okuduğumu değiştiriyor olabilir mi?', 'Tahmin etmek yerine tek bir soru sorsam ne olur?'];
@@ -230,7 +233,7 @@ DO.atolye.ekle({
   id: 'yanlis-anlasilan-mesaj', ad: 'Yanlış Anlaşılan Mesaj', oda: 'anla', ikon: 'message-square-text', sure: '3 dk', sira: 6, kapak: KAPAK,
   ozet: 'Tek sözcük, birkaç okunuş. Noktayı oynat, kafandaki yüz değişsin.',
   kur: function (kok, a) {
-    var el = a.el, kayit = a.yukle({}) || {}, acilan = Array.isArray(kayit.acilan) ? kayit.acilan : [], buKez = [], sorularim = [], yanitZ = 0;
+    var el = a.el, kayit = a.yukle({}) || {}, acilan = Array.isArray(kayit.acilan) ? kayit.acilan : [], buKez = [], sorularim = [], duygularim = [], yanitZ = 0;
     var no = Math.max(0, MESAJ.findIndex(function (m) { return acilan.indexOf(m.id) < 0; })), M, sec, gorulen, asama, gercek, soru;
 
     /* --- İskelet --- */
@@ -238,7 +241,9 @@ DO.atolye.ekle({
     var konusma = el('div', { class: 'ya-konusma' }), telBas = el('p', { class: 'ya-telbas' });
     var sahne = el('div', { class: 'ya-sahne', role: 'group', 'aria-label': 'Mesajlaşma sahnesi' }, [el('div', { class: 'ya-pano ya-okur' }, [okurSvg, okurAd]), el('div', { class: 'ya-tel' }, [telBas, konusma]), el('div', { class: 'ya-pano ya-gon' }, [gonSvg, gonAd])]);
     var alt = el('div', { class: 'ya-alt' }), sohbetler = el('div', { class: 'ya-sohbetler' });
-    kok.append(el('p', { class: 'giris' }, 'Yazıda ses de yüz de yok, eksiği okuyan tamamlar. Ayarları değiştir, kafadaki yüzü izle.'), sahne, alt, el('nav', { class: 'ya-nav', 'aria-label': 'Sohbetler' }, [el('h3', {}, 'Sohbetler'), sohbetler]));
+    var adimlar = el('ol', { class: 'ya-adim', 'aria-label': 'Adımlar' }, ADIM.map(function (t, i) { return el('li', {}, [el('span', { 'aria-hidden': 'true' }, String(i + 1)), t]); }));
+    function adim(n) { Array.prototype.forEach.call(adimlar.children, function (li, i) { if (i === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); li.classList.toggle('gecti', i < n); }); }
+    kok.append(el('p', { class: 'giris' }, 'Yazıda ses de yüz de yok, eksiği okuyan tamamlar. Ayarları değiştir, kafadaki yüzü izle. Sonra tahmini bırakıp sor.'), adimlar, sahne, alt, el('nav', { class: 'ya-nav', 'aria-label': 'Sohbetler' }, [el('h3', {}, 'Sohbetler'), sohbetler]));
 
     function odak(d) { d.setAttribute('tabindex', '-1'); d.focus({ preventScroll: true }); }
     function gorunur(d) { d.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); }
@@ -297,7 +302,7 @@ DO.atolye.ekle({
         el('p', { class: 'ya-ipucu' }, gorulen.length < 2 ? 'Aşağıdan bir ayarı değiştir. Başka bir okunuş çıkıyor mu?' : 'Söz neredeyse aynı, okunuşu ise bambaşka. Hangisinin doğru olduğunu buradan bilemeyiz.'));
     }
     function oku() {
-      asama = 'oku'; telefon(); okunusYaz(); resimler();
+      asama = 'oku'; adim(0); telefon(); okunusYaz(); resimler();
       alt.replaceChildren(okunusK,
         el('div', { class: 'ya-ayarlar' }, [
           secenekler('Yazılışı', 'y', M.y.map(function (y) { return { metin: y[0] }; })),
@@ -309,11 +314,19 @@ DO.atolye.ekle({
 
     /* --- 2. aşama: ne yazsın? --- */
     function sor() {
-      asama = 'sor'; var bas = el('h3', {}, M.okur.ad + ' ne yapsın?');
+      asama = 'sor'; adim(1); var bas = el('h3', {}, M.okur.ad + ' ne yapsın?');
+      var alan = el('textarea', { class: 'alan', id: 'ya-kendi', rows: '3', maxlength: '140', placeholder: 'Örnek: Bunu nasıl demek istedin?', onkeydown: function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); kendiGonder(); } } });
+      var kendi = el('div', { class: 'ya-kendi' }, [el('label', { for: 'ya-kendi' }, 'Ya da ' + M.gon.e + ' kendi cümleni yaz'), el('div', { class: 'ya-kendi-alan' }, alan), el('button', { type: 'button', class: 'dugme ikincil', onclick: kendiGonder }, [a.ikon('send'), 'Gönder'])]);
+      function kendiGonder() {
+        var t = alan.value.replace(/\s+/g, ' ').trim(); if (!t) { a.bildir('Önce cümleni yaz.'); alan.focus(); return; }
+        if (destek) destek.bak(); var d = kendi.querySelector('.yansit-destek'); if (d && !d.hidden) { a.bildir('Cümlen gönderilmedi. Önce alttaki bilgiye bak.'); return; }
+        gonder(['kendi', t]);
+      }
       alt.replaceChildren(bas, el('p', {}, 'Kafasındaki okunuş: “' + okunus()[0] + '” Bunu öğrenmek için hangisi sana yakın?'),
-        el('div', { class: 'ya-sorular' }, M.s.map(function (s) { return el('button', { type: 'button', class: s[0] === 'bekle' ? 'bekle' : null, onclick: function () { gonder(s); } }, s[0] === 'bekle' ? s[1].slice(1, -1) : s[1]); })),
+        el('div', { class: 'ya-sorular' }, M.s.map(function (s) { return el('button', { type: 'button', class: s[0] === 'bekle' ? 'bekle' : null, onclick: function () { gonder(s); } }, s[0] === 'bekle' ? s[1].slice(1, -1) : s[1]); })), kendi,
         el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme sade', onclick: function () { oku(); alt.querySelector('.ya-sor').focus(); } }, [a.ikon('arrow-left'), 'Okunuşlara dön'])));
-      odak(bas);
+      // a.guvenli ile aynı tarama; göndermeden önce yeniden bakabilmek için nesnesi tutulur
+      var destek = DO.destek ? DO.destek(alan.parentNode, false) : null; if (destek) destek.izle(alan); odak(bas);
     }
 
     /* --- 3. aşama: yanıt gelir, sis dağılır --- */
@@ -327,21 +340,23 @@ DO.atolye.ekle({
         if (benimM !== M || asama !== 'bekle') return;
         yaziyor.remove(); if (s[2]) konusma.append(balon('o', s[2])); konusma.append(balon('o', M.g[gercek][4], 'yanit'));
         if (s[0] !== 'varsay') { var c = s[0] === 'bekle' ? 'Yazmak yerine sesini duymak' : s[1]; if (sorularim.indexOf(c) < 0) sorularim.push(c); }
+        okunus()[2].forEach(function (ad) { if (duygularim.indexOf(ad) < 0) duygularim.push(ad); });
         if (acilan.indexOf(M.id) < 0) acilan.push(M.id); if (buKez.indexOf(M.id) < 0) buKez.push(M.id); a.kaydet({ acilan: acilan });
         ac(true); sohbetCiz();
       }, a.sakin ? 250 : 1300);
     }
     function ac(ilk) {
-      asama = 'ac'; resimler(); var g = M.g[gercek], o = okunus(), bas = el('h3', {}, ilk ? 'Sis dağıldı' : 'Bir başka ihtimal');
+      asama = 'ac'; adim(2); resimler(); var g = M.g[gercek], o = okunus(), bas = el('h3', {}, ilk ? 'Sis dağıldı' : 'Bir başka ihtimal');
       var sonraki = siradaki();
       alt.replaceChildren(bas,
         el('div', { role: 'status' }, el('dl', { class: 'ya-iki' }, [
           el('div', {}, [el('dt', {}, 'Kafadaki'), el('dd', { class: 'kalem' }, '“' + o[0] + '”')]),
           el('div', {}, [el('dt', {}, ilk ? 'Oradaki' : 'Orada bu da olabilirdi'), el('dd', {}, g[3])])])),
-        el('p', { class: 'ya-geri' }, ilk ? SORU_NOT[soru[0]] : 'Gelen mesaj harfi harfine aynı, oda bambaşka. Mesaj tek başına hangi odadan geldiğini söylemiyor.'),
+        el('p', { class: 'ya-geri' }, ilk ? SORU_NOT[soru[0] === 'kendi' && soru[1].indexOf('?') < 0 ? 'kendiDuz' : soru[0]] : 'Gelen mesaj harfi harfine aynı, oda bambaşka. Mesaj tek başına hangi odadan geldiğini söylemiyor.'),
         el('div', { class: 'at-dugmeler' }, [
           sonraki == null ? null : el('button', { type: 'button', class: 'dugme ya-sonraki', onclick: function () { git(sonraki, true); } }, ['Sıradaki sohbet', a.ikon('arrow-right')]),
           el('button', { type: 'button', class: 'dugme ikincil ya-baska', onclick: function () { gercek = 1 - gercek; var son = konusma.querySelector('.yanit'); son.replaceWith(balon('o', M.g[gercek][4], 'yanit')); ac(!ilk); gorunur(sahne); } }, [a.ikon('refresh-cw'), ilk ? 'Başka bir ihtimale bak' : 'İlk ihtimale dön']),
+          el('button', { type: 'button', class: 'dugme sade ya-yeniden', onclick: function () { telefon(); sor(); resimler(); gorunur(sahne); } }, [a.ikon('undo-2'), 'Başka türlü sor']),
           el('button', { type: 'button', class: 'dugme ya-bitir ' + (sonraki == null ? '' : 'sade'), onclick: bitir }, 'Burada bitir')]));
       odak(bas);
     }
@@ -353,22 +368,25 @@ DO.atolye.ekle({
       return null;
     }
     function bitir() {
-      var o = okunus();
-      alt.replaceChildren(el('h3', {}, 'Bir mesaja takılınca kendine sorabileceklerin'), el('ol', { class: 'ya-once' }, ONCE_SOR.map(function (s) { return el('li', {}, s); })));
-      a.bitir({ baslik: 'Telefonu masaya bırak', metin: 'Aynı sözü ayrı hâllerde okudun, sonra tahmini bırakıp sordun. Bazen kafandaki okunuş tutar, bazen tutmaz; soru ikisinde de işe yarayabilir.', duygular: o[2],
+      adimlar.hidden = true;
+      alt.replaceChildren(
+        sorularim.length ? el('div', { class: 'ya-ozet' }, [el('h3', {}, 'Bu kez böyle sordun'), el('ul', { class: 'ya-sorulan' }, sorularim.map(function (s) { return el('li', {}, '“' + s + '”'); }))]) : null,
+        el('h3', {}, 'Bir mesaja takılınca kendine sorabileceklerin'), el('ol', { class: 'ya-once' }, ONCE_SOR.map(function (s) { return el('li', {}, s); })),
+        el('p', { class: 'kucuk soluk' }, 'Sorduğun sohbet: ' + acilan.length + ' / ' + MESAJ.length + '. Kalanlar aşağıdaki listede duruyor.'));
+      a.bitir({ baslik: 'Telefonu masaya bırak', metin: 'Aynı sözü ayrı hâllerde okudun, sonra tahmini bırakıp sordun. Bazen kafandaki okunuş tutar, bazen tutmaz; soru ikisinde de işe yarayabilir. Okurken uyanan duygulardan sana tanıdık geleni defterine ekleyebilirsin.', duygular: duygularim.slice(-4),
         not: sorularim.length ? 'Mesajı anlamadığımda sorabileceklerim: ' + sorularim.map(function (s) { return '“' + s + '”'; }).join(' ') : 'Bir mesaja takılınca: ' + ONCE_SOR[1] + ' ' + ONCE_SOR[3] });
     }
 
     /* --- Sohbet listesi --- */
     function sohbetCiz() {
       sohbetler.replaceChildren.apply(sohbetler, MESAJ.map(function (m, i) {
-        var b = el('button', { type: 'button', 'aria-current': i === no ? 'true' : null, onclick: function () { git(i, true); } });
-        b.innerHTML = portre(m.gon.k, 'duz'); b.append(el('span', { class: 'ya-sad' }, m.gon.kisa || m.gon.ad), el('small', {}, i === no ? 'Açık' : acilan.indexOf(m.id) >= 0 ? 'Soruldu' : 'Yeni')); return b;
+        var durum = i === no ? 'Açık' : acilan.indexOf(m.id) >= 0 ? 'Soruldu' : 'Yeni', b = el('button', { type: 'button', 'aria-current': i === no ? 'true' : null, 'aria-label': m.okur.ad + ' ile ' + (m.gon.kisa ? 'babası' : m.gon.ad) + ' sohbeti: “' + m.y[0][0] + '” (' + durum + ')', onclick: function () { git(i, true); } });
+        b.innerHTML = portre(m.gon.k, 'duz'); b.append(el('span', { class: 'ya-sad' }, m.gon.kisa || m.gon.ad), el('small', {}, durum)); return b;
       }));
     }
     function git(i, tasi) {
       var eski = kok.querySelector('.at-bitis'); if (eski) eski.remove(); clearTimeout(yanitZ);
-      no = i; M = MESAJ[i]; sec = { y: M.bas[0], z: M.bas[1], h: M.bas[2], b: 0 }; gorulen = []; oku(); sohbetCiz();
+      adimlar.hidden = false; no = i; M = MESAJ[i]; sec = { y: M.bas[0], z: M.bas[1], h: M.bas[2], b: 0 }; gorulen = []; oku(); sohbetCiz();
       if (tasi) { gorunur(sahne); odak(sahne); }
     }
     git(no);

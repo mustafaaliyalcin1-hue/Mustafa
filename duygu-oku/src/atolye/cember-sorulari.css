@@ -20,6 +20,8 @@
 .at-cember-sorulari .cs-simge{width:52px;height:52px}
 .at-cember-sorulari .cs-ust{display:grid;line-height:1.35;font-size:.9rem;color:#4d5a57}
 .at-cember-sorulari .cs-ust strong{font-size:1.02rem;color:#23302f}
+.at-cember-sorulari .cs-sayac{margin-left:auto;align-self:flex-start;font-size:.9rem;font-weight:600;color:#4d5a57;white-space:nowrap}
+.at-cember-sorulari .cs-b-kart .cs-sayac{font-size:clamp(1rem,1.4vw,1.5rem)}
 .at-cember-sorulari .cs-soru{font:600 1.36rem/1.42 var(--okuma);text-wrap:pretty}
 .at-cember-sorulari .cs-devam{line-height:1.55;color:#374543}
 .at-cember-sorulari .cs-sozcuk{font-size:.9rem;color:#4d5a57}
@@ -67,7 +69,7 @@
 .at-cember-sorulari .cs-b-kart .cs-kural{gap:clamp(12px,2.4vh,28px)}
 .at-cember-sorulari .cs-b-kart .cs-kural strong{font-size:clamp(1.2rem,2.1vw,2.3rem)}
 .at-cember-sorulari .cs-b-kart .cs-kural span{font-size:clamp(1rem,1.5vw,1.6rem)}
-.at-cember-sorulari .cs-b-sira{margin:-34px 0 0;line-height:0;pointer-events:none}
+.at-cember-sorulari .cs-b-sira{margin:-20px 0 0;line-height:0;pointer-events:none}
 .at-cember-sorulari .cs-b-sira svg{display:block;width:100%;height:clamp(80px,17vh,190px)}
 .at-cember-sorulari .cs-b-alt{position:relative;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;margin:0 calc(-1*clamp(14px,5vw,90px));padding:12px 16px;background:#0b2730}
 .at-cember-sorulari .cs-b-iki{background:#173f4a;border-color:#7fa8b0;color:#f5ecd9}
@@ -85,6 +87,7 @@
 .at-cember-sorulari .cs-cubuk .ikincil{flex:none;width:46px;padding:0}
 .at-cember-sorulari .cs-cubuk .ikincil span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .at-cember-sorulari .cs-alt .kucuk{display:none}
+.at-cember-sorulari .cs-alt{min-height:0}
 .at-cember-sorulari .cs-b-sira{display:none}
 .at-cember-sorulari .cs-b-alt{gap:8px;margin-top:14px}
 .at-cember-sorulari .cs-b-ana{order:-1;flex:1 0 100%}

@@ -98,17 +98,26 @@ DO.atolye.ekle({
   ozet: 'Yıldızları ağır ağır bağla, eski gök atlasında bir çizim belirsin.',
   kur: function (kok, a) {
     var el = a.el, NS = 'http://www.w3.org/2000/svg', kayit = a.yukle({}) || {}; kayit.bitti = kayit.bitti || {}; kayit.benim = Array.isArray(kayit.benim) ? kayit.benim : [];
-    var mod = 'desen', no = 0, gok = null, cizili = [], sec = -1, nesil = 0, ara = {}, cumle = {}, kilavuz = true, bitenler = 0;
+    var KLAVYE = matchMedia('(hover: hover) and (pointer: fine)').matches, SONRA = [
+      ['Daha sakin', 'İpler uzarken sen de yavaşladın. Aynı şeyi ekran olmadan da yapabilirsin: bir kâğıda birkaç nokta koy, acele etmeden birleştir.', ['Rahatlama']],
+      ['Meraklı', 'Ne çıkacağını bilmeden sürdürmek de bir beceri. Merak, beklemeyi kolaylaştırır.', ['Merak', 'Hayret']],
+      ['Aynı gibi', 'Olabilir. Her gün aynı şey iyi gelmez. Sakin Koy\'da başka bir etkinliği ya da başka bir zamanı deneyebilirsin.', []]
+    ];
+    var mod = 'desen', no = 0, gok = null, cizili = [], sec = -1, nesil = 0, ara = {}, cumle = {}, kilavuz = true, bitenler = 0, adlar = [];
+    DESEN.forEach(function (d) { // yarım kalan desen: yalnızca desende gerçekten bulunan bağlar geri yüklenir
+      var y = kayit.ara && kayit.ara[d.id], gecerli = d.b.map(function (e) { return e[0] < e[1] ? e[0] + '-' + e[1] : e[1] + '-' + e[0]; });
+      if (Array.isArray(y) && !kayit.bitti[d.id]) { y = y.filter(function (k, i) { return gecerli.indexOf(k) >= 0 && y.indexOf(k) === i; }); if (y.length && y.length < d.b.length) ara[d.id] = y; }
+    });
 
     kok.innerHTML = '<p class="giris">Bir yıldıza dokun, sonra komşusuna geç. Aradaki ip kendi hızında uzasın, acele yok.</p>' +
       '<div class="yb-duzen"><svg class="yb-gok" viewBox="0 0 600 600" role="group" aria-label="Gök levhası. Yıldızlar arasında ok tuşlarıyla gez, Enter ile seç ve bağla.">' + LEVHA +
       '<g class="yb-sekil"></g><g class="yb-kilavuz"></g><g class="yb-ipler"></g><line class="yb-taslak" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><g class="yb-yildizlar"></g></svg>' +
-      '<div class="yb-yan"><h3></h3><p class="yb-soz" role="status" aria-live="polite"></p><div class="yb-is"></div></div></div>' +
+      '<div class="yb-yan"><h3></h3><p class="yb-say kucuk soluk"></p><p class="yb-soz" role="status" aria-live="polite"></p><div class="yb-is"></div></div></div>' +
       '<section class="yb-raf" aria-labelledby="yb-raf-b"><h4 id="yb-raf-b">Gök atlası</h4><div class="yb-levhalar"></div></section>';
-    var $ = function (s) { return kok.querySelector(s); }, svg = $('.yb-gok'), gSekil = $('.yb-sekil'), gKilavuz = $('.yb-kilavuz'), gIp = $('.yb-ipler'), gYildiz = $('.yb-yildizlar'), taslak = $('.yb-taslak'), adi = $('.yb-yan h3'), soz = $('.yb-soz'), is = $('.yb-is'), raf = $('.yb-levhalar');
+    var $ = function (s) { return kok.querySelector(s); }, svg = $('.yb-gok'), gSekil = $('.yb-sekil'), gKilavuz = $('.yb-kilavuz'), gIp = $('.yb-ipler'), gYildiz = $('.yb-yildizlar'), taslak = $('.yb-taslak'), adi = $('.yb-yan h3'), say = $('.yb-say'), soz = $('.yb-soz'), is = $('.yb-is'), raf = $('.yb-levhalar');
     if (a.sakin) svg.classList.add('sakin');
 
-    function sakla() { a.kaydet({ bitti: kayit.bitti, benim: kayit.benim }); }
+    function sakla() { var y = {}; DESEN.forEach(function (d) { if (ara[d.id] && ara[d.id].length && !kayit.bitti[d.id]) y[d.id] = ara[d.id]; }); a.kaydet({ bitti: kayit.bitti, benim: kayit.benim, ara: y }); }
     function yaz(m) { if (soz.textContent !== m) soz.textContent = m; }
     function dugme(ikon, ad, tur, f) { return el('button', { type: 'button', class: 'dugme' + (tur ? ' ' + tur : ''), onclick: f }, [ikon, ad]); }
     function anahtar(i, j) { return i < j ? i + '-' + j : j + '-' + i; }
@@ -125,7 +134,7 @@ DO.atolye.ekle({
       nesil++; sec = -1; taslakGizle(); gIp.replaceChildren(); gYildiz.replaceChildren(); gSekil.innerHTML = gok.r || ''; gSekil.classList.remove('acik'); svg.classList.toggle('bitti', false);
       gok.y.forEach(function (s, i) {
         var g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'yb-yildiz'); g.setAttribute('role', 'button'); g.setAttribute('transform', 'translate(' + s[0] + ' ' + s[1] + ')'); g.dataset.i = i; g.setAttribute('tabindex', i ? -1 : 0);
-        g.innerHTML = '<circle class="yb-alan" r="40" fill="transparent"/><circle class="yb-odak" r="30"/><circle class="yb-halka" r="22"/><path d="' + yildizYolu(s[2] * 1.15) + '" fill="' + IPLIK + '" stroke="' + MUREKKEP + '" stroke-width="1.5"/>'; gYildiz.append(g);
+        g.innerHTML = '<circle class="yb-alan" r="48" fill="transparent"/><circle class="yb-odak" r="30"/><circle class="yb-halka" r="22"/><path d="' + yildizYolu(s[2] * 1.15) + '" fill="' + IPLIK + '" stroke="' + MUREKKEP + '" stroke-width="1.5"/>'; gYildiz.append(g);
       });
       cizili.forEach(function (k) { ipEkle(k); }); if (tamam()) { gSekil.classList.add('acik'); svg.classList.add('bitti'); } tazele();
     }
@@ -137,7 +146,10 @@ DO.atolye.ekle({
         g.setAttribute('aria-label', 'Yıldız ' + (i + 1) + (i === sec ? ', seçili' : sec >= 0 && aday ? ', bağlanabilir' : '') + (mod === 'desen' ? n ? ', ' + n + ' bağ bekliyor' : ', bağları tamam' : ''));
         if (mod === 'bak') g.setAttribute('aria-disabled', 'true');
       });
+      var cizilen = DESEN.filter(function (d) { return kayit.bitti[d.id]; }).length;
+      say.textContent = mod === 'serbest' ? (cizili.length ? cizili.length + ' ip gerildi' : 'Henüz ip yok') : mod === 'desen' && !cizili.length ? gok.b.length + ' ip bağlanacak' : mod === 'desen' && !tamam() ? gok.b.length + ' ipten ' + cizili.length + '’' + ek(cizili.length) + ' bağlandı' : mod === 'desen' ? 'Atlastaki ' + DESEN.length + ' desenden ' + cizilen + '’' + ek(cizilen) + ' çizdin' : 'Senin takımyıldızın';
     }
+    function ek(n) { var b = n % 10; return b ? ['', 'i', 'si', 'ü', 'ü', 'i', 'sı', 'si', 'i', 'u'][b] : ['ı', 'u', 'si', 'u', 'ı', 'si', 'ı', 'i', 'i', 'ı'][n / 10 % 10 | 0]; } // 3’ü, 6’sı, 10’u
     function taslakGizle() { taslak.classList.remove('acik'); }
 
     /* ---------- Bağlama ---------- */
@@ -150,12 +162,12 @@ DO.atolye.ekle({
       }
       sec = j; if (mod === 'desen' && !bekleyen(j)) sec = -1; tazele();
       if (mod === 'serbest') { yaz(cizili.length === 1 ? 'İlk ip gerildi. Buradan sürebilir ya da seçili yıldıza yeniden dokunup başka yerden başlayabilirsin.' : 'İstediğin kadar ip ger. Bir şeye benzemesi de şart değil.'); serbestDurum(); return; }
-      var kalan = gok.b.length - cizili.length; ara[gok.id] = cizili;
+      var kalan = gok.b.length - cizili.length; ara[gok.id] = cizili; if (kalan) sakla();
       yaz(!kalan ? 'Son ip de yerini buluyor.' : kalan === 1 ? 'Bir ip kaldı.' : sec < 0 ? 'Bu yıldızın bağları tamam. Başka bir yıldızdan sürdür.' : cizili.length === Math.ceil(gok.b.length / 2) ? 'Bir şeye benzemeye başladı mı?' : 'Halkası beliren yıldızlardan biriyle sürdür.'); geriDurum();
       function bitis() { if (bu === nesil && tamam() && l === gIp.lastChild) a.sonra(function () { if (bu === nesil && tamam()) belir(); }, a.sakin ? 0 : 350); }
     }
     function belir() {
-      gSekil.classList.add('acik'); svg.classList.add('bitti'); if (!kayit.bitti[gok.id]) kayit.bitti[gok.id] = 1; bitenler++; sakla(); delete ara[gok.id];
+      gSekil.classList.add('acik'); svg.classList.add('bitti'); if (!kayit.bitti[gok.id]) kayit.bitti[gok.id] = 1; bitenler++; adlar.push(gok.ad); delete ara[gok.id]; sakla(); tazele();
       [294, 392, 440, 587].forEach(function (h, i) { a.nota(h, 3, { guc: .045, gecik: i * .28 }); }); yan(true); rafCiz();
     }
     function dokun(i) { // dokunup seçme: ikinci dokunuş bağlar
@@ -165,14 +177,14 @@ DO.atolye.ekle({
       if (mod === 'desen' && !bekleyen(i)) { yaz('Bu yıldızın bağları tamam. Başka bir yıldız seç.'); return; }
       sec = i; tazele(); yaz(mod === 'desen' ? 'Şimdi halkası beliren yıldızlardan birine geç.' : 'Şimdi bağlamak istediğin yıldıza geç.');
     }
-    function geriAl() { if (!cizili.length || tamam()) return; var k = cizili.pop(), l = gIp.querySelector('[data-k="' + k + '"]'); if (l) l.remove(); sec = -1; tazele(); yaz('Son ip çözüldü.'); if (mod === 'serbest') serbestDurum(); geriDurum(); }
+    function geriAl() { if (!cizili.length || tamam()) return; var k = cizili.pop(), l = gIp.querySelector('[data-k="' + k + '"]'); if (l) l.remove(); sec = -1; tazele(); yaz('Son ip çözüldü.'); if (mod === 'serbest') serbestDurum(); else sakla(); geriDurum(); }
 
     /* ---------- İşaretçi ve klavye ---------- */
     var surukle = null;
     function nokta(e) { var r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * 600 / r.width, (e.clientY - r.top) * 600 / r.height]; }
     function yakin(p, sinir) { var en = -1, u = sinir; gok.y.forEach(function (s, i) { var d = Math.hypot(s[0] - p[0], s[1] - p[1]); if (d < u) { u = d; en = i; } }); return en; }
     a.dinle(svg, 'pointerdown', function (e) {
-      if (tamam() || !e.isPrimary || e.button || !e.target.closest('.yb-yildiz')) return; var p = nokta(e), i = yakin(p, 46); if (i < 0) return;
+      if (tamam() || !e.isPrimary || e.button || !e.target.closest('.yb-yildiz')) return; var p = nokta(e), i = yakin(p, 52); if (i < 0) return;
       surukle = { i: i, p: p, gitti: false, id: e.pointerId }; try { svg.setPointerCapture(e.pointerId); } catch (h) { /* eski tarayıcı */ }
     });
     a.dinle(svg, 'pointermove', function (e) {
@@ -200,11 +212,14 @@ DO.atolye.ekle({
       var ad = gok.ad || 'Takımyıldız', k = el('div', { html: '<svg viewBox="0 0 700 800"><rect width="700" height="800" fill="#f7efdd"/><rect x="16" y="16" width="668" height="768" fill="none" stroke="#7c6844" stroke-width="2"/><g transform="translate(50 46)">' + LEVHA + (gok.r || '') + bagliCizim(gok.y, cizili.map(function (c) { return c.split('-'); }), 3.6, 1.15) + '</g><text x="350" y="722" text-anchor="middle" font-family="Literata, Georgia, serif" font-size="38" font-weight="600" fill="#12303b"></text></svg>' });
       k.querySelector('text').textContent = ad; a.png(k.firstChild, 'takimyildiz');
     }
-    function birakDugmesi() {
-      return dugme(a.ikon('moon'), 'Burada bırak', 'sade', function () {
-        a.bitir({ baslik: 'Gök yerinde duruyor', metin: (bitenler > 1 ? bitenler + ' takımyıldızla vakit geçirdin.' : 'Bir takımyıldızla vakit geçirdin.') + ' Çizdiklerin atlasta kalır. İpleri bağlarken aklından neler geçti? Hiçbir şey geçmediyse o da olur.', duygular: ['Rahatlama', 'Merak', 'Hayret'], not: 'Yıldız Bağlama: “' + (gok.ad || 'Takımyıldız') + '” takımyıldızını çizdim.' });
-      });
+    function kapanis() { // önce kısa bir “nasılsın” sorusu, sonra kapanış kartı
+      var eski = kok.querySelector('.yb-sor,.at-bitis'); if (eski) eski.remove();
+      var ne = !bitenler ? 'Bugün göğe biraz baktın. Yarım kalan iplerin atlasta seni bekler.' : (bitenler > 1 ? bitenler + ' takımyıldızla vakit geçirdin.' : 'Bir takımyıldızla vakit geçirdin.') + ' Çizdiklerin atlasta kalır.';
+      var kutu = el('section', { class: 'yb-sor', tabindex: '-1', 'aria-labelledby': 'yb-sor-b' }, [el('h3', { id: 'yb-sor-b' }, 'Gök yerinde duruyor'), el('p', {}, ne + ' İpleri bağlarken nasıldın?'),
+        el('div', { class: 'at-dugmeler' }, SONRA.map(function (s) { return el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { kutu.remove(); a.bitir({ baslik: s[0] === 'Aynı gibi' ? 'Bugünlük bu kadar' : 'Gök yerinde duruyor', metin: s[1], duygular: s[2], not: adlar.length ? 'Yıldız Bağlama: ' + adlar.map(function (x) { return '“' + x + '”'; }).join(', ') + (adlar.length > 1 ? ' takımyıldızlarını' : ' takımyıldızını') + ' çizdim. Sonrasında: ' + s[0].toLocaleLowerCase('tr') + '.' : null }); } }, s[0]); }))]);
+      kok.append(kutu); kutu.focus({ preventScroll: true }); kutu.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' });
     }
+    function birakDugmesi() { return dugme(a.ikon('moon'), 'Burada bırak', 'sade', kapanis); }
     function siradaki() { for (var i = 1; i <= DESEN.length; i++) { var n = (no + i) % DESEN.length; if (!kayit.bitti[DESEN[n].id]) return n; } return -1; }
     function yan(biten) {
       geriB = sakB = null; is.replaceChildren();
@@ -212,17 +227,17 @@ DO.atolye.ekle({
         var n = siradaki(), c = cumle[gok.id] = cumle[gok.id] == null ? Math.floor(Math.random() * gok.s.length) : biten ? (cumle[gok.id] + 1) % gok.s.length : cumle[gok.id];
         adi.textContent = gok.ad; yaz(gok.s[c]);
         is.append(el('div', { class: 'at-dugmeler' }, [n >= 0 ? dugme(a.ikon('arrow-right'), 'Sıradaki desen', '', function () { desenAc(n, true); }) : dugme(a.ikon('sparkles'), 'Serbest göğe geç', '', function () { serbestAc(true); }),
-          dugme(a.ikon('rotate-ccw'), 'Yeniden çiz', 'ikincil', function () { ara[gok.id] = []; desenAc(no, true, true); }), dugme(a.ikon('download'), 'Resmini indir', 'ikincil', indir), birakDugmesi()]));
+          dugme(a.ikon('rotate-ccw'), 'Yeniden çiz', 'ikincil', function () { delete ara[gok.id]; desenAc(no, true, true); }), dugme(a.ikon('download'), 'Resmini indir', 'ikincil', indir), birakDugmesi()]));
       } else if (mod === 'desen') {
-        adi.textContent = (no + 1) + '. desen'; yaz(cizili.length ? 'Kaldığın yerden sürdürebilirsin.' : 'Ne çıkacağını ipler söyleyecek. Halkalı yıldızdan ya da istediğin yıldızdan başla; parmağını sürükleyerek de çizebilirsin.');
+        adi.textContent = (no + 1) + '. desen'; yaz(cizili.length ? 'Kaldığın yerden sürdürebilirsin.' : 'Ne çıkacağını ipler söyleyecek. Halkalı yıldızdan ya da istediğin yıldızdan başla. ' + (KLAVYE ? 'Tıklayarak, sürükleyerek ya da klavyeyle (ok tuşlarıyla gez, Enter ile bağla) çizebilirsin.' : 'Parmağını sürükleyerek de çizebilirsin.'));
         geriB = dugme(a.ikon('undo-2'), 'Son ipi çöz', 'ikincil', geriAl);
-        is.append(el('label', { class: 'yb-kutu' }, [el('input', { type: 'checkbox', checked: kilavuz, onchange: function (e) { kilavuz = e.target.checked; tazele(); } }), 'Silik kılavuz çizgilerini göster']), el('div', { class: 'at-dugmeler' }, geriB)); geriDurum();
+        is.append(el('label', { class: 'yb-kutu' }, [el('input', { type: 'checkbox', checked: kilavuz, onchange: function (e) { kilavuz = e.target.checked; tazele(); } }), 'Silik kılavuz çizgilerini göster']), el('div', { class: 'at-dugmeler' }, [geriB, birakDugmesi()])); geriDurum();
       } else if (mod === 'serbest') {
         adi.textContent = 'Serbest gök'; yaz('Kılavuz yok, desen yok. Hangi yıldızların yan yana durması gerektiğine sen karar ver.');
         var ad = el('input', { type: 'text', id: 'yb-adi', maxlength: 28, autocomplete: 'off' }); geriB = dugme(a.ikon('undo-2'), 'Son ipi çöz', 'ikincil', geriAl);
         sakB = el('button', { type: 'submit', class: 'dugme' }, [a.ikon('star'), 'Adını ver, atlasa koy']);
         var f = el('form', { class: 'yb-form', onsubmit: function (e) { e.preventDefault(); if (cizili.length < 2) return; benimKoy(ad.value.trim() || 'Adsız takımyıldız'); } }, [el('label', { for: 'yb-adi' }, 'Takımyıldızının adı'), ad, el('small', {}, 'Örneğin “Dedemin Şapkası” ya da “Pazar Sabahı”. En az iki ip gerince saklayabilirsin.'), sakB]);
-        is.append(f, el('div', { class: 'at-dugmeler' }, [geriB, dugme(a.ikon('shuffle'), 'Yıldızları yeniden serp', 'ikincil', function () { delete ara.serbest; serbestAc(true); })])); a.guvenli(ad); serbestDurum();
+        is.append(f, el('div', { class: 'at-dugmeler' }, [geriB, dugme(a.ikon('shuffle'), 'Yıldızları yeniden serp', 'ikincil', function () { delete ara.serbest; serbestAc(true); }), birakDugmesi()])); a.guvenli(ad); serbestDurum();
       } else {
         adi.textContent = gok.ad; yaz(biten ? 'Atlasın bu sayfası artık senin verdiğin adla duruyor.' : 'Bu takımyıldızı sen çizdin.');
         is.append(el('div', { class: 'at-dugmeler' }, [dugme(a.ikon('sparkles'), 'Yeni bir gök aç', '', function () { delete ara.serbest; serbestAc(true); }), dugme(a.ikon('download'), 'Resmini indir', 'ikincil', indir), dugme(a.ikon('trash-2'), 'Atlastan çıkar', 'ikincil', function () { var i = kayit.benim.indexOf(gok); if (i >= 0) kayit.benim.splice(i, 1); sakla(); a.bildir('“' + gok.ad + '” atlastan çıkarıldı.'); serbestAc(true); }), birakDugmesi()]));
@@ -239,9 +254,9 @@ DO.atolye.ekle({
     function benimKoy(ad) {
       if (kayit.benim.length >= 8) { a.bildir('Atlasta senin için sekiz sayfa var, hepsi dolu. Yenisi için birini atlastan çıkarabilirsin.'); return; }
       var kul = {}; cizili.forEach(function (k) { k.split('-').forEach(function (i) { kul[i] = 1; }); }); var sira = Object.keys(kul), s = { ad: ad, y: sira.map(function (i) { return gok.y[i]; }), b: cizili.map(function (k) { return k.split('-').map(function (i) { return sira.indexOf(i); }); }) };
-      kayit.benim.unshift(s); kayit.benim.splice(8); bitenler++; sakla(); delete ara.serbest; a.nota(392, 2.6, { guc: .05 }); a.nota(587, 3, { guc: .045, gecik: .35 }); bakAc(s, true, true);
+      kayit.benim.unshift(s); kayit.benim.splice(8); bitenler++; adlar.push(ad); sakla(); delete ara.serbest; a.nota(392, 2.6, { guc: .05 }); a.nota(587, 3, { guc: .045, gecik: .35 }); bakAc(s, true, true);
     }
-    function ac(odak, biten) { surukle = null; var b = kok.querySelector('.at-bitis'); if (b) b.remove(); kur(); yan(biten); rafCiz(); if (odak) { adi.setAttribute('tabindex', '-1'); adi.focus({ preventScroll: true }); $('.yb-duzen').scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); } }
+    function ac(odak, biten) { surukle = null; var b = kok.querySelector('.yb-sor,.at-bitis'); if (b) b.remove(); kur(); yan(biten); rafCiz(); if (odak) { adi.setAttribute('tabindex', '-1'); adi.focus({ preventScroll: true }); $('.yb-duzen').scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); } }
 
     /* ---------- Atlas rafı ---------- */
     function levha(ad, ic, secili, f, etiket) { var s = el('span', { class: 'yb-kucuk', 'aria-hidden': 'true', html: '<svg viewBox="0 0 600 600"><circle cx="300" cy="300" r="292" fill="#133542" stroke="' + KAGIT + '" stroke-width="16"/>' + ic + '</svg>' }); return el('button', { type: 'button', class: 'yb-levha', 'aria-pressed': String(secili), 'aria-label': etiket || null, onclick: f }, [s, el('span', {}, ad)]); }
