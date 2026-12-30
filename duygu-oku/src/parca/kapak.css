@@ -13,14 +13,23 @@
 .kapak-oyku button[aria-pressed=true]{background:var(--yuzey2);border-radius:4px 4px 0 0}
 .kapak-oyku button[aria-pressed=true]::before{height:.3em}
 @keyframes kapak-ciz{from{transform:scaleX(0)}}
-.kapak-tanim{margin-top:20px;min-height:5.4em}
+/* Tanım kartı: iki tanım aynı hücrede durur (yükseklik değişmez); görünmeyenler yalnızca yazdırmada çıkar */
+.kapak-tanim{display:grid;margin-top:20px}
+.kapak-tanim>*{grid-area:1/1;min-width:0;padding:12px 16px;border-left:4px solid var(--c,var(--cizgi2));border-radius:0 var(--kose-k) var(--kose-k) 0;background:var(--yuzey)}
+.kapak-tanim>:empty,.kapak-tanim-golge{visibility:hidden}
+.kapak-tanim-yeni{animation:kapak-gir .25s ease-out}
+@keyframes kapak-gir{from{opacity:0}}
 .kapak-tanim-ad{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-weight:600}
 .kapak-tanim-ad span:last-child{font-weight:400}
-.kapak-oyku figcaption{margin-top:12px}
+.kapak-oyku figcaption{margin-top:14px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.kapak-ipucu{display:inline-flex;align-items:flex-start;gap:6px}
+.kapak-ipucu .ikon{width:1.1em;height:1.1em;flex:none;margin-top:.22em}
+@media(forced-colors:active){.kapak-oyku button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:2px}}
 @media(max-width:600px){
 .kapak-ic{padding:32px 16px 28px}
 .kapak-aciklama{font-size:1rem;line-height:1.6}
 .kapak-oyku{margin-top:28px;padding-top:20px}
 .kapak-oyku blockquote{line-height:2}
-.kapak-tanim{margin-top:16px;min-height:10.3em}}
-@media print{.kapak{border:0}.kapak-oyku button::before{animation:none}.kapak-ic{max-width:none;padding:0 0 24px}.kapak-oyku{margin-top:20px;padding-top:16px}.kapak-oyku blockquote{font-size:15pt;line-height:1.6}.kapak-tanim{min-height:0}}
+.kapak-tanim{margin-top:16px}
+.kapak-tanim>*{padding:10px 12px}}
+@media print{.kapak{border:0}.kapak-oyku button::before{animation:none}.kapak-ic{max-width:none;padding:0 0 24px}.kapak-oyku{margin-top:20px;padding-top:16px}.kapak-oyku blockquote{font-size:15pt;line-height:1.6}.kapak-oyku button[aria-pressed=true]{background:none}.kapak-tanim{display:block;margin-top:14px}.kapak-tanim>*{padding:0 0 0 12px;background:none;border-radius:0;break-inside:avoid}#kapak-tanim{display:none}.kapak-tanim-golge{visibility:visible}.kapak-tanim-golge+.kapak-tanim-golge{margin-top:10px}}

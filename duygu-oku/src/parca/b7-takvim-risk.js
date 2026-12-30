@@ -30,7 +30,7 @@ function sec(no) {
   ozet.append(DO.el('strong', {}, secili + '. ' + h[1].textContent), DO.el('p', {}, 'Etkisi: ' + h[2].textContent),
     DO.el('p', {}, 'Önlem: ' + h[3].textContent), DO.el('p', {}, 'Olasılık / etki (öneri): ' + h[4].textContent),
     DO.el('div', { class: 'rk-islem' }, [
-      DO.el('a', { href: '#risk-' + secili, onclick: function () { satir.tabIndex = -1; satir.focus({ preventScroll: true }); } }, [DO.ikon('arrow-down'), 'Tablodaki satıra git']),
+      DO.el('a', { href: '#risk-' + secili, onclick: function (e) { e.preventDefault(); satir.tabIndex = -1; satir.focus({ preventScroll: true }); satir.scrollIntoView({ block: 'center' }); } }, [DO.ikon('arrow-down'), 'Tablodaki satıra git']),
       DO.el('button', { type: 'button', class: 'dugme sade', onclick: kapat }, [DO.ikon('x'), 'Kapat'])]));
   if (ozet.scrollIntoView) ozet.scrollIntoView({ block: 'nearest' });
 }

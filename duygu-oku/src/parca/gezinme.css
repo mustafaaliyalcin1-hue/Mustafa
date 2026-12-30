@@ -4,6 +4,8 @@
 .gz-ad{font:650 1.25rem/1.2 var(--okuma)}
 .gz-liste{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 12px;position:relative}
 .gz-liste ul{list-style:none;padding:0}
+.gz-liste{background:linear-gradient(var(--yuzey) 40%,transparent) top/100% 28px no-repeat local,linear-gradient(transparent,var(--yuzey) 60%) bottom/100% 28px no-repeat local,linear-gradient(rgba(0,0,0,.35),transparent) top/100% 10px no-repeat,linear-gradient(transparent,rgba(0,0,0,.35)) bottom/100% 10px no-repeat}
+.gz-dis .ikon{width:1em;height:1em;color:var(--soluk)}
 .gz-liste a{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 12px;border-radius:var(--kose-k);color:var(--metin);font-size:.94rem;text-decoration:none}
 .gz-liste a:hover{background:var(--yuzey2)}
 .gz-liste a:focus-visible,.gz-alt button:focus-visible{outline-offset:-3px}
@@ -43,4 +45,4 @@ body{padding-top:56px}
 }
 @media(max-width:600px){.gz-cubuk{padding-left:16px}}
 /* Alçak ekran (yan çevrilmiş telefon, yüksek yakınlaştırma): menü bütün olarak kayar */
-@media(max-height:600px){.gz-menu{overflow-y:auto}.gz-liste{flex:none;overflow:visible}}
+@media(max-height:600px){.gz-menu{overflow-y:auto}.gz-liste{flex:none;overflow:visible;background:none}.gz-bas{position:sticky;z-index:1;top:0;background:var(--yuzey)}}

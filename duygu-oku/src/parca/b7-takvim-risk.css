@@ -64,4 +64,4 @@
 .rk-tablo tbody th{grid-column:2}
 .b7-kart tfoot tr{grid-template-columns:minmax(0,1fr) auto;background:var(--yuzey2);border-bottom:0}.b7-kart tfoot tr>*{grid-column:auto}
 .rk-tablo tr.secili,.rk-tablo tr:focus-visible{background:var(--ana-zemin);box-shadow:inset 4px 0 0 var(--ana)}}
-@media print{.tk-iz{min-height:30px}.rk-tablo{min-width:0!important}.rk-tablo tr.secili>*{background:none;box-shadow:none!important}.rk-dugme[aria-pressed=true]{background:none;border-color:var(--cizgi2);box-shadow:none}}
+@media print{.tk-iz{min-height:30px}.rk-tablo{min-width:0!important}.rk-tablo tr.secili>*{background:none;box-shadow:none!important}.rk-dugme[aria-pressed=true]{background:var(--yuzey);border-color:var(--cizgi2);box-shadow:none}}
