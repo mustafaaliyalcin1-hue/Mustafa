@@ -1,0 +1,4 @@
+{"skill": "97be1c24.6d553614", "harness": "1.1", "name": "2027 geri sayımı", "prompt": "Canlı geri sayım widget'ı yap, 2026'dan 2027'ye geçiş için. iPhone widget'ı yapsın.",
+"look": {"level": 4, "style": "Year odometer", "idea": "How long until 2027 begins", "hero": "The live time left", "archetype": "tiles", "palette": "berry red, pale drums, near-black red", "type": "default, 34 and 48"},
+"hosts": [], "location": false, "settings": [], "connector": null,
+"updates": [{"kind": "clock", "origin": "asked", "words": "Canlı geri sayım", "every": "second"}, {"kind": "clock", "origin": "inferred", "every": 60}]}
