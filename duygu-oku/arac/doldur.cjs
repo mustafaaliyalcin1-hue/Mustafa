@@ -31,7 +31,8 @@ const SAYFA = 'file://' + path.join(__dirname, '..', 'index.html');
     // 2 Öykü
     if (s.sinif) await p.selectOption('#p2-sinif', String(s.sinif));
     const oyku = p.locator(`.oku-oyku[data-id="${s.hikaye}"]`).first();
-    if (!(await oyku.isVisible())) await p.locator('#p2-havuz details summary').click();
+    if (!(await oyku.isVisible())) { const oz = p.locator('#p2-havuz details:not([open]) summary'); if (await oz.count()) await oz.first().click(); }
+    for (let i = 0; i < 20 && !(await oyku.isVisible()) && (await p.locator('#p2-havuz .oku-fazla:visible').count()); i++) await p.click('#p2-havuz .oku-fazla'); // liste sayfalı: “Daha fazla göster”
     await oyku.click(); await ileri();
     // 3 Oku: sözcüklere dokun, deftere ekle
     for (const w of s.dokun || []) {
@@ -59,9 +60,11 @@ const SAYFA = 'file://' + path.join(__dirname, '..', 'index.html');
     if (s.sonra) await p.check(`[name=p6Sonra][value="${s.sonra}"]`);
     if (s.ozetiEkle) await p.click('#p6Ekle');
     await p.fill('#p6Rumuz', s.rumuz); await p.click('#p6Pano');
-    const kayit = await p.evaluate(() => { const k = DO.pano.yerel().slice(-1)[0]; k.notlar = DO.defter.notlar().map(n => n.text).reverse(); return k; });
-    await p.locator('#sinif-panosu').scrollIntoViewIfNeeded(); const gorunen = await p.locator('#pn-liste .pn-ad b', { hasText: s.rumuz }).count();
-    if (!gorunen) not.push('kayıt panoda görünmedi'); else await p.locator('#pn-liste details').first().locator('summary').click();
+    const kayit = await p.evaluate(() => { const k = DO.pano.yerel().slice(-1)[0]; if (!k) return null; k.notlar = DO.defter.notlar().map(n => n.text).reverse(); return k; });
+    if (!kayit || kayit.rumuz !== s.rumuz) not.push('kayıt panoya eklenmedi: ' + (await p.textContent('#p6PanoDurum')));
+    // Pano artık ayrı uygulama (pano/index.html); ana sayfada bölümü varsa orada da bakılır
+    if (await p.locator('#sinif-panosu').count()) { await p.locator('#sinif-panosu').scrollIntoViewIfNeeded(); const gorunen = await p.locator('#pn-liste .pn-ad b', { hasText: s.rumuz }).count();
+      if (!gorunen) not.push('kayıt panoda görünmedi'); else await p.locator('#pn-liste details').first().locator('summary').click(); }
     if (c) await p.screenshot({ path: c });
     fs.writeFileSync(b, JSON.stringify({ kayit, notlar: not, konsolHatalari: hata }, null, 1)); console.log(JSON.stringify({ tamam: true, notlar: not, konsolHatalari: hata, kayit }, null, 1));
   } else console.log('kullanım: bilgi [öykü-id] | doldur secim.json cikti.json [ekran.png]');
