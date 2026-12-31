@@ -51,6 +51,13 @@
 .at-duygu-koprusu .dk-ortak,.at-duygu-koprusu .dk-ilk{font:600 1.3rem/1.5 var(--okuma)}
 .at-duygu-koprusu .dk-pano>div>*+*{margin-top:12px}
 .at-duygu-koprusu .dk-pano>.dk-ikili>*,.at-duygu-koprusu .dk-pano>.dk-secenekler>*,.at-duygu-koprusu .dk-pano>.at-dugmeler>*{margin-top:0}
+/* Adım göstergesi, özet, ilk cümle */
+.at-duygu-koprusu .dk-adim{display:block;margin-bottom:4px;font:600 .8rem/1.4 var(--yazi);letter-spacing:.03em;color:var(--soluk)}
+.at-duygu-koprusu .dk-ozet{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.at-duygu-koprusu .dk-ozet li{line-height:1.7}
+.at-duygu-koprusu .dk-yaz{display:grid;gap:8px}
+.at-duygu-koprusu .dk-yaz label{font-weight:600}
+.at-duygu-koprusu .dk-yaz textarea{min-height:76px}
 /* Kendi önerisi */
 .at-duygu-koprusu .dk-kendi{border-top:1px solid var(--cizgi);padding-top:6px}
 .at-duygu-koprusu .dk-kendi summary{min-height:44px;padding:9px 0;font-weight:600;color:var(--ana-koyu);cursor:pointer}

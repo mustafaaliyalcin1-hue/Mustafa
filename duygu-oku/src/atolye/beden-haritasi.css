@@ -39,6 +39,8 @@
 .at-beden-haritasi .bh-cift{display:grid;gap:20px;grid-template-columns:1fr 1fr}
 .at-beden-haritasi .bh-cift figure{display:grid;gap:18px;grid-template-columns:130px minmax(0,1fr);align-items:center}
 .at-beden-haritasi figcaption{display:grid;gap:4px}.at-beden-haritasi figcaption span{font:400 1.06rem/1.55 var(--okuma)}
+.at-beden-haritasi .bh-dene{display:grid;gap:8px}.at-beden-haritasi .bh-dene ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.at-beden-haritasi .bh-dene li{display:flex;gap:10px;align-items:flex-start;line-height:1.5}.at-beden-haritasi .bh-dene .bh-renk{width:24px;height:24px;border-radius:6px;margin-top:1px}
 @media(max-width:680px){.at-beden-haritasi{gap:14px}
 .at-beden-haritasi .bh-ust{grid-template-columns:minmax(0,1fr)}
 .at-beden-haritasi .bh-tahta{gap:6px;grid-template-columns:minmax(0,1fr) 122px}

@@ -10,7 +10,7 @@ var BOS = Array(73).join(' '), YON = ['Soldan sağa', 'Yukarıdan aşağı'], EN
 var BULMACA = [
  { ad: 'Tanıdık Duygular', son: ['Umut', 'Merak', 'Sevinç'], soru: 'Bu sözcüklerden hangisi bugününe en yakın duruyor?', s: [
   ['UMUT', 2, 1, 0, 'Güzel bir şeyin olabileceğine duyulan inanç', '“Belki bu sefer olur” derken içinde bir * vardır.'],
-  ['GÜLÜŞ', 0, 3, 0, 'Birinin gülme biçimi', 'Bu neşeli * kimin, sesinden hemen tanıdım.'],
+  ['GÜLÜŞ', 0, 3, 0, 'Birinin gülme biçimi', 'Kapının ardındaki o neşeli * dedesine aitti.'],
   ['ŞANS', 4, 5, 0, 'Talih; rastlantıyla gelen iyi durum', 'Otobüse son anda yetişince “Ne *!” dedik.'],
   ['MERAK', 0, 6, 0, 'Bir şeyi öğrenme, anlama isteği', 'Kapalı kutuyu görünce içinde bir * uyandı.'],
   ['SEVİNÇ', 0, 8, 0, 'İstediğin bir şey olduğunda duyduğun coşku', 'Takım arkadaşları * içinde birbirine sarıldı.'],
@@ -99,7 +99,7 @@ DO.atolye.ekle({
 
   /* ---------- İskelet ---------- */
   var secim = el('div', { class: 'db-secim', role: 'group', 'aria-label': 'Bulmacalar' });
-  var bina = el('div', { class: 'db-bina' }), ipucu = el('p', { class: 'db-ipucu', 'aria-live': 'polite' }), durum = el('p', { class: 'db-durum', role: 'status' }), listeler = el('div', { class: 'db-listeler' });
+  var bina = el('div', { class: 'db-bina' }), ipucu = el('p', { class: 'db-ipucu', 'aria-live': 'polite' }), durum = el('p', { class: 'db-durum', role: 'status' }), listeler = el('div', { class: 'db-listeler' }), sayac = el('p', { class: 'db-sayac' });
   function arac(ic, ad, f) { return dg({ class: 'dugme ikincil', onclick: f }, [ic, el('span', {}, ad)]); }
   var ornekD = arac(a.ikon('quote'), 'Örnek cümle', function () { ornekMi = !ornekMi; ipucuCiz(); goster(); });
   var harfD = arac(a.ikon('lightbulb'), 'Harf ver', harfVer), bakD = arac(a.ikon('search-check'), 'Kontrol et', kontrol);
@@ -112,7 +112,7 @@ DO.atolye.ekle({
   function sorma() { temizle.emin = false; temizle.lastChild.textContent = 'Pencereleri boşalt'; }
   var temizle = dg({ class: 'dugme sade', onclick: function () { if (!temizle.emin) { temizle.emin = true; temizle.lastChild.textContent = 'Bütün harfler silinsin mi? Evet, sil'; a.sonra(function () { sorma(); }, 5000); return; } sorma(); kayit.b[bul.i] = BOS; a.kaydet(kayit); ac(bul.i); durumYaz('Pencereler boş, yeniden başlayabilirsin.'); } }, [a.ikon('rotate-ccw'), el('span', {}, 'Pencereleri boşalt')]);
   var yazdir = document.documentElement.classList.contains('cercevede') ? null : dg({ class: 'dugme sade', onclick: function () { a.yazdir(kagit()); } }, [a.ikon('printer'), 'Kâğıda yazdır']);
-  kok.append(el('p', { class: 'giris' }, 'Bir pencere seç, ipucunu oku, harfleri yaz. Her harf bir ışık yakar.'), secim, el('div', { class: 'db-duzen' }, [bina, panel, listeler]), el('div', { class: 'at-dugmeler db-alt' }, [yazdir, temizle]));
+  kok.append(el('p', { class: 'giris' }, 'Bir pencere seç, ipucunu oku, harfleri yaz. Her harf bir ışık yakar.'), DAR ? '' : el('p', { class: 'kucuk soluk db-klavye' }, 'Klavyede: ok tuşlarıyla gez, boşluk tuşuyla yönü değiştir, Enter ile sıradaki ipucuna geç.'), secim, el('div', { class: 'db-duzen' }, [bina, panel, listeler]), el('div', { class: 'at-dugmeler db-alt' }, [yazdir, temizle]));
 
   /* ---------- Çizim ---------- */
   function secimCiz() {
@@ -120,7 +120,7 @@ DO.atolye.ekle({
    secim.replaceChildren.apply(secim, B.map(function (b) {
     var t = kacTamam(b), n = b.sz.length, s = ''; for (var i = 0; i < 9; i++) s += '<rect x="' + (10 + i % 3 * 10) + '" y="' + (17 + Math.floor(i / 3) * 9) + '" width="7" height="6.5" rx="1" fill="' + (i < Math.round(t / n * 9) ? '#ffd686' : '#16233d') + '"/>';
     var r = el('span', { class: 'db-mini', 'data-b': b.i, 'aria-hidden': 'true' }); r.innerHTML = '<svg viewBox="0 0 46 46">' + (b.i ? '<path d="M5 9h36v6H5z" fill="var(--db-koyu)"/>' : '<path d="M3 15l7-10h26l7 10z" fill="#a8452f"/>') + '<path d="M7 14h32v32H7z" fill="var(--db-duvar)"/>' + s + '</svg>';
-    return dg({ 'aria-pressed': String(b === bul), onclick: function () { ac(b.i); } }, [r, el('span', { class: 'db-ad' }, [b.ad, el('small', {}, t === n ? 'Işıkları yandı' : t ? 'Yarım kaldı' : n + ' sözcük')])]);
+    return dg({ 'aria-pressed': String(b === bul), onclick: function () { ac(b.i); } }, [r, el('span', { class: 'db-ad' }, [b.ad, el('small', {}, t === n ? 'Işıkları yandı' : t ? t + ' / ' + n + ' sözcük' : n + ' sözcük')])]);
    })); if (odakli) secim.children[bul.i].focus({ preventScroll: true });
   }
   function ac(i) {
@@ -133,7 +133,7 @@ DO.atolye.ekle({
     izgara.append(dugme[id] = pencere(id, h));
    }
    bina.innerHTML = '<svg class="db-cati" viewBox="0 0 420 96" aria-hidden="true">' + CATI[i] + lambalar(i ? 84 : 58) + '</svg><div class="db-cephe"></div>' + sokak(i); bina.querySelector('.db-cephe').append(izgara);
-   listeler.replaceChildren.apply(listeler, [0, 1].map(function (y) { return el('section', {}, [el('h3', {}, YON[y]), el('ol', {}, bul.sz.filter(function (o) { return o.y === y; }).map(function (o) { satir[o.i] = dg({ onclick: function () { sozcukSec(o, true); } }); return el('li', {}, satir[o.i]); }))]); }));
+   listeler.replaceChildren.apply(listeler, [sayac].concat([0, 1].map(function (y) { return el('section', {}, [el('h3', {}, YON[y]), el('ol', {}, bul.sz.filter(function (o) { return o.y === y; }).map(function (o) { satir[o.i] = dg({ onclick: function () { sozcukSec(o, true); } }); return el('li', {}, satir[o.i]); }))]); })));
    var ilk = bul.sz.find(function (o) { return !tamam(o); }) || bul.sz[0]; aktif = ilk; hucre = bosHucre(ilk); durumYaz(bitti ? 'Bu apartmanın bütün ışıkları yanıyor. Sözcüklere dokunup cümlelerini okuyabilirsin.' : ''); ciz(); secimCiz(); ipucuCiz();
   }
   function pencere(id, h) {
@@ -147,6 +147,7 @@ DO.atolye.ekle({
     b.setAttribute('aria-label', (c === ' ' ? 'Boş pencere' : c + ' harfi') + ', ' + o.no + ' ' + yonu(o) + ', ' + (o.h.indexOf(id) + 1) + '. harf' + (h.no && h.no !== o.no ? ', ' + h.no + ' numaralı sözcük de burada başlıyor' : '') + (t ? ', sözcük tamam' : bak[id] ? ', bir daha bak' : ''));
    });
    bul.sz.forEach(function (o) { var t = tamam(o), b = satir[o.i]; b.classList.toggle('tamam', t); b.setAttribute('aria-current', String(o === aktif)); b.replaceChildren(el('span', { class: 'db-sira' }, t ? a.ikon('check') : String(o.no)), el('span', {}, [t ? el('strong', {}, o.k) : null, t ? ': ' : '', o.tanim, t ? '' : ' (' + o.k.length + '\u00a0harf)', t ? el('span', { class: 'gizli-metin' }, ' tamamlandı') : ''])); });
+   sayac.textContent = 'Bulunan sözcük: ' + kacTamam(bul) + ' / ' + bul.sz.length;
    bina.classList.toggle('bitti', hepsi(bul));
   }
   function ipucuCiz() {
@@ -200,8 +201,13 @@ DO.atolye.ekle({
   function bitir() {
    bitti = true; ipucuCiz(); [523, 659, 784, 1047].forEach(function (f, i) { a.nota(f, 1.6, { guc: .05, gecik: .5 + i * .14 }); });
    a.sonra(function () {
-    var b = a.bitir({ baslik: bul.ad + ': ışıklar yandı', metin: bul.soru, duygular: bul.son }), sira = B[(bul.i + 1) % 4]; for (var k = 1; k < 4; k++) { var x = B[(bul.i + k) % 4]; if (!hepsi(x)) { sira = x; break; } }
+    var b = a.bitir({ baslik: B.every(hepsi) ? 'Dört apartmanın da ışıkları yandı' : bul.ad + ': ışıklar yandı', metin: bul.soru, duygular: bul.son }), sira = B[(bul.i + 1) % 4]; for (var k = 1; k < 4; k++) { var x = B[(bul.i + k) % 4]; if (!hepsi(x)) { sira = x; break; } }
     var son = b.lastElementChild, bastan = son.querySelector('.dugme:not(.sade)'); if (bastan) bastan.remove(); // "Baştan" dolu bulmacayı açardı; yerine sıradaki apartman
+    // Kendi cümlen: bulunan sözcüklerden biriyle yaz, istersen deftere not al
+    var alan = el('textarea', { class: 'alan', id: 'db-cumle', rows: '2', maxlength: '200', placeholder: 'Örneğin: ' + bul.sz[0].ornek.replace('*', bul.sz[0].k.toLocaleLowerCase('tr')) });
+    var notD = dg({ class: 'dugme ikincil', onclick: function () { var m = alan.value.trim(); if (!m) { a.bildir('Önce cümleni yaz.'); alan.focus(); return; } if (DO.defter.notEkle(m, '')) { a.bildir('Cümlen defterine eklendi.'); notD.disabled = true; } else a.bildir('Not kaydedilemedi. Tarayıcının kayıt izni kapalı olabilir.'); } }, [a.ikon('notebook-pen'), 'Cümlemi defterime not al']);
+    alan.addEventListener('input', function () { notD.disabled = false; });
+    son.before(el('div', { class: 'db-cumle' }, [el('label', { for: 'db-cumle' }, 'İstersen bulduğun sözcüklerden biriyle kendi cümleni yaz:'), alan, el('div', { class: 'at-dugmeler' }, notD)])); a.guvenli(alan);
     son.prepend(dg({ class: 'dugme', onclick: function () { ac(sira.i); kok.parentNode.scrollTo({ top: 0 }); secim.children[sira.i].focus({ preventScroll: true }); } }, ['Sıradaki: ' + sira.ad, a.ikon('arrow-right')]));
    }, a.sakin ? 300 : 1600);
   }
@@ -211,7 +217,7 @@ DO.atolye.ekle({
   }
 
   a.dinle(document, 'keydown', function (e) {
-   if (e.ctrlKey || e.metaKey || e.altKey) return; var pen = e.target.closest && e.target.closest('.db-p'), t = e.key;
+   if (e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName)) return; var pen = e.target.closest && e.target.closest('.db-p'), t = e.key;
    if (t.length === 1 && t !== ' ') { var c = { 'Â': 'A', 'Î': 'İ', 'Û': 'U' }[t.toLocaleUpperCase('tr')] || t.toLocaleUpperCase('tr'); if (ALFABE.indexOf(c) >= 0) { e.preventDefault(); yaz(c); } else if (/[QWX]/.test(c)) durumYaz('Bu harf Türk alfabesinde yok. Ç, Ğ, İ, Ö, Ş, Ü için “Harf tuşları”nı açabilirsin.'); return; }
    if (!pen) return; if (t === 'Backspace' || t === 'Delete') { e.preventDefault(); sil(); return; }
    var h = bul.h[hucre]; if (t === ' ') { e.preventDefault(); if (h.w[0] && h.w[1]) { aktif = h.w[aktif.y ? 0 : 1]; ornekMi = false; dokun(); durumYaz(''); guncel(true); } return; }

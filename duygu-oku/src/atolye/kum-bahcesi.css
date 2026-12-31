@@ -27,6 +27,9 @@
 .at-kum-bahcesi .kb-sec label{gap:8px;min-height:44px;padding:6px 14px 6px 8px}
 .at-kum-bahcesi .kb-sec .dugme{padding:8px 14px}
 .at-kum-bahcesi .kb-renk{width:28px;height:28px;border-radius:6px;border:1px solid var(--cizgi2)}
+.at-kum-bahcesi .kb-his{display:grid;gap:8px;margin:14px 0 4px}.at-kum-bahcesi .kb-his p{font-weight:600}
+.at-kum-bahcesi .kb-his .dugme{padding:8px 14px}
+.at-kum-bahcesi .kb-his [aria-pressed=true]{border-color:var(--ana);background:var(--ana-zemin);box-shadow:inset 0 -3px 0 var(--ana)}
 .at-kum-bahcesi .kb-ad{display:grid;gap:6px;max-width:440px}.at-kum-bahcesi .kb-ad label{font-weight:600}
 @media(hover:none){.at-kum-bahcesi .kb-klavye{display:none}}
 @media(max-width:600px){

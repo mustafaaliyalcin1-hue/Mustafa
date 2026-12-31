@@ -43,7 +43,7 @@ DO.atolye.ekle({
   ozet: 'Fenerlerdeki harflerle duygunun adını kur, sözcük takımyıldız olsun.',
   kur: function (kok, a) {
     var el = a.el, kayit = a.yukle(null) || {}, yanan = (kayit.yanan || []).filter(function (x) { return S[x]; }), sesli = kayit.ses !== false;
-    var tur = [], sira = 0, w = null, bulunan = [], mesgul = 0;
+    var TOPLAM = Object.keys(S).length, tur = [], sira = 0, w = null, bulunan = [], mesgul = 0;
     function sakla() { a.kaydet({ yanan: yanan, ses: sesli}); }
     function nota(hz, sn, o) { if (sesli) a.nota(hz, sn, o); }
 
@@ -54,11 +54,13 @@ DO.atolye.ekle({
     var dIpucu = el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { w.c = (w.c + 1) % 3; cumle(); yaz('Aynı duygu için başka bir sahne geldi.'); } }, [a.ikon('message-square-quote'), 'Başka ipucu']);
     var dIsik = el('button', { type: 'button', class: 'dugme ikincil', onclick: isaretle }, [a.ikon('lightbulb'), 'Bir fener göster']);
     var dGec = el('button', { type: 'button', class: 'dugme sade', onclick: degistir }, [a.ikon('shuffle'), 'Başka sözcük']);
-    var dSes = el('button', { type: 'button', class: 'dugme sade', onclick: function () { sesli = !sesli; sakla(); sesCiz(); } });
+    var dSes = el('button', { type: 'button', class: 'dugme sade', onclick: function () { sesli = !sesli; sakla(); sesCiz(); a.bildir(sesli ? 'Fener sesleri açıldı.' : 'Fener sesleri kapandı.'); } });
     var dGok = el('button', { type: 'button', class: 'dugme sade', 'aria-expanded': 'false', onclick: function () { harita(haritaYer.hidden); } }, [a.ikon('telescope'), 'Gökyüzüm']);
     function sesCiz() { dSes.replaceChildren(sesli ? a.ikon('volume-2') : a.ikon('volume-x'), sesli ? 'Ses açık' : 'Ses kapalı'); }
+    function gokCiz() { dGok.replaceChildren(a.ikon('telescope'), 'Gökyüzüm' + (yanan.length ? ' (' + yanan.length + ')' : '')); }
     var arac = el('div', { class: 'at-dugmeler hf-arac' }, [dIsik, dIpucu, dGec, dSes, dGok]), haritaYer = el('section', { class: 'hf-harita', hidden: true, 'aria-label': 'Gökyüzün' });
-    kok.append(el('p', { class: 'giris' }, 'Cümledeki kişi ne hissediyor olabilir? Duygunun adını, fenerlere sırayla dokunarak kur.'), sahne, arac, haritaYer); sesCiz();
+    var fare = matchMedia('(hover:hover) and (pointer:fine)').matches;
+    kok.append(el('p', { class: 'giris' }, 'Önce cümleyi oku ve oradaki kişinin ne hissediyor olabileceğini düşün. Sonra duygunun adını, ilk harften başlayıp fenerlere sırayla ' + (fare ? 'tıklayarak ya da klavyeden harflere basarak kur.' : 'dokunarak kur.')), sahne, arac, haritaYer); sesCiz(); gokCiz();
     function yaz(m) { soz.textContent = m; }
 
     /* ---- Tur ve sözcük ---- */
@@ -75,7 +77,7 @@ DO.atolye.ekle({
       if (kardes.length) ek.push(kardes[Math.floor(Math.random() * kardes.length)]);
       karistir(ALFABE.split('')).some(function (x) { if (h.indexOf(x) < 0 && ek.indexOf(x) < 0 && x !== KARDES[ek[0]]) ek.push(x); return ek.length >= (hedef > 8 ? 2 : 3); });
       var f = karistir(harf.concat(ek)); if (f.slice(0, hedef).join('') === harf.join('')) f.reverse();
-      w = { ad: ad, h: h, hedef: hedef, n: 0, yandi: 0, c: Math.floor(Math.random() * 3), tamam: false };
+      w = { ad: ad, h: h, hedef: hedef, n: 0, yandi: 0, yanlis: 0, c: Math.floor(Math.random() * 3), tamam: false };
       w.f = f.map(function (x, i) { return fener(x, i); });
       alan.classList.remove('hf-okuma'); alan.replaceChildren.apply(alan, w.f.map(function (q) { return q.b; }));
       [dIsik, dIpucu, dGec].forEach(function (b) { b.disabled = false; }); mesgul++; cumle(); yerlestir(); takim();
@@ -126,6 +128,7 @@ DO.atolye.ekle({
     function geriDon(q, bek) {
       var varMi = w.h.slice(w.n, w.hedef).indexOf(q.x) >= 0, k = KARDES[bek] === q.x; nota(196, .9, { guc: .06 });
       yaz(k ? 'Çok yakın. ' + q.x + ' ile ' + bek + ' ayrı harfler; kardeşini dene.' : varMi ? q.x + ' bu sözcükte var ama sırası daha gelmedi. Fener yerine döndü.' : q.x + ' bu sözcükte geçmiyor. Feneri söndü, yerine döndü.');
+      if (++w.yanlis % 3 === 0 && !k) yaz('Takıldıysan sorun değil. “Bir fener göster” sıradaki harfi, “Başka ipucu” aynı duygunun başka bir sahnesini getirir.');
       q.b.classList.add('hf-sonuk'); if (varMi) { clearTimeout(q.z); q.z = a.sonra(function () { q.b.classList.remove('hf-sonuk'); }, 1100); } else q.b.setAttribute('aria-label', q.x + ' harfi, bu sözcükte yok');
       if (!a.sakin && q.b.firstChild.animate) { var m = merkez(q.b), t = yerTut(w.n), x = (t.x - m.x) * .3, y = (t.y - m.y) * .4; q.b.firstChild.animate([{ transform: 'none' }, { transform: 'translate(' + x + 'px,' + y + 'px) scale(.9)', offset: .4 }, { transform: 'none' }], { duration: 950, easing: 'ease-in-out' }); }
     }
@@ -140,7 +143,7 @@ DO.atolye.ekle({
     /* ---- Sözcük tamam ---- */
     function tamam() {
       var ad = w.ad, d = DO.duygu(ad), v = S[ad], yan = v.ip[w.c][1], ek = v.ek, sonuncu = sira === tur.length - 1, odak = alan.contains(document.activeElement) || document.activeElement === document.body; w.tamam = true;
-      if (yanan.indexOf(ad) < 0) yanan.push(ad); bulunan.push(ad); sakla(); takim(w.hedef - 1); if (!haritaYer.hidden) harita(true);
+      if (yanan.indexOf(ad) < 0) yanan.push(ad); bulunan.push(ad); sakla(); gokCiz(); takim(w.hedef - 1); if (!haritaYer.hidden) harita(true);
       [392, 494, 587, 784].forEach(function (hz, i) { nota(hz, 2.2, { guc: .06, gecik: .1 + i * .11 }); }); yaz(ad + ' takımyıldızı parladı.');
       [dIsik, dIpucu, dGec].forEach(function (b) { b.disabled = true; });
       var ileri = el('button', { type: 'button', class: 'dugme', onclick: function () { if (sonuncu) bitti(); else { sira++; sozcuk(tur[sira]); gorunur(); odakla(); } } }, [sonuncu ? 'Gökyüzüme bak' : 'Sıradaki sözcük', a.ikon('arrow-right')]);
@@ -152,8 +155,18 @@ DO.atolye.ekle({
     function gorunur() { sahne.scrollIntoView({ block: 'nearest', behavior: 'auto' }); if (sahne.getBoundingClientRect().height > innerHeight - 120) sahne.scrollIntoView({ block: 'start', behavior: 'auto' }); }
     function bitti() {
       sahne.hidden = true; arac.hidden = true; harita(true); w = null;
-      a.bitir({ baslik: 'Gökyüzün biraz daha aydınlık', metin: 'Bu gece ' + bulunan.slice(0, -1).join(', ') + ' ve ' + bulunan[bulunan.length - 1] + ' sözcüklerini kurdun. Bir duygunun adını bulmak onu değiştirmez ama anlatmayı kolaylaştırabilir. Son günlerde bunlardan hangisi sana uğradı?', duygular: bulunan.slice(), not: 'Harf Fenerleri’nde kurduğum duygu sözcükleri: ' + bulunan.join(', ') + '.' });
-      haritaYer.scrollIntoView({ block: 'start', behavior: 'auto' });
+      kapanis(''); haritaYer.scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+    // Kapanış: kurulan sözcüklerden biri seçilince o duygunun ince farkı okunur, not ve defter önerisi ona göre değişir
+    function kapanis(sec) {
+      var liste = bulunan.slice(0, -1).join(', ') + ' ve ' + bulunan[bulunan.length - 1], hepsi = yanan.length >= TOPLAM;
+      var b = a.bitir({ baslik: hepsi ? 'Gökyüzün baştan başa aydınlık' : 'Gökyüzün biraz daha aydınlık', metin: 'Bu gece ' + liste + ' sözcüklerini kurdun. Bir duygunun adını bulmak onu değiştirmez ama anlatmayı kolaylaştırabilir.',
+        duygular: sec && S[sec] ? [sec].concat(bulunan.filter(function (x) { return x !== sec; })) : bulunan.slice(),
+        not: 'Harf Fenerleri’nde kurduğum duygu sözcükleri: ' + bulunan.join(', ') + '.' + (sec && S[sec] ? ' Son günlerde bana en çok uğrayan: ' + sec + '.' : '') });
+      var dler = bulunan.concat('Hiçbiri').map(function (x) { return el('button', { type: 'button', class: 'dugme ikincil', 'aria-pressed': String(x === sec), onclick: function () { kapanis(x); } }, x); });
+      var kutu = el('div', { class: 'hf-ugrayan', role: 'group', 'aria-labelledby': 'hf-soru' }, [el('p', { id: 'hf-soru' }, 'Son günlerde bunlardan hangisi sana uğradı?'), el('div', { class: 'at-dugmeler' }, dler),
+        sec ? el('p', { class: 'hf-yanit' }, S[sec] ? [el('strong', {}, sec + ': '), S[sec].n + ' Sözcüğü defterine ekleyebilir, istersen bunu not alabilirsin.'] : 'Olabilir. Bazen bir duygunun adı ancak ona benzeyen bir an yaşayınca yerine oturur. Gökyüzün burada, istediğin zaman yeni sözcük kurabilirsin.') : null]);
+      var p = b.querySelector('p'); p.after(kutu); if (sec) { dler[bulunan.concat('Hiçbiri').indexOf(sec)].focus({ preventScroll: true }); a.bildir(S[sec] ? sec + ' seçildi.' : 'Hiçbiri seçildi.'); }
     }
 
     /* ---- Gökyüzüm: kurulan bütün takımyıldızlar ---- */
@@ -169,7 +182,7 @@ DO.atolye.ekle({
       haritaYer.hidden = !ac; dGok.setAttribute('aria-expanded', String(ac)); if (!ac) { haritaYer.replaceChildren(); return; }
       if (!yanan.length) { haritaYer.replaceChildren(el('p', { class: 'not' }, 'Kurduğun ilk sözcük burada bir takımyıldız olarak kalacak.')); return; }
       var r = el('div', { class: 'hf-resim' }); r.innerHTML = haritaSvg();
-      haritaYer.replaceChildren(el('h3', {}, 'Gökyüzün'), el('p', { class: 'soluk' }, 'Her çizgi o duygunun gidişini anlatır: Umut yükselir, Üzüntü yavaşça iner. Yeni kurdukların sarı çizgili.'), r, el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { a.png(r.firstChild, 'gokyuzum'); } }, [a.ikon('download'), 'Resim olarak indir'])));
+      haritaYer.replaceChildren(el('h3', {}, 'Gökyüzün'), el('p', { class: 'soluk' }, (yanan.length < TOPLAM ? TOPLAM + ' takımyıldızdan ' + yanan.length + ' tanesi yandı. ' : 'Bütün takımyıldızlar yandı, ' + TOPLAM + ' duygu sözcüğünün hepsini kurdun. ') + 'Her çizgi o duygunun gidişini anlatır: Umut yükselir, Üzüntü yavaşça iner.' + (bulunan.length && bulunan.length < yanan.length ? ' Bugün kurdukların sarı çizgili.' : '')), r, el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { a.png(r.firstChild, 'gokyuzum'); } }, [a.ikon('download'), 'Resim olarak indir'])));
       if (!sahne.hidden) haritaYer.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' });
     }
 

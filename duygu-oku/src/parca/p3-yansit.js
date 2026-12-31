@@ -94,6 +94,22 @@ function destek(kok, hepVar) {
 
 DO.destek = destek; // atölye etkinlikleri de kullanır
 
+/* Yazı alanının altında görünen karakter sayacı. Sınıra yaklaşınca ekran okuyucuya da bir kez söylenir. */
+var SINIR = 600, sayaclar = [];
+function sayac(t) {
+  var say = el('span', { id: t.id + '-sayi' }), ses = el('span', { class: 'gizli-metin', role: 'status' }), esik = 0;
+  t.setAttribute('aria-describedby', say.id);
+  function yaz() {
+    var n = t.value.length, kalan = SINIR - n, e = kalan <= 0 ? 2 : kalan <= 50 ? 1 : 0;
+    metinKoy(say, n + ' / ' + SINIR + ' karakter' + (e === 2 ? ' · Sınıra geldin' : ''));
+    say.parentNode.classList.toggle('dolu', e > 0);
+    if (e !== esik) { esik = e; ses.textContent = e === 2 ? 'Karakter sınırına geldin.' : e ? 'Son ' + kalan + ' karakter kaldı.' : ''; }
+  }
+  t.addEventListener('input', yaz); sayaclar.push(yaz);
+  return el('p', { class: 'kucuk soluk yansit-sayac' }, [say, ses]);
+}
+function sayaclariYaz() { sayaclar.forEach(function (f) { f(); }); }
+
 /* --- Adım 4: karakterin yerine kendini koy --- */
 var BASKA = 'Başka bir düşüncem var', destekK = destek(kokK, false);
 var NEDEN = ['Yeni bir durumla karşılaştığı için', 'Başkalarının ne düşüneceğini merak ettiği için', 'Geçmişte yaşadığı bir olayı hatırladığı için'];
@@ -109,8 +125,8 @@ var YANIT_BASKA = 'Kendi düşünceni eklemen güzel. İstersen yaz, istersen ak
 function cevapYaz(k, v) { var c = Object.assign({}, O.al().cevaplar); if (v) c[k] = v; else delete c[k]; O.koy({ cevaplar: c }); }
 SORU.forEach(function (s) {
   s.baslik = el('legend'); s.kutu = el('div', { class: 'yansit-secenekler' });
-  s.yazi = el('textarea', { class: 'alan', 'aria-labelledby': 'yansit-' + s.k + '-ad', maxlength: 600, rows: 2, oninput: function () { cevapYaz(s.k, s.yazi.value.trim() ? s.yazi.value : BASKA); } });
-  s.baska = el('div', { class: 'yansit-baska', hidden: true }, [el('p', { id: 'yansit-' + s.k + '-ad' }, 'İstersen düşünceni buraya yazabilirsin.'), s.yazi]);
+  s.yazi = el('textarea', { class: 'alan', id: 'yansit-' + s.k + '-yazi', 'aria-labelledby': 'yansit-' + s.k + '-ad', maxlength: SINIR, rows: 2, oninput: function () { cevapYaz(s.k, s.yazi.value.trim() ? s.yazi.value : BASKA); } });
+  s.baska = el('div', { class: 'yansit-baska', hidden: true }, [el('p', { id: 'yansit-' + s.k + '-ad' }, 'İstersen düşünceni buraya yazabilirsin.'), s.yazi, sayac(s.yazi)]);
   s.geri = el('p', { class: 'kucuk', role: 'status' });
   s.sil = el('button', { type: 'button', class: 'dugme sade', hidden: true, onclick: function () { cevapYaz(s.k, ''); DO.$('input', s.kutu).focus(); destekK.bak(); } }, 'Seçimimi kaldır');
   DO.$('.yansit-sorular', kokK).append(el('fieldset', { class: 'soru' }, [s.baslik, s.kutu, s.baska, el('div', { class: 'yansit-yanit' }, [s.geri, s.sil])]));
@@ -146,16 +162,17 @@ var ALAN = [
 function ekle(t, m) {
   var on = t.value.slice(0, t.selectionStart); if (on && !/\s$/.test(on)) m = ' ' + m;
   t.focus();
+  if (t.value.length - (t.selectionEnd - t.selectionStart) + m.length > SINIR) { DO.bildir('Bu alanda yer kalmadı. Eklemek için biraz kısaltabilirsin.'); return; }
   // execCommand geri almayı (Ctrl+Z) korur; yoksa doğrudan ekle
   var ok = false; try { ok = document.execCommand('insertText', false, m); } catch (e) { /* aşağıda eklenir */ }
   if (!ok) { t.setRangeText(m, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); }
 }
 ALAN.forEach(function (a) {
-  a.t = el('textarea', { class: 'alan', id: 'yansit-' + a.k, placeholder: a.yer, rows: 4, oninput: function () { var g = Object.assign({}, O.al().gunluk); g[a.k] = a.t.value; O.koy({ gunluk: g }); } });
+  a.t = el('textarea', { class: 'alan', id: 'yansit-' + a.k, placeholder: a.yer, rows: 4, maxlength: SINIR, oninput: function () { var g = Object.assign({}, O.al().gunluk); g[a.k] = a.t.value; O.koy({ gunluk: g }); } });
   DO.$('.yansit-alanlar', kokG).append(el('div', { class: 'yansit-alan' }, [
     el('label', { for: a.t.id }, a.ad),
     el('div', { class: 'yansit-baslat', role: 'group', 'aria-label': 'Cümle başlangıçları: ' + a.ad }, a.bas.map(function (m) { return el('button', { type: 'button', onclick: function () { ekle(a.t, m); } }, m.replace(/:? $/, '…')); })),
-    a.t
+    a.t, sayac(a.t)
   ]));
   destekG.izle(a.t);
 });
@@ -167,7 +184,7 @@ function kaydiCiz() {
   // aria-disabled: kaydettikten sonra klavye odağı düğmede kalsın
   kaydet.disabled = !m; kaydet.setAttribute('aria-disabled', String(!m || ayni));
   metinKoy(DO.$('span', kaydet), ayni ? 'Defterinde' : sonNot ? 'Defterimdeki notu güncelle' : 'Defterime kaydet');
-  metinKoy(durum, ayni ? (sonNot.kalici ? 'Notun duygu defterine kaydedildi.' : 'Tarayıcın kalıcı kayda izin vermiyor. Notun, bu sayfa açık kaldıkça defterinde durur.') : m ? 'Kaydetmek sana kalmış.' : 'Bir şey yazarsan istersen kaydedebilirsin.');
+  metinKoy(durum, ayni ? (sonNot.kalici ? 'Notun duygu defterine kaydedildi.' : 'Tarayıcın kalıcı kayda izin vermiyor. Notun, bu sayfa açık kaldıkça defterinde durur.') : m ? (sonNot ? 'Defterindeki not eski hâliyle duruyor. İstersen güncelle.' : 'Kaydetmek sana kalmış.') : 'Bir şey yazarsan istersen kaydedebilirsin.');
 }
 kaydet.addEventListener('click', function () {
   var od = O.al(), m = notMetni(od.gunluk); if (!m || (sonNot && sonNot.metin === m)) return;
@@ -197,6 +214,6 @@ function esle(od) {
   ALAN.forEach(function (a) { var v = od.gunluk[a.k] || ''; if (a.t.value !== v) a.t.value = v; });
   var bos = bosMu(od);
   if (bos && (!bostu || (!od.adim && !id))) { if (!od.adim && !id) sonNot = null; destekK.sifirla(); destekG.sifirla(); }
-  bostu = bos; kaydiCiz();
+  bostu = bos; sayaclariYaz(); kaydiCiz();
 }
 O.on(esle); esle(O.al());

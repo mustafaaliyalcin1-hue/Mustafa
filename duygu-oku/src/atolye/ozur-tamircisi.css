@@ -4,7 +4,7 @@
 .at-ozur-tamircisi small{font-size:.9rem}
 
 /* Raf */
-.at-ozur-tamircisi .oz-raf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 0;padding:22px 18px 26px;border-radius:var(--kose);background:#23474d}
+.at-ozur-tamircisi .oz-raf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 0;padding:22px 18px 26px;border-radius:var(--kose);background:#23474d}
 .at-ozur-tamircisi .oz-raf-dugme{display:grid;gap:0;align-content:start;padding:0;border:0;border-radius:8px;background:none;color:#f8efdc;text-align:center}
 .at-ozur-tamircisi .oz-raf-dugme:focus-visible{outline:3px solid #ffd98f;outline-offset:3px}
 .at-ozur-tamircisi .oz-raf-resim{display:block;padding:0 14%;border-bottom:12px solid #b67f4e;box-shadow:0 5px 0 #8f5f37}
@@ -13,6 +13,9 @@
 .at-ozur-tamircisi .oz-raf-ad{display:grid;gap:1px;padding:13px 6px 4px;line-height:1.35}
 .at-ozur-tamircisi .oz-raf-ad strong{font:650 1.08rem/1.3 var(--okuma)}
 .at-ozur-tamircisi .oz-raf-ad small{color:#c9dcd6}
+.at-ozur-tamircisi .oz-tamam{display:inline-flex;align-items:center;justify-content:center;gap:4px;color:#ffd98f!important;font-weight:600}
+.at-ozur-tamircisi .oz-tamam .ikon{width:1em;height:1em}
+.at-ozur-tamircisi .oz-sayac{margin-top:-6px}
 
 /* Olay ve sahne */
 .at-ozur-tamircisi .oz-olay{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center}
@@ -83,6 +86,8 @@
 .at-ozur-tamircisi .oz-cumle{min-height:64px;padding:14px 16px;border:1px solid var(--cizgi2);border-radius:14px 14px 14px 3px;background:var(--yuzey);color:var(--metin);font:400 1.05rem/1.5 var(--okuma);text-align:left}
 .at-ozur-tamircisi .oz-cumle:hover{background:var(--ana-zemin);border-color:var(--ana)}
 .at-ozur-tamircisi .oz-cumle[aria-pressed=true],.at-ozur-tamircisi .oz-olasi[aria-pressed=true]{border-color:var(--ana);background:var(--ana-zemin);box-shadow:inset 0 0 0 1px var(--ana)}
+
+.at-ozur-tamircisi .oz-neden{padding-left:12px;border-left:3px solid #c9652f;font-size:.98rem;line-height:1.8}
 
 /* Mektup */
 .at-ozur-tamircisi .oz-mektup{display:grid;gap:10px;padding:20px 24px;border-radius:3px;background:#fdf6e3;color:#2b2419;font:400 1.12rem/1.55 var(--okuma);box-shadow:var(--golge)}

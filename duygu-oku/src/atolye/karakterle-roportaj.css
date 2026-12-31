@@ -82,7 +82,8 @@
 .at-karakterle-roportaj .kr-mini svg{display:block;width:64px;height:70px}
 .at-karakterle-roportaj label:has(input:checked){border-color:var(--ana);background:var(--ana-zemin)}
 .at-karakterle-roportaj label:has(input:focus-visible){outline:3px solid var(--ana);outline-offset:2px}
-.at-karakterle-roportaj .kr-son{display:flex;justify-content:center;padding-top:18px;border-top:2px solid var(--cizgi)}
+.at-karakterle-roportaj .kr-sayac{color:var(--soluk);font-size:.94rem;line-height:1.5}
+.at-karakterle-roportaj .kr-son{display:grid;justify-items:center;gap:10px;text-align:center;padding-top:18px;border-top:2px solid var(--cizgi)}
 /* Yayın kaydı */
 .at-karakterle-roportaj .kr-kayitK:empty{display:none}
 .at-karakterle-roportaj .kr-kayit{display:grid;gap:20px;padding-top:22px;border-top:2px solid var(--cizgi)}
@@ -118,5 +119,7 @@
 @media(max-width:360px){
 .at-karakterle-roportaj .kr-konuklar{gap:4px}
 .at-karakterle-roportaj .kr-kd{padding-left:1px;padding-right:1px}
+.at-karakterle-roportaj .kr-portre{margin-left:-1px;margin-right:-1px}
+.at-karakterle-roportaj .kr-yuzler{grid-template-columns:repeat(3,minmax(0,1fr))}
 .at-karakterle-roportaj .kr-kd strong{font-size:.875rem;letter-spacing:-.03em}
 }

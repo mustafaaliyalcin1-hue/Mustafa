@@ -84,3 +84,6 @@
 .at-oyku-haritasi .oh-baski .soluk{color:#444}
 .at-oyku-haritasi .oh-satirlar{margin-top:3mm;break-inside:avoid}
 .at-oyku-haritasi .oh-satirlar i{display:block;height:9mm;border-bottom:1px solid #999}}
+.at-oyku-haritasi .oh-durumsatir{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.at-oyku-haritasi .oh-ilerleme{flex:1 1 220px;color:var(--soluk);font-size:.95rem;line-height:1.45}
+.at-oyku-haritasi .oh-alan textarea{overflow-y:auto}

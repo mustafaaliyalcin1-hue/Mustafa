@@ -64,10 +64,22 @@ var DURUM = [
     sen: 'Siz hep aynı kişilere söz veriyorsunuz!', tepki: 'Hep aynı kişilere mi? Herkese sıra vermeye çalışıyorum.',
     A: [['Üç kez parmak kaldırıp söz alamadığımda'], ['Söylemek istediğim şey ders sonunda bende kaldığında'], ['Beni görmezden geldiğinizde', 'Görmezden gelmedim. O sıra gözümden kaçmış olabilir.', '“Görmezden gelmek” bilerek yapılmış bir şeyi anlatır. Kaç kez parmak kaldırdığını söylemek daha açık bir bilgi verir.']],
     B: ['Hayal kırıklığı', 'Üzüntü', 'Kararsızlık', ['başkalarını daha çok sevdiğinizi', 'Böyle düşünmene üzüldüm. Öyle bir ayrım yapmam.', 'Bu, öğretmeninin duygularına dair bir tahmin. Sıra sana gelmediğinde sen ne hissettin?']],
-    C: [['Bir sonraki derste bana da söz vermenizi', 'Olur. Yarın konuya seninle başlayalım.'], ['Söyleyemediğim şeyi şimdi anlatmayı', 'Tabii, dinliyorum. Ne söyleyecektin?'], ['Daha adil olmanızı', 'Neyi adil bulmadığını tam anlayamadım.', '“Adil” önemli bir sözcük, ama ne beklediğini tek başına anlatmıyor. Sana adil gelecek küçük bir adım ne olurdu?']] }
+    C: [['Bir sonraki derste bana da söz vermenizi', 'Olur. Yarın konuya seninle başlayalım.'], ['Söyleyemediğim şeyi şimdi anlatmayı', 'Tabii, dinliyorum. Ne söyleyecektin?'], ['Daha adil olmanızı', 'Neyi adil bulmadığını tam anlayamadım.', '“Adil” önemli bir sözcük, ama ne beklediğini tek başına anlatmıyor. Sana adil gelecek küçük bir adım ne olurdu?']] },
+  { id: 'plan', ad: 'Defne', baslik: 'Başkasından duyulan plan', yer: 'bahce', kisi: 'defne', esya: 'yaprak',
+    anlat: 'Defne hafta sonu için sinema planı yapmış, sınıftan dört kişiyi çağırmış. Sen planı bugün başka birinden duydun.',
+    sen: 'Sen beni hep dışlıyorsun!', tepki: 'Dışlamak mı? Dört bilet vardı, o kadar.',
+    A: [['Sinema planını başkasından duyduğumda'], ['Plan yapılırken bana sorulmadığında'], ['Beni bilerek dışarıda bıraktığında', 'Bilerek yapmadım ki.', '“Bilerek” Defne’nin niyetine dair bir tahmin. Senin bildiğin, planı kimden ve nasıl duyduğun.']],
+    B: ['Yalnızlık', 'Üzüntü', 'Kıskançlık', ['artık arkadaşım olmadığını', 'Tabii ki arkadaşımsın. Bu nereden çıktı?', 'Bu bir duygu adı değil, arkadaşlığınız hakkında bir sonuç. Planı duyduğun anda içinde ne oldu?']],
+    C: [['Bir dahaki plana beni de çağırmanı', 'Çağırırım. Haftaya pazar günü olur mu?'], ['Çağıramayacaksan bunu bana senin söylemeni', 'Başkasından duymak kötü olmuştur. Bundan sonra ben söylerim.'], ['Bensiz hiçbir yere gitmemeni', 'Her yere birlikte gidemeyiz ki.', 'Defne bu sözü tutamaz; onun başka arkadaşları da var. Senin için önemli olan belirli bir şeyi iste.']] },
+  { id: 'odunc', ad: 'Yiğit', baslik: 'Geri gelmeyen kitap', yer: 'park', kisi: 'yigit', esya: 'kitap',
+    anlat: 'Yiğit üç hafta önce senden bir roman ödünç aldı. İki kez sordun, ikisinde de “Yarın getiririm” dedi. Kitap hâlâ gelmedi.',
+    sen: 'Sen aldığını hiç geri vermiyorsun!', tepki: 'Hiç mi? Kalemini ertesi gün vermiştim.',
+    A: [['Kitabım üç haftadır geri gelmediğinde'], ['Kitabı getireceğini iki kez söyleyip getirmediğinde'], ['Kitabıma el koyduğunda', 'El koymadım, evde duruyor.', '“El koymak” ağır bir suçlama. Kaç hafta geçtiğini söylemek hem doğru hem yeterli.']],
+    B: ['Öfke', 'Tedirginlik', 'Hayal kırıklığı', ['sözüne güvenilmeyeceğini', 'Unuttum sadece. O kadar da değil.', 'Bu, Yiğit hakkında bir yargı. Kitap gelmedikçe sen ne hissediyorsun?']],
+    C: [['Kitabı cuma günü getirmeni', 'Cuma tamam. Bu akşam çantama koyuyorum.'], ['Getiremeyeceksen bana önceden söylemeni', 'Olur. Bitiremediysem de söylerim, günü birlikte seçeriz.'], ['Bir daha benden bir şey istememeni', 'Bir kitap yüzünden mi?', 'Bu bir istekten çok cezaya benziyor. Şu an çözülmesini istediğin şey kitabın geri gelmesi.']] }
 ];
 // Karşıdakinin duyduğu duyguya ilk karşılığı
-var DUYDU = { 'Kaygı': 'Kaygılandığını bilmiyordum.', 'Hayal kırıklığı': 'Hayal kırıklığı yaşadığını fark etmemiştim.', 'Öfke': 'Kızdığını görüyordum, nedenini şimdi anladım.', 'Üzüntü': 'Üzüldüğünü fark etmemiştim.', 'Tedirginlik': 'Seni tedirgin ettiğini bilmiyordum.', 'Utanç': 'Utandığını fark etmemiştim.', 'Yalnızlık': 'Yanımdayken yalnız hissettiğini bilmiyordum.', 'Kararsızlık': 'Kararsız kaldığını fark etmemiştim.' };
+var DUYDU = { 'Kaygı': 'Kaygılandığını bilmiyordum.', 'Hayal kırıklığı': 'Hayal kırıklığı yaşadığını fark etmemiştim.', 'Öfke': 'Kızdığını görüyordum, nedenini şimdi anladım.', 'Üzüntü': 'Üzüldüğünü fark etmemiştim.', 'Tedirginlik': 'Seni tedirgin ettiğini bilmiyordum.', 'Utanç': 'Utandığını fark etmemiştim.', 'Yalnızlık': 'Kendini yalnız hissettiğini bilmiyordum.', 'Kararsızlık': 'Kararsız kaldığını fark etmemiştim.', 'Kıskançlık': 'Böyle hissettiğini bilmiyordum.' };
 var YUMUSAK = [
   '{ad} sana döndü, omuzları gevşedi. Cümlende savunulacak bir suçlama yoktu, o da yanıtını isteğine verdi.',
   '{ad} kollarını çözdü. Bu her zaman böyle olmaz; bazen karşındakinin düşünmek için zamana ihtiyacı olur.',
@@ -87,7 +99,9 @@ var KISILER = {
   baba: { ten: '#dba67c', sac: '#3a2c26', stil: 'baba', ust: '#50706b', boy: 1.08, gomlek: 1 },
   babaanne: { ten: '#ecc3a3', sac: '#cfcac4', stil: 'yemeni', ust: '#7a5c86', gozluk: 1 },
   arda: { ten: '#f2cba9', sac: '#a5682f', stil: 'dalga', ust: '#48596e', kapuson: 1 },
-  ogretmen: { ten: '#e4b48d', sac: '#4a2a20', stil: 'kut', ust: '#8c4a4f', boy: 1.04, gomlek: 1 }
+  ogretmen: { ten: '#e4b48d', sac: '#4a2a20', stil: 'kut', ust: '#8c4a4f', boy: 1.04, gomlek: 1 },
+  defne: { ten: '#e8b990', sac: '#7a3b22', stil: 'kut', ust: '#3f7f86' },
+  yigit: { ten: '#d9a276', sac: '#2a1f1b', stil: 'kahkul', ust: '#6b8f4e', kapuson: 1 }
 };
 
 /* ---------- Kişi çizimi: bütün duruş sayılardan oluşur, böylece bir duruştan ötekine yumuşak geçilir ---------- */
@@ -208,17 +222,17 @@ DO.atolye.ekle({
   kur: function (kok, a) {
     var el = a.el, kayit = a.yukle({}) || {}, denenen = Array.isArray(kayit.denenen) ? kayit.denenen : [];
     var d = null, secim = [null, null, null], sira = [], aktif = 0, soylendi = false, ilkGoster = false, kendi = false, dolasim = 0;
-    var kullanilan = [], sonCumle = '', simdi = Object.assign({}, DURUS.kapali), parmak = 1, animDur = null;
+    var kullanilan = [], sonTemiz = '', temizler = [], simdi = Object.assign({}, DURUS.kapali), parmak = 1, animDur = null;
 
     /* ----- İskelet ----- */
-    kok.append(el('p', { class: 'giris' }, 'Aynı derdi anlatmanın birden çok yolu var. İlk cümlenin nasıl duyulduğuna bak, sonra üç parçayla yenisini kur.'));
+    kok.append(el('p', { class: 'giris' }, 'Aynı derdi anlatmanın birden çok yolu var. İlk cümlenin nasıl duyulduğuna bak, sonra üç parçayla yenisini kur. Her adımdaki parçalardan biri suçlama ya da tahmin taşır; onu seçersen ne değiştiğini de görürsün.'));
     var baslik = el('h3', { tabindex: '-1', class: 'bt-baslik' }), anlat = el('p', { class: 'bt-anlat' });
     var balonSen = el('div', { class: 'bt-balon bt-sen' }), balonO = el('div', { class: 'bt-balon bt-o' });
     var cizim = el('div', { class: 'bt-cizim' }), sahne = el('div', { class: 'bt-sahne' }, [balonSen, balonO, cizim]);
     var tezgah = el('section', { class: 'bt-tezgah', 'aria-label': 'Cümle tezgâhı' });
     var durum = el('p', { class: 'gizli-metin', role: 'status' });
-    var raf = el('div', { class: 'bt-raf' });
-    kok.append(el('div', { class: 'bt-ust' }, [baslik, anlat]), el('div', { class: 'bt-is' }, [sahne, tezgah]), durum, el('section', { class: 'bt-durumlar' }, [el('h4', {}, 'Başka bir durum seç'), raf]));
+    var raf = el('div', { class: 'bt-raf' }), sayac = el('p', { class: 'kucuk soluk' });
+    kok.append(el('div', { class: 'bt-ust' }, [baslik, anlat]), el('div', { class: 'bt-is' }, [sahne, tezgah]), durum, el('section', { class: 'bt-durumlar' }, [el('h4', {}, 'Başka bir durum seç'), sayac, raf]));
 
     /* ----- Konuşma balonu: suçlayan cümlede köşeli, yenisinde yuvarlak ----- */
     function balonYaz(b, kim, metin, sivri) {
@@ -295,11 +309,11 @@ DO.atolye.ekle({
     function yanit(y) { return y.length ? y[0].yanit : DUYDU[parca(1, secim[1]).duygu] + ' ' + parca(2, secim[2]).yanit; }
     function durusAdi(y) { return y.length > 1 ? 'kapali' : y.length ? 'karisik' : 'acik'; }
     function soyle() {
-      var y = yuklu(), c = cumle(), du = parca(1, secim[1]).duygu; soylendi = true; sonCumle = c; dolasim++;
+      var y = yuklu(), c = cumle(), du = parca(1, secim[1]).duygu; soylendi = true; dolasim++; if (!y.length) { sonTemiz = c; if (temizler.indexOf(d.id) < 0) temizler.push(d.id); }
       if (du && kullanilan.indexOf(du) < 0) kullanilan.push(du);
       if (denenen.indexOf(d.id) < 0) { denenen.push(d.id); a.kaydet({ denenen: denenen }); rafCiz(); }
       balonYaz(balonSen, 'Sen', c, false); balonYaz(balonO, d.ad, '', false); tezgahCiz(); odakla('.bt-sonuc');
-      var r = sahne.getBoundingClientRect(), g = kok.parentNode.getBoundingClientRect(); if (r.top < g.top || r.bottom + 100 > g.bottom) sahne.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' });
+      var r = sahne.getBoundingClientRect(), g = kok.parentNode.getBoundingClientRect(); if (r.top < g.top || r.bottom + 100 > g.bottom) sahne.parentNode.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' });
       var kim = d; a.sonra(function () { if (d !== kim || !soylendi) return; goster(false); durum.textContent = d.ad + ': ' + yanit(y) + ' ' + tezgah.querySelector('.bt-sonuc').textContent; }, a.sakin ? 0 : 550);
     }
     function goster(ilk, hemen) {
@@ -307,21 +321,23 @@ DO.atolye.ekle({
       balonYaz(balonSen, 'Sen', ilk ? d.sen : cumle(), ilk); balonYaz(balonO, d.ad, ilk ? d.tepki : yanit(y), ad === 'kapali'); durus(ad, ilk ? 1 : 0, hemen); sahneEtiketi(ad);
     }
     function sonucCiz() {
-      var y = yuklu(), not = el('div', { class: 'bt-sonuc', tabindex: '-1' });
+      var y = yuklu(), not = el('div', { class: 'bt-sonuc', tabindex: '-1' }), yi = secim.findIndex(function (s, i) { return parca(i, s).not; });
+      not.append(el('p', { class: 'bt-karar' }, y.length ? [a.ikon('lightbulb'), y.length > 1 ? y.length + ' parçaya bir daha bak' : 'Bir parçaya bir daha bak'] : [a.ikon('circle-check'), 'Suçlama yok: olan, duygun ve isteğin açık']));
       if (!y.length) { not.append(el('p', {}, YUMUSAK[(DURUM.indexOf(d) + dolasim) % YUMUSAK.length].replace('{ad}', d.ad))); if (d.ek) not.append(el('p', {}, d.ek)); }
       else y.forEach(function (p) { not.append(el('p', {}, [el('strong', {}, '“' + p.metin + '” '), p.not])); });
       var kars = el('button', { type: 'button', class: 'dugme ikincil', 'aria-pressed': 'false', onclick: function () { goster(!ilkGoster); kars.setAttribute('aria-pressed', String(ilkGoster)); kars.lastChild.textContent = ilkGoster ? 'Yeni cümleye dön' : 'İlk cümleyle karşılaştır'; durum.textContent = d.ad + ': ' + balonO.textContent.replace(d.ad, ''); } }, [a.ikon('arrow-left-right'), el('span', {}, 'İlk cümleyle karşılaştır')]);
-      return el('div', { class: 'bt-tepsi' }, [not, el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme bt-ileri', onclick: sonraki }, ['Sonraki durum', a.ikon('arrow-right')]), kars, el('button', { type: 'button', class: 'dugme ikincil bt-bitir', onclick: bitir }, 'Burada bitir')])]);
+      return el('div', { class: 'bt-tepsi' }, [not, el('div', { class: 'at-dugmeler' }, [y.length ? el('button', { type: 'button', class: 'dugme bt-degis', onclick: function () { aktif = yi; tezgahCiz(); durum.textContent = SORU[yi] + ' ' + SORU_ACIK[yi]; odakla('.bt-parca'); } }, [a.ikon('rotate-ccw'), 'Parçayı değiştir']) : null, el('button', { type: 'button', class: 'dugme bt-ileri' + (y.length ? ' ikincil' : ''), onclick: sonraki }, ['Sonraki durum', a.ikon('arrow-right')]), kars, el('button', { type: 'button', class: 'dugme ikincil bt-bitir', onclick: bitir }, 'Burada bitir')])]);
     }
     function sonraki() { var i = DURUM.indexOf(d), n, j; for (n = 1; n <= DURUM.length; n++) { j = DURUM[(i + n) % DURUM.length]; if (denenen.indexOf(j.id) < 0) break; } if (n > DURUM.length) j = DURUM[(i + 1) % DURUM.length]; ac(j, true); }
     function bitir() {
-      a.bitir({ baslik: 'Tezgâhtan kalkmadan', metin: 'Ben dili karşındakinin mutlaka yumuşayacağı anlamına gelmez. Senin ne yaşadığını açıkça duyma şansı verir; onun da anlatacakları olabilir. Son cümlen: “' + sonCumle + '”', duygular: kullanilan.slice(-3), not: sonCumle });
+      var n = temizler.length;
+      a.bitir({ baslik: 'Tezgâhtan kalkmadan', metin: (n ? 'Bugün ' + n + ' durumda suçlamasız bir cümle kurdun. ' : 'Bugün parçaları denedin. Suçlamasız bir cümle kurmak için durumlardan birine yeniden dönebilirsin. ') + 'Kalıbı aklında tut: “… olunca … hissediyorum. … isterim.” Ben dili karşındakinin mutlaka yumuşayacağı anlamına gelmez. Senin ne yaşadığını açıkça duyma şansı verir; onun da anlatacakları olabilir.' + (sonTemiz ? ' Kurduğun cümle: “' + sonTemiz + '”' : ''), duygular: kullanilan.slice(-3), not: sonTemiz });
     }
 
     /* ----- Durum aç ----- */
     function bitisiKaldir() { var b = kok.querySelector('.at-bitis'); if (b) b.remove(); }
     function ac(yeni, odak) {
-      bitisiKaldir(); kendi = false; d = yeni; secim = [null, null, null]; aktif = 0; soylendi = false; sira = [karistir(3), karistir(3).concat(3), karistir(3)];
+      bitisiKaldir(); durum.textContent = ''; kendi = false; d = yeni; secim = [null, null, null]; aktif = 0; soylendi = false; sira = [karistir(3), karistir(3).concat(3), karistir(3)];
       if (Math.random() < .5) sira[1] = [sira[1][0], 3, sira[1][1], sira[1][2]];
       baslik.textContent = d.baslik; anlat.textContent = d.anlat;
       sahneKur(d.yer, KISILER[d.kisi], d.esya, ''); goster(true, true); tezgahCiz(); rafCiz(); if (odak) yukari();
@@ -331,7 +347,7 @@ DO.atolye.ekle({
     /* ----- Kendi cümlen ----- */
     var KIME = [['Arkadaşıma', 'kerem'], ['Kardeşime', 'umut'], ['Evden bir büyüğe', 'baba'], ['Öğretmenime', 'ogretmen']];
     function kendiAc() {
-      bitisiKaldir(); kendi = true; d = null; baslik.textContent = 'Kendi cümlen'; anlat.textContent = 'Söylemekte zorlandığın küçük bir konu düşün. Yazdıkların sen deftere eklemedikçe saklanmaz.';
+      bitisiKaldir(); durum.textContent = ''; kendi = true; d = null; baslik.textContent = 'Kendi cümlen'; anlat.textContent = 'Söylemekte zorlandığın küçük bir konu düşün. Yazdıkların sen deftere eklemedikçe saklanmaz.';
       sahneKur('bos', KISILER.kerem, '', ''); durus('dinler', 0, true); sahneEtiketi('dinler');
       var olunca = el('textarea', { class: 'alan', id: 'bt-olunca', rows: '2', maxlength: '160', placeholder: 'Sözüm yarıda kaldığında' }), istek = el('textarea', { class: 'alan', id: 'bt-istek', rows: '2', maxlength: '160', placeholder: 'Cümlem bitene kadar beklemeni' });
       var kume = {}; DO.duygular.forEach(function (x) { (kume[x.kume] = kume[x.kume] || []).push(x.ad); });
@@ -345,7 +361,8 @@ DO.atolye.ekle({
         var tamam = olunca.value.trim() && duygu.value && istek.value.trim(), s = (olunca.value + ' ' + istek.value).toLocaleLowerCase('tr').split(/[^a-zçğıöşüâîû]+/), genel = ['hep', 'hiç', 'sürekli', 'asla', 'daima', 'yine'].find(function (x) { return s.indexOf(x) >= 0; });
         balonYaz(balonSen, 'Sen', metin(), false); hazir.disabled = !tamam;
         var o = duzelt(olunca.value).toLocaleLowerCase('tr');
-        var m = genel ? 'Cümlende “' + genel + '” geçiyor. Yerine son yaşanan anı koyarsan ne anlattığın daha açık olabilir.'
+        var m = /^sen(in)?\s/.test(o) ? 'İlk parça “sen” diye başlıyor. Karşındakini değil, olanı anlatmayı dene: “Sen geç kalıyorsun” yerine “Yarım saat beklediğimde”.'
+          : genel ? 'Cümlende “' + genel + '” geçiyor. Yerine son yaşanan anı koyarsan ne anlattığın daha açık olabilir.'
           : o && !/(nca|nce|ünce|unca|nda|nde|ken|ığımda|iğimde)$/.test(o) ? 'İlk parçayı “olunca”, “geldiğinde”, “konuşurken” gibi bitirirsen cümle daha kolay bağlanır.'
           : tamam ? 'Bir de içinden oku. Bu cümleyi sen duysaydın sana nasıl gelirdi?' : 'Üç parçayı da doldurunca cümlen balonda tamamlanır.';
         if (ipucu.textContent !== m) ipucu.textContent = m;
@@ -359,6 +376,7 @@ DO.atolye.ekle({
 
     /* ----- Durum rafı ----- */
     function rafCiz() {
+      sayac.textContent = 'Denediğin durum: ' + DURUM.filter(function (x) { return denenen.indexOf(x.id) >= 0; }).length + ' / ' + DURUM.length;
       raf.replaceChildren.apply(raf, DURUM.map(function (x) {
         var yuz = el('span', { class: 'bt-yuz', 'aria-hidden': 'true' }), oldu = denenen.indexOf(x.id) >= 0;
         yuz.innerHTML = '<svg viewBox="-54 -112 108 108"><rect x="-54" y="-112" width="108" height="108" fill="' + DUVAR[x.yer] + '"/>' + kisi(KISILER[x.kisi], DURUS.dinler) + '</svg>';

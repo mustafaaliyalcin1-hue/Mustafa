@@ -62,7 +62,7 @@ function cizim(k, x) { return '<svg viewBox="0 0 200 200" aria-hidden="true"' + 
 
 /* Deyimler: ad | çizim | duygular | çizimde görünen | asıl anlam | cümle (* arası son turda boş kalır) | ince not */
 var DUVAR = [['Kıpır kıpır', 'Sevinç, heyecan, merak ve şaşkınlık bu duvarda.', [
- 'İçi içine sığmamak|ici|Heyecan,Sevinç|Matruşkanın içindeki bebek büyümüş, dıştakine sığmıyor.|Coşkusunu tutamamak, yerinde duramayacak kadar heyecanlanmak.|Gezi sabahı *Elif’in içi içine sığmıyordu*, çantasını üç kez baştan yerleştirdi.',
+ 'İçi içine sığmamak|ici|Heyecan,Sevinç|Matruşkanın içindeki bebek büyümüş, dıştakine sığmıyor.|Coşkusunu tutamamak, yerinde duramayacak kadar heyecanlanmak.|Gezi sabahı *Elif’in içi içine sığmıyordu*, çantasını üç kez baştan yerleştirdi.|Sevinçten de olur, sabırsızlıktan da.',
  'Etekleri zil çalmak|etek|Sevinç|Eteğin ucuna küçük ziller dikilmiş, her adımda çınlıyor.|Çok sevinmek, sevinci her hâlinden belli olmak.|Ablasının akşam döneceğini duyunca *Baran’ın etekleri zil çaldı*, evde şarkı söyleyerek dolaştı.|Etek giymeyen biri için de söylenir.',
  'Ağzı kulaklarına varmak|kulaklar|Sevinç,Gurur|Gülümseme o kadar uzamış ki iki kulağa birden değmiş.|Çok sevindiği yüzündeki kocaman gülümsemeden belli olmak.|Kardeşi ilk kez desteksiz bisiklet sürünce *Zehra’nın ağzı kulaklarına vardı*. Fotoğrafta bütün dişleri görünüyor.',
  'Dört gözle beklemek|dort|Heyecan,Özlem|Pencerede bir yüz, yüzde dört göz var. Dördü de yolda.|Birini ya da bir şeyi büyük bir istekle, sabırsızlanarak beklemek.|Mert, yaz boyunca görmediği arkadaşlarını *dört gözle bekliyordu*, takvimde günleri işaretlemişti.',
@@ -71,13 +71,13 @@ var DUVAR = [['Kıpır kıpır', 'Sevinç, heyecan, merak ve şaşkınlık bu du
  'Kulak kabartmak|kulak|Merak|Kocaman bir kulak, mayalı hamur gibi kâseden taşıyor.|Belli etmeden dinlemeye, ne konuşulduğunu duymaya çalışmak.|Yan masada adının geçtiğini duyan Deniz, kitap okuyor gibi yapıp *kulak kabarttı*.',
  'Gözünü alamamak|tablo|Hayranlık|Gözler yay gibi uzayıp tabloya yapışmış, geri dönmüyor.|Çok beğendiği ya da ilgisini çeken bir şeye bakmayı bırakamamak.|Nehir, kar küresinin içindeki küçük köyden *gözünü alamadı*, zilin çaldığını bile fark etmedi.|Gözü kalmakla karıştırma. Burada beğeni var, elde edememe yok.']],
 ['Düğüm düğüm', 'Telaş, öfke, utanç ve tedirginlik bu duvarda.', [
- 'Eli ayağına dolaşmak|dolas|Kaygı,Heyecan|Kollar uzayıp bacaklara dolanmış, bir de fiyonk olmuş.|Telaştan ne yapacağını şaşırmak, işini düzgün yapamamak.|Tahtaya çağrılınca *Kerem’in eli ayağına dolaştı*, kalemini iki kez düşürdü.',
+ 'Eli ayağına dolaşmak|dolas|Kaygı,Heyecan|Kollar uzayıp bacaklara dolanmış, bir de fiyonk olmuş.|Telaştan ne yapacağını şaşırmak, işini düzgün yapamamak.|Tahtaya çağrılınca *Kerem’in eli ayağına dolaştı*, kalemini iki kez düşürdü.|Yalnızca korkudan değil, sevinçten ve heyecandan da olur.',
  'Yüreği ağzına gelmek|yurek|Kaygı,Hayret|Ağız bir açılmış, içinden kıpkırmızı bir yürek bakıyor.|Birdenbire çok korkmak ya da çok heyecanlanmak.|Kapı rüzgârla birden çarpınca *Asya’nın yüreği ağzına geldi*.',
  'Diken üstünde oturmak|diken|Tedirginlik,Kaygı|Sandalyede minder yok, yerine kaktüs konmuş.|Her an bir şey olacakmış gibi tedirgin olmak, bulunduğu yerde rahat edememek.|Adlar okunana kadar *hepimiz diken üstünde oturduk*, kapı her açıldığında irkildik.',
  'İçine kurt düşmek|kurt|Tedirginlik|Kazağın göbeğindeki kapıdan küçük bir kurt el sallıyor.|Kötü bir durum çıkacağından kuşkulanmak, içi rahat etmemek.|Arkadaşı bütün gün onunla göz göze gelmeyince *Selin’in içine kurt düştü*. Acaba bir şeye mi kırılmıştı?|Elmanın içindeki küçük kurdu düşünebilirsin: dışarıdan görünmez ama oradadır.',
  'Küplere binmek|kup|Öfke|Koca bir toprak küpe at gibi binilmiş, dizginler elde.|Çok öfkelenmek, öfkeden yerinde duramamak.|Günlerce uğraştığı maketin izinsiz alındığını görünce *Emir küplere bindi*, yatışması epey sürdü.|Küp burada büyük toprak kaptır, geometrideki küp değil.',
  'Tepesi atmak|tepe|Öfke|Başın tepesi tencere kapağı gibi fırlamış, içinden buhar çıkıyor.|Birdenbire öfkelenmek.|Bir dakika önce sakindi. Üçüncü kez sözü kesilince *Duru’nun tepesi attı*.|Tepesi atmak öfkenin aniden parladığını, küplere binmek ne kadar büyük olduğunu öne çıkarır.',
- 'Yerin dibine geçmek|yer|Utanç|Çimenin altında, taşların arasında kızarmış biri saklanıyor.|Çok utanmak, o an ortadan kaybolmak istemek.|Öğretmenine yanlışlıkla “anne” deyince *Yiğit yerin dibine geçti*, bir an görünmez olmak istedi.',
+ 'Yerin dibine geçmek|yer|Utanç|Çimenin altında, taşların arasında kızarmış biri saklanıyor.|Çok utanmak, o an ortadan kaybolmak istemek.|Öğretmenine yanlışlıkla “anne” deyince *Yiğit yerin dibine geçti*, bir an görünmez olmak istedi.|Böyle anlar herkesin başına gelir. Çoğu kez sandığımızdan çabuk unutulur.',
  'İki arada bir derede kalmak|dere|Kararsızlık|Bir ayak bir kıyıda, öbür ayak karşı kıyıda. Altından dere akıyor.|Zor, sıkışık bir durumda kalmak, ne yapacağını bilememek.|Küs olan iki arkadaşı da onu yanına çağırınca *Ada iki arada bir derede kaldı*.']],
 ['Derinden derine', 'Özlem, üzüntü, pişmanlık ve şefkat bu duvarda.', [
  'Burnunda tütmek|baca|Özlem|Burnun üstüne baca kurulmuş, dumanı bir eve benziyor.|Bir kişiyi, bir yeri ya da bir şeyi çok özlemek.|Taşınalı üç ay olmuştu. Eski mahallesi *Can’ın burnunda tütüyordu*.',
@@ -85,8 +85,8 @@ var DUVAR = [['Kıpır kıpır', 'Sevinç, heyecan, merak ve şaşkınlık bu du
  'Kabuğuna çekilmek|kabuk|Yalnızlık,Üzüntü|Salyangoz kabuğu eve dönüşmüş, kapısında tek başına biri var.|Çevresiyle ilişkisini kesip kendi içine kapanmak.|Yeni okulundaki ilk haftalarda *Rüya kabuğuna çekildi*, teneffüslerde de sırasından kalkmadı.|Bazen insan dinlenmek için de çekilir. Uzun sürer ve ağır gelirse güvendiğin bir yetişkinle konuşabilirsin.',
  'Hayalleri suya düşmek|hayal|Hayal kırıklığı|Hayal balonları göle düşmüş, balıklar ne olduğunu anlamaya çalışıyor.|Umduğu, beklediği şey gerçekleşmemek.|Yağmur dinmeyince uçurtma şenliği iptal oldu, *Defne’nin hayalleri suya düştü*.',
  'Bir çuval inciri berbat etmek|incir|Pişmanlık,Suçluluk|Çuval devrilmiş, incirler saçılmış, biri de fena hâlde ezilmiş.|Yolunda giden bir işi yersiz bir söz ya da davranışla bozmak.|Tam barışacaklardı ki Okan eski konuyu açıp *bir çuval inciri berbat etti*.|Ardından çoğu kez pişmanlık gelir. Onarmak da çoğu kez mümkündür.',
- 'Gözü kalmak|vitrin|Kıskançlık|Dükkân kapanmış, bir çift göz pastanın yanında kalmış.|İsteyip de elde edemediği bir şeye imrenmek, onu aklından çıkaramamak.|Kuzeninin yeni uçurtmasında *Ece’nin gözü kaldı*, eve gidince de onu düşündü.',
- 'Yüreğine su serpilmek|su|Rahatlama|Yürek saksıya dikilmiş, süzgeçli kovayla sulanıyor.|Üzüntüsü ya da kaygısı hafifleyip içi ferahlamak.|Kayıp kedinin bulunduğunu duyunca *İrem’in yüreğine su serpildi*, derin bir nefes aldı.',
+ 'Gözü kalmak|vitrin|Kıskançlık|Dükkân kapanmış, bir çift göz pastanın yanında kalmış.|İsteyip de elde edemediği bir şeye imrenmek, onu aklından çıkaramamak.|Kuzeninin yeni uçurtmasında *Ece’nin gözü kaldı*, eve gidince de onu düşündü.|Gözünü alamamakla karıştırma. Orada beğeni var, burada elde edememe.',
+ 'Yüreğine su serpilmek|su|Rahatlama|Yürek saksıya dikilmiş, süzgeçli kovayla sulanıyor.|Üzüntüsü ya da kaygısı hafifleyip içi ferahlamak.|Kayıp kedinin bulunduğunu duyunca *İrem’in yüreğine su serpildi*, derin bir nefes aldı.|Önce bir kaygı vardır. İyi haber gelince söylenir.',
  'Kol kanat germek|kanat|Şefkat|Kolların yerinde kocaman kanatlar var, civcivler yağmurdan korunuyor.|Birini koruyup gözetmek, ona destek olmak.|Sınıfa yeni gelen Sami’ye ilk gün *bütün sıra kol kanat gerdi*, onu hiç yalnız bırakmadılar.']]];
 var HEPSI = [];
 DUVAR.forEach(function (w, i) { w[2] = w[2].map(function (s) { var b = s.split('|'), x = { w: i, ad: b[0], k: b[1], d: b[2].split(','), s: b[3], m: b[4], c: b[5], n: b[6] }; HEPSI.push(x); return x; }); });
@@ -115,15 +115,16 @@ DO.atolye.ekle({
  a.dinle(kok, 'keydown', function (e) { if (!tus) return; var y = e.target.tagName === 'TEXTAREA', i = e.key === 'Escape' ? 0 : y ? null : { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (i == null) return; e.preventDefault(); e.stopPropagation(); tus(i); });
 
  /* Duvar */
- function duvarCiz(don) {
-  var w = DUVAR[duvar], hedef = null;
-  var sekme = el('div', { class: 'dv-sekme', role: 'group', 'aria-label': 'Duvar seç' }, DUVAR.map(function (x, i) { return el('button', { type: 'button', 'aria-pressed': String(i === duvar), onclick: function () { duvar = i; duvarCiz(); yuz.querySelectorAll('.dv-sekme button')[i].focus({ preventScroll: true }); } }, x[0]); }));
+ function yanan(w) { return w[2].filter(function (x) { return acilan.indexOf(x.ad) >= 0; }).length; }
+ function duvarCiz(don, ilk) {
+  var w = DUVAR[duvar], hedef = null, n = yanan(w);
+  var sekme = el('div', { class: 'dv-sekme', role: 'group', 'aria-label': 'Duvar seç' }, DUVAR.map(function (x, i) { return el('button', { type: 'button', 'aria-pressed': String(i === duvar), onclick: function () { duvar = i; duvarCiz(); } }, [x[0], el('small', {}, yanan(x) + '/8')]); }));
   var liste = el('ul', { class: 'dv-duvar dv-w' + duvar }, w[2].map(function (x) {
    var y = acilan.indexOf(x.ad) >= 0, b = el('button', { type: 'button', class: 'dv-cerceve' + (y ? ' dv-yanik' : ''), 'aria-label': x.ad + (y ? ', ışığı yanıyor' : ''), onclick: function () { yakin(x); } }, [lamba(), resim(x), el('span', { class: 'dv-plaka' }, x.ad)]);
    if (x === don) hedef = b; return el('li', {}, b);
   }));
-  koy([el('p', { class: 'giris' }, 'Bu duvardaki deyimler sözcüğü sözcüğüne çizilmiş. Birine dokun, ışığı yansın ve asıl anlamı görünsün.'), sekme, el('p', { class: 'soluk', role: 'status' }, w[1]), liste,
-   satir([dugme([a.ikon('tags'), 'Düşen etiketleri as'], function () { esle(0); }), dugme('Bugünün deyimini seç', sec, 'sade')])], hedef);
+  koy([el('p', { class: 'giris' }, 'Bu duvardaki deyimler sözcüğü sözcüğüne çizilmiş. Birine dokun, ışığı yansın ve asıl anlamı görünsün.'), sekme, el('p', { class: 'soluk', role: 'status' }, w[1] + (acilan.length >= HEPSI.length ? ' Üç duvardaki 24 ışığın hepsini yaktın.' : n === 8 ? ' Bu duvarın sekiz ışığı da yanıyor.' : n ? ' ' + n + ' / 8 ışık yanıyor.' : ' Henüz ışık yanmadı.')), liste,
+   satir([dugme([a.ikon('tags'), 'Düşen etiketleri as'], function () { esle(0); }), dugme('Bugünün deyimini seç', sec, 'sade')])], hedef || (ilk ? null : sekme.children[duvar]));
  }
 
  /* Yakından */
@@ -137,8 +138,8 @@ DO.atolye.ekle({
    el('div', { class: 'dv-duvar dv-tek dv-w' + x.w }, el('div', { class: 'dv-cerceve dv-yanik' }, [lamba(), resim(x)])),
    el('div', { class: 'dv-bilgi' }, [h, el('dl', {}, [bilgi('Çizimde', x.s), bilgi('Asıl anlamı', x.m, 'dv-asil'), bilgi('Cümle içinde', x.c.split('*').map(function (p, i) { return i === 1 ? el('strong', {}, p) : p; }))]),
     x.n ? el('p', { class: 'not kucuk' }, x.n) : null, el('p', { class: 'dv-duygu' }, [el('span', { class: 'kucuk soluk' }, 'Akla gelen duygu:')].concat(x.d.map(a.duygu))),
-    el('div', { class: 'dv-yaz' }, [el('label', { for: 'dv-cumle' }, 'Sen bu deyimi nerede kullanırdın? (istersen)'), alan])])]),
-   satir([dugme(a.ikon('arrow-left'), function () { git(-1); }, 'ikincil', 'Önceki deyim'), dugme('Duvara dön', function () { git(0); }), dugme(a.ikon('arrow-right'), function () { git(1); }, 'ikincil', 'Sonraki deyim')])], h, true);
+    el('div', { class: 'dv-yaz' }, [el('label', { for: 'dv-cumle' }, 'Sen bu deyimi nerede kullanırdın? (istersen)'), alan, el('p', { class: 'kucuk soluk' }, 'Yazdığın yalnızca bu cihazda saklanır.')])])]),
+   satir([dugme(a.ikon('arrow-left'), function () { git(-1); }, 'ikincil', 'Önceki deyim (sol ok tuşu)'), dugme('Duvara dön', function () { git(0); }), dugme(a.ikon('arrow-right'), function () { git(1); }, 'ikincil', 'Sonraki deyim (sağ ok tuşu)')])], h, true);
   a.guvenli(alan); tus = git;
  }
 
@@ -150,16 +151,17 @@ DO.atolye.ekle({
   if (!t) cikan = []; var d = dortlu(), elde = karistir(d), h = baslik(TUR[t][0]); cikan = cikan.concat(d); d.forEach(function (x) { son = son.filter(function (q) { return q !== x.ad; }).concat(x.ad); }); sakla();
   var soz = el('p', { class: 'dv-ipucu', role: 'status' }, 'Etiketi asmak için ait olduğu çerçeveye dokun.'), etiket = el('p', { class: 'dv-etiket', 'aria-live': 'polite' }), baska = dugme([a.ikon('refresh-cw'), 'Başka etiket'], function () { elde.push(elde.shift()); eldeki(); }, 'ikincil');
   var tut = el('div', { class: 'dv-el' }, [el('span', { class: 'kucuk soluk' }, 'Elindeki etiket'), baska, etiket, soz]), ileri = satir(dugme('Duvara dön', function () { duvarCiz(); }, 'sade'));
-  function eldeki() { var x = elde[0]; etiket.textContent = !t ? x.ad : t < 2 ? x.m : x.c.replace(/\*.*\*/, '………'); baska.hidden = elde.length < 2; } eldeki();
+  var ilkte = 0, kacti = false;
+  function eldeki() { var x = elde[0]; kacti = false; etiket.textContent = !t ? x.ad : t < 2 ? x.m : x.c.replace(/\*.*\*/, '………'); baska.hidden = elde.length < 2; } eldeki();
   function cerceve(x, i) {
    var plaka = el('span', { class: 'dv-plaka' + (t ? '' : ' dv-bos') }, t ? x.ad : ''), b = el('button', { type: 'button', class: 'dv-cerceve', 'aria-label': t ? x.ad : (i + 1) + '. çerçeve: ' + x.s, onclick: as }, [lamba(), resim(x), plaka]), oldu = false;
    function as() {
     var iyi = elde[0] === x, c = x.c.replace(/\*/g, ''); if (oldu) { soz.textContent = x.ad + ': ' + x.m; return; }
-    if (!iyi) { b.classList.remove('dv-hayir'); void b.offsetWidth; b.classList.add('dv-hayir'); soz.textContent = (t ? '“' + x.ad + '” başka bir şey anlatıyor: ' + x.m : 'Bu çizim başka bir deyimin. ' + x.s) + ' Elindeki etiketi bir daha oku.'; return; }
-    oldu = true; elde.shift(); gor(x); a.nota(523, .5, { guc: .05 }); b.classList.add('dv-yanik'); plaka.classList.remove('dv-bos'); plaka.textContent = x.ad; if (t) b.append(el('span', { class: 'dv-alt' }, t < 2 ? x.m : c));
+    if (!iyi) { kacti = true; b.classList.remove('dv-hayir'); void b.offsetWidth; b.classList.add('dv-hayir'); soz.textContent = (t ? '“' + x.ad + '” başka bir şey anlatıyor: ' + x.m : 'Bu çizim başka bir deyimin. ' + x.s) + ' Elindeki etiketi bir daha oku.'; return; }
+    oldu = true; if (!kacti) ilkte++; elde.shift(); gor(x); a.nota(523, .5, { guc: .05 }); b.classList.add('dv-yanik'); plaka.classList.remove('dv-bos'); plaka.textContent = x.ad; if (t) b.append(el('span', { class: 'dv-alt' }, t < 2 ? x.m : c));
     b.setAttribute('aria-label', x.ad + ', etiketi asıldı'); soz.textContent = 'Yerini buldu. ' + (t === 1 ? c : x.ad + ': ' + x.m);
     if (elde.length) { eldeki(); return; }
-    var g = dugme(t < 2 ? 'Sıradaki etiketler' : 'Bugünün deyimini seç', function () { if (t < 2) esle(t + 1); else sec(); }); tut.replaceChildren(el('p', { class: 'dv-tamam' }, 'Dört etiket de yerinde.'), soz); ileri.prepend(g); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' });
+    var g = dugme(t < 2 ? 'Sıradaki etiketler' : 'Bugünün deyimini seç', function () { if (t < 2) esle(t + 1); else sec(); }); tut.replaceChildren(el('p', { class: 'dv-tamam' }, 'Dört etiket de yerinde.'), ilkte ? el('p', { class: 'soluk' }, ['', 'Birini', 'İkisini', 'Üçünü', 'Dördünü de'][ilkte] + ' ilk denemede astın.') : null, soz); ileri.prepend(g); g.focus({ preventScroll: true }); g.scrollIntoView({ block: 'nearest', behavior: a.sakin ? 'auto' : 'smooth' });
    }
    return el('li', {}, b);
   }
@@ -171,11 +173,11 @@ DO.atolye.ekle({
   var h = baslik('Bugünün deyimi'), l = bugun.slice(-6).concat(karistir(HEPSI).filter(function (x) { return bugun.indexOf(x) < 0; })).slice(0, 6);
   var dugmeler = l.map(function (x) { return el('button', { type: 'button', onclick: function () { bitis(x, this); } }, [resim(x), el('strong', {}, x.ad), el('small', {}, x.m)]); });
   function bitis(x, b) {
-   dugmeler.forEach(function (q) { q.setAttribute('aria-pressed', String(q === b)); });
-   a.bitir(x ? { baslik: x.ad, metin: x.m + ' Bir deyim, duyguyu tek bakışta resme çevirir. Karşındaki anlamazsa duygunun adını da ekleyebilirsin.', duygular: x.d, not: 'Bugünün deyimi: ' + x.ad + '. ' + x.m + (cumle[x.ad] ? ' Benim cümlem: ' + cumle[x.ad] : '') } : { baslik: 'Bugün deyimsiz bir gün', metin: 'Her hâlin hazır bir deyimi yok. Kendi sözcüklerinle anlatmak da olur.', duygular: l[0].d });
+   dugmeler.forEach(function (q) { q.setAttribute('aria-pressed', String(q === b)); }); var ozet = bugun.length > 1 ? ' Bugün bu duvarlarda ' + bugun.length + ' deyimle karşılaştın.' : '';
+   a.bitir(x ? { baslik: x.ad, metin: x.m + ' Bir deyim, duyguyu tek bakışta resme çevirir. Karşındaki anlamazsa duygunun adını da ekleyebilirsin.' + ozet, duygular: x.d, not: 'Bugünün deyimi: ' + x.ad + '. ' + x.m + (cumle[x.ad] ? ' Benim cümlem: ' + cumle[x.ad] : '') } : { baslik: 'Bugün deyimsiz bir gün', metin: 'Her hâlin hazır bir deyimi yok. Kendi sözcüklerinle anlatmak da olur.' + ozet });
   }
   koy([h, el('p', {}, 'Bu altısından hangisi bugünkü hâline biraz olsun benziyor? Hiçbiri de olabilir.'), el('div', { class: 'dv-secim' }, dugmeler), satir([dugme('Hiçbiri tam uymadı', function () { bitis(null, this); }, 'ikincil'), dugme('Duvara dön', function () { duvarCiz(); }, 'sade')])], h, true);
  }
- duvarCiz();
+ duvarCiz(null, true);
  }
 });

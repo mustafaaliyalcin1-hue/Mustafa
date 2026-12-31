@@ -14,29 +14,29 @@ var BOY={ince:['İnce',11],orta:['Orta',25],kalin:['Kalın',52]};
 var SIM={tek:['Tek'],ayna:['Ayna'],cicek:['Çiçek']};
 var KAGIT={krem:['Krem','#f7f0e1'],sis:['Sis','#ccd6d5'],kraft:['Kraft','#cba87f'],gece:['Gece','#18233f']};
 var DAVET={
-'':['Aklına gelen ilk renkle başla, gerisini elin seçsin.','Şu an elin nereye gitmek istiyor? Peşinden git.','Kâğıdın en sessiz yerini bul, oraya bir iz bırak.'],
-'Kaygı':['Kaygı bir çizgi olsa nasıl titrerdi?','İçinde dönüp duran “ya olursa” sorusunu hangi fırça çizerdi?'],
-'Tedirginlik':['Kapalı bir kapının önünde beklemek ne renk?','Tedirginliği kâğıdın yalnızca bir köşesine sığdır. Geri kalanı nasıl duruyor?'],
-'Kararsızlık':['İki renk seç, kâğıdın ortasında karşılaşsınlar.','Bir ileri bir geri giden bir çizgi nereye varır?'],
-'Öfke':['Hızlı izlerle başla, giderek yavaşla. Renk de değişiyor mu?','Öfkenin altında başka bir renk daha var mı? Önce onu boya.'],
-'Yalnızlık':['Kocaman bir kâğıtta tek bir küçük iz. Nereye koyardın?','Yalnızlığın çevresindeki boşluk ne renk?'],
-'Özlem':['Özlemin sesi hangi renkte?','Kâğıdın iki ucundaki iki renk birbirine uzansın.'],
-'Üzüntü':['Üzüntü ağır ağır mı akar, usul usul mu damlar? Fırçayla dene.','Yağmurdan sonra camda kalan izler nasıl görünür?'],
-'Şefkat':['Bir şeyi incitmeden sarmalayan bir renk bul.','Kırılgan bir iz bırak, sonra çevresine ona iyi gelecek bir renk koy.'],
-'Merak':['Kapağı aralık bir kutudan nasıl bir ışık sızar?','Nereye gideceğini bilmeden bir çizgi başlat, peşinden git.'],
-'Heyecan':['İçindeki kıpırtı kâğıda sıçrasa nasıl görünürdü?','Geziden önceki gece uyuyamayan bir renk seç.'],
-'Hayret':['“Aa” diye açılan bir ağız gibi, kâğıtta ne açılırdı?','Yan yana geleceğini hiç düşünmediğin iki rengi buluştur.'],
-'Utanç':['Yüze yayılan sıcaklık hangi renkten başlar?','Utancın yanına onu rahatlatacak bir renk koy.'],
-'Suçluluk':['Bir leke boya, sonra onu silmeden resmin bir parçası yap.','Suçluluktan onarmaya giden yol nasıl bir çizgi?'],
-'Pişmanlık':['“Keşke” sözcüğünün rengi koyu mu, solgun mu?','Bir iz bırak, yanına onun başka türlü olabilecek hâlini çiz.'],
-'Kıskançlık':['Başkasının bahçesine bakan bir renk seç. O renk aslında ne istiyor?','İki şekil çiz, biri ötekine göz ucuyla baksın.'],
-'Hayal kırıklığı':['Parlak bir renkle başla, yavaş yavaş soldur.','Yarıda kalan bir çizgi çiz. Devamı nasıl olabilirdi?'],
-'Umut':['Koyu bir kâğıtta ilk ışık nereden gelir?','Topraktan yeni çıkan bir filizin rengini bul.'],
-'Sevinç':['Bir kahkahanın kâğıttaki izi nasıl olurdu?','Sevinci zıplayan bir çizgi gibi düşün. Nereye kadar zıplar?'],
-'Gurur':['Uzun bir yokuşun tepesine varınca manzara ne renk?','Emek verdiğin bir şeyi kat kat boyayarak göster.'],
-'Rahatlama':['Sıkı bir düğüm çözülüyor. İplikler nereye dağılır?','Gergin bir çizgiyi yavaş yavaş gevşet.'],
-'Minnettarlık':['Sana iyilik yapmış birinin rengi ne olurdu?','Küçük bir iyiliğin halka halka büyümesini çiz.'],
-'Hayranlık':['Gözünü alamadığın bir şeyin parıltısını boya.','Kocaman bir şeyin karşısında küçücük durmak nasıl görünür?']
+'':['Aklına gelen ilk renkle başla, gerisini elin seçsin.','Şu an elin nereye gitmek istiyor? Peşinden git.','Kâğıdın en sessiz yerini bul, oraya bir iz bırak.','Gözünü kapat, bir renk düşün. Aç ve o renge en yakın boyayı al.'],
+'Kaygı':['Kaygı bir çizgi olsa nasıl titrerdi?','İçinde dönüp duran “ya olursa” sorusunu hangi fırça çizerdi?','Kaygıyı kâğıdın bir yanına boya, öbür yanına onu yatıştıran rengi koy.'],
+'Tedirginlik':['Kapalı bir kapının önünde beklemek ne renk?','Tedirginliği kâğıdın yalnızca bir köşesine sığdır. Geri kalanı nasıl duruyor?','Uzaktan gelen belirsiz bir ses kâğıtta nasıl bir iz bırakırdı?'],
+'Kararsızlık':['İki renk seç, kâğıdın ortasında karşılaşsınlar.','Bir ileri bir geri giden bir çizgi nereye varır?','Yol ikiye ayrılıyor. İki yolu da çiz. Hangisi daha kalın çıktı?'],
+'Öfke':['Hızlı izlerle başla, giderek yavaşla. Renk de değişiyor mu?','Öfkenin altında başka bir renk daha var mı? Önce onu boya.','Kapağı tıkırdayan bir çaydanlık gibi: içindeki baskı kâğıda nereden çıkardı?'],
+'Yalnızlık':['Kocaman bir kâğıtta tek bir küçük iz. Nereye koyardın?','Yalnızlığın çevresindeki boşluk ne renk?','Teneffüste kalabalığın ortasında tek başına durmak nasıl görünür?'],
+'Özlem':['Özlemin sesi hangi renkte?','Kâğıdın iki ucundaki iki renk birbirine uzansın.','Uzakta kalmış bir yerin rengini bul, kâğıdın en uzak köşesine koy.'],
+'Üzüntü':['Üzüntü ağır ağır mı akar, usul usul mu damlar? Fırçayla dene.','Yağmurdan sonra camda kalan izler nasıl görünür?','Üzüntünün ağırlığı kâğıdın neresinde toplanır: altında mı, ortasında mı?'],
+'Şefkat':['Bir şeyi incitmeden sarmalayan bir renk bul.','Kırılgan bir iz bırak, sonra çevresine ona iyi gelecek bir renk koy.','Üşüyen birinin omzuna konan hırka ne renk?'],
+'Merak':['Kapağı aralık bir kutudan nasıl bir ışık sızar?','Nereye gideceğini bilmeden bir çizgi başlat, peşinden git.','Bir soruyu, soru işareti çizmeden yalnızca renkle sor.'],
+'Heyecan':['İçindeki kıpırtı kâğıda sıçrasa nasıl görünürdü?','Geziden önceki gece uyuyamayan bir renk seç.','Kalbin hızlandıkça fırçan da hızlansın. İzler nasıl değişiyor?'],
+'Hayret':['“Aa” diye açılan bir ağız gibi, kâğıtta ne açılırdı?','Yan yana geleceğini hiç düşünmediğin iki rengi buluştur.','Bulutların arasından birden çıkan gökkuşağını gördüğün an ne renk?'],
+'Utanç':['Yüze yayılan sıcaklık hangi renkten başlar?','Utancın yanına onu rahatlatacak bir renk koy.','Görünmek istemeyen bir renk kâğıdın neresine saklanır?'],
+'Suçluluk':['Bir leke boya, sonra onu silmeden resmin bir parçası yap.','Suçluluktan onarmaya giden yol nasıl bir çizgi?','İçinde taşıdığın ağırlık bir taş olsa hangi renkte, ne büyüklükte olurdu?'],
+'Pişmanlık':['“Keşke” sözcüğünün rengi koyu mu, solgun mu?','Bir iz bırak, yanına onun başka türlü olabilecek hâlini çiz.','Geri sarmak istediğin anı bir çizgiyle göster, sonra çizgiyi ileriye doğru sürdür.'],
+'Kıskançlık':['Başkasının bahçesine bakan bir renk seç. O renk aslında ne istiyor?','İki şekil çiz, biri ötekine göz ucuyla baksın.','Kıskançlığın dikenli bir yanı da var, yumuşak bir yanı da. İkisini ayrı fırçalarla dene.'],
+'Hayal kırıklığı':['Parlak bir renkle başla, yavaş yavaş soldur.','Yarıda kalan bir çizgi çiz. Devamı nasıl olabilirdi?','Beklediğin resimle karşına çıkan resmi yan yana boya.'],
+'Umut':['Koyu bir kâğıtta ilk ışık nereden gelir?','Topraktan yeni çıkan bir filizin rengini bul.','Bulutların ardında güneşin durduğunu bildiğin bir günü boya.'],
+'Sevinç':['Bir kahkahanın kâğıttaki izi nasıl olurdu?','Sevinci zıplayan bir çizgi gibi düşün. Nereye kadar zıplar?','Güzel bir haber aldığın an kâğıda hangi renk dökülür?'],
+'Gurur':['Uzun bir yokuşun tepesine varınca manzara ne renk?','Emek verdiğin bir şeyi kat kat boyayarak göster.','Bitirdiğin bir işin altına atılan imza gibi, kendinden emin tek bir iz bırak.'],
+'Rahatlama':['Sıkı bir düğüm çözülüyor. İplikler nereye dağılır?','Gergin bir çizgiyi yavaş yavaş gevşet.','Derin bir “oh” çekince omuzların iner. O inişi fırçayla çiz.'],
+'Minnettarlık':['Sana iyilik yapmış birinin rengi ne olurdu?','Küçük bir iyiliğin halka halka büyümesini çiz.','Teşekkür etmek istediğin biri için kâğıda küçük bir armağan bırak.'],
+'Hayranlık':['Gözünü alamadığın bir şeyin parıltısını boya.','Kocaman bir şeyin karşısında küçücük durmak nasıl görünür?','Yıldızlı bir gökyüzüne bakarken içinde açılan genişliği boya.']
 };
 var NEREDE=[
 ['Renkte','Aynı renk bir başkasına bambaşka bir şey hatırlatabilir. Senin resminde bugün bu işi görüyor.'],
@@ -146,7 +146,7 @@ id:'renk-paleti',ad:'Duygu Paleti',oda:'fark',ikon:'palette',sure:'4 dk',sira:7,
 ozet:'Yedi fırça, birkaç kutu boya ve bir davet. Duygunu renkle, izle anlat.',
 kur:(kok,a)=>{
  var el=a.el,duvar=a.yukle([]);if(!Array.isArray(duvar))duvar=[];
- var t=taslak||{W:innerWidth<700?900:1200,H:innerWidth<700?900:1000,kagit:'krem',duygu:'Özlem',davet:0,kutu:0,fr:{},rn:{},resim:null},W=t.W,H=t.H,bitti=false;if(!taslak&&duvar.length){var tum=Object.keys(DAVET);t.duygu=tum[1+floor(random()*22)];t.davet=floor(random()*2);t.kutu=floor(random()*KUTU.length)}
+ var t=taslak||{W:innerWidth<700?900:1200,H:innerWidth<700?900:1000,kagit:'krem',duygu:'Özlem',davet:0,kutu:0,fr:{},rn:{},resim:null},W=t.W,H=t.H,bitti=false;if(!taslak&&duvar.length){var tum=Object.keys(DAVET);t.duygu=tum[1+floor(random()*22)];t.davet=floor(random()*3);t.kutu=floor(random()*KUTU.length)}
  taslak=null;
  var geri=[],ileri=[],cizildi=!!t.resim,A=KUTU[t.kutu][1],B=KUTU[t.kutu][3],oran=0,imlec={x:W/2,y:H/2},basili=null,tus=false,yum=null;
  var V=el('canvas',{class:'rp-tuval',width:W,height:H,tabindex:'0',role:'application','aria-label':'Boyama kâğıdı. Ok tuşları gezdirir, boşluk tuşu fırçayı indirir ve kaldırır, Control Z geri alır.'}),KG=el('canvas',{class:'rp-kagit',width:W,height:H,'aria-hidden':'true'}),m=motor(W,H,V);
@@ -224,7 +224,7 @@ kur:(kok,a)=>{
  else if(e.key===' '||e.key==='Enter'){e.preventDefault();if(e.repeat||basili!=null)return;halkaIm.classList.add('var');imlecYaz();if(tus){say(m.git(imlec.x,imlec.y));birak();soyle('Fırça kalktı.')}else{tus=true;halkaIm.classList.add('indi');indir(imlec);soyle('Fırça kâğıtta.')}}
  });
  a.dinle(V,'blur',()=>{if(tus)birak();halkaIm.classList.remove('var')});
- a.dinle(kok,'keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!studyo.hidden){e.preventDefault();(e.shiftKey?iB:gB).click()}});
+ a.dinle(kok,'keydown',e=>{if(e.key==='Escape'&&(!panel.hidden||tus)){e.preventDefault();e.stopPropagation();if(tus){birak();soyle('Fırça kalktı.')}else{panelAc(false);odakla(duyguB)}return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!studyo.hidden){e.preventDefault();(e.shiftKey?iB:gB).click()}});
  var yuzey=kap('rp-yuzey',[KG,V,rehber,halkaIm,ipucu]);yuzey.style.aspectRatio=W+'/'+H;rehber.dataset.sim='tek';
  var masa=kap('rp-masa',[
  kap('rp-sayfa',[yuzey].concat([1,2,3,4].map(()=>sus('rp-bant','b')))),
@@ -232,10 +232,11 @@ kur:(kok,a)=>{
  el('section',{class:'rp-kutu','aria-label':'Boya kutusu'},[kap('rp-kutubas',[kutuAd,btn('rp-baska','Başka kutu',()=>{t.kutu=(t.kutu+1)%KUTU.length;A=KUTU[t.kutu][1];B=KUTU[t.kutu][3];oran=0;surgu.value=0;kutuCiz();soyle('Boya kutusu: '+KUTU[t.kutu][0])})]),hucreler,
   kap('rp-karis',[gol,el('div',{},[renkAd,surgu,el('div',{class:'rp-uclar','aria-hidden':'true'},[ucA,ucB])])])])
  ]);
- var studyo=kap('rp-studyo',[el('p',{class:'giris'},'Duyguların değişmez bir rengi yok. Seninki bugün nasıl görünüyor?'),
+ var studyo=kap('rp-studyo',[el('p',{class:'giris'},'Duyguların değişmez bir rengi yok. Seninki bugün nasıl görünüyor? Güzel olması gerekmiyor: doğru ya da yanlış resim yok.'),
  kap('rp-ust',[davetD,kap('at-dugmeler',[duyguB,btn('dugme sade',[a.ikon('shuffle'),'Başka davet'],()=>{t.davet=(t.davet+1)%DAVET[t.duygu].length;davetYaz()})])]),panel,masa,fircalar,ayar,
- kap('at-dugmeler',btn('dugme','Resmime bak',()=>{birak();if(!cizildi){a.bildir('Kâğıt daha boş. Tek bir iz bile yeter.');return}bak()}))]);
- var sonuc=el('div',{class:'rp-sonuc',hidden:true}),duvarD=el('section',{class:'rp-duvarim'});
+ kap('at-dugmeler',btn('dugme',[a.ikon('eye'),'Resmime bak'],()=>{birak();if(!cizildi){a.bildir('Kâğıt daha boş. Tek bir iz bile yeter.');odakla(V);return}bak()})),
+ el('p',{class:'kucuk soluk'},'Bitince resmine bir adım geriden bakarsın. İstersen ad verir, duvarına asarsın.')]);
+ var sonuc=el('div',{class:'rp-sonuc',hidden:true}),duvarD=el('section',{class:'rp-duvarim','aria-label':'Duvarın'}),inen=null;
  function birles(w){var h=round(w*H/W),c=tuval(w,h),x=c.getContext('2d'),b=tuval(W,H),y=b.getContext('2d');kagitCiz(y,W,H,t.kagit);y.drawImage(m.P,0,0);x.drawImage(b,0,0,w,h);return c}
  function enCok(o){return Object.keys(o).sort((x,y)=>o[y]-o[x])[0]}
  function gozlem(){
@@ -243,23 +244,25 @@ kur:(kok,a)=>{
  return s+(d<.3?'Kâğıdın büyük bölümü boş duruyor. Boşluk da resmin bir parçası.':d>.82?'Kâğıdın neredeyse her yeri dolu, boya kenarlara kadar gelmiş.':'Boyalı yerlerle boş yerler yan yana duruyor.');
  }
  function bak(){
- var c=birles(W),ad='',nerede='',etiketAd=el('strong',{},'Adsız'),soz=el('p',{class:'rp-soz',role:'status'}),g=gozlem(),bas=el('h3',{tabindex:'-1'},'Bir adım geriden bak');c.setAttribute('role','img');c.setAttribute('aria-label','Senin resmin'+(t.duygu?': '+t.duygu:''));
+ var c=birles(W),ad='',nerede='',etiketAd=el('strong',{},'Adsız'),etiketDuygu=sp(),soz=el('p',{class:'rp-soz',role:'status'}),g=gozlem(),bas=el('h3',{tabindex:'-1'},'Bir adım geriden bak');c.setAttribute('role','img');
+ var sec=el('select',{id:'rp-duygu',class:'alan',onchange:()=>{t.duygu=sec.value;davetYaz();duyguYaz()}},[el('option',{value:''},'Adını koymuyorum')].concat(Object.keys(DO.kumeler).map(k=>el('optgroup',{label:DO.kumeler[k]},DO.duygular.filter(d=>d.kume===k).map(d=>el('option',{value:d.ad},d.ad))))));sec.value=t.duygu;
+ function duyguYaz(){etiketDuygu.textContent=t.duygu||'Duygusu sende';c.setAttribute('aria-label','Senin resmin'+(t.duygu?', '+t.duygu:'')+'. '+g);neredeD.querySelector('legend').textContent=t.duygu?t.duygu+' bu resmin en çok neresinde?':'Bu resim en çok neresinden konuşuyor?'}
  var alan=el('input',{id:'rp-ad',class:'alan',type:'text',maxlength:40,autocomplete:'off',placeholder:'Örneğin: Kapının ardındaki mavi',oninput:()=>{ad=alan.value.trim();etiketAd.textContent=ad||'Adsız'}});
  function indirPng(){var pay=round(W*.06),alt=round(W*.15),k=tuval(W+pay*2,H+pay+alt),x=k.getContext('2d');x.fillStyle='#fffdf8';x.fillRect(0,0,k.width,k.height);x.drawImage(c,pay,pay);x.fillStyle='#1c2b26';x.font='600 '+W*.036+'px Literata, Georgia, serif';x.fillText(ad||'Adsız',pay,H+pay+alt*.46);x.fillStyle='#51635c';x.font='400 '+W*.024+'px Lexend, sans-serif';x.fillText((t.duygu?t.duygu+' · ':'')+new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}),pay,H+pay+alt*.76);a.png(k,'duygu-paleti')}
- var as=btn('dugme','Duvara as',()=>{
-  bitti=true;as.disabled=don.disabled=true;var onceki=t.duygu&&duvar.some(q=>q.duygu===t.duygu);
+ var neredeD,as=btn('dugme',[a.ikon('image'),'Duvara as'],()=>{
+  bitti=true;as.disabled=don.disabled=alan.disabled=sec.disabled=true;inen=null;var onceki=t.duygu&&duvar.some(q=>q.duygu===t.duygu);
   duvar.unshift({ad:ad,duygu:t.duygu,gun:Date.now(),r:birles(420).toDataURL('image/jpeg',.74)});duvar=duvar.slice(0,8);if(!a.kaydet(duvar))a.bildir('Tarayıcı kayda izin vermedi. Resim sayfa kapanınca silinir.');duvarCiz();
   a.bitir({baslik:'Resmin duvarda',metin:(onceki?'Bu duyguyu daha önce de boyamıştın. İki resmi yan yana koyunca ne değişmiş, ne aynı kalmış? ':'Aynı duyguyu başka bir gün yeniden boyarsan bambaşka bir resim çıkabilir. ')+'Yanındakine göster, ama duygunun adını söyleme. O ne görüyor?',duygular:t.duygu?[t.duygu]:[],not:'Duygu Paleti: '+(ad?'“'+ad+'”':'Adsız bir resim')+(t.duygu?' ('+t.duygu+')':'')+'. '+g+(nerede?' Duyguyu en çok gördüğüm yer: '+nerede.toLocaleLowerCase('tr')+'.':'')});kok.append(duvarD);
  }),don=btn('dugme sade',[a.ikon('arrow-left'),'Boyamaya dön'],()=>{sonuc.hidden=true;studyo.hidden=false;kok.append(duvarD);odakla(V);masa.scrollIntoView({block:'center'})});
- sonuc.replaceChildren(bas,kap('rp-oda',[kap('rp-cerceve',c),el('p',{class:'rp-kunye'},[etiketAd,sp(t.duygu||'Duygusu sende')])]),
-  el('p',{},g),el('div',{},[el('label',{for:'rp-ad'},'Resmine bir ad ver (istersen)'),alan]),
-  radyo('nerede',t.duygu?'Duygu bu resmin en çok neresinde?':'Bu resim en çok neresinden konuşuyor?','rp-nerede',NEREDE.map(n=>[n[0],n[0]]),'',v=>{nerede=v==='Tam bilemiyorum'?'':v;soz.textContent=NEREDE.find(n=>n[0]===v)[1]}),soz,
+ sonuc.replaceChildren(bas,kap('rp-oda',[kap('rp-cerceve',c),el('p',{class:'rp-kunye'},[etiketAd,etiketDuygu])]),
+  el('p',{},g),kap('rp-ikili',[el('div',{},[el('label',{for:'rp-ad'},'Resmine bir ad ver (istersen)'),alan]),el('div',{},[el('label',{for:'rp-duygu'},'Şimdi bakınca bu resim hangi duygu?'),sec,el('p',{class:'kucuk soluk'},'Boyarken duygu değişmiş olabilir. Adını burada değiştirebilirsin.')])]),
+  neredeD=radyo('nerede','','rp-nerede',NEREDE.map(n=>[n[0],n[0]]),'',v=>{nerede=v==='Tam bilemiyorum'?'':v;soz.textContent=NEREDE.find(n=>n[0]===v)[1]}),soz,
   kap('at-dugmeler',[as,btn('dugme ikincil',[a.ikon('download'),'Resmi indir'],indirPng),don]));
- a.guvenli(alan);studyo.hidden=true;sonuc.hidden=false;duvarD.remove();odakla(bas);kok.parentNode.scrollTop=0;
+ duyguYaz();a.guvenli(alan);studyo.hidden=true;sonuc.hidden=false;duvarD.remove();odakla(bas);kok.parentNode.scrollTop=0;
  }
  function duvarCiz(){
- duvarD.replaceChildren();duvarD.hidden=!duvar.length;if(!duvar.length)return;
- duvarD.append(el('h3',{},'Duvarın'),el('ul',{class:'rp-sergi'},duvar.map((q,i)=>{var ad=q.ad||'Adsız',im=el('img',{src:q.r,alt:ad+(q.duygu?', '+q.duygu:'')});return el('li',{},[kap('rp-cerceve',im),el('p',{class:'rp-kunye'},[el('strong',{},ad),sp((q.duygu?q.duygu+', ':'')+new Date(q.gun).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))]),btn('rp-indir',a.ikon('x'),()=>{duvar.splice(i,1);a.kaydet(duvar);duvarCiz();odakla(kok.querySelector('.rp-indir'));a.bildir('Resim duvardan indirildi.')},{'aria-label':ad+' resmini duvardan indir'})])})),el('p',{class:'kucuk soluk'},'Son sekiz resim yalnızca bu tarayıcıda durur.'));
+ duvarD.replaceChildren();duvarD.hidden=!duvar.length&&!inen;if(duvarD.hidden)return;
+ duvarD.append.apply(duvarD,[el('h3',{},'Duvarın'),inen?el('p',{class:'rp-gerias'},[sp('“'+(inen.q.ad||'Adsız')+'” duvardan indirildi.'),btn('dugme ikincil',[a.ikon('undo-2'),'Geri as'],()=>{duvar.splice(min(inen.i,duvar.length),0,inen.q);duvar=duvar.slice(0,8);inen=null;a.kaydet(duvar);duvarCiz();odakla(duvarD.querySelector('.rp-indir'));soyle('Resim yeniden duvarda.')})]):null,!duvar.length?null:el('ul',{class:'rp-sergi'},duvar.map((q,i)=>{var ad=q.ad||'Adsız',im=el('img',{src:q.r,alt:ad+(q.duygu?', '+q.duygu:'')});return el('li',{},[kap('rp-cerceve',im),el('p',{class:'rp-kunye'},[el('strong',{},ad),sp((q.duygu?q.duygu+', ':'')+new Date(q.gun).toLocaleDateString('tr-TR',{day:'numeric',month:'long'}))]),btn('rp-indir',a.ikon('x'),()=>{inen={q:q,i:i};duvar.splice(i,1);a.kaydet(duvar);duvarCiz();odakla(duvarD.querySelector('.rp-gerias .dugme'));soyle('Resim duvardan indirildi. Geri asabilirsin.')},{'aria-label':ad+' resmini duvardan indir'})])})),!duvar.length?null:el('p',{class:'kucuk soluk'},'Son sekiz resim yalnızca bu tarayıcıda durur.')].filter(Boolean));
  }
  kok.append(studyo,sonuc,duvarD,durum);m.boy=BOY.orta[1];davetYaz();kagit();kutuCiz();dugmeler();ipucu.hidden=cizildi;imlecYaz();duvarCiz();
  a.kare((z,dt)=>{if(basili!=null||tus)m.tut();m.kare(dt)});

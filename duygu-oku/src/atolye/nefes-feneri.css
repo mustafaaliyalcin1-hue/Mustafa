@@ -1,10 +1,14 @@
 .at-nefes-feneri .nf-sahne{position:relative;border-radius:var(--kose);overflow:hidden;background:linear-gradient(#123a48,#3f7f86)}
-.at-nefes-feneri svg{overflow:visible;display:block;width:100%;max-height:52vh}
+.at-nefes-feneri .nf-sahne svg{overflow:visible;display:block;width:100%;max-height:52vh}
 .at-nefes-feneri .nf-su{fill:#1d5560}.at-nefes-feneri .nf-su.on{fill:#174852}
 .at-nefes-feneri .nf-fener{transform-origin:200px 146px}
-.at-nefes-feneri .nf-soz{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#f8efdc;font:600 1.4rem/1.3 var(--okuma);text-shadow:0 1px 8px #0b2730}
+.at-nefes-feneri .nf-alt{position:absolute;left:0;right:0;bottom:14px;margin:0;display:flex;justify-content:center;align-items:baseline;gap:12px;color:#f8efdc;font:600 1.4rem/1.3 var(--okuma);text-shadow:0 1px 8px #0b2730}
+.at-nefes-feneri .nf-say{min-width:1ch;font-variant-numeric:tabular-nums;color:#ffe3a3}.at-nefes-feneri .nf-say:empty{display:none}
+.at-nefes-feneri .nf-tur{position:absolute;left:14px;top:12px;margin:0;color:#f8efdc;font-size:.95rem;font-weight:600;text-shadow:0 1px 6px #0b2730}
 .at-nefes-feneri .nf-orta{justify-content:center}.at-nefes-feneri .nf-orta .dugme{min-width:140px}
 .at-nefes-feneri .nf-duzen{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0;padding:0;border:0}.at-nefes-feneri legend{font-weight:600;padding:0;margin-bottom:8px}
 .at-nefes-feneri .nf-duzen label{display:flex;gap:12px;align-items:center;min-height:56px;padding:8px 14px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);cursor:pointer}
 .at-nefes-feneri .nf-duzen label:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
-.at-nefes-feneri .nf-duzen input{width:20px;height:20px;accent-color:var(--ana)}.at-nefes-feneri small{display:block;font-size:.9rem;color:var(--soluk)}
+.at-nefes-feneri .nf-duzen input{flex:none;width:20px;height:20px;accent-color:var(--ana)}.at-nefes-feneri small{display:block;font-size:.9rem;color:var(--soluk)}
+.at-nefes-feneri .nf-ne{margin:-8px 0 0}
+.at-nefes-feneri .nf-sor{display:grid;gap:12px;padding:20px;border:1px solid var(--cizgi);border-radius:var(--kose);background:var(--yuzey)}.at-nefes-feneri .nf-sor:focus{outline:none}.at-nefes-feneri .nf-sor p{margin:0}

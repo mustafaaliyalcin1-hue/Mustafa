@@ -8,7 +8,7 @@
 .at-yildiz-baglama .yb-taslak{stroke:#fff4d6;opacity:0;pointer-events:none}
 .at-yildiz-baglama .yb-taslak.acik{opacity:.8}
 /* Yıldızlar */
-.at-yildiz-baglama .yb-yildiz{cursor:pointer;touch-action:none;outline:none}
+.at-yildiz-baglama .yb-yildiz{cursor:pointer;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent}
 .at-yildiz-baglama .yb-alan{touch-action:none}
 .at-yildiz-baglama .yb-halka,.at-yildiz-baglama .yb-odak{fill:none;stroke:#fff4d6;stroke-width:2.5;opacity:0;pointer-events:none}
 .at-yildiz-baglama .yb-odak{stroke:#ffc46b;stroke-width:4}
@@ -25,6 +25,10 @@
 .at-yildiz-baglama .yb-yan{display:grid;gap:12px;align-content:start}
 .at-yildiz-baglama .yb-yan h3{font-size:1.6rem}
 .at-yildiz-baglama .yb-yan h3:focus{outline:none}
+.at-yildiz-baglama .yb-say{margin:-6px 0 0;font-variant-numeric:tabular-nums}
+.at-yildiz-baglama .yb-sor{display:grid;gap:12px;padding:20px;border:1px solid var(--cizgi);border-radius:var(--kose);background:var(--yuzey)}
+.at-yildiz-baglama .yb-sor:focus{outline:none}
+.at-yildiz-baglama .yb-sor p{margin:0}
 .at-yildiz-baglama .yb-soz{min-height:4.8em;font:400 1.1rem/1.6 var(--okuma)}
 .at-yildiz-baglama .yb-is{display:grid;gap:14px}
 .at-yildiz-baglama .yb-kutu{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}

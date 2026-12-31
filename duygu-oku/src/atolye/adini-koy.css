@@ -1,6 +1,8 @@
 .at-adini-koy .ak-yer{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 .at-adini-koy :is(p,h3,article):focus{outline:none}
 .at-adini-koy .ak-raf,.at-adini-koy .ak-sahne,.at-adini-koy .ak-kart>.ak-duran{background:repeating-linear-gradient(90deg,#1b4450 0 58px,#25535f 58px 61px);color:#f8efdc}
+.at-adini-koy .ak-durum{display:grid;gap:8px;margin:0;color:var(--soluk);font-size:.95rem}
+.at-adini-koy .ak-cubuk{display:block;max-width:320px;height:6px;border-radius:99px;background:var(--cizgi2);overflow:hidden}.at-adini-koy .ak-cubuk>span{display:block;height:100%;background:var(--ana)}
 .at-adini-koy .ak-raf{list-style:none;margin:0;padding:22px 0 8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:var(--kose);overflow:hidden}
 .at-adini-koy .ak-goz:last-child .ak-tahta{width:700%;align-self:flex-start}
 .at-adini-koy .ak-goz button{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:0;border:0;background:none;color:inherit}

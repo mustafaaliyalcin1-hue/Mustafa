@@ -11,10 +11,19 @@
 .etik-taslak summary:hover{background:var(--yuzey2)}
 .etik-taslak summary .ikon{transition:transform .15s}
 .etik-taslak[open] summary .ikon{transform:rotate(90deg)}
+.etik-taslak[open] summary{border-radius:var(--kose-k) var(--kose-k) 0 0}
+.etik-ipucu{margin-left:auto;font-size:.875rem;font-weight:400;color:var(--soluk)}
+.etik-ipucu::before{content:"Göster"}
+.etik-taslak[open] .etik-ipucu::before{content:"Gizle"}
 .etik-ic{padding:16px 18px 18px;border-top:1px solid var(--cizgi);display:grid;gap:18px}
 .etik-metin{display:grid;gap:12px;max-width:70ch;overflow-wrap:anywhere}
 .etik-metin ul{padding-left:20px;display:grid;gap:8px}
+.etik-bos{background:var(--uyari-zemin);color:var(--uyari-metin);border-radius:4px;padding:1px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.etik-kutu{white-space:nowrap}
+.etik-eylem{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.etik-eylem p{flex:1 1 100%;margin:0}
 .etik-dayanak{overflow-wrap:anywhere}
+@media (pointer:coarse){.etik-dayanak{line-height:2}}
 @media screen and (max-width:700px){
 .etik-envanter table{min-width:0}
 .etik-envanter table,.etik-envanter tbody,.etik-envanter tr,.etik-envanter th,.etik-envanter td{display:block}
@@ -25,4 +34,14 @@
 .etik-envanter tbody td{margin-top:8px}
 .etik-envanter td::before{content:attr(data-b);display:block;font-size:.82rem;color:var(--soluk)}
 .etik-eylem .dugme{width:100%}
+}
+@media print{
+.etik-taslak{border:0;background:none;break-before:page}
+.etik-taslak::details-content{content-visibility:visible;display:block}
+.etik-taslak summary{display:none}
+.etik-ic{padding:0;border:0}
+.etik-metin{max-width:none}
+.etik-bos{background:none;color:inherit;padding:0}
+.etik-dayanak{break-before:page}
+.etik-dayanak a::after{content:" <" attr(href) ">";text-decoration:none}
 }

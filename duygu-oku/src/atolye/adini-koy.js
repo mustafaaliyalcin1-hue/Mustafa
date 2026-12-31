@@ -54,7 +54,7 @@ var HIS = [
   ['gece', 'Gece yolculuğu', 'Gece, arabanın arka koltuğu. Uzakta tek tük ışıklar geçiyor. Her ışıkta bir ev, her evde tanımadığın birileri var.', 'Gece camdan uzaktaki evlerin ışığına bakarken gelen his.', 'gece yol ışık cam uzak', 'ışıktaşlık: Uzaktaki evlerin ışığına bakıp oradakileri merak etme.|camuzağı: Camdan bakarken düşüncelerin yoldan daha uzağa gitmesi.', 'Merak,Yalnızlık,Rahatlama,Hayret,Özlem']
 ].map(h => ({ id: h[0], ad: h[1], sahne: h[2], tanim: h[3], kok: h[4].split(' '), ornek: h[5].split('|').map(o => o.split(': ')), duygu: h[6].split(',') }));
 var KENDI = { id: 'kendi', ad: 'Kendi hissin', sahne: 'Bu kavanozun içini sen dolduruyorsun. Sana ara sıra gelen, adını bir türlü bulamadığın bir hissi düşün.', tanim: '', kok: ['iç', 'an', 'yarım', 'gizli', 'küçük'], ornek: [], duygu: ['Merak', 'Özlem', 'Heyecan', 'Tedirginlik', 'Rahatlama'] };
-var CUMLE = ['Bugün üstümde hafif bir {w} var.', '{W} geldi, biraz oturalım.', 'Kimseye söylemedim ama bu tam bir {w}.', 'Yine o {w}, hiç haber vermeden.', '{W} nedir, bilir misin? Bende şu an ondan var.', 'İçimdeki {w} akşama doğru yavaşladı.'];
+var CUMLE = ['Bugün üstümde hafif bir {w} var.', '{W} geldi, biraz oturalım.', 'Kimseye söylemedim ama bu tam bir {w}.', 'Yine o {w}, hiç haber vermeden.', '{W} nedir, bilir misin? Bende şu an ondan var.', 'İçimdeki {w} akşama doğru yavaşladı.', 'Sende de oluyor mu? Ben buna {w} diyorum.', '{W} dediğin şey uzun sürmez ama iz bırakır.', 'Tam adını koyamıyordum, meğer {w} imiş.', 'Bugünün özeti: biraz yorgunluk, biraz {w}.'];
 // Türkçe ek bilgisi: ünlü uyumu, benzeşme, yumuşama
 var EK = [['lik', 'bir hâl, bir durum', 'yalnızlık'], ['sizlik', 'bir şeyin yokluğu', 'uykusuzluk'], ['sama', 'öyle gelme, öyle duyma', 'garipseme'], ['lanma', 'yavaş yavaş o hâle girme', 'umutlanma'], ['ilti', 'küçük bir kımıltı, hafif bir ses', 'pırıltı'], ['cik', 'küçüğü, az olanı', 'kuşçuk'], ['daslik', 'aynı şeyi birlikte yaşama', 'sırdaşlık'], ['imsilik', 'biraz ona benzeme', 'ekşimsilik']];
 function kucult(s) { return s.toLocaleLowerCase('tr'); }
@@ -95,7 +95,8 @@ DO.atolye.ekle({
     hucre.push(goz('kendi', KENDI.ad, null, () => tezgah(KENDI)));
     kayit.filter(g => g.h === 'kendi').forEach(g => { hucre.push(goz('kendi', 'Kendi hissim', g, () => kart(g))); });
     var giris = el('p', { class: 'giris', tabindex: '-1' }, 'Bu kavanozlarda sözlükte adı pek bulunmayan hisler duruyor. Tanıdık gelen birini seç, ona bir sözcük uydur.');
-    goster([giris, sn('div', 'at-dugmeler', [dugme('ikincil', a.ikon('shuffle'), 'Bana bir kavanoz seç', () => { var b = HIS.filter(h => !bul(h.id)); if (!b.length) b = [KENDI]; tezgah(b[Math.floor(Math.random() * b.length)]); }), dugme('ikincil', a.ikon('book-a'), 'Sözlüğüm', () => sozluk())]), sn('ul', 'ak-raf', hucre)], odak ? giris : null);
+    var adli = HIS.filter(h => bul(h.id)).length, durum = el('p', { class: 'ak-durum' }, [el('span', { class: 'ak-cubuk', 'aria-hidden': 'true' }, el('span', { style: 'width:' + adli / HIS.length * 100 + '%' })), adli === HIS.length ? 'Raftaki bütün kavanozların adı var. Kendi hissin için yeni kavanoz hep açık.' : adli ? HIS.length + ' kavanozdan ' + adli + ' tanesinin adı var.' : 'Raftaki kavanozlar adını bekliyor. İlkini sen koy.']);
+    goster([giris, durum, sn('div', 'at-dugmeler', [dugme('ikincil', a.ikon('shuffle'), 'Bana bir kavanoz seç', () => { var b = HIS.filter(h => !bul(h.id)); if (!b.length) b = [KENDI]; tezgah(b[Math.floor(Math.random() * b.length)]); }), dugme('ikincil', a.ikon('book-a'), 'Sözlüğüm', () => sozluk())]), sn('ul', 'ak-raf', hucre)], odak ? giris : null);
   }
   function goz(cizim, ad, g, f) { return sn('li', 'ak-goz', dg({ 'data-his': cizim, 'aria-label': ad + (g ? ', adı: ' + g.w : ', henüz adı yok'), onclick: f }, [kavanozEl(cizim, g && g.w), sn('span', 'ak-tahta'), sn('span', 'ak-ad', ad)])); }
 
@@ -103,16 +104,16 @@ DO.atolye.ekle({
   function tezgah(h, eski) {
     var anahtar = eski ? eski.id : h.id, T = taslak[anahtar] || (taslak[anahtar] = Object.assign({ w: '', t: '', c: '', s: '' }, eski, { d: eski ? eski.d.slice() : [] }));
     var kokler = [], ek = '', taban = T.w, oneri = -1, sonOneri = '', kav = kavanozEl(h.id, T.w), kendi = h === KENDI, no = 'ak-' + h.id;
-    var baslik = el('h3', { tabindex: '-1' }, h.ad), kokD = el('div', { class: 'ak-parcalar', role: 'group', 'aria-label': 'Sözcük parçaları' }), ekD = el('div', { class: 'ak-parcalar', role: 'group', 'aria-label': 'Ekler' }), bilgi = el('p', { class: 'ak-bilgi', role: 'status' });
-    var gir = el('input', { class: 'alan ak-sozcuk', id: no + '-w', type: 'text', maxlength: '28', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'sözcüğün', oninput: () => { taban = dogal(kucult(gir.value)); kokler = []; ek = ''; yenile(taban, true); } });
+    var baslik = el('h3', { tabindex: '-1' }, h.ad), kokD = el('div', { class: 'ak-parcalar', role: 'group', 'aria-label': 'Sözcük parçaları' }), ekD = el('div', { class: 'ak-parcalar', role: 'group', 'aria-label': 'Ekler' }), bilgi = el('p', { class: 'ak-bilgi', id: no + '-b', role: 'status' });
+    var gir = el('input', { class: 'alan ak-sozcuk', id: no + '-w', type: 'text', maxlength: '28', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'sözcüğün', 'aria-describedby': no + '-b', onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); yapistir(); } }, oninput: () => { taban = dogal(kucult(gir.value)); kokler = []; ek = ''; yenile(taban, true); } });
     function alan(ad, id, v, ip, f, ust) { var t = el('textarea', { class: 'alan', id: no + id, rows: '2', maxlength: '220', placeholder: ip, oninput: () => f(t.value) }); t.value = v; var k = sn('div', 'ak-alan', [sn('div', 'ak-alan-ust', [el('label', { for: no + id }, ad), ust || null]), t]); k.t = t; return k; }
     function kur() { var t = kokler.length ? kokler.join('') : taban; return t && ek ? ekle(t, ek) : t; }
     function yenile(w, elle) {
       T.w = w; if (!elle) gir.value = w; kav.yaz(w); var t = kokler.length ? kokler.join('') : taban;
       kokD.querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', kokler.includes(b.dataset.p)); });
-      ekD.querySelectorAll('button').forEach(b => { b.textContent = '-' + ekBicim(b.dataset.p, t || 'a'); b.setAttribute('aria-pressed', b.dataset.p === ek); });
+      ekD.querySelectorAll('button').forEach(b => { var bic = ekBicim(b.dataset.p, t || 'an'); b.textContent = '-' + bic; b.setAttribute('aria-label', bic + ' eki: ' + EK.find(x => x[0] === b.dataset.p)[1]); b.setAttribute('aria-pressed', b.dataset.p === ek); });
       var e = EK.find(x => x[0] === ek), m = [];
-      if (w) m.push(tireli(w) + '.'); if (e && w) m.push('Bu ek şunu katar: ' + e[1] + ' (' + e[2] + ' gibi).'); if (VAR.includes(w)) m.push('Bu sözcük dilimizde var. Ona yeni bir anlam verebilir ya da biraz değiştirebilirsin.');
+      if (w) m.push(tireli(w) + '.'); if (e && w) m.push('Bu ek şunu katar: ' + e[1] + ' (' + e[2] + ' gibi).'); if (DO.duygular.some(d => kucult(d.ad) === w)) m.push('Bu, bilinen bir duygunun adı. Bu kavanozdaki his biraz başka, ona özel bir sözcük dene.'); else if (VAR.includes(w)) m.push('Bu sözcük dilimizde var. Ona yeni bir anlam verebilir ya da biraz değiştirebilirsin.');
       bilgi.textContent = m.join(' ') || 'Bir ya da iki parça seç, istersen ucuna bir ek tak. Doğrudan da yazabilirsin.';
       if (sonOneri && cum.t.value === sonOneri) { sonOneri = cumle(); cum.t.value = T.c = sonOneri; }
     }
@@ -154,7 +155,8 @@ DO.atolye.ekle({
     var kav = kavanozEl(g.h, g.w), k = el('article', { class: 'ak-kart', tabindex: '-1', 'aria-label': 'Sözlük kartı: ' + g.w }, [sn('div', 'ak-duran', [kav, sn('span', 'ak-tahta')]), madde(g)]);
     goster([k, sn('div', 'at-dugmeler', [dugme('ikincil', a.ikon('image-down'), 'Resim olarak indir', () => { tuval(g, c => a.png(c, 'adini-koy-' + g.w.replace(/\s+/g, '-'))); }), window.self === window.top ? dugme('ikincil', a.ikon('printer'), 'Yazdır', () => a.yazdir(sn('div', 'at-adini-koy', k.cloneNode(true)))) : null, dugme('ikincil', a.ikon('pencil-line'), 'Değiştir', () => tezgah(his(g.h), g)), dugme('sade', a.ikon('book-a'), 'Sözlüğüm', () => sozluk()), dugme('sade', a.ikon('arrow-left'), 'Rafa dön', () => raf(true))])], k);
     if (!yeni) return;
-    kav.lastChild.classList.add('ak-yapis'); a.bitir({ baslik: 'Kavanozun artık bir etiketi var', metin: 'Bu hissi tanıyabilecek birine “' + g.w + '” de. Sen anlatmadan ne olduğunu sezecek mi? Başkası aynı kavanoza bambaşka bir ad da verebilir.', duygular: g.d.slice(0, 4), not: DO.buyuk(g.w) + ': ' + tanimi(g) + (g.c ? ' “' + sade(g.c) + '”' : '') });
+    kav.lastChild.classList.add('ak-yapis'); var kalan = HIS.filter(h => !bul(h.id)).length, n = kayit.length;
+    a.bitir({ baslik: n > 1 ? 'Sözlüğünde ' + n + ' sözcük oldu' : 'Kavanozun artık bir etiketi var', metin: 'Bu hissi tanıyabilecek birine “' + g.w + '” de. Sen anlatmadan ne olduğunu sezecek mi? Başkası aynı kavanoza bambaşka bir ad da verebilir. ' + (kalan ? 'Rafta adını bekleyen ' + kalan + ' kavanoz daha var.' : 'Raftaki bütün kavanozlara ad koydun. Bir hisse ad vermek, onu tanımanın ilk adımıdır.'), duygular: (g.d.length ? g.d : his(g.h).duygu).slice(0, 4), not: DO.buyuk(g.w) + ': ' + tanimi(g) + (g.c ? ' “' + sade(g.c) + '”' : '') });
     kok.closest('.at-govde').scrollTop = 0; k.focus({ preventScroll: true });
   }
 

@@ -63,9 +63,9 @@ var M = [
   d:[['Özlem',1,'Birinin bir ezgiyi nasıl bitirdiğini hatırlıyor. Bu kadar küçük bir şeyi ancak çok özlediğinde duyarsın.'],['Umut',2,'Hiç düşünmeden koşmuş. Ayakları, aklından önce karar vermiş.'],['Kaygı',0,'Kötü bir haber okumaktansa hiç okumamayı seçiyor. Oysa zarfın içinde bir davet vardı.'],['Hayal kırıklığı',3,'Ekmeğin öbür yarısı birine ayrılmış gibi. Halil bunu görmüş ama kime ayrıldığını yazamamış.'],['Pişmanlık',4,'Bunu henüz bilmiyor. Haber verilmişti. Belki pişmanlık, zarfı açtığı gün gelecek.']]}
 ];
 var UC = {
- dede: {ad:'Halil Dede’den Kenan’a', bas:'Sevgili Kenan, mektuplarını bugün okudum.', soz:'İlk hangi satırı anlatmak isterdi? Özür mü dilerdi, soru mu sorardı, mızıkadan mı söz ederdi?'},
- defne: {ad:'Defne’den Kenan’a', bas:'Merhaba, siz beni tanımıyorsunuz. Ben Halil’in torunuyum.', soz:'Dedesi adına mı konuşurdu, yoksa yalnızca bulduklarını mı anlatırdı? Neyi dedesine bırakırdı?'},
- ben: {ad:'Kendi adıma, birine', bas:'Sana bir süredir yazmak istediğim bir şey var.', soz:'Göndermek zorunda değilsin. Söylemesi zor olan cümleyi en sona da bırakabilirsin.'}
+ dede: {ad:'Halil Dede’den Kenan’a', bas:['Sevgili Kenan, mektuplarını bugün okudum.','Kenan, o sabah istasyondaydım. Deponun arkasındaki bendim.','Sevgili Kenan, sana elli yıl geç kalmış bir cevap yazıyorum.'], soz:'İlk hangi satırı anlatmak isterdi? Özür mü dilerdi, soru mu sorardı, mızıkadan mı söz ederdi?'},
+ defne: {ad:'Defne’den Kenan’a', bas:['Merhaba, siz beni tanımıyorsunuz. Ben Halil’in torunuyum.','Merhaba, dedemin sandığında size yazılmış üç mektup buldum.','Merhaba, dedem sizden gelen mektupları bugün ilk kez okudu.'], soz:'Dedesi adına mı konuşurdu, yoksa yalnızca bulduklarını mı anlatırdı? Neyi dedesine bırakırdı?'},
+ ben: {ad:'Kendi adıma, birine', bas:['Sana bir süredir yazmak istediğim bir şey var.','Bunu yüzüne söyleyemedim, o yüzden yazıyorum.','Aramız neden soğudu, tam bilmiyorum. Bildiğim kadarını yazayım.'], soz:'Göndermek zorunda değilsin. Söylemesi zor olan cümleyi en sona da bırakabilirsin.'}
 };
 var PUL = ['<p d="M4 25h24l-5 7H9z" f="#b5472f"/><p d="M16 23V8l9 14z" f="#2f6f8f"/><p d="M14 23V12L7 22z" f="#d79a2b"/>','','<p d="M6 32h20M12 32l2-18h4l2 18z" f="#c9482f" s="#7c2f1b"/><p d="M12 14h8l-4-6z" f="#7c2f1b"/><p d="M20 12l8-3M20 14l8 2" s="#d79a2b" w="2"/>','','<p d="M4 18q6-9 12 0 6-9 12 0-6-4-12 3-6-7-12-3z" f="#3d6d86"/><p d="M4 30q6-5 12 0t12 0" s="#3d8f9c" w="3" ~n/>',''];
 var ZEMIN = '<svg class="am-cati" viewBox="0 0 900 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="am-gun" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffe2a6" stop-opacity=".62"/><stop offset="1" stop-color="#ffd58c" stop-opacity="0"/></linearGradient></defs><rect width="900" height="230" f="#4a332a"/><p d="M0 0h900L450-130z" f="#38261f"/><g s="#3d2a22" w="3"><p d="M0 40h900M0 82h900M0 124h900M0 166h900"/></g><g f="#6a4837"><p d="M196 230V0h24v230zM676 230V0h24v230z"/><p d="M0 52L250-20h60L0 92zM900 52L650-20h-60L900 92z"/></g><p d="M0 92L310-20M900 92L590-20" s="#2f1f19" w="3"/>' +
@@ -125,13 +125,13 @@ DO.atolye.ekle({
   function cal(f) {
    if (f.classList.contains('am-calar')) return; f.classList.add('am-calar'); var t = .05;
    [[392, .4],[440, .4],[494, .7],[440, .35],[392, .4],[330, .75],[370, .4],[392, .4],[440, .7],[370, .4],[330, .5],[294, .45],[330, 2.4]].forEach(n => {a.nota(n[0],n[1] + .15,{tur: 'square', guc: .022, gecik: t}); a.nota(n[0] * 1.004, n[1] + .15,{tur: 'triangle', guc: .11, gecik: t}); t += n[1];});
-   a.bildir('Son ses uzuyor. Kenan hep böyle bitirirdi.'); a.sonra(() => {f.classList.remove('am-calar');},t * 1000);
+   a.sonra(() => {a.bildir('Son ses uzuyor. Kenan hep böyle bitirirdi.');},(t - 2.4) * 1000); a.sonra(() => {f.classList.remove('am-calar');},t * 1000);
   }
   function kutuCiz() {
    var n = S.sira.length, alan = el('div',{class:'am-tavan'}); alan.innerHTML = ac(ZEMIN);
-   alan.append(el('div',{class:'am-zarflar', role:'group','aria-label': 'Altı zarf'},S.dizi.map(zarf)));
+   alan.append(el('div',{class:'am-zarflar', role:'group','aria-label': 'Altı zarf'},(n === 6 ? [0, 1, 2, 3, 4, 5] : S.dizi).map(zarf)));
    kutu.replaceChildren(el('p',{class:'giris'},'Defne tavan arasındaki sandıkta altı zarf buldu. Hiçbirinin ağzı açılmamıştı. “Okuyabilir miyim?” diye sordu. Halil Dede biraz sustu. “Oku,” dedi. “Ben açamadım.”'),
-    el('p',{},el('strong',{},n === 0 ? 'İstediğin zarftan başla. Doğru bir sıra yok.' : n < 6 ? n+' zarf açıldı, '+(6 - n)+' zarf bekliyor. Sıradakini sen seç.' : 'Bütün zarflar açıldı. İstersen birine yeniden bakabilirsin.')), alan,
+    el('p',{},el('strong',{},n === 0 ? 'İstediğin zarftan başla. Doğru bir sıra yok.' : n < 6 ? n+' zarf açıldı, '+(6 - n)+' zarf bekliyor. Sıradakini sen seç.' : 'Bütün zarflar açıldı. Defne onları tarih sırasına dizdi: soldan sağa, eskiden yeniye. İstersen birine yeniden bak.')), alan,
     el('section',{class:'am-defter'},[el('h3',{},'Defne’nin defteri'), el('p',{class:'soluk'},'Defne okuduğu her mektuptan sonra yarım bir resim çiziyor. Öbür yarısı, karşı uçtan yazılmış mektupta.'), el('div',{class:'am-resimler'},[0, 1, 2].map(resim))]));
    if (n === 6) kutu.append(S.son ? son() : el('div',{class:'at-dugmeler am-orta'},dugme('am-gotur', () => {S.son = true; kaydet(); kutuCiz(); var s = kutu.querySelector('.am-son'); odak(s); kaydir(s, 'start');},'Mektupları Halil Dede’ye götür')));
    if (n && !S.son) kutu.append(el('div',{class:'at-dugmeler am-orta'},dugme('sade am-bastan', () => {S = BOS(); kaydet(); kutuCiz(); tepe(); odak(kutu.querySelector('.am-zarf'));},[a.ikon('rotate-ccw'), 'Zarfları kapat, baştan oku'])));
@@ -149,13 +149,14 @@ DO.atolye.ekle({
    govde.append(el('p',{class:'am-imza'},m.k));
    var kagit = el('div',{class:'am-kagit '+(kn ? 'am-kn' : 'am-hl')},[el('p',{class:'am-tarih'},m.yer+', '+m.t), govde]);
    var cep = el('div',{class:'am-cep '+(kn ? 'am-kn' : 'am-hl'), 'aria-hidden': 'true', html: '<svg viewBox="0 0 400 70" preserveAspectRatio="none"><path d="M0 0L170 46q30 12 60 0L400 0v70H0zM0 70L165 34M400 70L235 34"/></svg>'});
-   var yorum = el('ul',{class:'liste am-yorum','aria-live': 'polite'});
+   var yorum = el('ul',{class:'liste am-yorum','aria-live': 'polite'}), sayac = el('p',{class:'kucuk soluk am-say'});
    function yorumCiz(yeni) {
     Object.keys(iz).forEach(k => iz[k].classList.remove('am-belli'));
     yorum.replaceChildren.apply(yorum, secim.map(ad => {
      var d = m.d.find(x => x[0] === ad), du = DO.duygu(ad); if (d) iz[d[1]].classList.add('am-belli');
      return el('li',{'data-kume': du.kume, class: ad === yeni ? 'am-yeni' : null},[el('strong',{},ad), d ? el('q',{},iz[d[1]].textContent.replace(/“/g, '‘').replace(/”/g, '’')) : null, el('span',{},d ? d[2] : 'Bunu sen ekledin. Mektupta hangi satır sana bunu düşündürdü? O satıra bir daha bak.')]);
     }));
+    var b = DO.$$('.am-belli', govde).length; sayac.textContent = b === 0 ? 'Bu mektupta beş iz saklı. Henüz hiçbiri belirmedi.' : b < 5 ? 'Beş izden '+b+' tanesi belirdi. Belirmeyen satırlarda da bir duygu olabilir.' : 'Beş izin hepsi belirdi. Sence '+m.k+' en çok hangisini saklamaya çalışıyor?';
    }
    function degis(ad, var_) {var k = secim.indexOf(ad); if (var_ && k < 0) secim.unshift(ad); if (!var_ && k >= 0) secim.splice(k, 1); kaydet(); yorumCiz(ad);}
    var cipler = el('div',{class:'am-cipler'}), dig = el('select',{class:'alan','aria-label': 'Listede olmayan bir duygu ekle', onchange: () => {if (!dig.value) return; var ad = dig.value; cip(ad, true); degis(ad, true); digCiz();}});
@@ -164,7 +165,7 @@ DO.atolye.ekle({
    m.d.map(d => d[0]).concat(secim.filter(ad => !m.d.some(d => d[0] === ad))).forEach(ad => cip(ad, secim.includes(ad))); digCiz();
    oku.replaceChildren(el('div',{class:'am-bas'},[dugme('sade', () => kapat(i, ilk), [a.ikon('arrow-left'), 'Sandığa dön']), baslik]),
     el('div',{class:'am-iki'},[el('div',{class:'am-sayfa'},[kagit, cep]),
-     el('div',{class:'am-soru'},[el('fieldset',{},[el('legend',{},m.k+' bu satırların arkasında ne saklıyor olabilir?'), el('p',{class:'soluk'},'Birden çok duygu seçebilirsin. Seçtiğin duygunun izi mektupta belirir.'), cipler]), dig, yorum,
+     el('div',{class:'am-soru'},[el('fieldset',{},[el('legend',{},m.k+' bu satırların arkasında ne saklıyor olabilir?'), el('p',{class:'soluk'},'Doğru ya da yanlış yok; birden çok duygu seçebilirsin. Seçtiğin duygunun izi mektupta sarıyla belirir.'), cipler]), dig, sayac, yorum,
       dugme('am-koy', () => kapat(i, ilk), 'Mektubu zarfına koy')])]));
    yorumCiz(); kutu.hidden = true; oku.hidden = false; tepe(); odak(baslik);
   }
@@ -178,19 +179,22 @@ DO.atolye.ekle({
   /* ---- Son ---- */
   function son() {
    var u = UC[S.uc] ? S.uc : 'dede', soz = el('p',{class:'soluk'}), alan = el('textarea',{class:'alan', id:'am-yazi', rows: '5', maxlength: '1200', oninput: () => {S.yazi = alan.value; kaydet();}}); alan.value = S.yazi || '';
-   var ornek = dugme('ikincil', () => {if (alan.value.indexOf(UC[u].bas) < 0) alan.value = UC[u].bas + (alan.value ? '\n'+alan.value : ' '); S.yazi = alan.value; kaydet(); alan.focus(); alan.setSelectionRange(alan.value.length, alan.value.length);});
-   function ucCiz() {soz.textContent = UC[u].soz; ornek.textContent = '“'+UC[u].bas+'” diye başla';}
+   var bn = 0, hepsi = [].concat.apply([], Object.keys(UC).map(k => UC[k].bas));
+   // Öneri, yazının başındaki eski önerinin yerine geçer; öğrencinin yazdığına dokunmaz
+   var ornek = dugme('ikincil am-ornek', () => {var b = UC[u].bas[bn], v = alan.value, e = hepsi.find(x => v.indexOf(x) === 0); if (e) v = v.slice(e.length).replace(/^[ \n]+/, ''); alan.value = b + (v ? '\n'+v : ' '); S.yazi = alan.value; kaydet(); alan.focus(); alan.setSelectionRange(alan.value.length, alan.value.length);});
+   var baska = dugme('sade', () => {bn = (bn + 1) % UC[u].bas.length; ucCiz(); duyuru.textContent = 'Öneri: '+UC[u].bas[bn];},[a.ikon('refresh-cw'), 'Başka bir başlangıç öner']);
+   function ucCiz() {soz.textContent = UC[u].soz; ornek.textContent = '“'+UC[u].bas[bn]+'” diye başla';}
    var s = el('section',{class:'am-son', tabindex: '-1','aria-label': 'Halil Dede’nin masası'},[el('div',{class:'am-masa', html: ac(SON_RESIM)}), el('div',{class:'am-anlati'},[
     el('p',{},'Defne altı mektubu tarih sırasıyla masaya dizdi. Halil Dede gözlüğünü taktı. Kenan’ın üç mektubunu, yazılmalarından elli yılı aşkın bir zaman sonra ilk kez okudu. Mızıkanın bulunduğu satırda durdu, bir daha okudu.'),
     el('p',{},'Uzun süre bir şey demedi. Sonra sandığın dibinden küçük bir kutu çıkardı. İçinde hiç çalınmamış bir mızıka vardı.'), el('p',{},'“Kalk Defne,” dedi. “Bize bir zarf bul.”')]),
-    el('h3',{},'Yedinci mektup'), el('fieldset',{class:'am-uclar'},[el('legend',{},'Bu mektup kimden olsun? Yazmak isteğe bağlı.')].concat(Object.keys(UC).map(k => el('label',{class:'am-cip'},[el('input',{type:'radio', name:'am-uc', value: k, checked: k === u, onchange: () => {u = S.uc = k; kaydet(); ucCiz();}}), UC[k].ad])))), soz,
-    el('label',{class:'am-yazlab', for: 'am-yazi'},'Mektubun'), alan, el('div',{class:'at-dugmeler'},[ornek, dugme('am-bitir', () => {bitis(u, alan.value.trim());},[a.ikon('mail'), 'Zarfı kapat'])])]);
+    el('h3',{},'Yedinci mektup'), el('fieldset',{class:'am-uclar'},[el('legend',{},'Bu mektup kimden olsun? Yazmak isteğe bağlı.')].concat(Object.keys(UC).map(k => el('label',{class:'am-cip'},[el('input',{type:'radio', name:'am-uc', value: k, checked: k === u, onchange: () => {u = S.uc = k; bn = 0; kaydet(); ucCiz();}}), UC[k].ad])))), soz,
+    el('label',{class:'am-yazlab', for: 'am-yazi'},'Mektubun'), alan, el('div',{class:'at-dugmeler'},[ornek, baska]), el('div',{class:'at-dugmeler'},[dugme('am-bitir', () => {bitis(u, alan.value.trim());},[a.ikon('mail'), 'Zarfı kapat'])])]);
    ucCiz(); a.sonra(() => {if (alan.isConnected) a.guvenli(alan);},0); return s;
   }
   function bitis(u, yazi) {
    var say = {},ilk = M[S.sira[0]].k, obur = ilk === 'Kenan' ? 'Halil' : 'Kenan'; Object.keys(S.sec).forEach(i => {S.sec[i].forEach(d => {say[d] = (say[d] || 0) + 1;});});
    var hep = Object.keys(say).sort((x, y) => say[y] - say[x]), uc = hep.slice(0, 3); if (!uc.length) uc = ['Özlem','Pişmanlık','Umut'];
-   a.bitir({baslik: yazi ? 'Yedinci zarf kapandı' : 'Son zarf boş kaldı, olur', metin: 'Okumaya '+(ilk === 'Kenan' ? 'Kenan’ın' : 'Halil’in')+' mektubuyla başladın. '+obur + (obur === 'Kenan' ? '’dan' : '’den')+' başlasaydın, belki ilk ona hak verirdin. Zarfları yeniden kapatıp öbür uçtan da okuyabilirsin.', duygular: uc,
+   a.bitir({baslik: yazi ? 'Yedinci zarf kapandı' : 'Son zarf boş kaldı, olur', metin: (hep.length ? 'Satırların arkasında en çok '+hep.slice(0, 2).join(' ve ').toLocaleLowerCase('tr')+' sezdin. ' : '')+'Kenan da Halil de birbirini özledi, ama ikisi de karşısındakinin ne düşündüğünü yalnızca tahmin etti. Zarf kapalı kaldıkça tahmin, gerçeğin yerini aldı. Okumaya '+(ilk === 'Kenan' ? 'Kenan’ın' : 'Halil’in')+' mektubuyla başladın. '+obur + (obur === 'Kenan' ? '’dan' : '’den')+' başlasaydın, belki ilk ona hak verirdin. Zarfları yeniden kapatıp öbür uçtan da okuyabilirsin.', duygular: uc,
     not: yazi ? 'Yedinci mektup ('+UC[u].ad+'): '+yazi : hep.length ? 'Açılmamış Mektuplar’da satırların arkasında sezdiklerim: '+hep.join(', ')+'.' : 'Açılmamış Mektuplar: Halil ve Kenan’ın altı mektubunu okudum.'});
    a.kaydet(null);
   }

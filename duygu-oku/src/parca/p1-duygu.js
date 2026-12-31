@@ -17,6 +17,9 @@ function sec(ad, belirsiz) {
   var p = { duygu: ad, belirsiz: belirsiz };
   if (O.al().duygu !== ad) { p.once = 0; p.sonra = 0; p.sonraSecildi = false; }
   O.koy(p);
+  // Sıradaki soru (güç ölçeği) ekranın altında kalıyorsa görünür yap; odak seçilen düğmede kalır
+  var s = DO.$('#p1Siddet'), r = s.getBoundingClientRect();
+  if (!s.hidden && r.bottom > innerHeight - 90) s.scrollIntoView({ block: r.height > innerHeight - 180 ? 'start' : 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function duyguDugmesi(d) {
   return el('button', { type: 'button', class: 'secenek', 'data-duygu': d.ad, 'aria-pressed': 'false', onclick: function () {
@@ -71,10 +74,11 @@ hepsi.addEventListener('click', function () {
   var ac = !hepsiAcik;
   hepsiYaz(ac); Object.keys(AD).forEach(function (k) { goster(k, ac); });
 });
-function hepsiYaz(ac) { hepsiAcik = ac; hepsi.textContent = ac ? 'Grupları kapat' : 'Hepsini göster'; }
+function hepsiYaz(ac) { hepsiAcik = ac; hepsi.textContent = ac ? 'Grupları kapat' : 'Hepsini göster'; hepsi.setAttribute('aria-expanded', String(ac)); }
+hepsiYaz(false);
 
 [1, 2, 3, 4, 5].forEach(function (n) {
-  DO.$('#p1Olcek').append(el('label', {}, [el('input', { type: 'radio', name: 'p1Once', value: n, onchange: function () { O.koy({ once: n }); } }), String(n)]));
+  DO.$('#p1Olcek').append(el('label', {}, [el('input', { type: 'radio', name: 'p1Once', value: n, 'aria-label': n + (n === 1 ? ', biraz' : n === 5 ? ', çok güçlü' : ''), onchange: function () { O.koy({ once: n }); } }), String(n)]));
 });
 
 var secilen = DO.$('#p1Secilen'), yazili = null;

@@ -123,6 +123,21 @@ var BITKI = {
         yildiz(0, -67, 23, '#e0a11d') + yildiz(0, -67, 14, '#ffd86a') + top(0, -67, 4.5, '#fff6d6') + '<g transform="rotate(24 -24 -38)">' + yildiz(-24, -39, 9, '#7d62bd') + top(-24, -39, 2.6, '#ffe7a3') + '</g><g transform="rotate(-24 25 -32)">' + yildiz(25, -33, 9, '#7d62bd') + top(25, -33, 2.6, '#ffe7a3') + '</g>'; }]
 };
 // Terastaki sıra: kümeler yan yana durur
+// Her bitkinin üçüncü can suyu sorusu (küçük bir adıma ya da fark edişe bakar)
+var EKSORU = {
+  'Kaygı': 'Endişelendiğin şeyin elinde olan küçük bir parçası var mı? O parça için bugün ne yapabilirsin?', 'Tedirginlik': 'Tedirgin olduğunda yanında kim olsa için rahat eder?',
+  'Kararsızlık': 'Karar veremediğinde kime danışırsın? O sana genelde ne sorar?', 'Öfke': 'Kızdığını fark ettiğin anda kendine biraz zaman kazandıran ne olur?',
+  'Yalnızlık': 'Yanında olmasa bile seni düşündüğünü bildiğin biri kim?', 'Özlem': 'Özlediğin kişiyle ya da yerle yeniden buluşsan ilk ne yapardın?',
+  'Üzüntü': 'Üzüntün biraz hafiflediğinde bunu ilk neyden anlarsın?', 'Şefkat': 'Bugün birine, karşılık beklemeden nasıl küçük bir iyilik yapabilirsin?',
+  'Merak': 'Merak ettiğin bir şeyi öğrenmek için ilk kime ya da neye başvurursun?', 'Heyecan': 'Heyecanın fazla geldiğinde seni ne yatıştırır?',
+  'Hayret': 'Küçükken çok şaşırdığın, şimdi sıradan gelen bir şey var mı?', 'Utanç': 'Utandığın bir an, üzerinden zaman geçince sana nasıl görünmeye başladı?',
+  'Suçluluk': 'Hata yaptığında kendine söylediğin söz, bir arkadaşına söyleyeceğin sözle aynı mı?', 'Pişmanlık': 'Pişman olduğun bir şeyden öğrenip sonradan işine yarayan ne oldu?',
+  'Kıskançlık': 'İmrendiğin şeye sen de yaklaşmak istesen ilk küçük adımın ne olurdu?', 'Hayal kırıklığı': 'Olmayan bir şeyin ardından yeniden denemeye değer bulduğun ne var?',
+  'Umut': 'Umudunu canlı tutan küçük bir işaret gördün mü? Neydi?', 'Sevinç': 'Sevindiğin bir anı biraz daha uzatmak için ne yaparsın?',
+  'Gurur': 'Bir yıl önce yapamayıp bugün yapabildiğin bir şey ne?', 'Rahatlama': 'İçin rahatladığında nefesinde ya da omuzlarında ne değişir?',
+  'Minnettarlık': 'Hep orada olduğu için fark etmediğin ama olmasa arayacağın bir şey ne?', 'Hayranlık': 'Hayran olduğun birinden kendine örnek almak istediğin tek bir alışkanlık ne olurdu?'
+};
+Object.keys(EKSORU).forEach(function (k) { BITKI[k][2].push(EKSORU[k]); });
 var SIRA = ['Kaygı', 'Tedirginlik', 'Kararsızlık', 'Merak', 'Heyecan', 'Hayret', 'Yalnızlık', 'Özlem', 'Üzüntü', 'Şefkat', 'Öfke', 'Utanç', 'Suçluluk', 'Pişmanlık', 'Kıskançlık', 'Hayal kırıklığı', 'Umut', 'Sevinç', 'Gurur', 'Rahatlama', 'Minnettarlık', 'Hayranlık'];
 var KAYNAK = { 'atölye': 'Atölyeden eklenmiş.', bahce: 'Bu bahçede ekilmiş.', oyun: 'Duygu Dedektifi’nden eklenmiş.', evren: 'Duygu ağacından eklenmiş.', 'sözlük': 'Sözlükten eklenmiş.', elle: 'Defterine elle yazılmış.', okuma: 'Okurken eklenmiş.' };
 // Örnek bahçe: [sözcük, kaç gün önce, kaynak]; deftere hiç yazılmaz
@@ -194,7 +209,7 @@ DO.atolye.ekle({
   id: 'duygu-bahcesi', ad: 'Duygu Bahçesi', oda: 'uret', ikon: 'sprout', sure: '2 dk', sira: 6, kapak: KAPAK,
   ozet: 'Defterindeki her duygu sözcüğü burada kendi bitkisiyle büyür.',
   kur: function (kok, a) {
-    var el = a.el, saat = new Date().getHours(), gece = saat < 7 || saat >= 19, ornek = false, secili = '', sonOdak = '', D = null, ilk = true, yeniler = [], sulanan = [], soruNo = {}, baslangic = Math.floor(Math.random() * 2);
+    var el = a.el, saat = new Date().getHours(), gece = saat < 7 || saat >= 19, ornek = false, secili = '', sonOdak = '', D = null, ilk = true, yeniler = [], sulanan = [], soruNo = {}, baslangic = Math.floor(Math.random() * 3), ekilen = 0, sonYanit = null;
     var kayit = a.yukle(null) || {}, konukSira = Math.floor(Math.random() * 60), konukYer = Math.random();
     var giris = el('p', { class: 'giris' }), sahne = el('div', { class: 'db-sahne' }), sayfa = el('section', { class: 'db-sayfa', hidden: true, 'aria-label': 'Seçilen bitki' }), haber = el('p', { class: 'gizli-metin', role: 'status' }), yabani = el('p', { class: 'soluk kucuk' });
 
@@ -233,7 +248,6 @@ DO.atolye.ekle({
       s += '<text x="' + tx + '" y="93" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="650" font-size="' + yb + '" fill="' + (gece ? '#1d1206' : '#3d2814') + '">' + esc(ad) + '</text>';
       // Konuk
       var KL = KONUK.filter(function (k) { return !k[1] || k[1] === (gece ? 'gece' : 'gunduz'); }), konuk = KL[konukSira % KL.length], ks = 1 + Math.floor(konukYer * (DUZEN[D.tur].s - 1)), kr = Math.floor(konukYer * 97) % D.n, kx = yuv(6 + ks * D.h), ky = yuv(D.yy(kr, kx) + 15);
-      s += '<g class="db-konuk" role="button" tabindex="0" aria-label="Bahçenin konuğu: ' + konuk[0] + '" transform="translate(' + kx + ' ' + ky + ')"><rect class="db-halka" x="-23" y="-38" width="46" height="46" rx="8" fill="transparent"/>' + konuk[3]() + '</g>';
       // Adlar ve dokunma alanları (gece örtüsünün üstünde)
       var ilkYer = secili || (D.yer.find(function (p) { return E[p.ad]; }) || D.yer[0]).ad;
       D.yer.forEach(function (p) {
@@ -242,6 +256,8 @@ DO.atolye.ekle({
           (v ? '<rect x="' + yuv(p.x - w / 2) + '" y="' + yuv(y) + '" width="' + yuv(w) + '" height="23" rx="4" fill="#fbf1da"/>' : '') +
           '<text x="' + p.x + '" y="' + yuv(y + 16.5) + '" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="' + (v ? 650 : 500) + '" font-size="' + (uzun ? 14 : 15) + '" ' + (v ? 'fill="#2b2417"' : 'fill="#f8f1dd" stroke="#2f3a30" stroke-width="3" stroke-linejoin="round" paint-order="stroke"') + '>' + p.ad + '</text></g>';
       });
+      // Konuk yerlerden sonra çizilir: dokunma alanı komşu yerlerin altında kalmasın
+      s += '<g class="db-konuk" role="button" tabindex="0" aria-label="Bahçenin konuğu: ' + konuk[0] + '" transform="translate(' + kx + ' ' + ky + ')"><rect class="db-halka" x="-27" y="-44" width="54" height="54" rx="8" fill="transparent"/>' + konuk[3]() + '</g>';
       sahne.innerHTML = '<svg viewBox="0 0 ' + D.g + ' ' + D.y + '" role="group" aria-label="Teraslı bir bahçe, ' + (gece ? 'gece' : 'gündüz') + '. Yerler arasında ok tuşlarıyla gezebilirsin.">' + s + '</svg>';
       sahne.className = 'db-sahne ' + D.tur + (gece ? ' gece' : '');
       isaretle(); var kd = sahne.querySelector('.db-konuk'); bas(kd, function () { konukAc(konuk); });
@@ -283,19 +299,23 @@ DO.atolye.ekle({
           [el('button', { type: 'button', class: 'dugme', onclick: function () { ek(ad); } }, [a.ikon('shovel'), ornek ? 'Kendi bahçeme ek' : 'Tohumu ek']), el('span', { class: 'soluk kucuk' }, 'Ekince sözcük duygu defterine de yazılır.')]);
         gorunsun(ad); return;
       }
-      var notlar = ornek ? 0 : DO.defter.notlar().filter(function (n) { return n.mood === ad; }).length, soru = el('p', { class: 'db-soru', role: 'status' }), sira = D.yer.filter(function (p) { return E[p.ad]; }), i = sira.findIndex(function (p) { return p.ad === ad; });
+      var notlar = ornek ? 0 : DO.defter.notlar().filter(function (n) { return n.mood === ad; }).length, soru = el('p', { class: 'db-soru', id: 'db-soru', role: 'status' }), sira = D.yer.filter(function (p) { return E[p.ad]; }), i = sira.findIndex(function (p) { return p.ad === ad; });
+      // Yanıt yalnızca bu gezintide tutulur; kapanışta istenirse deftere not olur
+      var alan = el('textarea', { class: 'alan', id: 'db-yanit', rows: 2, maxlength: 200, 'aria-describedby': 'db-soru db-yanit-not', oninput: function () { var t = alan.value.trim(); sonYanit = t ? { ad: ad, soru: soru.dataset.soru, metin: t } : sonYanit && sonYanit.ad === ad ? null : sonYanit; } });
+      var yanit = el('div', { class: 'db-yanit', hidden: true }, [el('label', { for: 'db-yanit' }, 'Yanıtın (istersen)'), alan, el('p', { class: 'soluk kucuk', id: 'db-yanit-not' }, ornek ? 'Yazdığın saklanmaz. İstersen yalnızca içinden de yanıtlayabilirsin.' : 'Yazmak zorunda değilsin. Gezintiyi bitirince istersen defterine not alabilirsin.')]);
       var su = el('button', { type: 'button', class: 'dugme', onclick: function () {
-        var n = soruNo[ad] = soruNo[ad] == null ? baslangic : soruNo[ad] + 1, m = b[2][n % 2]; soru.textContent = m; if (sulanan.indexOf(ad) < 0) sulanan.push(ad); sulanan.son = m; su.lastChild.textContent = 'Biraz daha su ver'; damlat(ad); if (sayfa.scrollHeight > sayfa.clientHeight) soru.scrollIntoView({ block: 'nearest' }); gorunsun(ad);
+        var n = soruNo[ad] = soruNo[ad] == null ? baslangic : soruNo[ad] + 1, k = b[2].length, m = b[2][n % k]; soru.dataset.soru = m; soru.replaceChildren(el('span', { class: 'db-kac' }, 'Soru ' + ((n - baslangic) % k + 1) + '/' + k), m); if (sulanan.indexOf(ad) < 0) sulanan.push(ad); sulanan.son = m;
+        if (alan.value.trim()) { alan.value = ''; } yanit.hidden = false; su.lastChild.textContent = 'Başka bir soru'; damlat(ad); if (sayfa.scrollHeight > sayfa.clientHeight) soru.scrollIntoView({ block: 'nearest' }); gorunsun(ad);
       } }, [a.ikon('droplets'), 'Can suyu ver']);
-      sayfaKoy(portre(b[3](), boy(x)), ad, altSatir(ad, b[0]), [el('p', {}, b[1]), el('p', { class: 'kucuk' }, [el('strong', {}, 'Sözcük: '), d.tanim]), el('p', { class: 'soluk kucuk' }, neZaman(x) + (notlar ? ' Defterinde bu duyguyla işaretli ' + notlar + ' not var.' : '')), soru],
+      sayfaKoy(portre(b[3](), boy(x)), ad, altSatir(ad, b[0]), [el('p', {}, b[1]), el('p', { class: 'kucuk' }, [el('strong', {}, 'Sözcük: '), d.tanim]), el('p', { class: 'soluk kucuk' }, neZaman(x) + (notlar ? ' Defterinde bu duyguyla işaretli ' + notlar + ' not var.' : '')), el('p', { class: 'soluk kucuk db-ipucu' }, 'Can suyu, bu duyguyla ilgili düşünmen için bir sorudur.'), soru, yanit],
         [su, sira.length > 1 ? el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { bitkiAc(sira[(i + 1) % sira.length].ad); } }, 'Sıradaki bitki') : null,
-          !ornek && yeniler.indexOf(ad) > -1 ? el('button', { type: 'button', class: 'dugme sade', onclick: function () { yeniler.splice(yeniler.indexOf(ad), 1); DO.defter.cikar(ad); bitkiAc(ad); haber.textContent = ad + ' geri alındı, defterinden de çıktı.'; } }, [a.ikon('undo-2'), 'Ekmekten vazgeç']) : null]);
-      gorunsun(ad);
+          !ornek && yeniler.indexOf(ad) > -1 ? el('button', { type: 'button', class: 'dugme sade', onclick: function () { yeniler.splice(yeniler.indexOf(ad), 1); ekilen--; if (sonYanit && sonYanit.ad === ad) sonYanit = null; DO.defter.cikar(ad); bitkiAc(ad); haber.textContent = ad + ' geri alındı, defterinden de çıktı.'; } }, [a.ikon('undo-2'), 'Ekmekten vazgeç']) : null]);
+      a.guvenli(alan); gorunsun(ad);
     }
     function konukAc(k) { secili = ''; isaretle(); sayfaKoy(portre('<g transform="translate(-2 4) scale(1.7)">' + k[3]() + '</g>'), k[0], el('p', { class: 'db-alt' }, 'Bugünün konuğu'), [el('p', {}, k[2])], []); }
     function ek(ad) {
       if (ornek) { ornek = false; kip(); }
-      buyut = ad; var yeniMi = DO.defter.ekle(ad, 'bahce'); if (yeniMi) yeniler.push(ad); else { buyut = ''; ciz(''); }
+      buyut = ad; var yeniMi = DO.defter.ekle(ad, 'bahce'); if (yeniMi) { yeniler.push(ad); ekilen++; } else { buyut = ''; ciz(''); }
       bitkiAc(ad); haber.textContent = yeniMi ? BITKI[ad][0] + ' toprağa tutundu. ' + ad + ' defterine eklendi.' : BITKI[ad][0] + ' senin bahçende zaten var.'; a.nota(392, .9, { guc: .07 }); a.nota(523, 1.2, { guc: .06, gecik: .16 });
     }
     function damlat(ad) {
@@ -320,10 +340,13 @@ DO.atolye.ekle({
     }
     function kapanis() {
       var E = ekili(), v = ornek ? DO.defter.kelimeler().filter(function (x) { return BITKI[x.word]; }).map(function (x) { return x.word; }) : D.yer.filter(function (p) { return E[p.ad]; }).map(function (p) { return p.ad; }), bosl = SIRA.filter(function (s) { return v.indexOf(s) < 0; }), oner = [];
-      while (oner.length < 3 && bosl.length) oner.push(bosl.splice(Math.floor(Math.random() * bosl.length), 1)[0]);
-      var m = !v.length ? 'Toprak hazır, bekleyebilir. Bir sözcük defterine girdiği gün bahçende de filizlenir.' : (v.length < 4 ? 'Bahçende şimdi ' + sirala(v) + ' var. ' : 'Bahçende şimdi ' + v.slice(0, 2).join(', ') + ' ve başka sözcükler yan yana duruyor. ') + 'Uğramadığın günlerde de solmazlar.';
-      var son = sulanan[sulanan.length - 1];
-      a.bitir({ baslik: 'Bahçe kapısı açık kalır', metin: m, duygular: oner, not: !ornek && son ? 'Duygu Bahçesi’nde ' + son + ' bitkisinin yanında durdum. Aklımda kalan soru: ' + sulanan.son : '' });
+      // Öneriler: önce son ilgilenilen bitkiyle aynı kümeden, sonra rastgele
+      var son = sulanan[sulanan.length - 1], odak = (sonYanit && sonYanit.ad) || son || yeniler[yeniler.length - 1], kume = odak ? DO.duygu(odak).kume : '';
+      bosl = bosl.map(function (w) { return [w, Math.random() + (kume && DO.duygu(w).kume === kume ? 0 : 1)]; }).sort(function (x, y) { return x[1] - y[1]; }).map(function (x) { return x[0]; }); oner = bosl.slice(0, 3);
+      var yapilan = [ekilen > 0 ? ekilen + ' tohum ektin' : '', sulanan.length ? sulanan.length + ' bitkiye can suyu verdin' : ''].filter(Boolean).join(', ');
+      var m = (yapilan ? 'Bu gezintide ' + yapilan + '. ' : '') + (!v.length ? 'Toprak hazır, bekleyebilir. Bir sözcük defterine girdiği gün bahçende de filizlenir.' : (v.length < 4 ? 'Bahçende şimdi ' + sirala(v) + ' var. ' : 'Bahçende şimdi ' + v.length + ' bitki yan yana duruyor. ') + 'Uğramadığın günlerde de solmazlar.') + (kume && oner.length ? ' Aşağıdaki sözcüklerden biri sana da tanıdık geliyorsa defterine ekleyebilirsin; bahçende de yeri hazır.' : '');
+      var not = ornek ? '' : sonYanit ? 'Duygu Bahçesi’nde ' + sonYanit.ad + ' bitkisine can suyu verdim. Soru: ' + sonYanit.soru + ' Yanıtım: ' + sonYanit.metin : son ? 'Duygu Bahçesi’nde ' + son + ' bitkisinin yanında durdum. Aklımda kalan soru: ' + sulanan.son : '';
+      a.bitir({ baslik: 'Bahçe kapısı açık kalır', metin: m, duygular: oner, not: not });
     }
     function sirala(v) { return v.length < 2 ? v[0] : v.slice(0, -1).join(', ') + ' ve ' + v[v.length - 1]; }
 

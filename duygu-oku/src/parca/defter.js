@@ -13,6 +13,28 @@ function onay(soru, evetAd, evet, vazgec) {
   return { kutu: el('div', { class: 'df-onay', role: 'group', 'aria-label': soru }, [el('p', {}, soru), el('button', { type: 'button', class: 'dugme df-evet', onclick: evet }, evetAd), v]), odak: function () { v.focus(); } };
 }
 
+/* Arama: liste uzayınca görünür; yazdıkça süzer */
+function kucuk(s) { return String(s || '').toLocaleLowerCase('tr'); }
+var ARA = {};
+[['soz', 6, 'sözcük'], ['not', 4, 'not']].forEach(function (a) {
+  var t = a[0], kutu = $(t + '-ara'), yok = $(t + '-yok');
+  ARA[t] = { kutu: kutu, esik: a[1], ad: a[2] };
+  function temizle() { kutu.value = ''; ciz(); kutu.focus(); }
+  kutu.addEventListener('input', ciz);
+  kutu.addEventListener('keydown', function (e) { if (e.key === 'Escape' && kutu.value) { e.preventDefault(); temizle(); } });
+  yok.querySelector('button').addEventListener('click', temizle);
+});
+// hepsi: bütün kayıtlar, metin(x): aranacak yazı → süzülmüş liste; arama kutusu ve boş sonuç bildirimi de ayarlanır
+function suz(t, hepsi, metin) {
+  var a = ARA[t], kap = $(t + '-ara-kap'), q;
+  if (hepsi.length < a.esik && !a.kutu.value) { kap.hidden = true; $(t + '-yok').hidden = true; return hepsi; }
+  kap.hidden = false; q = kucuk(a.kutu.value.trim());
+  var l = q ? hepsi.filter(function (x) { return kucuk(metin(x)).indexOf(q) >= 0; }) : hepsi;
+  $(t + '-say').textContent = q && l.length ? hepsi.length + ' ' + a.ad + ' içinden ' + l.length + ' tanesi gösteriliyor.' : '';
+  $(t + '-yok').hidden = !q || l.length > 0; $(t + '-yok').firstChild.textContent = '“' + a.kutu.value.trim() + '” ile eşleşen ' + a.ad + ' yok.';
+  return l;
+}
+
 /* Sekmeler */
 function sekme(ad, odak) {
   if (SEK.indexOf(ad) < 0) ad = SEK[0];
@@ -45,10 +67,14 @@ function sozSatiri(x, i) {
     var a = tanim.hidden; DO.$$('.df-tanim', d).forEach(function (t) { t.hidden = true; }); DO.$$('.df-soz', d).forEach(function (t) { t.setAttribute('aria-expanded', 'false'); });
     tanim.hidden = !a; ac.setAttribute('aria-expanded', String(a)); acikSoz = a ? x.word : '';
   } }, [el('i', { class: 'nokta' }), el('span', {}, [el('b', {}, x.word), el('span', { class: 'soluk kucuk' }, alt)]), DO.ikon('chevron-down')]);
-  return el('li', {}, [el('div', { class: 'df-satir' }, [ac, el('button', { type: 'button', class: 'dugme sade df-kare df-sil', 'aria-label': x.word + ' sözcüğünü sil', onclick: function () {
-    D.cikar(x.word); durum('“' + x.word + '” defterinden silindi.');
-    var s = DO.$$('.df-satir .df-sil', $('sozler')); (s[Math.min(i, s.length - 1)] || $('sozcuk')).focus();
-  } }, DO.ikon('trash-2'))]), tanim]);
+  var sil = el('button', { type: 'button', class: 'dugme sade df-kare df-sil', 'aria-label': x.word + ' sözcüğünü sil', onclick: function () {
+    var o = onay('“' + x.word + '” defterinden silinsin mi?', 'Sözcüğü sil', function () {
+      D.cikar(x.word); durum('“' + x.word + '” defterinden silindi.');
+      var s = DO.$$('.df-satir .df-sil', $('sozler')); (s[Math.min(i, s.length - 1)] || (ARA.soz.kutu.value ? ARA.soz.kutu : $('sozcuk'))).focus();
+    }, function () { o.kutu.replaceWith(satir); sil.focus(); });
+    satir.replaceWith(o.kutu); o.odak();
+  } }, DO.ikon('trash-2')), satir = el('div', { class: 'df-satir' }, [ac, sil]);
+  return el('li', {}, [satir, tanim]);
 }
 function temizleDugmesi(odak) {
   var b = el('button', { type: 'button', class: 'dugme sade', onclick: function () {
@@ -81,7 +107,7 @@ $('not-yaz').addEventListener('submit', function (e) {
 function notSatiri(n, i) {
   var li = el('li'), ust = el('div', { class: 'df-not-ust' }), sil = el('button', { type: 'button', class: 'dugme sade df-kare df-sil', 'aria-label': tarih(n.time, true) + ' tarihli notu sil', onclick: function () {
     var o = onay('Bu not silinsin mi?', 'Notu sil', function () {
-      D.notSil(n.id); durum('Not silindi.'); var s = DO.$$('.df-not-ust .df-sil', $('notlar')); (s[Math.min(i, s.length - 1)] || $('not')).focus();
+      D.notSil(n.id); durum('Not silindi.'); var s = DO.$$('.df-not-ust .df-sil', $('notlar')); (s[Math.min(i, s.length - 1)] || (ARA.not.kutu.value ? ARA.not.kutu : $('not'))).focus();
     }, function () { o.kutu.replaceWith(ust); sil.focus(); });
     ust.replaceWith(o.kutu); o.odak();
   } }, DO.ikon('trash-2'));
@@ -138,10 +164,12 @@ function basim(o) {
 function ciz() {
   var o = ozet();
   $('sayac').textContent = o.k.length + ' sözcük · ' + o.n.length + ' not' + (o.h.kelimeler.length ? ' · bu hafta ' + o.h.kelimeler.length + ' yeni sözcük' : '');
-  $('sozler').replaceChildren.apply($('sozler'), o.k.map(sozSatiri)); $('soz-bos').hidden = o.k.length > 0;
+  var gk = suz('soz', o.k, function (x) { var y = DO.duygu(x.word); return x.word + ' ' + (y ? DO.kumeler[y.kume] + ' ' + y.benzer : ''); });
+  $('sozler').replaceChildren.apply($('sozler'), gk.map(sozSatiri)); $('soz-bos').hidden = o.k.length > 0;
   $('temizle').hidden = !o.k.length; temizleDugmesi();
   DO.$$('option', $('sozcuk')).forEach(function (s) { if (!s.value) return; var v = o.k.some(function (x) { return x.word === s.value; }); s.disabled = v; s.textContent = s.value + (v ? ' (defterinde)' : ''); });
-  $('notlar').replaceChildren.apply($('notlar'), o.n.map(notSatiri)); $('not-bos').hidden = o.n.length > 0;
+  var gn = suz('not', o.n, function (x) { return x.text + ' ' + x.mood; });
+  $('notlar').replaceChildren.apply($('notlar'), gn.map(notSatiri)); $('not-bos').hidden = o.n.length > 0;
   $('ozet').textContent = o.metin; $('hafta-giris').textContent = o.giris; $('hafta-liste').replaceChildren.apply($('hafta-liste'), maddele(o.maddeler)); $('hafta-liste').hidden = !o.maddeler.length;
   var g = gunler(o.h); $('gunler').replaceChildren.apply($('gunler'), g); $('gunler-kap').hidden = !g.length;
   basim(o);
@@ -150,7 +178,7 @@ D.on(ciz); ciz();
 
 /* Aç / kapat */
 document.addEventListener('defter-ac', function (e) {
-  if (!d.open) { acan = document.activeElement; acikSoz = ''; ciz(); var kok = document.documentElement;
+  if (!d.open) { acan = document.activeElement; acikSoz = ''; ARA.soz.kutu.value = ARA.not.kutu.value = ''; ciz(); var kok = document.documentElement;
     kok.style.setProperty('--df-cubuk', window.innerWidth - kok.clientWidth + 'px'); kok.classList.add('df-kilit'); d.showModal(); }
   sekme(e.detail, true);
 });
@@ -174,6 +202,19 @@ $('kopyala').addEventListener('click', function () {
     if (ok) tamam(); else durum('Tarayıcı kopyalamaya izin vermedi.');
   }
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(metin).then(tamam, eski); else eski();
+});
+
+/* İndir: defterin tamamı düz metin dosyası olarak */
+$('indir').addEventListener('click', function () {
+  var o = ozet(), s = ['Duygu defterim', tarih(Date.now()), '', 'ÖZET', o.metin, '', 'HAFTALIK HATIRLATMA', o.giris].concat(o.maddeler.map(function (x) { return '• ' + x; }), DESTEK, '', 'SÖZCÜKLERİM');
+  if (!o.k.length) s.push('Henüz sözcük yok.');
+  o.k.forEach(function (x) { var y = DO.duygu(x.word); s.push('• ' + x.word + (y ? ': ' + y.tanim : '') + (x.time ? ' (' + tarih(x.time) + ')' : '')); });
+  s.push('', 'NOTLARIM'); if (!o.n.length) s.push('Henüz not yok.');
+  o.n.forEach(function (x) { s.push(tarih(x.time, true) + (x.mood ? ' · ' + x.mood : ''), x.text, ''); });
+  try {
+    var u = URL.createObjectURL(new Blob(['\ufeff' + s.join('\r\n')], { type: 'text/plain;charset=utf-8' })), a = el('a', { href: u, download: 'duygu-defterim.txt', hidden: true });
+    d.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); durum('Defterin metin dosyası olarak indirildi.');
+  } catch (e) { durum('Tarayıcı dosya indirmeye izin vermedi. Yazdırmayı deneyebilirsin.'); }
 });
 
 /* Yazdır: modal pencere sayfalara bölünemediği için basım boyunca olağan akışta açılır */

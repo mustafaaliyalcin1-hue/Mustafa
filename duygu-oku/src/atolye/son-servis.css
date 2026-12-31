@@ -26,6 +26,8 @@
 .at-son-servis .ss-sec button{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center;min-height:56px;padding:9px 16px;text-align:left;line-height:1.42;color:var(--metin);background:var(--yuzey);border:1px solid var(--cizgi2);border-radius:4px 14px 14px 14px}
 .at-son-servis .ss-sec button:hover{background:var(--ana-zemin);border-color:var(--ana)}
 .at-son-servis .ss-sec small{font-size:.875rem;color:var(--soluk)}
+.at-son-servis .ss-adim{margin-bottom:-8px;font-size:.875rem;font-weight:500;color:var(--soluk)}
+.at-son-servis .ss-sonlar{padding-top:18px;border-top:1px solid var(--cizgi);line-height:1.5}
 .at-son-servis .ss-duygular{display:grid;gap:8px}.at-son-servis .ss-duygu{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.at-son-servis .ss-duygu>span:first-child{min-width:9.5em}
 .at-son-servis .ss-duygu .etiket{font-size:.92rem}
 .at-son-servis .ss-iz{display:grid;gap:10px;padding-top:18px;border-top:1px solid var(--cizgi)}

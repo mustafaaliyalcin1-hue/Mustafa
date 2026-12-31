@@ -67,6 +67,9 @@
 .at-oyku-zarlari .oz-baslik{padding:6px 2px;border:0;border-bottom:2px solid var(--metin);border-radius:0;background:none;font:650 1.4rem/1.4 var(--okuma)}
 .at-oyku-zarlari .oz-yazi{display:block;min-height:296px;padding:0 4px;border:0;border-radius:0;background:repeating-linear-gradient(transparent 0 32px,#d5c69c 32px 33px) local;font:400 1.12rem/33px var(--okuma);resize:none;overflow:hidden}
 .at-oyku-zarlari .oz-kagit ::placeholder{color:#6d6552;opacity:1}
+.at-oyku-zarlari .oz-say{margin:-6px 0 0;font-size:.95rem;line-height:1.5;color:var(--soluk)}
+.at-oyku-zarlari .oz-raf h3:focus{outline:0}
+@media(prefers-reduced-motion:reduce){.at-oyku-zarlari .oz-kupa svg{transition:none}.at-oyku-zarlari .oz-kupa:hover:enabled svg{transform:none}}
 .at-oyku-zarlari .oz-uyari{display:grid;gap:10px;justify-items:start}
 .at-oyku-zarlari .oz-uyari:empty{display:none}
 .at-oyku-zarlari .oz-ara{font-size:.95rem;color:var(--soluk)}

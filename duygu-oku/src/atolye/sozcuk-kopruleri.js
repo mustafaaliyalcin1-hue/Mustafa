@@ -139,7 +139,7 @@ DO.atolye.ekle({
     if (kayit.son) { kayit.son = false; if (BOLUM.every(bitti)) kayit = { b: 0, h: {} }; else while (bitti(BOLUM[kayit.b])) kayit.b = (kayit.b + 1) % BOLUM.length; }
     if (!BOLUM[kayit.b]) kayit.b = 0;
 
-    kok.innerHTML = '<p class="giris">İki ada seç, aralarına uygun köprüyü kur. Bağlanan adanın ışığı yanar.</p><div class="sk-bas"><h3 class="sk-ad" tabindex="-1"></h3><nav class="sk-bol" aria-label="Bölümler"></nav></div>' +
+    kok.innerHTML = '<p class="giris">İki ada seç, aralarına uygun köprüyü kur. Bağlanan adanın ışığı yanar.</p><div class="sk-bas"><div><h3 class="sk-ad" tabindex="-1"></h3><p class="sk-say kucuk soluk"></p></div><nav class="sk-bol" aria-label="Bölümler"></nav></div>' +
       '<div class="sk-sahne"><svg class="sk-gok" viewBox="0 0 900 480" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sk-g" x1="0" y1="0" x2="0" y2="1"><stop class="g0" offset="0"/><stop class="g1" offset="1"/></linearGradient>' + hale('sk-h') + '</defs><rect width="900" height="480" fill="url(#sk-g)"/><g class="sk-yil" fill="#fff3cf">' + YILDIZ + '</g><g transform="translate(450 236)"><circle r="104" fill="#f3e6c2" opacity=".07"/><circle r="80" fill="#f3e6c2" opacity=".1"/>' + AY + '</g>' +
       '<g class="sk-bulut"><path transform="translate(0-140)scale(1.3)" fill="#fff" opacity=".13" d="M-200 420q50-34 96-8 34-40 86-10 46-34 92 4 52-30 94 0 40-38 92-6 50-30 90 6 44-34 96-6 40-32 86 2 50-34 96-4 44-30 90 6 50-34 96-4 40-30 86 10v90H-200z"/></g><g class="sk-bulut ters"><path transform="translate(0-140)scale(1.3)" fill="#fff" opacity=".17" d="M-200 452q60-30 110-4 44-32 100-4 50-28 104 2 48-32 108-2 46-28 100 2 54-32 110-2 50-28 104 4 50-30 100-2 54-28 104 2 50-30 100-2 50-26 110 6v60H-200z"/></g></svg><svg class="sk-yol" aria-hidden="true"></svg><div class="sk-adalar" role="group" aria-label="Sözcük adaları"></div></div>' +
       '<section class="kart sk-panel" aria-label="Köprü masası"><div class="sk-soz" role="status"></div><div class="sk-kose"></div><div class="at-dugmeler"></div></section><details class="sk-gunluk"><summary></summary><ul class="liste"></ul></details>';
@@ -180,6 +180,7 @@ DO.atolye.ekle({
       dugme.forEach(function (d, i) { var n = bagli(i), sc = i === ada1 || i === ada2; d.classList.toggle('yandi', n > 0); d.classList.toggle('secili', sc); d.classList.remove('ipucu'); d.setAttribute('aria-pressed', String(sc)); d.setAttribute('aria-label', B.s[i] + (n ? ', ışığı yanıyor, ' + n + ' köprü' : ', ışığı sönük')); });
       var tam = bitti(B); sahne.classList.toggle('tamam', tam);
       Array.prototype.forEach.call(bol.children, function (x, i) { var t = bitti(BOLUM[i]); x.classList.toggle('yandi', t); if (i === kayit.b) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); x.setAttribute('aria-label', 'Bölüm ' + (i + 1) + ': ' + BOLUM[i].ad + (t ? ', bütün adalar ışıklı' : '')); });
+      s('.sk-say').textContent = 'Işıklı ada: ' + dugme.filter(function (d) { return d.classList.contains('yandi'); }).length + ' / 8 · Köprü: ' + hal.k.length;
       gun.hidden = !hal.k.length; s('.sk-gunluk summary').textContent = 'Kurduğun köprüler (' + hal.k.length + ')';
       dol(s('.sk-gunluk ul'), hal.k.map(function (q) { var p = B.k[q[0]]; return el('li', {}, [el('strong', {}, B.s[p[0]] + ' ile ' + B.s[p[1]]), el('span', { class: 'soluk' }, ' (' + TUR[q[1]] + ')'), el('p', {}, p[3])]); }));
     }
@@ -197,7 +198,8 @@ DO.atolye.ekle({
     }
     function bekle() {
       if (bitti(B)) return tamam([]);
-      yaz([el('h4', {}, hal.k.length ? 'Yeni bir ada seç' : 'Bir ada seç'), el('p', {}, 'Sonra onunla yakın ya da karşıt anlamlı ikinci adayı bul.')]);
+      yaz([el('h4', {}, hal.k.length ? 'Yeni bir ada seç' : 'Bir ada seç'), el('p', {}, 'Sonra onunla yakın ya da karşıt anlamlı ikinci adayı bul.'),
+        hal.k.length ? null : el('p', { class: 'sk-lejant kucuk', 'aria-label': 'Ahşap köprü yakın anlam, taş köprü karşıt anlam içindir.' }, [el('span', {}, [simge('y'), 'yakın anlam']), el('span', {}, [simge('k'), 'karşıt anlam'])])].filter(Boolean));
     }
     function tamam(on) {
       var kalan = B.k.length - hal.k.length, sirada = (kayit.b + 1) % BOLUM.length, son = BOLUM.every(bitti); while (!son && bitti(BOLUM[sirada])) sirada = (sirada + 1) % BOLUM.length;
@@ -207,30 +209,32 @@ DO.atolye.ekle({
     function ipucu() {
       var ad = B.k.map(function (p, i) { return i; }).filter(function (i) { return !hal.k.some(function (q) { return q[0] === i; }); });
       var il = ad.filter(function (i) { return ada1 >= 0 ? B.k[i].indexOf(ada1) >= 0 && B.k[i].indexOf(ada1) < 2 : !bagli(B.k[i][0]) || !bagli(B.k[i][1]); });
-      if (!il.length) { if (ada1 >= 0) { var es = B.s[ada1]; ada1 = -1; durumlar(); yaz([el('p', {}, '“' + es + '” adasının bütün köprüleri kurulu. Başka bir adadan başla.')]); return; } il = ad; }
+      if (!il.length) { if (ada1 >= 0) { var es = B.s[ada1]; ada1 = -1; durumlar(); yaz([el('p', {}, '“' + es + '” adasının bütün köprüleri kurulu. Başka bir adadan başla.')]); kose.firstChild.focus(YERINDE); return; } il = ad; }
       var P = B.k[il[Math.floor(Math.random() * il.length)]], x = ada1 >= 0 ? ada1 : bagli(P[0]) ? P[1] : P[0], y = P[0] === x ? P[1] : P[0], tip = P[2] === 'y' ? 'yakın' : 'karşıt';
       dugme.forEach(function (d, i) { d.classList.toggle('ipucu', i === x); });
       yaz([el('h4', {}, B.s[x] + ' adasına bak'), el('p', {}, 'Onu bekleyen köprülerden biri ' + tip + ' anlamlı bir sözcüğe gidiyor. O sözcüğün anlamı: ' + anlam(y).charAt(0).toLocaleLowerCase('tr') + anlam(y).slice(1) + '.')]);
+      dugme[x].focus(YERINDE);
     }
+    function bos(i) { return B.k.filter(function (p, n) { return (p[0] === i || p[1] === i) && !hal.k.some(function (q) { return q[0] === n; }); }).length; }
     function bul(i, j) { for (var n = 0; n < B.k.length; n++) { var p = B.k[n]; if ((p[0] === i && p[1] === j) || (p[0] === j && p[1] === i)) return n; } return -1; }
     function sec(i) {
       if (isik) isik();
       if (ada2 >= 0) { ada1 = ada2 = -1; }
       if (ada1 === i) { ada1 = -1; durumlar(); ciz(); bekle(); return; }
-      if (ada1 < 0) { ada1 = i; a.nota(330, .5, { guc: .05 }); durumlar(); ciz(); yaz([tanim(i), el('p', { class: 'soluk' }, 'Şimdi ikinci adayı seç.')]); return; }
+      if (ada1 < 0) { ada1 = i; a.nota(330, .5, { guc: .05 }); durumlar(); ciz(); yaz([tanim(i), el('p', { class: 'soluk' }, bos(i) ? 'Şimdi ikinci adayı seç. Bu adayı bekleyen köprü sayısı: ' + bos(i) + '.' : 'Bu adanın bütün köprüleri kurulu. Kurduğun bir köprüyü yeniden okumak için komşusunu seç ya da başka bir adadan başla.')]); return; }
       var n = bul(ada1, i), ilk = ada1;
-      if (n < 0) { a.nota(247, .4, { guc: .04 }); yaz([tanim(ilk), tanim(i), el('p', {}, 'Bu haritada bu ikisinin arasında köprü yok. Sen bir bağ görüyorsan nedenini kendine anlat. “' + B.s[ilk] + '” seçili duruyor, başka bir ada deneyebilirsin.')]); return; }
+      if (n < 0) { a.nota(247, .4, { guc: .04 }); yaz([tanim(ilk), tanim(i), el('p', {}, 'Bu haritada bu ikisinin arasında köprü yok. Sen bir bağ görüyorsan nedenini kendine anlat. “' + B.s[ilk] + '” seçili duruyor' + (bos(ilk) ? ', onu bekleyen ' + bos(ilk) + ' köprü var; başka bir ada dene.' : '; onun bütün köprüleri kurulu, başka bir adadan başla.'))]); return; }
       var var_ = hal.k.find(function (q) { return q[0] === n; });
       if (var_) { ada1 = -1; durumlar(); ciz(); anlat(n, var_[1]); return; }
       ada2 = i; durumlar(); ciz(); sor(n, ilk, i);
     }
-    function sor(n, i, j, uyari) {
+    function sor(n, i, j, uyari, odakSon) {
       function sc(tip) { return dug([simge(tip), tip === 'y' ? 'Yakın anlam' : 'Karşıt anlam'], function () { cevap(n, tip, i, j); }, 'ikincil sk-sec'); }
       yaz(uyari ? [el('p', {}, uyari)] : [tanim(i), tanim(j), el('p', { class: 'sk-soru' }, 'Aralarına hangi köprü uyar?')], [sc('y'), sc('k')], dug([a.ikon('x'), el('span', {}, 'Vazgeç')], function () { ada1 = ada2 = -1; durumlar(); ciz(); bekle(); dugme[j].focus(YERINDE); }, 'sade'));
-      dg.firstChild.focus(YERINDE);
+      (uyari === undefined || odakSon ? dg.firstChild : dg.lastChild).focus(YERINDE);
     }
     function cevap(n, tip, i, j) {
-      var P = B.k[n]; if (P[2] !== 'b' && P[2] !== tip) { a.nota(247, .5, { guc: .04 }); sor(n, i, j, 'Bu köprü tam oturmadı. “' + B.s[i] + '” ile “' + B.s[j] + '” ' + (tip === 'k' ? 'aynı yöne bakıyor, aralarında ince bir ton farkı var.' : 'birbirinden uzak iki uca bakıyor.') + ' Bir de ötekini dene.'); return; }
+      var P = B.k[n]; if (P[2] !== 'b' && P[2] !== tip) { a.nota(247, .5, { guc: .04 }); sor(n, i, j, 'Bu köprü tam oturmadı. “' + B.s[i] + '” ile “' + B.s[j] + '” ' + (tip === 'k' ? 'aynı yöne bakıyor, aralarında ince bir ton farkı var.' : 'birbirinden uzak iki uca bakıyor.') + ' Bir de ötekini dene.', tip === 'k'); return; }
       hal.k.push([n, tip]); a.kaydet(kayit); ada1 = ada2 = -1; a.nota(tip === 'y' ? 392 : 294, 1.2, { guc: .07 }); a.nota(tip === 'y' ? 494 : 440, 1.6, { guc: .07, gecik: .35 });
       ciz(n); anlat(n, tip); dugme[j].focus(YERINDE);
       var e = egri(i, j, tip); if (a.sakin) { durumlar(); return; }
@@ -246,7 +250,8 @@ DO.atolye.ekle({
     }
     function bitir() {
       kayit.son = true; a.kaydet(kayit);
-      a.bitir({ baslik: 'Adaların ışığı yandı', metin: B.son, duygular: B.s.filter(function (x) { return DO.duygu(x); }).slice(0, 4), not: 'Sözcük Köprüleri, ' + B.ad + ': ' + hal.k.map(function (q) { var p = B.k[q[0]]; return B.s[p[0]] + ' ile ' + B.s[p[1]] + ' ' + TUR[q[1]]; }).join('; ') + '.' });
+      var yk = hal.k.filter(function (q) { return q[1] === 'y'; }).length;
+      a.bitir({ baslik: BOLUM.every(bitti) ? 'Altı haritanın da ışığı yandı' : 'Adaların ışığı yandı', metin: 'Bu haritada ' + hal.k.length + ' köprü kurdun: ' + yk + ' yakın, ' + (hal.k.length - yk) + ' karşıt anlamlı. ' + B.son, duygular: B.s.filter(function (x) { return DO.duygu(x); }).slice(0, 4), not: 'Sözcük Köprüleri, ' + B.ad + ': ' + hal.k.map(function (q) { var p = B.k[q[0]]; return B.s[p[0]] + ' ile ' + B.s[p[1]] + ' ' + TUR[q[1]]; }).join('; ') + '.' });
     }
 
     /* ---- Bölüm ---- */

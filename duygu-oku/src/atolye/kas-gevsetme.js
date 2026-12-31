@@ -25,12 +25,14 @@ var BOLGE = [
   { id: 'sirt', ad: 'Sırt', sade: 'Sırtının nereye yaslandığını fark et. Yaslanmıyorsa seni dik tutan yeri bul.',
     cift: [
       ['Kürek kemiklerini birbirine hafifçe yaklaştır. Aralarında bir yaprak tutuyormuşsun gibi.', 'Yaprak düşsün. Sırtın genişlesin, kolların öne gelsin.'],
-      ['Yeni uyanmış gibi göğsünü öne aç, dirseklerini azıcık geriye çek.', 'Gerinme bitti. Sırtın yuvarlansın, rahat bir yere yerleşsin.']],
+      ['Yeni uyanmış gibi göğsünü öne aç, dirseklerini azıcık geriye çek.', 'Gerinme bitti. Sırtın yuvarlansın, rahat bir yere yerleşsin.'],
+      ['Sırt çantanın askılarını düzeltiyormuş gibi omuzlarını azıcık geriye al, kürek kemiklerini yaklaştır.', 'Çantayı sırtından indirdin. Sırtın hafiflesin, yumuşakça öne gelsin.']],
     fark: ['Nefes alırken sırtının da kıpırdadığını fark ediyor musun?', 'Sırtının hangi yeri dinlenmeye daha istekli?'] },
   { id: 'alin', ad: 'Alın', sade: 'Alnını ve kaşlarını fark et. Kaşlarının arasında bir çizgi varsa orada biraz bekle.',
     cift: [
       ['Kapının arkasından bir arkadaşın çıkmış gibi kaşlarını yukarı kaldır.', 'Kaşların yavaşça insin. Alnın, ütülenmiş bir çarşaf gibi düzelsin.'],
-      ['Gözlüğün burnuna kaymış da onu alnınla yukarı çekecekmişsin gibi kaşlarını kaldır.', 'Kaşlarını bırak. Alnında rüzgârsız bir göl olsun.']],
+      ['Gözlüğün burnuna kaymış da onu alnınla yukarı çekecekmişsin gibi kaşlarını kaldır.', 'Kaşlarını bırak. Alnında rüzgârsız bir göl olsun.'],
+      ['Çok yükseğe asılmış bir uçurtmaya bakıyormuş gibi kaşlarını yukarı kaldır.', 'Uçurtma süzülüp uzaklaştı. Kaşların insin, alnın gevşesin.']],
     fark: ['Alnın şimdi geniş mi, dar mı geliyor?', 'Kaşların kendi yerini buldu mu?'] },
   { id: 'yuz', ad: 'Göz ve burun', sade: 'Göz kapaklarının ağırlığını fark et. Dilin ağzının içinde rahatça dursun.',
     cift: [
@@ -41,26 +43,30 @@ var BOLGE = [
   { id: 'karin', ad: 'Karın', sade: 'Bir elini karnına koyabilirsin. Nefesinle birlikte elinin kıpırdayışını izle.',
     cift: [
       ['Biri seni gıdıklayacakmış da hazırlanıyormuşsun gibi karnını hafifçe sertleştir.', 'Gıdıklayan vazgeçti. Karnın yumuşasın, nefesin oraya kadar insin.'],
-      ['Üstüne küçük bir top yuvarlanıyormuş gibi karnını hafifçe sertleştir.', 'Top yuvarlanıp gitti. Karnın nefesinle rahatça inip çıksın.']],
+      ['Üstüne küçük bir top yuvarlanıyormuş gibi karnını hafifçe sertleştir.', 'Top yuvarlanıp gitti. Karnın nefesinle rahatça inip çıksın.'],
+      ['Dar bir kapı aralığından geçiyormuş gibi karnını hafifçe içine çek.', 'Kapıdan geçtin. Karnın serbest kalsın, nefesin içeri rahatça dolsun.']],
     fark: ['Nefesin karnına kadar ulaşıyor mu? Ulaşmıyorsa da zorlama.', 'Karnın nefes alırken mi, verirken mi daha rahat?'] },
   { id: 'bacak', ad: 'Bacaklar', sade: 'Bacaklarının oturduğun yere nasıl yaslandığını fark et. Ağırlıklarını oraya bırak.',
     cift: [
       ['Salıncakta hız alıyormuş gibi bacaklarını öne doğru uzat.', 'Salıncak yavaşlıyor. Bacakların aşağı insin, kendi hâlinde sallansın.'],
-      ['Önündeki minderi ayaklarınla usulca itiyormuş gibi bacaklarını uzat.', 'Minder orada kalsın. Dizlerin bükülsün, bacakların ağırlaşsın.']],
+      ['Önündeki minderi ayaklarınla usulca itiyormuş gibi bacaklarını uzat.', 'Minder orada kalsın. Dizlerin bükülsün, bacakların ağırlaşsın.'],
+      ['Sığ bir derede ayağını suya değdirecekmiş gibi bacaklarını öne uzat.', 'Ayağını sudan çektin. Bacakların insin, dizlerin gevşesin.']],
     fark: ['Bacakların oturduğun yere ne kadar yaslanıyor?', 'Dizlerinin arkası şimdi nasıl?'] },
   { id: 'ayak', ad: 'Ayaklar', sade: 'Ayak tabanlarını fark et. Çorabın mı değiyor, yer mi?',
     cift: [
       ['Ayak parmaklarını hafifçe kendine doğru çek. Kramp girecek gibi olursa hemen bırak.', 'Ayaklarını bırak. Bulutun kenarından sarkan iki yaprak gibi olsunlar.'],
-      ['Kumda yürürken parmaklarına değen suyu tutmak ister gibi ayak uçlarını yukarı kaldır.', 'Dalga geri çekildi. Ayak uçların da onunla birlikte insin.']],
+      ['Kumda yürürken parmaklarına değen suyu tutmak ister gibi ayak uçlarını yukarı kaldır.', 'Dalga geri çekildi. Ayak uçların da onunla birlikte insin.'],
+      ['Sabah yataktan kalkmadan önce gerinir gibi ayak uçlarını kendine doğru çek.', 'Gerinme bitti. Ayakların kendi ağırlığıyla, nasıl isterse öyle dursun.']],
     fark: ['Ayak tabanların şimdi sıcak mı, serin mi?', 'En küçük ayak parmağını hissedebiliyor musun? Zor bir soru, olmayabilir de.'] }
 ];
 var DUZEN = [
-  { id: 'tam', ad: 'Tam tur', acik: 'Ellerden ayaklara dokuz bölge', b: ['el', 'kol', 'omuz', 'sirt', 'alin', 'yuz', 'karin', 'bacak', 'ayak'] },
-  { id: 'sira', ad: 'Sırada otururken', acik: 'Pek belli olmayan dört bölge', b: ['el', 'sirt', 'karin', 'ayak'] },
-  { id: 'gece', ad: 'Yatmadan önce', acik: 'Yüzden ayaklara beş bölge', b: ['alin', 'yuz', 'omuz', 'kol', 'ayak'] }
+  { id: 'tam', ad: 'Tam tur', acik: 'Ellerden ayaklara dokuz bölge, yaklaşık 4 dakika', b: ['el', 'kol', 'omuz', 'sirt', 'alin', 'yuz', 'karin', 'bacak', 'ayak'] },
+  { id: 'sira', ad: 'Sırada otururken', acik: 'Pek belli olmayan dört bölge, yaklaşık 2 dakika', b: ['el', 'sirt', 'karin', 'ayak'] },
+  { id: 'gece', ad: 'Yatmadan önce', acik: 'Yüzden ayaklara beş bölge, yaklaşık 2 dakika', b: ['alin', 'yuz', 'omuz', 'kol', 'ayak'] },
+  { id: 'ekran', ad: 'Ekrandan ya da dersten sonra', acik: 'Eller, omuzlar ve yüz; yaklaşık 2 dakika', b: ['el', 'omuz', 'alin', 'yuz'] }
 ];
 var SONUC = [
-  { ad: 'Bulut gibi hafif', metin: 'Bedenin hafiflemiş. Bu hâli hatırlamak istersen neyin iyi geldiğini bir yere not edebilirsin.', d: ['Rahatlama'] },
+  { ad: 'Bulut gibi hafif', metin: 'Bedenin hafiflemiş. Bu hâli hatırlamak istersen neyin iyi geldiğini not edebilirsin. Aynı turu sınavdan önce, yoğun bir günün sonunda ya da uyumadan önce de yapabilirsin.', d: ['Rahatlama'] },
   { ad: 'Yastık gibi ağır', metin: 'Ağırlık da bir gevşeme biçimi olabilir. Kalkmadan önce parmaklarını oynat, biraz esne, acele etme.', d: ['Rahatlama'] },
   { ad: 'Hâlâ biraz gergin', metin: 'Böyle de olur. Gerginlik bazen gitmek için zaman ister, bazen de sana bir şey hatırlatır. Uzun sürerse güvendiğin bir yetişkinle konuşabilirsin.', d: ['Tedirginlik', 'Kaygı'] },
   { ad: 'Öncekiyle aynı', metin: 'Bir fark hissetmemek de bir gözlem. Başka bir gün, başka bir bölgede yeniden bakabilirsin.', d: ['Rahatlama', 'Merak'] }
@@ -369,13 +375,14 @@ DO.atolye.ekle({
         evre = 'kurulum'; tur = []; S('.kg-giris').hidden = false; kurulum.hidden = false; kisiD.hidden = false; anlat.hidden = true; [tekrarD, atlaD, bitirD].forEach(function (x) { x.hidden = true; }); soz.hidden = true; kok.classList.remove('kg-surer'); anaYaz(); hedefKoy(); etiketle(); ana.focus({ preventScroll: true });
         a.bildir('Bugün istemediysen olur. Bulut burada bekler.'); return;
       }
-      evreKoy('son'); tin([262, 330, 392, 523]); giris++; sakla(); dugmeler.hidden = true; ayarlar.hidden = true;
+      evreKoy('son'); tin([262, 330, 392, 523]); giris++; sakla(); dugmeler.hidden = true; ayarlar.hidden = true; kok.classList.add('kg-sonda');
       ad.textContent = 'Bulutta dinlen'; kacinci.textContent = ''; metin.textContent = 'Birkaç nefes böyle kal. Yapacak bir şey yok, düzeltecek bir yer de yok.';
       var secilen = [], hal = null;
-      var haller = el('fieldset', { class: 'kg-duzen' }, [el('legend', {}, 'Şu an bedenin hangisine yakın?')].concat(SONUC.map(function (s, i) { return el('label', {}, [el('input', { type: 'radio', name: 'kg-h', value: i, onchange: function () { hal = s; tamam.disabled = false; } }), el('span', {}, el('strong', {}, s.ad))]); })));
+      var haller = el('fieldset', { class: 'kg-duzen' }, [el('legend', {}, 'Şu an bedenin hangisine yakın?')].concat(SONUC.map(function (s, i) { return el('label', {}, [el('input', { type: 'radio', name: 'kg-h', value: i, onchange: function () { hal = s; } }), el('span', {}, el('strong', {}, s.ad))]); })));
       var iyiler = biten.length > 1 ? el('fieldset', { class: 'kg-iyi' }, [el('legend', {}, 'Nerede durmak iyi geldi? İstersen işaretle; bir dahaki gelişinde kısa bir tur olarak burada bulursun.')].concat(biten.map(function (id) {
         return el('label', { class: 'kg-anahtar' }, [el('input', { type: 'checkbox', value: id, onchange: function (e) { secilen = biten.filter(function (x) { return x === id ? e.target.checked : secilen.indexOf(x) >= 0; }); } }), el('span', {}, bolge(id).ad)]); }))) : null;
-      var tamam = el('button', { type: 'button', class: 'dugme', disabled: true, onclick: function () {
+      var tamam = el('button', { type: 'button', class: 'dugme', onclick: function () {
+        if (!hal) { a.bildir('Önce bedenine en yakın olanı seç.'); haller.querySelector('input').focus(); return; }
         if (secilen.length) { iyi = secilen.slice(); sakla(); } son.hidden = true;
         var adlar = function (l) { return l.map(function (i) { return bolge(i).ad.toLocaleLowerCase('tr'); }).join(', '); };
         a.bitir({ baslik: hal.ad, metin: hal.metin, duygular: hal.d, not: 'Bulut Gibi: ' + (sikmadan ? 'dikkatimi gezdirdiğim yerler: ' : 'sıkıp bıraktığım yerler: ') + adlar(biten) + '. Sonunda bedenim: ' + hal.ad.toLocaleLowerCase('tr') + '.' + (secilen.length ? ' İyi gelenler: ' + adlar(secilen) + '.' : '') });

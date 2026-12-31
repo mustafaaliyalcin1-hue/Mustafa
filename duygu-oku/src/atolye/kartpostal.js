@@ -1,4 +1,4 @@
-// DUYGU KARTPOSTALI — altı adadan on iki manzara, yedi pul, bir damga.
+// DUYGU KARTPOSTALI — altı adadan on iki manzara, sekiz pul, bir damga.
 
 /* ---------- Çizim takımı ---------- */
 // ek: sayıysa saydamlık, dizgiyse öznitelik
@@ -187,7 +187,7 @@ var CIZ = {
   }
 };
 
-/* ---------- Yedi pul (65 x 82) ---------- */
+/* ---------- Sekiz pul (65 x 82) ---------- */
 var PULLAR = {
   lale: ['Lale', '#f3d9a4', cizgi('M32 80V38', '#4f7f4a', 3) + yol('M32 78Q10 68 13 42Q29 54 32 78z', '#5f9455') + yol('M32 78Q54 68 52 46Q37 56 32 78z', '#4f7f4a') + yol('M17 14Q23 20 26 13Q32 4 39 13Q42 20 48 14Q54 41 32.5 43Q11 41 17 14z', '#c63f35') + yol('M32.5 7Q45 24 32.5 43Q20 24 32.5 7z', '#ec7a5c')],
   gemi: ['Kâğıt gemi', '#a9d3d6', daire(50, 15, 7, '#fff3cf') + yol('M32 14L47 46H17z', '#fffdf6') + yol('M32 14L47 46H32z', '#d5dfe4') + yol('M5 44l12 2h30l13-2-12 19H17z', '#fffdf6') + yol('M32 63V46h15l13-2-12 19z', '#d5dfe4') + yol('M0 60q8-6 16 0t16 0 16 0 17 0V82H0z', '#3f8a94') + yol('M0 70q8-6 16 0t16 0 16 0 17 0V82H0z', '#2f6f78')],
@@ -195,7 +195,8 @@ var PULLAR = {
   nar: ['Nar', '#dce6c3', yol('M25 22l-4-12 7 5 4-8 5 8 7-5-4 12z', '#a53232') + daire(32.5, 46, 26, '#c23b3a') + yol('M32.5 20a26 26 0 0 0-14 48q-8-26 14-48z', '#d95a4e') + yol('M24 34q10-9 22 0 8 14-2 26-12 8-20-2-7-12 0-24z', '#f8e3c4') + [[29, 38], [37, 36], [43, 42], [27, 46], [35, 45], [43, 51], [30, 54], [38, 56]].map(n => daire(n[0], n[1], 3.5, '#b5283a') + daire(n[0] - 1, n[1] - 1, 1, '#f3a8a2')).join('') + yaprak(38, 14, -18, 20, '#5f9455')],
   balon: ['Sıcak hava balonu', '#bfe1e6', grup('translate(2 74) scale(.26)', yol('M0 0h118a19 19 0 0 0 3-37 31 31 0 0 0-49-23A27 27 0 0 0 24-47 24 24 0 0 0 0 0z', '#fffdf5')) + cizgi('M23 48l4 14M42 48l-4 14', '#6b4a35', 1.4) + yol('M32.5 6C8 6 6 34 23 50h19C59 34 57 6 32.5 6z', '#d9553f') + yol('M32.5 6C20 12 20 36 28 50h9c8-14 8-38-4.5-44z', '#f4c763') + yol('M32.5 6C8 6 6 34 23 50h1C13 34 16 10 32.5 6z', '#b8402f') + kutu(26, 61, 13, 9, '#8f5f3d', 'rx="2"') + kutu(25, 60, 15, 3, '#6b4a35', 'rx="1"')],
   salyangoz: ['Salyangoz', '#cfe0b4', yol('M-4 68q40-10 74 0v16H-4z', '#7ea35f') + yol('M6 68q2-7 14-7h20q8-4 7-20 0-7 6-7t7 7q1 27-14 27z', '#e8c79c') + cizgi('M52 35l-3-11M57 35l2-10', '#e8c79c', 2.6) + daire(49, 23, 2.2, '#4a3a38') + daire(59, 24, 2.2, '#4a3a38') + daire(27, 44, 20, '#b8693f') + daire(26, 45, 15.5, '#d68b55') + cizgi('M27 60a15 15 0 1 1 13-15 11 11 0 1 1-11-10 8 8 0 1 1-7 9 4 4 0 0 1 7-1', '#8a4a2c', 2.6) + cizgi('M54 46q2 2 4 0', '#8a4a2c', 1.5)],
-  cay: ['İnce belli çay', '#f1cfb2', cizgi('M26 16q-6-6 0-11M35 16q-6-6 0-11M43 16q-6-6 0-11', '#fffaf0', 2.4) + yol('M17 21h31q1 14-5 21 7 8 3 24H19q-4-16 3-24-6-7-5-21z', '#eef6f4') + yol('M18.5 29h28q-1 8-6 13 7 9 4 22h-24q-3-13 4-22-5-5-6-13z', '#b5402a') + yol('M18.5 29h9q0 8 1 13-4 9-2 22h-6q-3-13 4-22-5-5-6-13z', '#d9694a') + yol('M6 65h53q-5 9-13 9H19q-8 0-13-9z', '#fffaf0') + cizgi('M11 69h43', '#cf4a3a', 2) + kutu(47, 59, 9, 7, '#fff', 'transform="rotate(-8 51 62)"')]
+  cay: ['İnce belli çay', '#f1cfb2', cizgi('M26 16q-6-6 0-11M35 16q-6-6 0-11M43 16q-6-6 0-11', '#fffaf0', 2.4) + yol('M17 21h31q1 14-5 21 7 8 3 24H19q-4-16 3-24-6-7-5-21z', '#eef6f4') + yol('M18.5 29h28q-1 8-6 13 7 9 4 22h-24q-3-13 4-22-5-5-6-13z', '#b5402a') + yol('M18.5 29h9q0 8 1 13-4 9-2 22h-6q-3-13 4-22-5-5-6-13z', '#d9694a') + yol('M6 65h53q-5 9-13 9H19q-8 0-13-9z', '#fffaf0') + cizgi('M11 69h43', '#cf4a3a', 2) + kutu(47, 59, 9, 7, '#fff', 'transform="rotate(-8 51 62)"')],
+  ucurtma: ['Uçurtma', '#c9dcef', grup('translate(-6 80) scale(.3)', yol('M0 0h118a19 19 0 0 0 3-37 31 31 0 0 0-49-23A27 27 0 0 0 24-47 24 24 0 0 0 0 0z', '#fffdf5')) + cizgi('M30 52q-9 7-1 13t-3 13', '#6b4a35', 1.4) + yol('M22 62l7-2 1 6zM33 69l-7 2 1-6z', '#f4c763') + yol('M36 6L54 26 30 52 14 20z', '#d9553f') + yol('M36 6L54 26 33 24z', '#f4c763') + yol('M14 20l19 4-3 28z', '#b8402f') + cizgi('M36 6L30 52M14 20L54 26', '#7a2f25', 1.2)]
 };
 var DIS = 'h3.4a2.6 2.6 0 0 0 5.2 0', KENAR = 'M0 0' + kez(9, () => DIS) + 'h3.4' + kez(11, () => 'v3.4a2.6 2.6 0 0 0 0 5.2') + 'v3.4' + kez(9, () => 'h-3.4a2.6 2.6 0 0 0-5.2 0') + 'h-3.4' + kez(11, () => 'v-3.4a2.6 2.6 0 0 0 0-5.2') + 'z';
 // Pulun dış ölçüsü 80.8 x 98
@@ -203,21 +204,21 @@ function pulCiz(id, x, y) { var p = PULLAR[id]; return grup('translate(' + x + '
 
 /* ---------- Manzaraların adları, ön yazıları ve başlangıç cümleleri ---------- */
 var YER = {
-  hava: { ad: 'Yağmur Kayası', kume: 'gerilim', on: 'Yağmurun kıyısından selam', anlat: 'Koyu bulutların altında kayalık bir ada, ileride güneş alan su ve kırmızı bir tekne.', bas: ['Burada yağmur bir duruyor, bir başlıyor. Benim içim de', 'Bulutların arasında açık bir yer gördüm. O an'] },
-  ayrim: { ad: 'Rüzgârlı Yol Ayrımı', kume: 'gerilim', on: 'Yol ayrımından selam', anlat: 'İkiye ayrılan bir yol, ortasında tabela, eğilmiş bir ağaç ve bir uçurtma.', bas: ['Tabelanın önünde epeyce durdum, çünkü', 'Yolun biri şuraya gidiyor, öteki'] },
-  koz: { ad: 'Kor Dağı', kume: 'ofke', on: 'Kor Dağı’ndan selam', anlat: 'Akşam göğünde lav akan bir yanardağ, eteğinde koyu çam ağaçları.', bas: ['Buranın sıcağı uzaktan belli oluyor. Beni kızdıran şey', 'Dağ gürlüyor ama aslında söylemek istediği'] },
-  tas: { ad: 'Ilık Taşlar Koyu', kume: 'ofke', on: 'Soğuyan taşlardan selam', anlat: 'Tüten bir yanardağın önünde ılık bir koy, taşların arasında gelincikler.', bas: ['Eskiden lav olan taşların arasında çiçek açmış. Bende de', 'Taşlar soğuyunca şunu daha rahat söyleyebildim:'] },
-  mahalle: { ad: 'Işıklı Mahalle', kume: 'bag', on: 'Işıkları yanan mahalleden', anlat: 'Akşam vakti renkli evler, asılı ampuller, sokakta bir kedi.', bas: ['Pencerelerden birinde ışık yanıyor. İçeride', 'Bu sokakta yanımda olmasını istediğim kişi'] },
-  tel: { ad: 'Mektup Teli', kume: 'bag', on: 'Öteki yakadan selam', anlat: 'Karşılıklı kayalıklarda iki ev, aralarındaki telde asılı zarflar, altta deniz.', bas: ['Aramızda bir deniz var ama teldeki zarfta', 'Karşı yakaya bakınca aklıma gelen ilk anı'] },
-  fener: { ad: 'Gece Feneri', kume: 'kesif', on: 'Fenerin ışığından selam', anlat: 'Gecede ışığı denize uzanan bir fener, suda bir balina kuyruğu.', bas: ['Fenerin ışığı bir an suya değdi ve', 'Karanlıkta ne olduğunu en çok merak ettiğim şey'] },
-  yildiz: { ad: 'Yıldız Gözlemevi', kume: 'kesif', on: 'Yıldızların altından selam', anlat: 'Dönen yıldız izlerinin altında tepede bir gözlemevi, aşağıda ışığı yanan bir çadır.', bas: ['Gökyüzü burada yavaş yavaş dönüyor. Beni şaşırtan', 'Teleskopla baksaydım bulmak isterdim:'] },
-  ayna: { ad: 'Ayna Gölü', kume: 'kendilik', on: 'Göldeki yansımadan selam', anlat: 'Dağların yansıdığı durgun bir göl, ortasında bir kayık, üstte çiçekli bir dal.', bas: ['Suya bakınca kendime şunu sormak geldi içimden:', 'Yansımamın bana söyleyeceği nazik bir söz'] },
-  sazlik: { ad: 'Ay Işığında Sazlık', kume: 'kendilik', on: 'Sazlıktan sessizce selam', anlat: 'Dolunayın altında durgun su, kıyıda bir balıkçıl, sazlar ve nilüferler.', bas: ['Balıkçıl hiç acele etmiyor. Ben de', 'Sazların arasında saklanmak isteyen yanım'] },
-  filiz: { ad: 'Filiz Tarlası', kume: 'umut', on: 'Yeni filizlerden selam', anlat: 'Sıra sıra filizler, bir sera, yel değirmeni ve mavi bir sulama kabı.', bas: ['Daha çok küçükler ama topraktan çıkmışlar. Benim filizim', 'Bugün küçücük de olsa suladığım şey'] },
-  hindiba: { ad: 'Hindiba Tepesi', kume: 'umut', on: 'Uçuşan tohumlardan selam', anlat: 'Gün batımında tohumları uçuşan hindibalar, yeşil tepeler, küçük bir ev.', bas: ['Tohumlar uçarken içimden şunu diledim:', 'Rüzgâr alıp götürse, varmasını istediğim yer'] }
+  hava: { ad: 'Yağmur Kayası', kume: 'gerilim', on: 'Yağmurun kıyısından selam', anlat: 'Koyu bulutların altında kayalık bir ada, ileride güneş alan su ve kırmızı bir tekne.', bas: ['Burada yağmur bir duruyor, bir başlıyor. Benim içim de', 'Bulutların arasında açık bir yer gördüm. O an', 'Tekne kıyıya dönerken aklımdan geçen'] },
+  ayrim: { ad: 'Rüzgârlı Yol Ayrımı', kume: 'gerilim', on: 'Yol ayrımından selam', anlat: 'İkiye ayrılan bir yol, ortasında tabela, eğilmiş bir ağaç ve bir uçurtma.', bas: ['Tabelanın önünde epeyce durdum, çünkü', 'Yolun biri şuraya gidiyor, öteki', 'Rüzgâr beni bir yöne itiyor, ben ise'] },
+  koz: { ad: 'Kor Dağı', kume: 'ofke', on: 'Kor Dağı’ndan selam', anlat: 'Akşam göğünde lav akan bir yanardağ, eteğinde koyu çam ağaçları.', bas: ['Buranın sıcağı uzaktan belli oluyor. Beni kızdıran şey', 'Dağ gürlüyor ama aslında söylemek istediği', 'Öfkem konuşabilseydi önce şunu derdi:'] },
+  tas: { ad: 'Ilık Taşlar Koyu', kume: 'ofke', on: 'Soğuyan taşlardan selam', anlat: 'Tüten bir yanardağın önünde ılık bir koy, taşların arasında gelincikler.', bas: ['Eskiden lav olan taşların arasında çiçek açmış. Bende de', 'Taşlar soğuyunca şunu daha rahat söyleyebildim:', 'Biraz bekleyince geriye kalan şey'] },
+  mahalle: { ad: 'Işıklı Mahalle', kume: 'bag', on: 'Işıkları yanan mahalleden', anlat: 'Akşam vakti renkli evler, asılı ampuller, sokakta bir kedi.', bas: ['Pencerelerden birinde ışık yanıyor. İçeride', 'Bu sokakta yanımda olmasını istediğim kişi', 'Bu sokakta kendimi evimde hissettiren şey'] },
+  tel: { ad: 'Mektup Teli', kume: 'bag', on: 'Öteki yakadan selam', anlat: 'Karşılıklı kayalıklarda iki ev, aralarındaki telde asılı zarflar, altta deniz.', bas: ['Aramızda bir deniz var ama teldeki zarfta', 'Karşı yakaya bakınca aklıma gelen ilk anı', 'Sana söyleyemediğim ama yazabileceğim şey'] },
+  fener: { ad: 'Gece Feneri', kume: 'kesif', on: 'Fenerin ışığından selam', anlat: 'Gecede ışığı denize uzanan bir fener, suda bir balina kuyruğu.', bas: ['Fenerin ışığı bir an suya değdi ve', 'Karanlıkta ne olduğunu en çok merak ettiğim şey', 'Işık bir kez daha dönse görmek istediğim'] },
+  yildiz: { ad: 'Yıldız Gözlemevi', kume: 'kesif', on: 'Yıldızların altından selam', anlat: 'Dönen yıldız izlerinin altında tepede bir gözlemevi, aşağıda ışığı yanan bir çadır.', bas: ['Gökyüzü burada yavaş yavaş dönüyor. Beni şaşırtan', 'Teleskopla baksaydım bulmak isterdim:', 'Çadırın içinden göğe bakarken düşündüğüm'] },
+  ayna: { ad: 'Ayna Gölü', kume: 'kendilik', on: 'Göldeki yansımadan selam', anlat: 'Dağların yansıdığı durgun bir göl, ortasında bir kayık, üstte çiçekli bir dal.', bas: ['Suya bakınca kendime şunu sormak geldi içimden:', 'Yansımamın bana söyleyeceği nazik bir söz', 'Kayıktan bakınca kendimde fark ettiğim'] },
+  sazlik: { ad: 'Ay Işığında Sazlık', kume: 'kendilik', on: 'Sazlıktan sessizce selam', anlat: 'Dolunayın altında durgun su, kıyıda bir balıkçıl, sazlar ve nilüferler.', bas: ['Balıkçıl hiç acele etmiyor. Ben de', 'Sazların arasında saklanmak isteyen yanım', 'Ay ışığında sessiz kalınca duyduğum'] },
+  filiz: { ad: 'Filiz Tarlası', kume: 'umut', on: 'Yeni filizlerden selam', anlat: 'Sıra sıra filizler, bir sera, yel değirmeni ve mavi bir sulama kabı.', bas: ['Daha çok küçükler ama topraktan çıkmışlar. Benim filizim', 'Bugün küçücük de olsa suladığım şey', 'Bir ay sonra buraya gelsem görmek istediğim'] },
+  hindiba: { ad: 'Hindiba Tepesi', kume: 'umut', on: 'Uçuşan tohumlardan selam', anlat: 'Gün batımında tohumları uçuşan hindibalar, yeşil tepeler, küçük bir ev.', bas: ['Tohumlar uçarken içimden şunu diledim:', 'Rüzgâr alıp götürse, varmasını istediğim yer', 'Küçük evin kapısını çalsam beni karşılayan'] }
 };
-var ORTAK = ['Bugün aklımda kalan küçük an', 'Sana anlatmak istediğim şey', 'Burada en çok duyduğum ses'];
-var KIME = ['Kendime', 'Bir arkadaşıma', 'Okuduğum karaktere', 'Gelecek yaza'];
+var ORTAK = ['Bugün aklımda kalan küçük an', 'Sana anlatmak istediğim şey', 'Burada en çok duyduğum ses', 'Bunu kimseye söylemedim ama', 'Keşke sen de burada olsaydın, çünkü', 'Yarın için küçük bir dileğim var:'];
+var KIME = ['Kendime', 'Bir arkadaşıma', 'Aileden birine', 'Öğretmenime', 'Okuduğum karaktere', 'Gelecek yaza'];
 var CERCEVE = [['kenar', 'Krem kenarlı'], ['tam', 'Tam resim'], ['pencere', 'Oval pencere']];
 var KAGIT = '#fdf6e6', MUREKKEP = '#23395d', KAHVE = '#4a3a38';
 
@@ -258,7 +259,7 @@ function arkaYuz(k) {
   var s = kutu(0, 0, 600, 400, KAGIT), cz = ''; for (i = 1; i * ara < 312; i++) cz += 'M28 ' + Math.round(24 + i * ara) + 'H328';
   s += cizgi(cz, '#d9cdb2', 1) + cizgi('M347 26V374', '#b98a4e', 2) + yol('M347 188l6 12-6 12-6-12z', '#c8563f');
   s += '<rect x="475" y="20" width="101" height="118" fill="none" stroke="#b9ab8d" stroke-width="1.5" stroke-dasharray="5 4"/>' + (k.pul ? pulCiz(k.pul, 485, 30) : '');
-  [['Kime', k.kime], ['Kimden', k.kimden], ['Duygu', k.duygular.join(', ')]].forEach(function (e, n) { var y = 212 + n * 62; yazi.push({ t: e[0], x: 366, y: y - 20, b: 14, k: 600, r: '#7a6246' }); s += cizgi('M366 ' + (y + 12) + 'H574', '#b9ab8d', 1.4); if (e[1].trim()) yazi.push({ t: e[1].trim(), x: 366, y: y + 5, b: sigan(e[1].trim(), 21, 206), r: MUREKKEP }); });
+  [['Kime', k.kime], ['Kimden', k.kimden], ['Duygu', k.duygular.join(', ')]].forEach(function (e, n) { var y = 212 + n * 62; yazi.push({ t: e[0], x: 366, y: y - 20, b: 14, k: 600, r: '#7a6246' }); s += cizgi('M366 ' + (y + 12) + 'H574', '#b9ab8d', 1.4); var t = e[1].trim(), b = sigan(t, 21, 206); if (genislik(t, b) > 206) { while (t && genislik(t + '…', b) > 206) t = t.slice(0, -1); t += '…'; } /* en küçük boyda da sığmayan ad kırpılır */ if (t) yazi.push({ t: t, x: 366, y: y + 5, b: b, r: MUREKKEP }); });
   yazi.push({ t: YER[k.m].ad + ' · ' + DO.kumeler[YER[k.m].kume], x: 28, y: 375, b: 13.5, r: '#7a6246' });
   if (k.damga) {
     s += grup('translate(412 82) rotate(-9)', daire(0, 0, 44, 'none', 'stroke="#3a3560" stroke-width="2.6"') + daire(0, 0, 39, 'none', 'stroke="#3a3560" stroke-width="1.3"') + cizgi('M-37-11H37M-37 11H37', '#3a3560', 1.3) + kez(5, n => cizgi('M46 ' + (n * 13 - 26) + 'q9-8 18 0t18 0 18 0 18 0 18 0 18 0', '#3a3560', 2.2)), .82);
@@ -297,12 +298,12 @@ DO.atolye.ekle({ id: 'kartpostal', ad: 'Duygu Kartpostalı', oda: 'uret', ikon: 
     on.innerHTML = svgYap(onYuz(k, 'kp-on'), true, e('Kartın ön yüzü, ' + y.ad + ': ' + y.anlat + (k.on.trim() ? ' Üstündeki yazı: ' + k.on.trim() : '')));
     ark.innerHTML = svgYap(arkaYuz(k), true, e('Kartın arka yüzü. ' + (k.mesaj.trim() || 'Yazı alanı boş.') + (k.pul ? ' Pul: ' + PULLAR[k.pul][0] + '.' : ' Pul yeri boş.') + (k.damga ? ' Damgalandı.' : '')));
   }
-  function degisti() { var b = DO.$('.at-bitis', kok); if (b) b.remove(); ciz(); sakla(); }
+  function degisti() { var b = DO.$('.at-bitis', kok); if (b) b.remove(); ciz(); sakla(); ileriYaz(); }
 
   /* 1. Manzara */
   function radyo(ad, deger, secili, sinif, ic, f) { return el('label', { class: sinif }, [el('input', { type: 'radio', name: 'kp-' + ad, value: deger, checked: secili, onchange: f })].concat(ic)); }
   function resim(svg, sinif) { return el('span', { class: sinif, 'aria-hidden': 'true', html: svg }); }
-  function manzaraSec(m) { if (!k.on.trim() || k.on === YER[k.m].on) { k.on = YER[m].on; onAlan.value = k.on; } k.m = m; cipCiz(); basCiz(); degisti(); }
+  function manzaraSec(m) { basSayfa = 0; if (!k.on.trim() || k.on === YER[k.m].on) { k.on = YER[m].on; onAlan.value = k.on; } k.m = m; cipCiz(); basCiz(); degisti(); }
   var manzaralar = el('div', { class: 'kp-adalar', role: 'radiogroup', 'aria-label': 'Manzara' }, Object.keys(DO.kumeler).map(function (u) {
     return el('div', { class: 'kp-ada', 'data-kume': u }, [el('p', {}, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), DO.kumeler[u]]), el('div', {}, SIRA.filter(m => YER[m].kume === u).map(function (m) {
       return radyo('m', m, k.m === m, 'kp-sec', [resim('<svg viewBox="0 0 600 400">' + CIZ[m]('kp-m' + m) + '</svg>', 'kp-kucuk'), YER[m].ad], function () { manzaraSec(m); cevir(false); });
@@ -321,12 +322,16 @@ DO.atolye.ekle({ id: 'kartpostal', ad: 'Duygu Kartpostalı', oda: 'uret', ikon: 
   })), onA.kutu];
 
   /* 3. Arka yüz */
-  var kimeA = alan('kime', 'Kime?', k.kime, 28, false, function (v) { k.kime = v; }), mesajA = alan('mesaj', 'Kartın yazısı', k.mesaj, 240, true, function (v) { k.mesaj = v; sayac(); }), kimdenA = alan('kimden', 'Kimden? (takma ad da olur)', k.kimden, 28, false, function (v) { k.kimden = v; });
+  var kimeA = alan('kime', 'Kime?', k.kime, 28, false, function (v) { k.kime = v; kimeCiz(); }), mesajA = alan('mesaj', 'Kartın yazısı', k.mesaj, 240, true, function (v) { k.mesaj = v; sayac(); }), kimdenA = alan('kimden', 'Kimden? (takma ad da olur)', k.kimden, 28, false, function (v) { k.kimden = v; });
   var kalan = el('p', { class: 'kucuk soluk kp-kalan' }), baslar = el('div', { class: 'kp-baslar' }), cipler = el('div', { class: 'kp-cipler', role: 'group', 'aria-label': 'Karttaki duygular' }), baska = el('select', { class: 'alan', id: 'kp-baska', onchange: function () { var v = baska.value; if (v) duyguSec(v, true); } });
-  function sayac() { kalan.textContent = 'Kartta ' + (240 - mesajA.g.value.length) + ' harflik yer var.'; }
+  var kimeler = el('div', { class: 'at-dugmeler kp-kime', role: 'group', 'aria-label': 'Hazır seçenekler' }, KIME.map(t => el('button', { type: 'button', class: 'kp-cip', 'data-ad': t, onclick: function () { kimeA.g.value = t; k.kime = t; kimeCiz(); degisti(); } }, t)));
+  function kimeCiz() { Array.from(kimeler.children).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.ad === k.kime.trim())); }); }
+  function sayac() { var n = 240 - mesajA.g.value.length; kalan.textContent = n > 0 ? 'Kartta ' + n + ' harflik yer var.' : 'Kart doldu. Bir şey eklemek için biraz kısaltman gerek.'; }
   function basCiz() {
-    baslar.replaceChildren.apply(baslar, YER[k.m].bas.concat(ORTAK[SIRA.indexOf(k.m) % 3]).map(c => dugme('kp-bas', a.ikon('pen-line'), c, function () { var g = mesajA.g, v = g.value.trim(); if (v.length + c.length > 236) { a.bildir('Kartta bu cümleye yer kalmadı.'); return; } g.value = (v ? v + '\n' : '') + c + ' '; g.dispatchEvent(new Event('input', { bubbles: true })); g.focus(); g.setSelectionRange(g.value.length, g.value.length); })));
+    var h = YER[k.m].bas.concat(ORTAK), n = Math.ceil(h.length / 3); basSayfa %= n;
+    baslar.replaceChildren.apply(baslar, h.slice(basSayfa * 3, basSayfa * 3 + 3).map(c => dugme('kp-bas', a.ikon('pen-line'), c, function () { var g = mesajA.g, v = g.value.trim(); if (v.length + c.length > 236) { a.bildir('Kartta bu cümleye yer kalmadı.'); return; } g.value = (v ? v + '\n' : '') + c + ' '; g.dispatchEvent(new Event('input', { bubbles: true })); g.focus(); g.setSelectionRange(g.value.length, g.value.length); })));
   }
+  var basSayfa = 0, baskaBas = dugme('dugme sade kp-sol', a.ikon('refresh-cw'), 'Başka cümleler göster', function () { basSayfa++; basCiz(); a.bildir('Üç yeni cümle geldi.'); });
   function duyguSec(d, odak) {
     var i = k.duygular.indexOf(d); if (i >= 0) k.duygular.splice(i, 1); else if (k.duygular.length > 2) { a.bildir('Kartta üç duyguluk yer var. Birini çıkarıp bunu ekleyebilirsin.'); cipCiz(); return; } else k.duygular.push(d);
     cipCiz(); degisti(); if (!odak) { var b = cipler.querySelector('[data-ad="' + d + '"]'); if (b) b.focus(); }
@@ -336,9 +341,9 @@ DO.atolye.ekle({ id: 'kartpostal', ad: 'Duygu Kartpostalı', oda: 'uret', ikon: 
     cipler.replaceChildren.apply(cipler, l.map(function (d) { var v = k.duygular.indexOf(d.ad) >= 0; return el('button', { type: 'button', class: 'kp-cip', 'data-kume': d.kume, 'data-ad': d.ad, 'aria-pressed': String(v), onclick: function () { duyguSec(d.ad); } }, [v ? a.ikon('check') : el('span', { class: 'nokta', 'aria-hidden': 'true' }), d.ad]); }));
     baska.replaceChildren(el('option', { value: '' }, 'Başka bir duygu ekle')); DO.duygular.forEach(function (d) { if (l.indexOf(d) < 0) baska.append(el('option', { value: d.ad }, d.ad)); });
   }
-  var arkaPanel = [kimeA.kutu, el('div', { class: 'at-dugmeler kp-kime' }, KIME.map(t => el('button', { type: 'button', class: 'kp-cip', onclick: function () { kimeA.g.value = t; k.kime = t; degisti(); } }, t))),
-    mesajA.kutu, kalan, el('p', { class: 'kp-ara' }, 'Başlamak zorsa bir cümle al, devamını sen getir:'), baslar,
-    el('p', { class: 'kp-ara' }, 'Bu kartta hangi duygu var? Birden çok da olabilir.'), cipler, el('label', { class: 'gizli-metin', for: 'kp-baska' }, 'Başka bir duygu ekle'), baska, kimdenA.kutu];
+  var arkaPanel = [kimeA.kutu, kimeler,
+    mesajA.kutu, kalan, el('p', { class: 'kp-ara' }, 'Başlamak zorsa bir cümle al, devamını sen getir:'), baslar, baskaBas,
+    el('p', { class: 'kp-ara' }, 'Bu kartta hangi duygu var? En çok üç tane seçebilirsin.'), cipler, el('label', { class: 'gizli-metin', for: 'kp-baska' }, 'Başka bir duygu ekle'), baska, kimdenA.kutu];
 
   /* 4. Pul ve damga */
   var pullar = el('div', { class: 'kp-pullar', role: 'radiogroup', 'aria-label': 'Pul' }, Object.keys(PULLAR).map(p => radyo('p', p, k.pul === p, 'kp-sec', [resim('<svg viewBox="-3 -3 88 105">' + pulCiz(p, 0, 0) + '</svg>', 'kp-pul'), PULLAR[p][0]], function () { k.pul = p; degisti(); cevir(true); })));
@@ -346,20 +351,22 @@ DO.atolye.ekle({ id: 'kartpostal', ad: 'Duygu Kartpostalı', oda: 'uret', ikon: 
   var cikti = el('div', { class: 'at-dugmeler' }, [dugme('dugme ikincil', a.ikon('download'), 'İki yüzü resim olarak indir', indir), cerceveli ? null : dugme('dugme ikincil', a.ikon('printer'), 'Yazdır', yazdir)]);
 
   /* Adımlar */
-  var ADIM = [['Manzara', 'Kart nereden geliyor?', [manzaralar, dugme('dugme sade kp-sol', a.ikon('dices'), 'Benim yerime seç', function () { var m = cek(k.m); DO.$('[value=' + m + ']', manzaralar).checked = true; manzaraSec(m); cevir(false); a.bildir(YER[m].ad + ' seçildi.'); })]], ['Ön yüz', 'Resmin çevresi ve yazısı', onPanel], ['Arka yüz', 'Arkasına ne yazacaksın?', arkaPanel], ['Pul', 'Bir pul yapıştır', [pullar, cikti]]];
+  var bosNot = el('p', { class: 'not kp-bos' }, 'Arka yüz henüz boş. İstersen “Arka yüz” bölümüne dönüp bir iki cümle yaz. Yalnızca resimli bir kart da olur.');
+  var IPUCU = ['Bugünkü hâline en yakın yeri seç. Doğru ya da yanlış manzara yok.', 'Çerçeveyi seç. İstersen selam yazısını kendi sözünle değiştir.', 'Kısa yaz, kart küçük. Bu kartı kimseye göstermek zorunda değilsin.', 'Pulunu seç, sonra damgayı bas. Damgadan sonra da yazını düzeltebilirsin.'];
+  var ADIM = [['Manzara', 'Kart nereden geliyor?', [manzaralar, dugme('dugme sade kp-sol', a.ikon('dices'), 'Benim yerime seç', function () { var m = cek(k.m); DO.$('[value=' + m + ']', manzaralar).checked = true; manzaraSec(m); cevir(false); a.bildir(YER[m].ad + ' seçildi.'); })]], ['Ön yüz', 'Resmin çevresi ve yazısı', onPanel], ['Arka yüz', 'Arkasına ne yazacaksın?', arkaPanel], ['Pul', 'Bir pul yapıştır', [pullar, bosNot, cikti]]];
   var sekme = el('div', { class: 'kp-sekme', role: 'tablist', 'aria-label': 'Kartın bölümleri' }, ADIM.map((s, i) => el('button', { type: 'button', role: 'tab', id: 'kp-t' + i, 'aria-controls': 'kp-p' + i, onclick: function () { git(i); }, onkeydown: function (e) { var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: 3 }[e.key]; if (n == null) return; e.preventDefault(); git((n + 4) % 4); sekme.children[adim].focus(); } }, s[0])));
-  var paneller = ADIM.map((s, i) => el('section', { class: 'kp-panel', role: 'tabpanel', id: 'kp-p' + i, 'aria-labelledby': 'kp-t' + i, tabindex: '-1' }, [el('h3', {}, s[1])].concat(s[2])));
+  var paneller = ADIM.map((s, i) => el('section', { class: 'kp-panel', role: 'tabpanel', id: 'kp-p' + i, 'aria-labelledby': 'kp-t' + i, tabindex: '-1' }, [el('h3', {}, s[1]), el('p', { class: 'soluk kp-ipucu' }, IPUCU[i])].concat(s[2])));
   var ileri = el('button', { type: 'button', class: 'dugme kp-ileri', onclick: function () { if (adim < 3) { git(adim + 1); paneller[adim].focus({ preventScroll: true }); kok.scrollIntoView({ block: 'start', behavior: a.sakin ? 'auto' : 'smooth' }); } else if (k.damga) bitti(); else damgala(); } });
   function git(i) {
     adim = i; Array.from(sekme.children).forEach(function (b, n) { b.setAttribute('aria-selected', String(n === i)); b.tabIndex = n === i ? 0 : -1; paneller[n].hidden = n !== i; });
     cevir(i > 1); ileriYaz();
   }
-  function ileriYaz() { cikti.hidden = !k.damga; ileri.replaceChildren(adim < 3 ? 'Devam et' : k.damga ? 'Kartı tamamla' : 'Damgayı bas', adim < 3 ? a.ikon('arrow-right') : k.damga ? a.ikon('check') : a.ikon('stamp')); }
+  function ileriYaz() { cikti.hidden = !k.damga; bosNot.hidden = !!k.mesaj.trim() || !!k.damga; ileri.replaceChildren(adim < 3 ? 'Devam et' : k.damga ? 'Kartı tamamla' : 'Damgayı bas', adim < 3 ? a.ikon('arrow-right') : k.damga ? a.ikon('check') : a.ikon('stamp')); }
 
   function damgala() {
     if (basiliyor) return; if (!k.pul) { a.bildir('Önce bir pul seç, damga onun üstüne basılacak.'); var p = DO.$('input', pullar); p.focus(); return; }
     var t = new Date(), iki = n => (n < 10 ? '0' : '') + n, tarih = iki(t.getDate()) + '.' + iki(t.getMonth() + 1) + '.' + t.getFullYear(); cevir(true);
-    function vur() { k.damga = tarih; sonD.hidden = true; basiliyor = false; a.nota(92, .22, { tur: 'triangle', guc: .3 }); degisti(); ileriYaz(); }
+    function vur() { k.damga = tarih; sonD.hidden = true; basiliyor = false; a.nota(92, .22, { tur: 'triangle', guc: .3 }); degisti(); a.bildir('Kart damgalandı: ' + tarih); }
     if (a.sakin) { vur(); bitti(); return; }
     basiliyor = true; masa.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     a.sonra(function () { // önce kart dönsün, sonra damga insin
@@ -368,8 +375,9 @@ DO.atolye.ekle({ id: 'kartpostal', ad: 'Duygu Kartpostalı', oda: 'uret', ikon: 
     }, 420);
   }
   function bitti() {
-    var m = k.mesaj.trim();
-    a.bitir({ baslik: 'Kartın yola hazır', metin: (m ? '' : 'Arkası boş kalan bir kart da olur, bazen resim yeter. ') + 'Bu kart yalnızca bu cihazda duruyor, kimseye gönderilmedi. İndirip saklayabilir ya da elden verebilirsin. Kendine yazdıysan sende kalsın.', duygular: k.duygular.slice(), not: m ? 'Kartpostal, ' + YER[k.m].ad + (k.kime.trim() ? ' (' + k.kime.trim() + ')' : '') + ': ' + m : null });
+    var m = k.mesaj.trim(), y = YER[k.m], kime = k.kime.trim(), sec = k.duygular.slice();
+    if (!sec.length) sec = DO.duygular.filter(d => d.kume === y.kume).slice(0, 3).map(d => d.ad);
+    a.bitir({ baslik: 'Kartın yola hazır', metin: y.ad + ' kartın damgalandı' + (kime ? ' (kime: ' + kime + ')' : '') + '. ' + (m ? 'İçinden geçeni bir yere koydun ve ona söz buldun. ' : 'Arkası boş kalan bir kart da olur, bazen resim yeter. ') + (k.duygular.length ? '' : 'Karta duygu yazmadın. Aşağıda bu manzaranın sözcükleri var, biri sana uyuyorsa defterine ekleyebilirsin. ') + 'Kart yalnızca bu cihazda duruyor, kimseye gönderilmedi. Pul bölümündeki düğmelerle indirebilir' + (cerceveli ? '' : ' ya da yazdırıp elden verebilir') + 'sin. Kendine yazdıysan sende kalsın.', duygular: sec, not: m ? 'Kartpostal, ' + y.ad + (kime ? ' (' + kime + ')' : '') + ': ' + m : null });
   }
 
   /* İndir ve yazdır */
@@ -393,7 +401,7 @@ DO.atolye.ekle({ id: 'kartpostal', ad: 'Duygu Kartpostalı', oda: 'uret', ikon: 
   function doldur() {
     var b = DO.$('.at-bitis', kok); if (b) b.remove(); onAlan.value = k.on; kimeA.g.value = k.kime; mesajA.g.value = k.mesaj; kimdenA.g.value = k.kimden;
     [['m', k.m], ['c', k.c], ['p', k.pul]].forEach(function (n) { DO.$$('[name=kp-' + n[0] + ']', kok).forEach(function (r) { r.checked = r.value === n[1]; }); });
-    sayac(); basCiz(); cipCiz(); ciz();
+    sayac(); kimeCiz(); basCiz(); cipCiz(); ciz();
   }
 
   kok.append(el('p', { class: 'giris' }, 'Duygunun bir yeri olsaydı oradan nasıl bir kart atardın? Manzaranı seç, arkasını yaz, damgala.'),

@@ -42,6 +42,8 @@
 .at-harf-fenerleri .hf-soz{position:relative;width:100%;min-height:48px;display:grid;place-items:center;padding:6px 16px 8px;background:#0e1230;text-align:center;font-size:1rem;line-height:1.4;text-wrap:balance}
 .at-harf-fenerleri .hf-harita{display:grid;gap:12px;scroll-margin-top:8px}
 .at-harf-fenerleri .hf-resim{border-radius:var(--kose);overflow:hidden}.at-harf-fenerleri .hf-resim svg{display:block;width:100%;height:auto}
+.at-harf-fenerleri .hf-ugrayan{display:grid;gap:10px}.at-harf-fenerleri .hf-ugrayan>p:first-child{font-weight:600}
+.at-harf-fenerleri .hf-ugrayan .dugme[aria-pressed=true]{background:var(--ana);border-color:var(--ana);color:var(--ana-ustu)}
 @keyframes hf-yuz{from{transform:translateY(-4px) rotate(-1.5deg)}to{transform:translateY(5px) rotate(1.5deg)}}
 @keyframes hf-parla{from{transform:scale(2.4);opacity:.2}to{transform:none;opacity:1}}
 @keyframes hf-belir{from{opacity:0}}

@@ -122,3 +122,7 @@
 .at-evde-sohbet .es-b-soru{font:600 13pt/1.36 var(--okuma)}
 .at-evde-sohbet .es-b-ek{margin-top:auto;font:400 9.5pt/1.4 var(--yazi);color:#4a4a42}
 }
+/* Kart sayacı, söz ilerlemesi */
+.at-evde-sohbet .es-kim{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px}
+.at-evde-sohbet .es-kacinci{font-weight:500}
+.at-evde-sohbet .es-sozsay{font-size:.9375rem}

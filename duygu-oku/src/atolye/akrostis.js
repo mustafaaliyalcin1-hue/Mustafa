@@ -45,7 +45,9 @@ var BASLAR = {
   T: 'Tam o sırada|Tozlu bir|Trenin penceresinden|Tek başıma|Tepeden bakınca|Taşların arasında', U: 'Uzaktan|Uçurtmamın ipi|Unuttuğum|Uykumun arasında|Usulca|Uzun bir yolun', 'Ü': 'Üstünde yıldızlar|Üç adım sonra|Üşüyen ellerim|Üzüm asmasının altında|Ürkek bir|Ütüsüz bir bulut',
   V: 'Vapurun arkasında|Ve sonra|Vakit geçerken|Vazgeçmeden|Var gibi yok gibi|Vadinin dibinde', Y: 'Yarın belki|Yağmurdan önce|Yastığımın altında|Yavaşça|Yolun yarısında|Yaprak gibi', Z: 'Zil çalınca|Zaman durmuş gibi|Zarfın içinde|Zeytin dalında|Zor bir günün ardından|Zıplayarak'
 };
-var ILHAM = ['“{d}” bir eşya olsaydı evin neresinde dururdu?', 'Bu sözcüğün bir sesi olsa nasıl çıkardı?', 'Bu dizede bir renk geçsin.', '“{d}” bir hayvan olsa nasıl yürürdü?', 'Duyguyu adıyla söylemeden göster: eller ne yapıyor?', 'Bu dizeye bir koku koy.', 'Günün hangi saatindesin? Işık nasıl?', 'Bu dize bir soru olabilir.', 'Birine sesleniyormuş gibi yaz: “sen” de.', 'Küçücük bir ayrıntı seç: düğme, kırıntı, damla.', 'Bir benzetme dene: … gibi.', '“{d}” kapıyı çalsa ona ne derdin?', 'Bir şeyi tersine çevir: taş yüzsün, kuş yürüsün.'];
+var ILHAM = ['“{d}” bir eşya olsaydı evin neresinde dururdu?', 'Bu sözcüğün bir sesi olsa nasıl çıkardı?', 'Bu dizede bir renk geçsin.', '“{d}” bir hayvan olsa nasıl yürürdü?', 'Duyguyu adıyla söylemeden göster: eller ne yapıyor?', 'Bu dizeye bir koku koy.', 'Günün hangi saatindesin? Işık nasıl?', 'Bu dize bir soru olabilir.', 'Birine sesleniyormuş gibi yaz: “sen” de.', 'Küçücük bir ayrıntı seç: düğme, kırıntı, damla.', 'Bir benzetme dene: … gibi.', '“{d}” kapıyı çalsa ona ne derdin?', 'Bir şeyi tersine çevir: taş yüzsün, kuş yürüsün.', '“{d}” hava durumu olsaydı gökyüzü nasıl olurdu?', 'Bu dizede bir ses duyulsun: tıkırtı, uğultu, fısıltı.', 'Bedeninde nerede duruyor? Boğazda mı, midede mi, avuçta mı?', 'Bu dizeyi tek bir sözcükle bitirmeyi dene.', 'Bir yer adı koy: merdiven, durak, balkon.', 'Son dizede küçük bir değişiklik olsun: bir şey açılsın ya da dinsin.'];
+// Buzdolabı için kuruluş fikirleri
+var FIKIR = ['Bir yer, bir eylem ve “gibi” ile başla: sokak · bekler · gibi.', 'Aynı sözcüğü iki satırın başına koy; şiir kendiliğinden ritim bulur.', 'İlk satır bir soru olsun, son satır onu yanıtlamasın.', 'Bir duygu mıknatısı seç, yanına hiç yakışmayacak bir eşya koy.', 'Her satırda en çok üç mıknatıs kullan. Azı da yeter.', 'Bir eylemin zamanını değiştir: “bekler” yerine “bekledi” ne söylüyor?', '“ben” ile başla, “biz” ile bitir.', 'Bir rengi, bir sesi ve bir saati aynı şiire sığdır.', 'Bir satırı tek mıknatısla bırak; boşluk da şiirin parçasıdır.'];
 
 // Mıknatıslar. "ad/yumuşamış/ünlü" isim, "!kök/geniş zaman/yumuşamış" eylem, "~söz" ek almayan parça
 var KUTU = {
@@ -195,7 +197,7 @@ DO.atolye.ekle({
   // Siler; hemen ardından aynı düğme geri getirir
   function silDugmesi(ad, al, uygula) {
     var eski = null, b = dugme('dugme sade', null, function () { var e = eski, v = e ? null : al(); if (!e && !v) return; uygula(e); eski = v; sakla(); yaz(); });
-    function yaz() { b.replaceChildren(a.ikon(eski ? 'undo-2' : 'eraser'), eski ? 'Geri getir' : ad); } b.sifirla = function () { if (eski) { eski = null; yaz(); } }; yaz(); return b;
+    function yaz() { b.replaceChildren(eski ? a.ikon('undo-2') : a.ikon('eraser'), eski ? 'Geri getir' : ad); } b.sifirla = function () { if (eski) { eski = null; yaz(); } }; yaz(); return b;
   }
   function harfler() { var s = SOZLER[D.soz]; return Array.from(s && s.h || buyuk(D.soz)); }
   function dizeler() { return D.dize[D.soz] || (D.dize[D.soz] = harfler().map(function () { return ''; })); }
@@ -234,14 +236,15 @@ DO.atolye.ekle({
   }
   function heceYazi(s) { var n = heceSay(s); return D.olcu ? n + ' / ' + D.olcu + ' hece' : n + ' hece'; }
   function tezgahCiz() {
-    var H = harfler(), Z = dizeler(), satirlar = [], not = el('li', { class: 'ak-not' }), notHarf = '', onerSira = [];
+    var H = harfler(), Z = dizeler(), satirlar = [], not = el('li', { class: 'ak-not' }), notHarf = '', onerSira = [], ilerleme = el('p', { class: 'ak-ilerleme' });
+    function ilerle() { var n = Z.filter(function (x) { return x && x.trim(); }).length; ilerleme.textContent = n === H.length ? 'Bütün harfler doldu. Baştan sona bir kez sesli oku, sonra sayfasını tasarla.' : n ? H.length + ' dizeden ' + n + ' tanesi yazıldı. Sırayla gitmen gerekmiyor; iki dize sayfa için yeter.' : 'İstediğin harften başla. Takılırsan sarı nottaki dize başlarına dokun.'; }
     var ol = el('ol', { class: 'ak-dizeler' }, H.map(function (h, i) {
       var say = el('span', { class: 'ak-say', id: 'ak-say-' + i }), bon = el('span', { class: 'ak-boncuk', 'aria-hidden': 'true' });
       var t = el('textarea', { rows: 1, maxlength: 90, spellcheck: 'false', 'aria-label': (i + 1) + '. dize, ' + h + ' harfi', 'aria-describedby': 'ak-say-' + i, placeholder: h === 'Ğ' ? 'içinde ğ geçen bir dize' : h + ' ile başlasın' });
       t.value = Z[i] || '';
       function boy() { t.style.height = 'auto'; t.style.height = Math.max(44, t.scrollHeight) + 'px'; }
       function yenile() { say.textContent = heceYazi(t.value); boncuk(bon, heceSay(t.value)); boy(); }
-      t.addEventListener('input', function () { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' '); Z[i] = t.value; sakla(); yenile(); notMetin(); });
+      t.addEventListener('input', function () { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n\s*/g, ' '); Z[i] = t.value; sakla(); yenile(); notMetin(); ilerle(); });
       t.addEventListener('focus', function () { odakSatir = i; notKoy(); });
       t.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (satirlar[i + 1]) satirlar[i + 1].t.focus(); });
       var li = el('li', { class: 'ak-dize' }, [el('span', { class: 'ak-harf', 'aria-hidden': 'true', style: '--i:' + i + ';--d:' + ((i * 37) % 5 - 2) * .8 + 'deg' }, h), el('span', { class: 'ak-yaz' }, [t, el('span', { class: 'ak-alt' }, [bon, say])])]);
@@ -259,7 +262,7 @@ DO.atolye.ekle({
       var s = satirlar[odakSatir], m = s.t.value.trim(), n = heceSay(m), ilk = buyuk((m.match(/[a-zçğıöşüâîûA-ZÇĞİÖŞÜÂÎÛ]/) || [''])[0]), p = [];
       bol.hidden = !m; bol.textContent = m ? heceliYaz(m) : '';
       if (m && s.h !== 'Ğ' && ilk && ilk.replace('Â', 'A').replace('Î', 'İ').replace('Û', 'U') !== s.h) p.push('Bu dize ' + ilk + ' ile başlıyor. Akrostişte ' + s.h + ' okunsun istersen başına ' + s.h + ' ile başlayan bir sözcük ekle.');
-      if (D.olcu && m) p.push(n < D.olcu ? D.olcu + ' heceye ' + (D.olcu - n) + ' hece var.' : n === D.olcu ? 'Tam ' + D.olcu + ' hece. Bir de sesli oku, nerede duruyorsun?' : (n - D.olcu) + ' hece uzun. Bir sözcüğü kısaltabilir ya da böyle bırakabilirsin.');
+      if (D.olcu && m) p.push(n < D.olcu ? D.olcu + ' heceye ' + (D.olcu - n) + ' hece kaldı.' : n === D.olcu ? 'Tam ' + D.olcu + ' hece. Bir de sesli oku, nerede duruyorsun?' : (n - D.olcu) + ' hece uzun. Bir sözcüğü kısaltabilir ya da böyle bırakabilirsin.');
       ipucu.hidden = !p.length; ipucu.textContent = p.join(' ');
     }
     not.append(notBas, cipler, ilham, bol, ipucu);
@@ -267,13 +270,13 @@ DO.atolye.ekle({
 
     var ornekVar = SOZLER[D.soz], ornek = el('div', { class: 'ak-ornek', id: 'ak-ornek', hidden: true }, ornekVar ? [el('p', { class: 'kucuk' }, 'Başka birinin elinden çıkmış bir “' + D.soz + '”. Seninki bambaşka olabilir.'), el('p', { class: 'ak-ornek-siir' }, ornekVar.o.split('|').reduce(function (d, x) { return d.concat([el('b', {}, x.charAt(0)), x.slice(1), el('br')]); }, []))] : null);
     var ornekD = ornekVar ? dugme('dugme sade', [a.ikon('book-open'), 'Bir örnek oku'], function () { ornek.hidden = !ornek.hidden; ornekD.setAttribute('aria-expanded', String(!ornek.hidden)); }, { 'aria-expanded': 'false', 'aria-controls': 'ak-ornek' }) : null;
-    var sil = silDugmesi('Dizeleri sil', function () { return Z.some(Boolean) && Z; }, function (eski) { Z = D.dize[D.soz] = eski || Z.map(function () { return ''; }); satirlar.forEach(function (s, i) { s.t.value = Z[i]; s.yenile(); }); notMetin(); });
+    var sil = silDugmesi('Dizeleri sil', function () { return Z.some(Boolean) && Z; }, function (eski) { Z = D.dize[D.soz] = eski || Z.map(function () { return ''; }); satirlar.forEach(function (s, i) { s.t.value = Z[i]; s.yenile(); }); notMetin(); ilerle(); });
     ol.addEventListener('input', sil.sifirla);
     var yaprak = el('div', { class: 'ak-yaprak' }, ol);
     alan.replaceChildren(el('div', { class: 'ak-ust' }, [el('h3', {}, D.soz), dugme('dugme ikincil', [a.ikon('undo-2'), 'Başka sözcük'], function () { D.soz = ''; sakla(); ciz(); odak(alan.querySelector('.ak-goz')); })]),
-      olcuSec(function () { satirlar.forEach(function (s) { s.yenile(); }); notMetin(); }), el('div', { class: 'ak-tezgah' }, yaprak),
+      olcuSec(function () { satirlar.forEach(function (s) { s.yenile(); }); notMetin(); }), el('div', { class: 'ak-tezgah' }, yaprak), ilerleme,
       el('div', { class: 'at-dugmeler' }, [dugme('dugme', [a.ikon('palette'), 'Sayfasını tasarla'], sayfayaGec), ornekD, sil]), ornek);
-    satirlar.forEach(function (s) { a.guvenli(s.t); s.yenile(); }); odakSatir = Math.min(odakSatir, H.length - 1); notKoy();
+    satirlar.forEach(function (s) { a.guvenli(s.t); s.yenile(); }); odakSatir = Math.min(odakSatir, H.length - 1); notKoy(); ilerle();
   }
 
   /* Buzdolabı */
@@ -286,7 +289,9 @@ DO.atolye.ekle({
     var temizle = silDugmesi('Kapağı boşalt', function () { return varMi() && D.kapi; }, function (eski) { D.kapi = eski || bosKapi(); D.satir = 0; sec = null; dolapYenile(); });
     function varMi() { return D.kapi.some(function (r) { return r.length; }); }
     dolapYenile = function () { if (varMi()) temizle.sifirla(); raflarCiz(); ekCiz(); };
+    var fikirNo = Math.floor(Math.random() * FIKIR.length), fikirM = el('span', {}, FIKIR[fikirNo]);
     alan.replaceChildren(el('p', { class: 'soluk' }, 'Bir satır seç, tepsiden mıknatıslara dokun. Kapaktaki bir mıknatısa dokunursan ekini, zamanını ve yerini değiştirebilirsin.'),
+      el('p', { class: 'ak-fikir' }, [el('span', {}, [el('strong', {}, 'Fikir: '), fikirM]), dugme('ak-cip ak-baska', [a.ikon('refresh-cw'), 'Başka fikir'], function () { fikirNo = (fikirNo + 1) % FIKIR.length; fikirM.textContent = FIKIR[fikirNo]; haber.textContent = FIKIR[fikirNo]; })]),
       el('div', { class: 'ak-dolap' }, [el('div', { class: 'ak-buzluk', 'aria-hidden': 'true', html: '<span class="ak-kol"></span><svg viewBox="0 0 80 60"><g transform="rotate(-5 40 30)"><path d="M14 8h52v42H14z" fill="#fffdf6"/><path d="M18 12h44v28H18z" fill="#7fb0b4"/><path d="M18 32q11-7 22 0t22 0v8H18z" fill="#2f6f79"/><path d="M31 28h20l-4 7H35z" fill="#fffaf0"/><path d="M41 15v12h-9z" fill="#e8693b"/></g><circle cx="40" cy="8" r="5" fill="#c9423a"/></svg>' }), el('span', { class: 'ak-kol ak-kol2', 'aria-hidden': 'true' }), kapiD]),
       ekD, tepsiD, el('div', { class: 'at-dugmeler' }, [dugme('dugme', [a.ikon('palette'), 'Sayfasını tasarla'], sayfayaGec), temizle]));
     dolapYenile(); tepsiCiz();
@@ -305,7 +310,7 @@ DO.atolye.ekle({
   function odakla(i, j) { var b = kapiD.querySelector('[data-i="' + i + '"][data-j="' + j + '"]'); odak(b); }
   function koy(s) { var r = D.kapi[D.satir]; if (r.length >= 9) { a.bildir('Bu satır doldu. Başka bir satır seçebilirsin.'); return; } r.push({ s: s }); sec = null; sakla(); dolapYenile(); haber.textContent = yazi({ s: s }) + ' ' + (D.satir + 1) + '. satıra kondu.'; }
   function tasi(di, dj) {
-    var i = sec[0], j = sec[1], m = D.kapi[i][j], hi = i + di, hj = di ? D.kapi[hi].length : j + dj; D.kapi[i].splice(j, 1); D.kapi[hi].splice(hj, 0, m); sec = [hi, hj]; D.satir = hi; sakla(); dolapYenile();
+    var i = sec[0], j = sec[1], m = D.kapi[i][j], hi = i + di, hj = di ? D.kapi[hi].length : j + dj; D.kapi[i].splice(j, 1); D.kapi[hi].splice(hj, 0, m); sec = [hi, hj]; D.satir = hi; sakla(); dolapYenile(); haber.textContent = yazi(m) + ' ' + (hi + 1) + '. satırda ' + (hj + 1) + '. sıraya geçti.';
   }
   function ekCiz() {
     ekD.hidden = !sec; if (!sec) { ekD.replaceChildren(); return; }
@@ -321,7 +326,7 @@ DO.atolye.ekle({
     function ok(ik, ad, kapali, f) { return dugme('ak-ok', ik, function () { f(); var b = ekD.querySelector('[aria-label="' + ad + '"]'); if (b && !b.disabled) odak(b); else if (sec) odakla(sec[0], sec[1]); }, { 'aria-label': ad, disabled: kapali }); }
     ekD.replaceChildren(el('div', { class: 'ak-ek-ust' }, [el('p', {}, ['Seçili mıknatıs: ', el('strong', {}, yazi(m))]), el('div', { class: 'ak-oklar' }, [
       ok(a.ikon('arrow-left'), 'Sola al', j === 0, function () { tasi(0, -1); }), ok(a.ikon('arrow-right'), 'Sağa al', j === D.kapi[i].length - 1, function () { tasi(0, 1); }), ok(a.ikon('arrow-up'), 'Üst satıra al', i === 0, function () { tasi(-1, 0); }), ok(a.ikon('arrow-down'), 'Alt satıra al', i === SATIR - 1, function () { tasi(1, 0); }),
-      dugme('ak-ok ak-genis', [a.ikon('x'), 'Kapaktan al'], function () { D.kapi[i].splice(j, 1); sec = null; sakla(); dolapYenile(); odak(kapiD.children[i].firstChild); })])]),
+      dugme('ak-ok ak-genis', [a.ikon('x'), 'Kapaktan al'], function () { D.kapi[i].splice(j, 1); sec = null; sakla(); dolapYenile(); odak(kapiD.children[i].firstChild); haber.textContent = yazi(m) + ' kapaktan alındı.'; })])]),
       secenek.length ? el('div', { class: 'ak-sekiller', role: 'group', 'aria-label': 'Sözcüğün biçimi' }, secenek) : el('p', { class: 'kucuk soluk' }, 'Bu parça ek almıyor; yerini değiştirebilirsin.'));
   }
   function tepsiCiz() {
@@ -371,13 +376,21 @@ DO.atolye.ekle({
     var bas = kutu('Başlık', 'ak-baslik', D.baslik[anahtar], 32, function (x) { D.baslik[anahtar] = x; }), im = kutu('İmza (istersen)', 'ak-imza', D.imza, 24, function (x) { D.imza = x; });
     var h3 = el('h3', { tabindex: '-1' }, 'Şiirine bir sayfa seç');
     alan.replaceChildren(h3, el('div', { class: 'ak-masa' }, [tuval, el('div', { class: 'ak-ayar' }, [secici, bas, im])]),
-      el('div', { class: 'at-dugmeler' }, [dugme('dugme', [a.ikon('download'), 'Resim olarak indir'], function () { a.png(tuval, 'siirim-' + kucuk(anahtar === '*' ? 'buzdolabi' : anahtar).replace(/[^a-zçğıöşü]+/g, '-')); }), dugme('dugme ikincil', [a.ikon('pencil'), 'Dizelere dön'], ciz), dugme('dugme ikincil', 'Bitir', son)]));
+      el('div', { class: 'at-dugmeler' }, [dugme('dugme', [a.ikon('download'), 'Resim olarak indir'], function () { a.png(tuval, 'siirim-' + kucuk(anahtar === '*' ? 'buzdolabi' : anahtar).replace(/[^a-zçğıöşü]+/g, '-')); }), dugme('dugme ikincil', [a.ikon('pencil'), 'Dizelere dön'], function () { ciz(); odak(alan.querySelector(D.mod === 'mik' ? '.ak-raf.acik .ak-no' : '.ak-dize.acik textarea')); alan.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }), dugme('dugme ikincil', 'Bitir', son)]));
     a.guvenli(bas.lastChild); a.guvenli(im.lastChild); boya(); odak(h3); kok.scrollIntoView({ block: 'start', behavior: 'auto' });
     if (document.fonts && document.fonts.load) document.fonts.load('700 40px Literata', 'aığşİ').then(boya, function () {});
   }
+  // Şiirin içinde adı geçen duygular (seçilen sözcük en başta); kapanışta deftere eklenebilir
+  function gecenDuygular(metin, ilk) {
+    var t = ' ' + kucuk(metin), d = ilk ? [ilk] : [];
+    DO.duygular.forEach(function (x) { var c = coz(SOZLER[x.ad].m.split(',')[0]); if (d.indexOf(x.ad) < 0 && (t.indexOf(' ' + c.k) >= 0 || c.y && t.indexOf(' ' + c.y) >= 0)) d.push(x.ad); });
+    return d.slice(0, 3);
+  }
   function son() {
-    var m = duzMetin(), ad = D.mod === 'mik' ? '' : DO.duygu(D.soz) ? D.soz : ''; sakla(true);
-    a.bitir({ baslik: 'Şiirin hazır', metin: (D.mod === 'mik' ? 'Dağınık sözcükler yan yana gelince yeni bir şey söyledi.' : '“' + D.soz + '” sözcüğü ' + m.length + ' dizeye açıldı.') + ' Bir kez de sesli oku; kulağına takılan yeri değiştirebilirsin.', duygular: ad ? [ad] : D.grup === 'duygu' ? [D.konu] : [], not: 'Şiirim' + (ad ? ' (' + ad + ')' : '') + ': ' + m.join(' / ') });
+    var m = duzMetin(), mik = D.mod === 'mik', ad = !mik && DO.duygu(D.soz) ? D.soz : '', n = mik ? 0 : harfler().length, d = gecenDuygular(m.join(' '), ad); sakla(true);
+    var metin = mik ? m.length + ' satırlık bir buzdolabı şiiri kurdun. Dağınık sözcükler yan yana gelince yeni bir şey söyledi.' : '“' + D.soz + '” sözcüğü ' + m.length + ' dizeye açıldı.' + (m.length < n ? ' Boş kalan harfler seni bekler; istediğin zaman çekmeceden yeniden açabilirsin.' : '');
+    if (!d.length) metin += ' Şiirinde hangi duygu gizli? Adını koymak istersen duygu defterine bakabilirsin.';
+    a.bitir({ baslik: 'Şiirin hazır', metin: metin + ' Bir kez de sesli oku; kulağına takılan yeri değiştirebilirsin.', duygular: d, not: 'Şiirim' + (ad ? ' (' + ad + ')' : '') + ': ' + m.join(' / ') });
   }
   ciz();
   return function () { sayfada = false; surukle = null; };

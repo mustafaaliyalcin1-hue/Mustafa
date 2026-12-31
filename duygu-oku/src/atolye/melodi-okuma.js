@@ -36,6 +36,7 @@ var TINI = {
  kutu: { ad: 'müzik kutusu gibi', p: [[1, 1], [3, .22], [5.4, .07]], tip: 'sine', vur: 1, guc: .2 }, tel: { ad: 'telli çalgı gibi', p: [[1, 1], [2, .32], [3, .16]], tip: 'triangle', vur: 1, guc: .22 },
  flut: { ad: 'flüt gibi', p: [[1, 1], [2, .14]], tip: 'sine', atak: .07, titre: 1, guc: .19 }, kamis: { ad: 'kamış üflemeli gibi', p: [[1, 1]], tip: 'square', lp: 950, atak: .03, guc: .12 }, org: { ad: 'küçük bir org gibi', p: [[1, .8], [2, .4], [4, .12]], tip: 'sine', atak: .08, guc: .16 }
 };
+function kc(L) { return L.map(function (x) { return x.toLocaleLowerCase('tr'); }).join(' ve '); }
 var MAJ = [0, 2, 4, 5, 7, 9, 11], MIN = [0, 2, 3, 5, 7, 8, 10], ILK = ['Sevinç', 'Üzüntü', 'Heyecan', 'Rahatlama', 'Kaygı', 'Merak', 'Özlem', 'Umut'];
 // Değiştirme düğmeleri: [değer, ad]
 var AYAR = [['hiz', 'Hız', ['Ağır', 'Kendi hızı', 'Çabuk']], ['tiz', 'Ses', ['Kalın', 'Kendi sesi', 'İnce']], ['uz', 'Notalar', ['Kesik', 'Kendi hâli', 'Uzun']], ['dizi', 'Dizi', ['Minör', 'Majör']]];
@@ -44,7 +45,8 @@ var DEGIS = {
  tiz: { '-1': 'Ses kalınlaştı, kuşlar alçaktan uçuyor.', 1: 'Ses inceldi, kuşlar yükseldi.' },
  uz: { '-1': 'Kuyruklar kısaldı, araya sessizlik girdi.', 1: 'Kuyruklar birbirine değiyor, ezgi soluk almadan akıyor.' }
 };
-var UYAR = { '1maj': ['uçurtmasının peşinden koşan biri', 'son anda yetişilen vapur, nefes nefese gülüşmeler'], '1min': ['yağmur bastırırken çamaşırları toplama telaşı', 'satranç maçının son dakikası'], '0maj': ['herkesin bir ağızdan konuştuğu bir pazar kahvaltısı', 'bisikletle hiç bilmediğin bir sokağa sapmak'], '0min': ['tren camından akıp giden tarlalar', 'eski bir anahtarın hangi kapıya ait olduğunu aramak'], '-1maj': ['dışarıda kar, masada dumanı tüten çorba', 'kucağında uyuyakalan bir kedi'], '-1min': ['tatilin son akşamı, toplanmış bavullar', 'boşalmış okul bahçesinde kendi kendine sallanan salıncak'] };
+var SIRA = ' Sıra sende: sevdiğin bir cümleyi önce ağır, sonra çabuk oku. Hangisi neyi anlatıyor?';
+var UYAR = { '1maj': ['uçurtmasının peşinden koşan biri', 'son anda yetişilen vapur, nefes nefese gülüşmeler', 'teneffüs zili çalınca bahçeye dağılan sınıf'], '1min': ['yağmur bastırırken çamaşırları toplama telaşı', 'satranç maçının son dakikası', 'otobüs kalkmak üzereyken çantada bilet aramak'], '0maj': ['herkesin bir ağızdan konuştuğu bir pazar kahvaltısı', 'bisikletle hiç bilmediğin bir sokağa sapmak', 'resim dersinde boyaları karıştırıp yeni bir renk bulmak'], '0min': ['tren camından akıp giden tarlalar', 'eski bir anahtarın hangi kapıya ait olduğunu aramak', 'sisli bir sabah, okul yolunda tek tük yanan pencereler'], '-1maj': ['dışarıda kar, masada dumanı tüten çorba', 'kucağında uyuyakalan bir kedi', 'öğleden sonra balkonda demlenen çay, uzaktan gelen top sesleri'], '-1min': ['tatilin son akşamı, toplanmış bavullar', 'boşalmış okul bahçesinde kendi kendine sallanan salıncak', 'camdan yağmuru izlerken soğuyan bir bardak süt'] };
 
 // Uçan kuş: gagası solda, (0,0) gövde ortası
 function ucan(r) {
@@ -100,7 +102,7 @@ DO.atolye.ekle({
  kok.innerHTML = '<p class="giris">Her kuşun kısa bir ezgisi var. Sürü direği geçerken notalar duyulur. Kuyruk uzunsa nota da uzundur. Bir kuş seç ve dinle.</p>' +
   '<div class="mo-secim" role="group" aria-label="Kuş seç"></div>' +
   '<div class="mo-sahne"><svg class="mo-svg" role="img"><g class="mo-arka"></g><g class="mo-teller"></g><g class="mo-suru"></g><g class="mo-direk"></g></svg></div>' +
-  '<div class="mo-calar"></div><section class="mo-soru"></section><section class="mo-yanit" hidden></section><section class="mo-oyna" hidden></section><div class="at-dugmeler mo-son"></div>';
+  '<div class="mo-calar"></div><section class="mo-soru"></section><section class="mo-yanit" aria-live="polite" hidden></section><section class="mo-oyna" hidden></section><div class="at-dugmeler mo-son"></div>';
  var q = s => kok.querySelector(s), svg = q('.mo-svg'), suru = q('.mo-suru'), direkG = q('.mo-direk'), oyna = q('.mo-oyna'), ust = x => x.getBoundingClientRect();
 
  function midi(der, min) { var o = Math.floor(der / 7); return kus.k + o * 12 + (min ? MIN : MAJ)[der - o * 7] + ay.tiz * 12; }
@@ -171,7 +173,7 @@ DO.atolye.ekle({
 
  var dugmeler = KUS.map(function (k) { var b = dug('mo-kusd', function () { kusSec(k); }); b.innerHTML = kusSvg(k) + '<strong>' + k.ad + '</strong> <span class="mo-etk"></span>'; q('.mo-secim').append(b); return b; });
  function secimCiz() {
-  KUS.forEach(function (k, i) { var b = dugmeler[i], s = S[k.id], e = b.querySelector('.mo-etk'); b.setAttribute('aria-pressed', String(k === kus)); b.setAttribute('aria-label', k.ad + (s ? ', ' + s.join(' ve ') + ' seçildi' : ''));
+  KUS.forEach(function (k, i) { var b = dugmeler[i], s = S[k.id], e = b.querySelector('.mo-etk'); b.setAttribute('aria-pressed', String(k === kus)); b.setAttribute('aria-label', k.ad + (s ? ', ' + kc(s) + ' seçildi' : ''));
    if (s) { b.dataset.kume = DO.duygu(s[0]).kume; e.replaceChildren(el('span', { class: 'nokta' }), el('span', { class: 'mo-uz' }, s[0]), a.ikon('check')); } else { delete b.dataset.kume; e.replaceChildren(); } });
  }
  function kusSec(k, kaydir) {
@@ -203,7 +205,7 @@ DO.atolye.ekle({
   var f = s.map(ad => DO.duygu(ad).enerji - kus.e), yakin = f.some(x => Math.abs(x) <= .65), m;
   if (yakin) m = kus.yakin; else m = f[0] > 0 ? 'Ezgi sakin akıyor, sende ise daha hareketli bir duygu uyanmış. Ezgiler anıları da çağırır. Aklına bir an geldiyse asıl ipucu orada olabilir.' : 'Ezgi hareketli, sende ise daha durgun bir duygu uyanmış. Belki seni tek bir nota yakaladı, belki bugün içinde taşıdığın bir şey.';
   if (s.length > 1) m += ' İki duyguyu yan yana koydun. Bir ezgi ikisini birden taşıyabilir.';
-  var es = once[kus.id]; if (es && es.join() !== s.join()) m += ' Geçen dinleyişinde ' + es.join(' ve ') + ' demiştin. Aynı ezgi başka bir gün başka duyulabilir.';
+  var es = once[kus.id]; if (es && es.join() !== s.join()) m += ' Geçen dinleyişinde “' + kc(es) + '” demiştin. Aynı ezgi başka bir gün başka duyulabilir.';
   y.replaceChildren(el('p', { class: 'mo-soz' }, m), el('h4', {}, 'Bu ezgi bir öyküde çalsaydı'), el('div', { class: 'mo-ikiz' }, kus.sahne.map(function (x) { return el('div', {}, [el('p', {}, x[1]), a.duygu(x[0])]); })), el('p', { class: 'soluk' }, 'Notalar aynı, sahne değişince ezginin anlattığı da değişiyor.'));
  }
 
@@ -220,18 +222,18 @@ DO.atolye.ekle({
    if (!degisti()) { son.replaceChildren(el('p', { class: 'soluk' }, 'Bir düğmeye dokun. Ezgi yeni hâliyle çalar, kuşların yeri de değişir.')); return; }
    var L = []; ['hiz', 'tiz', 'uz'].forEach(function (k) { if (ay[k]) L.push(DEGIS[k][ay[k]]); }); if (ay.min !== kus.min) L.push(ay.min ? 'Dizi minöre döndü, bazı kuşlar yarım ses alçaldı.' : 'Dizi majöre döndü, bazı kuşlar yarım ses yükseldi.');
    var E = (hizi() - 98) / 60 + ay.tiz * .3 - ay.uz * .3, U = UYAR[(E > .4 ? 1 : E < -.4 ? -1 : 0) + (ay.min ? 'min' : 'maj')];
-   son.replaceChildren.apply(son, [el('p', { class: 'mo-soz', role: 'status' }, L.join(' ') + ' Şöyle bir sahneye yakışabilir: ' + U[varyant % 2] + '.')]
+   son.replaceChildren.apply(son, [el('p', { class: 'mo-soz', role: 'status' }, L.join(' ') + ' Şöyle bir sahneye yakışabilir: ' + U[varyant % U.length] + '.')]
     .concat(secici('Bu hâli sana ne diyor?', 'Değişmediyse aynı duyguyu seçebilirsin.', 1, function () { return D[kus.id] ? [D[kus.id].d] : []; }, function (s) { if (s.length) D[kus.id] = { d: s[0], ne: neDegisti() }; else delete D[kus.id]; yaz(); karsi(); }), [el('p', { class: 'mo-karsi', role: 'status' })])); karsi();
   }
-  function karsi() { var p = son.querySelector('.mo-karsi'), x = D[kus.id]; if (p) p.textContent = !x ? '' : S[kus.id].indexOf(x.d) >= 0 ? x.d + ' yerinde kaldı. Demek ki sende bu duyguyu taşıyan, değiştirdiğin şey değildi.' : S[kus.id].join(' ve ') + ' yerini ' + x.d + ' duygusuna bıraktı. Ezginin iskeleti aynı, değişen yalnızca söylenişi.'; }
-  y.replaceChildren(el('h3', {}, 'Şimdi ezgiyle oyna'), el('p', {}, 'Bir düğmeyi değiştir. Bakalım his de değişecek mi?'), el('div', { class: 'mo-ayar' }, gruplar), ipKutu, el('div', {}, calD2 = dug('dugme ikincil', function () { if (dur) durdur(''); else cals(); })), son); calCiz(); sonucCiz();
+  function karsi() { var p = son.querySelector('.mo-karsi'), x = D[kus.id]; if (p) p.textContent = !x ? '' : S[kus.id].indexOf(x.d) >= 0 ? x.d + ' yerinde kaldı. Demek ki sende bu duyguyu taşıyan, değiştirdiğin şey değildi.' : DO.buyuk(kc(S[kus.id])) + ' yerini ' + kc([x.d]) + ' duygusuna bıraktı. Ezginin iskeleti aynı, değişen yalnızca söylenişi.'; }
+  y.replaceChildren(el('h3', {}, 'Şimdi ezgiyle oyna'), el('p', {}, 'Bir düğmeyi değiştir. Bakalım his de değişecek mi?'), el('p', { class: 'soluk' }, 'Dizi, ezginin bastığı ses merdivenidir. Majörden minöre geçince merdivenin birkaç basamağı yarım ses alçalır.'), el('div', { class: 'mo-ayar' }, gruplar), ipKutu, el('div', {}, calD2 = dug('dugme ikincil', function () { if (dur) durdur(''); else cals(); })), son); calCiz(); sonucCiz();
  }
  function neDegisti() { var L = []; if (ay.hiz) L.push(ay.hiz > 0 ? 'çabuk' : 'ağır'); if (ay.tiz) L.push(ay.tiz > 0 ? 'ince sesle' : 'kalın sesle'); if (ay.uz) L.push(ay.uz > 0 ? 'uzun notalarla' : 'kesik notalarla'); if (ay.min !== kus.min) L.push(ay.min ? 'minör dizide' : 'majör dizide'); return L.join(', '); }
 
  function sonCiz() {
   var n = KUS.filter(k => S[k.id]).length, s = q('.mo-son'); if (!n) { s.replaceChildren(); return; }
   var i = KUS.indexOf(kus), kalan = KUS.slice(i + 1).concat(KUS.slice(0, i)).find(k => !S[k.id]);
-  s.replaceChildren.apply(s, [kalan ? dug('dugme mo-sirada', function () { kusSec(kalan, true); }, ['Sıradaki kuş: ' + kalan.ad, a.ikon('chevron-right')]) : null, dug('dugme ikincil mo-bit', bitis, 'Tellere bak ve bitir')].filter(Boolean));
+  s.replaceChildren.apply(s, [el('p', { class: 'soluk mo-ilerleme' }, kalan ? 'Adını koyduğun ezgi: ' + n + ' / ' + KUS.length + '. İstediğin yerde bitirebilirsin.' : 'On ezginin hepsine ad koydun.'), kalan ? dug('dugme mo-sirada', function () { kusSec(kalan, true); }, ['Sıradaki kuş: ' + kalan.ad, a.ikon('chevron-right')]) : null, dug('dugme ikincil mo-bit', bitis, 'Tellere bak ve bitir')].filter(Boolean));
  }
  function ozet(kolon) {
   var stil = getComputedStyle(kok);
@@ -246,7 +248,7 @@ DO.atolye.ekle({
   L.forEach(function (k) { S[k.id].concat(D[k.id] ? [D[k.id].d] : []).forEach(function (x) { if (hep.indexOf(x) < 0) hep.push(x); }); });
   var f = el('figure', { class: 'mo-ozet' }), svgK = el('div', {}); svgK.innerHTML = ozet(kok.clientWidth < 620 ? 2 : 5); svgK.firstChild.setAttribute('aria-label', 'Tellere konan kuşlar. ' + L.map(k => k.ad + ': ' + S[k.id].join(' ve ')).join(', ') + '.');
   f.append(svgK, el('figcaption', {}, [dug('dugme ikincil', function () { var g = el('div', {}); g.innerHTML = ozet(5); a.png(g.firstChild, 'melodinin-duygusu'); }, [a.ikon('image-down'), 'Resmi indir'])])); kok.append(f);
-  a.bitir({ baslik: 'Kuşlar tellere kondu', metin: don ? don.in + ' ezgisi sende ' + S[don.id].join(' ve ') + ' uyandırmıştı. ' + DO.buyuk(D[don.id].ne) + ' çalınca ' + D[don.id].d + ' oldu. Bir metni okurken de böyledir: sözler aynı kalsa da okuyuşun hızı ve sesi duyguyu değiştirebilir.' : 'Bir ezginin duygusu yalnızca notalarda değil, onu nasıl duyduğunda da saklı. Bu ezgileri bir arkadaşına dinletirsen belki başka adlar koyar.', duygular: hep.slice(0, 4), not: 'Melodinin Duygusu: ' + L.map(k => k.ad + ', ' + S[k.id].join(' ve ') + (D[k.id] ? ' (' + D[k.id].ne + ' çalınca ' + D[k.id].d + ')' : '')).join('; ') + '.' });
+  a.bitir({ baslik: 'Kuşlar tellere kondu', metin: don ? don.in + ' ezgisi sende ' + kc(S[don.id]) + ' uyandırmıştı. ' + DO.buyuk(D[don.id].ne) + ' çalınca duyduğun şey ' + kc([D[don.id].d]) + ' oldu. Bir metni okurken de böyledir: sözler aynı kalsa da okuyuşun hızı ve sesi duyguyu değiştirebilir.' + SIRA : 'Bir ezginin duygusu yalnızca notalarda değil, onu nasıl duyduğunda da saklı. Bu ezgileri bir arkadaşına dinletirsen belki başka adlar koyar.' + SIRA, duygular: hep.slice(0, 4), not: 'Melodinin Duygusu: ' + L.map(k => k.ad + ': ' + kc(S[k.id]) + (D[k.id] ? ' (' + D[k.id].ne + ' çalınca ' + kc([D[k.id].d]) + ')' : '')).join('; ') + '.' });
   yaz(true);
  }
  sesCiz(); kusSec(kus); a.dinle(window, 'resize', olc);

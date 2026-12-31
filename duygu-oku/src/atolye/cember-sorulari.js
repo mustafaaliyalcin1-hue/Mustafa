@@ -75,7 +75,9 @@ var SORU = {
     ['ikili', 'Biriniz gününden sıradan bir ayrıntı anlatsın. Öteki öğüt vermeden, yalnızca duyduğunu kısaca söylesin. Sonra yer değiştirin.', 'Yalnızca dinlemek kolay mıydı?', ['Merak', 'Rahatlama']],
     ['anlat', 'Koridor çok gürültülü. Bu anı nöbetçi öğretmen, temizlik görevlisi ve sınavı olan bir öğrenci ayrı ayrı nasıl yaşar?', 'Üçüne de iyi gelecek küçük bir şey var mı?', ['Kaygı', 'Öfke']],
     ['anlat', 'Deniz zorlanıyor gibi görünüyor ama yardım istemedi. Ona seçenek bırakan bir yardım cümlesi kurun.', '“Hayır, sağ ol” derse ne olur?', ['Şefkat', 'Gurur']],
-    ['tek', '“Tamam” sözünü sırayla farklı duygularla söyleyin: sevinçle, kırgın, merakla, rahatlamış.', 'Yalnızca sese bakarak emin olabilir miyiz?', ['Sevinç', 'Rahatlama']]
+    ['tek', '“Tamam” sözünü sırayla farklı duygularla söyleyin: sevinçle, kırgın, merakla, rahatlamış.', 'Yalnızca sese bakarak emin olabilir miyiz?', ['Sevinç', 'Rahatlama']],
+    ['anlat', 'Sınıfın yazışma grubuna Yiğit’in habersiz çekilmiş bir fotoğrafı atıldı, altına gülen yüzler dizildi. Yiğit ekrana bakarken neler hissediyor olabilir?', 'Gruptaki biri, kimseyi küçük düşürmeden ne yazabilir ya da ne yapabilir?', ['Utanç', 'Öfke']],
+    ['anlat', 'Zeynep sınavdan beklediği notu alamadı. Yanındaki arkadaşı “Çok kolaydı” dedi. Bu söz Zeynep’e nasıl gelmiş olabilir?', 'Arkadaşı bunu fark ederse cümlesini nasıl değiştirebilir?', ['Hayal kırıklığı', 'Utanç']]
   ],
   kapanis: [
     ['tek', 'Çemberden bir sözcükle ayrılsan hangisini seçerdin?', 'Aynı sözcüğü seçen başka biri olabilir, sorun değil.', ['Rahatlama']],
@@ -91,7 +93,8 @@ var SORU = {
     ['anlat', 'Bir sonraki çember için bir soru bırak.', 'Kimin yanıtlayacağını seçmeden, herkese açık olsun.', ['Umut', 'Merak']],
     ['sozsuz', 'Avucunda küçük bir taş varmış gibi yap. Bugünden yanında götürmek istediğin şeyi ona fısılda ve cebine koy.', 'Ne fısıldadığını söylemen gerekmez.', ['Umut']],
     ['tek', 'Çemberimiz bir yer olsaydı neresi olurdu: iskele, ağaç ev, mutfak masası, tren vagonu?', 'Orada seni en çok ne rahat ettirirdi?', ['Rahatlama']],
-    ['anlat', 'Bugün konuşmak yerine dinlemeyi seçenlere nasıl teşekkür edebiliriz?', 'Dinlemek de çemberi ayakta tutar.', ['Minnettarlık']]
+    ['anlat', 'Bugün konuşmak yerine dinlemeyi seçenlere nasıl teşekkür edebiliriz?', 'Dinlemek de çemberi ayakta tutar.', ['Minnettarlık']],
+    ['tek', 'Bugün çemberde kendinde fark ettiğin bir duygu oldu mu? Adını koymak istersen söyle.', 'Aynı duyguyu fark eden başka biri olabilir. Söylemek istemeyen içinden geçirir.', ['Rahatlama', 'Merak']]
   ]
 };
 var KURAL = [
@@ -221,7 +224,7 @@ DO.atolye.ekle({
 
     /* ---------- Sahne: halka ve yumak ---------- */
     var H = halka(260, 262, 204, 138, .82), sirali = H.slice().sort(function (p, q) { return p.y - q.y; });
-    kok.innerHTML = '<p class="giris">Halka olun, bir kart çekin. İsteyen konuşur, isteyen dinler; pas geçmek her zaman serbest.</p>' +
+    kok.innerHTML = '<p class="giris">Halka olun, bir kart çekin ve soruyu yüksek sesle okuyun. Yumak kimdeyse o konuşur, ötekiler dinler; pas geçmek her zaman serbest. Tek başınaysan soruları kendine sorabilir ya da evdekilerle deneyebilirsin.</p>' +
       '<div class="cs-sahne"><div class="cs-resim"><svg viewBox="0 24 520 404" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sınıfta halının çevresinde halka olmuş on çocuk. Yün yumağı elden ele geçiyor, ortada ipten bir ağ örülüyor.">' + oda() + hali(260, 264, 196, 128) +
       '<g class="cs-ag"></g>' + sirali.filter(function (p) { return !p.arka; }).map(yerlestir).join('') + '<g class="cs-ag"></g>' + sirali.filter(function (p) { return p.arka; }).map(yerlestir).join('') + '<g class="cs-yumak"><g>' + yumak(13) + '</g></g></svg></div>' +
       '<div class="cs-yan"><ol class="cs-akis" aria-label="Çemberin durakları"></ol><div class="cs-deste"><article class="cs-kart" aria-live="polite"></article></div></div></div>';
@@ -241,8 +244,8 @@ DO.atolye.ekle({
     }
 
     /* ---------- Kart yüzü ---------- */
-    function kartIci(k) {
-      return [el('header', {}, [el('span', { html: simge(k.deste), class: 'cs-s' }), el('span', { class: 'cs-ust' }, [el('strong', {}, DESTE[k.deste].ad), el('span', {}, k.bizim ? 'Sizin kartınız' : BICIM[k.bicim])])]),
+    function kartIci(k, sayac) {
+      return [el('header', {}, [el('span', { html: simge(k.deste), class: 'cs-s' }), el('span', { class: 'cs-ust' }, [el('strong', {}, DESTE[k.deste].ad), el('span', {}, k.bizim ? 'Sizin kartınız' : BICIM[k.bicim])]), sayac ? el('span', { class: 'cs-sayac' }, sayac) : null]),
         el('p', { class: 'cs-soru' }, k.soru), k.devam ? el('p', { class: 'cs-devam' }, k.devam) : null,
         k.duygu.length ? el('p', { class: 'cs-sozcuk' }, 'Sözcük gerekirse: ' + k.duygu.map(function (x) { return x.toLocaleLowerCase('tr'); }).join(', ')) : null,
         el('p', { class: 'cs-pas' }, BICIM_NOT[k.bicim])];
@@ -250,8 +253,9 @@ DO.atolye.ekle({
     function kuralIci() { return [el('h3', {}, 'Çemberin sözü'), el('ol', { class: 'cs-kural' }, KURAL.map(function (r) { return el('li', {}, [el('strong', {}, r[0]), el('span', {}, r[1])]); }))]; }
     function don(d) { if (a.sakin) return; d.classList.remove('cs-don'); void d.offsetWidth; d.classList.add('cs-don'); }
     function suAn() { return yer >= 0 ? gecmis[yer] : null; }
+    function sayac() { return 'Kart ' + (yer + 1) + (mod === 'sira' && gecmis.length <= AKIS.length ? ' / ' + AKIS.length : ''); }
     function goster() {
-      var k = suAn(); kartD.style.setProperty('--d', k ? DESTE[k.deste].renk : '#5a6f74'); kartD.replaceChildren.apply(kartD, (k ? kartIci(k) : kuralIci()).filter(Boolean)); don(kartD);
+      var k = suAn(); kartD.style.setProperty('--d', k ? DESTE[k.deste].renk : '#5a6f74'); kartD.replaceChildren.apply(kartD, (k ? kartIci(k, sayac()) : kuralIci()).filter(Boolean)); don(kartD);
       akisD.replaceChildren.apply(akisD, Object.keys(DESTE).map(function (d) { return el('li', { 'aria-current': k && k.deste === d ? 'step' : null, style: '--d:' + DESTE[d].renk }, DESTE[d].ad); }));
       var sonda = yer === gecmis.length - 1, kapan = !bitti && sonda && mod === 'sira' && adim >= AKIS.length;
       ana.replaceChildren(bitti ? a.ikon('rotate-ccw') : kapan ? a.ikon('circle-check') : a.ikon('layers'), bitti ? 'Yeni çember' : kapan ? 'Çemberi kapat' : k ? 'Sıradaki kart' : 'Kart çek');
@@ -274,22 +278,24 @@ DO.atolye.ekle({
     function degistir() { var k = suAn(); if (!k || bitti) return; var y = cek(k.deste); if (y) { gecmis[yer] = y; goster(); kartiGoster(); } }
     function geriGit() { if (yer > 0) { yer--; goster(); } }
     function kapan() {
-      if (buyuk) buyuk.kapat(); bitti = true; yer = gecmis.length - 1; var d = [];
-      gecmis.forEach(function (k) { k.duygu.forEach(function (x) { if (d.indexOf(x) < 0) d.push(x); }); });
-      goster(); var b = a.bitir({ baslik: 'Çember kapandı', metin: 'Yumak elden ele dolaştı, ortada bir ağ kaldı. Konuşanlar kadar dinleyenler de o ağı tuttu. Şimdi ipi birlikte sarabilirsiniz.', duygular: d.slice(0, 4), not: 'Çember sorularımız:\n' + gecmis.map(function (k) { return '• ' + k.soru; }).join('\n') });
+      if (buyuk) buyuk.kapat(); bitti = true; yer = gecmis.length - 1; var say = {}, n = gecmis.length;
+      // Kartlarda en çok geçen duygu sözcükleri öne gelir
+      gecmis.forEach(function (k) { k.duygu.forEach(function (x) { say[x] = (say[x] || 0) + 1; }); });
+      var d = Object.keys(say).sort(function (x, y) { return say[y] - say[x]; }).slice(0, 4);
+      goster(); var b = a.bitir({ baslik: 'Çember kapandı', metin: (n > 1 ? n + ' kart açtınız. ' : '') + 'Yumak elden ele dolaştı, ortada bir ağ kaldı. Konuşanlar kadar dinleyenler de o ağı tuttu. İpi birlikte sararken düşünün: Bugün en çok hangi soru aklınızda kaldı?', duygular: d, not: 'Çember sorularımız:\n' + gecmis.map(function (k) { return '• ' + k.soru; }).join('\n') });
       alt.after(b); b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'center', behavior: a.sakin ? 'auto' : 'smooth' });
     }
 
     /* ---------- Büyük ekran görünümü ---------- */
     function buyukAc() {
       if (buyuk) return; var onceki = document.activeElement;
-      var yuz = el('div', { class: 'cs-b-kart', 'aria-live': 'polite' }), g = el('button', { type: 'button', class: 'dugme cs-b-iki', onclick: geriGit }, [a.ikon('arrow-left'), 'Önceki']), de = el('button', { type: 'button', class: 'dugme cs-b-iki', onclick: degistir }, [a.ikon('shuffle'), 'Bunu değiştir']);
+      var yuz = el('div', { class: 'cs-b-kart', 'aria-live': 'polite' }), g = el('button', { type: 'button', class: 'dugme cs-b-iki', onclick: geriGit }, [a.ikon('arrow-left'), 'Önceki']), de = el('button', { type: 'button', class: 'dugme cs-b-iki', onclick: degistir }, [a.ikon('shuffle'), 'Değiştir']);
       var il = el('button', { type: 'button', class: 'dugme cs-b-ana', onclick: ilerle }), ka = el('button', { type: 'button', class: 'dugme cs-b-iki', onclick: kapatB }, [a.ikon('x'), 'Küçült']);
       var sira = '', i; for (i = 0; i < 9; i++) sira += '<g transform="translate(' + (75 + i * 131) + ' 172) scale(1.55)">' + kisi(Object.assign({}, KISILER[(i * 3 + 1) % 10], { yon: 'arka', tekerlek: false })) + '</g>';
       var kat = el('div', { class: 'cs-buyuk', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Büyük ekran görünümü', tabindex: '-1' }, [yuz, el('div', { class: 'cs-b-sira', 'aria-hidden': 'true', html: '<svg viewBox="0 0 1200 150" preserveAspectRatio="xMidYMax meet">' + sira + '</svg>' }), el('div', { class: 'cs-b-alt' }, [g, de, il, ka])]);
       function kapatB() { if (!buyuk) return; buyuk = null; document.removeEventListener('fullscreenchange', tamDeg); if (document.fullscreenElement === kat) document.exitFullscreen().catch(function () {}); kat.remove(); if (onceki && onceki.isConnected) onceki.focus({ preventScroll: true }); }
       function tamDeg() { if (!document.fullscreenElement) kapatB(); }
-      buyuk = { kapat: kapatB, ciz: function (k, d) { yuz.style.setProperty('--d', k ? DESTE[k.deste].renk : '#5a6f74'); yuz.replaceChildren.apply(yuz, (k ? kartIci(k) : kuralIci()).filter(Boolean)); yuz.scrollTop = 0; if (d) d(yuz); il.replaceChildren.apply(il, Array.from(ana.cloneNode(true).childNodes)); g.disabled = geri.disabled; de.disabled = degis.disabled; } };
+      buyuk = { kapat: kapatB, ciz: function (k, d) { yuz.style.setProperty('--d', k ? DESTE[k.deste].renk : '#5a6f74'); yuz.replaceChildren.apply(yuz, (k ? kartIci(k, sayac()) : kuralIci()).filter(Boolean)); yuz.scrollTop = 0; if (d) d(yuz); il.replaceChildren.apply(il, Array.from(ana.cloneNode(true).childNodes)); g.disabled = geri.disabled; de.disabled = degis.disabled; } };
       kat.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kapatB(); }
         else if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); ilerle(); }

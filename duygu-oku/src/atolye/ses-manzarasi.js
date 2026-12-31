@@ -7,8 +7,11 @@ var SES=[
 var HAZIR=[
  {ad:'Camda Yağmur',k:[65,0,15,0,45,0],v:'aksam'},{ad:'Kıyıda Gece',k:[0,70,15,35,0,0],v:'gece'},
  {ad:'Köprüden Geçen',k:[25,0,0,30,0,70],v:'gece'},{ad:'Soba Başı',k:[0,0,40,0,80,0],v:'aksam'},
- {ad:'Sabah Kıyısı',k:[0,45,35,0,0,25],v:'sabah'}
+ {ad:'Sabah Kıyısı',k:[0,45,35,0,0,25],v:'sabah'},{ad:'Yaz Gecesi',k:[0,20,10,80,0,0],v:'gece'},
+ {ad:'Rüzgârlı Yağmur',k:[85,30,75,0,35,0],v:'aksam'},{ad:'Rüzgârlı Sabah',k:[0,0,70,20,30,0],v:'sabah'}
 ];
+// Kapanışta önerilen duygu sözcükleri: en belirgin seslere göre
+var DUYGU={yagmur:'Rahatlama',dalga:'Hayranlık',ruzgar:'Merak',bocek:'Hayret',soba:'Minnettarlık',tren:'Özlem'};
 var TEK={
  yagmur:'Yağmur acele etmiyor. Damlalar camda kendi yollarını çiziyor.',
  dalga:'Deniz kıyıya geliyor, biraz duruyor, sonra geri çekiliyor.',
@@ -46,6 +49,10 @@ var ONERI=[
  'Omuzların nerede duruyor, fark et. Değiştirmek zorunda değilsin.',
  'Okuduğun bir kitabın bir sahnesini düşün. Ona hangi sesler yakışırdı?',
  'Aklın başka yere giderse sorun değil. Dönmek istediğinde sesler burada.',
+ 'Dört nefes boyunca yalnızca tek bir sesi izle. Sonra bir başkasına geç.',
+ 'Seslerden hangisi sana en yakın, hangisi en uzak? Sıraya dizmeyi dene.',
+ 'Bu manzaraya bir ad verseydin ne olurdu? Aşağıda kaydedebilirsin.',
+ 'Şu an nasıl hissettiğine tek sözcükle ad koy. Doğru ya da yanlış sözcük yok.',
  'Tren geçerken kediye bak.'
 ];
 // Vaktin renkleri: [gök üst, orta, alt], uzak dağ, yakın dağ, [deniz üst, alt], köprü, kum, çimen, yaprak, bulut, gök cismi [renk, x, y, r], ateş böceği, oda gölgesi, [perde, çerçeve, pervaz]
@@ -226,7 +233,7 @@ DO.atolye.ekle({
   function zaman(){return performance.now()/1000-t0;}
   function sakla(){S={k:k,v:vakit,kayit:kayit,cumle:cumle};a.kaydet(S);}
 
-  kok.innerHTML='<p class="giris">Pencerenin önüne geç, sesleri istediğin gibi karıştır. Sesi açmadan, yalnızca izleyerek de olur.</p><div class="sm-sahne">'+ciz('sm')+'</div><p class="sm-soz" role="status" aria-live="polite"></p>';
+  kok.innerHTML='<p class="giris">Hazır bir karışım seç ya da sürgülerle kendin karıştır; pencerenin önü ona göre değişir. Duymak için “Sesi aç” düğmesine bas. Yalnızca izlemek de olur.</p><div class="sm-sahne">'+ciz('sm')+'</div><p class="sm-soz" role="status" aria-live="polite"></p>';
   var kutu=kok.querySelector('.sm-sahne'),q=topla(kutu.firstChild),soz=kok.querySelector('.sm-soz');
   q.svg.setAttribute('role','img');
   var dar=matchMedia('(max-width:600px)');function kadraj(){q.svg.setAttribute('viewBox',dar.matches?'128 0 642 430':'0 0 800 430');}kadraj();if(dar.addEventListener)a.dinle(dar,'change',kadraj);
@@ -244,7 +251,7 @@ DO.atolye.ekle({
   function anlat(){
    var z=ilk2();if(!z.length)return'Şimdilik sessiz. Kedi uyuyor, bardaktan buhar yükseliyor. Sessizlik de bir manzara.';
    if(z.length>4)return'Her şey aynı anda konuşuyor. Dikkatini tek bir sese verip ötekileri arkada bırakabilirsin.';
-   if(z.length===1)return TEK[z[0].id];var c=z.slice(0,2).sort((x,y)=>x.i-y.i);return IKILI[c[0].id+' '+c[1].id];
+   if(z.length===1)return TEK[z[0].id];var c=z.slice(0,2).sort((x,y)=>x.i-y.i),ark=z.slice(2),son=ark.length&&ark[ark.length-1].id;return IKILI[c[0].id+' '+c[1].id]+(ark.length?' Arkada '+ark.map(x=>kucult(SES[x.i].ad)).join(' ile ')+(son==='bocek'||son==='tren'?' de':' da')+' duyuluyor.':'');
   }
   function liste(){var d=SES.filter((s,i)=>k[i]>=3).map(s=>kucult(s.ad)+' '+duzey(k[SES.indexOf(s)]));return d.length>1?d.slice(0,-1).join(', ')+' ve '+d[d.length-1]:d[0]||'sessizlik';}
   function soyle(m){if(soz.textContent!==m)soz.textContent=m;}
@@ -263,7 +270,7 @@ DO.atolye.ekle({
   /* Ses aç / kapat */
   var sesD=dugme('dugme',()=>{if(acik)sustur();else sesAc();});
   function sesCiz(){sesD.replaceChildren(acik?a.ikon('volume-x'):a.ikon('volume-2'),acik?'Sesi kapat':'Sesi aç');}
-  function sesAc(){var c=a.sesAc();if(!c){a.bildir('Bu tarayıcı ses üretemiyor. Manzarayı sessiz izleyebilirsin.');return;}if(!motor)motor=sesKur(c,c.cikis,()=>H,zaman);acik=true;motor.adim(T);motor.ana(.95,1.6);sesCiz();}
+  function sesAc(){var c=a.sesAc();if(!c){a.bildir('Bu tarayıcı ses üretemiyor. Manzarayı sessiz izleyebilirsin.');return;}if(!motor)motor=sesKur(c,c.cikis,()=>H,zaman);acik=true;motor.adim(T);motor.ana(.95,1.6);sesCiz();a.bildir(ilk2().length?'Ses açıldı. Duymuyorsan cihazının sesini biraz aç.':'Ses açık ama bütün sürgüler kapalı. Bir sürgüyü aç.');}
   function sustur(sn){acik=false;if(motor)motor.ana(0,sn||.9);sesCiz();}
   sesCiz();
 
@@ -275,23 +282,25 @@ DO.atolye.ekle({
   function secenek(ad,baslik,dizi,secili,f){return el('fieldset',{class:'sm-sec'},[el('legend',{},baslik),el('div',{},dizi.map(o=>el('label',{},[el('input',{type:'radio',name:ad,value:o[0],checked:o[0]===secili,onchange:()=>{f(o[0]);}}),el('span',{},o[1])])))]);}
   var vakitler=secenek('sm-v','Vakit',Object.keys(VAKIT).map(v=>[v,VAKIT[v].ad]),vakit,v=>{vakit=v;guncelle();});
   var kalan=el('p',{class:'kucuk soluk',role:'status'});
-  var zamanlar=secenek('sm-z','Kendiliğinden kapansın',[['0','Hayır'],['5','5 dk'],['10','10 dk'],['20','20 dk']],'0',v=>{bitis=+v?Date.now()+v*60000:0;kisildi=false;if(acik)motor.ana(.95);zamanla();});
+  var zamanlar=secenek('sm-z','Kendiliğinden kapansın',[['0','Hayır'],['2','2 dk'],['5','5 dk'],['10','10 dk'],['20','20 dk']],'0',v=>{bitis=+v?Date.now()+v*60000:0;kisildi=false;if(acik)motor.ana(.95);zamanla();});
   var kisildi=false;zamanlar.append(kalan);
   function zamanla(){
    var m='Sen kapatana kadar sürer.',s=(bitis-Date.now())/1000;if(bitis){
-    if(s<=0){bitis=0;zamanlar.querySelector('input').checked=true;var sesli=acik;if(acik)sustur(.5);kapanis(sesli?'Manzara yavaşça sustu':'');}else if(s<25){m=acik?'Sesler yavaş yavaş kısılıyor.':'Süre dolmak üzere.';if(!kisildi&&acik){kisildi=true;motor.ana(0,26);}}else m=s<75?'Yaklaşık bir dakika sonra yavaşça kısılacak.':'Yaklaşık '+Math.round(s/60)+' dakika sonra yavaşça kısılacak.';
+    if(s<=0){var sesli=acik;if(acik)sustur(.5);kapanis(sesli?'Manzara yavaşça sustu':'');}else if(s<25){m=acik?'Sesler yavaş yavaş kısılıyor.':'Süre dolmak üzere.';if(!kisildi&&acik){kisildi=true;motor.ana(0,26);}}else m=s<75?'Yaklaşık bir dakika sonra yavaşça kısılacak.':'Yaklaşık '+Math.round(s/60)+' dakika sonra yavaşça kısılacak.';
    }if(kalan.textContent!==m)kalan.textContent=m;
   }
 
   /* Kendi karışımların */
   var adG=el('input',{class:'alan',id:'sm-ad',maxlength:28,autocomplete:'off',placeholder:'Örneğin: Dedemin evi'}),kayitD=el('div',{class:'sm-hazir sm-benim'});
   function kayitCiz(){kayitD.replaceChildren.apply(kayitD,kayit.length?kayit.map((m,i)=>el('div',{class:'sm-kayit'},[karisimDugmesi(m),dugme('sm-sil',()=>{kayit.splice(i,1);sakla();kayitCiz();guncelle();adG.focus({preventScroll:true});a.bildir('Karışım silindi.');},a.ikon('trash-2'),m.ad+' karışımını sil')])):[el('p',{class:'soluk kucuk'},'Sevdiğin karışıma bir ad ver, burada dursun.')]);}
-  function kaydet(){if(kayit.length>=8){a.bildir('Sekiz karışım birikti. Yenisi için birini silebilirsin.');return;}var n=kayit.length+1,ad=adG.value.trim();while(!ad||(!adG.value.trim()&&kayit.some(x=>x.ad===ad)))ad='Karışımım '+n++;kayit.push({ad:ad,k:k.slice(),v:vakit});adG.value='';sakla();kayitCiz();guncelle();a.bildir('“'+ad+'” kaydedildi.');}
+  function kaydet(){if(kayit.length>=8){a.bildir('Sekiz karışım birikti. Yenisi için birini silebilirsin.');return;}var n=kayit.length+1,ad=adG.value.trim(),es=kayit.find(ayni);if(es&&(!ad||ad===es.ad)){a.bildir('Bu karışım “'+es.ad+'” adıyla zaten kayıtlı.');return;}while(!ad||(!adG.value.trim()&&kayit.some(x=>x.ad===ad)))ad='Karışımım '+n++;kayit.push({ad:ad,k:k.slice(),v:vakit});adG.value='';sakla();kayitCiz();guncelle();a.bildir('“'+ad+'” kaydedildi.');}
   adG.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();kaydet();}});
 
   /* Öykünün ilk cümlesi */
-  var yazi=el('textarea',{class:'alan',id:'sm-cumle',rows:2,maxlength:400,oninput:()=>{cumle=yazi.value;anlatSonra();}});yazi.value=cumle;
-  function kapanis(baslik){var c=yazi.value.trim(),m=liste();sakla();a.bitir({baslik:baslik||'Pencere burada, istediğinde dönersin',metin:'Bugünkü manzaran: '+m+'. Dinlerken içinde ne değişti? Hiçbir şey değişmediyse o da olur.',duygular:['Rahatlama','Özlem','Merak'],not:'Ses manzaram: '+m+' ('+kucult(VAKIT[vakit].ad)+').'+(c?' Öykümün ilk cümlesi: '+c:'')});}
+  var yazi=el('textarea',{class:'alan',id:'sm-cumle',rows:2,maxlength:400,oninput:()=>{cumle=yazi.value;clearTimeout(yaziZ);yaziZ=a.sonra(sakla,400);}}),yaziZ=0;yazi.value=cumle;
+  function kapanis(baslik){var c=yazi.value.trim(),m=liste(),dy=['Rahatlama'];ilk2().forEach(x=>{if(dy.length<3&&dy.indexOf(DUYGU[x.id])<0)dy.push(DUYGU[x.id]);});['Özlem','Merak'].forEach(d=>{if(dy.length<3&&dy.indexOf(d)<0)dy.push(d);});
+   cumle=yazi.value;sakla();if(acik)sustur(2.5);bitis=0;zamanlar.querySelector('input').checked=true;zamanla();
+   a.bitir({baslik:baslik||'Pencere burada, istediğinde dönersin',metin:'Bugünkü manzaran: '+m+' ('+kucult(VAKIT[vakit].ad)+'). Dinlerken içinde ne değişti? Bedeninde, nefesinde ya da aklından geçenlerde küçük bir fark aramayı dene. Hiçbir şey değişmediyse o da olur.',duygular:dy,not:'Ses manzaram: '+m+' ('+kucult(VAKIT[vakit].ad)+').'+(c?' Öykümün ilk cümlesi: '+c:'')});}
 
   kok.append(
    el('div',{class:'at-dugmeler sm-ana'},[sesD,
@@ -301,7 +310,7 @@ DO.atolye.ekle({
    bolum('Sesler',[el('p',{class:'soluk kucuk'},'Sahneye dokunarak da değiştirebilirsin: gök, deniz, ağaç, çimenler, soba, köprü.'),el('div',{class:'sm-masa'},satirlar.map(s=>s.kap))]),
    el('div',{class:'sm-iki'},[vakitler,zamanlar]),
    bolum('Kendi karışımların',[kayitD,el('div',{class:'sm-kaydet'},[el('label',{for:'sm-ad'},'Bu karışımın adı (istersen)'),adG,dugme('dugme ikincil',kaydet,[a.ikon('save'),'Karışımı kaydet']),dugme('dugme sade',()=>{a.png(q.svg,'ses-manzaram',1400);},[a.ikon('download'),'Manzarayı resim olarak indir'])])]),
-   bolum(el('label',{for:'sm-cumle'},'Bir öykü bu seslerle başlasaydı ilk cümlesi ne olurdu?'),[yazi,el('div',{class:'at-dugmeler'},dugme('dugme ikincil',()=>{kapanis();},'Bugünlük bitir'))]));
+   bolum(el('label',{for:'sm-cumle'},'Bir öykü bu seslerle başlasaydı ilk cümlesi ne olurdu?'),[yazi,el('div',{class:'at-dugmeler'},dugme('dugme ikincil',()=>{kapanis();},[a.ikon('check'),'Bugünlük bitir']))]));
   a.guvenli(yazi);a.guvenli(adG);
   kayitCiz();guncelle();soyle(anlat());zamanla();trenYol();resim();if(!durdu)oynat();
   return ()=>{if(motor)motor.kapat();};

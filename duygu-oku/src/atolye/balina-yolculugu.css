@@ -35,3 +35,6 @@
 .at-balina-yolculugu .by-yoldas .by-sec{grid-template-columns:repeat(auto-fit,minmax(144px,1fr))}
 .at-balina-yolculugu .by-yoldas .by-sec label{padding:8px 10px;gap:8px}
 }
+.at-balina-yolculugu .by-yol{height:4px;background:#24465a}
+.at-balina-yolculugu .by-yol i{display:block;width:0;height:100%;background:#ffd98c;transition:width 1.2s ease-out}
+@media(prefers-reduced-motion:reduce){.at-balina-yolculugu .by-yol i{transition:none}}

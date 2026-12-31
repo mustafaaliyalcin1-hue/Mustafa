@@ -184,7 +184,7 @@ DO.atolye.ekle({
   ozet: 'Beş hazır ders: bir öykü, bir etkinlik, konuşma ve 40 dakikalık cetvel.',
   kur: function (kok, a) {
     var el = a.el, TOPLAM = 40, kayit = a.yukle(null) || {}, ortam = ORTAM[kayit.ortam] ? kayit.ortam : 'tahta';
-    var alanlar = kayit.alan || {}, dakika = kayit.dk || {}, secili = plan(kayit.plan) || PLAN[0], sinif = '', konu = '', yaziBoy = 1;
+    var alanlar = kayit.alan || {}, dakika = kayit.dk || {}, secili = plan(kayit.plan) || PLAN[0], sinif = '', konu = '', yaziBoy = 1, okuKapat = null;
     function plan(id) { return PLAN.find(function (p) { return p.id === id; }); }
     function oykuBul(p) { return DO.hikaye(p.oyku); }
     function sakla() { a.kaydet({ plan: secili.id, ortam: ortam, alan: alanlar, dk: dakika }); }
@@ -197,6 +197,13 @@ DO.atolye.ekle({
       var o = { tahta: ['Yansıtılmış “' + p.etkAd + '” etkinliği'], cihaz: ['İki öğrenciye bir cihaz'], kagit: ['Yazdırılmış öykü', 'Yazdırılmış öğrenci kâğıdı'] }[ortam];
       return o.concat(p.malzeme);
     }
+    // Öyküde adı geçen duygular: ana, ikincil ve metinde işaretli sözcükler (uydurma yok, veri öyküden gelir)
+    function sozcukler(p) {
+      var h = oykuBul(p), l = [h.ana].concat(h.ikincil || []);
+      h.paragraflar.join(' ').replace(/\[\[([^|\]]+)/g, function (_, ad) { l.push(ad); });
+      return l.filter(function (ad, i) { return DO.duygu(ad) && l.indexOf(ad) === i; });
+    }
+    function sozluk(p) { return el('ul', { class: 'dp-sozluk' }, sozcukler(p).map(function (ad) { return el('li', {}, [a.duygu(ad), el('span', {}, DO.duygu(ad).kisa)]); })); }
     function dugme(sinifi, ikon, yazi, f) { return el('button', { type: 'button', class: sinifi, onclick: f }, [ikon, yazi]); }
 
     /* ---------- Süzgeç ve dosyalar ---------- */
@@ -281,6 +288,7 @@ DO.atolye.ekle({
           el('div', { class: 'at-dugmeler' }, [dugme('dugme ikincil', a.ikon('book-open'), 'Öyküyü aç: ' + h.baslik, okuAc), dugme('dugme ikincil', a.ikon('play'), 'Etkinliği aç: ' + p.etkAd, function () { DO.atolye.ac(p.etk); })])])]),
         secim('Sınıfta ne var?', 'dp-ortam', Object.keys(ORTAM).map(function (k) { return [k, ORTAM[k][0], ORTAM[k][1]]; }), ortam, function (v) { ortam = v; sakla(); kagitCiz(); kagit.querySelector('[name=dp-ortam]:checked').focus({ preventScroll: true }); a.bildir('Etkinlik adımı ve malzeme listesi değişti: ' + ORTAM[v][0] + '.'); }),
         el('div', { class: 'dp-iki' }, [bolum('Ders sonunda öğrenci', maddeler(p.amac)), bolum('Hazırlık', [maddeler(malzeme(p)), el('p', {}, p.hazir)])]),
+        bolum('Öyküdeki duygu sözcükleri', [el('p', { class: 'soluk' }, 'Öyküde adı geçen duygular ve kısa anlamları. Okumadan önce tahtanın kenarına yazabilirsiniz.'), sozluk(p)]),
         bolum('Dersin akışı', akis(p)),
         bolum('Okurken duraklar', durakList(p)),
         bolum('Tartışma soruları', [el('p', { class: 'soluk' }, 'Hepsini sormanız gerekmiyor. Sorunun altındaki not, yanıtları dinlerken neye kulak verebileceğinizi söyler.'), soruList(p)]),
@@ -292,13 +300,21 @@ DO.atolye.ekle({
           alanKutusu(p, 'not', 'Kendime not', 'Yazdıklarınız yalnızca bu cihazda kalır. Öğrenci adı yazmayın.', true),
           el('div', { class: 'dp-ekler' }, [el('label', {}, [ekOyku, 'Öyküyü de yazdır']), el('label', {}, [ekKagit, 'Öğrenci kâğıdını da yazdır'])]),
           el('div', { class: 'at-dugmeler' }, [dugme('dugme', a.ikon('printer'), 'Planı yazdır', function () { a.yazdir(baski(p, ekOyku.checked, ekKagit.checked)); }),
-            dugme('dugme ikincil', a.ikon('check'), 'Hazırım', function () { a.bitir({ baslik: 'Ders hazır', metin: '“' + p.ad + '” için son bir bakış: ' + malzeme(p).map(function (m) { return m.charAt(0).toLocaleLowerCase('tr') + m.slice(1); }).join(', ') + '. Akış yarım kalırsa öyküyü ve konuşmayı koruyun, yazma adımı eve ya da başka bir güne kalabilir.' }); })])]));
+            dugme('dugme ikincil', a.ikon('check'), 'Hazırım', function () { hazir(p); })])]));
       kagit.querySelectorAll('textarea,input[type=text]').forEach(function (t) { a.guvenli(t); });
+    }
+
+    // Kapanış: plan şu an nasıl kurulu, yanınıza ne alacaksınız, eksik kalan var mı
+    function hazir(p) {
+      var t = top(sureler(p)), v = alanlar[p.id] || {};
+      a.bitir({ baslik: 'Ders hazır', duygular: sozcukler(p).slice(0, 4),
+        metin: '“' + p.ad + '” planı ' + t + ' dakika tutuyor' + (t < TOPLAM ? ', ' + (TOPLAM - t) + ' dakika sorulara kaldı' : '') + '. Sınıf düzeni: ' + ORTAM[ortam][0] + '. Yanınıza alın: ' + malzeme(p).map(function (m) { return m.charAt(0).toLocaleLowerCase('tr') + m.slice(1); }).join(', ') + '.' +
+          ((v.kazanim || '').trim() ? '' : ' Kazanım alanı boş duruyor; yazdırmadan önce doldurabilirsiniz.') + ' Akış yarım kalırsa öyküyü ve konuşmayı koruyun, yazma adımı eve ya da başka bir güne kalabilir.' });
     }
 
     /* ---------- Öykü: sınıfa yansıtılacak büyük yazı ---------- */
     function okuAc() {
-      var p = secili, h = oykuBul(p), duraklar = true, metin = el('div', { class: 'dp-metin' });
+      var p = secili, h = oykuBul(p), duraklar = true, metin = el('div', { class: 'dp-metin' }); var bitis = kok.querySelector('.at-bitis'); if (bitis) bitis.remove();
       function ciz() {
         metin.style.fontSize = [1.1, 1.35, 1.7, 2.1][yaziBoy] + 'rem'; metin.replaceChildren();
         h.paragraflar.forEach(function (m, i) {
@@ -309,7 +325,7 @@ DO.atolye.ekle({
       }
       function boy(d) { yaziBoy = Math.max(0, Math.min(3, yaziBoy + d)); ciz(); }
       var kucult = el('button', { type: 'button', class: 'dugme ikincil', 'aria-label': 'Yazıyı küçült', onclick: function () { boy(-1); } }, a.ikon('a-arrow-down')), buyut = el('button', { type: 'button', class: 'dugme ikincil', 'aria-label': 'Yazıyı büyüt', onclick: function () { boy(1); } }, a.ikon('a-arrow-up'));
-      var don = function () { okuma.hidden = true; masa.hidden = false; okuma.replaceChildren(); kagit.scrollIntoView({ block: 'start' }); kagit.querySelector('.at-dugmeler button').focus({ preventScroll: true }); };
+      var don = okuKapat = function () { okuKapat = null; okuma.hidden = true; masa.hidden = false; okuma.replaceChildren(); kagit.scrollIntoView({ block: 'start' }); kagit.querySelector('.at-dugmeler button').focus({ preventScroll: true }); };
       okuma.replaceChildren(
         el('div', { class: 'dp-oarac' }, [dugme('dugme ikincil', a.ikon('arrow-left'), 'Plana dön', don), kucult, buyut,
           el('label', { class: 'dp-goster' }, [el('input', { type: 'checkbox', checked: true, onchange: function (o) { duraklar = o.target.checked; ciz(); } }), 'Durakları göster'])]),
@@ -326,6 +342,7 @@ DO.atolye.ekle({
         el('h2', {}, p.ad), el('p', { class: 'dp-bozet' }, ['Öykü: ' + h.baslik, 'Etkinlik: ' + p.etkAd, sinifYaz(p), top(k) + ' dakika', ORTAM[ortam][0]].join(' · ')),
         el('div', { class: 'dp-biki' }, [doldur(p, 'sube', 'Sınıf ve şube', 1), doldur(p, 'tarih', 'Tarih', 1)]), doldur(p, 'kazanim', 'Kazanım ya da öğrenme çıktısı (öğretmen doldurur)', 2),
         el('div', { class: 'dp-biki' }, [bolum('Ders sonunda öğrenci', maddeler(p.amac)), bolum('Hazırlık', [maddeler(malzeme(p)), el('p', {}, p.hazir)])]),
+        bolum('Öyküdeki duygu sözcükleri', sozluk(p)),
         bolum('Dersin akışı', [cetvel(p), el('ol', { class: 'dp-bakis' }, p.adim.map(function (x, n) { var t = b + '-' + (b + k[n]) + '. dk'; b += k[n]; return el('li', {}, [el('strong', {}, (n + 1) + '. ' + x[2]), el('span', {}, ' (' + TUR[x[0]][0] + ', ' + t + ') '), adimMetni(x), el('em', {}, ' “' + x[4] + '”')]); }))]),
         bolum('Okurken duraklar', durakList(p)), bolum('Tartışma soruları', soruList(p)),
         el('div', { class: 'dp-biki' }, [bolum('Uyarlama', uyar(p)), bolum('Neye bakmalı?', el('p', {}, p.gozlem))]),
@@ -337,5 +354,7 @@ DO.atolye.ekle({
 
     var masa = el('div', { class: 'dp-masa' }, [el('p', { class: 'giris' }, 'Masada beş dosya var. Her birinde bir öykü, bir atölye etkinliği ve sınıfça konuşma bir araya geliyor. Dosyayı açın, dakikaları kendi dersinize göre kaydırın.'), suzgec, durum, raf, kagit]);
     kok.append(masa, okuma); suzgecCiz(); rafCiz(); kagitCiz();
+    // Öykü açıkken Esc atölyeyi kapatmaz, plana döndürür
+    a.dinle(kok, 'keydown', function (o) { if (o.key === 'Escape' && okuKapat) { o.preventDefault(); okuKapat(); } });
   }
 });

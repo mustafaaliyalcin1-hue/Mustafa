@@ -140,14 +140,14 @@ function dolapSvg() {
 function acikSvg(y, dk) {
   var x = GX[SURE.indexOf(dk)], t = GY[YERLER.indexOf(y)];
   return '<rect x="' + x + '" y="' + t + '" width="' + GW + '" height="' + GH + '" rx="3" fill="#2c1a0d"/><g class="mc-kartlar" stroke="#8b6a45" stroke-width="1.500"><rect x="' + (x + 8) + '" y="' + (t - 6) + '" width="62" height="52" rx="3" fill="#ecd8a9" transform="rotate(-6 ' + (x + 40) + ' ' + t + ')"/><rect x="' + (x + 26) + '" y="' + (t - 12) + '" width="64" height="58" rx="3" fill="#f5e7c4" transform="rotate(5 ' + (x + 60) + ' ' + t + ')"/><rect x="' + (x + 18) + '" y="' + (t - 2) + '" width="64" height="50" rx="3" fill="#fbf3dd"/><path d="M' + (x + 26) + ' ' + (t + 8) + 'h40M' + (x + 26) + ' ' + (t + 16) + 'h28" stroke-width="2.500" stroke-linecap="round"/></g>' +
-    '<g class="mc-one"><path d="M' + x + ' ' + (t + 14) + 'l-5 12v12h110v-12l-5-12v12h-100z" fill="#7a4822"/><g transform="translate(' + (x - 5) + ' ' + (t + 26) + ') scale(1.100) translate(' + -x + ' ' + -t + ')">' + onYuz(x, t, 1, y, dk, '#d29654') + '</g></g>';
+    '<g class="mc-one"><path d="M' + x + ' ' + (t + 1) + 'l-3 9v9h106v-9l-3-9v9h-100z" fill="#7a4822"/><g transform="translate(' + (x - 3) + ' ' + (t + 10) + ') scale(1.060) translate(' + -x + ' ' + -t + ')">' + onYuz(x, t, 1, y, dk, '#d29654') + '</g></g>';
 }
 
 DO.atolye.ekle({
   id: 'mola-cekmecesi', ad: 'Mola Çekmecesi', oda: 'sakin', ikon: 'archive', sure: '2 dk', sira: 9, kapak: KAPAK,
   ozet: 'Bir çekmece aç, küçük bir mola çek, kendi mola listeni kur.',
   kur: function (kok, a) {
-    var el = a.el, KEND = 60, EN_COK = 12, liste = [], deste = [], sira = 0, goz = null, kum = null;
+    var el = a.el, KEND = 60, EN_COK = 12, liste = [], deste = [], sira = 0, goz = null, kum = null, denenen = [];
     // Kayıt: hazır molalar kimliğiyle, kendi yazdıkları {k:'metin'} olarak
     var eski = a.yukle([]); if (Array.isArray(eski)) liste = eski.filter(function (m) { return typeof m === 'string' ? MOLA.hasOwnProperty(m) : m && typeof m.k === 'string' && m.k; }).slice(0, EN_COK);
     function sakla() { a.kaydet(liste); }
@@ -181,7 +181,7 @@ DO.atolye.ekle({
         m[5] ? el('p', { class: 'mc-kucuk' }, m[5]) : null]);
     }
     function bosCiz() {
-      yan.replaceChildren(el('div', { class: 'mc-bos' }, [el('div', { class: 'mc-resim', html: resim('kendi') }), el('p', {}, 'Dolapta ' + Object.keys(MOLA).length + ' mola kartı var. Bir çekmeceye dokun, ilk kart buraya gelsin.')]),
+      yan.replaceChildren(el('div', { class: 'mc-bos' }, [el('div', { class: 'mc-resim', html: resim('kendi') }), el('p', {}, 'Dolapta ' + Object.keys(MOLA).length + ' mola kartı var. Satırlar nerede olduğunu, sütunlar kaç dakikan olduğunu gösterir. Bir çekmece seç, ilk kart buraya gelsin.')]),
         el('div', { class: 'at-dugmeler' }, dug('dugme ikincil', a.ikon('shuffle'), 'Benim için bir tane çek', rastgele)));
     }
     function kartCiz(odak) {
@@ -201,7 +201,7 @@ DO.atolye.ekle({
       kumDur(); var k = kartGovde(id, 'Mola zamanı'), sn = MOLA[id][2] * 60;
       var saat = el('div', { class: 'mc-saat', html: '<svg viewBox="0 0 80 110" aria-hidden="true"><defs><clipPath id="mc-ku"><path d="M16 14h48q0 26-22 39h-4q-22-13-22-39z"/></clipPath><clipPath id="mc-ka"><path d="M38 57h4q22 13 22 39H16q0-26 22-39z"/></clipPath></defs><path d="M16 14h48q0 27-20 41 20 14 20 41H16q0-27 20-41-20-14-20-41z" fill="#fffdf4" stroke="#4a3526" stroke-width="3"/><g clip-path="url(#mc-ku)"><rect class="mc-ust" x="10" y="24" width="60" height="40" fill="#e9b152"/></g><path class="mc-akan" d="M40 52v43" stroke="#e9b152" stroke-width="2.500"/><g clip-path="url(#mc-ka)"><path class="mc-alt" d="M0 100q40-14 80 0v40H0z" fill="#e9b152"/></g><path d="M10 10h60M10 100h60" stroke="#4a3526" stroke-width="7" stroke-linecap="round"/></svg>' });
       k.classList.add('mc-molada'); k.insertBefore(saat, k.querySelector('h3'));
-      var soz = el('p', { class: 'mc-kucuk' }, 'Kum yalnızca eşlik ediyor. İstediğin zaman dönebilirsin.'); k.append(soz);
+      var soz = el('p', { class: 'mc-kucuk' }, a.sakin ? 'Yaklaşık ' + MOLA[id][2] + ' dakika sonra burada sürenin dolduğu yazacak. İstediğin zaman dönebilirsin.' : 'Kum yaklaşık ' + MOLA[id][2] + ' dakikada iner. Yalnızca eşlik ediyor, istediğin zaman dönebilirsin.'); k.append(soz);
       var ust = saat.querySelector('.mc-ust'), alt = saat.querySelector('.mc-alt'), akan = saat.querySelector('.mc-akan');
       function doldur(p) { ust.setAttribute('y', (24 + 30 * p).toFixed(1)); alt.setAttribute('transform', 'translate(0 ' + (2 - 30 * p).toFixed(1) + ')'); }
       doldur(0); if (a.sakin) { doldur(.5); a.sonra(bitti, sn * 1000); } else kum = a.kare(function (t) { var p = Math.min(1, t / sn); doldur(p); if (p >= 1) { bitti(); return false; } });
@@ -210,7 +210,7 @@ DO.atolye.ekle({
       DO.$('h3', k).focus({ preventScroll: true }); kaydir(k); durum.textContent = 'Mola başladı: ' + MOLA[id][0] + '.';
     }
     function sonraSor(id) {
-      kumDur(); var m = MOLA[id], yanit = el('p', { class: 'mc-yanit', role: 'status' });
+      kumDur(); if (denenen.indexOf(id) < 0) denenen.push(id); var m = MOLA[id], yanit = el('p', { class: 'mc-yanit', role: 'status' });
       var baska = gozdekiler(goz.y, goz.s).filter(function (x) { return MOLA[x][3] !== m[3]; })[0];
       var S = [
         ['Yine yaparım', function () { if (liste.indexOf(id) < 0 && !koyListe(id)) return 'Güzel. Listen şu an dolu, bir molayı çıkarırsan buna da yer açılır.'; return 'Öyleyse listende dursun. Aynı mola her gün aynı gelmeyebilir, bu da olağan.'; }],
@@ -284,8 +284,11 @@ DO.atolye.ekle({
       });
     }
     function bitir() {
-      a.bitir({ baslik: 'Mola listen hazır', metin: (liste.length === 1 ? 'Listende bir mola var' : 'Listende ' + liste.length + ' mola var') + '. İlk sıradaki: “' + ad(liste[0]) + '”. Listeyi kolay göreceğin bir yere koy: defter kapağı, dolap kapısı, telefonunun fotoğrafları. Mola bir derdi çözmez ama ona dönmeden önce sana biraz yer açabilir.',
-        duygular: ['Rahatlama', 'Umut'], not: 'Mola listem: ' + liste.map(ad).join('; ') + '.' });
+      var h = liste.filter(function (m) { return typeof m === 'string'; }), tur = function (t) { return h.some(function (m) { return MOLA[m][3] === t; }); };
+      var yerler = YERLER.map(function (y) { var n = h.filter(function (m) { return MOLA[m][1].indexOf(y) >= 0; }).length; return n ? YER[y].toLocaleLowerCase('tr') + ' ' + n : ''; }).filter(Boolean);
+      var duygular = ['Rahatlama'].concat(tur('bak') || tur('el') ? ['Merak'] : [], tur('yak') ? ['Minnettarlık'] : [], ['Umut']).slice(0, 3);
+      a.bitir({ baslik: 'Mola listen hazır', metin: (liste.length === 1 ? 'Listende bir mola var' : 'Listende ' + liste.length + ' mola var') + '. İlk sıradaki: “' + ad(liste[0]) + '”.' + (yerler.length > 1 ? ' Nerede işine yarar: ' + yerler.join(', ') + ' mola.' : '') + (denenen.length ? ' Bugün denediğin: ' + denenen.map(function (x) { return '“' + MOLA[x][0] + '”'; }).join(', ') + '.' : '') + ' Listeyi kolay göreceğin bir yere koy: defter kapağı, dolap kapısı, telefonunun fotoğrafları. Mola bir derdi çözmez ama ona dönmeden önce sana biraz yer açabilir.',
+        duygular: duygular, not: 'Mola listem: ' + liste.map(ad).join('; ') + '.' });
     }
 
     gozler.forEach(function (g, i) {

@@ -103,7 +103,7 @@ DO.atolye.ekle({
   ozet: 'Önünde bir sahne, arkasında bir duygu. Bak, düşün, çevir.',
   kur: function (kok, a) {
     var el = a.el, v = a.yukle({}) || {}, gecerli = d => Array.isArray(d) ? d.filter(x => S[x]) : [];
-    var tekrar = gecerli(v.tekrar), gorulen = gecerli(v.gorulen), deste = [], tur = [], ayrilan = [], yeniden = [], acik = false, mesgul = false;
+    var tekrar = gecerli(v.tekrar), gorulen = gecerli(v.gorulen), deste = [], tur = [], ayrilan = [], yeniden = [], acik = false, mesgul = false, secenek = [], tahmin = null, sayilan = [], tutan = 0;
     function kutu(s, ic) { return el('div', { class: s }, ic); }
     function dug(f, ic, iki) { return el('button', { type: 'button', class: 'dugme' + (iki ? ' ikincil' : ''), onclick: f }, ic); }
     function nokta() { return el('span', { class: 'nokta', style: 'display:inline-block' }); }
@@ -117,8 +117,8 @@ DO.atolye.ekle({
     var on = kutu('dk-yuz dk-on'), arka = kutu('dk-yuz dk-arka'), ic = kutu('dk-ic', [on, arka]);
     var kart = el('div', { class: 'dk-kart', onclick: cevir }, ic);
     var solYigin = kutu('dk-yigin'), sagYigin = kutu('dk-yigin'), solSoz = el('p'), sagSoz = el('p');
-    var dugmeler = kutu('dk-dug'), durum = el('p', { class: 'gizli-metin', role: 'status', 'aria-live': 'polite' });
-    var masa = kutu('dk-masa', [kutu('dk-yan', [solYigin, solSoz]), kart, kutu('dk-yan dk-sag', [sagYigin, sagSoz]), dugmeler]), yayma = el('div', { class: 'dk-masa dk-yayma', hidden: true });
+    var tahminK = el('div', { class: 'dk-tahmin', role: 'group', 'aria-label': 'Tahminin' }), dugmeler = kutu('dk-dug'), durum = el('p', { class: 'gizli-metin', role: 'status', 'aria-live': 'polite' });
+    var masa = kutu('dk-masa', [kutu('dk-yan', [solYigin, solSoz]), kart, kutu('dk-yan dk-sag', [sagYigin, sagSoz]), tahminK, dugmeler]), yayma = el('div', { class: 'dk-masa dk-yayma', hidden: true });
     var bCevir = dug(cevir, [a.ikon('rotate-3d'), 'Kartı çevir']);
     var bTekrar = dug(() => ayir(false), [a.ikon('undo-2'), 'Bir daha göster'], 1);
     var bBil = dug(() => ayir(true), [a.ikon('check'), 'Biliyorum']);
@@ -127,22 +127,30 @@ DO.atolye.ekle({
       var d = DO.duygu(ad); on.innerHTML = svg(ad); on.append(el('p', {}, Y[ad][0])); arka.dataset.kume = d.kume;
       arka.replaceChildren(el('h3', {}, ad), el('p', { class: 'dk-kume' }, [nokta(), DO.kumeler[d.kume]]), el('p', { class: 'dk-tanim' }, d.tanim), el('p', {}, [el('strong', {}, 'Örnek '), d.ornek]), el('p', {}, [el('strong', {}, 'İnce fark '), Y[ad][1]]));
     }
-    function yuz(b) { acik = b; kart.classList.toggle('dk-acik', b); on.setAttribute('aria-hidden', String(b)); arka.setAttribute('aria-hidden', String(!b)); dugmeler.replaceChildren(...(b ? [bTekrar, bBil] : [bCevir])); }
+    // Tahmin: karttaki ad, aynı kümeden bir yakını ve başka kümeden biri. Tutmayan tahmin yanlış sayılmaz.
+    function yakin(ad) { var k = DO.duygu(ad).kume, ic = karistir(kumeden(k).filter(x => x !== ad)), dis = karistir(ADLAR.filter(x => DO.duygu(x).kume !== k)); return karistir([ad, ic[0] || dis[1], dis[0]]); }
+    function geriSoz(ad) { return !tahmin ? '' : tahmin === ad ? 'Tahminin kartla aynı: ' + ad + '.' : 'Sen “' + tahmin + '” dedin, kartta “' + ad + '” yazıyor. Yanlış sayılmaz: aynı sahnede ikisi de olabilir.'; }
+    function tahminCiz() {
+      var g = acik && geriSoz(deste[0]);
+      tahminK.replaceChildren(...(acik ? (g ? [el('p', {}, g)] : []) : secenek.map(s => el('button', { type: 'button', class: 'dk-cip', 'aria-pressed': String(tahmin === s), onclick: function () { if (mesgul) return; tahmin = s; cevir(); } }, s))));
+    }
+    function yuz(b) { acik = b; tahminCiz(); kart.classList.toggle('dk-acik', b); on.setAttribute('aria-hidden', String(b)); arka.setAttribute('aria-hidden', String(!b)); dugmeler.replaceChildren(...(b ? [bTekrar, bBil] : [bCevir])); }
     function yigin(yer, n, ust) { yer.replaceChildren(...Array.from({ length: Math.min(n, 5) }, function (_, i) { var s = el('span', { style: '--i:' + i }); if (ust && i === Math.min(n, 5) - 1) s.innerHTML = svg(ust); return s; })); }
     function dagit(odak) {
-      var ad = deste[0]; kart.className = 'dk-kart'; ic.style.transition = 'none'; yuzYaz(ad); yuz(false); void ic.offsetWidth; ic.style.transition = '';
+      var ad = deste[0]; secenek = yakin(ad); tahmin = null; kart.className = 'dk-kart'; ic.style.transition = 'none'; yuzYaz(ad); yuz(false); void ic.offsetWidth; ic.style.transition = '';
       if (!a.sakin) kart.classList.add('dk-gel');
       yigin(solYigin, deste.length - 1); yigin(sagYigin, ayrilan.length, ayrilan[ayrilan.length - 1]);
       solSoz.textContent = deste.length > 1 ? 'Sırada ' + (deste.length - 1) + ' kart' : 'Son kart'; sagSoz.textContent = ayrilan.length ? 'Ayırdığın ' + ayrilan.length + ' kart' : '';
       if (odak) { durum.textContent = 'Yeni kart. ' + Y[ad][0]; bCevir.focus(YERINDE); }
     }
     function cevir() {
-      if (mesgul || !deste.length) return; var odakli = dugmeler.contains(document.activeElement); yuz(!acik); kart.classList.remove('dk-gel');
-      var ad = deste[0]; durum.textContent = acik ? ad + '. ' + DO.duygu(ad).tanim : Y[ad][0]; if (acik && !gorulen.includes(ad)) { gorulen.push(ad); sakla(); }
+      if (mesgul || !deste.length) return; var odakli = masa.contains(document.activeElement); yuz(!acik); kart.classList.remove('dk-gel');
+      var ad = deste[0]; durum.textContent = acik ? ad + '. ' + DO.duygu(ad).tanim + ' ' + geriSoz(ad) : Y[ad][0]; if (acik && !gorulen.includes(ad)) { gorulen.push(ad); sakla(); }
       if (odakli) (acik ? bBil : bCevir).focus(YERINDE);
     }
     function ayir(biliyor) {
       if (mesgul) return; mesgul = true; var ad = deste.shift();
+      if (tahmin && !sayilan.includes(ad)) { sayilan.push(ad); if (tahmin === ad) tutan++; }
       if (biliyor) { ayrilan.push(ad); if (!yeniden.includes(ad)) tekrar = tekrar.filter(x => x !== ad); }
       else { deste.splice(Math.min(3, deste.length), 0, ad); if (!yeniden.includes(ad)) yeniden.push(ad); if (!tekrar.includes(ad)) tekrar.push(ad); }
       sakla(); secenekler(secim.value); kart.style.setProperty('--x', biliyor ? '150px' : '-150px'); kart.classList.add('dk-git');
@@ -152,13 +160,15 @@ DO.atolye.ekle({
     function son() {
       masa.hidden = true; yayma.hidden = false; yayma.replaceChildren(...tur.map(function (ad, i) { var k = kucuk(ad); k.style.setProperty('--d', [-3, 2, -1, 3, -2, 1][i % 6] + 'deg'); return k; }));
       var d = yeniden.concat(karistir(tur).filter(x => !yeniden.includes(x))).slice(0, 3);
-      a.bitir({ baslik: 'Kartlar masaya yayıldı', metin: yeniden.length ? 'Bir daha görmek istediklerin ayrı bir destede bekliyor. Hepsini bir günde öğrenmen gerekmiyor.' : 'Bu sahnelerden hangisi senin bir gününe benziyor? Bir sahnede kartta yazandan başka bir duygu gördüysen o da olur.', duygular: d });
+      var ozet = tur.length + ' karta baktın. ' + (sayilan.length ? 'Tahmin ettiğin ' + sayilan.length + ' karttan ' + (tutan === sayilan.length ? 'hepsinde karttaki adı söyledin. ' : (tutan ? tutan + ' tanesinde' : 'hiçbirinde') + ' karttaki adı söyledin; ötekilerde sahnede başka bir duygu gördün, o da olur. ') : '');
+      var b = a.bitir({ baslik: 'Kartlar masaya yayıldı', metin: ozet + (yeniden.length ? 'Bir daha görmek istediğin ' + yeniden.length + ' kart ayrı bir destede bekliyor. Hepsini bir günde öğrenmen gerekmiyor.' : 'Bu sahnelerden hangisi senin bir gününe benziyor? O günü anlatırken hangi sözcüğü seçerdin?'), duygular: d });
+      if (tekrar.length) b.lastChild.prepend(dug(function () { basla('tekrar'); masa.scrollIntoView({ block: 'nearest' }); bCevir.focus(YERINDE); }, [a.ikon('undo-2'), 'Ayırdıklarımla sürdür (' + tekrar.length + ')'], 1));
     }
     function basla(tip, ozel) {
       var b = kok.querySelector('.at-bitis'); if (b) b.remove(); galeriAc(false);
       tur = ozel || (tip === 'karma' ? karistir(KUMELER).map(function (k) { var h = karistir(kumeden(k)); return h.find(x => !gorulen.includes(x)) || h[0]; }) : karistir(tip === 'tekrar' ? tekrar : tip === 'hepsi' ? ADLAR : kumeden(tip)));
       if (gorulen.length > 18) gorulen = [];
-      deste = tur.slice(); ayrilan = []; yeniden = []; mesgul = false; yayma.hidden = true; masa.hidden = false; secenekler(tip); dagit(false);
+      deste = tur.slice(); ayrilan = []; yeniden = []; sayilan = []; tutan = 0; mesgul = false; yayma.hidden = true; masa.hidden = false; secenekler(tip); dagit(false);
     }
 
     var galeri = el('div', { class: 'dk-galeri', hidden: true });
@@ -171,7 +181,7 @@ DO.atolye.ekle({
       a.yazdir(kutu('at-duygu-kartlari dk-baski', ADLAR.map(function (ad) { var d = DO.duygu(ad); return kutu('dk-b', [el('div', { html: svg(ad) + '<p>' + Y[ad][0] + '</p>' }), el('div', {}, [el('h3', {}, ad), el('p', {}, d.tanim), el('p', {}, 'Örnek: ' + d.ornek)])]); })));
     }
 
-    kok.append(el('p', { class: 'giris' }, 'Sahneye bak, aklına gelen duyguyu söyle, sonra kartı çevir. Başka bir ad düşündüysen o da olur.'), ust, masa, yayma, galeri, durum);
+    kok.append(el('p', { class: 'giris' }, 'Sahneye bak. Sence hangi duygu? Bir sözcük seç ya da içinden söyleyip kartı çevir.'), ust, masa, yayma, galeri, durum);
     basla('karma');
   }
 });

@@ -56,7 +56,10 @@ var DESTE = {
     ['Birinden özür dilediğin bir anı anlatır mısın?', 'Söylemesi zor muydu? Sonrasında ne oldu?', 'Suçluluk'],
     ['Benden öğrendiğin bir şey var mı?', 'Küçük bir şey de olur: bir sözcük, bir oyun, bir alışkanlık.', 'Hayret'],
     ['Bir günlüğüne benim yerime okula gitsen ilk ne yapardın?', 'Hangi ders seni zorlardı?', 'Merak'],
-    ['Sana iyi gelen bir şarkı, bir yer ya da bir koku var mı?', 'Yakındaysa birlikte dinleyelim ya da bakalım.', 'Rahatlama']
+    ['Sana iyi gelen bir şarkı, bir yer ya da bir koku var mı?', 'Yakındaysa birlikte dinleyelim ya da bakalım.', 'Rahatlama'],
+    ['Benim yaşımdayken büyüyünce ne olmak istiyordun?', 'Bu isteğin sonradan değişti mi? Neden?', 'Umut'],
+    ['Hiç bir yarışmada ya da oyunda kaybedip çok üzüldüğün oldu mu?', 'O gün sana ne iyi geldi?', 'Hayal kırıklığı'],
+    ['Çocukken en yakın arkadaşın kimdi? Birlikte en çok ne yapardınız?', 'Onu en son ne zaman gördün ya da aradın?', 'Özlem']
   ] },
   buyuk: { ad: 'Büyük sorar', kim: 'Büyük sorar, çocuk yanıtlar', k: [
     ['Bugünün hangi parçasını yeniden yaşamak isterdin?', 'Bir teneffüs, yolda geçen beş dakika, bir lokma bile olabilir.', 'Sevinç'],
@@ -73,7 +76,10 @@ var DESTE = {
     ['Okulda bir kuralı değiştirebilseydin hangisini değiştirirdin?', 'Bu değişiklik kimin işine yarardı?', 'Umut'],
     ['Son günlerde sana iyi gelen bir yardım oldu mu?', 'O sırada ne söylendi, ne yapıldı?', 'Minnettarlık'],
     ['Sana en son kim yeni bir şey öğretti?', 'Öğrendiğini bana da gösterir misin?', 'Hayranlık'],
-    ['Evde birlikte daha sık yapmak istediğin bir şey var mı?', 'On dakikalık küçük bir şey de olur.', 'Umut']
+    ['Evde birlikte daha sık yapmak istediğin bir şey var mı?', 'On dakikalık küçük bir şey de olur.', 'Umut'],
+    ['Bu aralar en çok hangi oyunu, diziyi ya da şarkıyı seviyorsun? Bana biraz anlatır mısın?', 'Büyüğe not: Beğenmesen de dinle. Amaç onun dünyasını tanımak.', 'Heyecan'],
+    ['Seni kızdıran bir şey olduğunda sakinleşmene ne yardım ediyor?', 'Ben o sırada ne yaparsam işin kolaylaşır?', 'Öfke'],
+    ['Yeni bir şeye başlarken seni en çok ne heyecanlandırır, ne tedirgin eder?', 'İkisi aynı anda da olabilir.', 'Tedirginlik']
   ] },
   birlikte: { ad: 'Birlikte', kim: 'Herkes katılır, isteyen izler', k: [
     ['Herkes gününü bir hava durumu gibi anlatsın: güneşli, sisli, parçalı bulutlu.', 'Hava gün içinde değiştiyse onu da söyleyin.', 'Rahatlama'],
@@ -90,7 +96,10 @@ var DESTE = {
     ['İsteyen, bugün zor gelen bir anı tek cümleyle söylesin. Ötekiler yalnızca dinlesin.', 'Öğüt vermeden “Seni duydum” demek yeter.', 'Üzüntü'],
     ['Aynı masalı iki kişi anlatsın: biri kahramanın, öbürü başka birinin gözünden.', 'İkisi hangi yerde birbirinden ayrıldı?', 'Merak'],
     ['Birbirinizin sevdiği bir şeyi tahmin edin: bir renk, bir mevsim, evde bir köşe.', 'Sizi en çok şaşırtan yanıt hangisiydi?', 'Hayret'],
-    ['Herkes “İyi ki” diye başlayan bir cümle kursun.', 'Cümle bir kişi, bir yer ya da küçük bir olay hakkında olabilir.', 'Minnettarlık']
+    ['Herkes “İyi ki” diye başlayan bir cümle kursun.', 'Cümle bir kişi, bir yer ya da küçük bir olay hakkında olabilir.', 'Minnettarlık'],
+    ['Herkes bu hafta ilk kez denediği ya da denemek istediği bir şeyi söylesin.', 'Yeni bir yemek, yeni bir yol, yeni bir sözcük. Küçük şeyler de sayılır.', 'Merak'],
+    ['Sırayla sessiz sinema oynayın: bir duyguyu konuşmadan anlatın, ötekiler tahmin etsin.', 'Yanlış tahmin de iyidir. Aynı yüz ifadesi farklı duygulara benzeyebilir.', 'Heyecan'],
+    ['Herkes evde en sevdiği sesi söylesin: bir kapı sesi, bir kahkaha, bir çaydanlık.', 'O sesi duyunca aklınıza ne geliyor?', 'Şefkat']
   ] }
 };
 var SIRA = ['cocuk', 'buyuk', 'birlikte'];
@@ -101,21 +110,25 @@ var AYRAC = [
     '“{b}” adı sana ne düşündürüyor?',
     'Öykünün alt başlığı şöyle: “{o}”. Sence bizi nasıl bir öykü bekliyor?',
     'Kim okusun, kim dinlesin? İstersek yarısında yer değiştirelim.',
-    'Öykünün baş kişisi {k}. Bu adı duyunca gözünde nasıl biri canlanıyor?'
+    'Öykünün baş kişisi {k}. Bu adı duyunca gözünde nasıl biri canlanıyor?',
+    'Okurken durup konuşmak ister misin, yoksa sona mı saklayalım?'
   ] },
   { ad: 'Okurken durup', ikon: 'pause', s: [
     'Sence {k} şu anda ne hissediyor olabilir? Bunu sana hangi cümle düşündürdü?',
     '{k} burada başka ne yapabilirdi?',
     'Bu sahnede kimsenin söylemediği ama senin sezdiğin bir şey var mı?',
     'Bir sonraki sayfada ne olacağını tahmin edelim. Sen ne dersin?',
-    'Buraya kadar en çok hangi ayrıntı aklında kaldı?'
+    'Buraya kadar en çok hangi ayrıntı aklında kaldı?',
+    '{k} şu an yanımızda olsaydı ona ne söylemek isterdin?',
+    'Bu sahnede {k} dışında biri ne hissediyor olabilir?'
   ] },
   { ad: 'Bitince', ikon: 'book-open-check', s: [
     'Şimdi kapımızı {k} çalsa ona ilk ne sorardın?',
     '“{d}” sözcüğü bu öyküye yakışıyor mu? Yanına başka hangi duyguyu koyardın?',
     'Öykü bir sayfa daha sürseydi o sayfada ne olurdu?',
     'Bu öykü sana bizim evden bir günü hatırlattı mı? Anlatmak istersen dinlerim.',
-    'Benim aklımda kalan cümle ile senin aklında kalan aynı mı? Birer cümle seçelim.'
+    'Benim aklımda kalan cümle ile senin aklında kalan aynı mı? Birer cümle seçelim.',
+    'Öykünün başında {k} nasıldı, sonunda nasıl? Sence ne değişti?'
   ] }
 ];
 var IPUCU = [
@@ -136,14 +149,18 @@ var SOZ = [
   ['Büyükten çocuğa', 'Ağlama artık.', 'Ağlayabilirsin, yanındayım.', 'Duyguyu durdurmaya çalışmıyor, ona eşlik ediyor. Bazen söz de gerekmez, yanında oturmak yeter.'],
   ['Çocuktan büyüğe', 'Bir şeyim yok.', 'Canım sıkkın ama şimdi konuşmak istemiyorum. Biraz yalnız kalayım.', 'Anlatmak zorunda değilsin. Yalnız kalmak istediğini söylemek de karşındakine yol gösterir.'],
   ['Büyükten çocuğa', 'Abartıyorsun.', 'Bu sana çok gelmiş. En zor yanı neydi?', 'Duygunun boyunu ölçmek yerine merak ediyor.'],
-  ['İkisi de söyler', 'Okul nasıldı? İyi. İş nasıldı? İyi.', 'Bugün en çok neye güldün?', 'Küçük ve belirli bir soruya tek sözcükten uzun bir yanıt vermek daha kolay olabilir.']
+  ['İkisi de söyler', 'Okul nasıldı? İyi. İş nasıldı? İyi.', 'Bugün en çok neye güldün?', 'Küçük ve belirli bir soruya tek sözcükten uzun bir yanıt vermek daha kolay olabilir.'],
+  ['Çocuktan büyüğe', 'Sen hep kardeşimi tutuyorsun!', 'Az önce bana haksızlık yapıldığını düşündüm. Beni de dinler misin?', '“Hep” demek yerine yaşadığın anı anlatıyor ve ne istediğini söylüyor.'],
+  ['Kardeşler arasında', 'Odamdan çık!', 'Şu an yalnız kalmak istiyorum. Yarım saat sonra birlikte oynayalım mı?', 'Sınırını söylüyor ama kardeşini de geri çevirmiyor. Bir saat vermek beklemeyi kolaylaştırır.'],
+  ['Çocuktan büyüğe', 'Yapamıyorum işte!', 'Burada takıldım. Bana yalnızca şu adımı gösterir misin?', 'Neresinde zorlandığını söylemek, karşındakinin sana doğru yerden yardım etmesini sağlar.'],
+  ['Büyükten çocuğa', 'Bırak şu telefonu!', 'Yemekte seninle konuşmak istiyorum. Telefonu on dakika kenara koyabilir miyiz?', 'Emir vermek yerine neden istediğini söylüyor. Süre belli olunca kabul etmek kolaylaşır.']
 ];
 
 function karistir(n) { var d = [], i, j, t; for (i = 0; i < n; i++) d.push(i); for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = d[i]; d[i] = d[j]; d[j] = t; } return d; }
 
 DO.atolye.ekle({
   id: 'evde-sohbet', ad: 'Evde Sohbet Kartları', oda: 'sinif', ikon: 'messages-square', sure: '3 dk', sira: 5, kapak: KAPAK,
-  ozet: 'Sofrada, yolda ya da çay içerken birbirinize soracağınız 45 kart.',
+  ozet: 'Sofrada, yolda ya da çay içerken birbirinize soracağınız 54 kart.',
   kur: function (kok, a) {
     var el = a.el, dolap = okuDolap(), cekilen = [], tur = 0, simdi = null, sekme = 'kart', kalan = {}, bitti = false;
     var yazilabilir = !document.documentElement.classList.contains('cercevede');
@@ -192,7 +209,7 @@ DO.atolye.ekle({
     var cay = el('span', { class: 'es-cay', 'aria-hidden': 'true' }), simit = el('span', { class: 'es-simit', 'aria-hidden': 'true' }); cay.innerHTML = CIZIM.cay; simit.innerHTML = CIZIM.simit;
     var ana = dugme('', a.ikon('layers'), 'Kart çek', function () { cek(SIRA[tur % 3]); });
     var kartAs = asDugmesi(kartNotu); kartAs.classList.add('es-as');
-    var pas = dugme('ikincil', a.ikon('refresh-cw'), 'Pas geç', function () { cekilen.pop(); cek(simdi.d); });
+    var pas = dugme('ikincil', a.ikon('refresh-cw'), 'Pas geç', function () { cekilen.pop(); cek(simdi.d); }); pas.setAttribute('aria-label', 'Pas geç, aynı desteden başka soru');
     var kapa = dugme('sade', a.ikon('check'), 'Sofrayı topla', bitir);
     function kartNotu() { if (!simdi) return { u: '', m: '' }; var k = DESTE[simdi.d].k[simdi.i]; return { u: DESTE[simdi.d].ad, m: k[0], e: k[1], z: simdi.d }; }
     function cek(d) {
@@ -204,8 +221,8 @@ DO.atolye.ekle({
       var b = kok.querySelector('.at-bitis'); if (b) b.remove();
       var D = simdi && DESTE[simdi.d], k = D && D.k[simdi.i];
       kart.dataset.deste = simdi ? simdi.d : ''; kart.classList.toggle('bos', !simdi);
-      kart.replaceChildren(el('p', { class: 'es-kim' }, D ? D.kim : 'Sofra kuruldu'), el('p', { class: 'es-soru' }, k ? k[0] : 'İlk kartı kim çekiyor?'),
-        el('p', { class: 'es-ipucu' }, k ? [el('strong', {}, 'Takılırsanız: '), k[1]] : 'Bir desteye dokunun ya da sırayı bize bırakın.'));
+      kart.replaceChildren(el('p', { class: 'es-kim' }, [el('span', {}, D ? D.kim : 'Sofra kuruldu'), simdi ? el('span', { class: 'es-kacinci' }, cekilen.length + '. kart') : null]), el('p', { class: 'es-soru' }, k ? k[0] : 'İlk kartı kim çekiyor?'),
+        el('p', { class: 'es-ipucu' }, k ? [el('strong', {}, 'Takılırsanız: '), k[1]] : 'Soran kişi bir desteye dokunsun ya da “Kart çek” ile sırayı bize bıraksın. Soruyu sesli okuyun, yanıtı sonuna kadar dinleyin.'));
       SIRA.forEach(function (d) { destelerD[d].classList.toggle('secili', !!simdi && simdi.d === d); });
       ana.lastChild.textContent = simdi ? 'Sıradaki kart' : 'Kart çek'; pas.hidden = kartAs.hidden = kapa.hidden = !simdi; kartAs.ciz();
       if (simdi && !a.sakin) { kart.classList.remove('geldi'); void kart.offsetWidth; kart.classList.add('geldi'); }
@@ -213,8 +230,8 @@ DO.atolye.ekle({
     function bitir() {
       bitti = true; var g = [], n = cekilen.length;
       cekilen.forEach(function (c) { var d = DESTE[c.d].k[c.i][2]; if (g.indexOf(d) < 0) g.push(d); });
-      var son = DESTE[simdi.d].k[simdi.i][0];
-      a.bitir({ baslik: 'Sofra toplandı', metin: (n === 1 ? 'Sofrada bir soru konuştunuz.' : 'Sofrada birkaç soru konuştunuz.') + ' Birbiriniz hakkında yeni öğrendiğiniz bir şey oldu mu? Yarım kalan konu varsa kartı dolaba asın, başka bir gün sürdürün.', duygular: g.slice(-3), not: 'Evde konuştuğumuz sorulardan biri: ' + son });
+      var son = DESTE[simdi.d].k[simdi.i][0], asN = cekilen.filter(function (c) { return asili(DESTE[c.d].k[c.i][0]); }).length;
+      a.bitir({ baslik: 'Sofra toplandı', metin: (n === 1 ? 'Sofrada bir kart açtınız.' : 'Sofrada ' + n + ' kart açtınız.') + ' Birbiriniz hakkında yeni öğrendiğiniz bir şey oldu mu? Kalkmadan herkes dinlediği için karşısındakine teşekkür etsin. ' + (asN ? 'Dolaba astığınız ' + (asN === 1 ? 'kart' : asN + ' kart') + ' başka bir gün sizi bekliyor.' : 'Yarım kalan konu varsa kartı dolaba asın, başka bir gün sürdürün.') + ' Konuşurken adı geçen duygular aşağıda.', duygular: g.slice(-3), not: 'Evde konuştuğumuz sorulardan biri: ' + son });
     }
     panel.kart.append(el('div', { class: 'es-sofra' }, [desteler, kart, cay, simit]), el('div', { class: 'at-dugmeler es-eylem' }, [ana, pas, kartAs, kapa]),
       el('p', { class: 'soluk kucuk' }, 'Kartlar birini sınamak için değil. Bir yanıt sizi düşündürürse o an üstüne gitmeyin, sakin bir zamanda baş başa yeniden konuşun.'));
@@ -237,10 +254,12 @@ DO.atolye.ekle({
       el('ul', { class: 'liste es-ipuclari' }, IPUCU.map(function (x) { return el('li', {}, [el('strong', {}, x[0] + '. '), x[1]]); })));
 
     /* ---------- 3. Şunun yerine şu ---------- */
+    var acilan = {}, sozSay = el('p', { class: 'es-sozsay soluk', role: 'status' });
+    function sozSayCiz() { var n = Object.keys(acilan).length; sozSay.textContent = !n ? SOZ.length + ' söz var. Birine dokun, yerine ne denebileceğini gör.' : n < SOZ.length ? SOZ.length + ' sözden ' + n + ' tanesini açtın.' : 'Bütün sözleri açtın. Bu hafta denemek istediğin birini dolaba asabilirsin.'; }
     var sozler = el('div', { class: 'es-sozler' }, SOZ.map(function (s, n) {
       var yan = el('div', { class: 'es-yerine', id: 'es-y-' + n, hidden: true }), acik = false, asD = asDugmesi(function () { return { u: 'Yerine şunu dene', m: s[2], e: 'Şunun yerine: “' + s[1] + '”', z: 'soz' }; }, 'sade'); asD.classList.add('es-as');
       yan.append(el('p', { class: 'es-kucukbas' }, 'Şöyle de denebilir'), el('p', { class: 'es-yeni' }, '“' + s[2] + '”'), el('p', { class: 'es-neden' }, s[3]), asD);
-      var b = el('button', { type: 'button', class: 'es-ac', 'aria-expanded': 'false', 'aria-controls': 'es-y-' + n, onclick: function () { acik = !acik; yan.hidden = !acik; b.setAttribute('aria-expanded', String(acik)); isaret.textContent = acik ? 'Kapat' : 'Başka nasıl denir?'; } });
+      var b = el('button', { type: 'button', class: 'es-ac', 'aria-expanded': 'false', 'aria-controls': 'es-y-' + n, onclick: function () { acik = !acik; yan.hidden = !acik; b.setAttribute('aria-expanded', String(acik)); isaret.textContent = acik ? 'Kapat' : 'Başka nasıl denir?'; if (acik && !acilan[n]) { acilan[n] = 1; sozSayCiz(); } } });
       var isaret = el('span', { class: 'es-isaret' }, 'Başka nasıl denir?');
       b.append(el('span', { class: 'es-kucukbas' }, s[0]), el('span', { class: 'es-eski' }, '“' + s[1] + '”'), isaret);
       return el('article', { class: 'es-soz' }, [b, yan]);
@@ -250,8 +269,8 @@ DO.atolye.ekle({
       o.preventDefault(); var y = yeni.value.trim(), x = eski.value.trim(); if (!y) { a.bildir('Önce yerine ne denebileceğini yaz.'); yeni.focus(); return; }
       if (asili(y)) { a.bildir('Bu cümle zaten dolapta.'); return; }
       as({ u: 'Bizim evin cümlesi', m: y, e: x ? 'Şunun yerine: “' + x + '”' : '', z: 'soz' }); if (asili(y)) { eski.value = yeni.value = ''; eski.focus(); }
-    } }, [el('h3', {}, 'Sizin evin cümlesi'), el('div', { class: 'es-iki' }, [el('div', {}, [el('label', { for: 'es-eski' }, 'Ağzımızdan kaçan söz'), eski]), el('div', {}, [el('label', { for: 'es-yeni' }, 'Yerine deneyeceğimiz söz'), yeni])]), el('div', {}, el('button', { type: 'submit', class: 'dugme ikincil' }, [a.ikon('pin'), 'Dolaba as']))]);
-    panel.soz.append(el('p', {}, 'Bu sözler herkesin ağzından kaçabilir. Önce kendin düşün: Sen olsan nasıl söylerdin? Sonra kâğıdı aç, karşılaştır.'), sozler, bizim);
+    } }, [el('h3', {}, 'Sizin evin cümlesi'), el('p', { class: 'soluk' }, 'Evde sık duyduğunuz bir sözü ve yerine deneyeceğinizi yazın. Dolaba asılır, yalnızca bu cihazda kalır.'), el('div', { class: 'es-iki' }, [el('div', {}, [el('label', { for: 'es-eski' }, 'Ağzımızdan kaçan söz'), eski]), el('div', {}, [el('label', { for: 'es-yeni' }, 'Yerine deneyeceğimiz söz'), yeni])]), el('div', {}, el('button', { type: 'submit', class: 'dugme ikincil' }, [a.ikon('pin'), 'Dolaba as']))]);
+    panel.soz.append(el('p', {}, 'Bu sözler herkesin ağzından kaçabilir. Önce kendin düşün: Sen olsan nasıl söylerdin? Sonra kâğıdı aç, karşılaştır. Buradaki tek doğru yanıt değil, yalnızca bir örnek.'), sozSay, sozler, bizim); sozSayCiz();
     a.guvenli(eski); a.guvenli(yeni);
 
     /* ---------- 4. Buzdolabı ---------- */
@@ -282,7 +301,7 @@ DO.atolye.ekle({
       dolap.forEach(function (x, i) {
         var d = el('article', { class: 'es-notu', 'data-deste': x.z || '' }); d.innerHTML = miknatis(i + 1);
         d.append(el('p', { class: 'es-n-ust' }, x.u), el('p', { class: 'es-n-metin' }, x.m), x.e ? el('p', { class: 'es-n-ek' }, x.e) : '',
-          el('button', { type: 'button', class: 'es-indir', 'aria-label': 'İndir, dolaptan: ' + x.m, onclick: function () { as(x); var h = DO.$$('.es-indir', kapi); (h[Math.min(i, h.length - 1)] || sekmeD.dolap).focus(); } }, [a.ikon('x'), 'İndir']));
+          el('button', { type: 'button', class: 'es-indir', 'aria-label': 'Dolaptan indir: ' + x.m, onclick: function () { as(x); var h = DO.$$('.es-indir', kapi); (h[Math.min(i, h.length - 1)] || sekmeD.dolap).focus(); } }, [a.ikon('x'), 'İndir']));
         kapi.append(d);
       });
       sayac.textContent = dolap.length ? 'Kapakta ' + dolap.length + ' not asılı. Bu cihazda saklanır.' : 'Şimdilik yalnızca bir resim asılı.'; basimCiz();

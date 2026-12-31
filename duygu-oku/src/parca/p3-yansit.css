@@ -21,3 +21,8 @@
 .yansit-destek .dugme{justify-self:start}
 .yansit-destek-ac{justify-self:start}
 .yansit-baska+.yansit-destek,.yansit-alan>.yansit-destek{margin-top:12px}
+
+/* Yazdıkça uzayan alan (destekleyen tarayıcıda) ve karakter sayacı */
+.yansit-baska textarea.alan,.yansit-alan textarea.alan{field-sizing:content;max-height:60vh}
+.yansit-sayac,.yansit-baska .yansit-sayac{margin-top:6px;text-align:right;font-variant-numeric:tabular-nums}
+.yansit-sayac.dolu{color:var(--metin);font-weight:600}

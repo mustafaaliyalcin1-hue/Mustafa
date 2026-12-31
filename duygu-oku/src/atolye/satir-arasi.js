@@ -20,7 +20,7 @@ var CIZ = {
   bos: '{8f5f3c M0 0h320v200H0z}{-7a4c2f 2 M0 48h320M0 104h320M0 158h320}<g transform="rotate(-6 130 110)">{5b3820*.4 M52 28h150v176H52z}{fdf6e4 M46 22h150v176H46z}{-b9cdd0 1.8 M62 52h118M62 80h118M62 108h118M62 136h118M62 164h118}{-a5521c*.55 2.2 M66 78' + YAZI + '}</g><g transform="rotate(35 176 96)">{2f6f78 M170 8h14v52h-14z}{e0b354 M170 60h14v14h-14z}{e9d9ad M170 74h14l-7 26z}{-4a4436 1.6 M177 82v18}</g>{o5b3820*.5 264 164 38 8}{cfe3e2 M232 122q0-14 16-16h32q16 2 16 16v34q0 8-8 8h-48q-8 0-8-8z}{a5521c M237 132q27 8 54 0v22q0 6-6 6h-42q-6 0-6-6z}{e9f3f1 M248 88h32v19h-32z}{4a4436 M244 82h40v10h-40z}{-ffffff*.7 4 M241 118v28}'
 };
 
-/* @ kimlik|ad|kişi|yer|çizim|giriş · + ipucu satırı|iç ses · = “bir şeyim yok”|not · . öteki satır|not · # duygu|açıklama · ~ başka olasılık · > devamı. Düz tırnaklar kıvrılır. */
+/* @ kimlik|ad|kişi|yer|çizim|giriş · + ipucu satırı|iç ses · = “bir şeyim yok”|not · . öteki satır|not · # duygu|açıklama · ~ başka olasılık · ? soru|yanıt~geri bildirim (üç tane) · > devamı. Düz tırnaklar kıvrılır. */
 var OYKU = [];
 `@krampon|Kramponlar|Baran|Akşamüstü, apartman kapısı|Dolabın içinde bir çift krampon|Baran antrenmandan dönüyor. Takım listesi bugün asılacaktı. Kapıyı ablası Sıla açıyor.
 ."Hoş geldin. Liste asıldı mı?" diye sordu Sıla.|Bu satırda Sıla'nın merakı var. Baran'ın yaptıklarına bak.
@@ -36,6 +36,7 @@ var OYKU = [];
 #Öfke|Kramponları itmesinde biraz kızgınlık da olabilir. Metin kime kızdığını söylemiyor.
 #Rahatlama|"İstemiyordum" sözü bunu akla getirebilir. Kısılan sesi ise başka bir yönü gösteriyor.
 ~Belki gerçekten yorgundu derdik. Tek satır az şey söyler; üç satır birleşince okumamız güçlenir.
+?Sıla'nın yerinde olsan ne derdin?|"Söyle hadi, listede yoksun, değil mi?"~Tahminin doğru olabilir. Yine de Baran köşeye sıkışmış gibi olur; söyleyip söylememek onun kararı.|"Bugün biraz sessizsin. Konuşmak istersen dinlerim."~Gördüğünü söylüyorsun, kapıyı açık bırakıyorsun, zorlamıyorsun. Baran hazır olunca gelebilir.|"Boş ver, seneye girersin."~İyi niyetli bir söz. Ama duyguyu çabucak kapatıyor; Baran önce anlaşılmak isteyebilir.
 >Sıla sofraya bir tabak daha koydu. "Anlatmak istersen buradayım. İstemezsen de çorba sıcak."
 @bank|İki Kişilik Bank|Nehir|Öğle arası, okul bahçesi|Sonbaharda boş bir bank, üstünde bir simit|Nehir ile Ceylin üç yıldır aynı bankta oturuyor. Bu hafta sınıfa Duru geldi. Nehir bugün bahçeye biraz geç indi.
 .Bankta Ceylin ile Duru yan yana oturmuş, gülüyordu.|Bu, Nehir'in gördüğü şey. Ne duyduğunu ise sonra yaptıkları gösteriyor.
@@ -52,6 +53,7 @@ var OYKU = [];
 #Kaygı|Olabilir. "Yerimi kaybediyor muyum?" diye düşünüyorsa içinde bir endişe de vardır.
 #Merak|Duru'yu merak ediyor olabilir. Bu satırlarda ona yönelen bir bakış ise görünmüyor.
 ~Belki ayakta durmak istiyor, simidi de sonraya saklıyor derdik. Ceylin de yanlış anlayabilirdi, bu yüzden sorması iyi olmuş.
+?Ceylin'in yerinde olsan ne derdin?|"Seni bugün uzak gördüm. Bir şey olduysa bilmek isterim."~Gördüğünü anlatıyorsun, Nehir'e değer verdiğini de gösteriyorsun. Bu, konuşmayı kolaylaştırır.|"Kıskandın mı yoksa?"~Duygusuna adı Nehir koymalı. Böyle sorulunca kendini savunmak zorunda kalabilir.|"Peki, sen bilirsin."~Zorlamaman iyi. Ama konu kapanıyor; Nehir yalnız bırakıldığını düşünebilir.
 >Merdivende Ceylin yetişti. "İki simit almışsın," dedi. "Biri banaysa hâlâ isterim. Biraz yürüyelim mi?"
 @telefon|Yazıyor|Ece|Pazar akşamı, bir mesaj ekranı|Yağmurlu pencerenin önünde, mesaj ekranı açık bir telefon|Ece üç ay önce başka bir şehre taşındı. Eski sınıf arkadaşı Tuna bugün ona yazdı.
 .Tuna: "Yeni okul nasıl?"|Tuna kapıyı aralıyor. Ece'nin buna nasıl karşılık verdiğine bak.
@@ -67,8 +69,9 @@ var OYKU = [];
 #Üzüntü|Fotoğrafa cevap yazamaması buna yakışıyor. Özlemin içinde biraz üzüntü bulunabilir.
 #Pişmanlık|Silinen mesajlar bunu akla getirebilir. Geri almak istediği bir davranış ise görünmüyor.
 ~Belki o sırada biri seslendi, mesaj yarım kaldı derdik. Yazışmada yüz ve ses görünmez; anlamanın yolu nazikçe sormaktır.
+?Tuna'nın yerinde olsan ne yazardın?|"Tamam o zaman, görüşürüz."~Kısa cevabı olduğu gibi kabul ediyorsun. Yazışmada ipucu azdır; bir adım daha atmak işe yarar.|"Neden cevap yazmıyorsun?"~Merakın anlaşılır. Ama sitem gibi okunabilir, Ece daha da susabilir.|"Biz seni özledik. Sen nasılsın, gerçekten?"~Önce kendi duygunu söylüyorsun. Bu, Ece'nin de içindekini yazmasını kolaylaştırabilir.
 >Tuna yazdı: "Perşembe sahadan seni görüntülü arayayım mı? Herkes orada olacak."
-@ucak|Kanat|Kerem|Cumartesi öğlen, salon|Rafta kanadı kopmuş bir maket uçak ve yapıştırıcı|Defne iki haftadır bir maket uçak yapıyor. O sabah dedesiyle pazara gitti, ağabeyi Kerem evde kaldı.
+@ucak|Kanat|Kerem|Cumartesi öğle vakti, salon|Rafta kanadı kopmuş bir maket uçak ve yapıştırıcı|Defne iki haftadır bir maket uçak yapıyor. O sabah dedesiyle pazara gitti, ağabeyi Kerem evde kaldı.
 .Defne kapıdan girer girmez rafa, uçağına doğru koştu.|Bu satır Defne'nin uçağını ne çok sevdiğini anlatıyor.
 +"Uçağın çok güzel olmuş, gerçekten," dedi Kerem. Oysa kimse bir şey sormamıştı.|Kanadı ben kırdım. O görmeden önce söylemem gerek.
 .Dedesi domatesleri mutfağa taşıdı.|Gündelik bir ayrıntı. Sahneyi canlı tutuyor.
@@ -82,6 +85,7 @@ var OYKU = [];
 #Utanç|Olabilir. Görülmek istemiyor; ellerini saklaması buna da uyuyor.
 #Kıskançlık|Uçağı durduk yere övmesi bunu akla getirebilir. Yapıştırıcı izi ise başka bir öykü anlatıyor.
 ~Belki yapıştırıcı kendi ödevindendi, uçağı da içinden geldiği için övdü derdik. İpuçları kuşku uyandırır, tek başına kanıt olmaz.
+?Defne'nin yerinde olsan ne derdin?|"Bir şey saklıyorsun sen!"~Suçlama gibi duyulur. Kerem tam söyleyecekken geri çekilebilir.|"Bir tuhaflık var gibi. Söylemek istediğin bir şey varsa dinliyorum."~Gördüğünü söylüyor, dinleyeceğini belli ediyorsun. Zor bir şeyi söylemek böyle kolaylaşır.|Hiçbir şey demez, uçağı alıp odama giderdim.~Kerem söyleme fırsatını kaçırır. Saklanan şey ikinizin arasında kalır.
 >Kerem derin bir nefes aldı. "Defne, sana bir şey söylemem lazım. Kanat benim yüzümden kırıldı. Birlikte onarabilir miyiz?"
 @sise|Dördüncü Sıra|Elif|Salı, üçüncü dersin başı|Sırada bir su şişesi, açık kapağı ve sunum kartları|Birazdan sözlü sunumlar başlayacak. Elif notlarının başında, Ömer yanında oturuyor.
 ."Sen dördüncüsün, değil mi?" diye sordu Ömer.|Sırayı öğreniyoruz. Elif'in bunu nasıl karşıladığı sonraki satırlarda.
@@ -97,6 +101,7 @@ var OYKU = [];
 #Umut|Ömer'den bakış istemesinde bu var. "Destek olursa yapabilirim," der gibi.
 #Utanç|Henüz utandıracak bir şey olmadı. Olabileceğini düşünüyorsa bu, endişeye daha yakın.
 ~Belki yalnızca susamıştı, düzenli olmayı da seviyor derdik. Bedendeki bir işaret pek çok anlama gelebilir.
+?Ömer'in yerinde olsan ne derdin?|"Abartma, alt tarafı bir sunum."~Rahatlatmak isterken duyguyu küçültüyor. Elif anlaşılmadığını düşünebilir.|"Ben de çok gerginim, hiç sorma!"~Yalnız olmadığını gösterir. Ama söz sana geçer, Elif'in neye ihtiyacı olduğu sorulmamış olur.|"Kartlarını üç kez dizdin. Heyecanlıysan yanındayım, ne yapabilirim?"~Gördüğün ipucunu söylüyor, yardım öneriyorsun. Elif neye ihtiyacı olduğunu söyleyebilir.
 >"Bakarım," dedi Ömer. "Ben ikinciyim. Sen de bana bakar mısın?"
 @kap|Dolu Kap|Mert|Akşam, binanın arka bahçesi|Gece, kapının önünde ağzına kadar dolu bir mama kabı|Mert'in her akşam beslediği sokak kedisi Boncuk üç gündür görünmüyor. Babaannesi yemeğe çağırıyor.
 ."Mert, sofra hazır!" diye seslendi babaannesi pencereden.|Bir çağrı var. Mert'in çağrıya ne yaptığına bak.
@@ -112,6 +117,7 @@ var OYKU = [];
 #Üzüntü|Başını yavaşça önüne çevirmesi buna yakışıyor. "Rüzgârmış" sözü ne kadar kısa.
 #Şefkat|Bir canlıyı kollamak istiyor. Bütün bekleyişin altında bu da var.
 ~Belki evden biraz uzak kalmak istedi derdik. Dolu kabı bir daha doldurması ise aklının başka birinde olduğunu düşündürürdü.
+?Babaannesinin yerinde olsan ne derdin?|"Boncuk'u bekliyorsun, değil mi? Merak etmen çok doğal."~Gördüğünü söylüyor, duyguyu da olağan karşılıyorsun. Mert'in anlatması kolaylaşır.|"Kedi dediğin gezer, gelir. Hadi içeri."~Belki doğru. Ama Mert'in endişesi görülmemiş oluyor.|"Yemek soğuyor, sonra bakarsın."~Sofra önemli, Mert'in aklı ise başka yerde. Önce onu duymak gerek.
 >Babaannesi basamağa, yanına oturdu. "Beş dakika birlikte bekleyelim. Yarın da komşulara sorarız."
 @zarf|Masadaki Zarf|Zeynep|Cuma, akşam sofrası|Kareli örtüde bir tabak, bir bardak ve ağzı açık bir zarf|Zeynep okuldan bir zarfla döndü. Zarfı tabağının yanına koydu ama sözünü etmedi. Annesi ile babası sofrada.
 ."Bugün ne yaptınız?" dedi babası çatalları dizerken.|Her akşam sorulabilecek bir soru. Bu akşam farklı olan, cevabın geliş biçimi.
@@ -128,6 +134,7 @@ var OYKU = [];
 #Utanç|Övünmüş gibi olmaktan çekiniyor. Buna mahcubiyet diyebiliriz, utancın yumuşak bir hâli.
 #Kaygı|Yemeğe dokunmaması bunu düşündürebilir. Gülümsemesi ise daha hafif bir yere götürüyor.
 ~Zarfı görüp kötü bir haber sanabilirdik. Yemeğe dokunmamak tek başına üzüntüyü de sevinci de anlatmaz.
+?Annesinin yerinde olsan ne derdin?|"O zarfta kötü bir şey mi var?"~Sorman iyi. Ama en kötüsünü varsayınca Zeynep'in güzel haberi gölgelenebilir.|"Gözün hep o zarfta. Anlatmak istediğin bir şey var gibi."~Gördüğünü söylüyor, haberi vermeyi ona bırakıyorsun. Zeynep'in beklediği de bu.|"Önce yemeğini ye, sonra konuşuruz."~Zeynep'in içi içine sığmıyor. Ertelemek sevincini biraz söndürebilir.
 >Annesi sandalyesini yaklaştırdı. "Dergi mi? Şimdi o zarfı çok merak ettim. Birlikte bakalım mı?"
 @afis|Afişteki Ad|Selin|Perşembe, sınıf panosunun önü|Panoda gezegen afişi, köşesinde tek bir ad; önünde boyalar|Selin ile Arda gezegen afişini birlikte hazırladı. Arda afişi sabah erkenden asmış. Selin panonun önünde duruyor.
 ."Güzel durdu, değil mi?" dedi Arda.|Arda sonucu beğenmiş. Bir eksik olduğunu henüz fark etmemiş görünüyor.
@@ -144,9 +151,10 @@ var OYKU = [];
 #Gurur|İki akşamlık emeğine değer veriyor, bu yüzden adını arıyor.
 #Kıskançlık|Böyle okuyan olabilir. Selin burada başkasında olanı değil, kendi emeğinin görülmesini istiyor.
 ~Belki Arda adları sonra yazacaktı, belki unuttu. Selin söylemezse Arda bilemez, Arda sormazsa biz de bilemeyiz.
+?Arda'nın yerinde olsan ne derdin?|"Ne dedim ki şimdi? Ben bir şey yapmadım."~Savunmaya geçiyorsun. Selin'in derdi konuşulmadan kalır.|"Tamam, sustum."~Tartışma büyümez, sorun da çözülmez. Selin'in kırgınlığı yerinde durur.|"Sesin kırgın geldi. Afişte gözümden kaçan bir şey mi var?"~Duyduğunu söylüyor, hatayı kendinde de arıyorsun. Selin'in anlatması kolaylaşır.
 >Selin kalemi Arda'ya uzattı. "Köşede benim adım da olsun istiyorum. Halkalara iki akşam verdim."`.replace(/"([^"\n]*)"/g, '“$1”').replace(/'/g, '’').split('\n').forEach(function (s) {
   var t = s[0], p = s.slice(1).split('|'), o = OYKU[OYKU.length - 1];
-  if (t === '@') OYKU.push({ id: p[0], ad: p[1], kim: p[2], yer: p[3], alt: p[4], giris: p[5], s: [], d: {} }); else if (t === '#') o.d[p[0]] = p[1]; else if (t === '~') o.baska = p[0]; else if (t === '>') o.son = p[0]; else o.s.push([p[0], '.+='.indexOf(t), p[1]]);
+  if (t === '@') OYKU.push({ id: p[0], ad: p[1], kim: p[2], yer: p[3], alt: p[4], giris: p[5], s: [], d: {} }); else if (t === '#') o.d[p[0]] = p[1]; else if (t === '~') o.baska = p[0]; else if (t === '>') o.son = p[0]; else if (t === '?') o.soru = { ne: p[0], y: p.slice(1).map(function (x) { return x.split('~'); }) }; else o.s.push([p[0], '.+='.indexOf(t), p[1]]);
 });
 var KALAN = ['Üç iz de göründü.', 'Bir iz daha saklı.', 'İki iz daha saklı.', 'Satır aralarında üç iz saklı.'];
 
@@ -157,7 +165,7 @@ DO.atolye.ekle({
     var el = a.el, oku = (a.yukle({}) || {}).oku || {}, D = {}, secilen = [], okunan = {}, taslak = '', no = siradaki(-1);
     var duyur = el('p', { class: 'gizli-metin', role: 'status' }), ayrac = el('div', { class: 'sa-ayrac', role: 'group', 'aria-label': 'Yapraklar' }), kitap = el('div', { class: 'sa-kitap' }), cilt = el('div', {}, [ayrac, kitap]);
     if (no < 0) no = 0;
-    kok.append(el('p', { class: 'giris' }, 'Duyguyu ele verdiğini düşündüğün satıra dokun, satır arasındaki mürekkep belirsin.'), cilt, duyur);
+    kok.append(el('p', { class: 'giris' }, 'Her yaprakta biri “bir şeyim yok” diyor. Üç satır ise söylenmeyeni ele veriyor. O satırlara dokun, aralarındaki mürekkep belirsin.'), cilt, duyur);
 
     function siradaki(n) { var i = OYKU.findIndex(function (o, i) { return i > n && !oku[o.id]; }); return i < 0 && n >= 0 ? siradaki(-1) : i; }
     function dugme(sinif, f, ic, oz) { return el('button', Object.assign({ type: 'button', class: sinif, onclick: f }, oz), ic); }
@@ -197,7 +205,7 @@ DO.atolye.ekle({
       function dokun(i) {
         var s = o.s[i], vardi = satir[i].classList.contains('notlu'); isikla(satir[i]); kapatNot(); ipucu = -1;
         if (s[1] !== 1) { if (!vardi) { yaz(i, 'notlu', el('p', { class: 'sa-kenar' }, s[2])); soyle(s[2]); } }
-        else if (d.bul.indexOf(i) < 0) { d.bul.push(i); belir(i); soyle('Mürekkep belirdi. İç ses: ' + s[2] + ' ' + KALAN[3 - d.bul.length]); if (d.bul.length === 3) a.sonra(function () { if (OYKU[no] === o) duygular(); }, a.sakin ? 0 : 1300); }
+        else if (d.bul.indexOf(i) < 0) { d.bul.push(i); belir(i); soyle('Mürekkep belirdi. İç ses: ' + s[2] + ' ' + KALAN[3 - d.bul.length] + (d.bul.length === 3 ? ' Aşağıda duygu sözcükleri açıldı.' : '')); if (d.bul.length === 3) a.sonra(function () { if (OYKU[no] === o) duygular(); }, a.sakin ? 0 : 1300); }
         durum();
       }
       function yaklastir() {
@@ -208,7 +216,9 @@ DO.atolye.ekle({
       // Duygu seçimi ve öykünün devamı
       function duygular(hizli) {
         if (alt.firstChild) return; okunan[o.id] = 1; if (!oku[o.id]) { oku[o.id] = 1; a.kaydet({ oku: oku }); ayraclar(); }
-        var acik = el('div', { class: 'sa-aciklar' }), devam = el('div', { class: 'sa-devam' }), dug = Object.keys(o.d).map(function (ad) {
+        var acik = el('div', { class: 'sa-aciklar' }), devam = el('div', { class: 'sa-devam' }), soru = el('div', { class: 'sa-soru' }), ybil = el('p', { class: 'sa-ybil' }), ydug = o.soru.y.map(function (y, i) {
+          return dugme('', function () { d.yan = i; yboya(); soyle(y[1]); }, y[0]);
+        }), dug = Object.keys(o.d).map(function (ad) {
           return dugme('', function () {
             var y = d.sec.indexOf(ad); if (y >= 0) d.sec.splice(y, 1); else { d.sec.push(ad); if (d.sec.length > 2) d.sec.shift(); if (secilen.indexOf(ad) < 0) secilen.push(ad); soyle(ad + '. ' + o.d[ad]); } boya();
           }, [el('span', { class: 'nokta' }), ad], { 'data-kume': DO.duygu(ad).kume });
@@ -216,15 +226,17 @@ DO.atolye.ekle({
         function boya() {
           dug.forEach(function (b) { b.setAttribute('aria-pressed', String(d.sec.indexOf(b.textContent) >= 0)); });
           acik.replaceChildren.apply(acik, d.sec.map(function (ad) { return el('p', {}, [el('strong', {}, ad + '. '), o.d[ad]]); }));
+          if (d.sec.length && !soru.firstChild) soru.append(el('h4', {}, o.soru.ne), el('p', { class: 'sa-kucuk' }, 'Tek doğru cümle yok. Birini seç, nasıl duyulacağına bak.'), el('div', { class: 'sa-yanit', role: 'group', 'aria-label': o.soru.ne }, ydug), ybil);
           if (d.sec.length && !devam.firstChild) devam.append(dugme('dugme', function () { d.son = true; sonu(true); }, [a.ikon('book-open'), 'Devamını oku']));
         }
+        function yboya() { ydug.forEach(function (b, i) { b.setAttribute('aria-pressed', String(d.yan === i)); }); ybil.textContent = d.yan == null ? '' : o.soru.y[d.yan][1]; }
         function sonu(odak) {
           var n = siradaki(no), p = el('p', { class: 'sa-son', tabindex: '-1' }, o.son);
           devam.replaceChildren(p, el('div', {}, [el('h4', {}, 'Ya mürekkep hiç belirmeseydi?'), el('p', {}, o.baska)]), el('div', { class: 'at-dugmeler' }, [dugme('dugme', function () { git(n, true); }, [n < 0 ? 'Boş yaprağa geç' : 'Sıradaki yaprak', a.ikon('arrow-right')]), n < 0 ? null : dugme('dugme sade', function () { git(-1, true); }, 'Burada bırak')]));
           if (odak) { p.focus({ preventScroll: true }); kaydir(devam); }
         }
-        alt.append(el('h4', {}, 'Bu iç sesin adı ne olabilir?'), el('p', { class: 'sa-kucuk' }, 'Bir ya da iki sözcük seç. ' + o.kim + ' aynı anda birkaç duygu taşıyor olabilir.'), el('div', { class: 'sa-duygular', role: 'group', 'aria-label': 'Duygu sözcükleri' }, dug), acik, devam);
-        if (d.son) sonu(); boya(); if (!hizli) { alt.classList.add('gel'); kaydir(alt); }
+        alt.append(el('h4', {}, 'Bu iç sesin adı ne olabilir?'), el('p', { class: 'sa-kucuk' }, 'Bir ya da iki sözcük seç. ' + o.kim + ' aynı anda birkaç duygu taşıyor olabilir.'), el('div', { class: 'sa-duygular', role: 'group', 'aria-label': 'Duygu sözcükleri' }, dug), acik, soru, devam);
+        if (d.son) sonu(); boya(); yboya(); if (!hizli) { alt.classList.add('gel'); kaydir(alt); }
       }
     }
 

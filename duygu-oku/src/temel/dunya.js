@@ -12,6 +12,7 @@ DO.adalar = [
 DO.dunya = function (tuval, ayar) {
   var U = window.UCB; if (!U) return null;
   var hafif = !!ayar.hafif, cizer;
+  try { var dn = document.createElement('canvas'); if (!dn.getContext('webgl2')) return null; } catch (e) { return null; } // WebGL yoksa three.js konsola hata yazmadan sessizce vazgeçilir
   try { cizer = new U.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!ayar.sakla }); } catch (e) { return null; }
   cizer.toneMapping = U.ACESFilmicToneMapping; cizer.toneMappingExposure = 1.12;
   cizer.shadowMap.enabled = true; cizer.shadowMap.type = U.PCFSoftShadowMap; cizer.shadowMap.autoUpdate = false;

@@ -148,7 +148,9 @@
 /* Kumanda, dizin, notlar */
 .at-sunum-modu .sm-kumanda{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center}
 .at-sunum-modu .sm-kumanda .dugme{min-width:108px}
-.at-sunum-modu .sm-sayi{text-align:center;font-variant-numeric:tabular-nums}
+.at-sunum-modu .sm-ust{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 14px}
+.at-sunum-modu .sm-sayi,.at-sunum-modu .sm-saat{margin:0;text-align:center;font-variant-numeric:tabular-nums}
+.at-sunum-modu .sm-saat{padding:0 8px;border:1px solid var(--cizgi2);border-radius:8px;font-weight:600}
 .at-sunum-modu .sm-rota{position:relative;height:26px;margin:0 20px;border-bottom:2px solid var(--cizgi2)}
 .at-sunum-modu .sm-rota i{position:absolute;bottom:-5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--cizgi2)}
 .at-sunum-modu .sm-rota .sm-gemi{bottom:-3px;width:40px;height:26px;margin-left:-20px;border-radius:0;background:none;transition:left .5s ease}
@@ -183,7 +185,7 @@
 .at-sunum-modu .sm-dar .sm-ada svg{max-width:120px;margin:auto}
 .at-sunum-modu .sm-dar .sm-sol{padding:18px}
 .at-sunum-modu .sm-dar .sm-kitap blockquote{font-size:1.3em;line-height:1.9}
-.at-sunum-modu .sm-dar .sm-kitap blockquote button{min-height:42px}
+.at-sunum-modu .sm-dar .sm-kitap blockquote button{min-height:44px}
 .at-sunum-modu .sm-dar .sm-kitap .sm-ciz{padding:0 18px 18px}
 .at-sunum-modu .sm-dar .sm-cumle{font-size:1.35em}
 .at-sunum-modu .sm-dar .sm-izin{gap:6px}

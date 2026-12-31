@@ -40,5 +40,6 @@
 .at-kagit-gemi .kg-w-aksam .kg-ornek{background:linear-gradient(#3a617d,#ffdba6 48%,#5e8493 50%,#1f4c62)}
 .at-kagit-gemi .kg-w-gece .kg-ornek{background:radial-gradient(circle at 68% 26%,#f7f1d5 0 3.5px,transparent 4px),linear-gradient(#0b1a34,#3f6482 48%,#1f4262 50%,#0c2038)}
 .at-kagit-gemi .kg-hal .at-dugmeler{justify-content:center}
+.at-kagit-gemi .kg-adim{padding:10px 14px;border-left:3px solid var(--ana);border-radius:0 var(--kose-k) var(--kose-k) 0;background:var(--ana-zemin)}
 @media(max-width:600px){.at-kagit-gemi .kg-sahne{height:auto;min-height:0;aspect-ratio:270/316}.at-kagit-gemi .kg-soz{font-size:1.05rem}.at-kagit-gemi .giris{font-size:1.06rem;line-height:1.55}
 .at-kagit-gemi .kg-sec>div{display:grid;grid-template-columns:1fr 1fr}}

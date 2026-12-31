@@ -36,22 +36,68 @@ function satir(h, yakin, duygu, sinif) {
     el('small', { 'data-kume': kume(yakin > 1 ? duygu : h.ana) }, [el('span', { class: 'nokta', 'aria-hidden': 'true' }), neden]),
     h.yogunluk === 'Yüksek' ? el('small', {}, 'Duyguları yoğun bir öykü. Hazır hissettiğinde ya da güvendiğin bir yetişkinle okuyabilirsin.') : null]));
 }
+// "Diğer öyküler": arama + duygu kümesi süzgeci, sekizer sekizer açılır (liste uzadıkça sayfa uzamasın)
+var suz = { ara: '', kume: '', sinir: 8, acik: false }, ADIM = 8;
+function kucuk(t) { return String(t || '').toLocaleLowerCase('tr'); }
+function digerKur(kalan, o, onerili) {
+  var ogeler = kalan.map(function (x) { var h = x.h;
+    return { li: satir(h, x.y, o.duygu, o.sinif), h: h, kume: kume(h.ana), metin: kucuk([h.baslik, h.ozet, h.ana, (h.ikincil || []).join(' '), h.tema, h.karakter].join(' ')) }; });
+  var liste = el('ul', { class: 'oku-liste iki' }, ogeler.map(function (x) { return x.li; }));
+  var baslik = onerili ? 'Diğer öyküler' : 'Tüm öyküler';
+  if (kalan.length <= ADIM) return [el('h4', {}, baslik), liste];
+  var say = {}; ogeler.forEach(function (x) { say[x.kume] = (say[x.kume] || 0) + 1; });
+  if (suz.kume && !say[suz.kume]) suz.kume = '';
+  var ara = el('input', { type: 'search', class: 'alan', id: 'p2-ara', placeholder: 'Öykü ara', 'aria-label': 'Öykülerde ara: ad, konu ya da duygu', autocomplete: 'off', enterkeyhint: 'search' });
+  var sec = el('select', { class: 'alan', id: 'p2-kume', 'aria-label': 'Duygu kümesine göre süz' }, [el('option', { value: '' }, 'Tüm duygu kümeleri')].concat(
+    Object.keys(DO.kumeler).filter(function (k) { return say[k]; }).map(function (k) { return el('option', { value: k }, DO.kumeler[k] + ' (' + say[k] + ')'); })));
+  var durum = el('p', { class: 'soluk kucuk oku-say', role: 'status' });
+  var fazla = el('button', { type: 'button', class: 'dugme ikincil oku-fazla' });
+  var temizle = el('button', { type: 'button', class: 'dugme ikincil' }, 'Süzgeci temizle');
+  var yok = el('div', { class: 'oku-yok' }, [el('p', {}, 'Buna uyan bir öykü bulunamadı. Başka bir sözcük deneyebilir ya da süzgeci temizleyebilirsin.'), temizle]);
+  ara.value = suz.ara; sec.value = suz.kume;
+  function uygula(ilk) {
+    var q = kucuk(suz.ara).trim().split(/\s+/).filter(Boolean);
+    var uyan = ogeler.filter(function (x) { return (!suz.kume || x.kume === suz.kume) && q.every(function (w) { return x.metin.indexOf(w) > -1; }); });
+    // Seçili öykü listede geride kalmasın
+    if (ilk) uyan.forEach(function (x, i) { if (x.h.id === ot.al().hikaye && i >= suz.sinir) suz.sinir = Math.ceil((i + 1) / ADIM) * ADIM; });
+    ogeler.forEach(function (x) { var i = uyan.indexOf(x); x.li.hidden = i < 0 || i >= suz.sinir; });
+    var gorunen = Math.min(uyan.length, suz.sinir), artan = uyan.length - gorunen;
+    durum.textContent = uyan.length ? 'Gösterilen: ' + gorunen + ' / ' + uyan.length + ' öykü' : '';
+    liste.hidden = !uyan.length; yok.hidden = !!uyan.length; fazla.hidden = !artan;
+    fazla.textContent = ''; fazla.append(DO.ikon('chevron-down'), 'Daha fazla göster (' + artan + ')');
+    return uyan;
+  }
+  function suzuldu() { suz.ara = ara.value; suz.kume = sec.value; suz.sinir = ADIM; uygula(); }
+  ara.addEventListener('input', suzuldu); sec.addEventListener('change', suzuldu);
+  temizle.addEventListener('click', function () { ara.value = ''; sec.value = ''; suzuldu(); ara.focus(); });
+  fazla.addEventListener('click', function () {
+    var onceki = suz.sinir; suz.sinir += ADIM; var yeniIlk = uygula()[onceki];
+    if (yeniIlk) yeniIlk.li.firstChild.focus(); // klavye ve ekran okuyucu yeni açılanlardan sürsün
+  });
+  uygula(true);
+  var ic = [el('div', { class: 'oku-suz' }, [el('span', { class: 'oku-ara' }, [DO.ikon('search'), ara]), sec]), durum, liste, yok, fazla];
+  if (!onerili) return [el('h4', {}, baslik)].concat(ic);
+  var acik = suz.acik || kalan.some(function (x) { return x.h.id === o.hikaye; });
+  var det = el('details', { class: 'oku-diger', open: acik }, [el('summary', {}, [DO.ikon('chevron-right'), baslik + ' (' + kalan.length + ')']), el('div', { class: 'oku-diger-ic' }, ic)]);
+  det.addEventListener('toggle', function () { suz.acik = det.open; });
+  return [det];
+}
 function havuzCiz(o) {
   var yeni = [o.duygu, o.sinif].join('|');
   if (yeni !== imza) {
-    imza = yeni; sinifSec.value = String(o.sinif);
+    imza = yeni; sinifSec.value = String(o.sinif); suz.sinir = ADIM;
     var ilk = oner(o.duygu, o.sinif), idler = ilk.map(function (x) { return x.h.id; });
-    var kalan = DO.hikayeler.filter(function (h) { return idler.indexOf(h.id) < 0; })
-      .map(function (h, i) { return { h: h, s: uygun(h, o.sinif) ? 1 : 0, i: i }; }).sort(function (a, b) { return b.s - a.s || a.i - b.i; });
-    var liste = el('ul', { class: 'oku-liste iki' }, kalan.map(function (x) { return satir(x.h, 0, o.duygu, o.sinif); }));
+    // Kalanlar: seçilen duyguya yakın olanlar, sonra sınıfa uygun olanlar önce
+    var kalan = DO.hikayeler.map(function (h, i) { return { h: h, y: yakinlik(h, o.duygu), s: uygun(h, o.sinif) ? 1 : 0, i: i }; })
+      .filter(function (x) { return idler.indexOf(x.h.id) < 0; }).sort(function (a, b) { return b.y - a.y || b.s - a.s || a.i - b.i; });
     havuz.textContent = '';
     if (ilk.length) havuz.append(el('h4', {}, 'Sana yakın olabilir'), el('ul', { class: 'oku-liste' }, ilk.map(function (x) { return satir(x.h, x.y, o.duygu, o.sinif); })));
     else if (o.duygu) havuz.append(el('p', {}, o.belirsiz ? 'Hissine bir ad koymadın, bu hiç sorun değil. Adı ya da konusu sana yakın gelen bir öykü seçebilirsin.' : 'Havuzda şimdilik ' + o.duygu.toLocaleLowerCase('tr') + ' duygusuna yakın bir öykü yok. Aşağıdakilerden istediğini seçebilirsin.'));
-    if (!kalan.length) { /* hepsi önerildi */ }
-    else if (ilk.length && kalan.length > 6) havuz.append(el('details', { open: kalan.some(function (x) { return x.h.id === o.hikaye; }) }, [el('summary', {}, 'Diğer öyküler (' + kalan.length + ')'), liste]));
-    else havuz.append(el('h4', {}, ilk.length ? 'Diğer öyküler' : 'Tüm öyküler'), liste);
+    if (kalan.length) digerKur(kalan, o, ilk.length).forEach(function (d) { havuz.append(d); });
   }
   DO.$$('.oku-oyku', havuz).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.id === o.hikaye)); });
+  var h = DO.hikaye(o.hikaye), sc = $('#p2-secili');
+  if (sc) { sc.hidden = !h; if (h && sc.dataset.id !== h.id) { sc.textContent = ''; sc.append(DO.ikon('check'), el('span', {}, ['Seçtiğin öykü: ', el('strong', {}, h.baslik), '. Hazır olduğunda “Devam et” ile okumaya geç.'])); } sc.dataset.id = h ? h.id : ''; }
 }
 sinifSec.addEventListener('change', function () { ot.koy({ sinif: sinifSec.value }); });
 
@@ -81,6 +127,7 @@ function oykuCiz(o) {
   $('#p2-baslik').textContent = h.baslik;
   $('#p2-kunye').textContent = [h.karakter && 'Karakter: ' + h.karakter, h.sure && 'Okuma süresi: ' + h.sure].filter(Boolean).join(' · ');
   h.paragraflar.forEach(function (m, i) { yazi.append(paragraf(m, i)); });
+  ot.al().bakilan = (bakilan[acikId] || []).slice(); // pano kaydı açık öykünün sözcüklerini taşısın
   izCiz();
 }
 function izCiz() {

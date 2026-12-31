@@ -32,6 +32,8 @@
 .at-sonunu-sen-yaz .sy-yazi{flex:1 0 auto;display:flex;flex-direction:column}
 .at-sonunu-sen-yaz .sy-alan{flex:1 0 auto;outline-offset:5px!important;width:100%;margin:0;padding:0 4px;border:0;border-radius:0;resize:none;overflow:hidden;background:repeating-linear-gradient(transparent 0 30px,var(--sy-hat) 30px 31px,transparent 31px 32px);color:var(--metin);font:400 1.08rem/32px var(--okuma)}
 .at-sonunu-sen-yaz .sy-alan::placeholder{color:var(--soluk);opacity:1;font-style:italic}
+.at-sonunu-sen-yaz .sy-sayac{font-size:.9rem;line-height:1.45;color:var(--soluk)}
+.at-sonunu-sen-yaz .sy-soru button span{font-weight:400;color:var(--soluk)}
 .at-sonunu-sen-yaz .sy-uyari:not(:empty){padding:10px 14px;border-left:4px solid var(--uyari-cizgi);background:var(--uyari-zemin);color:var(--uyari-metin);line-height:1.5}
 .at-sonunu-sen-yaz .sy-baslar>p{margin-bottom:8px;font-size:.9rem;color:var(--soluk)}
 .at-sonunu-sen-yaz .sy-baslar button{min-height:44px;padding:6px 14px;text-align:left;border:1px dashed var(--cizgi2);border-radius:4px;background:none;color:var(--metin);font:400 .95rem/1.4 var(--okuma)}
@@ -60,6 +62,7 @@
 .at-sonunu-sen-yaz .sy-ornek{border-top:1px solid var(--cizgi);border-bottom:1px solid var(--cizgi)}
 .at-sonunu-sen-yaz .sy-ornek summary{min-height:48px;padding:12px 4px;font-weight:600;color:var(--ana-koyu);cursor:pointer}
 .at-sonunu-sen-yaz .sy-ornek>div{display:grid;gap:12px;max-width:66ch;padding:4px 4px 20px;font-family:var(--okuma)}
+@media(prefers-reduced-motion:reduce){.at-sonunu-sen-yaz .sy-kitap{transition:none}.at-sonunu-sen-yaz .sy-kitap:hover{transform:none}}
 @media(max-width:760px){
 .at-sonunu-sen-yaz .sy-kitap:nth-child(n){grid-column:auto;grid-template:auto/118px minmax(0,1fr);min-height:112px}
 .at-sonunu-sen-yaz .sy-on{aspect-ratio:auto;position:relative}.at-sonunu-sen-yaz .sy-on svg{position:absolute;inset:0}

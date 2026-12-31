@@ -54,17 +54,17 @@ var ZAR = [
       c: '~6b6458,2.600 M70 34L88 8|oc8473d 88 8 3|<path d="M9 38q0-7 7-7h70q7 0 7 7v46H9z" fill="#6b4a1c" opacity=".2" transform="translate(2 4)"/>|8c4f2c M8 38q0-8 8-8h68q8 0 8 8v40q0 6-6 6H14q-6 0-6-6z|b06a3c M13 39q0-4 4-4h66q4 0 4 4v36q0 4-4 4H17q-4 0-4-4z|5a3220 M16 84h10v6H16zM74 84h10v6H74z|f1dcae M18 41h36v33H18z|~a67c46,2.400 M23 47h26M23 53h26M23 59h26M23 65h26M23 70h26|2f3b48 M59 41h23v13H59z|~f3d27a,1.600 M62 50h17M64 46v4M68 47v3M72 46v4M76 47v3|~e2553f,2 M70 43v10|of1dcae 65 66 5.500|of1dcae 77 66 5.500|~5a3220,2 M65 66v-4M77 66l3-3|~3d6f9e,2.400 M10 22q4-5 8 0t8 0M34 16q4-5 8 0t8 0' }
   ] },
   { tur: 'Duygu', govde: '#9c3a62', zemin: '#f6cddb', y: [
-    { ad: 'Merak', ses: 'sesi fısıltıya döndü', s: ['Merak onu nereye kadar götürür, nerede durur?', 'Öğrenince ne değişir? Öğrenmese ne olurdu?'],
+    { ad: 'Merak', yan: 'Hayret', ses: 'sesi fısıltıya döndü', s: ['Merak onu nereye kadar götürür, nerede durur?', 'Öğrenince ne değişir? Öğrenmese ne olurdu?', 'Merak edince bedeni ne yapar: öne mi eğilir, soluğunu mu tutar?'],
       c: '4e4370 M0 0h100v100H0z|332b4e M0 84h100v16H0z|<path d="M46 86h14l30 14H34z" fill="#ffe08a" opacity=".75"/>|2a2340 M22 12h46v74H22z|ffe08a M46 15h19v71H46z|fff4c4 M52 15h13v71H52z|8d6bb0 M25 15h24v78l-24-7z|7455a0 M29 22l16 1v24l-16-1zM29 53l16 2v26l-16-4z|~2a2340,2 M49 15v78|of0b64a 45 51 2.600|~b7a9da,3 M20 86V10h50v76|<g fill="none" stroke="#ffe9a8" stroke-width="2.400" stroke-linecap="round"><path d="M78 30q8-3 9 4 0 5-5 6v4"/></g>|offe9a8 82 50 1.700' },
-    { ad: 'Öfke', ses: 'sesi sertleşti', s: ['Neyi haksız buldu? Bunu kime söyleyebilir?', 'Öfkenin altında başka bir duygu var mı?'],
+    { ad: 'Öfke', yan: 'Hayal kırıklığı', ses: 'sesi sertleşti', s: ['Neyi haksız buldu? Bunu kime söyleyebilir?', 'Öfkenin altında başka bir duygu var mı?', 'Öfkelenince ilk ne yapar, bir dakika sonra ne yapmak ister?'],
       c: '~f7f2ea,5 M26 32q-7-6-1-13t-1-13M76 26q7-6 1-12t2-10|<g transform="rotate(-9 50 22)">|c93a2f M33 27q2-11 17-11t17 11z|o3a3034 50 13 4.500|</g>|~3a3034,2 M36 32l-5-3M64 32l6-3|c93a2f M24 74q-6-34 12-39h28q18 5 12 39-3 8-26 8t-26-8z|~c93a2f,8 M27 62Q14 60 10 42|a02a24 M5 38l9-3 2 7-8 3z|~3a3034,6 M74 44q18-4 17 11T74 68|a02a24 M33 34h34v5H33z|~f29a8c,3.500 M32 48q-3 9 0 18|~3a3034,3 M41 53l7 4M59 53l-7 4M44 68q6-6 12 0|f0a030 M22 98q2-12 10-15-1 6 3 7 3-9 12-10-1 7 4 9 4-7 11-8-1 6 4 7 4-5 9-5-2 5 3 15z|f7d25a M34 98q3-7 8-8 1 4 5 4 3-4 8-4 1 4 8 8z' },
-    { ad: 'Özlem', ses: 'sesi uzaklardan gelir gibiydi', s: ['Özlenen kişi mi, yer mi, yoksa bir zaman mı?', 'Hangi koku ya da ses onu geri getirir?'],
+    { ad: 'Özlem', yan: 'Yalnızlık', ses: 'sesi uzaklardan gelir gibiydi', s: ['Özlenen kişi mi, yer mi, yoksa bir zaman mı?', 'Hangi koku ya da ses onu geri getirir?', 'Özlediğine tek bir cümle söyleyebilse ne derdi?'],
       c: 'f0b893 M0 0h100v100H0z|ofbe3b0 24 62 12|c98a7a M0 72q30-10 56-4t44-4v36H0z|8a6a5c M0 82q50-8 100 0v18H0z|~5a3a34,5 M18 90L28 14M36 90L28 14M66 90l8-76M84 90l-8-76M22 14h58|<g transform="rotate(7 51 14)">|~4a3a3c,2 M42 15v52M62 15v52|a5552b M37 66h30v5.500H37z|</g>|<ellipse cx="50" cy="88" rx="17" ry="3" fill="#4a3230" opacity=".45"/>|c8573a M44 36q6-6 10 0-5 6-10 0z|d8902f M84 40q6-4 8 2-6 4-8-2z|c8573a M30 82q5-5 9 0-5 4-9 0zM66 80q5-4 8 0-4 4-8 0z' },
-    { ad: 'Hayal kırıklığı', ses: 'sesi birden kısıldı', s: ['Ne bekliyordu? Bunu birine söylemiş miydi?', 'Beklediğinin yerine başka ne geldi?'],
+    { ad: 'Hayal kırıklığı', yan: 'Üzüntü', ses: 'sesi birden kısıldı', s: ['Ne bekliyordu? Bunu birine söylemiş miydi?', 'Beklediğinin yerine başka ne geldi?', 'Bunu belli etmemek için ne yapar? Kim yine de anlar?'],
       c: 'cfd8d6 M0 58h100v42H0z|~b2bfbd,2 M0 74h100M30 58l-6 16M72 58l6 16M50 74v26|<ellipse cx="50" cy="86" rx="38" ry="8" fill="#7d8c8a" opacity=".45"/>|e88aa4 M14 84q-2-9 10-9 2-9 12-9h28q9 0 11 9 12-1 13 8 0 8-12 7-6 5-14 1-12 5-22 0-10 4-15-1-11 1-11-6z|f6b3c4 M30 74q3-5 12-5 4 1 1 4-7 0-13 1z|d9a056 M33 71l19-55q2-4 5 0l12 55q-18 6-36 0z|~b67a34,1.900 M40 53l25 12M46 36l17 13M50 23l10 11M37 61l12 12M63 44L42 72M59 28L41 54M67 57L55 73|c98a3e M31 68q19 7 40 0l1 5q-21 7-42 0z|c8473d M20 78a5 5 0 1 0 .1 0z|~5b7a3c,2 M20 78q2-6 7-7|~8b6a78,2.400 M16 30v7M26 22v7M82 26v7M90 38v7' },
-    { ad: 'Umut', ses: 'sesi ısındı', s: ['Küçücük hangi işaret ona yeter?', 'Umudunu kiminle paylaşır, kimden saklar?'],
+    { ad: 'Umut', yan: 'Rahatlama', ses: 'sesi ısındı', s: ['Küçücük hangi işaret ona yeter?', 'Umudunu kiminle paylaşır, kimden saklar?', 'Umudu azaldığında ona kim ya da ne güç verir?'],
       c: 'cfe4ea M0 0h100v60H0z|offe08a 78 20 11|~f0b64a,2.800 M78 4v-2M60 20h-4M66 8l-3-3M66 32l-3 3|a9aba6 M0 58h100v42H0z|bfc1bb M0 58h42l-6 18H0zM58 58h42v18H64zM0 80h34l4 20H0zM66 80h34v20H60z|7f827d M42 58l-6 18 6 4-8 0 4 20h22l6-20-9-1 7-3-6-18z|5a4334 M41 68q9-6 18 0l2 12q-11 7-22 0z|~3f8a4a,4.500 M50 72q-2-18 1-34|58a85a M50 48Q28 50 24 30q22-4 26 18z|3f8a4a M51 40q0-22 24-22 0 22-24 22z|~cfeab8,1.800 M47 45q-9-3-15-9M55 36q6-4 11-10|<path d="M34 42a4 4 0 1 0 .1 0z" fill="#fff" opacity=".85"/>|~8a8d87,1.800 M8 66l12 3M80 88l10 2' },
-    { ad: 'Heyecan', ses: 'sözleri birbirine dolandı', s: ['Beklerken en çok hangi an uzun geldi?', 'Heyecanın içine biraz kaygı karıştıysa bu nereden belli?'],
+    { ad: 'Heyecan', yan: 'Kaygı', ses: 'sözleri birbirine dolandı', s: ['Beklerken en çok hangi an uzun geldi?', 'Heyecanın içine biraz kaygı karıştıysa bu nereden belli?', 'Heyecanlanınca elleri, sesi, adımları nasıl değişir?'],
       c: 'fffdf4 M40 34q-13-1-14-11-10-2-6-11Q26 4 34 9q5-8 14-4 9-5 14 3 11-3 13 6 5 9-6 12-2 9-10 8z|~e9dcc4,2 M34 20q5-4 10 0M56 17q5-4 9 1|<g transform="rotate(18 84 24)">|b98326 M76 20h17v6H76z|~8a6420,1.800 M79 26v3M84 26v3M89 26v3|</g>|~7a4a63,2.400 M88 36l5 5M78 38l1 7M12 26l-7 3M14 38l-7 6|3f8f7a M42 32h16v14q0 5 5 10 6 6 6 13v22q0 6-6 6H37q-6 0-6-6V69q0-7 6-13 5-5 5-10z|<path d="M31 70h38v21q0 6-6 6H37q-6 0-6-6z" fill="#f0a63a"/>|2f7363 M41 31h18v5H41z|<path d="M36 74v16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>|<g fill="#fff6d8"><circle cx="46" cy="88" r="2.500"/><circle cx="56" cy="80" r="3"/><circle cx="48" cy="72" r="2"/><circle cx="60" cy="90" r="1.800"/><circle cx="50" cy="60" r="2.200"/><circle cx="51" cy="48" r="2"/></g>' }
   ] },
   { tur: 'Dönüm noktası', govde: '#41468c', zemin: '#d3d6f3', y: [
@@ -84,11 +84,13 @@ var ZAR = [
 ];
 // Cümle başları: başlangıç, orta, son. k/y/n/d/o: o anki kişi, yer, nesne, duygu, dönüm noktası.
 var BASLAR = [
-  [function (z) { return z.y.de + ' o gün alışılmadık bir sessizlik vardı.'; }, function (z) { return z.k.ad + ', ' + z.n.i + ' ilk kez ' + z.y.de + ' gördü.'; }, function (z) { return z.y.e + ' giden yolu artık kimse hatırlamıyordu.'; }, function (z) { return 'Her şey, ' + z.k.in + ' ' + z.n.i + ' bulduğu sabah başladı.'; }, function (z) { return '“Bunu kimseye anlatma,” dedi ' + (z.k.biri || z.k.ad) + '.'; }],
-  [function (z) { return 'Tam o sırada ' + z.o.o + '.'; }, function (z) { return z.k.in + ' ' + z.d.ses + '.'; }, function (z) { return z.n.in + ' üzerinde küçük bir yazı vardı:'; }, function (z) { return 'Kimse kıpırdamadan önce ' + z.o.o + '.'; }, function (z) { return z.y.den + ' bir ses geldi:'; }],
-  [function (z) { return 'Ertesi sabah ' + z.n.ad + ' yerinde yoktu.'; }, function (z) { return z.y.den + ' geriye yalnızca ' + z.n.ad + ' kaldı.'; }, function (z) { return 'O günden sonra ' + z.k.in + ' yanında hep'; }, function (z) { return z.k.ad + ' bir daha ' + z.y.e + ' döndüğünde'; }, function (z) { return 'Kapı kapanırken ' + (z.k.biri || z.k.ad) + ' ilk kez gülümsedi.'; }]
+  [function (z) { return z.y.de + ' o gün alışılmadık bir sessizlik vardı.'; }, function (z) { return z.k.ad + ', ' + z.n.i + ' ilk kez ' + z.y.de + ' gördü.'; }, function (z) { return z.y.e + ' giden yolu artık kimse hatırlamıyordu.'; }, function (z) { return 'Her şey, ' + z.k.in + ' ' + z.n.i + ' bulduğu sabah başladı.'; }, function (z) { return '“Bunu kimseye anlatma,” dedi ' + (z.k.biri || z.k.ad) + '.'; }, function (z) { return 'O sabah ' + z.k.ad + ' ' + z.y.e + ' her zamankinden erken geldi.'; }, function (z) { return 'Kimse ' + z.n.in + ' oraya nasıl geldiğini bilmiyordu.'; }],
+  [function (z) { return 'Tam o sırada ' + z.o.o + '.'; }, function (z) { return z.k.in + ' ' + z.d.ses + '.'; }, function (z) { return z.n.in + ' üzerinde küçük bir yazı vardı:'; }, function (z) { return 'Kimse kıpırdamadan önce ' + z.o.o + '.'; }, function (z) { return z.y.den + ' bir ses geldi:'; }, function (z) { return z.k.ad + ' bir şey söyleyecek oldu, sonra vazgeçti.'; }, function (z) { return 'İşte o an her şey değişti: ' + z.o.o + '.'; }],
+  [function (z) { return 'Ertesi sabah ' + z.n.ad + ' yerinde yoktu.'; }, function (z) { return z.y.den + ' geriye yalnızca ' + z.n.ad + ' kaldı.'; }, function (z) { return 'O günden sonra ' + z.k.in + ' yanında hep'; }, function (z) { return z.k.ad + ' bir daha ' + z.y.e + ' döndüğünde'; }, function (z) { return 'Kapı kapanırken ' + (z.k.biri || z.k.ad) + ' ilk kez gülümsedi.'; }, function (z) { return 'Belki de ' + z.n.ad + ' baştan beri bunu anlatmaya çalışıyordu.'; }, function (z) { return z.k.ad + ' ' + z.n.i + ' yerine bıraktı ve derin bir nefes aldı.'; }]
 ];
-var KURAL = ['Duygunun adını hiç yazma. Ses, hareket ve seçimler anlatsın.', 'Öykün bir sesle başlasın.', 'İçinde yalnızca iki cümlelik bir konuşma olsun.', 'Kişi bir kez yanlış anlasın, sonra bunu fark etsin.', 'Bir koku öykünün sonunda yeniden ortaya çıksın.', 'Öyküyü nesnenin ağzından anlat.', 'Olay on dakikada olup bitsin.', 'Sondan başla, başa doğru git.', 'Kişinin aynı anda iki duygusu olsun.', 'Son cümlen bir soru olsun.', 'Hava durumu olayla birlikte değişsin.', 'Öyküde kimse yüksek sesle konuşmasın.'];
+var KURAL = ['Duygunun adını hiç yazma. Ses, hareket ve seçimler anlatsın.', 'Öykün bir sesle başlasın.', 'İçinde yalnızca iki cümlelik bir konuşma olsun.', 'Kişi bir kez yanlış anlasın, sonra bunu fark etsin.', 'Bir koku öykünün sonunda yeniden ortaya çıksın.', 'Öyküyü nesnenin ağzından anlat.', 'Olay on dakikada olup bitsin.', 'Sondan başla, başa doğru git.', 'Kişinin aynı anda iki duygusu olsun.', 'Son cümlen bir soru olsun.', 'Hava durumu olayla birlikte değişsin.', 'Öyküde kimse yüksek sesle konuşmasın.', 'Duyguyu beden ele versin: eller, omuzlar, nefes.', 'Bir şey söylenmeden kalsın, okur tahmin etsin.'];
+// Kişi, yer ve nesnenin öyküde geçip geçmediğini anlamak için sözcük kökleri (zar ve yüz sırasıyla)
+var KOK = [['öğrenci', 'sahaf', 'balıkçı', 'ikiz', 'babaanne', 'karga'], ['fener', 'vagon', 'ağaç ev', 'lunapark', 'kütüphane', 'çatı'], ['anahtar', 'şemsiye', 'kavanoz', 'mektu[pb]', 'pusula', 'radyo']];
 // Küpün bir yüzünü öne getiren dönüşler [x, y] ve yüzlerin yönleri: ön, sağ, arka, sol, üst, alt
 var ACI = [[0, 0], [0, -90], [0, -180], [0, 90], [-90, 0], [90, 0]], YON = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, -1, 0], [0, 1, 0]];
 var DURUS = [[-20, 24], [-22, -22], [-18, 20], [-21, -26], [-19, 22]]; // her zarın tepside duruşu
@@ -135,7 +137,7 @@ DO.atolye.ekle({
     function yazZar(i) {
       var z = zarlar[i], ad = ZAR[i].y[yuz[i]].ad; z.b.disabled = !atildi; z.b.classList.toggle('kilitli', kilit[i]); z.ad.textContent = atildi ? DO.buyuk(ad) : ''; z.kil.hidden = !atildi;
       z.kil.replaceChildren(kilit[i] ? a.ikon('lock') : a.ikon('lock-open'), kilit[i] ? 'Kilitli' : 'Kilitle');
-      z.b.setAttribute('aria-pressed', String(kilit[i])); z.b.setAttribute('aria-label', ZAR[i].tur + (atildi ? ': ' + DO.buyuk(ad) + (kilit[i] ? ' Kilitli' : ' Kilitle') : ' zarı, henüz atılmadı'));
+      z.b.setAttribute('aria-pressed', String(kilit[i])); z.b.setAttribute('aria-label', ZAR[i].tur + (atildi ? ': ' + DO.buyuk(ad) + (kilit[i] ? '. Kilitli, yeniden atılmaz.' : '. Kilitlemek için bas.') : ' zarı, henüz atılmadı'));
     }
     var kupa = el('button', { type: 'button', class: 'oz-kupa', onclick: at }, [el('span', { class: 'oz-kupa-ciz', 'aria-hidden': 'true', html: '<svg viewBox="0 0 100 100">' + ciz(KUPA) + '</svg>' }), el('span', { class: 'oz-at' }, '')]);
     var durum = el('p', { class: 'oz-durum', role: 'status' });
@@ -157,7 +159,13 @@ DO.atolye.ekle({
     /* ---------- Yazı kâğıdı ---------- */
     var cikart = el('div', { class: 'oz-cikart', role: 'group', 'aria-label': 'Çıkan zarlar. Birini seç, sorusunu gör.' }), notK = el('div', { class: 'oz-not', role: 'status' }), baslarK = el('div', { class: 'oz-baslar' }), kuralK = el('p', { class: 'oz-kural', role: 'status', hidden: true }), uyari = el('div', { class: 'oz-uyari', role: 'status' });
     var adA = el('input', { class: 'alan oz-baslik', id: 'oz-baslik', maxlength: '70', placeholder: 'Öykünün adı', autocomplete: 'off', oninput: function () { baslik = adA.value; sakla(); } }); adA.value = baslik;
-    var yazi = el('textarea', { class: 'alan oz-yazi', id: 'oz-yazi', rows: '9', maxlength: '6000', placeholder: 'Bir kişi, bir yer, bir an. Gerisi senden.', oninput: function () { metin = yazi.value; uyari.replaceChildren(); boy(); sakla(); } }); yazi.value = metin;
+    var yazi = el('textarea', { class: 'alan oz-yazi', id: 'oz-yazi', rows: '9', maxlength: '6000', placeholder: 'Bir kişi, bir yer, bir an. Gerisi senden.', oninput: function () { metin = yazi.value; uyari.replaceChildren(); boy(); sayYaz(); sakla(); } }); yazi.value = metin;
+    var say = el('p', { class: 'oz-say', id: 'oz-say' }); yazi.setAttribute('aria-describedby', 'oz-say');
+    function sayYaz() { // kaç sözcük yazıldı, kişi-yer-nesne öyküye girdi mi
+      var t = metin.toLocaleLowerCase('tr'), n = (t.match(/[^\s]+/g) || []).length; say.hidden = !n; if (!n) return;
+      var yok = KOK.map(function (k, i) { return new RegExp('(^|[^a-zçğıöşü])' + k[yuz[i]]).test(t) ? '' : ZAR[i].y[yuz[i]].ad; }).filter(Boolean);
+      say.textContent = n + ' sözcük. ' + (!yok.length ? 'Kişi, yer ve nesne öykünde. Duygu ve dönüm noktası da seziliyor mu?' : yok.length === 3 ? 'Zarların henüz öyküde görünmüyor. Hangisiyle başlamak istersin?' : 'Henüz görünmeyen: ' + yok.join(', ') + '. İstersen öyküye kat.');
+    }
     function boy() { yazi.style.height = 'auto'; yazi.style.height = Math.max(296, yazi.scrollHeight + 4) + 'px'; }
     function cikartCiz() {
       cikart.replaceChildren.apply(cikart, ZAR.map(function (z, i) { var s = z.y[yuz[i]]; return el('button', { type: 'button', 'aria-pressed': String(i === secili), 'aria-label': z.tur + ': ' + DO.buyuk(s.ad), style: '--govde:' + z.govde, onclick: function () { if (secili === i) soruNo[i]++; secili = i; DO.$$('button', cikart).forEach(function (b, n) { b.setAttribute('aria-pressed', String(n === i)); }); notCiz(); } }, [el('span', { class: 'oz-pul', html: simge(i, yuz[i]) }), el('span', { class: 'oz-pul-ad' }, [el('small', {}, z.tur), ' ', DO.buyuk(s.ad)])]); }));
@@ -172,18 +180,18 @@ DO.atolye.ekle({
     }
     function ekle(c) { // cümleyi imlecin olduğu yere koyar
       var s = yazi.selectionStart, e = yazi.selectionEnd, v = yazi.value, on = v.slice(0, s), ara = on && !/\s$/.test(on) ? ' ' : '', yeni = on + ara + c + ' ';
-      yazi.value = yeni + v.slice(e).replace(/^ /, ''); yazi.focus(); yazi.setSelectionRange(yeni.length, yeni.length); metin = yazi.value; uyari.replaceChildren(); boy(); sakla();
+      yazi.value = yeni + v.slice(e).replace(/^ /, ''); yazi.focus(); yazi.setSelectionRange(yeni.length, yeni.length); metin = yazi.value; uyari.replaceChildren(); boy(); sayYaz(); sakla();
     }
-    function kagitCiz() { kagit.hidden = !atildi; acilis.hidden = atildi; if (!atildi) return; cikartCiz(); notCiz(); baslarCiz(); boy(); }
+    function kagitCiz() { kagit.hidden = !atildi; acilis.hidden = atildi; if (!atildi) return; cikartCiz(); notCiz(); baslarCiz(); boy(); sayYaz(); }
     function kuralCek() { var n; do n = Math.floor(Math.random() * KURAL.length); while (n === kural); kural = n; kuralK.hidden = false; kuralK.replaceChildren(el('strong', {}, 'İstersen dene: '), KURAL[n]); }
     function ozetMetni(b, m, y) { return (b || 'Öykü Zarları') + '\nZarlar: ' + liste(y).join(', ') + '\n\n' + m; }
     function bitir(sesli) {
       var m = metin.trim(); uyari.replaceChildren();
       if (!m && !sesli) { uyari.append(el('p', {}, 'Sayfa henüz boş. Bir cümle yazabilir ya da öyküyü birine sesli anlatabilirsin.'), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { bitir(true); } }, 'Sesli anlattım')); return; }
-      var ad = baslik.trim(), duy = ZAR[3].y[yuz[3]].ad;
+      var ad = baslik.trim(), duy = ZAR[3].y[yuz[3]].ad, yan = ZAR[3].y[yuz[3]].yan, kac = (m.match(/\S+/g) || []).length;
       if (m) { if (!kimlik) kimlik = 'o' + Date.now(); raf = raf.filter(function (r) { return r.id !== kimlik; }); raf.unshift({ id: kimlik, ad: ad, metin: m, yuz: yuz.slice() }); raf = raf.slice(0, 30); }
       sakla(true); rafCiz();
-      a.bitir({ baslik: ad ? '“' + ad + '” tamam' : 'Öykün tamam', metin: (m ? 'Öykün rafa kondu, buraya her dönüşünde okuyabilirsin. ' : 'Sesle anlatılan öykü de öyküdür. ') + 'Zardan ' + duy.toLocaleLowerCase('tr') + ' çıktı. Yazarken yanına başka duygular da geldi mi?', duygular: [duy], not: m ? ozetMetni(ad, m, yuz) : 'Sesli anlattığım öykünün zarları: ' + liste(yuz).join(', ') });
+      a.bitir({ baslik: ad ? '“' + ad + '” tamam' : 'Öykün tamam', metin: (m ? kac + ' sözcüklük öykün rafa kondu, buraya her dönüşünde okuyabilirsin. ' : 'Sesle anlatılan öykü de öyküdür. ') + 'Zardan ' + duy.toLocaleLowerCase('tr') + ' çıktı. Öykündeki kişi sonunda ne hissetti? Belki ' + duy.toLocaleLowerCase('tr') + ' yerini ' + yan.toLocaleLowerCase('tr') + ' gibi yakın bir duyguya bıraktı.', duygular: [duy, yan], not: m ? ozetMetni(ad, m, yuz) : 'Sesli anlattığım öykünün zarları: ' + liste(yuz).join(', ') });
     }
     function baskiSayfasi(b, m, y) {
       return el('article', { class: 'at-oyku-zarlari oz-baski' }, [el('h1', {}, b || 'Öykü Zarları'), el('div', { class: 'oz-baski-zar' }, ZAR.map(function (z, i) { return el('figure', {}, [el('span', { html: simge(i, y[i]) }), el('figcaption', {}, [el('small', {}, z.tur), DO.buyuk(z.y[y[i]].ad)])]); }))]
@@ -191,7 +199,7 @@ DO.atolye.ekle({
     }
     var kagit = el('section', { class: 'oz-kagit', 'aria-label': 'Öykü kâğıdı' }, [
       el('div', { class: 'oz-sol' }, [cikart]),
-      el('div', { class: 'oz-sag' }, [notK, el('label', { class: 'gizli-metin', for: 'oz-baslik' }, 'Öykünün adı'), adA, el('label', { class: 'gizli-metin', for: 'oz-yazi' }, 'Öykün'), yazi, uyari,
+      el('div', { class: 'oz-sag' }, [notK, el('label', { class: 'gizli-metin', for: 'oz-baslik' }, 'Öykünün adı'), adA, el('label', { class: 'gizli-metin', for: 'oz-yazi' }, 'Öykün'), yazi, say, uyari,
         el('p', { class: 'oz-ara' }, 'Takılırsan bir cümle al, istediğin gibi değiştir:'), baslarK, kuralK,
         el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme sade', onclick: baslarCiz }, [a.ikon('refresh-cw'), 'Başka cümleler']), el('button', { type: 'button', class: 'dugme sade', onclick: kuralCek }, [a.ikon('lightbulb'), 'Bir yazma kuralı çek'])]),
         el('div', { class: 'at-dugmeler oz-son' }, [el('button', { type: 'button', class: 'dugme', onclick: function () { bitir(); } }, [a.ikon('check'), 'Öykümü bitir']), el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { a.yazdir(baskiSayfasi(baslik.trim(), metin.trim(), yuz)); } }, [a.ikon('printer'), 'Yazdır'])])])]);
@@ -200,9 +208,9 @@ DO.atolye.ekle({
     /* ---------- Raf, otuz simge ve kâğıt zar ---------- */
     var rafD = el('section', { class: 'oz-raf' });
     function rafCiz() {
-      rafD.hidden = !raf.length; rafD.replaceChildren(el('h3', {}, 'Yazdığın öyküler'));
+      rafD.hidden = !raf.length; rafD.replaceChildren(el('h3', { tabindex: '-1' }, 'Yazdığın öyküler'));
       raf.forEach(function (r) {
-        var emin = false, sil = el('button', { type: 'button', class: 'dugme sade', onclick: function () { if (!emin) { emin = true; sil.textContent = 'Silinsin mi? Bir daha bas.'; return; } raf = raf.filter(function (x) { return x !== r; }); if (kimlik === r.id) kimlik = ''; var s = a.yukle(null) || {}; s.raf = raf; s.kimlik = kimlik; a.kaydet(s); rafCiz(); a.bildir('Öykü raftan kaldırıldı.'); } }, 'Sil');
+        var emin = false, sil = el('button', { type: 'button', class: 'dugme sade', onclick: function () { if (!emin) { emin = true; sil.textContent = 'Silinsin mi? Bir daha bas.'; return; } raf = raf.filter(function (x) { return x !== r; }); if (kimlik === r.id) kimlik = ''; var s = a.yukle(null) || {}; s.raf = raf; s.kimlik = kimlik; a.kaydet(s); rafCiz(); (raf.length ? rafD.firstChild : hepsi.firstChild).focus(); a.bildir('Öykü raftan kaldırıldı.'); } }, 'Sil');
         rafD.append(el('details', {}, [el('summary', {}, [el('span', { class: 'oz-mini', 'aria-hidden': 'true', html: ZAR.map(function (z, i) { return simge(i, r.yuz[i]); }).join('') }), el('strong', {}, r.ad || 'Adsız öykü')]), el('div', { class: 'oz-oku' }, r.metin.split(/\n+/).filter(Boolean).map(function (p) { return el('p', {}, p); })), el('div', { class: 'at-dugmeler' }, [el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { a.yazdir(baskiSayfasi(r.ad, r.metin, r.yuz)); } }, [a.ikon('printer'), 'Yazdır']), sil])]));
       });
     }

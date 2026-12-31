@@ -3,7 +3,7 @@ var el = DO.el, O = DO.oturum, D = DO.defter, dugme = DO.$('#p6Ekle'), yorum = D
 
 [1, 2, 3, 4, 5].forEach(function (n) {
   // Aynı değere yeniden basmak da seçimdir; başta hiçbiri seçili gelmez ki yanıt öğrencinin olsun
-  DO.$('#p6Olcek').append(el('label', {}, [el('input', { type: 'radio', name: 'p6Sonra', value: n, onchange: function () { O.koy({ sonra: n, sonraSecildi: true }); } }), String(n)]));
+  DO.$('#p6Olcek').append(el('label', {}, [el('input', { type: 'radio', name: 'p6Sonra', value: n, 'aria-label': n + (n === 1 ? ' (biraz)' : n === 5 ? ' (çok güçlü)' : ''), onchange: function () { O.koy({ sonra: n, sonraSecildi: true }); } }), String(n)]));
 });
 
 function bilgi(o) {
@@ -26,7 +26,9 @@ function kayitli(o) { var m = ozetMetni(o); return o.ozetNotu === m && D.notlar(
 function cizgi(o) {
   var k = DO.$('#p6Cizgi'), d = DO.duygu(o.duygu), a = o.once, b = o.sonra; k.textContent = '';
   if (d) k.dataset.kume = d.kume; else delete k.dataset.kume;
-  var koy = function (sinif, sutun, ic) { k.append(el('span', { class: sinif, style: 'grid-column:' + sutun }, ic)); };
+  k.hidden = !a && !o.sonraSecildi; // gösterecek nokta yokken boş çizgi durmasın
+  // Uçtaki (1 ve 5) etiketler kenara yaslanır, dar ekranda dışarı taşmaz
+  var koy = function (sinif, sutun, ic) { k.append(el('span', { class: sinif + (ic ? sutun === 1 ? ' bas' : sutun === 5 ? ' son' : '' : ''), style: 'grid-column:' + sutun }, ic)); };
   k.append(el('span', { class: 'p6-hat' }));
   for (var i = 1; i <= 5; i++) koy('p6-cent', i);
   if (a && o.sonraSecildi && a !== b) { // iki noktanın merkezleri arası
@@ -49,6 +51,8 @@ function ciz(o) {
   DO.$('#p6Baslik').textContent = DO.duygu(o.duygu) ? 'Şimdi “' + o.duygu + '” ne kadar güçlü?' : 'İçindeki his şimdi ne kadar güçlü?';
   DO.$$('[name=p6Sonra]', kok).forEach(function (i) { i.checked = !!o.sonraSecildi && +i.value === o.sonra; });
   cizgi(o); if (yorum.textContent !== y) yorum.textContent = y;
+  // Kayıttan sonra seçim değişirse panodaki kayıt eskir; bunu söyle
+  if (panoIz && panoIz !== iz()) { panoIz = ''; durum('Seçimlerin değişti. Panodaki kaydın eski hâliyle duruyor; istersen “Panoyu güncelle”ye bas.'); }
   l.textContent = '';
   var satir = function (ad, deger, sinif) { l.append(el('dt', {}, ad), el('dd', { class: sinif }, deger)); };
   satir('Duygun', b.duygu);
@@ -63,10 +67,27 @@ dugme.addEventListener('click', function () {
   var ok = D.notEkle(m, DO.duygu(o.duygu) ? o.duygu : '');
   DO.bildir(ok ? 'Özetin defterine eklendi.' : 'Eklendi, ama tarayıcın kalıcı saklamaya izin vermiyor; sayfa kapanınca silinir.');
 });
-var rumuz = DO.$('#p6Rumuz'), panoDurum = DO.$('#p6PanoDurum'); rumuz.value = DO.pano.rumuz();
-DO.$('#p6Pano').addEventListener('click', function () {
-  var r = rumuz.value.trim(); if (!r) { panoDurum.textContent = 'Önce bir rumuz yaz.'; rumuz.focus(); return; }
-  var ok = DO.pano.kaydet(r); panoDurum.textContent = '';
-  panoDurum.append(ok ? '“' + r + '” rumuzuyla panoya eklendi. ' : 'Eklendi, ama tarayıcın kalıcı saklamaya izin vermiyor; sayfa kapanınca silinir. ', el('a', { href: '#sinif-panosu' }, 'Panoyu aç'));
-});
+var rumuz = DO.$('#p6Rumuz'), panoDurum = DO.$('#p6PanoDurum'), panoDugme = DO.$('#p6Pano'), panoIz = '';
+var PANO = 'https://mustafaaliyalcin1-hue.github.io/Mustafa/duygu-oku/pano/';
+try { rumuz.value = DO.pano.rumuz(); } catch (e) {}
+function iz() { var k = DO.pano.kayit(rumuz.value); delete k.zaman; delete k.notSayisi; return JSON.stringify(k); }
+function durum(m, tur, bag) {
+  panoDurum.textContent = ''; panoDurum.className = 'kucuk p6-durum' + (tur ? ' ' + tur : ' soluk');
+  if (tur === 'hata') rumuz.setAttribute('aria-invalid', 'true'); else rumuz.removeAttribute('aria-invalid');
+  if (!m) return;
+  var ileti = el('span', {}, m + ' '); if (tur === 'tamam') ileti.prepend(DO.ikon('circle-check'), ' ');
+  panoDurum.append(ileti);
+  // Pano ayrı bir sayfa; oturum yalnızca bellekte durduğu için yeni sekmede açılır
+  if (bag) panoDurum.append(el('a', { href: PANO, target: '_blank', rel: 'noopener', class: 'p6-bag' }, [el('span', {}, 'Panoyu aç'), el('span', { class: 'gizli-metin' }, ' (yeni sekmede açılır)'), DO.ikon('external-link')]));
+}
+function panoyaEkle() {
+  var r = rumuz.value.trim().replace(/\s+/g, ' '); if (!r) { durum('Önce bir rumuz yaz.', 'hata'); rumuz.focus(); return; }
+  rumuz.value = r;
+  var ok = DO.pano.kaydet(r); panoIz = iz();
+  durum(ok ? '“' + r + '” rumuzuyla panoya eklendi.' : 'Eklendi, ama tarayıcın kalıcı saklamaya izin vermiyor; sayfa kapanınca silinir.', ok ? 'tamam' : 'uyari', true);
+  panoDugme.lastElementChild.textContent = 'Panoyu güncelle';
+}
+panoDugme.addEventListener('click', panoyaEkle);
+rumuz.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); panoyaEkle(); } });
+rumuz.addEventListener('input', function () { if (rumuz.hasAttribute('aria-invalid')) durum(''); });
 O.on(ciz); D.on(function () { ciz(O.al()); }); ciz(O.al());

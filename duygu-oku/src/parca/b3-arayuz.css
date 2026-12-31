@@ -10,7 +10,7 @@
 .ag-cubuk>div[style*=sabit]::before{border-right:1px dashed var(--cizgi2)}
 .ag-cubuk>div[style*=sabit]{justify-content:flex-start}
 .ag-cubuk>div:nth-child(3),.ag-cubuk>div:nth-child(5){padding-left:10px}
-.ag-cubuk>div:last-child b{width:66.667%;text-align:center}
+.ag-cubuk>div:last-child b{width:50%;text-align:center}
 .ag-cubuk b,.ag-cubuk span{position:relative}
 .ag-cubuk b{font-weight:600}
 .ag-olcek{position:relative;height:24px;margin-top:4px;font-size:.8rem;color:var(--soluk);font-variant-numeric:tabular-nums}
@@ -31,7 +31,7 @@
 .ag-durum tbody th{font-weight:600;width:32%}
 .ag-durum tbody .ag-grup th{width:auto;background:var(--yuzey2)}
 .ag-durum tbody:nth-of-type(2) tr:last-child th{border-bottom:0}
-.ag-durum tbody:first-of-type tr:last-child td{border-bottom:1px solid var(--cizgi)}
+.ag-durum tbody:first-of-type tr:last-child>*{border-bottom:1px solid var(--cizgi)}
 .ag-ornek{border-left:3px solid var(--cizgi2);padding-left:18px;max-width:66ch}
 .ag-ornek figcaption{font-size:.875rem;color:var(--soluk)}
 .ag-ornek blockquote{margin:4px 0 0;font:400 1.1rem/1.65 var(--okuma)}
@@ -43,6 +43,16 @@
 .ag-akis h4{line-height:32px}
 .ag-akis p{max-width:58ch}
 .ag-akis .etiket{margin-top:3px;white-space:nowrap}
+.ag-nw{white-space:nowrap}
+.ag-adim th:first-child,.ag-adim td:first-child{width:1%;text-align:center;font-variant-numeric:tabular-nums}
+.ag-adim tfoot th:first-child{text-align:left}
+.ag-bas{display:inline-flex;align-items:center;gap:7px}
+.ag-bas .ikon{flex:none;color:var(--soluk)}
+.ag-iyi .ikon{color:var(--ana)}
+.ag-var{background:var(--ana-zemin);border-color:var(--cizgi2)}
+.ag-var .ikon{color:var(--ana)}
+.ag-sonra{border-style:dashed;border-color:var(--cizgi2)}
+.ag-sonra .ikon{color:var(--soluk)}
 @media(max-width:600px){
 .ag-cubuk>div{gap:4px;font-size:.78rem}
 .ag-cubuk>div:nth-child(3),.ag-cubuk>div:nth-child(5){padding-left:5px}
@@ -52,4 +62,12 @@
 .ag-dar th,.ag-dar td{padding:10px}
 .ag-durum tbody th{width:38%}
 }
-@media print{.ag-akis>li,.ag-tanim>div{break-inside:avoid}}
+@media(max-width:420px){
+.ag-olcek span:nth-child(5){display:none}
+.ag-cubuk>div:nth-child(3) span,.ag-cubuk>div:nth-child(5) span{overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:360px){
+.ag-dar table{font-size:.9rem}
+.ag-dar th,.ag-dar td{padding:9px 8px}
+}
+@media print{.ag-cubuk,.ag-anahtar i,.ag-var{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ag-zaman,.ag-ornek{break-inside:avoid}.ag-akis>li,.ag-tanim>div{break-inside:avoid}}

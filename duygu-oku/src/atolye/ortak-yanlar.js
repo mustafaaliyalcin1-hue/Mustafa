@@ -58,8 +58,27 @@ var SEPET = {
       y: ['İkiniz de günlük işleri kolaylaştıran bir şey yaptınız.', 'İkiniz de insanı kendi köşesine götüren bir şey yaptınız.'], k: 'İcadın ilk gün hangi işe yarardı?' },
     { s: 'Bir öyküde kim olmak isterdin?', o: [{ m: 'Yola çıkan', ikon: 'compass' }, { m: 'Haritayı çizen', ikon: 'map' }, { m: 'Gizemi çözen', ikon: 'search' }, { m: 'Herkesi toplayan', ikon: 'users' }],
       y: ['İkinizin de aklı yolda: biri yürüyor, biri çiziyor.', 'İkiniz de dağınık parçaları bir araya getiriyorsunuz.'], k: 'Öykün hangi cümleyle başlardı?' }
+  ] },
+  duygu: { ad: 'Duygular', acik: 'Sevinç, heyecan, moral', s: [
+    { s: 'Canın sıkkınken sana ne iyi gelir?', o: [{ m: 'Müzik dinlemek', ikon: 'headphones' }, { m: 'Yürüyüşe çıkmak', ikon: 'footprints' }, { m: 'Biriyle konuşmak', ikon: 'message-circle' }, { m: 'Sarılmak', ikon: 'heart-handshake' }],
+      y: ['İkiniz de önce kendi başınıza biraz hava alıyorsunuz.', 'İkiniz de sıkıntıyı bir yakınınızla hafifletiyorsunuz.'], k: 'Bunun iyi geldiğini ilk ne zaman fark ettin?' },
+    { s: 'Çok sevinince ilk ne yaparsın?', o: [{ m: 'Yerimde zıplarım', ikon: 'zap' }, { m: 'Kahkaha atarım', ikon: 'laugh' }, { m: 'İçimden gülümserim', ikon: 'smile' }, { m: 'Bir yere yazarım', ikon: 'notebook-pen' }],
+      y: ['İkinizin de sevinci dışarıdan hemen belli oluyor.', 'İkiniz de sevinci önce içinizde tutuyorsunuz.'], k: 'Seni en son böyle sevindiren şey neydi?' },
+    { s: 'Heyecanlanınca sende ilk ne olur?', o: [{ m: 'Kalbim hızlanır', ikon: 'heart-pulse' }, { m: 'Avuçlarım terler', ikon: 'droplets' }, { m: 'Yerimde duramam', ikon: 'footprints' }, { m: 'Çok konuşurum', ikon: 'messages-square' }],
+      y: ['İkinizin de heyecanı içeride başlıyor, dışarıdan pek görünmüyor.', 'İkinizin de heyecanı hemen dışarıdan belli oluyor.'], k: 'En son ne zaman böyle heyecanlandın?' },
+    { s: 'Arkadaşın üzgün görünüyor. İlk ne yaparsın?', o: [{ m: 'Yanına otururum', ikon: 'armchair' }, { m: 'Ne olduğunu sorarım', ikon: 'message-circle-question' }, { m: 'Güldürmeye çalışırım', ikon: 'laugh' }, { m: 'Sevdiği bir şeyi getiririm', ikon: 'gift' }],
+      y: ['İkiniz de önce onun yanında durup dinliyorsunuz.', 'İkiniz de onun keyfini yerine getirmeye çalışıyorsunuz.'], k: 'Sen üzgünken biri ne yapsa iyi gelir?' },
+    { s: 'Kızdığında sakinleşmene ne yardım eder?', o: [{ m: 'Derin nefes almak', ikon: 'wind' }, { m: 'Biraz yalnız kalmak', ikon: 'door-closed' }, { m: 'Koşmak ya da top oynamak', ikon: 'volleyball' }, { m: 'Bir şeyler çizmek', ikon: 'pencil' }],
+      y: ['İkiniz de durup yavaşlayarak sakinleşiyorsunuz.', 'İkiniz de öfkeyi bir işe dökerek sakinleşiyorsunuz.'], k: 'Sakinleştiğini neyden anlarsın?' },
+    { s: 'Güzel bir haberi ilk kime söylersin?', o: [{ m: 'Ailemden birine', ikon: 'house' }, { m: 'Yakın bir arkadaşıma', ikon: 'users' }, { m: 'Bir süre kendime saklarım', ikon: 'lock' }, { m: 'Günlüğüme yazarım', ikon: 'notebook' }],
+      y: ['İkiniz de haberi hemen bir yakınınıza götürüyorsunuz.', 'İkiniz de haberin tadını önce sessizce çıkarıyorsunuz.'], k: 'En son verdiğin güzel haber neydi?' },
+    { s: 'Yeni bir ortama girince ilk ne yaparsın?', o: [{ m: 'Etrafı izlerim', ikon: 'eye' }, { m: 'Tanıdık birini ararım', ikon: 'search' }, { m: 'Biriyle tanışırım', ikon: 'handshake' }, { m: 'Bir şaka yaparım', ikon: 'laugh' }],
+      y: ['İkiniz de önce ortamı tanıyıp sonra adım atıyorsunuz.', 'İkiniz de ilk adımı kendiniz atıyorsunuz.'], k: 'Yeni bir yerde seni ne rahatlatır?' },
+    { s: 'Hangi an seni daha çok gururlandırır?', o: [{ m: 'Zor bir işi bitirince', ikon: 'flag' }, { m: 'Yeni bir şey öğrenince', ikon: 'lightbulb' }, { m: 'Birine yardım edince', ikon: 'hand-helping' }, { m: 'Takımım kazanınca', ikon: 'trophy' }],
+      y: ['İkinizin de gururu kendi emeğinizden geliyor.', 'İkinizin de gururu başkalarıyla birlikte büyüyor.'], k: 'Bugünlerde gurur duyduğun küçük bir şey var mı?' }
   ] }
 };
+var BOS = { m: 'Geçti', ikon: 'minus' }; // boş bırakılan pulun işareti (derleyici ikon adını buradan bulur)
 var ADET = 6, gorulen = []; // gorulen: bu ziyarette çıkan sorular; yeni oyunda önce çıkmayanlar gelir
 // Soruların sormadığı ortak yanlar için konuşma başlatıcılar
 var IPUCU = ['İkinizin de hiç denemediği bir şey var mı?', 'İkinizin de adını bildiği bir kuş ya da ağaç bulun.', 'İkinizin de sözlerini ezbere bildiği bir şarkı var mı?', 'İkinizin de komik bulduğu bir sözcük arayın.', 'İkinizin de küçükken inandığı bir şey var mı?', 'İkinizin de bir gün öğrenmek istediği bir şey bulun.', 'İkinizin de sıkılınca yaptığı bir şey var mı?'];
@@ -115,7 +134,7 @@ var KAPAK = '<svg viewBox="0 0 320 180"><defs>' + desenler('oyk') + '</defs>' + 
 
 /* ---------- Yerleşim ----------
    Bilgisayarda örtüler yan yana, telefonda alt alta. u: örtülerin ekseni, v: ona dik yön. */
-var YATAY = { w: 900, h: 384, r: 172, ara: 170, pul: 58, adim: 60, kenar: 66, k: [118, 57] }, DIKEY = { w: 360, h: 470, r: 150, ara: 150, pul: 47, adim: 49, kenar: 53, k: [100, 47] };
+var YATAY = { w: 900, h: 384, r: 172, ara: 170, pul: 58, adim: 60, kenar: 66, k: [118, 57] }, DIKEY = { w: 360, h: 470, r: 150, ara: 150, pul: 47, adim: 49, kenar: 53, k: [96, 44] };
 function nokta(Y, u, v) { return Y === YATAY ? [Y.w / 2 + u, Y.h / 2 - 2 + v] : [Y.w / 2 + v, Y.h / 2 + u]; }
 // İçteki sıra yarım adım kayık durur; dıştaki pulların ipi aralarından geçer.
 function kenarYeri(Y, kisi, i) { var u = Y.ara / 2 + Y.k[i < 3 ? 0 : 1], v = (i % 3 - (i < 3 ? 1 : .5)) * Y.kenar; return nokta(Y, kisi ? u : -u, v); }
@@ -168,12 +187,12 @@ DO.atolye.ekle({
           ad = mod === 'tek' ? ['Bugünkü ben', 'Küçük ben'] : alan.map(function (x, i) { return x.value.trim() || (i ? 'Kareli örtü' : 'Çizgili örtü'); });
           if (ad[0].toLocaleLowerCase('tr') === ad[1].toLocaleLowerCase('tr')) ad = [ad[0] + ' (çizgili)', ad[1] + ' (kareli)'];
           sec(); siraEkrani(0, 0);
-        } }, 'Örtüleri ser')), el('p', { class: 'kucuk soluk' }, 'Adlar ve yanıtlar hiçbir yere kaydedilmez. Pencereyi kapatınca silinir.'));
+        } }, 'Örtüleri ser')), el('p', { class: 'kucuk soluk' }, 'Adlar ve yanıtlar kaydedilmez, pencereyi kapatınca silinir. Yalnızca sonunda kendin istersen ortak yanları defterine not alabilirsin.'));
       alan.forEach(function (x) { a.guvenli(x); });
     }
     function sec() {
       function al(k, n) { var d = karistir(SEPET[k].s), y = d.filter(function (q) { return gorulen.indexOf(q) < 0; }); if (y.length < n) { gorulen = gorulen.filter(function (q) { return d.indexOf(q) < 0; }); y = y.concat(d.filter(function (q) { return y.indexOf(q) < 0; })); } return y.slice(0, n); }
-      var s = sepet === 'karisik' ? karistir(al('gun', 2).concat(al('okul', 2), al('hayal', 2))) : al(sepet, ADET);
+      var s = sepet === 'karisik' ? karistir(al('duygu', 2).concat(karistir(al('gun', 2).concat(al('okul', 2), al('hayal', 2))).slice(0, ADET - 2))) : al(sepet, ADET);
       gorulen = gorulen.concat(s); sorular = s.map(function (q) { return { q: q, c: [-1, -1], acik: false }; }); ek = [];
     }
 
@@ -189,7 +208,7 @@ DO.atolye.ekle({
       var desen = el('div', { class: 'oy-desen', 'aria-hidden': 'true' }); desen.innerHTML = '<svg width="100%" height="100%"><defs>' + desenler('oy') + '</defs><rect width="100%" height="100%" fill="url(#oy-' + (k ? 'k' : 'c') + ')"/></svg>';
       kok.replaceChildren(el('section', { class: 'oy-tur ' + (k ? 'oy-kareli' : 'oy-cizgili') }, [desen,
         el('div', { class: 'oy-kagit' }, [el('p', { class: 'oy-kim' }, [el('strong', {}, ad[k]), el('span', {}, (i + 1) + ' / ' + sorular.length)]), baslik, mod === 'tek' && k ? el('p', { class: 'kucuk' }, 'Birinci sınıftaki hâlin olsa ne seçerdi?') : null]),
-        el('div', { class: 'oy-secenekler', role: 'group', 'aria-label': 'Seçenekler' }, s.o.map(function (o, n) { return el('button', { type: 'button', onclick: function () { koy(n, this); } }, [el('span', { class: 'oy-tahta' }, a.ikon(o.ikon)), el('span', {}, o.m)]); })),
+        el('div', { class: 'oy-secenekler', role: 'group', 'aria-label': 'Seçenekler' }, s.o.map(function (o, n) { return el('button', { type: 'button', class: sorular[i].c[k] === n ? 'onceki' : null, 'aria-pressed': String(sorular[i].c[k] === n), onclick: function () { koy(n, this); } }, [el('span', { class: 'oy-tahta' }, a.ikon(o.ikon)), el('span', {}, o.m)]); })),
         el('div', { class: 'oy-yuva', 'aria-hidden': 'true' }, sorular.map(function (x, n) { return el('span', { class: n < i ? 'dolu' : n === i ? 'simdi' : '' }, n < i ? String(n + 1) : ''); }))]),
         el('div', { class: 'at-dugmeler oy-ayri' }, [el('button', { type: 'button', class: 'dugme ikincil', onclick: function () { koy(-1); } }, 'Bu soruyu geç'), i ? el('button', { type: 'button', class: 'dugme sade', onclick: function () { siraEkrani(k, i - 1); } }, [a.ikon('undo-2'), 'Bir önceki']) : null]),
         el('p', { class: 'kucuk soluk' }, mod === 'tek' ? 'Seçtiğin pul kapanır, sonunda birlikte açılır.' : 'Seçtiğin pul kapanır, ' + ad[1 - k] + ' göremez. Aklına ilk geleni seçebilirsin.'));
@@ -226,13 +245,13 @@ DO.atolye.ekle({
         var kunye = { ayni: 'Ortada', yakin: 'İple bağlı', ayri: 'İki ayrı kenarda', bos: 'Boş pul' }[t];
         var soz = t === 'ayni' ? 'İkiniz de aynı pulu seçtiniz: ' + x.m + '.' : t === 'yakin' ? s.q.y[s.c[0] < 2 ? 0 : 1] : t === 'ayri' ? 'Seçimler ayrı düştü. Bunu birbirinize anlatabilirsiniz.' : 'Boş bırakmak da bir seçim. İsteyen şimdi söyleyebilir, isteyen geçer.';
         if (mod === 'tek' && t === 'ayri') soz = 'Seçimler ayrı düştü. Arada ne değişmiş olabilir?'; if (mod === 'tek' && t === 'ayni') soz = 'İki hâlin de aynı pulu seçti: ' + x.m + '.'; if (mod === 'tek' && t === 'yakin') soz = 'İki hâlinin seçimleri birbirine yakın düştü.'; if (mod === 'tek' && t === 'bos') soz = 'Boş kalan pul da olur. Belki hatırlamadın, belki seçmek istemedin.';
-        function satir(k, o) { return el('li', {}, [el('span', { class: 'oy-tahta oy-k' + k }, a.ikon(o ? o.ikon : 'minus')), el('span', {}, [el('small', {}, ad[k]), o ? o.m : 'Geçti'])]); }
+        function satir(k, o) { return el('li', {}, [el('span', { class: 'oy-tahta oy-k' + k }, a.ikon((o || BOS).ikon)), el('span', {}, [el('small', {}, ad[k]), (o || BOS).m])]); }
         panel.replaceChildren(el('p', { class: 'oy-kunye' }, kunye), el('h4', {}, s.q.s), i ? el('ul', {}, [satir(0, x), satir(1, y)]) : '', el('p', {}, soz), el('p', { class: 'oy-soru' }, mod === 'tek' ? 'Kendine sor: ' + (s.q.tek || s.q.k) : 'Birbirinize sorun: ' + s.q.k));
         pullar.forEach(function (p) { p.d.classList.toggle('secili', p.s === s); }); ek.forEach(function (e) { e.d.classList.remove('secili'); });
       }
       function cevir(s) {
         if (s.acik) return; s.acik = true; var t = durum(s);
-        pullar.forEach(function (p) { if (p.s !== s) return; var o = secim(s, p.k); p.d.classList.remove('kapali'); p.d.classList.toggle('ortak', t === 'ayni'); p.d.replaceChildren(a.ikon(o ? o.ikon : 'minus')); p.d.setAttribute('aria-label', (t === 'ayni' ? 'Ortada: ' : ad[p.k] + ': ') + (o ? o.m : 'geçti') + '. ' + s.q.s);
+        pullar.forEach(function (p) { if (p.s !== s) return; var o = secim(s, p.k); p.d.classList.remove('kapali'); p.d.classList.toggle('ortak', t === 'ayni'); p.d.replaceChildren(a.ikon((o || BOS).ikon)); p.d.setAttribute('aria-label', (t === 'ayni' ? 'Ortada: ' : ad[p.k] + ': ') + (o ? o.m : 'geçti') + '. ' + s.q.s);
           if (t === 'ayni' && p.k) { if (document.activeElement === p.d) odakla(pullar[pullar.indexOf(p) - 1].d); p.d.tabIndex = -1; p.d.setAttribute('aria-hidden', 'true'); a.sonra(function () { p.d.classList.add('birlesti'); }, a.sakin ? 0 : 650); } });
         return t;
       }
@@ -255,13 +274,18 @@ DO.atolye.ekle({
         }
         var form = el('form', { class: 'oy-ek', onsubmit: function (o) { o.preventDefault(); var m = yaz.value.trim(); if (!m) { a.bildir('Önce ortak yanı yaz.'); odakla(yaz); return; }
           var d = el('button', { type: 'button', class: 'oy-pul ortak', 'aria-label': 'Ortada, birlikte bulundu: ' + m, onclick: function () { pullar.forEach(function (p) { p.d.classList.remove('secili'); }); ek.forEach(function (e) { e.d.classList.toggle('secili', e.d === d); }); panel.replaceChildren(el('p', { class: 'oy-kunye' }, 'Ortada, birlikte bulundu'), el('h4', {}, m)); } }, a.ikon('handshake'));
-          ek.push({ m: m, d: d }); sahne.append(d); yerles(); ses('ayni'); yaz.value = ''; ozetle(); a.bildir('Ortaya bir pul daha kondu.'); if (ek.length > 1) { form.hidden = true; soz.textContent = 'İki yeni pul da ortada duruyor.'; } } },
+          ek.push({ m: m, d: d }); sahne.append(d); yerles(); ses('ayni'); yaz.value = ''; ozetle(); a.bildir('Ortaya bir pul daha kondu.'); if (ek.length > 1) { var od = form.contains(document.activeElement); form.hidden = true; soz.textContent = 'İki yeni pul da ortada duruyor.'; if (od) { soz.tabIndex = -1; odakla(soz); } } } },
         [el('label', { for: 'oy-ek' }, 'Bulduğunuz ortak yan'), el('div', {}, [yaz, koyD]), el('button', { type: 'button', class: 'dugme sade', onclick: function () { soz.textContent = ipuc[++n % ipuc.length]; } }, 'Başka bir fikir ver')]);
+        var ekKutu = el('div', { class: 'oy-ekkutu' }, [el('h4', {}, 'Soruların sormadığı'), el('p', {}, 'Altı soru her şeyi sormaz. Biraz konuşun, bulduğunuz ortak yanı yazıp ortaya kendi pulunuzu koyun.'), soz, form]);
         if (tek) { alt.append(ozet); ozetle(); }
-        else { alt.append(ozet, el('h4', {}, 'Soruların sormadığı'), el('p', {}, 'Altı soru her şeyi sormaz. Biraz konuşun, ortaya kendi pulunuzu koyun.'), soz, form); ozetle(); a.guvenli(yaz); }
+        else { alt.append(ozet, ekKutu); ozetle(); a.guvenli(yaz); }
         alt.append(el('div', { class: 'at-dugmeler' }, el('button', { type: 'button', class: 'dugme oy-topla', onclick: function () {
-          this.hidden = true; var g = ozetle(), o = g.ayni.length;
-          a.bitir({ baslik: 'Örtüler toplandı', duygular: ['Merak', 'Hayret'], metin: (o ? 'Ortada kalanlar: ' + g.ayni.join(', ') + '. ' : 'Ortaya hiç pul gelmedi. ') + (tek ? 'Kenardakiler de seninle büyüyen ya da yolda değişen şeyler. ' : o ? 'Kenardakiler de birbirinize anlatabileceğiniz şeyler. ' : 'Demek ki birbirinize anlatacak epey şeyiniz var. ') + 'Baştan başlarsanız sepetten yeni sorular çıkar.'.replace('başlarsanız', tek ? 'başlarsan' : 'başlarsanız') });
+          this.hidden = true; ekKutu.hidden = true; var g = ozetle(), o = g.ayni.length, fark = g.ayri.length, hazir = sorular.filter(function (s) { return durum(s) === 'ayni'; }).map(function (s) { return secim(s, 0).m; });
+          function tirnak(d) { return d.map(function (m) { return '“' + m + '”'; }).join(', '); }
+          // Sözcükler sonuca göre: ortak yan sevindirir, ayrı düşen şaşırtır; tek başına oynayan küçük hâlini özleyebilir
+          var duygular = (tek ? ['Özlem'] : o ? ['Sevinç'] : []).concat(['Merak'], fark || !o ? ['Hayret'] : []);
+          a.bitir({ baslik: 'Örtüler toplandı', duygular: duygular, not: hazir.length ? (tek ? 'Küçük hâlimle hâlâ ortak yanlarımız: ' : 'Bir arkadaşımla ortak yanlarımız: ') + tirnak(hazir) + '.' : '',
+            metin: (o ? 'Ortada ' + o + ' pul kaldı: ' + tirnak(g.ayni) + '. ' : 'Ortaya hiç pul gelmedi. ') + (tek ? (fark ? 'Kenardakiler yolda değişen yanların. Değişmek de büyümenin bir parçası. ' : 'Küçük hâlinle hâlâ pek çok yerde buluşuyorsun. ') + 'Şu an küçük hâlini düşününce içinde ne var: özlem mi, merak mı?' : (o ? fark ? 'Kenarda kalanlar da kötü bir şey değil: birbirinize anlatacak yeni şeyleriniz var. ' : 'Bu kadar ortak yan çıkmasına şaşırdınız mı? ' : 'Demek ki birbirinize anlatacak epey şeyiniz var. Farklı olmak da arkadaşlığa engel değil. ') + 'Ortak bir yan bulmak size ne hissettirdi?') + ' Baştan ' + (tek ? 'başlarsan' : 'başlarsanız') + ' sepetten yeni sorular çıkar.' });
         } }, 'Örtüleri topla')));
       }
       kok.replaceChildren(baslik, sahne, panel, dizi, alt);

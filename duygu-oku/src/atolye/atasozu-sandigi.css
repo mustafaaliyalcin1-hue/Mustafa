@@ -15,9 +15,10 @@
 .at-atasozu-sandigi .acik .as-dis{transform:translateY(-60%) scaleY(0);visibility:hidden;transition-delay:0s,.3s}
 .at-atasozu-sandigi .as-keseler{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:10px 7% 12px;opacity:0;visibility:hidden;transform:translateY(30px);transition:.2s}
 .at-atasozu-sandigi .acik .as-orta::before{opacity:1}
-.at-atasozu-sandigi .acik .as-keseler{opacity:1;visibility:visible;transform:none;transition:.4s .35s}
+.at-atasozu-sandigi .acik .as-keseler{opacity:1;visibility:visible;transform:none;transition:opacity .4s .35s,transform .4s .35s}
 .at-atasozu-sandigi .as-kese{display:grid;justify-items:center;padding:4px 2px 6px;border:0;border-radius:12px;background:none;color:#fbefd3;font:650 1rem/1.3 var(--okuma)}
 .at-atasozu-sandigi .as-kese svg{width:100%;max-width:92px;transition:transform .2s}
+.at-atasozu-sandigi .as-kese small{color:#e3d2ab;font:500 .8rem/1.3 var(--yazi)}
 .at-atasozu-sandigi .as-kese:hover svg{transform:translateY(-7px) rotate(-3deg)}
 .at-atasozu-sandigi .as-kese:focus-visible{outline-color:#ffd98f}
 .at-atasozu-sandigi .as-nereden{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}.at-atasozu-sandigi .as-nereden svg{width:44px}

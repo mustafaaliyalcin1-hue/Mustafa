@@ -35,6 +35,9 @@ const ikonDir = [path.join(src, 'ikon'), process.env.IKONLAR || ''].filter(Boole
 const ikonHtml = (a, s = '') => { ikon.add(a); return `<svg class="ikon${s}" aria-hidden="true"><use href="#i-${a}"/></svg>`; };
 html = html.replace(/\{\{ikon:([\w-]+)\}\}/g, (_, a) => ikonHtml(a));
 for (const [, j] of jsler) { for (const m of j.matchAll(/(?:\b(?:DO|a)\.ikon\(|ikon:\s*)['"]([\w-]+)['"]/g)) ikon.add(m[1]); }
+// Koşullu çağrılar: a.ikon(kosul ? 'x' : 'y') içindeki adlar da sprite'a girer (dosyası olanlar); adı hiç yazılmamış ikonlar için kaynağa "ikon: 'ad'" notu düşülür
+const ikonVar = a => ikonDir.some(d => fs.existsSync(path.join(d, a + '.svg')));
+for (const [, j] of jsler) for (const m of j.matchAll(/\b(?:DO|a)\.ikon\((?!\s*['"][\w-]+['"]\s*\))((?:[^()]|\([^()]*\))*)\)/g)) for (const n of m[1].matchAll(/['"]([a-z][a-z0-9]*(?:-[a-z0-9]+)*)['"]/g)) if (ikonVar(n[1])) ikon.add(n[1]);
 const sembol = [...ikon].sort().map(a => {
   const f = ikonDir.map(d => path.join(d, a + '.svg')).find(fs.existsSync);
   if (!f) { console.error('UYARI ikon yok: ' + a); return ''; }

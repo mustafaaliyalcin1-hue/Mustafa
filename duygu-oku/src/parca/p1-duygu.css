@@ -4,16 +4,19 @@
 .p1-grup.secili{border-color:var(--ana)}
 .p1-grup-bas{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border:0;background:none;border-radius:var(--kose-k);text-align:left;line-height:1.4}
 .p1-grup-bas:hover{background:var(--yuzey2)}
+.p1-grup-bas{scroll-margin-top:84px}.p1-grup-bas:focus-visible{border-radius:var(--kose-k);outline-offset:-3px}
 .p1-grup-bas b{display:block;font-weight:600}
 .p1-grup-bas span span{display:block;font-size:.875rem;color:var(--soluk)}
 .p1-grup-bas>span:nth-child(2){flex:1;min-width:0}
-.p1-grup-bas>.ikon{color:var(--soluk);transition:transform .15s}
+.p1-grup-bas>.ikon{color:var(--soluk)}
+@media(prefers-reduced-motion:no-preference){.p1-grup-bas>.ikon{transition:transform .15s}}
 .p1-grup-bas[aria-expanded=true]>.ikon{transform:rotate(180deg)}
 .p1-ic{padding:4px 14px 14px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .p1-soru{border:0;padding:0;margin:0;min-width:0}
 .p1-soru legend{padding:0;margin-bottom:8px;font-weight:600}
 .p1-soru>div{display:flex;flex-wrap:wrap;gap:8px}
-.p1-siddet{margin-top:6px;padding-top:20px;border-top:1px solid var(--cizgi);display:grid;gap:18px}
+.p1-siddet{margin-top:6px;padding-top:20px;border-top:1px solid var(--cizgi);display:grid;gap:18px;grid-template-columns:minmax(0,1fr);scroll-margin:84px 0 96px}
+.p1-secilen{padding:12px 14px;border-radius:var(--kose-k);background:var(--yuzey2);overflow-wrap:anywhere}
 .p1-secilen b{font-weight:600}.p1-secilen .nokta{display:inline-block;margin-right:8px}
 /* 1-5 güç ölçeği; p6-sonra da kullanır */
 .siddet{border:0;padding:0;margin:0;min-width:0;max-width:460px}
@@ -27,3 +30,5 @@
 .siddet-uc{display:flex;justify-content:space-between;margin-top:6px;font-size:.875rem;color:var(--soluk)}
 .p1-soru label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);cursor:pointer;line-height:1.3}
 .p1-soru input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+@media(max-width:360px){.siddet-sira{gap:4px}.p1-grup-bas{gap:10px;padding:10px 12px}.p1-ic{padding:4px 12px 12px}}
+@media(forced-colors:active){.siddet-sira label:has(:checked),.p1-soru label:has(:checked){outline:3px solid Highlight}.p1-grup.secili{border-width:2px}}

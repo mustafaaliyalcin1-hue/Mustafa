@@ -23,9 +23,11 @@ var C_DOLAP = 'cfd8c9 M0 0h360v220H0z|8f9a8c M0 190h360v30H0z|aab4a4 M0 184h360v
 // Boşalan oda: masada etiketli anahtar, yatakta yastık
 var C_ODA = '5d8db0 M0 0h360v220H0z|a9784f M0 166h360v54H0z|e6eef0 M0 160h360v7H0z|7ba7c5 M30 26h42v56H30zM82 34h34v26H82zM84 70h30v36H84z|f2f4ee M206 14h122v104H206z|2c3f63 M213 21h108v90H213z|1f2d49 M213 82h22V62h20v20h18V52h26v30h22v29H213z|f5cf78 M240 68h5v6h-5zM248 68h4v6h-4zM279 58h6v7h-6zM289 58h6v7h-6zM279 70h6v7h-6zM305 90h6v7h-6zM219 90h6v7h-6z|~8ea0b4,3 M264 111V44q0-8 9-8|<circle cx="275" cy="39" r="13" fill="#f9dd8e" opacity=".35"/>|ofbe7a6 275 39 5|f2f4ee M265 14h4v104h-4z|7c5434 M8 96h10v98H8zM166 122h9v72h-9z|f4eee0 M12 138h160v24H12z|8a5f3d M12 154h160v20H12z|e58f6b M22 124q0-9 9-9h36q9 0 9 9v8q0 8-9 8H31q-9 0-9-8z|~f5c3aa,2.5 M30 121q18-4 37 0|d7a466 M150 176h196l14 26v18H134v-18z|b57f47 M134 202h226v18H134z|<g transform="translate(6 1)">|~b1493f,2.2 M210 197q-16 3-26-6|fff6dd M150 180l34 2 5 8-7 8-35-2z|oa9784f 183 190 2|~5b6b82,1.8 M154 186l19 1M153 191l14 1|<path fill-rule="evenodd" d="M208 191a12 9 0 1 0 22 3h32v7h6v-6h5v8h6v-14h-49a12 9 0 0 0-22 2zm6 .5a6 4.5 0 1 1 11 2 6 4.5 0 0 1-11-2z" fill="#e8bd4c" stroke="#8a6420" stroke-width="1.4"/>|</g>';
 
-// p: başlangıç, bas: cümle başları
+// p: başlangıç, bas: cümle başları, dus: kapanışta düşünme sorusu
+// Her öyküde sorulan iki ortak soru
+var ORTAK = [['Son türü', 'Her şey çözülmek zorunda değil. Açık uçlu bir son da olur, gerisini okur düşünür.'], ['Göster', 'Duygunun adını yazmadan anlatmayı dene: Karakter elleriyle, sesiyle, bakışıyla ne yapıyor?']];
 var OYKU = [
-  { id: 'asansor', renk: '#6b3a40', ad: 'Asansördeki Not', ozet: 'Aynaya yapıştırılmış, yarısı yırtık bir kâğıt.', acik: 'Asansörde arkası dönük bir çocuk. Sırtında bağlama kılıfı, aynada yarısı yırtık bir not var.', cizim: C_ASANSOR,
+  { id: 'asansor', dus: 'Sen de bir şeyi yanlış anlaşılacağını sanıp sonra şaşırdın mı?', renk: '#6b3a40', ad: 'Asansördeki Not', ozet: 'Aynaya yapıştırılmış, yarısı yırtık bir kâğıt.', acik: 'Asansörde arkası dönük bir çocuk. Sırtında bağlama kılıfı, aynada yarısı yırtık bir not var.', cizim: C_ASANSOR,
   p: ['Toprak bağlamaya başlayalı üç ay olmuştu. Her akşam yedide odasının kapısını kapatıyor, aynı türküyü baştan alıyordu. Türkünün ortasında parmaklarının dolaştığı bir yer vardı. Orada hep duruyor, içinden üçe kadar sayıyor, yeniden başlıyordu.',
    'Çarşamba günü kurstan döndü, asansöre bindi. Aynaya bir kâğıt yapıştırılmıştı. Mavi mürekkeple, eğik bir yazıyla şöyle başlıyordu: “Akşam yedide bağlama çalan kişiye.” Altında birkaç satır daha olmalıydı. Kâğıdın orası yırtılmıştı.',
    'Toprak’ın kulakları ısındı. Kapı kapanmadan bir komşu yetişti, elinde pazar torbası vardı. Önce kâğıda baktı, sonra Toprak’ın sırtındaki kılıfa. “Demek sensin,” dedi.'],
@@ -33,7 +35,7 @@ var OYKU = [
   bas: ['“Evet, benim,” dedi Toprak.', 'Komşu torbasını yere bıraktı ve', 'Kâğıdın yırtılan parçası', 'O akşam saat yedide', 'Türkünün o zor yerine gelince'],
   duygu: ['Utanç', 'Tedirginlik', 'Merak', 'Hayret', 'Gurur', 'Rahatlama', 'Minnettarlık', 'Öfke'],
   ornek: ['“Yedide çalan benim,” dedi Toprak. Sesi beklediğinden ince çıktı. Komşu cebinden buruşuk bir kâğıt parçası çıkardı. “Yapıştırırken yırttım, kalanı bende,” dedi.', 'Toprak okudu: “O türküyü babam da çalardı. Senin durduğun yerde ben de duruyorum. Lütfen bırakma.”', 'O akşam odasının kapısını kapatmadı. Zor yere gelince yine durdu, üçe kadar saydı. Alt kattan tavana iki küçük vuruş geldi. Toprak yeniden başladı.'] },
-  { id: 'sis', renk: '#4c7258', ad: 'Sisin İçindeki Çan', ozet: 'Yaylada iki kuzen, kayıp bir keçi ve yaklaşan bir ses.', acik: 'Sisli bir yaylada sarı bir kayanın dibinde oturan iki çocuk. Uzakta, sisin içinde bir keçi silik görünüyor.', cizim: C_SIS,
+  { id: 'sis', dus: 'Korktuğunu söylemek sana ne zaman iyi geldi?', renk: '#4c7258', ad: 'Sisin İçindeki Çan', ozet: 'Yaylada iki kuzen, kayıp bir keçi ve yaklaşan bir ses.', acik: 'Sisli bir yaylada sarı bir kayanın dibinde oturan iki çocuk. Uzakta, sisin içinde bir keçi silik görünüyor.', cizim: C_SIS,
   p: ['Yaylada sabah açıktı. Babaanneleri keçileri sayarken Paşa’nın eksik olduğunu fark etti. Havin’le küçük kuzeni Civan onu aramaya gönüllü oldular. Babaanneleri ceplerine ceviz doldurdu. “Sarı kayadan öteye gitmeyin,” dedi. “Sis inerse olduğunuz yerde kalın. Ben sizi bulurum.”',
    'Sarı kayaya vardıklarında sis indi. Önce karşı tepe silindi, sonra çeşme, sonra geldikleri yol. Civan, Havin’in kolunu tuttu. “Korkmuyorum,” dedi. Ama kolunu bırakmadı.',
    'Sırtlarını kayaya verdiler. Havin cevizleri saydı, on bir taneydi. Tam o sırada bir çan sesi duydular. Bu Paşa’nın çanıydı, çatlak ve kalın. Çok yakından geliyordu. Ardından bir ses daha geldi. Bu, çan değildi.'],
@@ -41,7 +43,7 @@ var OYKU = [
   bas: ['Havin fısıldadı:', 'Civan cebinden bir ceviz çıkardı ve', 'Sisin içinden önce', 'Ses bir an sustu. Sonra', 'Eve döndüklerinde babaanneleri'],
   duygu: ['Tedirginlik', 'Kaygı', 'Merak', 'Heyecan', 'Şefkat', 'Umut', 'Rahatlama', 'Sevinç'],
   ornek: ['Havin bağırmadı. İki cevizi birbirine vurdu. Tak, tak. Öbür ses sustu. Sonra karşılık geldi: Tak, tak. “Babaannem,” dedi Civan. “O da ceviz taşır.”', 'Sisin içinden önce bir baston çıktı, sonra çiçekli bir yazma, sonra da yazmanın ucunu çiğneyen bir keçi. “Yerinizden kıpırdamamışsınız,” dedi babaanneleri. “Kıpırdamadık,” dedi Civan. “Ama ben biraz korktum.” Havin de başını salladı.', 'Dönüşte üçü el ele yürüdü. Paşa önden gitti, yolu en iyi o biliyordu.'] },
-  { id: 'mandalina', renk: '#9a6430', ad: 'Masanın Ortası', ozet: 'Altı gündür konuşmayan iki arkadaş ve yarım mandalina.', acik: 'Kütüphanede bir masa. İki uçta birer açık kitap, tam ortada yarım bir mandalina duruyor.', cizim: C_MASA,
+  { id: 'mandalina', dus: 'Hiç söz kullanmadan “barışalım” dediğin ya da duyduğun oldu mu?', renk: '#9a6430', ad: 'Masanın Ortası', ozet: 'Altı gündür konuşmayan iki arkadaş ve yarım mandalina.', acik: 'Kütüphanede bir masa. İki uçta birer açık kitap, tam ortada yarım bir mandalina duruyor.', cizim: C_MASA,
   p: ['Kerem’le Sinan altı gündür konuşmuyordu. Sinan geceleri hâlâ ışık açık uyuyordu ve bunu yalnızca Kerem’e anlatmıştı. Kerem servisteyken ağzından kaçırdı. Bütün servis güldü. Kerem de gülmüştü, asıl onu unutamıyordu.',
    'Perşembe günü kütüphanede tek bir masa boştu. Kerem oturdu, kitabını açtı, aynı satırı dört kez okudu. Kapı gıcırdadı. Sinan içeri girdi, etrafına baktı. Başka yer yoktu. Sandalyeyi çekti, Kerem’in karşısına oturdu.',
    'Uzun süre yalnızca sayfa sesi duyuldu. Sonra Sinan çantasından bir mandalina çıkardı. Ağır ağır soydu, ikiye böldü. Yarısını yedi. Öbür yarısını masanın tam ortasına koydu. Ne Kerem’e doğru itti ne de kendine çekti.'],
@@ -49,7 +51,7 @@ var OYKU = [
   bas: ['Kerem elini uzattı, sonra', '“O gün serviste ben…”', 'Defterinden bir kâğıt kopardı ve', 'Sinan başını kaldırmadan', 'Zil çaldığında masada'],
   duygu: ['Suçluluk', 'Pişmanlık', 'Utanç', 'Öfke', 'Üzüntü', 'Özlem', 'Umut', 'Rahatlama'],
   ornek: ['Kerem mandalinayı almadı. Defterinden bir kâğıt kopardı ve yazdı: “Onlara anlattım, çünkü beni dinlesinler istedim. Özür dilerim.” Kâğıdı mandalinanın yanına bıraktı.', 'Sinan okudu. Yüzü yumuşamadı ama kâğıdı da buruşturmadı. “Hâlâ kızgınım,” dedi alçak sesle. “Biliyorum,” dedi Kerem. Biraz sustular. “Mandalina kuruyor,” dedi Sinan.', 'Kerem bir dilim aldı, kalanını ortada bıraktı. Zil çaldığında iki dilim duruyordu. Birer tane aldılar, konuşmadan çıktılar. Kapıda Sinan bir adım yavaşladı.'] },
-  { id: 'dolap', renk: '#2f7a56', ad: 'Kayıp Eşya Dolabı', ozet: 'Alt rafta bir defter. Üstünde kendi yazınla kendi adın.', acik: 'Raflarında eldiven, matara, flüt, top ve palyaço burnu olan bir dolap. En altta, atkının üstünde yeşil bir defter duruyor.', cizim: C_DOLAP,
+  { id: 'dolap', dus: 'Yarınki kendine tek satır not bıraksan ne yazardın?', renk: '#2f7a56', ad: 'Kayıp Eşya Dolabı', ozet: 'Alt rafta bir defter. Üstünde kendi yazınla kendi adın.', acik: 'Raflarında eldiven, matara, flüt, top ve palyaço burnu olan bir dolap. En altta, atkının üstünde yeşil bir defter duruyor.', cizim: C_DOLAP,
   p: ['Kayıp eşya dolabını düzenlemek bu hafta İnci’nin işiydi. Dolap, spor salonunun arkasındaki dar koridordaydı. İçinden tek eldivenler, bir matara, bir flüt ve kimsenin sahip çıkmadığı bir palyaço burnu çıktı. İnci hepsini rafa dizdi, listesine yazdı.',
    'En altta, atkıların arasında yeşil kaplı bir defter vardı. Kapağında bir ad yazıyordu: İnci. Böyle bir defteri hiç olmamıştı. Ama yazı onun yazısıydı. İlk harfin noktasını o da böyle küçük bir yıldız gibi çizerdi.',
    'Kapağı açtı. İlk sayfada tek satır vardı: “Bunu bulduğunda yağmur yeni durmuş olacak.” İnci koridordaki pencereye baktı. Camdan son damlalar süzülüyordu. İkinci sayfanın ucu kıvrılmıştı, sanki biri orayı işaretlemişti. İnci sayfayı çevirdi.'],
@@ -57,7 +59,7 @@ var OYKU = [
   bas: ['İkinci sayfada yalnızca', 'İnci deftere bir soru yazdı:', 'Koridorun ucunda birisi', 'Yazı yavaş yavaş', 'O günden sonra yeşil defter'],
   duygu: ['Hayret', 'Merak', 'Tedirginlik', 'Heyecan', 'Kararsızlık', 'Hayranlık', 'Sevinç', 'Gurur'],
   ornek: ['İkinci sayfada bir liste vardı: “Flüt, 6-B’den Selim’in. Kaybettiğini söylemeye çekiniyor. Matara, bahçedeki yeni öğrencinin. Adını soran olmadı, sen sor.” En altta bir not duruyordu: “Palyaço burnu senin. Yarın lazım olacak.”', 'İnci flütü Selim’in sırasına bıraktı. Matarayı bahçeye götürdü ve bir ad öğrendi: Alin. Ertesi sabah sahne provasında en küçük sınıftan bir çocuk ağlamaya başladı. İnci elini cebine attı, kırmızı burnu taktı.', 'Akşam defteri yeniden açtı. Üçüncü sayfa boştu. Kalemini aldı, yıldız noktalı bir harfle başladı: “Bunu bulduğunda…”'] },
-  { id: 'anahtar', renk: '#3f6b8b', ad: 'Etiketli Anahtar', ozet: 'Ablası gitti, oda onun oldu. Masada bir anahtar kaldı.', acik: 'Boşalmış mavi bir oda. Yatakta bir yastık, pencerede akşam, masanın üstünde ucunda etiket olan bir anahtar var.', cizim: C_ODA,
+  { id: 'anahtar', dus: 'İki duyguyu aynı anda taşıdığın bir gün aklına geliyor mu?', renk: '#3f6b8b', ad: 'Etiketli Anahtar', ozet: 'Ablası gitti, oda onun oldu. Masada bir anahtar kaldı.', acik: 'Boşalmış mavi bir oda. Yatakta bir yastık, pencerede akşam, masanın üstünde ucunda etiket olan bir anahtar var.', cizim: C_ODA,
   p: ['Ablası Gökçe sabah otobüsüyle başka bir şehre, üniversiteye gitti. Nehir yıllardır onun odasını istiyordu. Penceresi sokağa bakıyordu, duvarları maviydi ve kapısı gerçekten kapanıyordu. Akşam yastığını kucağına aldı, içeri girdi.',
    'Oda beklediğinden büyüktü. Duvarda, sökülen afişlerin yeri açık renk kalmıştı. “Oh,” dedi Nehir yüksek sesle. Sesi boş odada dolaşıp geri geldi. İçinde hem bayram vardı hem bir boşluk. İkisi aynı yere sığmıyordu.',
    'Masada küçük bir anahtar duruyordu. Ucundaki etikette Gökçe’nin yuvarlak yazısı vardı: “Nehir’e. Neyi açtığını sen bul. Acele etme.” Nehir çekmeceleri denedi. Dolabı denedi. Olmadı. Yatağın yanına diz çökünce, duvarın dibinde daha önce hiç görmediği bir şey fark etti.'],
@@ -108,7 +110,7 @@ DO.atolye.ekle({
      var n = K.sonlar.filter(s => s.o === o.id).length, t = K.taslak[o.id], im = [t && t.metin ? 'Yarım sayfan duruyor' : '', n ? n + ' son yazdın' : ''].filter(Boolean).join(' · ');
      return el('button', { type: 'button', class: 'sy-kitap', style: 'border-left-color:' + o.renk, 'data-oyku': o.id, onclick: () => yazim(o) }, [resim(o, 'sy-on'), el('span', { class: 'sy-kunye' }, [el('strong', {}, o.ad), el('span', {}, o.ozet), im ? el('small', {}, im) : null])]);
     })),
-    div('at-dugmeler', dug('ikincil', [a.ikon('shuffle'), 'Benim için birini aç'], () => yazim(OYKU[Math.floor(Math.random() * OYKU.length)]))),
+    div('at-dugmeler', dug('ikincil', [a.ikon('shuffle'), 'Benim için birini aç'], () => { var bos = OYKU.filter(o => !K.sonlar.some(s => s.o === o.id)); if (!bos.length) bos = OYKU; yazim(bos[Math.floor(Math.random() * bos.length)]); })),
     K.sonlar.length ? el('section', { class: 'sy-yazilan' }, [el('h3', {}, 'Yazdığın sonlar'), el('ul', {}, K.sonlar.slice().reverse().map(satir))]) : null], ilk);
   }
   function satir(s) {
@@ -125,24 +127,25 @@ DO.atolye.ekle({
   /* 2. Yazma */
   function yazim(o) {
    var t = K.taslak[o.id]; if (!t || typeof t.metin !== 'string') t = K.taslak[o.id] = { metin: '' };
-   var i = sira[o.id] || 0, tur = el('strong'), soz = el('span'), uyari = el('p', { class: 'sy-uyari', role: 'status' });
+   var i = sira[o.id] || 0, S = o.soru.concat(ORTAK), tur = el('strong'), soz = el('span'), kacinci = el('span'), sayac = el('p', { class: 'sy-sayac' }), uyari = el('p', { class: 'sy-uyari', role: 'status' });
    var ta = el('textarea', { id: 'sy-alan', class: 'sy-alan', placeholder: 'Kaldığı yerden sen sürdür…', oninput: degisti }, t.metin);
-   function degisti() { t.metin = ta.value; uyari.textContent = ''; boy(); yazSonra(); }
+   function degisti() { t.metin = ta.value; uyari.textContent = ''; boy(); say(); yazSonra(); }
+   function say() { var m = ta.value.trim(), c = (m.match(/[^.!?]+[.!?]*/g) || []).filter(x => /[^\s“”"’']/.test(x)).length, k = m ? m.split(/\s+/).length : 0; sayac.textContent = !m ? 'Henüz boş. İlk cümle en zoru, gerisi gelir.' : c + ' cümle, ' + k + ' sözcük' + (c < 3 ? '. Kısa bir son da sondur; istersen bir ayrıntı daha ekle.' : '. Güzel gidiyor.'); }
    function boy() { var g = kok.parentNode, s = g.scrollTop; ta.style.height = 'auto'; ta.style.height = Math.max(288, Math.ceil(ta.scrollHeight / 32) * 32) + 'px'; g.scrollTop = s; }
-   function soru() { tur.textContent = o.soru[i][0]; soz.textContent = o.soru[i][1]; sira[o.id] = i; }
+   function soru() { tur.textContent = S[i][0]; soz.textContent = S[i][1]; kacinci.textContent = ' (' + (i + 1) + '/' + S.length + ')'; sira[o.id] = i; }
    function ekle(m) { // imlecin olduğu yere
     var v = ta.value, on = v.slice(0, ta.selectionStart), ar = v.slice(ta.selectionEnd).replace(/^ +/, ''); if (on && !/\s$/.test(on)) on += ' ';
     on += m + ' '; ta.value = on + ar; ta.focus({ preventScroll: true }); ta.setSelectionRange(on.length, on.length); degisti();
    }
    soru();
    goster([div('sy-acik', [sol(o), div('sy-yaprak sy-sag', [el('label', { for: 'sy-alan', class: 'sy-baslik' }, 'Buradan sonrası senin'),
-     div('sy-soru', [el('p', { role: 'status' }, [tur, soz]), el('button', { type: 'button', onclick: () => { i = (i + 1) % o.soru.length; soru(); } }, [a.ikon('rotate-ccw'), 'Başka soru'])]),
-     div('sy-yazi', ta), uyari,
+     div('sy-soru', [el('p', { role: 'status' }, [tur, soz]), el('button', { type: 'button', onclick: () => { i = (i + 1) % S.length; soru(); } }, [a.ikon('rotate-ccw'), 'Başka soru', kacinci])]),
+     div('sy-yazi', ta), sayac, uyari,
      el('div', { class: 'sy-baslar', role: 'group', 'aria-label': 'Cümle başları' }, [p('Takılırsan bir cümle başı al:'), div('', o.bas.map(m => { return el('button', { type: 'button', onclick: () => ekle(m) }, m); }))])])]),
     soluk('Uzunluk serbest: üç cümle de olur, iki sayfa da. Yazdıkların yalnızca bu tarayıcıda saklanır.'),
     div('at-dugmeler', [dug('sy-gecir', [a.ikon('book-open'), 'Kitap olarak gör'], () => { if (!ta.value.trim()) { ta.focus(); uyari.textContent = 'Sağ yaprak henüz boş. Tek bir cümle de öyküyü bitirebilir.'; return; } yaz(); kitap(o, t); }),
      dug('sade', 'Başka öykü seç', () => { yaz(); raf(); })])]);
-   ta.setSelectionRange(t.metin.length, t.metin.length); a.guvenli(ta); boy();
+   ta.setSelectionRange(t.metin.length, t.metin.length); a.guvenli(ta); boy(); say();
   }
 
   /* 3. Kitap */
@@ -163,7 +166,8 @@ DO.atolye.ekle({
     Object.assign(s, { o: o.id, metin: m, duygular: t.duygular.slice(), sus: t.sus, yazar: ad.trim(), zaman: Date.now() }); delete K.taslak[o.id];
     if (!yaz()) a.bildir('Rafa konamadı. Tarayıcının kayıt izni kapalı olabilir.');
     koy.disabled = true; koy.replaceChildren(a.ikon('check'), 'Rafta');
-    a.bitir({ baslik: 'Öykü senin sonunla rafta', metin: 'Karakterin son satırda ne hissettiğini düşün, bir de senin yazarken ne hissettiğini. İkisi aynı olmak zorunda değil. Başka bir gün aynı başlangıca bambaşka bir son da yazabilirsin.', duygular: t.duygular.length ? t.duygular.slice(0, 4) : o.duygu.slice(0, 2), not: '“' + o.ad + '” öyküsüne yazdığım son:\n' + m });
+    var kalan = OYKU.filter(x => !K.sonlar.some(s => s.o === x.id)).length;
+    a.bitir({ baslik: 'Öykü senin sonunla rafta', metin: (t.duygular.length ? 'Sonunu şu ' + (t.duygular.length > 1 ? 'duygularla' : 'duyguyla') + ' kapattın: ' + t.duygular.join(', ') + '. ' : '') + 'Karakterin son satırda hissettiğiyle senin yazarken hissettiğin aynı olmak zorunda değil. ' + o.dus + (kalan ? ' Rafta sonunu bekleyen ' + kalan + ' öykü daha var.' : ' Beş öykünün de sonunu yazdın. Aynı başlangıca başka bir gün bambaşka bir son da yazabilirsin.'), duygular: t.duygular.length ? t.duygular.slice(0, 4) : o.duygu.slice(0, 2), not: '“' + o.ad + '” öyküsüne yazdığım son:\n' + m + (t.duygular.length ? '\nKapanıştaki duygu: ' + t.duygular.join(', ') : '') });
    });
    goster([acik,
     el('fieldset', { class: 'sy-secim' }, [el('legend', {}, 'Son sayfanın resmi'), div('sy-susler', Object.keys(SUS).map(k => { return el('label', {}, [el('input', { type: 'radio', name: 'sy-sus', value: k, checked: k === t.sus, onchange: () => { t.sus = k; tazele(); } }), el('div', { html: susCiz(k) }), SUS[k][0]]); }))]),
