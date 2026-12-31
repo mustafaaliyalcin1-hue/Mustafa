@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>2027 geri sayımı</title>
+<meta name="claude:search" content="2026'dan 2027'ye canlı yılbaşı geri sayımı. Kalan saat, dakika ve saniyeyi cihazın yerel saatine göre gösterir; kırmızı zeminde kilometre sayacı gibi duran yılın son hanesi gece yarısı 6'dan 7'ye döner ve havai fişek patlar. Gece yarısı anı önceden denenebilir. New Year countdown timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#b5122b;color:#fff;font:500 17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;min-height:100%;max-width:900px;margin:auto;padding:24px 16px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(18px,4vmin,36px);text-align:center}
+h1{margin:0;font:600 clamp(26px,5vmin,40px)/1.1 "Barlow Condensed",sans-serif}
+.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+/* yıl sayacı */
+#yil{--h:min(38vw,34vh,340px);display:flex;gap:calc(var(--h)*.03);padding:calc(var(--h)*.06);border-radius:calc(var(--h)*.1);background:#4c0612;font-size:calc(var(--h)*.95);line-height:var(--h)}
+#yil>span{position:relative;width:calc(var(--h)*.55);height:var(--h);overflow:hidden;border-radius:calc(var(--h)*.05);background:#fff4ee;color:#26040a}
+#yil>span::after{content:"";position:absolute;inset:0;background:linear-gradient(#26040a66,#26040a00 26% 74%,#26040a66)}
+#yil i{display:block;height:var(--h);font-style:normal}
+#yil .son{background:#26040a;color:#fff4ee}
+/* kalan süre */
+#kalan{display:flex;justify-content:center;gap:clamp(14px,5vw,48px)}
+#kalan div[hidden]{display:none}
+#kalan b{display:block;min-width:2ch;font-size:clamp(52px,min(20vw,15vh),112px);line-height:.95}
+#kalan span{font-weight:600}
+p{margin:0;max-width:36em}
+button{min-height:44px;padding:0 20px;border:2px solid #fff;border-radius:12px;background:none;color:#fff;font:600 16px Barlow,system-ui,sans-serif;cursor:pointer}
+button:hover{background:#fff;color:#b5122b}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<canvas id="gok" aria-hidden="true"></canvas>
+<main>
+  <h1 id="baslik" aria-live="polite">2027’ye kalan süre</h1>
+  <div id="yil" class="num" role="img" aria-label="2026"><span>2</span><span>0</span><span>2</span><span class="son"><div id="tambur"><i>6</i><i>7</i></div></span></div>
+  <div id="kalan" role="timer">
+    <div><b class="num" id="gun">0</b><span>gün</span></div>
+    <div><b class="num" id="saat">00</b><span>saat</span></div>
+    <div><b class="num" id="dakika">00</b><span>dakika</span></div>
+    <div><b class="num" id="saniye">00</b><span>saniye</span></div>
+  </div>
+  <p id="not">Bulunduğun yerin saatine göre sayar.</p>
+  <button id="dene" type="button">Gece yarısını şimdi dene</button>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const HEDEF = new Date(2027, 0, 1).getTime();      // cihazın yerel gece yarısı
+const GUN = 864e5;
+const sakin = matchMedia('(prefers-reduced-motion: reduce)');
+let kayma = 0;                                      // deneme sırasında saat ileri alınır
+let eski = null;
+const yaz = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+const iki = n => String(n).padStart(2, '0');
+
+/* havai fişek */
+const tuval = $('gok'), c = tuval.getContext('2d');
+const RENK = ['#ffffff', '#ffd9c9', '#ffb3a1', '#ffe48a'];
+let kivilcim = [], bitis = 0, sonraki = 0, onceki = 0, kare = 0;
+const boyut = () => {
+  const o = Math.min(devicePixelRatio || 1, 2);
+  tuval.width = innerWidth * o; tuval.height = innerHeight * o;
+  c.setTransform(o, 0, 0, o, 0, 0);
+};
+const patlat = () => {
+  const x = innerWidth * (.1 + Math.random() * .8), y = innerHeight * (.08 + Math.random() * .5);
+  const r = RENK[Math.random() * RENK.length | 0], hiz = Math.min(innerWidth, innerHeight) * .45;
+  for (let i = 0; i < 64; i++) {
+    const a = i / 64 * Math.PI * 2, v = hiz * (.35 + Math.random() * .65);
+    kivilcim.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, omur: 1.1 + Math.random() * .7, r });
+  }
+};
+const ciz = t => {
+  const dt = Math.min((t - onceki) / 1000, .05); onceki = t;
+  c.clearRect(0, 0, innerWidth, innerHeight);
+  if (t < bitis && t > sonraki) { patlat(); sonraki = t + 260 + Math.random() * 380; }
+  c.lineWidth = 3.5; c.lineCap = 'round';
+  kivilcim = kivilcim.filter(k => (k.t += dt) < k.omur);
+  for (const k of kivilcim) {
+    const s = Math.exp(-1.8 * dt);
+    k.vx *= s; k.vy = k.vy * s + 90 * dt; k.x += k.vx * dt; k.y += k.vy * dt;
+    c.globalAlpha = 1 - k.t / k.omur; c.strokeStyle = k.r;
+    c.beginPath(); c.moveTo(k.x, k.y); c.lineTo(k.x - k.vx * .06, k.y - k.vy * .06); c.stroke();
+  }
+  c.globalAlpha = 1;
+  kare = t < bitis || kivilcim.length ? requestAnimationFrame(ciz) : 0;
+};
+const kutla = () => {
+  if (sakin.matches) return;
+  onceki = performance.now(); bitis = onceki + 20000; sonraki = 0;
+  if (!kare) kare = requestAnimationFrame(ciz);
+};
+const sustur = () => { bitis = 0; kivilcim = []; };
+
+/* sayaç */
+const goster = () => {
+  const ms = HEDEF - (Date.now() + kayma), bitti = ms <= 0;
+  const sn = Math.max(0, Math.ceil(ms / 1000)), gun = Math.floor(sn / 86400);
+  yaz('gun', String(gun)); $('gun').parentNode.hidden = !gun;
+  yaz('saat', iki(Math.floor(sn / 3600) % 24));
+  yaz('dakika', iki(Math.floor(sn / 60) % 60));
+  yaz('saniye', iki(sn % 60));
+  // 7, son gün boyunca alttan yavaşça görünür; son 10 saniyede yerine oturur
+  const sonGun = Math.min(1, Math.max(0, 1 - ms / GUN)) * .42;
+  const son10 = Math.min(1, Math.max(0, 1 - ms / 1e4));
+  const d = bitti ? 1 : sonGun + (1 - sonGun) * son10 ** 3;
+  $('tambur').style.transform = `translateY(${-d * 50}%)`;
+  if (bitti !== eski) {
+    yaz('baslik', bitti ? 'Hoş geldin 2027, mutlu yıllar!' : '2027’ye kalan süre');
+    $('yil').setAttribute('aria-label', bitti ? '2027' : '2026');
+    if (bitti) kutla(); else sustur();
+    eski = bitti;
+  }
+  $('dene').hidden = !kayma && bitti;
+};
+$('dene').onclick = () => {
+  kayma = kayma ? 0 : HEDEF - Date.now() - 10000;
+  yaz('dene', kayma ? 'Canlı sayıma dön' : 'Gece yarısını şimdi dene');
+  yaz('not', kayma ? 'Bu bir deneme, gerçek süre değil.' : 'Bulunduğun yerin saatine göre sayar.');
+  goster();
+};
+addEventListener('resize', boyut);
+boyut(); goster();
+setInterval(goster, 50);
+}
+</script>
+</body>
+</html>
