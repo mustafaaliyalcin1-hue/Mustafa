@@ -1,0 +1,8 @@
+{"level": 4, "use": "personal", "core": "live time left (hours, minutes, seconds) until 2027 begins at local midnight; 2026 turning into 2027", "asked": "", "theme": true, "build": "flight",
+"things": ["odometer drums", "wall calendar leaf", "fireworks burst", "kokina red berries", "midnight clock", "party confetti"],
+"ideas": [
+{"name": "Year odometer", "body": "four flat drums, three pale with dark digits, the last one dark with a pale digit", "holds": "the drums hold the year, the last drum turns from 6 to 7 at midnight; the live timer stands under it", "detail": "no rim, no screws, no gloss", "own": true, "ground": "#B5122B, #4C0612, #FFF4EE, #26040A, dark twin #7E0C1D", "type": "default", "rows": "city, then the local time at which 2027 starts there", "fit": 5},
+{"name": "Last calendar leaf", "body": "a white leaf with a red head band", "holds": "31 on the leaf, timer beside it", "detail": "no rings, no curl", "own": true, "ground": "#FFFFFF, #D21F3C, #1B1B1F, dark twin #1B1B1F", "type": "default", "rows": "city and hour", "fit": 3},
+{"name": "Midnight dial", "body": "a dark green disc with one hand near twelve", "holds": "the hand's angle is the hours left", "detail": "no numerals", "ground": "#0E3B2E, #F2F7F4, #FF6B5E, dark twin #0A2A21", "type": "rounded", "rows": "city with a small disc", "fit": 3},
+{"name": "Plain timer", "body": "white card, ink timer, one red progress line", "holds": "the line is the share of the day passed", "detail": "no object", "ground": "#FFFFFF, #101014, #6B6B73, #C1121F, dark twin #101014", "type": "default", "rows": "city and hour in gray", "fit": 4, "calm": true}
+]}
