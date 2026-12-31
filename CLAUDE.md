@@ -134,3 +134,5 @@
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/nova-lejyon/
 - Yılbaşı animasyonu (kullanıcı istedi: 2026'dan 2027'ye geçiş, 1 dk): "6" fenerini "7"ye devreder. Tamamı kodla çizilir: `video/src/yilbasi/Yilbasi.tsx` (Remotion `Yilbasi`), müzik/efekt `video/scripts/yilbasi_ses.py`
   → `video/public/yilbasi/muzik.mp3`, çıktı `yilbasi/2027ye-gecis.mp4`. Fredoka'da ş/ğ/İ yok, Baloo 2'de ş bozuk; Türkçe yazıda Nunito kullan.
+  3B yumuşak sürüm (kullanıcı istedi: "3D olsun, soft olsun, konuşma olmasın"; altyazı da yok): `video/src/yilbasi3d/` (three.js r170; `sahne.js` `KARE(t)`, `karakter.js`, harf hatları `harfler.js`), müzik `python3 video/scripts/yilbasi_ses.py yumusak`,
+  çekim `node video/scripts/yilbasi3d_cekim.cjs <klasör> kare 3 12.5` (deneme) / `film 3 10` (bütün kareler, ~35 dk, kaldığı yerden sürer), çıktı `yilbasi/2027ye-gecis-3d.mp4`. Eski 2B video silinmez.

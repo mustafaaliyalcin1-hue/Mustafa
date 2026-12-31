@@ -1,5 +1,7 @@
 # 2026 -> 2027 animasyonunun müziği ve efektleri (tamamen kodla üretilir). python3 scripts/yilbasi_ses.py
-import numpy as np, wave, os
+# 'yumusak' eki: 3B soft sürümün müziği (vuruşlar kısık, tizler törpülü, yankı bol) -> muzik-yumusak.wav
+import numpy as np, wave, os, sys
+SOFT='yumusak' in sys.argv; Y=lambda g,k: g*k if SOFT else g
 SR=44100; N=SR*60; rng=np.random.default_rng(7)
 L=np.zeros(N+SR*6); R=L.copy(); WL=L.copy(); WR=L.copy()
 S={'C':0,'D':2,'E':4,'F':5,'G':7,'A':9,'B':11}
@@ -56,16 +58,16 @@ for b,(c,m) in enumerate(zip(prog,mel)):
 up='C5 D5 E5 F5 G5 A5 B5b C6 D6 E6'.split()
 for i,n in enumerate(up):
     t=40.+i; f=hz(fix(n)); put(box(f),t,.16+.012*i,0,.5); put(box(f*1.5),t+.5,.05,.4,.5)
-    put(noise(.05,1500,6000)*np.exp(-T(.05)*90),t,.35,-.2,.2); put(noise(.04,900,3500)*np.exp(-T(.04)*110),t+.5,.18,.2,.2)
-    d=T(.5); put(np.sin(2*np.pi*(55*d+9*(1-np.exp(-d*18))/2))*np.exp(-d*9),t,.25+.03*i,0,.1)
-r=noise(2.5,300,5000)*(T(2.5)/2.5)**3; put(r,47.5,.18,0,.4)
+    put(noise(.05,1500,6000)*np.exp(-T(.05)*90),t,Y(.35,.3),-.2,.2); put(noise(.04,900,3500)*np.exp(-T(.04)*110),t+.5,Y(.18,.25),.2,.2)
+    d=T(.5); put(np.sin(2*np.pi*(55*d+9*(1-np.exp(-d*18))/2))*np.exp(-d*9),t,Y(.25+.03*i,.35),0,.1)
+r=noise(2.5,300,5000)*(T(2.5)/2.5)**3; put(r,47.5,Y(.18,.45),0,.4)
 # gece yarısı çanı ve havai fişekler (zamanlar Yilbasi.tsx FISEK ile aynı)
 for t in(50,52,54,56): put(bell(hz('F4')),t,.3 if t==50 else .16,-.3,.5)
 for i,t in enumerate([50.0,50.7,51.3,52.0,52.7,53.3,54.0,54.7,55.3,56.0,56.8,57.6]):
     pan=rng.uniform(-.7,.7); d=T(1.6)
-    put(noise(1.6,25,420)*np.exp(-d*5),t,.34,pan,.5)
-    c=noise(1.6,2500,9000)*(rng.random(len(d))>.9985).cumsum().__mod__(2)*np.exp(-d*2.6); put(c,t+.15,.05,pan,.4)
-    if i: w=T(.5); put(np.sin(2*np.pi*(700*w+900*w*w))*np.sin(np.pi*w/.5)**2,t-.5,.018,pan,.4)
+    put(noise(1.6,25,420)*np.exp(-d*5),t,Y(.34,.38),pan,.5)
+    c=noise(1.6,2500,9000)*(rng.random(len(d))>.9985).cumsum().__mod__(2)*np.exp(-d*2.6); put(c,t+.15,Y(.05,.4),pan,.4)
+    if i: w=T(.5); put(np.sin(2*np.pi*(700*w+900*w*w))*np.sin(np.pi*w/.5)**2,t-.5,Y(.018,.3),pan,.4)
 # küçük efektler
 for t in(7.3,21.4,38.4): x=T(1.0); put(noise(1.,300,2600)*np.sin(np.pi*x)**2,t,.09,0,.4)
 for t in(23.25,23.95,24.65,25.35): put(box(1400+300*(t%1),.5),t,.08,-.2,.4)
@@ -76,9 +78,11 @@ for k in range(7): put(noise(.14,500,2600)*np.exp(-T(.14)*25),30.2+k*.4,.07,.5-.
 put(noise(1.6,100,900)*np.sin(np.pi*T(1.6)/1.6)**2,43.4,.12,.5,.3)
 n=len(L); ir=int(2.4*SR); e=np.exp(-np.arange(ir)/SR*2.8)
 def rev(x):
-    h=rng.normal(size=ir)*e; m=n+ir; return np.fft.irfft(np.fft.rfft(x,m)*np.fft.rfft(h,m),m)[:n]*.02
+    h=rng.normal(size=ir)*e; m=n+ir; return np.fft.irfft(np.fft.rfft(x,m)*np.fft.rfft(h,m),m)[:n]*Y(.02,1.5)
 L+=rev(WL); R+=rev(WR); st=np.stack([L,R],1)[:N]
-st/=np.abs(st).max()/1.5; st=np.tanh(st)*.93
+if SOFT:
+    F=np.fft.rfftfreq(N,1/SR); st=np.fft.irfft(np.fft.rfft(st,axis=0)*(1/(1+(F/3200)**2)**.75)[:,None],N,axis=0)
+st/=np.abs(st).max()/(1.1 if SOFT else 1.5); st=np.tanh(st)*.93
 f=np.ones(N); f[:SR//4]=np.linspace(0,1,SR//4); f[-SR*2:]=np.cos(np.linspace(0,np.pi/2,SR*2)); st*=f[:,None]
-o=os.path.join(os.path.dirname(__file__),'../public/yilbasi/muzik.wav')
+o=os.path.join(os.path.dirname(__file__),'../public/yilbasi/muzik'+('-yumusak' if SOFT else '')+'.wav')
 w=wave.open(o,'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st*32767).astype('<i2').tobytes()); w.close()
