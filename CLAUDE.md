@@ -132,3 +132,5 @@
   derleme `node tools/build.mjs` → dist/. Kahraman listesi `src/data/roster.js` (33 kahraman), veriler `heroes_a/b/c.js`, savaş `src/combat/`, arayüz `src/ui/`, modlar `src/modes/`.
   Testler `node --test test/*.test.mjs`, gölgelendirici kontrolü `node tools/glsl-check.mjs` (glslangValidator). Tarayıcıda `?debug&nogl&autotest&bot`.
   Yayın: https://mustafaaliyalcin1-hue.github.io/Mustafa/nova-lejyon/
+- Yılbaşı animasyonu (kullanıcı istedi: 2026'dan 2027'ye geçiş, 1 dk): "6" fenerini "7"ye devreder. Tamamı kodla çizilir: `video/src/yilbasi/Yilbasi.tsx` (Remotion `Yilbasi`), müzik/efekt `video/scripts/yilbasi_ses.py`
+  → `video/public/yilbasi/muzik.mp3`, çıktı `yilbasi/2027ye-gecis.mp4`. Fredoka'da ş/ğ/İ yok, Baloo 2'de ş bozuk; Türkçe yazıda Nunito kullan.

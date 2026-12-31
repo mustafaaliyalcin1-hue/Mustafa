@@ -1,3 +1,4 @@
+import { Yilbasi, YILBASI_LEN } from "./yilbasi/Yilbasi";
 import { Composition } from "remotion";
 import { EfektDemo } from "./EfektDemo";
 import { Fragman } from "./fragman/Fragman";
@@ -84,6 +85,7 @@ export const Root: React.FC = () => {
     <Composition id="StadyumReels" component={StadyumReels} durationInFrames={STADYUM_LEN} fps={30} width={1080} height={1920} />
     <Composition id="EymArena" component={EymArena} durationInFrames={EYM_LEN} fps={30} width={1920} height={1080} />
     <Composition id="DuyguOku" component={DuyguOku} durationInFrames={DUYGU_LEN} fps={30} width={1920} height={1080} />
+    <Composition id="Yilbasi" component={Yilbasi} durationInFrames={YILBASI_LEN} fps={30} width={1920} height={1080} />
     </>
   );
 };
