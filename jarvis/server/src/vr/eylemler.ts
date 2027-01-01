@@ -55,6 +55,8 @@ export const GOZLUK = {
   model_goster: z.object({ ad: z.enum(['sedan', 'spor', 'suv', 'taksi', 'polis', 'ambulans', 'moto', 'gunes', 'dunya', 'disli']) }),
   modelleri_goster: bos,
   model_kaldir: bos,
+  model_ayir: z.object({ ad: z.enum(['sedan', 'spor', 'suv', 'taksi', 'polis', 'ambulans', 'moto', 'gunes', 'dunya', 'disli']).optional() }),
+  model_birlestir: bos,
   cikis: bos,
 } as const
 /** Bilgisayarda (köprü v2) yapılacaklar */
