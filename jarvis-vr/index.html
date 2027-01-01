@@ -14,7 +14,7 @@
   addEventListener('unhandledrejection', function (e) { yaz(String(e.reason && e.reason.message || e.reason).slice(0, 90)); });
 })();
 // Güncelleme: tarayıcıda eski dosya kalmasın. Yeni sürüm varsa dosyalar tazelenir, sonra sayfa başlar.
-window.__surum = '2629cdb99882';
+window.__surum = 'a95299664663';
 (function () {
   var ANAHTAR = 'jarvisvr:surum', sakla = function (k, v, d) { try { if (v === undefined) return d.getItem(k); d.setItem(k, v); } catch (e) { return null; } };
   function bak(ms) { var c = new AbortController(), z = setTimeout(function () { c.abort(); }, ms); return fetch('surum.json?' + Date.now(), { cache: 'no-store', signal: c.signal }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) { clearTimeout(z); return j; }); }
