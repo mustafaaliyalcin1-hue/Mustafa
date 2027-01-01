@@ -116,6 +116,7 @@ export class Kalem {
     if (tur === 'onay') { c.moveTo(-s, 0); c.lineTo(-s * 0.3, s * 0.7); c.lineTo(s, -s * 0.75); c.stroke(); }
     else if (tur === 'carpi') { c.moveTo(-s * 0.7, -s * 0.7); c.lineTo(s * 0.7, s * 0.7); c.moveTo(s * 0.7, -s * 0.7); c.lineTo(-s * 0.7, s * 0.7); c.stroke(); }
     else if (tur === 'oynat') { c.moveTo(-s * 0.6, -s * 0.85); c.lineTo(s * 0.95, 0); c.lineTo(-s * 0.6, s * 0.85); c.closePath(); c.fill(); }
+    else if (tur === 'onceki') { c.moveTo(s * 0.8, -s * 0.8); c.lineTo(-s * 0.45, 0); c.lineTo(s * 0.8, s * 0.8); c.closePath(); c.fill(); c.fillRect(-s * 0.8, -s * 0.8, s * 0.3, s * 1.6); }
     else if (tur === 'sonraki') { c.moveTo(-s * 0.8, -s * 0.8); c.lineTo(s * 0.45, 0); c.lineTo(-s * 0.8, s * 0.8); c.closePath(); c.fill(); c.fillRect(s * 0.5, -s * 0.8, s * 0.3, s * 1.6); }
     else if (tur === 'duraklat') { c.fillRect(-s * 0.7, -s * 0.85, s * 0.48, s * 1.7); c.fillRect(s * 0.22, -s * 0.85, s * 0.48, s * 1.7); }
     else if (tur === 'eksi' || tur === 'arti') { c.moveTo(-s * 0.8, 0); c.lineTo(s * 0.8, 0); if (tur === 'arti') { c.moveTo(0, -s * 0.8); c.lineTo(0, s * 0.8); } c.stroke(); }

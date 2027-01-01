@@ -195,7 +195,9 @@ const medyaKart = { gen: 720, enCok: 600, baslik: v => dizi(v.items).length ? KI
   dugmeler(v) { return dizi(v.items).length ? [] : medyaDugme(v); } };
 const medyaDugme = v => v.tur === 'youtube' || (!v.tur && !v.baslik && !v.videolu) ? [] : [
   { ad: 'oynat', simge: v.caliyor ? 'duraklat' : 'oynat', yazi: v.caliyor ? 'Duraklat' : 'Oynat', eylem: 'medya', veri: { komut: v.caliyor ? 'duraklat' : 'oynat' } },
-  ...(v.tur === 'radyo' ? [{ ad: 'sonraki', simge: 'sonraki', yazi: 'Sonraki', eylem: 'medya', veri: { komut: 'sonraki' } }] : []),
+  ...(v.tur === 'pc' ? [{ ad: 'onceki', simge: 'onceki', yazi: 'Önceki', eylem: 'medya', veri: { komut: 'onceki' } }] : []),
+  ...(v.tur === 'radyo' || v.tur === 'pc' ? [{ ad: 'sonraki', simge: 'sonraki', yazi: 'Sonraki', eylem: 'medya', veri: { komut: 'sonraki' } }] : []),
+  ...(v.tur === 'pc' ? [{ ad: 'ses-eksi', simge: 'eksi', yazi: 'Ses', eylem: 'muzik_ses', veri: { degisim: -0.1 } }, { ad: 'ses-arti', simge: 'arti', yazi: 'Ses', eylem: 'muzik_ses', veri: { degisim: 0.1 } }] : []),
   ...(var_(v.ses) ? [{ ad: 'ses-eksi', simge: 'eksi', yazi: 'Ses', eylem: 'muzik_ses', veri: { degisim: -0.1, seviye: Math.max(0, Math.round(v.ses * 10 - 1) / 10) } }, { ad: 'ses-arti', simge: 'arti', yazi: 'Ses', eylem: 'muzik_ses', veri: { degisim: 0.1, seviye: Math.min(1, Math.round(v.ses * 10 + 1) / 10) } }] : [])];
 
 // ---------------------------------------------------------------- saat (canlı) + zamanlayıcılar
@@ -224,7 +226,7 @@ const video = { gen: 900, enCok: 620, videolu: true, baslik: v => v.baslik || 'V
 
 // ---------------------------------------------------------------- yardım
 const HAREKET = [['Ekranı aç', 'Kapalı elini öne uzat, parmaklarını birden aç.'], ['Ekranı kapat', 'Açık elini önünde yavaşça yumruk yap.'], ['Jarvis’i çağır', 'İşaret parmağını kulağına götürüp kısa süre tut ya da “Hey Jarvis” de.'], ['Seç, tut', 'Baş ve işaret parmağını birleştir. Paneli üst şeridinden taşı.'], ['Büyüt, küçült', 'Paneli iki elinle çimdikle, ellerini aç ya da kapat.'], ['Paneli at', 'Elini panelin üstünden hızla yana savur.'], ['Hepsini topla', 'İki avucunu birbirine yaklaştırıp kapat.']];
-const ORNEK = ['Hava nasıl?', 'Fenerbahçe maçı kaç kaç?', 'Dolar ve altın ne kadar?', 'Radyo aç', 'YouTube’dan … aç', '10 dakika sayaç kur', 'Not al: …', 'WhatsApp’tan …’a mesaj yaz', 'Bilgisayar ekranımı göster', 'Modelleri göster'];
+const ORNEK = ['Hava nasıl?', 'Fenerbahçe maçı kaç kaç?', 'Dolar ve altın ne kadar?', 'Radyo aç', 'YouTube’dan … aç', 'Spotify’dan … çal', '10 dakika sayaç kur', 'Not al: …', 'WhatsApp’tan …’a mesaj yaz', 'Bilgisayar ekranımı göster', 'Modelleri göster'];
 const yardim = { gen: 760, enCok: 620, baslik: () => 'Yardım',
   ciz(k) { let y = 8; for (const [a, b] of HAREKET) { k.yaz(a, k.sol, y + 40, { px: 32, renk: RENK.amber, en: 200 }); y = k.paragraf(b, k.sol + 216, y + 6, k.g - 216, { f: 'dar', px: 31, ara: 1.2 }) + 10; k.cizgi(k.sol, y, k.sag, y, RENK.kutu); } k.yaz('Şöyle diyebilirsin', k.sol, y + 46, { px: 32, renk: RENK.buz }); y += 62; for (const o of ORNEK) { k.yaz('“' + o + '”', k.sol, y + 32, { px: 33, en: k.g }); y += 46; } return y + 4; } };
 

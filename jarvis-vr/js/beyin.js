@@ -94,7 +94,7 @@ export default function kur(J) {
   }
 
   // ---- durum yoklaması: oturumda 20 sn, sayfa açıkken 60 sn, arka planda yok
-  let yokZ = 0, yokta = false, hata = 0;
+  let yokZ = 0, yokta = false, hata = 0, haberSon = 0; // haberSon: bilgisayarda süren iş var, sonucu sık sor
   const etkin = () => durum.xr || document.visibilityState === 'visible';
   async function yokla() {
     clearTimeout(yokZ); if (yokta || !etkin()) return; yokta = true; if (!jeton) return sunucuYokla(); const k = new AbortController(), z = setTimeout(() => k.abort(), 100000);
@@ -103,10 +103,10 @@ export default function kur(J) {
       if (r.ok) { const v = await r.json(); hata = 0; yetenek = v.kopru?.yetenek || {}; motor = { yazi: v.yazi ?? null, ses: v.ses ?? null }; const once = durum.kopru, ilk = !durum.sunucu;
         baglanti({ sunucu: true, kopru: !!v.kopru?.bagli, kopruSurum: v.kopru?.surum || '', eslesti: true });
         if (!ilk && once !== durum.kopru) bildir(durum.kopru ? 'Bilgisayarın bağlandı' : 'Bilgisayarının bağlantısı gitti', durum.kopru ? 'iyi' : 'uyari');
-        for (const m of Array.isArray(v.haberler) ? v.haberler : []) { bildir(String(m), 'bilgi', 10); jarvisDer(String(m)); } }
+        for (const m of Array.isArray(v.haberler) ? v.haberler : []) { haberSon = 0; bildir(String(m), 'bilgi', 10); jarvisDer(String(m)); } }
       else if (r.status !== 401 && ++hata >= 2) baglanti({ sunucu: false, kopru: false });
     } catch { if (++hata >= 2 || !durum.sunucu) baglanti({ sunucu: false, kopru: false }); }
-    finally { clearTimeout(z); yokta = false; clearTimeout(yokZ); if (jeton && etkin()) yokZ = setTimeout(yokla, hata ? 8000 : durum.xr ? 20000 : 60000); }
+    finally { clearTimeout(z); yokta = false; clearTimeout(yokZ); if (jeton && etkin()) yokZ = setTimeout(yokla, Date.now() < haberSon ? 3000 : hata ? 8000 : durum.xr ? 20000 : 60000); }
   }
   // eşleşmeden önce: sunucu ayakta mı? (jeton gitmez) "Sunucu bağlı değil" ile "gözlük eşleşmedi" karışmasın
   async function sunucuYokla() {
@@ -193,6 +193,7 @@ export default function kur(J) {
       else if (v.tip === 'sahne') { clearTimeout(ben.klip); try { J.panel?.sahneyiAc?.({ sahne: v.sahne, veri: v.veri }); } catch (e) { J.hataYaz('sahne ' + v.sahne, e); } }
       else if (v.tip === 'eylem') { clearTimeout(ben.klip); eylem(v.ad, v.veri); }
       else if (v.tip === 'onay' && v.id) { clearTimeout(ben.klip); onayVar = true; onaySor(v); }
+      else if (v.tip === 'bekle') { haberSon = Date.now() + 90000; clearTimeout(yokZ); yokZ = setTimeout(yokla, 2500); }
       else if (v.tip === 'yol') { api.sonYol = v.yol; bus.emit('yol', { yol: v.yol }); }
       else if (v.tip === 'hata') { clearTimeout(ben.klip); bildir(v.metin || 'Bir sorun oldu', 'hata'); bus.emit('efekt', { ad: 'hata' }); isle({ tip: 'parca', metin: v.metin || 'Bir sorun oldu efendim.' }); }
       else if (v.tip === 'son') son = true;

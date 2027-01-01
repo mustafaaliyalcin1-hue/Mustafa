@@ -15,8 +15,21 @@ export default function kur(J) {
     if (youtube.acik) d = { tur: 'youtube', caliyor: youtube.acik.caliyor, baslik: youtube.acik.baslik };
     else if (rs.caliyor || rs.hazirlaniyor || rs.durakli) d = { tur: 'radyo', caliyor: rs.caliyor, baslik: rs.baslik };
     else if (ekran.durum !== 'kapali') d = { tur: 'ekran', caliyor: ekran.durum === 'acik' && !ekran.video.paused, baslik: ekran.baslik };
+    else if (pc?.baslik) return { tur: 'pc', caliyor: pc.caliyor, baslik: pc.baslik, alt: [pc.sanatci, pc.uygulama].filter(Boolean).join(' · '), hazirlaniyor: false };
     return { ...d, ses: duzey, hazirlaniyor: rs.hazirlaniyor || ekran.durum === 'baglaniyor' };
   }
+  // ---- bilgisayarda çalan (Spotify…): yalnız müzik paneli açıkken sorulur; köprü 2.1 ister
+  let pc = null, pcZ = 0;
+  const pcSorulur = () => J.durum.kopru && parseFloat(J.durum.kopruSurum) >= 2.1 && !!J.panel?.acikMi?.('medya');
+  function pcKur(ms) { clearTimeout(pcZ); pcZ = setTimeout(pcOku, ms); }
+  async function pcOku() {
+    if (!pcSorulur()) { if (pc) { pc = null; degisti(); } return; }
+    const r = await J.beyin.bilgisayar('calan', {}, true), v = r.veri;
+    pc = r.tamam && v && typeof v.baslik === 'string' && v.baslik ? { baslik: v.baslik.slice(0, 120), sanatci: String(v.sanatci || '').slice(0, 80), uygulama: String(v.uygulama || '').slice(0, 30), caliyor: v.caliyor === true } : null;
+    degisti(); pcKur(5000);
+  }
+  async function pcKomut(ad, veri) { const r = await J.beyin?.bilgisayar?.(ad, veri); if (r?.tamam && pc && ad === 'medya') { if (veri.komut === 'oynat' || veri.komut === 'duraklat') pc = { ...pc, caliyor: veri.komut === 'oynat' }; degisti(); pcKur(900); } return !!r?.tamam; }
+
   function degisti() {
     const d = durum(), k = JSON.stringify(d); if (k === son) return; son = k;
     sesUygula(); J.bus.emit('medya:durum', d);
@@ -57,16 +70,16 @@ export default function kur(J) {
   function komut(k) {
     const d = durum().tur;
     if (d === 'ekran') { if (k === 'oynat' || k === 'duraklat') { ekran.oynat(k === 'oynat'); degisti(); } return J.beyin?.bilgisayar?.('medya', { komut: k }); }
-    if (d === 'youtube') return false;
+    if (d === 'youtube') return false; if (d === 'pc') return pcKomut('medya', { komut: k });
     if (k === 'oynat') return radyo.devam(); if (k === 'duraklat') return radyo.duraklat(); if (k === 'sonraki') return sonraki(); if (k === 'onceki') return sonraki(-1);
   }
   const panel = () => J.bus.emit('eylem', { ad: 'panel_ac', veri: { tur: 'medya' } }); // kartı panel.js çizer, medya:durum'u kendisi dinler
 
   const isler = {
     radyo_ac: v => radyoAc(typeof v.sorgu === 'string' ? v.sorgu : ''), radyo_dur: radyoDur, radyo_sonraki: () => sonraki(), radyo_onceki: () => sonraki(-1),
-    muzik_ses: v => ses(Number.isFinite(v.degisim) ? duzey + v.degisim : v.seviye), youtube_ac: v => youtubeAc(v), ekran_ac: v => ekranAc({ ...v, soyle: true }), ekran_kapat: ekranKapat,
+    muzik_ses: v => durum().tur === 'pc' ? pcKomut('ses', Number.isFinite(v.degisim) ? { degisim: Math.round(v.degisim * 100) } : { seviye: Math.round(sinirla(Number(v.seviye) || 0) * 100) }) : ses(Number.isFinite(v.degisim) ? duzey + v.degisim : v.seviye), youtube_ac: v => youtubeAc(v), ekran_ac: v => ekranAc({ ...v, soyle: true }), ekran_kapat: ekranKapat,
     medya: v => komut(v.komut),
-    panel_ac: v => { if (v.tur === 'ekran') ekranAc({ soyle: true }); },
+    panel_ac: v => { if (v.tur === 'ekran') ekranAc({ soyle: true }); else if (v.tur === 'medya') pcKur(150); },
   };
   J.bus.on('eylem', e => { const f = Object.hasOwn(isler, e?.ad) && isler[e.ad]; if (f) Promise.resolve(f(e.veri && typeof e.veri === 'object' ? e.veri : {})).catch(h => J.hataYaz('medya ' + e.ad, h)); });
   J.bus.on('xr:bitti', () => ekran.kapat()); // radyo sürer; görüntünün gösterileceği yer kalmadı
