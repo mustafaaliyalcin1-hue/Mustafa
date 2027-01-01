@@ -8,7 +8,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 17.2,
+   "time": 11.9,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -21,7 +21,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 14,
+   "time": 15.3,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -34,7 +34,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 13.1,
+   "time": 13.3,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -47,7 +47,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 15.6,
+   "time": 13.4,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -60,7 +60,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 13,
+   "time": 13.2,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -73,7 +73,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 12.9,
+   "time": 13.9,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -86,7 +86,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 12,
+   "time": 11.5,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -99,7 +99,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 12.2,
+   "time": 9.9,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -112,7 +112,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 11.9,
+   "time": 13.8,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -125,7 +125,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 11.8,
+   "time": 12.5,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -138,7 +138,7 @@
    ],
    "win": true,
    "finished": true,
-   "time": 13.8,
+   "time": 14.2,
    "kills": 6,
    "errs": [],
    "nan": []
@@ -151,13 +151,13 @@
    ],
    "win": true,
    "finished": true,
-   "time": 12.4,
+   "time": 12.8,
    "kills": 6,
    "errs": [],
    "nan": []
   }
  },
- "skillTypesUsedNaturally": 39,
+ "skillTypesUsedNaturally": 35,
  "solo": {
   "stage": "2-8",
   "level": 20,
@@ -170,7 +170,7 @@
     "rarity": 6,
     "win": false,
     "finished": true,
-    "time": 88
+    "time": 86
    },
    {
     "id": "g0936",
@@ -178,7 +178,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 130
+    "time": 93
    },
    {
     "id": "g1508",
@@ -186,7 +186,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 145
+    "time": 104
    },
    {
     "id": "g0451",
@@ -194,7 +194,7 @@
     "rarity": 5,
     "win": false,
     "finished": true,
-    "time": 139
+    "time": 132
    },
    {
     "id": "g0873",
@@ -202,7 +202,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 165
+    "time": 175
    },
    {
     "id": "g1747",
@@ -210,7 +210,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 53
+    "time": 73
    },
    {
     "id": "g1638",
@@ -218,7 +218,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 49
+    "time": 51
    },
    {
     "id": "g0616",
@@ -226,7 +226,7 @@
     "rarity": 4,
     "win": false,
     "finished": true,
-    "time": 67
+    "time": 71
    },
    {
     "id": "g1072",
@@ -234,7 +234,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 86
+    "time": 89
    },
    {
     "id": "g1694",
@@ -242,7 +242,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 161
+    "time": 110
    },
    {
     "id": "g1401",
@@ -250,7 +250,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 104
+    "time": 75
    },
    {
     "id": "g0223",
@@ -258,7 +258,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 43
+    "time": 41
    },
    {
     "id": "g1179",
@@ -266,7 +266,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 81
+    "time": 113
    },
    {
     "id": "g0185",
@@ -274,7 +274,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 59
+    "time": 81
    },
    {
     "id": "g1382",
@@ -282,7 +282,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 174
+    "time": 140
    },
    {
     "id": "g0800",
@@ -290,7 +290,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 122
+    "time": 134
    },
    {
     "id": "g1400",
@@ -298,7 +298,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 77
+    "time": 53
    },
    {
     "id": "g0509",
@@ -306,7 +306,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 40
+    "time": 127
    },
    {
     "id": "g0765",
@@ -314,7 +314,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 35
+    "time": 42
    },
    {
     "id": "g0801",
@@ -322,7 +322,7 @@
     "rarity": 4,
     "win": false,
     "finished": true,
-    "time": 89
+    "time": 66
    },
    {
     "id": "g0837",
@@ -330,7 +330,7 @@
     "rarity": 4,
     "win": false,
     "finished": true,
-    "time": 60
+    "time": 51
    },
    {
     "id": "g1889",
@@ -338,7 +338,7 @@
     "rarity": 4,
     "win": false,
     "finished": true,
-    "time": 58
+    "time": 53
    },
    {
     "id": "g0862",
@@ -346,7 +346,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 63
+    "time": 89
    },
    {
     "id": "g0046",
@@ -354,7 +354,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 75
+    "time": 93
    },
    {
     "id": "g0504",
@@ -362,7 +362,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 30
+    "time": 96
    },
    {
     "id": "g0266",
@@ -370,7 +370,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 43
+    "time": 59
    },
    {
     "id": "g1334",
@@ -378,7 +378,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 76
+    "time": 100
    },
    {
     "id": "g0011",
@@ -386,7 +386,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 82
+    "time": 80
    },
    {
     "id": "g0573",
@@ -394,7 +394,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 123
+    "time": 128
    },
    {
     "id": "g0562",
@@ -402,7 +402,7 @@
     "rarity": 4,
     "win": false,
     "finished": true,
-    "time": 92
+    "time": 83
    },
    {
     "id": "g0836",
@@ -410,7 +410,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 65
+    "time": 154
    },
    {
     "id": "g0437",
@@ -418,7 +418,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 100
+    "time": 65
    },
    {
     "id": "g1607",
@@ -426,7 +426,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 53
+    "time": 83
    },
    {
     "id": "g0959",
@@ -434,7 +434,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 29
+    "time": 34
    },
    {
     "id": "g1077",
@@ -442,7 +442,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 57
+    "time": 44
    },
    {
     "id": "g1697",
@@ -450,7 +450,7 @@
     "rarity": 4,
     "win": false,
     "finished": true,
-    "time": 138
+    "time": 143
    },
    {
     "id": "g1227",
@@ -458,7 +458,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 78
+    "time": 52
    },
    {
     "id": "g1399",
@@ -466,7 +466,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 114
+    "time": 119
    },
    {
     "id": "g0042",
@@ -474,7 +474,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 81
+    "time": 59
    },
    {
     "id": "g1109",
@@ -482,7 +482,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 125
+    "time": 66
    },
    {
     "id": "g0898",
@@ -490,7 +490,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 44
+    "time": 53
    },
    {
     "id": "g1022",
@@ -498,7 +498,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 80
+    "time": 54
    },
    {
     "id": "g1328",
@@ -506,7 +506,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 132
+    "time": 104
    },
    {
     "id": "g0584",
@@ -514,7 +514,7 @@
     "rarity": 6,
     "win": false,
     "finished": true,
-    "time": 82
+    "time": 84
    },
    {
     "id": "g0977",
@@ -522,7 +522,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 60
+    "time": 66
    },
    {
     "id": "g1909",
@@ -530,7 +530,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 63
+    "time": 94
    },
    {
     "id": "g0404",
@@ -538,7 +538,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 89
+    "time": 53
    },
    {
     "id": "g1039",
@@ -546,7 +546,7 @@
     "rarity": 2,
     "win": false,
     "finished": true,
-    "time": 70
+    "time": 42
    },
    {
     "id": "g1813",
@@ -554,7 +554,7 @@
     "rarity": 1,
     "win": false,
     "finished": true,
-    "time": 59
+    "time": 77
    },
    {
     "id": "g1220",
@@ -562,7 +562,7 @@
     "rarity": 3,
     "win": false,
     "finished": true,
-    "time": 126
+    "time": 123
    }
   ]
  },

@@ -159,6 +159,11 @@ function headField(rig, hr, hc, yLo, yHi) {
   const z = new Float32Array(NX * NY);
   const head = rig.bones.head;
   const meshes = head.children.filter(o => o.isMesh && o.visible !== false);
+  // skinned bodies: the head surface lives in one skinned mesh → ray the rest-frame head triangles (rig.bodyProbe) instead
+  try {
+    const pr = !meshes.length && typeof rig.bodyProbe === 'function' ? rig.bodyProbe('head') : null;
+    if (pr) { rig.root.updateMatrixWorld(true); for (const m of pr) { m.matrixAutoUpdate = false; m.matrixWorld.copy(head.matrixWorld); meshes.push(m); } }
+  } catch (e) { /* analytic fallback */ }
   const sphereZ = (x, y) => Math.sqrt(Math.max(0, (0.97 * hr) ** 2 - x * x - (y - hc) ** 2));
   let hits = 0;
   try { rig.root.updateMatrixWorld(true); } catch (e) { /* ignore */ }

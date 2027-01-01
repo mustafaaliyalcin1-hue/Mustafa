@@ -99,11 +99,24 @@ test('default quality comes from globalThis.__NL_QUALITY; buildHero passes {qual
   } finally { if (prev === undefined) delete globalThis.__NL_QUALITY; else globalThis.__NL_QUALITY = prev; }
 });
 
-test('hands: segmented fingers on high, mitten on low', () => {
-  const handTris = (q) => { const r = buildFromSpec({ body: 'athletic', colors, parts: [] }, { quality: q }); const n = triCount(r.bones.handR) - triCount(r.bones.weaponR); r.dispose(); return n; };
+test('hands: segmented fingers on high, mitten on low (procedural body)', () => {
+  const handTris = (q) => { const r = buildFromSpec({ body: 'athletic', colors, parts: [] }, { quality: q, procedural: true }); const n = triCount(r.bones.handR) - triCount(r.bones.weaponR); r.dispose(); return n; };
   const lo = handTris('low'), me = handTris('medium'), hi = handTris('high');
   assert.ok(hi > me && me > lo, `hand tris ${lo}/${me}/${hi}`);
   assert.ok(hi > 900, 'high hand has real fingers');
+});
+
+test('hands: skinned body — hand vertices skinned to handR, denser with quality', () => {
+  const handVerts = (q) => {
+    const r = buildFromSpec({ body: 'athletic', colors, parts: [] }, { quality: q });
+    assert.ok(r.skinned && r.skin && r.skin.isSkinnedMesh, 'skinned body');
+    const j = r.skin.skeleton.bones.findIndex(b => b.parent === r.bones.handR);
+    const si = r.skin.geometry.attributes.skinIndex, sw = r.skin.geometry.attributes.skinWeight; let n = 0;
+    for (let i = 0; i < si.count; i++) for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === j && sw.getComponent(i, k) > 0.5) { n++; break; }
+    r.dispose(); return n;
+  };
+  const lo = handVerts('low'), me = handVerts('medium'), hi = handVerts('high');
+  assert.ok(hi > me && me > lo && lo > 60, `hand vertices ${lo}/${me}/${hi}`);
 });
 
 test('pivot conventions still hold (v2 geometry)', () => {
@@ -182,11 +195,16 @@ test('fake canvas: detail maps reach body materials and UVs follow texel density
     assert.ok(maps && maps.map.isTexture && maps.normalMap.isTexture && maps.roughnessMap.isTexture && maps.map.userData.shared);
     assert.equal(maps.map.wrapS, THREE.RepeatWrapping);
     const rig = buildFromSpec({ body: 'athletic', colors, parts: [] }, { quality: 'high' });
-    const suit = rig.bones.chest.children.find(o => o.isMesh && o.material.userData.kind === 'suit');
-    assert.ok(suit, 'suit mesh on chest');
-    assert.ok(suit.material.normalMap && suit.material.map && suit.material.roughnessMap, 'suit has detail maps');
-    const uv = suit.geometry.attributes.uv.array; let mx = 0; for (const v of uv) mx = Math.max(mx, v);
-    assert.ok(mx > 1.5, 'uvs scaled to tile size');
+    for (const r of [rig, buildFromSpec({ body: 'athletic', colors, parts: [] }, { quality: 'high', procedural: true })]) {
+      // skinned body: one SkinnedMesh with [suit, skin, sec, sole] slots; procedural: merged suit mesh on the chest bone
+      const suit = r.skinned ? { material: r.skin.material[0], geometry: r.skin.geometry } : r.bones.chest.children.find(o => o.isMesh && o.material.userData.kind === 'suit');
+      assert.ok(suit && suit.material.userData.kind === 'suit', 'suit mesh');
+      assert.ok(suit.material.normalMap && suit.material.map && suit.material.roughnessMap, 'suit has detail maps');
+      const uv = suit.geometry.attributes.uv.array; let mx = 0; for (const v of uv) mx = Math.max(mx, v);
+      assert.ok(mx > 1.5, 'uvs scaled to tile size');
+      if (r !== rig) r.dispose();
+    }
+    assert.ok(rig.skinned, 'default body is skinned');
     const skinM = rig.materials.find(m => m.userData.kind === 'skin');
     assert.ok(skinM && skinM.normalMap, 'skin pores');
     const low = buildFromSpec({ body: 'athletic', colors, parts: [] }, { quality: 'low' });

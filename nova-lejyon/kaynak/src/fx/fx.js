@@ -2263,6 +2263,18 @@ export function createFX(scene, camera, opts = {}) {
       m.geometry = s.geometry; m.matrix.copy(s.matrixWorld); m.matrixWorldNeedsUpdate = true; m.visible = s.visible !== false;
     }
     for (let j = srcs.length; j < c.meshes.length; j++) c.meshes[j].visible = false;
+    // skinned body (Blender bodies): bake the current pose on the CPU into this copy's own geometry
+    if (c.skinM) c.skinM.visible = false;
+    if (sp.skinFn && sp.skinMesh) {
+      try {
+        const g = sp.skinFn(c.skinG && c.skinG.attributes.position.count === sp.skinMesh.geometry.attributes.position.count ? c.skinG : null);
+        if (g) {
+          c.skinG = g;
+          if (!c.skinM) { c.skinM = new THREE.Mesh(g, c.mat); c.skinM.matrixAutoUpdate = false; c.skinM.frustumCulled = false; c.skinM.renderOrder = 23; c.group.add(c.skinM); }
+          c.skinM.geometry = g; c.skinM.matrix.copy(sp.skinMesh.matrixWorld); c.skinM.matrixWorldNeedsUpdate = true; c.skinM.visible = sp.skinMesh.visible !== false;
+        }
+      } catch (e) { /* ghost without the body is fine */ }
+    }
     setCol(c.mat.uniforms.uColor.value, sp.color); c.mat.uniforms.uAlpha.value = 0.85;
     c.on = true; c.t = 0; c.life = sp.life;
     if (!c.group.parent) ghostG.add(c.group);
@@ -2276,7 +2288,10 @@ export function createFX(scene, camera, opts = {}) {
     if (!sp) { if (spawners.length >= Math.max(2, Q.ghostCopies >> 1)) return noopStop; sp = { on: false, unit: null, srcs: [], left: 0, nextAt: 0, interval: 0.05, life: 0.35, color: new THREE.Color() }; spawners.push(sp); }
     rig.root.updateWorldMatrix(true, true);
     selectGhostSources(rig.root, sp.srcs);
-    if (!sp.srcs.length) { sp.on = false; return noopStop; }
+    sp.skinMesh = null; sp.skinFn = typeof rig.skinSnapshot === 'function' ? rig.skinSnapshot : null;
+    if (sp.skinFn) rig.root.traverse(o => { if (!sp.skinMesh && o.isSkinnedMesh && o.visible !== false) sp.skinMesh = o; });
+    if (!sp.skinMesh) sp.skinFn = null;
+    if (!sp.srcs.length && !sp.skinFn) { sp.on = false; return noopStop; }
     sp.on = true; sp.unit = unit; sp.left = Math.max(1, Math.min(Q.ghostCount, Math.round(Number(count) || 4)));
     sp.interval = Math.max(0.016, o.interval ?? 0.05); sp.life = Math.max(0.05, o.life ?? 0.35); sp.nextAt = time.t;
     setCol(sp.color, color, '#7fe8ff');

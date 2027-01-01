@@ -30,6 +30,7 @@
 //    exposed as rig.weaponGroups.R/L, and an arm cannon's muzzle as rig.muzzles.R/L.
 //  - Unknown types → console.warn and return null. Nothing here ever throws.
 import * as THREE from 'three';
+import { conformHead } from './bodymesh.js';
 import * as M from './materials.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -306,7 +307,10 @@ function bodyCloud(rig, boneName, flipX = false, filter = null) {
     const x = flipX ? -v.x : v.x, y = v.y, z = flipZ ? -v.z : v.z;
     if (Number.isFinite(x + y + z) && (!filter || filter(x, y, z))) pts.push(x, y, z);
   };
-  for (const o of bone.children) {
+  // skinned bodies (humanoid.js + bodymesh.js) have no per-bone body meshes: rig.bodyProbe(bone) gives the rest-frame triangles
+  let probe = null;
+  try { probe = typeof rig.bodyProbe === 'function' ? rig.bodyProbe(boneName) : null; } catch (e) { probe = null; }
+  for (const o of (probe ? probe.concat(bone.children) : bone.children)) {
     if (!o.isMesh || o.name !== boneName + '_body' || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) continue;
     o.updateMatrix();
     const P = o.geometry.attributes.position, I = o.geometry.index, nt = I ? I.count / 3 : P.count / 3;
@@ -484,11 +488,14 @@ const FALL = {
 };
 const _wv = new THREE.Vector3(), _wq = new THREE.Quaternion();
 
+// skinned-head conform: bodymesh.js conformHead (head parts keep their designed clearance over the realistic head)
+
 function makeCtx(rig, part, colors, def, side, type) {
   const C = colors || rig.colors || {};
   const d = { ...REF };
   if (rig.dims) for (const k of Object.keys(REF)) if (Number.isFinite(rig.dims[k])) d[k] = rig.dims[k];
   if (!rig.dims) d.headCenter = 0; // plain rigs: head pivot = head center
+  if (rig.dims && rig.dims.headWarp && typeof rig.dims.headWarp.delta === 'function') d.headWarp = rig.dims.headWarp; // skinned head
   const size = clamp(fin(Number(part.size), 1), 0.3, 3);
   const rootK = rig.scaler ? 1 : fin((rig.height || 1.85) / 1.85, 1);
   const mainKey = part.color ?? def.col ?? 'primary';
@@ -615,6 +622,8 @@ function makeCtx(rig, part, colors, def, side, type) {
       // compensate mirrored bone frames (humanoid puts upper arms / thighs under a scale.z = -1 node)
       try { parent.updateWorldMatrix(true, false); if (parent.matrixWorld.determinant() < 0) sz = -sz; } catch (e) { /* ignore */ }
       w.scale.set(sx, sy, sz);
+      // skinned (realistic) head: conform the piece to the real head — every vertex keeps its designed clearance
+      if (where === 'head' && d.headWarp && !raw) { try { conformHead(obj, d.headWarp, Math.abs(sy)); } catch (e) { /* keep unwarped */ } }
       w.add(obj);
       parent.add(w);
       c.objs.push(w);
@@ -1331,6 +1340,7 @@ B.arm_cannon = (c) => {
   c.add('fore', grp);
   const hand = c.rig.bones && c.rig.bones['hand' + S];
   if (hand) for (const ch of hand.children) if (ch.isMesh && ch.name === 'hand' + S + '_body') ch.visible = false;
+  if (typeof c.rig.hideSkinPart === 'function') c.rig.hideSkinPart('hand' + S); // skinned body: collapse the hand
   c.rig.muzzles = c.rig.muzzles || {}; c.rig.muzzles[S] = muzzle;
   c.rig.weaponGroups = c.rig.weaponGroups || {}; c.rig.weaponGroups[S] = grp;
 };

@@ -172,7 +172,11 @@ test('helmet shells and full masks enclose the v2 head (every body type)', async
     rig.root.updateMatrixWorld(true);
     const head = rig.bones.head, inv = new THREE.Matrix4().copy(head.matrixWorld).invert(), c = new THREE.Vector3(0, rig.dims.headCenter, 0);
     const pts = (pred) => { const out = []; rig.root.traverse(o => { if (o.isMesh && pred(o)) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) out.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv).sub(c)); } }); return out; };
-    const skin = pts(o => o.parent === head && o.name === 'head_body');
+    let skin = pts(o => o.parent === head && o.name === 'head_body');
+    if (rig.skinned) { // skinned body: the head surface is the rest-frame head probe (head-bone space already)
+      const pr = rig.bodyProbe('head')[0].geometry.attributes.position; skin = [];
+      for (let i = 0; i < pr.count; i++) skin.push(new THREE.Vector3().fromBufferAttribute(pr, i).sub(c));
+    }
     const shell = pts(o => o.name === type + '_main');
     assert.ok(skin.length > 50 && shell.length > 50, body + ':' + type + ' meshes');
     const sn = shell.map(v => v.clone().normalize()), sl = shell.map(v => v.length());

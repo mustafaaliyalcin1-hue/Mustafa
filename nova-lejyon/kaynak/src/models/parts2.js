@@ -13,6 +13,7 @@
 //    counts. Budgets: ≤ 3k triangles per part (wings ≤ 5k) on high.
 //  - Unknown types → console.warn + null. Nothing here ever throws.
 import * as THREE from 'three';
+import { conformHead } from './bodymesh.js';
 import * as M from './materials.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -244,6 +245,7 @@ function makeCtx(rig, part, colors, def, side, type) {
   const d = { ...REF };
   if (rig.dims) for (const k of Object.keys(REF)) if (Number.isFinite(rig.dims[k])) d[k] = rig.dims[k];
   if (!rig.dims) d.headCenter = 0; // plain rigs: head pivot = head center
+  if (rig.dims && rig.dims.headWarp && typeof rig.dims.headWarp.delta === 'function') d.headWarp = rig.dims.headWarp; // skinned head
   const size = clamp(fin(Number(part.size), 1), 0.3, 3);
   const rootK = rig.scaler ? 1 : fin((rig.height || 1.85) / 1.85, 1);
   const mainKey = part.color ?? def.col ?? 'primary';
@@ -356,6 +358,8 @@ function makeCtx(rig, part, colors, def, side, type) {
       // compensate mirrored bone frames (humanoid puts upper arms / thighs under a scale.z = -1 node)
       try { parent.updateWorldMatrix(true, false); if (parent.matrixWorld.determinant() < 0) sz = -sz; } catch (e) { /* ignore */ }
       w.scale.set(sx, sy, sz);
+      // skinned (realistic) head: conform the piece to the real head (bodymesh.js conformHead, same as parts.js)
+      if (where === 'head' && d.headWarp) { try { conformHead(obj, d.headWarp, Math.abs(sy)); } catch (e) { /* keep unwarped */ } }
       w.add(obj);
       parent.add(w);
       c.objs.push(w);
@@ -484,6 +488,7 @@ function hideHand(c) {
   const S = c.side || 'R', hand = c.rig.bones && c.rig.bones['hand' + S];
   if (!hand) return;
   for (const ch of hand.children) if (ch.isMesh && /_body$/.test(ch.name || '')) ch.visible = false;
+  if (typeof c.rig.hideSkinPart === 'function') c.rig.hideSkinPart('hand' + S); // skinned body: collapse the hand
 }
 /** Wrap a group in a holder so the wrapper scale stays separate from animated transforms. */
 function hold(g, x, y, z) { const h = new THREE.Group(); if (x !== undefined) g.position.set(x, y || 0, z || 0); h.add(g); return h; }

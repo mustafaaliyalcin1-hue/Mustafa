@@ -56,7 +56,7 @@
     "button.nm-btn.ghost.small \"Git\" → saga"
    ],
    "mountErrors": [],
-   "text": "GörevlerYenilenme:03:58:177 Günlük Giriş Ödülü1. GÜN×3.0002. GÜN×103. GÜN×504. GÜN×1+1 ödül5. GÜN×8.000+1 ödül6. GÜN×100+1 ödül7. GÜN×10.0K+4 ödül1. Gün Ödülünü AlHer gün giriş yap, 7. günde büyük ödülü kazan!Günlük Görevler (0/10)Giriş YapBugün oyuna giriş yap.1/1×1.000Al3 Savaş KazanHerhangi bir m"
+   "text": "GörevlerYenilenme:05:48:427 Günlük Giriş Ödülü1. GÜN×3.0002. GÜN×103. GÜN×504. GÜN×1+1 ödül5. GÜN×8.000+1 ödül6. GÜN×100+1 ödül7. GÜN×10.0K+4 ödül1. Gün Ödülünü AlHer gün giriş yap, 7. günde büyük ödülü kazan!Günlük Görevler (0/10)Giriş YapBugün oyuna giriş yap.1/1×1.000Al3 Savaş KazanHerhangi bir m"
   },
   "shop": {
    "badText": [],
@@ -88,7 +88,7 @@
    "errors": [],
    "navigated": [],
    "mountErrors": [],
-   "text": "🔥Kızıl Çete FestivaliHaftalık Etkinlik · Kızıl Çete'nin yeraltı dövüş festivaliÇete, yıkık şehirde kanunsuz bir festival düzenliyor. Kabadayıları devir, Kızıl Patron'un ödül kemerini al.⏱ Bitişe 5g 03:58:17🪙 0 jeton🎟️ 5 bilet🏆 0 puan · 21. sıraGünlük Bonus (1/7)GörevlerMağazaSıralamaGÖREV 1★★★So"
+   "text": "🔥Kızıl Çete FestivaliHaftalık Etkinlik · Kızıl Çete'nin yeraltı dövüş festivaliÇete, yıkık şehirde kanunsuz bir festival düzenliyor. Kabadayıları devir, Kızıl Patron'un ödül kemerini al.⏱ Bitişe 2g 05:48:42🪙 0 jeton🎟️ 5 bilet🏆 0 puan · 21. sıraGünlük Bonus (1/7)GörevlerMağazaSıralamaGÖREV 1★★★So"
   },
   "achievements": {
    "badText": [],
@@ -118,7 +118,7 @@
    "errors": [],
    "navigated": [],
    "mountErrors": [],
-   "text": "HAFTANIN KOSTÜMLERİ · 5g 3sAtlı Ulak: Kadim YüzyılGeçmiş VektörHız +%4 · Kritik +%2İncele450KOSTÜM GALERİSİ300Sahip olunan 3 / 20.33020.330 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal2.033Gelişmiş2.033Efsanevi2.033Kozmik2.033Alte"
+   "text": "HAFTANIN KOSTÜMLERİ · 2g 5sAtlı Ulak: Kadim YüzyılGeçmiş VektörHız +%4 · Kritik +%2İncele450KOSTÜM GALERİSİ300Sahip olunan 3 / 20.33020.330 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal2.033Gelişmiş2.033Efsanevi2.033Kozmik2.033Alte"
   },
   "costumes{\"hero\":\"vektor\"}": {
    "badText": [],
@@ -133,7 +133,7 @@
    "errors": [],
    "navigated": [],
    "mountErrors": [],
-   "text": "HAFTANIN KOSTÜMLERİ · 5g 3sAtlı Ulak: Kadim YüzyılGeçmiş VektörHız +%4 · Kritik +%2İncele450KOSTÜM GALERİSİ300Sahip olunan 3 / 20.3300 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal0Gelişmiş1Efsanevi0Kozmik0Alternatif Evren0Gelecek0"
+   "text": "HAFTANIN KOSTÜMLERİ · 2g 5sAtlı Ulak: Kadim YüzyılGeçmiş VektörHız +%4 · Kritik +%2İncele450KOSTÜM GALERİSİ300Sahip olunan 3 / 20.3300 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal0Gelişmiş1Efsanevi0Kozmik0Alternatif Evren0Gelecek0"
   },
   "collection": {
    "badText": [],
@@ -383,7 +383,9 @@
    "clicked": 28,
    "disabled": 0,
    "noHandler": [],
-   "noEffect": [],
+   "noEffect": [
+    "button. \"Harita\""
+   ],
    "yakinda": [],
    "errors": [],
    "navigated": [],

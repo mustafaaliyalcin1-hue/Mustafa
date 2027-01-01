@@ -2,7 +2,7 @@
  "check": "OK   src/main.js",
  "build": {
   "exit": 0,
-  "kb": 5651,
+  "kb": 7213,
   "gzipKbApprox": null,
   "undefinedImportWarnings": [
    "CLASS_TEMPLATES @ src/data/heroes.js:380:25:",
@@ -69,19 +69,19 @@
   "errs": []
  },
  "perf": {
-  "tReg": 271,
-  "tSearch1": 160.1,
+  "tReg": 316.9,
+  "tSearch1": 168,
   "tSearch": 0.2,
-  "tCost": 434.5,
+  "tCost": 575.3,
   "costumes": 20330,
-  "tPor": 38,
+  "tPor": 63.9,
   "tPorCached": 0.1,
   "porAvgChars": 38404,
-  "tColl": 73.8,
+  "tColl": 64.2,
   "cards": 15,
-  "tCos": 74.5,
-  "tSim": 686.7,
-  "simGameSec": 14,
-  "simRatio": 20.4
+  "tCos": 59.3,
+  "tSim": 674.7,
+  "simGameSec": 14.9,
+  "simRatio": 22.1
  }
 }

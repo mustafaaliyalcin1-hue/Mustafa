@@ -19,6 +19,12 @@
 // Quality / LOD: opts.quality ('low'|'medium'|'high'|'ultra', default globalThis.__NL_QUALITY || 'high').
 //   low ≈ 4-6k tris (mitten hands, no detail maps), medium ≈ 12-15k (2-segment fingers, color+normal maps),
 //   high ≈ 22-28k body tris (3-segment fingers + thumb, roughness maps, clearcoat eyes/visors).
+// Realistic body (stage 2, BODY_BRIEF.md): every body type but robot renders ONE THREE.SkinnedMesh made in Blender
+//   (bodymesh.js + bodydata.js; LODs low ≈4.1k / medium ≈9.5k / high ≈16.4k tris, 4 material groups suit/skin/sec/sole)
+//   instead of the procedural tubes. A THREE.Bone sits under every pivot (bound in the manifest's A-pose), so the animator
+//   drives it unchanged. rig.skinned / rig.skin / rig.bodyProbe(pivot) / rig.hideSkinPart(pivot); rig.dims.face and
+//   rig.headShape come from the Blender head, rig.dims.headR is the effective (smaller) head radius, rig.dims.headWarp lets
+//   parts conform head pieces. Procedural body on demand: opts.procedural, globalThis.__NL_PROC_BODY, or missing data.
 // Integrations (all optional): face.js buildFace(rig, spec) → when it sets rig.faceRig, the built-in eyes/brows/mouth
 // (rig.faceBasic) are removed; secondary.js addHair(rig, style, color) → replaces the built-in fallback hair;
 // parts.js addPart(rig, part, colors) for every spec part (v2 part types are delegated by parts.js).
@@ -27,6 +33,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mat, glowMat, colorOf, shade, geo, starTexture, beginMatScope, endMatScope, resolveQuality as resolveQ, DEFAULTS, patchRimShader, RIM } from './materials.js';
 import * as Parts from './parts.js';
+import * as BM from './bodymesh.js';
 // face.js / secondary.js are optional peers: loaded through a guarded dynamic import so a missing file never breaks the
 // build or Node tests (esbuild bundles them when present; in the bundle they resolve on the first microtask).
 let Face = {}, Sec = {};
@@ -400,6 +407,197 @@ function lowDarkRim(rig, colors, force) {
   rig.lowRim = n;
 }
 
+// ---------------------------------------------------------------- skinned body (Blender meshes, bodymesh.js)
+const SK_JOINTS = BM.BODY_JOINTS;
+// trunk joints for horizontal cuts (belt / collar / emblem): arms hanging beside the hips must not widen the rings
+const TRUNK = new Set(['hips', 'spine', 'chest', 'neck', 'head', 'legL', 'legR'].map(j => SK_JOINTS.indexOf(j)).filter(i => i >= 0));
+const _skM = new THREE.Matrix4();
+/**
+ * Puts the shared skinned body of `bodyType` on the rig: one THREE.Bone under each game pivot, skeleton bound in the manifest's
+ * A-pose (arms ±45°, legs ±3° about local Z), pivots back at rest afterwards so the animator drives the mesh unchanged. The
+ * mesh hangs under the hips pivot (culling follows the body); bindMatrix = identity because the vertex data is in rig space.
+ */
+function attachSkinnedBody(root, B, bodyType, quality, M) {
+  const tiles = [M.suit, M.skin, M.sec, M.sole].map(m => (m && m.userData && m.userData.texTile) || 1);
+  const info = BM.bodyInfo(bodyType), geo = BM.bodyGeometry(bodyType, quality, tiles);
+  if (!info || !geo) return null;
+  root.updateMatrixWorld(true);
+  const restWorld = {};
+  for (const j of SK_JOINTS) restWorld[j] = B[j].matrixWorld.clone();
+  const bones = SK_JOINTS.map(j => { const b = new THREE.Bone(); b.name = j + '_bone'; B[j].add(b); return b; });
+  const ba = info.bind.arm, bl = info.bind.leg;
+  B.armL.rotation.z = ba; B.armR.rotation.z = -ba; B.legL.rotation.z = bl; B.legR.rotation.z = -bl;
+  root.updateMatrixWorld(true);
+  let dev = 0; // rig ↔ manifest bind matrices (reference units): a big value means the game skeleton changed since the export
+  for (let i = 0; i < SK_JOINTS.length; i++) {
+    const m = info.bindMatrices[SK_JOINTS[i]]; if (!m) continue;
+    const a = bones[i].matrixWorld.elements, b = m.elements;
+    for (let k = 0; k < 16; k++) dev = Math.max(dev, Math.abs(a[k] - b[k]));
+  }
+  const skeleton = new THREE.Skeleton(bones);
+  const mesh = new THREE.SkinnedMesh(geo, [M.suit, M.skin, M.sec, M.sole]);
+  mesh.name = 'body_skin';
+  B.hips.add(mesh);
+  mesh.bind(skeleton, new THREE.Matrix4());
+  B.armL.rotation.z = 0; B.armR.rotation.z = 0; B.legL.rotation.z = 0; B.legR.rotation.z = 0;
+  root.updateMatrixWorld(true);
+  // generous hips-space bounds (reference units): feet ≈1 m below, head ≈0.9 m above, arms out ≈0.9 m → no culling pops
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.05, 0.05), 1.4);
+  // weapons sit in the fist's grip hole
+  const g = info.grip;
+  if (g) for (const s of ['L', 'R']) { const p = g['hand' + s]; if (p && B['weapon' + s]) B['weapon' + s].position.set(p[0], p[1], p[2]); }
+  const probe = BM.bodyProbe(bodyType, restWorld);
+  const hp = probe && probe.get('head'), fit = BM.headFit(bodyType, hp ? hp.attributes.position.array : null);
+  // rest-pose box (hips space) for Box3.setFromObject users; the culling sphere above stays generous for animated poses
+  if (probe) {
+    if (!probe.restBox) { const bb = new THREE.Box3(), P = probe.rest.pos, v = new THREE.Vector3(), hi = restWorld.hips.clone().invert();
+      for (let i = 0; i < P.length; i += 3) bb.expandByPoint(v.set(P[i], P[i + 1], P[i + 2]).applyMatrix4(hi));
+      probe.restBox = bb.expandByScalar(0.004); }
+    mesh.boundingBox = probe.restBox.clone();
+  }
+  const inv = (j) => restWorld[j].clone().invert();
+  const SK = { mesh, skeleton, info, restWorld, dev, top: info.top, headCenter: (info.headShape && info.headShape.center[1]) || 0.12,
+    hr: fit ? fit.hr : 0.11, warp: fit ? { delta: fit.delta, oldR: fit.oldR, body: bodyType } : null, grip: info.grip, rest: probe && probe.rest,
+    probe: (name) => { const gg = probe && probe.get(name); if (!gg) return null; const o = new THREE.Mesh(gg); o.name = name + '_body'; return [o]; },
+    /** radii of the whole body cut at height y of pivot j's rest frame */
+    ring: (j, y, na, filter) => (probe ? BM.sliceRing(probe.rest.pos, probe.rest.index, inv(j), y, na, filter, probe.rest.owner, TRUNK) : null),
+    emblem: null };
+  // suit → skin border around the neck (chest frame): the neckline loop (sloped: low in front, high at the back)
+  SK.collar = probe ? neckline(bodyType, probe, inv('chest')) : null;
+  // emblem on the upper sternum (same height as the procedural one), pushed out to clear the pecs beside it
+  const ye = SK.collar ? Math.min(0.275, SK.collar.y[0] - 0.062) : 0.275; // below the (lower, sloped) neckline
+  const rC = SK.ring('chest', ye, 48);
+  if (rC) { const z = Math.max(rC[0], rC[1] * Math.cos(TAU / 48), rC[47] * Math.cos(TAU / 48), rC[2] * Math.cos(2 * TAU / 48), rC[46] * Math.cos(2 * TAU / 48)); SK.emblem = [0, ye, z, 0]; }
+  return SK;
+}
+const NECKLINE = new Map();
+/** Neckline loop of a body type: per azimuth bin (48) the border height y and radius r in the chest rest frame. */
+function neckline(bodyType, probe, invChest) {
+  if (NECKLINE.has(bodyType)) return NECKLINE.get(bodyType);
+  const g = BM.bodyGeometry(bodyType, 'low'), I = probe.rest.index, P = probe.rest.pos, v = new THREE.Vector3();
+  const mats = new Map(), key = (i) => `${Math.round(P[i * 3] * 1e4)},${Math.round(P[i * 3 + 1] * 1e4)},${Math.round(P[i * 3 + 2] * 1e4)}`;
+  for (const gr of g.groups) if (gr.materialIndex <= 1) for (let t = gr.start; t < gr.start + gr.count; t++) { const k = key(I[t]); mats.set(k, (mats.get(k) || 0) | (1 << gr.materialIndex)); }
+  const NA = 48, ys = new Float32Array(NA).fill(NaN), rs = new Float32Array(NA).fill(NaN), seen = new Set();
+  for (let t = 0; t < I.length; t++) {
+    const i = I[t], k = key(i); if (seen.has(k) || mats.get(k) !== 3) continue; seen.add(k);
+    v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).applyMatrix4(invChest);
+    if (Math.hypot(v.x, v.z) > 0.16) continue; // only the neck opening
+    const a = Math.round(((Math.atan2(v.x, v.z) / TAU) + 1) * NA) % NA;
+    if (!(ys[a] <= v.y)) { ys[a] = v.y; rs[a] = Math.hypot(v.x, v.z); }
+  }
+  let n = 0; for (const y of ys) if (y === y) n++;
+  let out = null;
+  if (n >= 6) {
+    for (const arr of [ys, rs]) for (let a = 0; a < NA; a++) { // fill gaps by interpolation around the loop
+      if (arr[a] === arr[a]) continue;
+      let l = 1; while (!(arr[(a - l + NA) % NA] === arr[(a - l + NA) % NA])) l++;
+      let r = 1; while (!(arr[(a + r) % NA] === arr[(a + r) % NA])) r++;
+      arr[a] = arr[(a - l + NA) % NA] + (arr[(a + r) % NA] - arr[(a - l + NA) % NA]) * l / (l + r);
+    }
+    out = { y: smoothRing(ys, 2), r: smoothRing(rs, 1) };
+  }
+  NECKLINE.set(bodyType, out);
+  return out;
+}
+/** Collar band following a sloped neckline: per azimuth (y, r) → 4 rows from just below the border up the neck. */
+function collarGeo(key, loop, na) {
+  return geo('skcollar:' + key, () => {
+    const N = loop.y.length, st = Math.max(1, Math.round(N / na)), pos = [], uv = [], idx = [];
+    const rows = [[-0.007, 0.002], [-0.005, 0.0065], [0.016, 0.0055], [0.02, 0.0015]]; // [dy, radial offset]; radius tapers up the neck
+    const cols = Math.floor(N / st);
+    for (let j = 0; j < rows.length; j++) for (let c = 0; c <= cols; c++) {
+      const k = (c * st) % N, a = k / N * TAU, [dy, off] = rows[j], r = loop.r[k] * (1 - 0.6 * Math.max(0, dy)) + off, y = loop.y[k] + dy;
+      pos.push(Math.sin(a) * r, y, Math.cos(a) * r); uv.push(c / cols * 4, j / 3);
+    }
+    for (let j = 0; j < rows.length - 1; j++) for (let c = 0; c < cols; c++) { const a = j * (cols + 1) + c, b = a + cols + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    g.computeVertexNormals();
+    return smoothCoincident(g);
+  });
+}
+const _ssM = new THREE.Matrix4(), _ssT = new THREE.Matrix4();
+/** CPU skinning of a SkinnedMesh's current pose (linear blend, same math as the shader) into a plain BufferGeometry. */
+function skinSnapshot(mesh, out) {
+  const g = mesh.geometry, n = g.attributes.position.count, P = g.attributes.position.array, N = g.attributes.normal.array;
+  const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, sk = mesh.skeleton;
+  if (!out || !out.attributes.position || out.attributes.position.count !== n) {
+    out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    out.setIndex(g.index);
+    out.userData.shared = false;
+  }
+  mesh.updateMatrixWorld(true); sk.update();
+  const bm = sk.boneMatrices, op = out.attributes.position.array, on = out.attributes.normal.array, inv = mesh.bindMatrixInverse.elements, bind = mesh.bindMatrix.elements;
+  const e = _ssM.elements;
+  for (let i = 0; i < n; i++) {
+    e.fill(0);
+    for (let k = 0; k < 4; k++) {
+      const w = sw.getComponent(i, k); if (!(w > 0)) continue;
+      const o = si.getComponent(i, k) * 16;
+      for (let c = 0; c < 16; c++) e[c] += bm[o + c] * w;
+    }
+    _ssT.multiplyMatrices(_ssM, _ssT.fromArray(bind)); _ssT.premultiply(_ssM.fromArray(inv)); // bindInv · Σ(w·bone) · bind
+    const t = _ssT.elements, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2];
+    op[i * 3] = t[0] * x + t[4] * y + t[8] * z + t[12]; op[i * 3 + 1] = t[1] * x + t[5] * y + t[9] * z + t[13]; op[i * 3 + 2] = t[2] * x + t[6] * y + t[10] * z + t[14];
+    let ax = t[0] * nx + t[4] * ny + t[8] * nz, ay = t[1] * nx + t[5] * ny + t[9] * nz, az = t[2] * nx + t[6] * ny + t[10] * nz; const l = Math.hypot(ax, ay, az) || 1;
+    on[i * 3] = ax / l; on[i * 3 + 1] = ay / l; on[i * 3 + 2] = az / l;
+  }
+  out.attributes.position.needsUpdate = true; out.attributes.normal.needsUpdate = true;
+  out.computeBoundingSphere();
+  return out;
+}
+/** Band mesh hugging ring radii: 4 rows (top inner, top outer, bottom outer, bottom inner), closed around. */
+function bandGeo(key, rTop, rBot, yTop, yBot, inflate, lip) {
+  return geo('skband:' + key, () => {
+    const na = rTop.length, rows = [[yTop, rTop, lip], [yTop - 0.002, rTop, inflate], [yBot + 0.002, rBot, inflate], [yBot, rBot, lip]];
+    const pos = [], uv = [], idx = [];
+    for (let j = 0; j < rows.length; j++) for (let i = 0; i <= na; i++) {
+      const k = i % na, a = k / na * TAU, [y, rr, off] = rows[j], r = rr[k] + off;
+      pos.push(Math.sin(a) * r, y, Math.cos(a) * r); uv.push(i / na * 4, j / 3);
+    }
+    const cols = na + 1;
+    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < na; i++) { const a = j * cols + i, b = a + cols; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    g.computeVertexNormals();
+    return smoothCoincident(g);
+  });
+}
+/** Smooth a ring (circular moving average) so a band does not copy every facet of the low-LOD cut. */
+const smoothRing = (r, n = 1) => { let a = r; for (let t = 0; t < n; t++) { const b = new Float32Array(a.length); for (let i = 0; i < a.length; i++) b[i] = Math.max(a[i], (a[(i - 1 + a.length) % a.length] + 2 * a[i] + a[(i + 1) % a.length]) / 4); a = b; } return a; };
+/** Costume trims the procedural torso carried, re-made to hug the skinned body: accent belt + glowing buckle, collar band. */
+function skinnedTrims(SK, B, M, P, S, quality, sphQ) {
+  const na = quality === 'low' ? 16 : quality === 'medium' ? 24 : 32, tag = `${SK.mesh.geometry.userData.body}:${quality}`;
+  // belt band (hips frame; same height as the procedural one, just above the hip pivot)
+  const yT = 0.058, yB = 0.014;
+  const rT = SK.ring('hips', yT, na), rB = SK.ring('hips', yB, na), rM = SK.ring('hips', (yT + yB) / 2, na);
+  if (rT && rB && rM) {
+    const a = smoothRing(rT.map((v, i) => Math.max(v, rM[i])), 2), b = smoothRing(rB.map((v, i) => Math.max(v, rM[i])), 2);
+    P(B.hips, bandGeo('belt:' + tag, a, b, yT, yB, 0.009, 0.003), M.acc);
+    const zf = Math.max(a[0], b[0]) + 0.01, yc = (yT + yB) / 2;
+    P(B.hips, quality === 'high' ? rbox() : box(), M.acc, 0, yc, zf, 0.072, 0.05, 0.018);
+    S(B.hips, M.glow, 0, yc, zf + 0.01, 0.015, 0.015, 0.006, 0, 0, 0, sphQ(9, 7));
+  }
+  // collar band along the suit → skin neckline (chest frame), hides the material seam like the procedural collar did
+  if (SK.collar) P(B.chest, collarGeo('collar:' + tag, SK.collar, na), M.sec);
+}
+/** Fallback eyes / brows / mouth at the skinned head's own anchors (only shown when face.js is missing). */
+function skinnedFaceBasic(SK, faceBasic, M, P, S, spanTo, sphQ, quality, cosmic, beast) {
+  const F = SK.info.face, er = F.eyeRadius, A = { eyeL: F.eyeL.slice(), eyeR: F.eyeR.slice(), eyeRadius: er, mouth: F.mouth.slice(), nose: F.nose.slice(), browY: F.browY };
+  for (const c of [F.eyeL, F.eyeR]) {
+    if (cosmic) { S(faceBasic, M.glow, c[0], c[1], c[2] + er * 0.3, er * 1.1, er * 0.65, er * 0.6, 0, 0, 0, sphQ(10, 8)); continue; }
+    S(faceBasic, M.eyeW, c[0], c[1], c[2], er, er, er, 0, 0, 0, sphQ(12, 9));
+    S(faceBasic, M.iris, c[0], c[1], c[2] + er * 0.86, er * 0.56, er * 0.58, er * 0.2, 0, 0, 0, sphQ(12, 8));
+    if (!beast && quality !== 'low') S(faceBasic, M.pupil, c[0], c[1], c[2] + er * 0.98, er * 0.25, er * 0.27, er * 0.1, 0, 0, 0, sphQ(8, 6));
+    const sx = Math.sign(c[0]) || 1;
+    spanTo(faceBasic, sphQ(10, 6), M.brow, [c[0] - sx * er * 0.9, F.browY, c[2] + er * 0.5], [c[0] + sx * er * 1.3, F.browY - er * 0.2, c[2] + er * 0.1], er * 0.28, er * 0.32);
+  }
+  if (!cosmic) P(faceBasic, box(), M.mouth, F.mouth[0], F.mouth[1], F.mouth[2] + 0.002, er * 2.6, er * 0.16, er * 0.3);
+  return A;
+}
+
 /** Build a Rig from a ModelSpec. Never throws on bad data (falls back to defaults). opts: {quality}. */
 export function buildFromSpec(specIn, opts = {}) {
   const spec = mergeSpec(DEFAULT_SPEC, specIn || {});
@@ -485,6 +683,10 @@ export function buildFromSpec(specIn, opts = {}) {
       B['foot' + s] = node('foot' + s, B['kn' + s], 0, -D.shin, 0);
     }
 
+    // ---------------- realistic skinned body (Blender, bodymesh.js) — every body type but robot; procedural fallback kept
+    const skinned = !robot && BM.hasBody(bodyType) && !(opts && opts.procedural) && !globalThis.__NL_PROC_BODY;
+    const SK = skinned ? attachSkinnedBody(root, B, bodyType, quality, M) : null;
+
     // ---------------- mesh collection (merged per bone per material → few draw calls)
     let pending = [];
     const P = (bone, g, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => pending.push({ bone, g, m, x, y, z, sx, sy, sz, rx, ry, rz });
@@ -529,6 +731,9 @@ export function buildFromSpec(specIn, opts = {}) {
       }
       P(B.chest, bx(), M.joint, 0, ch * 0.98, -0.01, cw * 1.2, 0.05, cd * 1.3);
       P(B.chest, cyl(12), M.glow, 0, ch * 0.62, cd + 0.034, 0.03, 0.008, 0.03, Math.PI / 2); // reactor core
+    } else if (SK) {
+      // skinned body: the procedural torso is gone; keep the costume details that sat on it (belt + buckle, collar band)
+      skinnedTrims(SK, B, M, P, S, quality, sphQ);
     } else {
       // ---- one continuous torso surface (heights Ys in the spine frame), cut into three rigid segments (hips / spine /
       // chest). Every segment samples the SAME profile + muscle bumps, so where two meet the surfaces coincide; the outer
@@ -602,6 +807,7 @@ export function buildFromSpec(specIn, opts = {}) {
     }
     // emblem (accent glow, original nova-star design)
     if (robot) P(B.chest, emblemGeo(), M.emblem, 0, ch * 0.62, cd + 0.035, 0.048, 0.048, 0.08);
+    else if (SK) { const e = SK.emblem; if (e) P(B.chest, emblemGeo(), M.emblem, 0, e[1], e[2] + 0.002, 0.048, 0.048, 0.06, -0.1 + e[3]); }
     else { // emblem sits on the upper chest, pushed out to clear the pecs around it
       const yC = D.chest, te = (D.spine + D.chest - (D.spine + 0.275)) / chestT.len, p = tubePt(chestT, te, 0, 0, yC);
       const z = Math.max(p[2], ...[0.3, -0.3].map(a => tubePt(chestT, te, a, 0, yC)[2]));
@@ -613,14 +819,14 @@ export function buildFromSpec(specIn, opts = {}) {
     if (robot) {
       P(B.neck, cyl(8), M.joint, 0, 0.04, 0, nr, 0.1, nr);
       for (let i = 0; i < 3; i++) P(B.neck, cyl(8), M.sec, 0, 0.0 + i * 0.03, 0, nr * 1.22, 0.012, nr * 1.22);
-    } else {
+    } else if (!SK) {
       const neckT = T_({ len: 0.16, radial: R, rings: rr(6), capT: 0.02, capB: 0.02, capSeg: 2,
         ctrl: [[0, nr * 0.92, nr * 0.98, nr * 0.95], [0.45, nr * 0.95, nr * 1.0, nr * 1.0], [1, nr * 1.1, nr * 1.25, nr * 1.15]],
         bumps: [[0.6, 0.5, 0.35, 0.3, nr * 0.1], [-0.6, 0.5, 0.35, 0.3, nr * 0.1]] });
       tube(B.neck, cosmic ? M.suit2 : M.skin, neckT, 0, 0.13, 0.004);
       if (beast) S(B.neck, M.suit, 0, 0.0, -0.04, nr * 1.4, 0.07, nr * 1.1);
     }
-    const hr = D.headR, hc = hr * 0.95; // head center height above head pivot
+    const hr = D.headR, hc = SK ? SK.headCenter : hr * 0.95; // head center height above head pivot
     const HP = HEADP[bodyType] || HEADP.athletic;
     const face = new THREE.Group(); face.name = 'face'; B.head.add(face);
     const faceBasic = new THREE.Group(); faceBasic.name = 'faceBasic'; face.add(faceBasic);
@@ -639,6 +845,8 @@ export function buildFromSpec(specIn, opts = {}) {
       P(B.head, cyl(6), M.joint, hr * 0.55, hc + hr * 1.1, -hr * 0.3, 0.006, hr * 0.5, 0.006); // antenna stub
       P(faceBasic, bx(), M.visor, 0, hc + hr * 0.12, hr * 0.9, hr * 1.4, hr * 0.28, hr * 0.12);
       faceAnchors = { eyeL: [hr * 0.35, hc + hr * 0.12, hr * 0.96], eyeR: [-hr * 0.35, hc + hr * 0.12, hr * 0.96], eyeRadius: hr * 0.12, mouth: [0, hc - hr * 0.55, hr * 0.96], nose: [0, hc - hr * 0.2, hr * 0.92], browY: hc + hr * 0.35 };
+    } else if (SK) {
+      faceAnchors = skinnedFaceBasic(SK, faceBasic, M, P, S, spanTo, sphQ, quality, cosmic, beast);
     } else {
       P(B.head, headGeo(bodyType, HP, L.head[0], L.head[1]), M.skin, 0, hc, 0, hr, hr, hr);
       // ears: outer shell + helix rim + lobe
@@ -710,7 +918,7 @@ export function buildFromSpec(specIn, opts = {}) {
         P(el, prismGeo(fa * 0.8, fr * 1.05, fr * 0.95), M.suit, 0, -fa * 0.08, 0);
         P(el, prismGeo(fa * 0.45, fr * 1.2, fr * 1.12), M.sec, 0, -fa * 0.5, 0);
         P(el, box(), M.glow, sx * fr * 1.15, -fa * 0.55, 0, 0.006, fa * 0.25, 0.012);
-      } else {
+      } else if (!SK) {
         // upper arm: deltoid cap, biceps (front), triceps (back) in one surface
         const uaT = T_({ len: ua, radial: R, rings: rr(14), fs: -1, os: sx, capT: ar * 1.15, capB: fr * 0.75, capSeg: CS,
           ctrl: [[0, ar * 1.02, ar * 1.02, ar * 1.16, ar * 0.92], [0.18, ar * 1.0, ar * 1.02, ar * 1.1, ar * 0.9], [0.55, ar * 0.96, ar * 0.98, ar * 0.98, ar * 0.92],
@@ -730,7 +938,7 @@ export function buildFromSpec(specIn, opts = {}) {
         // glove cuff (secondary) + rim
         tube(el, M.sec, { ...faT, t0: 0.5, inflate: 0.0045, capT: fr * 0.25, capB: fr * 0.42, rings: rr(6), capSeg: 2 });
       }
-      buildHand(hand, sx, hs);
+      if (!SK) buildHand(hand, sx, hs);
     }
 
     // ---- hands: palm + segmented fingers & thumb (high/medium), mitten fist (low); robot: boxy segments
@@ -796,6 +1004,7 @@ export function buildFromSpec(specIn, opts = {}) {
         P(foot, box(), M.sole, 0, -D.ankle + 0.012, D.footL * 0.22, D.footW * 2.2, 0.024, D.footL * 1.04);
         continue;
       }
+      if (SK) continue;
       // thigh: quads front (rectus + vastus lateralis/medialis teardrop), hamstrings back
       const thT = T_({ len: th, radial: R, rings: rr(14), fs: -1, os: sx, capT: lr * 0.9, capB: kr * 0.85, capSeg: CS,
         ctrl: [[0, lr * 1.0, lr * 1.06, lr * 1.08, lr * 0.96], [0.28, lr * 0.98, lr * 0.98, lr * 1.02, lr * 0.92], [0.7, kr * 1.32, kr * 1.16, kr * 1.2, kr * 1.22], [1, kr * 1.1, kr * 1.02, kr * 1.08, kr * 1.08]],
@@ -865,6 +1074,7 @@ export function buildFromSpec(specIn, opts = {}) {
     root.updateMatrixWorld(true);
     // natural head top (unscaled) → uniform scale to requested height
     const headTop = new THREE.Vector3(0, hc + hr * 1.06, 0); B.head.localToWorld(headTop);
+    if (SK) headTop.y = SK.top; // real top of the skinned head (bind pose = rest pose for the head)
     const s = height / Math.max(0.5, headTop.y);
     scaler.scale.setScalar(s);
     root.updateMatrixWorld(true);
@@ -875,9 +1085,18 @@ export function buildFromSpec(specIn, opts = {}) {
       body: bodyType, spec, colors: C, quality, lod: quality,
       height, scale: s, headY: height, headCenterY: headC.y,
       radius: Math.min(1.3, Math.max(0.35, D.radius * Math.pow(height / D.defHeight, 0.9))),
-      dims: { ...D, headCenter: hc, hipsY, face: faceAnchors },
+      dims: SK ? { ...D, headR: SK.hr, headRProc: D.headR, headWarp: SK.warp, headCenter: hc, hipsY, face: faceAnchors, grip: SK.grip }
+        : { ...D, headCenter: hc, hipsY, face: faceAnchors },
       // sculpted head surface (unit direction → head-radius units, centre at origin) so hair/headgear can hug the real head
-      headShape: robot ? null : (x, y, z) => headShape(x, y, z, HP),
+      headShape: robot ? null : SK ? BM.headShapeFn(bodyType, SK.hr) : (x, y, z) => headShape(x, y, z, HP),
+      skinned: !!SK, skin: SK ? SK.mesh : null, skinBindDev: SK ? SK.dev : 0,
+      // rest-frame body triangles per pivot (skinned bodies have no '<bone>_body' meshes): parts.js / face.js fit against these
+      bodyProbe: SK ? (name) => SK.probe(name) : null,
+      /** skinned body: current pose baked into a plain geometry (position + normal, local to rig.skin, i.e. draw it with
+       *  rig.skin.matrixWorld) for effects that copy meshes (afterimages); pass the previous result to reuse its buffers. */
+      skinSnapshot: SK ? (out) => skinSnapshot(SK.mesh, out) : null,
+      /** skinned body: hide the part skinned to pivot `name` (e.g. 'handR' under an arm cannon) by collapsing its bone */
+      hideSkinPart: SK ? (name) => { const b = SK.skeleton.bones.find(o => o.parent === B[name]); if (b) b.scale.setScalar(1e-3); return !!b; } : () => false,
       materials: scope.list, glowMats: [], updaters,
       setTint: null, dispose: null,
     };
@@ -966,6 +1185,7 @@ export function buildFromSpec(specIn, opts = {}) {
   };
   rig.dispose = () => {
     rig.updaters.length = 0;
+    if (rig.skin && rig.skin.skeleton) { try { rig.skin.skeleton.dispose(); } catch (e) { /* ignore */ } }
     const done = new Set();
     rig.root.traverse(o => {
       if (o.geometry && !(o.geometry.userData && o.geometry.userData.shared) && !done.has(o.geometry)) { done.add(o.geometry); o.geometry.dispose(); }

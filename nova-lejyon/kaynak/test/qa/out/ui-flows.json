@@ -2,7 +2,7 @@
  "realBattle": {
   "res": {
    "win": true,
-   "time": 13.7,
+   "time": 11,
    "kills": 6
   },
   "hudSeen": true,
@@ -49,6 +49,8 @@
    "Atla ⏭",
    "Atla ⏭",
    "Başla ▶",
+   "Başla ▶",
+   "Başla",
    "Başla",
    "Başla",
    "Başla",
@@ -110,7 +112,7 @@
   "battles": [
    {
     "mode": "worldboss",
-    "arena": "gezegen",
+    "arena": "kapi",
     "team": [
      "vektor",
      "buzkiran",
@@ -133,7 +135,7 @@
   "battles": [
    {
     "mode": "arena",
-    "arena": "tapinak",
+    "arena": "arena",
     "team": [
      "vektor",
      "buzkiran",
@@ -157,7 +159,7 @@
   "battles": [
    {
     "mode": "daily",
-    "arena": "kapi",
+    "arena": "harabe",
     "team": [
      "vektor",
      "buzkiran",
