@@ -14,7 +14,7 @@ const ON = /^(?:(?:bana|bir|su|o|bir tane|ekrana|onume|karsima|buraya|odaya|uc b
 const LISTE = new RegExp(`^(?:(?:bana|hangi|butun|tum) )*(?:${UC} )?(?:araba |arac |otomobil )?(?:(?:modeller|modelleri|modellerini|modellerimi|hologramlari|hologramlar|model listesini|model listesi)(?: (?:goster|ac|getir|listele|neler|var|neler var|gelsin|cikar|gormek istiyorum))?|(?:bir )?(?:model|hologram) (?:goster|ac|getir|cikar))$`);
 const YER_SON = / (?:ekrana|ekranda|onume|karsima|buraya|odaya|bana) (?=(?:goster|getir|ac|cikar|gelsin)$)/;
 const ISLEM = [
-  [/^(parcalarina |parcalarini |parcalari )?(ayir|parcala|dagit|patlat)$|^(icini|parcalarini|ic yapisini) (goster|ac)$/, { is: 'ayir' }],
+  [/^((butun |tum )?(parcalarina|parcalarini|parcalari|parcalara|parca parca) )?(ayir|ayirsana|parcala|parcalasana|parcalansin|ayrilsin|dagit|dagitsana|patlat|sok)$|^(parca parca|parcalara) (et|yap|ayrilsin|bol)$|^(icini|parcalarini|ic yapisini|parcalarina) (goster|ac|bol|ayrilsin)$/, { is: 'ayir' }],
   [/^(parcalari |parcalarini |geri |yeniden )?(birlestir|toparla)$|^(parcalari|parcalarini|geri|yeniden) topla$|^(bir araya|eski haline) getir$/, { is: 'birlestir' }],
   [/^(biraz |biraz daha |daha |iyice |cok |iki kat |iki katina )?(buyut|buyult|buyusun|buyuk yap|buyuk olsun)$/, m => ({ is: 'boy', k: kat(m[1]) })],
   [/^(biraz |biraz daha |daha |iyice |cok |yari yariya |yarisina )?(kucult|kucuk yap|kuculsun|kucuk olsun)$/, m => ({ is: 'boy', k: 1 / kat(m[1]) })],
