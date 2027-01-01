@@ -22,6 +22,8 @@ async function ana() {   // nick, istek, kabul, davet, çıkarma, yeniden açıl
   a.a.davet(a.d.l[0].id, 'ABCDEFGH'); await kadar('ikinci davet', () => b.s.filter(x => x.startsWith('v|davet')).length === 2); const w = b.s.filter(x => x.startsWith('v|davet'))[1].split('|'); await b.a.davetCevap(w[2], w[4], false); await kadar('gelmez', () => a.var('e|gelmez|Can'));
   // b kapanır: kapalı görünür, davet ulaşmaz; açılınca yine arkadaş
   b.a.durum(); b.a.kapat(); await kadar('kapalı görünür', () => a.kisi('Can').v === 0); await uyu(600); bak('kapalı kalır', a.kisi('Can').v === 0); await a.a.davet(a.d.l[0].id, 'ABCDEFGH'); bak('ulaşmadı', a.var('e|ulasmadi|Can')); const b2 = oyuncu(Y, b.depo); await b2.a.basla(); await kadar('b yeniden', () => a.kisi('Can').v === 1 && b2.kisi('Mali')?.v === 2); bak('b nick kaldı', b2.a.nick === 'Can');
+  // bir hat kopar ama öteki açıktır: açık görünmeye devam eder; üçü birden habersiz giderse birkaç saniyede kapanır
+  Y[0].kopar(); await uyu(4300); bak('tek hat kopunca açık kalır', a.kisi('Can').v > 0 && b2.kisi('Mali').v > 0);
   // kapalıyken gelen istek bekler, kapalıyken gelen kabul da
   b2.a.kapat(); await uyu(300); bak('ece ekler', (await c.a.ekle('Can')).ad === 'Can'); await uyu(300); c.a.kapat(); const b3 = oyuncu(Y, b.depo); await b3.a.basla(); await kadar('bekleyen istek', () => b3.d?.i.length === 1 && b3.d.i[0].ad === 'Ece'); await b3.a.cevap(b3.d.i[0].id, true); await uyu(400); const c2 = oyuncu(Y, c.depo); await c2.a.basla(); await kadar('bekleyen kabul', () => c2.kisi('Can')?.d === 1 && c2.kisi('Can').v === 1);
   // nick değişince arkadaşlarda da değişir, eskisi boşa çıkar

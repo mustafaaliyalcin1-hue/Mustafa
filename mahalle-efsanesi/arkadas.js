@@ -2,6 +2,7 @@
 // KİMLİK   Her cihazın bir P-256 anahtarı vardır (localStorage). Arkadaşlar birbirini nick'ten değil anahtardan tanır: nick'i sonradan ele geçiren davetleri alamaz.
 // NICK     Nick'ten türetilen konuda imzalı, kalıcı kayıt durur: { n nick, k anahtar, t alındığı an, g son görülme, x:1 bırakıldı, s imza }. Aynı nick'e iki kayıt
 //          çıkarsa önce alan (t) kazanır. 30 gün açılmayan nick boşa çıkar. Sunucu kaydı unutursa sahibi, sahibi yoksa arkadaşları yeniden yazar.
+// ÇIKIŞ    Sekme kapanınca haber yollamaya vakit kalmaz; hattı kopanı sunucu mahalle/v1/cikis/<kimlik>'e yazar (MQTT vasiyeti), arkadaşı da bir kez yoklar.
 // KUTU     mahalle/v1/kutu/<alan>/<yollayan>: gövde yalnızca ikisinin açabildiği AES-GCM. İstek ve kabul kalıcıdır (karşısı kapalıyken bekler), gerisi anlıktır.
 // Deneme: node Deneme/arkadas-test.mjs (tarayıcısız, yerel sunucuyla)
 const GUN = 864e5, OMUR = 30 * GUN, YOKLA = 30000, ACIK_SURE = 100000, BAGLAN = 12000, ENCOK = 50, DEPO = 'mahalle-efsanesi:arkadas', KOK = 'mahalle/v1/', HARF = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -61,10 +62,13 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
 
   // ---- hatlar
   function baglan() {
-    if (hatlar) return; kapali = gidiyor = false; ilkHat = 0; hatlar = []; sunucu.forEach((u, no) => hatlar.push(oda.hat(no, u, null, al, () => hatDegisti(no), { canli: 120, ping: 25000, olu: 65000 })));
+    if (hatlar) return; kapali = gidiyor = false; ilkHat = 0; hatlar = []; sunucu.forEach((u, no) => hatlar.push(oda.hat(no, u, null, al, () => hatDegisti(no), { canli: 120, ping: 25000, olu: 65000, vasiyet: KOK + 'cikis/' + ben.i })));
     sonTik = Date.now(); saat = setInterval(() => { const t = Date.now(), dondu = t - sonTik > 4000; sonTik = t; for (const h of hatlar) h.yokla(t, dondu); if (t - sonYokla > YOKLA) { sonYokla = t; selam(false); } let x = 0; for (const a of d.l) if (a.gor && t - a.gor > ACIK_SURE) { a.gor = 0; x = 1; } if (x) degisti(); }, 1000);
     globalThis.addEventListener?.('pagehide', veda); globalThis.addEventListener?.('pageshow', uyan); globalThis.document?.addEventListener('visibilitychange', uyan); globalThis.addEventListener?.('online', uyan); globalThis.addEventListener?.('storage', e => { if (e.key === DEPO) { const g = new Map(d.l.map(a => [a.i, a.gor])), j = d.j?.d; oku(); if (d.j?.d !== j) { ben = null; kimSoz = null; } for (const a of d.l) a.gor = g.get(a.i) || 0; degisti(); } });
   }
+  const dinle = (a, hat) => { for (const h of hat ? [hat] : hatlar || []) h.abone(KOK + 'cikis/' + a.i); };
+  /// Arkadaşın bir hattı koptu: öteki hatlardan cevap vermezse kapanmıştır.
+  async function yoklaDost(a) { if (!a || !a.gor || a.yok || !d.b) return; a.yok = true; const g = a.gor; await yolla(a, { t: 'var', b: d.b, o: konum(), c: 1 }); setTimeout(() => { a.yok = false; if (a.gor === g) { a.gor = 0; degisti(); } }, 3500); }
   const konum = () => globalThis.document?.hidden ? 2 : odada() ? 1 : 0;
   let gidiyor = false;   // "çıktım" dendikten sonra, şifrelenmesi biten eski bir "buradayım" ardından gitmesin
   function uyan() { gidiyor = false; if (globalThis.document?.hidden) return selam(false); for (const h of hatlar || []) h.uyan(); selam(false); if (gizliDavet) { const g = gizliDavet; gizliDavet = null; if (baslik) { document.title = baslik; baslik = ''; } if (Date.now() - g.an < 180000) koy(g.satir); else koy('e|kacti|' + g.ad); } }
@@ -73,6 +77,7 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
     const h = hatlar?.[no]; degisti(); if (!h?.acik) return; const tur = h.tur = (h.tur || 0) + 1; if (!ilkHat) ilkHat = Date.now();
     try {
       await kimlik(); h.abone(KOK + 'kutu/' + ben.i + '/+'); const benim = d.b && await yer(d.b.n); if (benim) { benim.hat.delete(no); h.abone(benim.konu); } const ark = []; for (const a of d.l.slice(0, ENCOK)) if (a.b && a.d === 1) { const y = await yer(a.b.n); ark.push([a, y]); y.hat.delete(no); h.abone(y.konu); }
+      for (const a of d.l) if (a.d === 1) dinle(a, h);
       for (const a of d.l) if (a.d === 0) yolla(a, { t: 'istek', u: a.iu ||= oda.rast(10, HARF), no: a.no, b: d.b }, true, h); selam(true, h); await uyu(2600); if (!h.acik || kapali || h.tur !== tur) return;
       if (benim && d.b && benim === await yer(d.b.n) && !mesgulNick) { if (simdi() - d.b.g > GUN) { const esk = simdi() - d.b.g > OMUR; d.b = await imzala({ n: d.b.n, k: ben.kb, t: esk ? simdi() : d.b.t, g: simdi() }); yaz(); } const s = sahip(benim); if (s && s.k !== ben.kb && ustun(s, d.b)) nickGitti(); else if (benim.hat.get(no)?.s !== d.b.s) kayitYaz(benim, d.b, h); }
       for (const [a, y] of ark) if (canli(a.b) && !y.hat.has(no)) kayitYaz(y, a.b, h);
@@ -94,13 +99,13 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
   async function al(p, hat, konu) {
     try {
       if (konu.startsWith(KOK + 'nick/')) { for (const y of yerler.values()) if (y.konu === konu) return await nickGeldi(y, p, hat); return; }
-      await kimlik(); const i = konu.split('/').pop(); if (!konu.startsWith(KOK + 'kutu/' + ben.i + '/') || p[0] !== 1 || p.length < 90 || i === ben.i) return; const k = p.slice(1, 66); if (await kimlikNo(k) !== i) return; const m = await acSifre(await cift(k), p.subarray(66));
+      await kimlik(); const i = konu.split('/').pop(); if (konu.startsWith(KOK + 'cikis/')) return await yoklaDost(bul(i)); if (!konu.startsWith(KOK + 'kutu/' + ben.i + '/') || p[0] !== 1 || p.length < 90 || i === ben.i) return; const k = p.slice(1, 66); if (await kimlikNo(k) !== i) return; const m = await acSifre(await cift(k), p.subarray(66));
       const kalici = m.t === 'istek' || m.t === 'kabul' || m.t === 'ret' || m.t === 'sil'; if (kalici && gorulen.has(m.u)) bosalt(i, hat); if (typeof m.u !== 'string' || gorulen.has(m.u)) return; gorulen.add(m.u); if (gorulen.size > 800) gorulen.delete(gorulen.values().next().value); const is = () => isle(i, k, m).catch(e => console.warn('[mahalle] arkadas: ' + e)); if (m.t === 'istek') is(); else mesgul = mesgul.then(is);   // istek nick'i sorarken birkaç saniye bekler, sırayı tutmasın
     } catch { /* bize ait olmayan ya da bozuk paket */ }
   }
   async function isle(i, k, m) {
     let a = bul(i); const kb = b64(k), bilgi = async () => { if (m.b && m.b.k === kb && await gecerli(m.b) && !m.b.x) return m.b; return null; };
-    const ortak = async b => { a.d = 1; if (b) { a.b = b; a.n = b.n; } a.gor = Date.now(); istekler.delete(i); degisti(true); };
+    const ortak = async b => { a.d = 1; dinle(a); if (b) { a.b = b; a.n = b.n; } a.gor = Date.now(); istekler.delete(i); degisti(true); };
     switch (m.t) {
       case 'istek': {
         bosalt(i); const b = await bilgi(); if (!b || !d.b) return; if (a) { const yeni = a.d === 0; await ortak(b); await yolla(a, { t: 'kabul', b: d.b }, true); if (yeni) koy('e|dost|' + a.n); selam(true); return; }
@@ -111,7 +116,7 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
       case 'ret': bosalt(i); if (a && a.d === 0) { d.l = d.l.filter(q => q !== a); degisti(true); } return;
       case 'sil': bosalt(i); istekler.delete(i); d.l = d.l.filter(q => q !== a); degisti(true); return;
       case 'var': {
-        if (!a) return void (d.b && await yolla({ i, k: kb }, { t: 'sil' })); const b = await bilgi(), yeni = a.d === 0, once = a.gor ? a.o : -1, ad = a.n; if (b && (!a.b || b.g >= a.b.g)) { a.b = b; a.n = b.n; } a.gor = Date.now(); a.o = m.o === 1 || m.o === 2 ? m.o : 0; a.d = 1; if (yeni) koy('e|dost|' + a.n); if (yeni || a.n !== ad || once !== a.o) degisti(yeni || a.n !== ad); if (m.c) { await yolla(a, { t: 'var', b: d.b, o: konum() }); } return;
+        if (!a) return void (d.b && await yolla({ i, k: kb }, { t: 'sil' })); const b = await bilgi(), yeni = a.d === 0, once = a.gor ? a.o : -1, ad = a.n; if (b && (!a.b || b.g >= a.b.g)) { a.b = b; a.n = b.n; } a.gor = Date.now(); a.o = m.o === 1 || m.o === 2 ? m.o : 0; a.d = 1; if (yeni) { dinle(a); koy('e|dost|' + a.n); } if (yeni || a.n !== ad || once !== a.o) degisti(yeni || a.n !== ad); if (m.c) { await yolla(a, { t: 'var', b: d.b, o: konum() }); } return;
       }
       case 'yok': if (a) { a.gor = 0; degisti(); } return;
       case 'davet': {
@@ -142,7 +147,7 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
     } catch (e) { if (e?.message !== 'baglanti') console.warn('[mahalle] arkadas: ' + e); return { hata: 'baglanti' }; }
   }
   /// Gelen arkadaşlık isteğine cevap
-  async function cevap(i, evet) { const q = istekler.get(i); if (!q) return; istekler.delete(i); if (evet) { const a = { i, k: q.k, n: q.n, b: q.b, d: 1, gor: Date.now(), o: 0 }; if (!bul(i)) d.l.push(a); delete d.r[i]; degisti(true); await yolla(a, { t: 'kabul', b: d.b }, true); selam(true); } else { d.r[i] = q.no; const l = Object.keys(d.r); if (l.length > 100) delete d.r[l[0]]; degisti(true); await yolla(q, { t: 'ret' }, true); } }
+  async function cevap(i, evet) { const q = istekler.get(i); if (!q) return; istekler.delete(i); if (evet) { const a = { i, k: q.k, n: q.n, b: q.b, d: 1, gor: Date.now(), o: 0 }; if (!bul(i)) d.l.push(a); dinle(a); delete d.r[i]; degisti(true); await yolla(a, { t: 'kabul', b: d.b }, true); selam(true); } else { d.r[i] = q.no; const l = Object.keys(d.r); if (l.length > 100) delete d.r[l[0]]; degisti(true); await yolla(q, { t: 'ret' }, true); } }
   async function cikar(i) { const a = bul(i); if (!a) return; d.l = d.l.filter(q => q !== a); degisti(true); await yolla(a, { t: 'sil' }, true); }
   /// Odaya çağır: karşıdan "aldım" gelene kadar üç kez yollanır.
   async function davet(i, kod) {

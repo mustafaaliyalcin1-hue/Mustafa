@@ -27,9 +27,9 @@ const metin = s => { const b = ENC.encode(s); return [b.length >> 8, b.length & 
 const cerceve = (tur, on, govde) => { const g = govde ? govde.length : 0, bas = [tur, ...boyYaz(on.length + g)], p = new Uint8Array(bas.length + on.length + g); p.set(bas); p.set(on, bas.length); if (g) p.set(govde, bas.length + on.length); return p; };
 
 // Tek sunucuya MQTT 3.1.1 hattı (QoS 0). Koparsa artan aralıklarla yeniden bağlanır; yankısı gelmeyen hat ölü sayılıp yenilenir.
-// Oda tek konu dinler (konu). Arkadaşlar (arkadas.js) konu vermez: abone() ile istediği kadar konu ekler, ayar: { canli (sn), ping, olu (ms) }; al'ın üçüncü girdisi konudur.
+// Oda tek konu dinler (konu). Arkadaşlar (arkadas.js) konu vermez: abone() ile istediği kadar konu ekler, ayar: { canli (sn), ping, olu (ms), vasiyet (hat habersiz koparsa sunucunun haber vereceği konu) }; al'ın üçüncü girdisi konudur.
 export function hat(no, adres, konu, al, degisti, ayar) {
-  const { canli = 60, ping: pingAra = 20000, olu = HAT_OLU } = ayar || {}, konular = new Map(), soran = new Map();
+  const { canli = 60, ping: pingAra = 20000, olu = HAT_OLU, vasiyet } = ayar || {}, konular = new Map(), soran = new Map();
   let ws = null, kalan = new Uint8Array(0), acik = false, bitti = false, deneme = 0, bekle = 0, ping = 0, son = 0, uyanma = 0, sureB = 0, paketNo = 0, kaliciT = 0, kaliciHata = 0; const kb = konu && metin(konu); if (konu) konular.set(konu, kb);
   const aboneYaz = k => { paketNo = paketNo % 65000 + 1; ws.send(cerceve(0x82, [paketNo >> 8, paketNo & 255, ...konular.get(k), 0])); return paketNo; };
   const yokla0 = () => { try { if (ws?.readyState === 1) ws.send(new Uint8Array([0xc0, 0])); } catch { /* kapanışta */ } };
@@ -40,7 +40,7 @@ export function hat(no, adres, konu, al, degisti, ayar) {
   function ac() {
     if (bitti) return; kalan = new Uint8Array(0); let w; try { w = new WebSocket(adres, 'mqtt'); } catch { return sonra(); } ws = w; w.binaryType = 'arraybuffer';
     clearTimeout(sureB); sureB = setTimeout(() => { if (ws === w && !acik) { ws = null; try { w.close(); } catch { /* zaten kapalı */ } sonra(); } }, 7000);
-    w.onopen = () => { try { w.send(cerceve(0x10, [...metin('MQTT'), 4, 2, canli >> 8, canli & 255, ...metin('mah' + rast(12, HARF))])); } catch { kapat(); } };
+    w.onopen = () => { try { w.send(cerceve(0x10, [...metin('MQTT'), 4, vasiyet ? 6 : 2, canli >> 8, canli & 255, ...metin('mah' + rast(12, HARF)), ...(vasiyet ? [...metin(vasiyet), ...metin('x')] : [])])); } catch { kapat(); } };
     w.onmessage = e => { if (ws !== w || !(e.data instanceof ArrayBuffer)) return; son = Date.now(); const d = new Uint8Array(e.data); if (kalan.length) { const n = new Uint8Array(kalan.length + d.length); n.set(kalan); n.set(d, kalan.length); kalan = n; } else kalan = d; coz(); };
     w.onerror = () => { try { w.close(); } catch { /* kapanıyor */ } };
     w.onclose = () => { if (ws !== w) return; clearTimeout(sureB); clearInterval(ping); soran.clear(); if (Date.now() - kaliciT < 1500 && ++kaliciHata > 1) H.kalici = false; durum(false); sonra(); };   // kalıcı paket yüzünden hattı kesen sunucuya bir daha kalıcı yollanmaz
