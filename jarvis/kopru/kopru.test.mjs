@@ -337,7 +337,7 @@ test('whatsapp istemi: alıcı ve metin JSON verisi olarak girer; rehber takma a
 test('whatsapp uçtan uca (sahte claude --chrome)', async () => {
   const yaz = ['computer', { action: 'type', text: V.metin }]
   process.env.SAHTE_KROM = JSON.stringify({ araclar: [['navigate', { url: 'https://web.whatsapp.com' }], yaz], sonuc: JSON.stringify({ durum: 'gonderildi', baslik: V.kime, adaylar: [] }) })
-  assert.deepEqual(await whatsappGonder(V), { tamam: true, veri: { durum: 'gonderildi', baslik: V.kime, adaylar: [] } })
+  assert.deepEqual(await whatsappGonder(V), { tamam: true, veri: { durum: 'gonderildi', baslik: V.kime, adaylar: [] }, tani: 'Chrome eklentisi var, 2 adım' })
   const a = kayit().find((k) => k.arg?.includes('--chrome')).arg
   assert.ok(a.includes('--chrome') && a[a.indexOf('--tools') + 1] === '' && !a.join(' ').includes(V.kime))
   const izinli = a[a.indexOf('--allowedTools') + 1].split(',')
@@ -555,6 +555,16 @@ test('v2: eşleşme cevabı, medya eylemi ve izinsiz eylem', async () => {
   assert.equal((await b.al((x) => x.id === 'm')).tamam, true)
   b.yolla({ tip: 'eylem', id: 'z', ad: 'bash', veri: { komut: 'dir' } })
   assert.equal((await b.al((x) => x.id === 'z')).tamam, false)
+})
+
+test('Spotify köprüden sonra kurulduysa yeniden bakılır; Chrome başka yerdeyse kayıtlı yolu kullanılır', async () => {
+  let n = 0
+  const calinan = []
+  const b = await sahteBulut({ chrome: false, bilgi: async () => ({ spotify: ++n > 1, chrome: process.execPath }), spotify: async (q) => (calinan.push(q), { tamam: true, veri: {} }) })
+  await b.al((x) => x.tip === 'merhaba' && x.yetenek.chrome) // alışılmış yerde yok, kayıtlı yolda var
+  b.yolla({ tip: 'eylem', id: 's1', ad: 'muzik', veri: { sorgu: 'Tarkan', kaynak: 'spotify' } })
+  assert.equal((await b.al((x) => x.id === 's1')).tamam, true)
+  assert.deepEqual(calinan, ['Tarkan'])
 })
 
 test('sunucu uyanırken (502) bağlantı bırakılmaz, yeniden denenir', async () => {

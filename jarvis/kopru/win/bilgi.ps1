@@ -14,4 +14,6 @@ if (-not $turkce) {
 }
 # Spotify kurulu mu: masaüstü sürümü "spotify:" adresini kaydeder, Mağaza sürümü paket olarak görünür
 $spotify = (Test-Path 'Registry::HKEY_CLASSES_ROOT\spotify\shell\open\command') -or [bool](Get-AppxPackage -Name '*SpotifyMusic*')
-@{ spotify = [bool]$spotify; belgeler = [Environment]::GetFolderPath('MyDocuments'); turkceSes = [bool]$turkce } | ConvertTo-Json -Compress
+$chrome = ''
+foreach ($k in 'HKCU:', 'HKLM:') { if (-not $chrome) { $chrome = "$((Get-ItemProperty "$k\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe").'(default)')".Trim('"') } }
+@{ chrome = $chrome; spotify = [bool]$spotify; belgeler = [Environment]::GetFolderPath('MyDocuments'); turkceSes = [bool]$turkce } | ConvertTo-Json -Compress

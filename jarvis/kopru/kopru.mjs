@@ -21,7 +21,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import WebSocket from 'ws'
-import { ayarlariOku, log, WINDOWS } from './ayar.mjs'
+import { ayarlariOku, kisalt, log, WINDOWS } from './ayar.mjs'
 import { claudeyaSor, hizliClaude, modelSec } from './claude.mjs'
 import { eylemYap } from './eylemler.mjs'
 import { eslesmeSorucu } from './esles.mjs'
@@ -33,7 +33,7 @@ import { chromeBul, ekranAynasi } from './yerel.mjs'
 export { ayarKlasoru, ayarlariOku, log } from './ayar.mjs'
 export { CLAUDE_KOMUTU, ciktiyiYorumla, claudeyaSor } from './claude.mjs'
 
-export const SURUM = '2.1.0'
+export const SURUM = '2.1.1'
 const YENIDEN_DENE_MS = Number(process.env.KOPRU_YENIDEN_MS) || 10_000
 const EN_UZUN_ISTEM = 400_000
 
@@ -103,10 +103,13 @@ export function baslat(ayar, sorucu, ek = {}) {
 
   const yetenek = { akis: true, chrome: ek.chrome ?? (WINDOWS && !!chromeBul(ayar.chrome)), ekran: ekran.yetenek, ses: false, yazi: false }
   let belgeler
+  let bakildi = -Infinity
   const merhaba = () => yolla({ tip: 'merhaba', makine: os.hostname(), surum: SURUM, yetenek })
   ;(ek.bilgi || windowsBilgisi)().then((b) => {
     belgeler = typeof b.belgeler === 'string' ? b.belgeler : undefined
     yetenek.ses = b.turkceSes === true
+    // Chrome alışılmış yerde değilse Windows'un kayıtlı yolunu kullan
+    if (!yetenek.chrome && typeof b.chrome === 'string' && chromeBul(b.chrome)) yetenek.chrome = true
     if (typeof b.spotify === 'boolean') ayar = { ...ayar, spotifyVar: b.spotify }
     if (!durdu) merhaba()
   })
@@ -154,11 +157,11 @@ export function baslat(ayar, sorucu, ek = {}) {
       const veri = m.veri && typeof m.veri === 'object' ? m.veri : {}
       const ad = String(m.ad || '').slice(0, 30)
       const sonuc = (s) => {
-        log(`Eylem ${ad.replace(/[^\w]/g, '')}: ${s.tamam ? 'tamam' : `olmadı${s.veri?.durum ? ` (${s.veri.durum})` : ''}`}`)
+        log(`Eylem ${ad.replace(/[^\w]/g, '')}: ${s.tamam ? 'tamam' : `olmadı${s.veri?.durum ? ` (${s.veri.durum})` : ''}: ${kisalt(String(s.hata || 'neden bilinmiyor').split(' Benzerleri:')[0], 200)}`}${s.tani ? ` [${s.tani}]` : ''}`)
         yolla({ tip: 'eylem-sonuc', id: m.id, tamam: s.tamam, ...(s.veri ? { veri: s.veri } : {}), ...(s.hata ? { hata: s.hata } : {}) })
       }
       if (ad === 'whatsapp' || ad === 'gorev') {
-        if (!yetenek.chrome) return sonuc({ tamam: false, hata: 'Bu bilgisayarda Chrome bulunamadı.' })
+        if (!yetenek.chrome) return sonuc({ tamam: false, hata: 'Bu bilgisayarda Chrome bulunamadı. Başka bir klasöre kuruluysa ayar.json dosyasına "chrome" ile yolu yazılabilir.' })
         // Sıraya alınmaz: geç kalan bir mesaj, Mali "gitmedi" sanırken sonradan gönderilmesin
         if (tarayiciMesgul) return sonuc({ tamam: false, hata: 'Bilgisayar şu an başka bir tarayıcı işi yapıyor; bunu yapmadım.' })
         const red = onayKullan(m.onayId ?? veri.onayId) // iş başlamadan işaretlenir: aynı onay ikinci kez çalışmaz
@@ -171,6 +174,12 @@ export function baslat(ayar, sorucu, ek = {}) {
         } finally {
           tarayiciMesgul = false
         }
+      }
+      // Spotify köprüden sonra kurulmuş olabilir: "yok" demeden önce yeniden bak
+      if (ad === 'muzik' && ayar.spotifyVar === false && Date.now() - bakildi > 60_000) {
+        bakildi = Date.now()
+        const b = await (ek.bilgi || windowsBilgisi)()
+        if (typeof b.spotify === 'boolean') ayar = { ...ayar, spotifyVar: b.spotify }
       }
       if (ad === 'ekran') {
         await ekran.sinyal(veri)
