@@ -107,7 +107,7 @@ export async function xrVar(mod = 'immersive-ar') { try { return !!navigator.xr 
 export async function basla() {
   if (durum.xr) return;
   const ar = await xrVar('immersive-ar');
-  const ses = await navigator.xr.requestSession(ar ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking'] });
+  const ses = await navigator.xr.requestSession(ar ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', ...(ayar.get('odaTani') ? ['plane-detection'] : [])] });
   ses.addEventListener('end', () => { durum.xr = false; durum.mod = 'yok'; J.bus.emit('xr:bitti'); });
   ses.addEventListener('visibilitychange', () => J.bus.emit('xr:gorunurluk', { durum: ses.visibilityState }));
   await isleyici.xr.setSession(ses);

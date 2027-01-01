@@ -147,9 +147,10 @@ export default function kur(J) {
   bus.on('konus:bitti', () => { konusBekler = false; setTimeout(() => { if (konusBekler || durum.jarvis === 'konusuyor' || durum.jarvis === 'dinliyor') return; if (akis) J.durumAyarla('dusunuyor'); else bosal(); }, 120); });
 
   // ---- gözlük eylemleri. hud_ac, hud_kapa, panel_ac, not_ekle… 'eylem' olayını dinleyen modüllerde yapılır; 'cikis' burada.
-  const IZINLI = new Set(['hud_ac', 'hud_kapa', 'panelleri_kapat', 'panel_ac', 'radyo_ac', 'radyo_dur', 'muzik_ses', 'youtube_ac', 'ekran_ac', 'ekran_kapat', 'zamanlayici', 'not_ekle', 'cikis', 'medya', 'model_goster', 'modelleri_goster', 'model_kaldir', 'model_ayir', 'model_birlestir']);
+  const IZINLI = new Set(['hud_ac', 'hud_kapa', 'panelleri_kapat', 'panel_ac', 'radyo_ac', 'radyo_dur', 'muzik_ses', 'youtube_ac', 'ekran_ac', 'ekran_kapat', 'zamanlayici', 'not_ekle', 'cikis', 'medya', 'model_goster', 'modelleri_goster', 'model_kaldir', 'model_ayir', 'model_birlestir', 'gozluk_komutu']);
   function eylem(ad, veri = {}) {
-    if (!IZINLI.has(ad)) return false; bus.emit('eylem', { ad, veri: veri && typeof veri === 'object' ? veri : {} });
+    if (!IZINLI.has(ad)) return false; if (ad === 'gozluk_komutu') { const m = String(veri?.metin || '').slice(0, 300); if (!J.ozellik?.komut?.(m) && !J.model?.komut?.(m)) bildir('Bunu gözlükte yapamadım: ' + m.slice(0, 60), 'uyari'); return true; }
+    bus.emit('eylem', { ad, veri: veri && typeof veri === 'object' ? veri : {} });
     if (ad === 'cikis') { const bitir = () => { clearTimeout(z); birak(); bus.emit('hud:kapa', { kaynak: 'cikis' }); setTimeout(() => J.bitir?.(), 700); }, birak = bus.on('konus:bitti', () => bitir()), z = setTimeout(bitir, konusBekler ? 5000 : 50); }
     return true;
   }
@@ -174,12 +175,13 @@ export default function kur(J) {
   // ---- soru
   let akis = null; // { k: AbortController, klip }
   function iptal() { if (!akis) return; const a = akis; akis = null; clearTimeout(a.klip); a.k.abort(); }
-  const baglam = () => { let p = []; try { p = J.panel?.liste?.().map(x => x.tur).slice(0, 8) || []; } catch {} return { ekranAcik: !!durum.hud, paneller: p, modeller: (J.model?.liste?.() || []).map(m => m.ad).slice(0, 4), ...(medya ? { calan: { tur: medya.tur, caliyor: !!medya.caliyor, baslik: String(medya.baslik || '').slice(0, 80) } } : {}) }; };
+  const baglam = () => { let p = []; try { p = J.panel?.liste?.().map(x => x.tur).slice(0, 8) || []; } catch {} return { ekranAcik: !!durum.hud, paneller: p, modeller: (J.model?.liste?.() || []).map(m => m.ad).slice(0, 4), ...(J.ozellik?.aktif ? { ozellik: J.ozellik.aktif } : {}), ...(medya ? { calan: { tur: medya.tur, caliyor: !!medya.caliyor, baslik: String(medya.baslik || '').slice(0, 80) } } : {}) }; };
 
   async function sor(metin) {
     metin = String(metin ?? '').replace(/\s+/g, ' ').trim().slice(0, 2000); if (!metin) return;
     iptal(); if (konusBekler || durum.jarvis === 'konusuyor') { konusBekler = false; bus.emit('konus:sus', {}); }
     bus.emit('altyazi', { kim: 'mali', metin, bitti: true });
+    const oz = J.ozellik?.komut?.(metin); if (oz) { if (durum.jarvis !== 'konusuyor') bosal(); return; } // gözlükteki özellikler (js/ozellik.js)
     const mk = J.model?.komut?.(metin); if (mk) { mk.soz ? jarvisDer(mk.soz) : bosal(); return; } // ekrandaki 3B modeller (js/model.js)
     const yerel = yerelCoz(metin); if (yerel) { await yerelYap(yerel); return; }
     if (!jeton) { bildir('Gözlük eşleşmedi: önce hesabına bağla', 'uyari', 6); bosal(); bus.emit('esles:gerekli', {}); return; }

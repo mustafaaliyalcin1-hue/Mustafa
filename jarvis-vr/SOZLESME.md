@@ -99,3 +99,17 @@ Sayfa `?test` ile açılır. Taklit görüş açısı gerçek gözlükten farkl�
 ## Sonradan eklenen olaylar
 - `esles:gerekli`: eşleşmeden soru soruldu; js/esles.js kodu odada gösterir.
 - `zamanlar` {liste:[{bitis,ad}]}: sayaçların tek kaynağı panel.js; HUD yalnız gösterir.
+
+## Özellikler (js/ozellik.js, js/ozellik/<ad>/)
+Her yeni özellik kendi klasöründedir; adı yalnız a-z, en çok 20 harf. Sayfa açılışını yavaşlatmaz: yalnız `komut.js` baştan yüklenir.
+- `komut.js` (küçük, SAF; three/tarayıcı/diğer modül içe aktarmaz, yalnız `../metin.js`):
+  `export const bilgi = { ad, baslik:'Kronometre', sahne:false|true, simge:'saat', aciklama:'tek cümle', ornekler:['Kronometreyi başlat', …2–5 gerçek komut] }`
+  `export function coz(s, d)` → `null` ya da `{is:'…', …}`. `s`: `yalin()` çıkışı (küçük harf, Türkçe harfsiz, "Jarvis", "lütfen", "…ır mısın" atılmış). `d = { aktif, ham, acik(ad) }`.
+  Söz ailesi GENİŞ olsun (Mali konuşma diliyle, ekli-eksik söyler; konuşma tanıma harf düşürebilir), ama başka anlamı çalma: "ayır", "kapat", "dur", "başlat" gibi genel sözler yalnız `d.aktif`/`d.acik` iken; bilgi soruları ("Türkiye'nin başkenti neresi") Claude'a gitmeli → null.
+- `ana.js`: `export default kur(J, O)` → `{ yap(is) → {soz?}|Promise, acik() → bool, kapat?(), tick?(dt,t,kare) }`. İlk kullanımda yüklenir (ilk yapış hızlı olsun, büyük veriyi ayrı dosyadan iste).
+  Söz kuralı: yapıldı demeden önce gerçekten görünür/olmuş olmalı; cevap kısa, doğal Türkçe, "Mali" ile seyrek hitap. Gereksizse hiç konuşma (`{soz:''}`).
+- `sahne:true` = odayı/elleri kullanan özellik (çizim, oyun, piyano…). Aynı anda TEK sahne açık; yenisi eskisini kapatır, `aktif` iken HUD/panel el hareketleri (aç, kapa, savur, imha) susar, 'dinle' hareketi ve ses çalışır. "kapat/bitir/çık" sözünü çekirdek kendisi karşılar. Özellik kendini kapatırsa `O.bitti(ad)` çağırır. `xr:bitti` olunca çekirdek kapatır.
+- `O` araçları: `de(metin)` konuş+altyazı · `bildir` · `efekt(ad, nokta)` · `uc(el)` işaret ucu · `kavra(el)` çimdik noktası · `cimdikte(el)` · `avuc(el)` {nokta, normal, ileri, kivrim[5], aciklik} · `el(el)` görünür mü · `duraklat()` onay paneli açık → hiçbir şey yapma · `onde(h, uz, asagi)` önümüzde bir nokta · `gorunur()` · `bitti(ad)` · `V()`, `yari(dt, s)`, `kis`. Vektörler ORTAKTIR, saklayacaksan kopyala. Ayrıca `J.ayar.get/set` (localStorage), `J.panel.ac/guncelle/turEkle`, `J.etkilesim.kaydet` (ışın+dokunma+tutma; örnek js/model.js), `J.mat`, `J.tuval`.
+- Çimdik/uc fareyle de çalışır (önizleme ve bilgisayar sürümü): gözlüğe özgü çağrı (XRSession, hit-test, plane) ana.js'te tek yerde, yoksa çalışmaya devam eden bir yedekle.
+- Bütçe: bir sahne ≤ 12 çizim çağrısı, ≤ 60 bin üçgen, `tick` içinde nesne üretme yok, kapanınca her geometri/malzeme/doku/dinleyici bırakılır (ikinci açılışta sızıntı yok). Ses: `J.ses` bağlamını kullan, yeni AudioContext açma.
+- Deneme: sayfa `?ozellik=<ad>,<ad2>` ile açılınca yayında olmayan özellik de yüklenir (`arac/dene.mjs --param ozellik=<ad>`; `js/ozellik/liste.js`'e SEN yazma). Söz denemesi: `olay('sor', {metin:'…'})`.

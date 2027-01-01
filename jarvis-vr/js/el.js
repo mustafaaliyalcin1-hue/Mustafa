@@ -26,11 +26,13 @@ export default function kur(J) {
   const v = new V3(), v2 = new V3(), omuz = new V3(), yukari = new V3(), Y = new V3(0, 1, 0), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ikiNokta = new V3(), ikiHaz = { ad: 'imha', el: 'iki', k: 0, nokta: ikiNokta };
   let t = 0, tSon = 0, kareNo = 0, govde = 0, govdeVar = false, girdi = 'yok', solVar = false, sagVar = false, acilista = false, tAcilis = 0, gorunen = 0;
 
+  const api = { sahne: false };
   // ---- hareketler
   let hudSoz = null, tSoz = 0; // istek yollandı ama hud henüz cevap vermedi
   const hudAcik = () => hudSoz !== null && t < tSoz ? hudSoz : !!durum.hud;
   const tan = new Tanici({
     yay(ad, el, n, y, guc, ek) {
+      if (api.sahne && ad !== 'dinle') return; // bir özellik (çizim, oyun, piyano…) elleri kullanıyor: HUD/panel hareketleri susar
       const nokta = new V3(n[0], n[1], n[2]), yon = new V3(y[0], y[1], y[2]), o = { ad, el, nokta, yon, guc };
       if (ad === 'savur') { const k = secim.savurHedef(ek.p0, ek.p1); o.veri = { hedef: k ? k.obj : null, hiz: ek.tepe }; }
       bus.emit('el:hareket', o);
@@ -38,7 +40,7 @@ export default function kur(J) {
       if (ad === 'kapa') { hudSoz = false; tSoz = t + 2.5; tan.hudDegisti(false, t); bus.emit('hud:kapa', { kaynak: 'el', nokta, el }); }
       if (ad === 'dinle') bus.emit('dinle:basla', { kaynak: 'el' });
     },
-    hazir(ad, el, k, n) { const o = el === 'iki' ? ikiHaz : taraf[el].haz; o.ad = ad; o.k = k; o.nokta.set(n[0], n[1], n[2]); bus.emit('el:hazirlik', o); },
+    hazir(ad, el, k, n) { if (api.sahne && ad !== 'dinle') k = 0; const o = el === 'iki' ? ikiHaz : taraf[el].haz; o.ad = ad; o.k = k; o.nokta.set(n[0], n[1], n[2]); bus.emit('el:hazirlik', o); },
   });
   const tanDurum = { hud: false, mesgul: { sol: false, sag: false } };
   bus.on('hud:acildi', () => { hudSoz = null; tan.hudDegisti(true, t); }); bus.on('hud:kapandi', () => { hudSoz = null; tan.hudDegisti(false, t); });
@@ -102,7 +104,7 @@ export default function kur(J) {
     p.ucVar = gorunen > 0 && h.kivrim[1] < E.dokun.kivrim && !harekette; p.kavraVar = gorunen > 0 && !h.yuzeDonuk;
     v.fromArray(h.normal); v2.fromArray(h.ileri); m4.makeBasis(omuz.crossVectors(v, v2), v.negate(), v2.negate()); // x sağ, y el sırtı, z geriye
     p.matris.copy(m4).setPosition(h.nokta[0], h.nokta[1], h.nokta[2]);
-    basma(s, cimdik.acik, false, c === -1 && cimdik.iptal); p.kaydet(t); cimdikYay(s, p.aktif || (acilista && h.goruste && !h.yuzeDonuk)); p.isin.cimdik = cimdik.guc;
+    basma(s, cimdik.acik, false, c === -1 && cimdik.iptal); p.kaydet(t); cimdikYay(s, p.aktif || (api.sahne && !h.yuzeDonuk) || (acilista && h.goruste && !h.yuzeDonuk)); p.isin.cimdik = cimdik.guc;
     secim.adim(p, dt, t);
   }
 
@@ -170,8 +172,8 @@ export default function kur(J) {
   }
   const varMi = ad => { const s = taraf[ad]; return s.kaynak === 'el' ? s.h.var : s.kaynak === 'kol' ? s.konumVar : s.kaynak === 'fare' ? fare.var : false; };
 
-  return {
-    tick, esik: E, var: varMi, kaynak: ad => taraf[ad].kaynak,
+  return Object.assign(api, {
+    tick, esik: E, isinHam: ad => varMi(ad) ? taraf[ad].p.isin : null, var: varMi, kaynak: ad => taraf[ad].kaynak,
     // ışın geçersizse (el yok, avuç yüze dönük, yakın dokunma, HUD'da seçilecek şey yok) null
     isin(ad) { const s = taraf[ad], p = s.p; return varMi(ad) && p.aktif && !p.yakin ? p.isin : null; },
     eklem(ad, isim) { const s = taraf[ad], i = NO[isim]; if (s.kaynak !== 'el' || !s.h.var || i === undefined) return null; return s.eklem[i].set(s.h.p[i * 3], s.h.p[i * 3 + 1], s.h.p[i * 3 + 2]); },
@@ -181,5 +183,5 @@ export default function kur(J) {
     olcek: ad => taraf[ad].h.olcek, yuzeDonuk: ad => taraf[ad].h.yuzeDonuk, mesgul: ad => taraf[ad].p.basili || taraf[ad].p.yakin,
     // önizleme ve deneme için: hareketi elle yapılmış gibi yay
     tetikle(ad, el = 'sag', nokta) { const n = nokta || v.copy(bas.konum).addScaledVector(bas.ileri, 0.45); t = simdi(); tan.yay(ad, el, [n.x, n.y, n.z], ad === 'savur' ? [bas.sag.x, 0, bas.sag.z] : [-bas.ileri.x, 0, -bas.ileri.z], 0.8, { p0: [n.x - 0.2 * bas.sag.x, n.y, n.z - 0.2 * bas.sag.z], p1: [n.x + 0.2 * bas.sag.x, n.y, n.z + 0.2 * bas.sag.z], tepe: 2 }); },
-  };
+  });
 }
