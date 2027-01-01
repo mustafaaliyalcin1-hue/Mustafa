@@ -36,5 +36,5 @@ export function altyazi(J, U, r) {
       u.uKay.value = yumusa(u.uKay.value, sat - taban - 1, dt, 0.09); // geçerli satır hep alttadır
       const oran = L[sat] ? kal / L[sat].length : 0; u.uGos.value.set(sat - taban, goster >= top ? 2 : 0.5 + ((oran - 0.5) * (gen[sat] || 0)) / c.width + 0.02);
       if (goster >= top && bitti && !(konusma && kim === 'jarvis')) sonra += dt; else sonra = 0;
-      u.uOrt.value = yumusa(u.uOrt.value, L.length && sonra < 4 ? 1 : 0, dt, sonra >= 4 ? 0.18 : 0.06); mesh.visible = u.uOrt.value > 0.01; if (sonra > 6) { L = []; metin = ''; kim = null; sonra = 0; } } };
+      u.uOrt.value = yumusa(u.uOrt.value, L.length && sonra < 4 && !J.panel?.onay ? 1 : 0, dt, sonra >= 4 ? 0.18 : 0.06); mesh.visible = u.uOrt.value > 0.01; if (sonra > 6) { L = []; metin = ''; kim = null; sonra = 0; } } };
 }

@@ -13,7 +13,7 @@ Müzik, YouTube, WhatsApp vb. yapar. El takibi ÇOK iyi olacak: elle havalı har
   Görsel dil: buz mavisi ışık çizgileri + amber vurgu, ince teknik geometri, Saira Condensed başlık. "Yapay zekâ şablonu" gibi durmasın: rastgele
   süs yazıları, sahte sayılar, anlamsız grafikler yok. Ekrandaki her bilgi GERÇEK olsun (saat, köprü durumu, ses seviyesi, baş yönü…).
 - Anahtar, jeton, şifre koda/depoya/günlüğe yazılmaz. Sayfa herkese açık: eşleşmemiş biri hiçbir şey yapamamalı.
-- Birine mesaj göndermeden önce MUTLAKA sesli + ekranda onay. Testte gerçek kişiye/servise hiçbir şey gönderme.
+- Birine mesaj göndermeden önce MUTLAKA sesli + ekranda onay. Aynı anda tek onay açık olur; sesle yalnız açık "gönder" geçer ("evet", "tamam" yetmez); VR'dan çıkınca onay düşer. Testte gerçek kişiye/servise hiçbir şey gönderme.
 - Performans (Quest 3, 72–90 Hz, iki göz): toplam ≤ 80 çizim çağrısı, kare başına nesne üretme yok (vektörleri modül başında ayır), tuval dokusu
   yalnızca içerik değişince, saniyede en çok ~10 tuval çizimi, post-process yok, gerçek zamanlı gölge yok. `J.durum.kalite===0` ise süsü azalt.
 - Konfor: HUD 1.0–1.6 m uzakta, önemli bilgi yatayda ±28°, dikeyde +16°/−20° içinde, ortası (±9°) BOŞ kalır. En küçük yazı x-yüksekliği ≥0.55°

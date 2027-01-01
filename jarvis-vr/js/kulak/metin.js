@@ -2,17 +2,20 @@
 const HARF = { ı: 'i', ğ: 'g', ü: 'u', ş: 's', ö: 'o', ç: 'c', â: 'a', î: 'i', û: 'u' };
 export const sade = s => String(s ?? '').toLocaleLowerCase('tr').normalize('NFC').replace(/[ığüşöçâîû]/g, h => HARF[h]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
+// Göndermek için açık bir fiil şart: odadaki birinin ya da televizyonun "evet", "tamam" demesi yetmez.
+const GONDER = /^(gonder|gonderebilirsin|gondersene|yolla|yollayabilirsin|onayliyorum|onayla|onayladim)$/, YAP = /^(yap|yapabilirsin|ac|acabilirsin|onayliyorum|onayla|onayladim)$/;
 const EVET = new Set('evet evett gonder gonderebilirsin gondersene yolla yollayabilirsin tamam tamamdir olur onayliyorum onayla onayladim yes ok okey'.split(' '));
 const HAYIR = new Set('hayir vazgec vazgectim iptal dur gonderme yollama olmaz istemiyorum no'.split(' '));
 const DOLGU = new Set('jarvis efendim lutfen hadi haydi kanki kanka knk simdi hemen bunu onu mesaji ya be abi tabi tabii et'.split(' ')); // anlamı değiştirmeyen sözler
 // Yalnız baştan sona tanınan sözler evet sayılır; tanınmayan TEK sözcük bile "belirsiz" yapar. Yanlış "evet" bir mesaj gönderir, yanlış "belirsiz" yalnızca yeniden sordurur.
-export function onayCoz(metin) { // → 'evet' | 'hayir' | null
+export function onayCoz(metin, tur = 'whatsapp') { // → 'evet' | 'hayir' | null
+  const fiil = tur === 'whatsapp' ? GONDER : YAP;
   if (/\?\s*$/.test(String(metin ?? ''))) return null; // "tamam?" bir soru
   const s = sade(metin).split(' ').filter(Boolean); if (!s.length || s.length > 8) return null;
   let e = 0, h = 0, yabanci = 0, kesinEvet = 0;
-  for (const k of s) { if (EVET.has(k)) { e++; if (!/^(tamam|tamamdir|ok|okey|olur)$/.test(k)) kesinEvet++; } else if (HAYIR.has(k)) h++; else if (!DOLGU.has(k)) yabanci++; }
+  for (const k of s) { if (EVET.has(k) || fiil.test(k)) { e++; if (!/^(tamam|tamamdir|ok|okey|olur)$/.test(k)) kesinEvet++; } else if (HAYIR.has(k)) h++; else if (!DOLGU.has(k)) yabanci++; }
   if (s.includes('et') && !s.includes('iptal')) yabanci++; // "et" yalnız "iptal et" içinde anlamlı
-  if (e && !h && !yabanci) return 'evet';
+  if (e && !h && !yabanci) return s.some(k => fiil.test(k)) ? 'evet' : null;
   if (h && !yabanci && !kesinEvet) return 'hayir'; // "tamam iptal" da hayırdır
   return null;
 }

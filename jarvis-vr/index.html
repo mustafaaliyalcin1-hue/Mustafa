@@ -3,4 +3,13 @@
 <title>Jarvis VR</title><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#04101a">
 <link rel="stylesheet" href="css/stil.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
-<body><main id="kabuk"></main><script type="module" src="js/ana.js"></script></body></html>
+<body><main id="kabuk"></main>
+<script>
+// Açılış yarıda kalırsa boş ekran yerine neden yazsın
+(function () {
+  function yaz(n) { if (window.__hazir) return; var k = document.getElementById('kabuk'), gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { /* yok */ }
+    k.setAttribute('data-hata', gl ? 'Jarvis açılamadı. Sayfayı yenile. (' + n + ')' : 'Bu tarayıcı 3B çizemiyor. Bağlantıyı Quest 3’ün kendi tarayıcısında aç.'); }
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') yaz('dosya inmedi'); else if (e.message) yaz(String(e.message).slice(0, 90)); }, true);
+  addEventListener('unhandledrejection', function (e) { yaz(String(e.reason && e.reason.message || e.reason).slice(0, 90)); });
+})();
+</script><script type="module" src="js/ana.js"></script></body></html>

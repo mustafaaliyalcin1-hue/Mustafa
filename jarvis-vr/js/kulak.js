@@ -67,20 +67,21 @@ export default function kur(J) {
     J.durumAyarla('bos'); if (ses) { bus.emit('bildirim', { metin: 'Seni duyamadım.', tur: 'bilgi', sure: 2.5 }); bus.emit('konus:klip', { ad: 'duyamadim' }); }
   }
 
-  // ---- sesli onay: yalnız açık "evet" gönderir
+  // ---- sesli onay: yalnız ekrandaki onay açıkken, açık bir "gönder" / "yap" geçer
   const konusmaBitsin = async (enCok = 120000) => { const son = performance.now() + enCok; while ((konusuyor || konusmaBekliyor) && performance.now() < son) await bekle(80); };
   async function onaySor(o) {
-    const ben = onay = { id: o.id, no, soruldu: 0, // no: bundan önce başlamış bir sözdeki "evet" bu onaya sayılmaz
+    const ben = onay = { id: o.id, tur: o.tur, no, soruldu: 0, // no: bundan önce başlamış bir sözdeki "evet" bu onaya sayılmaz
       gecerli: true, son: performance.now() };
     if (d) iptal(); await bekle(700); // soruyu söyleyecek olan (beyin ya da ses.js) araya girsin
     await konusmaBitsin(); if (onay !== ben || !ben.gecerli || d) return; await onayDinle(ben);
   }
-  async function onayDinle(ben) { await bekle(180); if (onay !== ben || d || konusuyor || konusmaBekliyor) return; ben.son = performance.now(); await basla({ kaynak: 'onay', onayIcin: true }); }
+  const ekranda = id => durum.xr || durum.mod === 'onizleme' ? !J.panel || J.panel.onay === id : false;
+  async function onayDinle(ben) { await bekle(180); if (onay !== ben || !ekranda(ben.id) || d || konusuyor || konusmaBekliyor) return; ben.son = performance.now(); await basla({ kaynak: 'onay', onayIcin: true }); }
   async function onayYanit(metin) {
-    const ben = onay, k = onayCoz(metin);
+    const ben = onay, c = onayCoz(metin, ben.tur), k = c === 'evet' && !ekranda(ben.id) ? null : c;
     if (k) { onay = null; J.durumAyarla('bos'); bus.emit('onay:cevap', { id: ben.id, evet: k === 'evet', kaynak: 'ses' }); return; }
     J.durumAyarla('bos');
-    if (ben.soruldu++ < 1) { konusmaBekliyor = true; bus.emit('konus', { metin: 'Evet mi, hayır mı?' }); await bekle(150); await konusmaBitsin(8000); if (onay === ben) await onayDinle(ben); return; }
+    if (ben.soruldu++ < 1) { konusmaBekliyor = true; bus.emit('konus', { metin: ben.tur === 'whatsapp' ? 'Göndermek için gönder de, istemiyorsan vazgeç de.' : 'Yapmam için yap de, istemiyorsan vazgeç de.' }); await bekle(150); await konusmaBitsin(8000); if (onay === ben) await onayDinle(ben); return; }
     ben.gecerli = false; // ikinci kez de belirsiz: sesle onay kapanır, soru ekranda durur. Sonraki bir "evet" yanlış soruya gitmesin.
     bus.emit('bildirim', { metin: 'Anlayamadım; göndermiyorum. Yanıtı ekrandan seçebilirsin.', tur: 'uyari', sure: 5 });
   }
@@ -111,7 +112,7 @@ export default function kur(J) {
   bus.on('sor', () => { if (onay) onay.gecerli = false; }); // araya başka söz girdi: bundan sonraki "evet" o onaya ait sayılmaz
   bus.on('ayar:degisti', ({ ad }) => { if (ad === 'uyandirma') uyandirmaAyarla(); });
   bus.on('xr:basladi', () => { gizli = false; uyandirmaIste() && mikrofonAc(); });
-  bus.on('xr:bitti', () => { iptal(); uyIstendi && mik.yolla({ tip: 'uyandirma', acik: false }); uyIstendi = false; mik.birak(); });
+  bus.on('xr:bitti', () => { onay = null; iptal(); uyIstendi && mik.yolla({ tip: 'uyandirma', acik: false }); uyIstendi = false; mik.birak(); });
   bus.on('xr:gorunurluk', v => { const g = v.durum === 'hidden'; if (g === gizli) return; gizli = g; if (g && d) iptal(); uyandirmaAyarla(); });
 
   const api = {

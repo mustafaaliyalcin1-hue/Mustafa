@@ -213,7 +213,10 @@ export default function kur(J) {
 
   // ---- onay: içerik sunucuda saklı; buradan yalnız kimlik ve evet/hayır gider
   const onaylar = new Map();
+  const onaylariBirak = kaynak => { for (const id of [...onaylar.keys()]) bus.emit('onay:cevap', { id, evet: false, kaynak }); };
+  bus.on('xr:bitti', () => onaylariBirak('cikis')); // gözlük çıkınca açık onay kalmasın
   function onaySor(o) {
+    onaylariBirak('yeni'); // aynı anda tek onay: ekranda görünen neyse sorulan da o
     onaylar.set(o.id, { tur: o.tur, kime: o.kime });
     bus.emit('onay:sor', { id: o.id, tur: o.tur, baslik: o.baslik, ...(o.kime ? { kime: o.kime } : {}), metin: o.metin, evet: o.tur === 'whatsapp' ? 'Gönder' : 'Yap', hayir: 'Vazgeç' });
     const uzun = o.metin.length > 350, m = uzun ? o.metin.slice(0, 350).replace(/\s\S*$/, '') + '. Devamı ekranda' : o.metin.replace(/[.\s]+$/, '');
@@ -224,7 +227,8 @@ export default function kur(J) {
     if (evet === true) J.durumAyarla('dusunuyor');
     try {
       const r = await istek('/api/vr/onay', { method: 'POST', body: { id, evet: evet === true } }); if (r.status === 401) return bosal();
-      const v = await r.json().catch(() => ({})); if (kaynak === 'sure') return bosal();
+      const v = await r.json().catch(() => ({})); if (kaynak === 'yeni') return; if (kaynak === 'cikis') return bosal();
+      if (kaynak === 'sure') { bildir(o.tur === 'whatsapp' ? 'Süre doldu, göndermedim.' : 'Süre doldu, yapmadım.', 'uyari'); return bosal(); }
       if (evet === true) { bildir(v.metin || (v.tamam ? 'Tamam' : 'Olmadı'), v.tamam ? 'iyi' : 'hata'); bus.emit('efekt', { ad: v.tamam ? 'onay' : 'hata' }); }
       jarvisDer(v.metin || (v.tamam ? 'Tamam efendim.' : 'Olmadı efendim.'));
     } catch { if (evet === true) jarvisDer(o.tur === 'whatsapp' ? 'Bağlantı koptu; gittiğinden emin değilim. Yeniden göndermeden WhatsApp’a bak.' : 'Bağlantı koptu, sonucu alamadım.'); else bosal(); } // kendiliğinden yeniden deneme YOK
