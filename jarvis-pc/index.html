@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jarvis</title><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#04101a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2304101a' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%238fe9ff' stroke-width='3' stroke-linecap='round' d='M4 13Q16 5 28 13M4 20q6-6 12 0t12 0'/%3E%3C/svg%3E">
+<!-- Her yayında sürüm klasörü değişir (s1, s2, …): tarayıcı eski ve yeni dosyaları karıştıramaz. Üç yer: bu dosyada iki satır, surum.json -->
+<link rel="stylesheet" href="s1/css/stil.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
+<body><main id="kabuk"></main>
+<script>
+window.SURUM = 's1';
+// Bu sayfanın kendisi önbellekten eski geldiyse bir kez tazelenir
+fetch('surum.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+  if (!v || v.surum === SURUM) return; var u = new URL(location.href); if (u.searchParams.get('s') === v.surum) return; u.searchParams.set('s', v.surum); location.replace(u.href);
+}).catch(function () {});
+// Açılış yarıda kalırsa boş ekran yerine neden yazsın
+(function () {
+  function yaz(n) { if (window.__hazir) return; var k = document.getElementById('kabuk'), gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { /* yok */ }
+    k.style.cssText = 'min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center'; k.textContent = gl ? 'Jarvis açılamadı. Sayfayı yenile. (' + n + ')' : 'Bu tarayıcı 3B çizemiyor. Chrome ya da Edge ile aç, ayarlardan “Kullanılabilir olduğunda grafik hızlandırmayı kullan” seçeneğini aç.'; }
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') yaz('dosya inmedi'); else if (e.message) yaz(String(e.message).slice(0, 90)); }, true);
+  addEventListener('unhandledrejection', function (e) { yaz(String(e.reason && e.reason.message || e.reason).slice(0, 90)); });
+})();
+</script><script type="module" src="s1/js/ana.js"></script></body></html>

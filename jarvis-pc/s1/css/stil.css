@@ -1,0 +1,116 @@
+/* Jarvis bilgisayar sürümü. Karanlık vizör; buz mavisi ışık, amber yalnızca vurgu. */
+@font-face{font-family:"Saira Condensed";font-weight:600;font-display:swap;src:url(../../fonts/saira-condensed-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC}
+@font-face{font-family:"Saira Condensed";font-weight:600;font-display:swap;src:url(../../fonts/saira-condensed-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:"Saira Condensed";font-weight:800;font-display:swap;src:url(../../fonts/saira-condensed-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC}
+@font-face{font-family:"Saira Condensed";font-weight:800;font-display:swap;src:url(../../fonts/saira-condensed-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:"Saira";font-weight:400;font-display:swap;src:url(../../fonts/saira-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC}
+@font-face{font-family:"Saira";font-weight:400;font-display:swap;src:url(../../fonts/saira-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:"Saira";font-weight:600;font-display:swap;src:url(../../fonts/saira-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC}
+@font-face{font-family:"Saira";font-weight:600;font-display:swap;src:url(../../fonts/saira-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+
+:root{--zemin:#04101a;--yazi:#eafaff;--ikinci:#a3c3cf;--buz:#8fe9ff;--ana:#37c8ff;--amber:#ffb454;--uyari:#ff8b85;--cizgi:#17384a;--kenar:clamp(20px,5vw,72px);--en:1120px;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+html{background:var(--zemin);-webkit-text-size-adjust:100%}
+body{color:var(--yazi);font:400 18px/1.55 Saira,system-ui,sans-serif;min-height:100vh}
+[hidden]{display:none!important}
+h1,h2,h3,p,ul{margin:0;padding:0}
+p{text-wrap:pretty}
+#kabuk:empty::before{content:"Jarvis yükleniyor";position:fixed;inset:0;display:grid;place-items:center;color:var(--ikinci)}
+
+.sayfa{overflow-x:clip}
+.giris{position:relative;min-height:min(100svh,960px);display:flex;align-items:flex-end;isolation:isolate}
+.manzara{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.giris::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(to top,var(--zemin) 0,rgb(4 16 26/.93) 26%,rgb(4 16 26/.55) 44%,transparent 66%)}
+.giris-ic{width:100%;max-width:calc(var(--en) + 2*var(--kenar));margin:0 auto;padding:0 var(--kenar) clamp(28px,6vh,64px)}
+h1{font:800 clamp(104px,23vw,248px)/.78 "Saira Condensed",sans-serif;letter-spacing:-.022em;margin-left:-.035em}
+.tanim{max-width:33em;margin-top:clamp(18px,3vh,30px);font-size:clamp(18px,1.9vw,21px);color:#cfe6ee;text-wrap:pretty}
+.adres{margin-top:12px;font:600 clamp(20px,2.4vw,28px)/1.25 "Saira Condensed",sans-serif;color:var(--amber);overflow-wrap:anywhere;user-select:all}
+.dugmeler{display:flex;flex-wrap:wrap;gap:14px;margin-top:26px}
+button{font:600 19px/1 Saira,system-ui,sans-serif;color:var(--yazi);border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default;opacity:.55}
+.ana{min-height:84px;min-width:min(100%,400px);padding:0 46px 0 32px;text-align:left;font:800 clamp(30px,3.2vw,36px)/1 "Saira Condensed",sans-serif;color:#03202d;background:var(--buz);clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);transition:background-color .16s}
+.ana:hover:not(:disabled){background:#c8f5ff}.ana:active:not(:disabled){background:var(--ana)}
+.ikinci{min-height:56px;padding:0 26px;box-shadow:inset 0 0 0 1.5px #3d7188;background:rgb(4 16 26/.6);transition:background-color .16s,box-shadow .16s}
+.dugmeler .ikinci{min-height:84px;padding:0 34px;font-size:21px}
+.ikinci:hover:not(:disabled){background:#0b2c3d;box-shadow:inset 0 0 0 1.5px var(--buz)}
+.ikinci.dolu{background:#0e3a50}.ikinci.dolu:hover{background:#14506d}
+.ikinci.tehlike{box-shadow:inset 0 0 0 1.5px var(--uyari);color:var(--uyari)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:4px}
+.ana:focus-visible{outline:0;box-shadow:inset 0 0 0 5px #04101a}
+.durum-yazi{min-height:1.55em;margin-top:12px;color:var(--ikinci)}
+.durum-yazi[data-tur=hata]{color:var(--uyari)}
+
+.bolum{max-width:calc(var(--en) + 2*var(--kenar));margin:0 auto;padding:clamp(36px,6vh,64px) var(--kenar) 0}
+.bolum:last-child{padding-bottom:96px}
+h2{font:800 clamp(34px,4vw,46px)/1 "Saira Condensed",sans-serif;margin-bottom:18px}
+h3{font:600 25px/1.15 "Saira Condensed",sans-serif}
+.kucuk{font-size:16px;color:var(--ikinci);max-width:42em}
+a{color:var(--buz);text-underline-offset:4px;overflow-wrap:anywhere}
+.esles p{max-width:36em}.esles button{margin-top:18px}
+.kod{display:flex;gap:.28em;font:800 clamp(96px,22vw,208px)/.95 "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--buz);margin:14px 0 10px;user-select:all}
+.bagli{max-width:calc(var(--en) + 2*var(--kenar));margin:0 auto;padding:28px var(--kenar) 0;color:var(--amber)}
+.bagli[data-iyi=true]{color:var(--buz)}
+
+.hareketler{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));column-gap:44px}
+.hareketler li{display:flex;gap:22px;align-items:center;padding:16px 0;border-top:1px solid var(--cizgi)}
+.hareketler p{color:var(--ikinci);font-size:17px;line-height:1.42;margin-top:4px}
+.hareketler svg{width:116px;height:108px;flex:none;overflow:hidden}
+.hareketler path,.hareketler circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hareketler .kontur path{stroke:var(--yazi);fill:var(--yazi)}.hareketler .dolgu path{stroke:#0d3244;fill:#0d3244}
+.hareketler .kontur path:not([d$=Z]),.hareketler .dolgu path:not([d$=Z]){fill:none}
+.hareketler .isik{stroke:var(--ana);stroke-width:2.6}.hareketler .amber{stroke:var(--amber);stroke-width:2.6}.hareketler .soluk{opacity:.55}
+.hareketler+.kucuk{border-top:1px solid var(--cizgi);padding-top:18px;max-width:none}
+
+.ayar{display:flex;justify-content:space-between;align-items:center;gap:24px;min-height:84px;padding:14px 0;border-top:1px solid var(--cizgi)}
+label.ayar{cursor:pointer}
+.ayar b{display:block;font-weight:600;font-size:19px}.ayar small{display:block;font-size:16px;color:var(--ikinci)}
+input[type=checkbox]{appearance:none;flex:none;width:76px;height:42px;margin:0;background:#12303f;box-shadow:inset 0 0 0 1.5px #3d7188;cursor:pointer;position:relative;transition:background-color .18s}
+input[type=checkbox]::after{content:"";position:absolute;left:6px;top:6px;width:30px;height:30px;background:var(--ikinci);transition:transform .18s,background-color .18s}
+input[type=checkbox]:checked{background:#0e5a7c;box-shadow:inset 0 0 0 1.5px var(--buz)}
+input[type=checkbox]:checked::after{transform:translateX(34px);background:var(--buz)}
+input[type=range]{appearance:none;flex:0 1 320px;min-width:130px;height:48px;margin:0;background:linear-gradient(90deg,var(--buz) var(--dolu,80%),#1b4357 0) center/100% 6px no-repeat;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:42px;background:var(--buz);border:0}
+input[type=range]::-moz-range-thumb{width:22px;height:42px;background:var(--buz);border:0;border-radius:0}
+
+/* Jarvis açık: 3B sahne tam ekran, altta ince kumanda çubuğu */
+.tuval{position:fixed;inset:0;display:block;touch-action:none;outline:0}
+#kamera-arka{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);filter:brightness(.5) saturate(.7);z-index:-1}
+body:not(.kamera-arkada) #kamera-arka{display:none}
+.acik{overflow:hidden}.acik .sayfa{display:none}.acik.kamera-arkada{background:none}
+.cubuk{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;align-items:stretch;gap:2px;max-width:calc(100vw - 20px);transition:opacity .5s}
+.bosta .cubuk{opacity:.28}.cubuk:hover,.cubuk:focus-within{opacity:1}.bosta .tuval{cursor:none!important}
+.cubuk button,.cubuk input{height:44px;background:rgb(6 24 35/.86);font:600 16px/1 Saira,system-ui,sans-serif;white-space:nowrap}
+.cubuk button{display:flex;align-items:center;gap:8px;padding:0 14px;transition:background-color .15s}
+.cubuk button:first-child{clip-path:polygon(12px 0,100% 0,100% 100%,0 100%,0 12px);padding-left:18px}.cubuk button:last-child{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);padding-right:18px}
+.cubuk button:hover{background:#0f4058}.cubuk button[aria-pressed=true]{color:var(--buz)}.cubuk [data-dinle][aria-pressed=true]{background:var(--buz);color:#03202d}
+.cubuk svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cubuk form{display:flex;flex:1 1 300px;min-width:110px}.cubuk input{width:clamp(110px,22vw,340px);flex:1;min-width:0;border:0;padding:0 16px;color:var(--yazi);font-weight:400;outline-offset:-3px}
+.cubuk input::placeholder{color:var(--ikinci)}.cubuk :focus-visible{outline-offset:-3px}
+@media (max-width:900px){.cubuk button span{display:none}}
+
+/* YouTube penceresi: ortadaki boş alana sığar, saat ve bağlantı yazıları açıkta kalır */
+#video-pencere{position:fixed;z-index:15;left:50%;top:47%;transform:translate(-50%,-50%);width:min(44vw,calc((100vh - 250px)*1.6));min-width:min(440px,94vw);background:#04101a;box-shadow:0 0 0 1.5px #3d7188,0 18px 60px rgb(0 0 0/.6);resize:horizontal;overflow:hidden}
+#video-pencere.buyuk{left:0!important;top:0!important;transform:none!important;width:100vw!important;height:100vh;display:flex;flex-direction:column;z-index:30}
+#video-pencere.buyuk .vp-cerceve{flex:1;aspect-ratio:auto}
+#video-pencere.yanda{left:auto;right:14px;top:14px;transform:none;width:min(26vw,calc((29vh - 40px)*1.78));min-width:230px}#video-pencere.yanda .vp-ust a{display:none}
+#video-pencere.onayda{opacity:.16;pointer-events:none}
+.vp-ust{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 16px;cursor:move;touch-action:none}
+.vp-ust h2{flex:1;min-width:0;margin:0;font:600 20px/1.2 "Saira Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-ust button,.vp-ust a{height:40px;padding:0 12px;display:flex;align-items:center;font:600 15px/1 Saira,sans-serif;color:var(--yazi);text-decoration:none;white-space:nowrap}.vp-ust button:hover,.vp-ust a:hover{background:#0f4058}
+.vp-not{padding:0 16px;color:var(--amber);font-size:16px}.vp-not:not(:empty){padding-bottom:10px}
+.vp-cerceve{aspect-ratio:16/9;background:#000}.vp-cerceve iframe{width:100%;height:100%;border:0;display:block}
+
+.tuslar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:44px;margin:0 0 18px}
+.tuslar div{display:flex;align-items:center;gap:18px;padding:14px 0;border-top:1px solid var(--cizgi)}.tuslar dt{flex:0 0 118px}.tuslar dd{margin:0}
+kbd{font:600 17px/1 Saira,sans-serif;padding:8px 12px;display:inline-block;background:#0b2635;box-shadow:inset 0 0 0 1.5px #3d7188;color:var(--buz)}
+
+@media (max-width:640px){
+  .ana,.dugmeler .ikinci{width:100%;text-align:left}.dugmeler .ikinci{min-height:64px}
+  .hareketler li{gap:16px}.hareketler svg{width:96px;height:90px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.esles{margin-top:8px}.esles h3{margin-top:18px}.esles .kod{font-size:clamp(84px,16vw,150px)}
+.yollar{margin:8px 0 0;padding-left:1.3em;max-width:44em}.yollar li{margin-top:10px}.yollar b{color:var(--buz)}
+.esles [data-esles-kod]{background:rgb(4 16 26/.88);padding:10px 24px 22px;margin:14px 0 0 -24px;max-width:960px}
