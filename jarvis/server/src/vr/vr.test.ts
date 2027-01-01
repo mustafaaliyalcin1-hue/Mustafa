@@ -488,6 +488,21 @@ test('yeni soru eskisini iptal eder; köprü koparsa yarım cevap kapanır', asy
   assert.equal((await uc).soz, 'Birinci cevap başladı. Cevabın devamı gelmedi efendim.')
 })
 
+test('3B model isteği gözlüğe gider; eylemsiz "açtım" düzeltilir', async () => {
+  let cevap = 'Getiriyorum efendim.\n@@{"eylem":"model_goster","veri":{"ad":"spor"}}\n'
+  const k = await kopru('2.1.0', (m, y) => m.tip === 'istem' && (y({ tip: 'parca', id: m.id, metin: cevap }), y({ tip: 'cevap', id: m.id, cevap: '' })))
+  const r = await sor('garajdaki en hızlı aracı getir')
+  assert.deepEqual(r.bul('eylem').map((o) => [o.ad, o.veri]), [['model_goster', { ad: 'spor' }]])
+  assert.match(k.gelen.find((m) => m.tip === 'istem')!.istem, /model_goster/)
+  cevap = 'Açtım efendim.'
+  assert.match((await sor('spor araba modelleri getir')).soz, /Düzeltiyorum efendim/)
+  cevap = 'Pencereyi açmanı öneririm, hava güzel.'
+  assert.doesNotMatch((await sor('sence pencereyi açayım mı')).soz, /Düzeltiyorum/)
+  cevap = 'x\n@@{"eylem":"model_goster","veri":{"ad":"ferrari"}}\n'
+  assert.equal((await sor('ferrariyi getir')).bul('eylem').length, 0) // tanınmayan ad atılır
+  await k.kapat()
+})
+
 test('bilgisayardaki Claude oturumu bitmişse ne yapılacağı söylenir; basit sorular çalışmayı sürdürür', async () => {
   for (const [surum, kalip] of [['2.0.0', /oturumu bitmiş.*claude auth login/], ['2.1.0', /oturumu bitmiş.*açılan Claude sayfasında izin ver/]] as const) {
     const k = await kopru(surum, (m, y) => m.tip === 'istem' && y({ tip: 'hata', id: m.id, hata: 'Claude Code oturumu açık değil ya da yetki hatası' }))

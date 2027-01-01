@@ -51,6 +51,10 @@ export const GOZLUK = {
   // 0 saniye: zamanlayıcıyı iptal et
   zamanlayici: z.object({ saniye: z.coerce.number().int().min(0).max(86_400), ad: metin(60).optional().default('') }),
   not_ekle: z.object({ metin: dolu(500) }),
+  // Elle tutulan 3B modeller (js/model/katalog.js ile aynı adlar)
+  model_goster: z.object({ ad: z.enum(['sedan', 'spor', 'suv', 'taksi', 'polis', 'ambulans', 'moto', 'gunes', 'dunya', 'disli']) }),
+  modelleri_goster: bos,
+  model_kaldir: bos,
   cikis: bos,
 } as const
 /** Bilgisayarda (köprü v2) yapılacaklar */

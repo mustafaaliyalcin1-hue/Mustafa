@@ -56,7 +56,9 @@ const GOZLUK_LISTESI = `Gözlükte (her zaman çalışır):
 - radyo_ac {"sorgu":"tür ya da istasyon adı"}, radyo_dur {}, muzik_ses {"seviye":0..1}
 - youtube_ac {"sorgu":"aranacak video"} (Mali videoyu gözlükte izler; "YouTube'dan … aç" denince bunu kullan)
 - zamanlayici {"saniye":300,"ad":"makarna"} (saniye 0: iptal), not_ekle {"metin":"…"}
-- ekran_ac {} / ekran_kapat {} (bilgisayar ekranını gözlükte göster)`
+- ekran_ac {} / ekran_kapat {} (bilgisayar ekranını gözlükte göster)
+- model_goster {"ad":"sedan|spor|suv|taksi|polis|ambulans|moto|gunes|dunya|disli"} (odada elle tutulan 3B hologram; "spor araba modeli getir" gibi sözler bilgisayar işi DEĞİL, budur. Yalnız bu on model var: istenen yoksa en yakınını aç ve farkı söyle, örneğin Ferrari istenirse "Ferrari modelim yok, spor arabayı getiriyorum."), modelleri_goster {} (model seçme paneli), model_kaldir {}
+Dürüstlük: eylem satırı yazmadığın bir işi yaptım, açtım, getirdim deme. Eylem yazınca da bitmiş gibi değil "açıyorum", "getiriyorum" de; sonucu gözlük ya da bilgisayar kendisi bildirir. Listelerde olmayan bir iş istenirse yapamadığını açıkça söyle.`
 const PC_LISTESI = `Mali'nin bilgisayarında:
 - muzik {"sorgu":"şarkı/sanatçı"} (şarkı, sanatçı, liste çalma; Mali kaynağı söylerse "kaynak":"spotify" ya da "youtube" ekle, söylemezse ekleme; çaldığını sistem haber verir, sen "çalıyor" deme, "Açıyorum" de), youtube {"sorgu":"…"} (yalnız "bilgisayarda" derse), medya {"komut":"oynat|duraklat|sonraki|onceki"}, ses {"seviye":0..100} ya da {"degisim":-10}
 - site_ac {"adres":"https://…"}, uygulama_ac {"ad":"Spotify"}
@@ -130,6 +132,12 @@ export function youtubeIstegi(s: string): string | null {
   return null
 }
 
+/** İş istenmiş, "açtım" denmiş ama hiçbir eylem çıkmamış: kullanıcıyı yanıltma */
+export const bosVaat = (istek: string, cevap: string) =>
+  /(^|\s)(aç|getir|göster|çal|kapat|başlat|gönder|yolla|oynat)(ar mısın|er misin|ir misin|sana|sene)?[.!?]*$/iu.test(istek.trim()) &&
+  /(^|\s)(açtım|açıyorum|getirdim|getiriyorum|gösterdim|gösteriyorum|başlattım|başlatıyorum|çalıyorum|kapattım|kapatıyorum|gönderdim|oynatıyorum)(?![\p{L}])/iu.test(cevap) &&
+  !/(açamadım|açamıyorum|getiremedim|yapamam|yapamıyorum|yok efendim)/iu.test(cevap)
+
 export async function vrSor(g: Girdi): Promise<void> {
   const { cihaz, metin, signal, log } = g
   let soylenen = ''
@@ -141,6 +149,7 @@ export async function vrSor(g: Girdi): Promise<void> {
   const soyle = (m: string) => yay({ tip: 'parca', metin: m })
   const isler: Promise<unknown>[] = []
   let eylemSayisi = 0
+  let sahneSayisi = 0
   let onayVar = false
   let guncelleSoylendi = false
 
@@ -213,6 +222,7 @@ export async function vrSor(g: Girdi): Promise<void> {
     const k = j as { eylem?: unknown; sahne?: unknown; veri?: unknown }
     if (signal.aborted) return
     if (typeof k.sahne === 'string') {
+      sahneSayisi++
       const arac = SAHNE_ADI[k.sahne] || k.sahne
       isler.push(sahneyeCevir({ arac, veri: k.veri }).then((s) => s && yay({ tip: 'sahne', sahne: s.scene, veri: s.data })).catch(() => {}))
       return
@@ -258,6 +268,7 @@ export async function vrSor(g: Girdi): Promise<void> {
       await kopruIstem(vrIstemi(metin, gecmis, g.baglam), (p) => a.besle(p), signal)
       a.bitir()
       await islerBitsin()
+      if (!eylemSayisi && !sahneSayisi && bosVaat(metin, soylenen)) soyle('Düzeltiyorum efendim: bunu yapacak bir komut çalışmadı, ekranda bir şey açılmadı.')
       if (!soylenen && !eylemSayisi) soyle('Tamam efendim.')
       return hatirla(cihaz, metin, soylenen)
     } catch (e) {
