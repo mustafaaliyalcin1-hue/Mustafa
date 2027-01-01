@@ -27,7 +27,7 @@ export const sade = (s) => String(s ?? '').normalize('NFC').toLocaleLowerCase('t
 const sozluk = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k, d]) => k && typeof d === 'string' && d)) : {})
 
 /**
- * ayar.json: { sunucu, sifre, model?, efor?, tazeleme?, muzik?: 'youtube'|'ytmusic'|'spotify',
+ * ayar.json: { sunucu, sifre, model?, efor?, tazeleme?, muzik?: 'otomatik'|'youtube'|'ytmusic'|'spotify',
  *              uygulamalar?: {ad: program ya da adres}, rehber?: {"takma ad": "WhatsApp'taki ad"}, chrome?: yol }
  */
 export function ayarlariOku() {
@@ -43,7 +43,7 @@ export function ayarlariOku() {
     model: typeof d.model === 'string' ? d.model.trim() : undefined,
     efor: typeof d.efor === 'string' ? d.efor.trim() : undefined,
     tazeleme: Number.isInteger(d.tazeleme) ? d.tazeleme : undefined,
-    muzik: ['youtube', 'ytmusic', 'spotify'].includes(d.muzik) ? d.muzik : 'youtube',
+    muzik: ['youtube', 'ytmusic', 'spotify'].includes(d.muzik) ? d.muzik : 'otomatik', // otomatik: Spotify kuruluysa Spotify, değilse YouTube
     uygulamalar: sozluk(d.uygulamalar),
     rehber: sozluk(d.rehber),
     chrome: typeof d.chrome === 'string' ? d.chrome : '',

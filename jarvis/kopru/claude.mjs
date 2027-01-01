@@ -20,7 +20,7 @@ const BOSTA_MS = 30 * 60_000 // ısıtılmış süreç bu kadar boş kalırsa ye
 const DINLENME_MS = 30 * 60_000 // akış yolu desteklenmiyorsa bu kadar süre denenmez
 const MODEL_DINLENME_MS = 6 * 3600_000
 
-const TEMEL = process.env.KOPRU_CLAUDE || 'claude'
+export const TEMEL = process.env.KOPRU_CLAUDE || 'claude'
 const WEB = '--tools "WebSearch,WebFetch" --allowedTools "WebSearch,WebFetch" --no-session-persistence --strict-mcp-config'
 export const CLAUDE_KOMUTU = process.env.KOPRU_CLAUDE_KOMUT || `${TEMEL} -p --output-format json ${WEB}`
 
@@ -33,7 +33,7 @@ export function modelSec(istenen, ayar) {
   return modelGecerli(ayar) ? ayar : VARSAYILAN_MODEL
 }
 const eforGecerli = (e) => ['low', 'medium', 'high', 'xhigh', 'max'].includes(e)
-const secenek = (model, efor) => (modelGecerli(model) ? ` --model ${model}` : '') + (eforGecerli(efor) ? ` --effort ${efor}` : '')
+export const secenek = (model, efor) => (modelGecerli(model) ? ` --model ${model}` : '') + (eforGecerli(efor) ? ` --effort ${efor}` : '')
 export const akisKomutu = (model, efor) => `${TEMEL} -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages ${WEB}${secenek(model, efor)}`
 
 // ------------------------------------------------------------------ süreç
@@ -372,11 +372,11 @@ export async function kromIsi(o) {
   const r = await kromIsiBir(o)
   return r.model && o.model && !r.aracSayisi ? kromIsiBir({ ...o, model: '' }) : r
 }
-function kromIsiBir({ istem, sure, cwd, signal, izle = () => {}, soyle = () => {}, ...komut }) {
+function kromIsiBir({ komutYap = kromKomutu, istem, sure, cwd, signal, izle = () => {}, soyle = () => {}, ...komut }) {
   return new Promise((coz) => {
     const gecici = cwd ? null : geciciKlasor()
     // ENABLE_TOOL_SEARCH=false: tarayıcı araçları baştan yüklü gelsin (araç arama aracı kapalı)
-    const p = surecAc(kromKomutu(komut), { cwd: cwd || gecici, ek: { ENABLE_TOOL_SEARCH: 'false' } })
+    const p = surecAc(komutYap(komut), { cwd: cwd || gecici, ek: komutYap === kromKomutu ? { ENABLE_TOOL_SEARCH: 'false' } : {} })
     const durum = { aracSayisi: 0, kromVar: false }
     let err = ''
     let bitti = false

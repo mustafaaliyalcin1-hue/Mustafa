@@ -6,6 +6,7 @@
  * bilgisayar işlerini yapar. Bağlantı koparsa 10 saniyede bir yeniden dener.
  *   claude.mjs   Claude Code (akışlı hızlı yol, eski tek seferlik yedek, --chrome işleri)
  *   eylemler.mjs müzik, YouTube, medya tuşları, ses, site ve uygulama açma (izinli liste)
+ *   spotify.mjs  Spotify uygulamasında çalma (Claude hesabındaki Spotify bağlantısıyla)
  *   whatsapp.mjs onaylı WhatsApp mesajı ve onaylı görev
  *   yerel.mjs    YouTube sekmesini gözlüğe yansıtan Chrome penceresi
  *   ses-pc.mjs   Windows'un Türkçe sesi · esles.mjs gözlük eşleşme penceresi · win.mjs + win/ PowerShell parçaları
@@ -32,7 +33,7 @@ import { chromeBul, ekranAynasi } from './yerel.mjs'
 export { ayarKlasoru, ayarlariOku, log } from './ayar.mjs'
 export { CLAUDE_KOMUTU, ciktiyiYorumla, claudeyaSor } from './claude.mjs'
 
-export const SURUM = '2.0.0'
+export const SURUM = '2.1.0'
 const YENIDEN_DENE_MS = Number(process.env.KOPRU_YENIDEN_MS) || 10_000
 const EN_UZUN_ISTEM = 400_000
 
@@ -106,6 +107,7 @@ export function baslat(ayar, sorucu, ek = {}) {
   ;(ek.bilgi || windowsBilgisi)().then((b) => {
     belgeler = typeof b.belgeler === 'string' ? b.belgeler : undefined
     yetenek.ses = b.turkceSes === true
+    if (typeof b.spotify === 'boolean') ayar = { ...ayar, spotifyVar: b.spotify }
     if (!durdu) merhaba()
   })
   const model = (m) => modelSec(m?.model, ayar.model)
@@ -165,7 +167,7 @@ export function baslat(ayar, sorucu, ek = {}) {
         await ekran.sinyal(veri)
         return sonuc({ tamam: true })
       }
-      sonuc(await hizliSira(() => eylemYap(ad, veri, { ayar, ekran, ...(ek.ps ? { ps: ek.ps } : {}), ...(ek.dnsCoz ? { dnsCoz: ek.dnsCoz } : {}) })))
+      sonuc(await hizliSira(() => eylemYap(ad, veri, { ayar, ekran, ...(ek.spotify ? { spotify: ek.spotify } : {}), ...(ek.ps ? { ps: ek.ps } : {}), ...(ek.dnsCoz ? { dnsCoz: ek.dnsCoz } : {}) })))
     },
 
     async konus(m) {

@@ -56,7 +56,7 @@ export const GOZLUK = {
 /** Bilgisayarda (köprü v2) yapılacaklar */
 export const BILGISAYAR = {
   youtube: z.union([z.object({ videoId }), z.object({ sorgu: dolu(120) })]),
-  muzik: z.object({ sorgu: dolu(120) }),
+  muzik: z.object({ sorgu: dolu(120), kaynak: z.enum(['spotify', 'youtube']).optional().catch(undefined) }),
   medya: z.object({ komut: z.enum(['oynat', 'duraklat', 'sonraki', 'onceki']) }),
   ses: z.union([z.object({ seviye: z.coerce.number().min(0).max(100) }), z.object({ degisim: z.coerce.number().min(-100).max(100) })]),
   site_ac: z.object({ adres: z.string().transform((s, c) => guvenliAdres(s)?.href ?? (c.addIssue({ code: 'custom', message: 'adres güvenli değil' }), z.NEVER)) }),

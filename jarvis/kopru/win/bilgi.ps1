@@ -1,4 +1,4 @@
-﻿# Köprünün açılışta sorduğu iki şey: Belgeler klasörü nerede, Türkçe ses var mı
+﻿# Köprünün açılışta sorduğu üç şey: Belgeler klasörü nerede, Türkçe ses var mı, Spotify kurulu mu
 $ErrorActionPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $turkce = $false
@@ -12,4 +12,6 @@ if (-not $turkce) {
     $turkce = @((New-Object System.Speech.Synthesis.SpeechSynthesizer).GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -like 'tr*' }).Count -gt 0
   } catch { }
 }
-@{ belgeler = [Environment]::GetFolderPath('MyDocuments'); turkceSes = [bool]$turkce } | ConvertTo-Json -Compress
+# Spotify kurulu mu: masaüstü sürümü "spotify:" adresini kaydeder, Mağaza sürümü paket olarak görünür
+$spotify = (Test-Path 'Registry::HKEY_CLASSES_ROOT\spotify\shell\open\command') -or [bool](Get-AppxPackage -Name '*SpotifyMusic*')
+@{ spotify = [bool]$spotify; belgeler = [Environment]::GetFolderPath('MyDocuments'); turkceSes = [bool]$turkce } | ConvertTo-Json -Compress

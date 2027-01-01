@@ -12,7 +12,7 @@ import { apiyeSor, cevabiCoz, KARMA_SISTEM, SAHNE_ARACLARI, sahneyeCevir, type H
 import { getTool } from '../tools/index.ts'
 import { Ayristirici } from './ayristirici.ts'
 import { eylemDogrula, onayOlustur, siteOnaysizMi, type Eylem, type Onay } from './eylemler.ts'
-import { kopruBagli, kopruEylem, kopruIstem, v2Mi } from './kopru2.ts'
+import { kopruBagli, kopruEylem, kopruIstem, kopruOzet, v2Mi } from './kopru2.ts'
 import { youtubeAra } from './youtube.ts'
 
 export type VrOlay =
@@ -22,6 +22,7 @@ export type VrOlay =
   | { tip: 'eylem'; ad: string; veri: unknown }
   | { tip: 'onay'; id: string; tur: Onay['tur']; baslik: string; kime?: string; metin: string }
   | { tip: 'hata'; metin: string }
+  | { tip: 'bekle' } // bilgisayarda süren iş var: haber yakında
   | { tip: 'son' }
 
 export const KOPRU_GUNCELLE = 'Bunun için bilgisayarındaki köprüyü güncellemen gerekiyor efendim.'
@@ -57,7 +58,7 @@ const GOZLUK_LISTESI = `Gözlükte (her zaman çalışır):
 - zamanlayici {"saniye":300,"ad":"makarna"} (saniye 0: iptal), not_ekle {"metin":"…"}
 - ekran_ac {} / ekran_kapat {} (bilgisayar ekranını gözlükte göster)`
 const PC_LISTESI = `Mali'nin bilgisayarında:
-- muzik {"sorgu":"şarkı/sanatçı"}, youtube {"sorgu":"…"} (yalnız "bilgisayarda" derse), medya {"komut":"oynat|duraklat|sonraki|onceki"}, ses {"seviye":0..100} ya da {"degisim":-10}
+- muzik {"sorgu":"şarkı/sanatçı"} (şarkı, sanatçı, liste çalma; Mali kaynağı söylerse "kaynak":"spotify" ya da "youtube" ekle, söylemezse ekleme; çaldığını sistem haber verir, sen "çalıyor" deme, "Açıyorum" de), youtube {"sorgu":"…"} (yalnız "bilgisayarda" derse), medya {"komut":"oynat|duraklat|sonraki|onceki"}, ses {"seviye":0..100} ya da {"degisim":-10}
 - site_ac {"adres":"https://…"}, uygulama_ac {"ad":"Spotify"}
 - whatsapp {"kime":"kişinin Mali'nin söylediği adı","metin":"gönderilecek mesajın tam metni, Mali'nin ağzından"}
 - gorev {"istek":"bilgisayarda yapılacak işin açık tarifi"} (yukarıdakilerin yetmediği işler)`
@@ -149,6 +150,26 @@ export async function vrSor(g: Girdi): Promise<void> {
     const o = onayOlustur(cihaz, e.ad, e.veri)
     yay({ tip: 'onay', id: o.id, tur: o.tur, baslik: o.baslik, ...(o.kime ? { kime: o.kime } : {}), metin: o.metin })
   }
+  // Spotify'da başlatmak 10-40 sn sürebilir: konuşma beklemesin, sonuç arka plan haberi olarak söylensin
+  const muzikYap = (e: Eylem) => {
+    if (parseFloat(kopruOzet().surum) >= 2.1) yay({ tip: 'eylem', ad: 'panel_ac', veri: { tur: 'medya' } }) // ne çaldığını yalnız yeni köprü söyler
+    const is = kopruEylem(e.ad, e.veri, 75_000).then(
+      (r) => {
+        const soz = (r.veri as { soz?: unknown } | undefined)?.soz
+        if (!r.tamam) return r.hata || 'Müziği açamadım efendim.'
+        return typeof soz === 'string' && soz ? soz : 'Müziği bilgisayarında açtım efendim.'
+      },
+      () => 'Bilgisayarından cevap alamadım efendim; müziğin başladığından emin değilim.',
+    )
+    const temiz = (m: string) => m.replace(/[\n@]/g, ' ').slice(0, 300)
+    isler.push(
+      Promise.race([is, new Promise<null>((r) => setTimeout(r, 4000, null).unref?.())]).then((m) => {
+        if (m !== null) return void soyle(temiz(m))
+        yay({ tip: 'bekle' }) // gözlük sonucu sık sorsun
+        void is.then((x) => haberVer(cihaz, temiz(x)))
+      }),
+    )
+  }
   const pcYap = (e: Eylem) =>
     isler.push(
       kopruEylem(e.ad, e.veri, 25_000)
@@ -185,6 +206,7 @@ export async function vrSor(g: Girdi): Promise<void> {
     if (e.ad === 'gorev') return onayIste(e)
     if (e.ad === 'whatsapp') return onayIste(e) // her mesajdan önce sorulur
     if (e.ad === 'site_ac' && !siteOnaysizMi(String(e.veri.adres), metin)) return onayIste(e)
+    if (e.ad === 'muzik') return muzikYap(e)
     pcYap(e)
   }
   const komut = (j: unknown) => {
@@ -312,6 +334,10 @@ export function haberAl(cihaz: string) {
   haberler.delete(cihaz)
   return h
 }
+const haberVer = (cihaz: string, m: string) => {
+  notDus(cihaz, m)
+  haberler.set(cihaz, [...(haberler.get(cihaz) || []), m].slice(-5))
+}
 const UZUN_IS_MS = Number(process.env.VR_GOREV_BEKLE_MS) || 45_000
 export async function onayiUygula(o: Onay, evet: boolean): Promise<{ tamam: boolean; metin: string }> {
   const wa = o.eylem.ad === 'whatsapp'
@@ -332,8 +358,7 @@ export async function onayiUygula(o: Onay, evet: boolean): Promise<{ tamam: bool
   const s = await Promise.race([is, new Promise<null>((r) => setTimeout(r, UZUN_IS_MS, null).unref?.())])
   if (s) return bitir(s)
   void is.then((x) => {
-    notDus(o.cihaz, x.metin)
-    haberler.set(o.cihaz, [...(haberler.get(o.cihaz) || []), x.metin].slice(-5))
+    haberVer(o.cihaz, x.metin)
   })
   return { tamam: true, metin: wa ? 'Gönderiyorum efendim; bitince haber veririm.' : 'Görev sürüyor efendim; bitince haber veririm.' }
 }

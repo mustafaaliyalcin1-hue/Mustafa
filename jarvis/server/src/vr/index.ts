@@ -182,7 +182,7 @@ export async function vrKur(app: FastifyInstance) {
 
     vr.post('/bilgisayar', { bodyLimit: 4 * 1024 }, async (req, reply) => {
       const b = (req.body || {}) as { ad?: unknown; veri?: unknown }
-      const e = b.ad === 'medya' || b.ad === 'ses' ? eylemDogrula(b.ad, b.veri) : null
+      const e = b.ad === 'medya' || b.ad === 'ses' ? eylemDogrula(b.ad, b.veri) : b.ad === 'calan' ? { ad: 'calan', veri: {} } : null
       const ekranBitir = b.ad === 'ekran'
       if (!e && !ekranBitir) return reply.code(400).send({ tamam: false, metin: 'Bu komut düğmeden çalışmaz.' })
       const k = kopruOzet()

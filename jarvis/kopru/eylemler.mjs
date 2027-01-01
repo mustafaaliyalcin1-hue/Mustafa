@@ -5,6 +5,7 @@
 import dns from 'node:dns/promises'
 import net from 'node:net'
 import { sade } from './ayar.mjs'
+import { spotifyCal } from './spotify.mjs'
 import { ps as winPs } from './win.mjs'
 
 /** Ad → program ya da uygulama adresi. ayar.json `uygulamalar` ile eklenir/değiştirilir; sunucu yalnız AD gönderebilir. */
@@ -78,11 +79,15 @@ export function planla(ad, veri, ayar = {}) {
     case 'muzik': {
       const s = metin(v.sorgu)
       if (!s) return { hata: 'Hangi müzik olduğu anlaşılmadı.' }
-      const hedef = { spotify: `spotify:search:${kodla(s)}`, ytmusic: `https://music.youtube.com/search?q=${kodla(s)}` }[ayar.muzik]
-      return { plan: hedef ? { tur: 'ac', hedef, arama: true } : { tur: 'youtube', hedef: youtubeAdresi({ sorgu: s }), arama: true } }
+      // Mali kaynağı kendisi söylediyse o; yoksa ayar; "otomatik" ise Spotify kuruluysa Spotify
+      const kaynak = ['spotify', 'youtube'].includes(v.kaynak) ? v.kaynak : ayar.muzik === 'otomatik' ? (ayar.spotifyVar ? 'spotify' : 'youtube') : ayar.muzik
+      if (kaynak === 'spotify') return ayar.spotifyVar === false ? { hata: 'Bilgisayarında Spotify uygulaması yok. Microsoft Store’dan kurup giriş yapınca oradan çalarım; istersen şimdi YouTube’dan açayım.' } : { plan: { tur: 'spotify', sorgu: s } }
+      return { plan: kaynak === 'ytmusic' ? { tur: 'ac', hedef: `https://music.youtube.com/search?q=${kodla(s)}`, arama: true } : { tur: 'youtube', hedef: youtubeAdresi({ sorgu: s }), arama: true } }
     }
     case 'medya':
       return ['oynat', 'duraklat', 'sonraki', 'onceki'].includes(v.komut) ? { plan: { tur: 'tus', tus: v.komut } } : { hata: 'Bilinmeyen medya komutu.' }
+    case 'calan':
+      return { plan: { tur: 'calan' } }
     case 'ses': {
       const seviye = sayi(v.seviye, 0, 100)
       if (seviye !== null) return { plan: { tur: 'ses', SEVIYE: seviye } }
@@ -103,16 +108,33 @@ export function planla(ad, veri, ayar = {}) {
   }
 }
 
+/** Windows'un "şu an çalan" bilgisi (Spotify, tarayıcı, ne varsa) → veri: { baslik, sanatci, uygulama, caliyor } ya da {} */
+function calanOku(s) {
+  try {
+    const j = JSON.parse(s.cikti)
+    const baslik = metin(j.baslik, 120)
+    return { tamam: s.kod === 0, veri: baslik ? { baslik, sanatci: metin(j.sanatci, 80), uygulama: /spotify/i.test(j.uygulama) ? 'Spotify' : 'Bilgisayar', caliyor: j.caliyor === true } : {} }
+  } catch {
+    return { tamam: false, hata: 'Bilgisayarda ne çaldığı okunamadı.' }
+  }
+}
+
 /** Planı uygula → { tamam, veri?, hata? } */
-export async function eylemYap(ad, veri, { ayar = {}, ekran, ps = winPs, dnsCoz } = {}) {
+export async function eylemYap(ad, veri, { ayar = {}, ekran, ps = winPs, dnsCoz, signal, spotify = spotifyCal } = {}) {
   const { plan, hata } = planla(ad, veri, ayar)
   if (hata) return { tamam: false, hata }
   if (plan.agDenetle && !(await agdaGenelMi(plan.hedef, dnsCoz).catch(() => false))) return { tamam: false, hata: 'Bu adres bulunamadı ya da yerel ağa çıkıyor; açmadım.' }
+  if (plan.tur === 'spotify') return spotify(plan.sorgu, { ps, signal })
+  if (plan.tur === 'calan') return calanOku(await ps('medya', { IS: 'oku' }, { sure: 6000 }))
   let s
   // Ekran gözlüğe yansıtılıyorsa video o pencerede açılır, yoksa varsayılan tarayıcıda
   if (plan.tur === 'youtube' && (await ekran?.youtube(plan.hedef))) return { tamam: true, veri: { arama: plan.arama, ekran: true } }
   if (plan.tur === 'youtube' || plan.tur === 'ac') s = await ps('ac', { HEDEF: plan.hedef })
-  else if (plan.tur === 'tus') s = await ps('tus', { TUS: plan.tus })
+  else if (plan.tur === 'tus') {
+    // Önce Windows'un medya denetimi (oynat ve duraklat ayrı ayrı); olmazsa eski medya tuşu
+    s = await ps('medya', { IS: plan.tus }, { sure: 6000 })
+    if (s.kod !== 0) s = await ps('tus', { TUS: plan.tus })
+  }
   else s = await ps('ses', plan.SEVIYE !== undefined ? { SEVIYE: plan.SEVIYE } : { DEGISIM: plan.DEGISIM })
   if (s.kod !== 0) return { tamam: false, hata: `Bilgisayarda yapılamadı: ${metin(s.cikti, 200) || 'bilinmeyen hata'}` }
   if (plan.tur === 'ses') return { tamam: true, veri: { seviye: Number(s.cikti.match(/\d+/)?.[0] ?? NaN) || 0 } }
