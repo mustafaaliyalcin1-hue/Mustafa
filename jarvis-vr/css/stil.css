@@ -17,7 +17,6 @@ body{color:var(--yazi);font:400 18px/1.55 Saira,system-ui,sans-serif;min-height:
 h1,h2,h3,p,ul{margin:0;padding:0}
 p{text-wrap:pretty}
 #kabuk:empty::before{content:"Jarvis yükleniyor";position:fixed;inset:0;display:grid;place-items:center;color:var(--ikinci)}
-#kabuk[data-hata]:empty::before{content:attr(data-hata);padding:24px;text-align:center}
 .xr .sayfa{visibility:hidden}
 
 /* YouTube için 2B kap: boşken yok */
