@@ -42,7 +42,7 @@ export function bilgi(J, U, r, cizgi) {
   // ---- sağ alt: bağlantılar + pil
   const sag = yama(U, { az: 22.1, el: -7.2, gen: 15.6, yuk: 8.2, r, taban: 0.6 }); let pil = null, bag = null, sagIz = '';
   function sagCiz() { const d = J.durum, su = bag ? !!bag.sunucu : d.sunucu, ko = bag ? !!bag.kopru : d.kopru, es = bag && 'eslesti' in bag ? !!bag.eslesti : d.eslesti;
-    const L = [['Sunucu', su ? 'bağlı' : 'bağlı değil', su], su && !es ? ['Gözlük', 'eşleşmedi', false] : ['Bilgisayar', ko ? 'bağlı' : 'bağlı değil', ko]];
+    const L = [['Sunucu', su ? 'bağlı' : !es && !d.sunucuBakildi ? 'aranıyor' : 'bağlı değil', su], !es ? ['Gözlük', 'eşleşmedi', false] : ['Bilgisayar', ko ? 'bağlı' : 'bağlı değil', ko]];
     if (pil) L.push(['Gözlük pili', `%${Math.round(pil.level * 100)}${pil.charging ? ' şarjda' : ''}`, pil.charging || pil.level > 0.15]);
     V[3] = pil ? 1 : 0; G[3] = pil ? pil.level : 0; const iz = JSON.stringify(L); if (iz === sagIz) return; sagIz = iz;
     sag.ciz((x, g, y, P) => { g -= 1.0 * P; x.translate(0, 0.6 * P); cam(x, 1.2 * P, 0.5 * P, 13 * P, (L.length * 2 + 0.4) * P, 1 * P, 0.5);

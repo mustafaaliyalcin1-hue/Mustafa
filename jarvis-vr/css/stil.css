@@ -95,3 +95,7 @@ canvas.onizleme-tuval:active{cursor:grabbing}
   .hareketler li{gap:16px}.hareketler svg{width:96px;height:90px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.esles{margin-top:8px}.esles h3{margin-top:18px}.esles .kod{font-size:clamp(84px,16vw,150px)}
+.yollar{margin:8px 0 0;padding-left:1.3em;max-width:44em}.yollar li{margin-top:10px}.yollar b{color:var(--buz)}
+.esles [data-esles-kod]{background:rgb(4 16 26/.88);padding:10px 24px 22px;margin:14px 0 0 -24px;max-width:960px}

@@ -97,7 +97,7 @@ export default function kur(J) {
   let yokZ = 0, yokta = false, hata = 0;
   const etkin = () => durum.xr || document.visibilityState === 'visible';
   async function yokla() {
-    clearTimeout(yokZ); if (yokta || !jeton || !etkin()) return; yokta = true; const k = new AbortController(), z = setTimeout(() => k.abort(), 100000);
+    clearTimeout(yokZ); if (yokta || !etkin()) return; yokta = true; if (!jeton) return sunucuYokla(); const k = new AbortController(), z = setTimeout(() => k.abort(), 100000);
     try {
       const r = await istek('/api/vr/durum', { signal: k.signal });
       if (r.ok) { const v = await r.json(); hata = 0; yetenek = v.kopru?.yetenek || {}; motor = { yazi: v.yazi ?? null, ses: v.ses ?? null }; const once = durum.kopru, ilk = !durum.sunucu;
@@ -108,29 +108,37 @@ export default function kur(J) {
     } catch { if (++hata >= 2 || !durum.sunucu) baglanti({ sunucu: false, kopru: false }); }
     finally { clearTimeout(z); yokta = false; clearTimeout(yokZ); if (jeton && etkin()) yokZ = setTimeout(yokla, hata ? 8000 : durum.xr ? 20000 : 60000); }
   }
+  // eşleşmeden önce: sunucu ayakta mı? (jeton gitmez) "Sunucu bağlı değil" ile "gözlük eşleşmedi" karışmasın
+  async function sunucuYokla() {
+    const k = new AbortController(), z = setTimeout(() => k.abort(), 100000); let ok = false;
+    try { const r = await ham('/health', { signal: k.signal }); ok = r.ok; const v = ok ? await r.json() : {}; durum.pcBagli = !!v.kopru?.bagli; durum.kopruSurum = v.kopru?.surum || ''; } catch { /* ulaşılamadı */ }
+    clearTimeout(z); yokta = false; if (jeton) return yokla(); durum.sunucuBakildi = true; if (!ok) durum.pcBagli = false; baglanti({ sunucu: ok, kopru: false, eslesti: false }); clearTimeout(yokZ); if (etkin()) yokZ = setTimeout(yokla, ok ? 60000 : 8000);
+  }
   document.addEventListener('visibilitychange', () => { if (etkin()) yokla(); else clearTimeout(yokZ); });
   bus.on('xr:basladi', yokla); addEventListener('online', yokla);
 
   // ---- eşleşme
-  let esNo = 0;
+  let esNo = 0, esAcik = null; // geçerli kod varsa sayfa da gözlük de aynısını gösterir
   async function eslesBaslat() {
+    if (esAcik && esAcik.son - Date.now() > 45000) return { ...esAcik.v, sure: Math.round((esAcik.son - Date.now()) / 1000) };
     const no = ++esNo, r = await ham('/vr/esles/baslat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ad: /Quest/i.test(navigator.userAgent) ? 'Meta Quest' : 'VR sayfası' }) });
     const v = await r.json().catch(() => ({})); if (!r.ok) throw new Error(v.error || 'Kod alınamadı'); if (!/^\d{6}$/.test(v.kod || '') || !v.gizli) throw new Error('Kod alınamadı');
     durum.sunucu = true; eslesIzle(no, v.gizli, Date.now() + (v.sure || 300) * 1000);
-    return { kod: v.kod, sure: v.sure || 300, adres: sunucu + '/esles', bilgisayar: !!v.bilgisayar }; // bilgisayar:true → PC'de izin penceresi de açıldı
+    esAcik = { son: Date.now() + (v.sure || 300) * 1000, v: { kod: v.kod, adres: sunucu + '/esles', bilgisayar: !!v.bilgisayar } };
+    return { ...esAcik.v, sure: v.sure || 300 }; // bilgisayar:true → PC'de izin penceresi de açıldı
   }
   async function eslesIzle(no, gizli, son) {
     while (no === esNo && Date.now() < son) {
       await bekle(2500); if (no !== esNo) return;
       try { const r = await ham('/vr/esles/durum', { headers: { 'x-esles': gizli } }); if (!r.ok) continue; const v = await r.json(); if (no !== esNo) return;
-        if (v.durum === 'onaylandi' && v.jeton) { jetonYaz(v.jeton); baglanti({ eslesti: true, sunucu: true }); bildir('Hesabın bağlandı', 'iyi'); bus.emit('efekt', { ad: 'onay' }); yokla(); return; }
-        if (v.durum === 'reddedildi') { bus.emit('esles:bitti', { durum: 'reddedildi' }); bildir('Eşleşme reddedildi', 'hata'); return; }
+        if (v.durum === 'onaylandi' && v.jeton) { esAcik = null; jetonYaz(v.jeton); baglanti({ eslesti: true, sunucu: true }); bildir('Hesabın bağlandı', 'iyi'); bus.emit('efekt', { ad: 'onay' }); yokla(); return; }
+        if (v.durum === 'reddedildi') { esAcik = null; bus.emit('esles:bitti', { durum: 'reddedildi' }); bildir('Eşleşme reddedildi', 'hata'); return; }
         if (v.durum === 'bitti') break;
       } catch { /* ağ gitti geldi: sürdür */ }
     }
-    if (no === esNo) bus.emit('esles:bitti', { durum: 'bitti' });
+    if (no === esNo) { esAcik = null; bus.emit('esles:bitti', { durum: 'bitti' }); }
   }
-  async function eslesKaldir() { esNo++; iptal(); jetonYaz(null); onaylar.clear(); yetenek = {}; baglanti({ eslesti: false, kopru: false, kopruSurum: '' }); }
+  async function eslesKaldir() { esNo++; esAcik = null; iptal(); jetonYaz(null); onaylar.clear(); yetenek = {}; baglanti({ eslesti: false, kopru: false, kopruSurum: '' }); }
 
   // ---- konuşma yardımcıları
   let konusBekler = false; // ses.js'e verdiğimiz söz henüz bitmedi
@@ -174,7 +182,7 @@ export default function kur(J) {
     bus.emit('altyazi', { kim: 'mali', metin, bitti: true });
     const mk = J.model?.komut?.(metin); if (mk) { mk.soz ? jarvisDer(mk.soz) : bosal(); return; } // ekrandaki 3B modeller (js/model.js)
     const yerel = yerelCoz(metin); if (yerel) { await yerelYap(yerel); return; }
-    if (!jeton) { bildir('Önce bu gözlüğü hesabına bağla', 'uyari', 6); return jarvisDer('Önce bu gözlüğü hesabına bağlaman gerekiyor. Giriş sayfasındaki kodu onayla.'); }
+    if (!jeton) { bildir('Gözlük eşleşmedi: önce hesabına bağla', 'uyari', 6); bosal(); bus.emit('esles:gerekli', {}); return; }
     const ben = akis = { k: new AbortController(), klip: 0 }; J.durumAyarla('dusunuyor');
     ben.klip = setTimeout(() => { if (akis === ben) { konusBekler = true; bus.emit('konus:klip', { ad: 'bakiyorum' }); } }, 1200);
     let tum = '', son = false, onayVar = false, kopek = 0;
@@ -251,6 +259,6 @@ export default function kur(J) {
     });
   }
 
-  setTimeout(() => { baglanti(); if (jeton) yokla(); }, 0);
+  setTimeout(() => { baglanti(); yokla(); }, 0);
   return Object.assign(api, { istek, eslesBaslat, eslesKaldir, sor, iptal, bilgisayar, sinyal, sonYol: null, eslesti: () => !!jeton });
 }

@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jarvis VR</title><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#04101a">
-<link rel="stylesheet" href="css/stil.css?v=2">
+<link rel="stylesheet" href="css/stil.css?v=4">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head>
 <body><main id="kabuk"></main>
 <script>
 // Açılış yarıda kalırsa boş ekran yerine neden yazsın
 (function () {
   function yaz(n) { if (window.__hazir) return; var k = document.getElementById('kabuk'), gl = false; try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { /* yok */ }
-    k.style.cssText = 'min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center'; k.textContent = (gl ? 'Jarvis açılamadı. Sayfayı yenile. (' + n + ')' : 'Bu tarayıcı 3B çizemiyor. Bağlantıyı Quest 3’ün kendi tarayıcısında aç.'); }
+    k.style.cssText = 'min-height:100vh;display:grid;place-items:center;padding:24px;text-align:center'; k.textContent = (gl ? 'Jarvis açılamadı. Sayfayı yenile. (' + n + ')' : 'Bu tarayıcı 3B çizemiyor. Bağlantıyı Quest 3’ün kendi tarayıcısında aç.');
+    if (!gl) fetch('https://jarvis-server-hdfg.onrender.com/health', { headers: { 'content-type': 'application/json' }, credentials: 'omit' }).then(function (r) { k.textContent += ' Sunucu: ' + (r.ok ? 'ulaşıldı.' : 'hata ' + r.status); }, function () { k.textContent += ' Sunucu: ulaşılamadı.'; }); }
   addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') yaz('dosya inmedi'); else if (e.message) yaz(String(e.message).slice(0, 90)); }, true);
   addEventListener('unhandledrejection', function (e) { yaz(String(e.reason && e.reason.message || e.reason).slice(0, 90)); });
 })();

@@ -253,5 +253,19 @@ const onay = { gen: 800, enCok: 700, baslik: v => v.baslik || ONAY_AD[v.tur] || 
   ciz(k, v) { let y = 12; if (v.kime) { k.yaz(v.tur === 'bilgisayar' ? 'Nerede' : 'Kime', k.sol, y + 26, { px: 27, renk: RENK.soluk }); y = k.paragraf(temiz(v.kime, '\uFFFD'), k.sol, y + 32, k.g, { f: 'baslik', px: 50, ara: 1.12, renk: RENK.amber }) + 6; } if (v.metin) { k.cizgi(k.sol, y, k.sag, y); y = k.paragraf(temiz(v.metin, '\uFFFD'), k.sol, y + 10, k.g, { px: 37, ham: true }) + 8; } return y + 4; },
   dugmeler: v => [{ ad: 'hayir', yazi: typeof v.hayir === 'string' ? v.hayir : 'Vazgeç', simge: 'carpi', renk: RENK.buz, oran: 0.85 }, { ad: 'evet', yazi: typeof v.evet === 'string' ? v.evet : v.tur === 'whatsapp' || !v.tur ? 'Gönder' : 'Onayla', alt: 'basılı tut', renk: RENK.onay, halka: true, oran: 1.15 }] };
 
-export const TURLER = { metin, liste, hava, mac, finans, haber, arastirma, tarif, 'medya-kart': medyaKart, dogrulama, saat, notlar, resim, video, yardim, onay, hesap, rota, ceviri, ozet };
+// ---------------------------------------------------------------- eşleşme {durum:'istek'|'kod'|'hata'|'bitti'|'red', kod, adres, bilgisayar, yenile}
+const esles = { gen: 820, enCok: 640, baslik: () => 'Gözlük eşleşmedi',
+  ciz(k, v) {
+    let y = k.paragraf('Jarvis’in sana cevap vermesi için bu gözlüğü hesabına bağla.', k.sol, 12, k.g, { px: 34 }) + 8; k.cizgi(k.sol, y, k.sag, y, RENK.cizgi);
+    if (v.durum === 'kod') {
+      k.yaz(`${v.kod.slice(0, 3)} ${v.kod.slice(3)}`, k.gen / 2, y + 138, { f: 'baslik', px: 150, renk: RENK.buz, hiza: 'center', en: k.g }); y += 170;
+      const A = v.bilgisayar ? ['Bilgisayarında açılan pencereye bak.', 'Kod aynıysa “Evet”e bas.'] : ['Telefonunda ' + v.adres + ' sayfasını aç.', 'Dişliye bas, “VR gözlüğünü eşleştir”e bu kodu yaz.', v.eskiKopru ? 'O tuş yoksa bilgisayarındaki Jarvis köprüsünü güncelle, komutu Claude sohbetinde. Sonra yeni kod al.' : 'O tuş yoksa gözlükten çık, sayfada öbür yollar yazıyor.']; A.forEach((m, i) => { k.yaz(String(i + 1), k.sol, y + 40, { f: 'baslik', px: 40, renk: RENK.amber }); y = k.paragraf(m, k.sol + 44, y + 6, k.g - 44, { f: 'dar', px: 34, ara: 1.18 }) + 6; });
+      return k.paragraf('Kod 5 dakika geçerli.', k.sol, y + 4, k.g, { px: 27, renk: RENK.soluk }) + 10;
+    }
+    if (v.durum === 'istek' || !v.durum) return bos(k, 'Kod isteniyor, sunucu uyuyorsa bir dakika sürer', y);
+    y = k.paragraf(v.durum === 'red' ? 'Eşleşme reddedildi.' : v.durum === 'bitti' ? 'Kodun süresi doldu.' : temiz(v.metin || 'Kod alınamadı.'), k.sol, y + 14, k.g, { px: 38, renk: RENK.amber }) + 12;
+    k.dugme('Yeni kod al', k.sol, y, 260, 72, () => v.yenile?.()); return y + 88;
+  } };
+
+export const TURLER = { esles, metin, liste, hava, mac, finans, haber, arastirma, tarif, 'medya-kart': medyaKart, dogrulama, saat, notlar, resim, video, yardim, onay, hesap, rota, ceviri, ozet };
 export { sure };

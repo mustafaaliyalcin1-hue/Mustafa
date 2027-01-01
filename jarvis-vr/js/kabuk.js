@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { perdeYap } from './acilis/perde.js';
 import { odaYap } from './acilis/oda.js';
 import { HAREKET } from './acilis/eller.js';
+import { UYGULAMA } from './esles.js';
 
 const SAYFA = (sunucu, adres) => `
 <div id="medya2b"></div>
@@ -13,26 +14,27 @@ const SAYFA = (sunucu, adres) => `
       <h1>Jarvis</h1>
       <p class="tanim" data-tanim>Gözlüğünü tak. Görüş yavaşça açılır, odan olduğu gibi kalır, ekranlar üstüne gelir.</p>
       <div class="dugmeler">
+        <button class="ana" data-kod-al hidden>Eşleşme kodu al</button>
         <button class="ana" data-basla disabled><span>Hazırlanıyor</span></button>
         <button class="ikinci" data-onizle hidden>Önizle</button>
       </div>
+      <section class="esles" data-esles hidden aria-label="Gözlüğü hesabına bağla">
+        <p class="durum-yazi" data-esles-mesaj role="status" aria-live="polite"></p>
+        <div data-esles-kod hidden>
+          <p class="kod" data-kod></p>
+          <p class="kucuk" data-kod-sure></p>
+          <h3>Kodu onaylamak için birini yap</h3>
+          <ol class="yollar">
+            <li data-yol-pc></li>
+            <li><b>Eski Jarvis ile:</b> telefonunda <a href="https://${UYGULAMA}/" target="_blank" rel="noopener">${UYGULAMA}</a> sayfasını aç, ⚙ işaretine bas, “VR gözlüğünü eşleştir” bölümüne kodu yaz. Bu tuş yalnız o sayfada uygulama anahtarın kayıtlıysa görünür.</li>
+            <li><b>Anahtarla:</b> <a data-esles-adres href="${sunucu}/esles" target="_blank" rel="noopener">${sunucu.replace(/^https?:\/\//, '')}/esles</a> sayfasını aç, kodu ve anahtarını yaz. Anahtar, Render’da jarvis-server’ın Environment bölümündeki JARVIS_APP_SECRET değeridir. Kimseyle paylaşma.</li>
+          </ol>
+        </div>
+      </section>
       <p class="durum-yazi" data-mesaj role="status" aria-live="polite"></p>
     </div>
   </header>
 
-  <section class="bolum esles" data-esles hidden aria-labelledby="b-esles">
-    <h2 id="b-esles">Hesabını bağla</h2>
-    <div data-esles-once>
-      <p>Jarvis senin bilgisayarındaki Claude ile konuşur. Bunun için bu gözlüğü bir kez eşleştir.</p>
-      <button class="ikinci dolu" data-kod-al>Eşleşme kodu al</button>
-    </div>
-    <div data-esles-kod hidden>
-      <p>Telefonundan <a data-esles-adres href="${sunucu}/esles" target="_blank" rel="noopener">${sunucu.replace(/^https?:\/\//, '')}/esles</a> sayfasını aç, bu kodu yaz.</p>
-      <p class="kod" data-kod></p>
-      <p class="kucuk" data-kod-sure></p>
-    </div>
-    <p class="durum-yazi" data-esles-mesaj role="status" aria-live="polite"></p>
-  </section>
   <p class="bagli" data-bagli hidden></p>
 
   <section class="bolum" aria-labelledby="b-el">
@@ -77,6 +79,8 @@ export default function kur(J) {
     mikDenendi = true;
     try { const a = await navigator.mediaDevices.getUserMedia({ audio: true }); a.getTracks().forEach(t => t.stop()); mikYaz('var'); } catch { mikYaz('yok'); }
   }
+  // eşleşmeden önce asıl düğme kod düğmesidir; başlatma ikinci sıraya geçer
+  const baslaAyar = () => { const k = xr.ar || xr.vr, es = !!durum.eslesti || !J.beyin; baslaD.className = k && !es ? 'ikinci' : 'ana'; if (k && !mesgul) dugmeYaz(es ? 'Gözlükte başlat' : 'Eşleşmeden başlat'); };
   const dugmeYaz = t => { baslaD.firstElementChild.textContent = t; };
   async function gir() {
     if (mesgul || durum.xr) return; mesgul = true; yaz();
@@ -96,7 +100,7 @@ export default function kur(J) {
 
   bus.on('hazir', v => {
     xr = v; baslaD.disabled = false;
-    if (v.ar || v.vr) { dugmeYaz('Gözlükte başlat'); onizleD.hidden = false; }
+    if (v.ar || v.vr) { baslaAyar(); onizleD.hidden = false; }
     else {
       dugmeYaz('Önizle'); onizleD.hidden = true;
       $('tanim').textContent = 'Jarvis bir Meta Quest gözlüğünde çalışır. Gözlüğün tarayıcısında bu adresi aç, ya da buradan nasıl göründüğüne bak.';
@@ -104,7 +108,7 @@ export default function kur(J) {
     }
   });
   bus.on('xr:basladi', () => { onizlemeKapat(); document.body.classList.add('xr'); });
-  bus.on('xr:bitti', () => { document.body.classList.remove('xr'); dugmeYaz('Gözlükte başlat'); yaz(); manzaraCiz(); });
+  bus.on('xr:bitti', () => { document.body.classList.remove('xr'); baslaAyar(); yaz(); manzaraCiz(); });
 
   // ---- karşılama resmi: açılış perdesi + oda bir kez çizilip resme çevrilir (sürekli çizim yok)
   const manzara = kok.querySelector('.manzara');
@@ -166,19 +170,24 @@ export default function kur(J) {
   $('sor-form').addEventListener('submit', e => { e.preventDefault(); const m = sorG.value.trim(); if (!m) return; sorG.value = ''; bus.emit('sor', { metin: m }); });
 
   // ---- eşleşme
-  const es = $('esles'), esMesaj = $('esles-mesaj'); let kodBitis = 0, kodSay = 0, kodIs = 0;
+  var es = $('esles'), esMesaj = $('esles-mesaj'); let kodBitis = 0, kodSay = 0, kodIs = 0;
   const beyinVar = () => typeof J.beyin?.eslesBaslat === 'function';
-  function eslesGoster(kodlu) { $('esles-once').hidden = kodlu; $('esles-kod').hidden = !kodlu; }
+  let pcAcildi = false;
+  function pcYolu() { // bilgisayarın durumuna göre ne yapılacağını açıkça yaz
+    const b = '<b>Bilgisayarla:</b> ', v2 = /^[2-9]/.test(durum.kopruSurum || '');
+    $('yol-pc').innerHTML = b + (pcAcildi ? 'bilgisayarında açılan pencerede kodu karşılaştır, “Evet”e bas.' : durum.pcBagli && !v2 ? 'bilgisayarındaki Jarvis köprüsü eski sürüm, bu pencereyi açamıyor. Güncelleme komutu Claude sohbetinde. Güncelleyince yeni kod al.' : durum.pcBagli ? 'pencere açılmadı. Gözlük ve bilgisayar aynı Wi-Fi’da olmalı, sonra yeni kod al.' : 'bilgisayarın şu an bağlı değil. Bilgisayarını aç, sonra yeni kod al.');
+  }
+  function eslesGoster(kodlu) { $('kod-al').hidden = kodlu || !beyinVar() || !!durum.eslesti; $('esles-kod').hidden = !kodlu; $('tanim').hidden = kodlu; if (kodlu) pcYolu(); baslaAyar(); }
   function kodDurdur() { clearInterval(kodSay); kodBitis = 0; eslesGoster(false); }
   async function kodAl() {
     const is = ++kodIs, d = $('kod-al'); d.disabled = true; esMesaj.dataset.tur = ''; esMesaj.textContent = 'Kod isteniyor';
     const yavas = setTimeout(() => { if (is === kodIs) esMesaj.textContent = 'Sunucu uyanıyor, bir dakika kadar sürebilir'; }, 4000);
     try {
-      const v = await J.beyin.eslesBaslat(); const kod = String(v?.kod || ''); if (!/^\d{6}$/.test(kod)) throw new Error('kod gelmedi');
+      const v = await J.beyin.eslesBaslat(); pcAcildi = !!v.bilgisayar; const kod = String(v?.kod || ''); if (!/^\d{6}$/.test(kod)) throw new Error('kod gelmedi');
       if (durum.eslesti) return;
       $('kod').innerHTML = `<span>${kod.slice(0, 3)}</span><span>${kod.slice(3)}</span>`; $('kod').setAttribute('aria-label', kod.split('').join(' '));
-      esMesaj.textContent = v.bilgisayar ? 'Bilgisayarında açılan pencereden de onaylayabilirsin.' : ''; eslesGoster(true); kodBitis = Date.now() + (v.sure || 300) * 1000; clearInterval(kodSay);
-      const say = () => { const k = Math.round((kodBitis - Date.now()) / 1000); if (k <= 0) { kodDurdur(); d.textContent = 'Yeni kod al'; esMesaj.textContent = 'Kodun süresi doldu.'; return; } $('kod-sure').textContent = `Kod ${Math.floor(k / 60)}:${String(k % 60).padStart(2, '0')} daha geçerli. Onaylayınca bu bölüm kendiliğinden kapanır.`; };
+      esMesaj.textContent = ''; eslesGoster(true); $('kod').scrollIntoView({ block: 'center', behavior: 'smooth' }); kodBitis = Date.now() + (v.sure || 300) * 1000; clearInterval(kodSay);
+      const say = () => { const k = Math.round((kodBitis - Date.now()) / 1000); if (k <= 0) { kodDurdur(); d.textContent = 'Yeni kod al'; esMesaj.textContent = 'Kodun süresi doldu.'; return; } $('kod-sure').textContent = `Kod ${Math.floor(k / 60)}:${String(k % 60).padStart(2, '0')} daha geçerli. Onaylayınca burası kendiliğinden kapanır.`; };
       say(); kodSay = setInterval(say, 1000);
     } catch { esMesaj.dataset.tur = 'hata'; esMesaj.textContent = 'Sunucudan kod alınamadı. İnternetini kontrol edip tekrar dene.'; }
     finally { clearTimeout(yavas); d.disabled = false; }
@@ -186,7 +195,8 @@ export default function kur(J) {
   $('kod-al').addEventListener('click', kodAl);
   function baglantiYaz() {
     const var_ = beyinVar(), e = !!durum.eslesti;
-    es.hidden = !var_ || e; if (e) kodDurdur();
+    es.hidden = !var_ || e; if (e) kodDurdur(); else { $('kod-al').hidden = !var_ || !$('esles-kod').hidden; if (!$('esles-kod').hidden) pcYolu(); } if (e) $('kod-al').hidden = true; baslaAyar();
+    if (!e && xr.ar) $('tanim').textContent = durum.sunucuBakildi && !durum.sunucu ? 'Sunucuya ulaşılamıyor. Gözlüğün internetini kontrol et, birazdan yeniden denenecek.' : 'Gözlük eşleşmedi. Önce hesabına bağla, yoksa Jarvis sana cevap veremez.'; else if (e && xr.ar) $('tanim').textContent = 'Görüş yavaşça açılır, odan olduğu gibi kalır, ekranlar üstüne gelir.';
     const b = $('bagli'); b.hidden = !var_ || !e; b.dataset.iyi = String(!!durum.kopru);
     b.textContent = durum.kopru ? 'Hesabın bağlı, bilgisayarın açık.' : durum.sunucu ? 'Hesabın bağlı ama bilgisayarın görünmüyor. Bilgisayarını aç, Jarvis köprüsünü başlat.' : 'Hesabın bağlı. Sunucuya ulaşılıyor.';
     $('kaldir-satir').hidden = !e || typeof J.beyin?.eslesKaldir !== 'function'; sorAyarla();

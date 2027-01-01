@@ -33,7 +33,7 @@ export default function kur(J) {
       { ad: 'El takibi', deger: el || 'bekleniyor', iyi: !!el },
       { ad: 'Mikrofon', deger: mk === 'var' ? 'açık' : mk === 'yok' ? 'izin yok' : 'bekleniyor', iyi: mk === 'var', kotu: mk === 'yok' },
       { ad: 'Sunucu', deger: durum.sunucu ? 'bağlı' : 'bekleniyor', iyi: !!durum.sunucu },
-      { ad: 'Bilgisayar', deger: durum.kopru ? 'bağlı' : durum.sunucu && !durum.eslesti ? 'eşleşmedi' : 'bekleniyor', iyi: !!durum.kopru },
+      durum.eslesti ? { ad: 'Bilgisayar', deger: durum.kopru ? 'bağlı' : 'bekleniyor', iyi: !!durum.kopru } : { ad: 'Gözlük', deger: 'eşleşmedi', kotu: true },
     ];
   }
 
