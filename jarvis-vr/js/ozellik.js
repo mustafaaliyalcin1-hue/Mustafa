@@ -29,16 +29,15 @@ export default async function kur(J) {
     onde(h, uz = 0.75, asagi = 0.15) { h.set(bas.ileri.x, 0, bas.ileri.z); if (h.lengthSq() < 1e-4) h.set(0, 0, -1); return h.normalize().multiplyScalar(uz).add(bas.konum).setY(Math.max(0.3, bas.konum.y - asagi)); },
     gorunur: () => durum.xr || durum.mod === 'onizleme', bitti: ad => { if (aktif === ad) aktifYap(null); },
   };
-  function aktifYap(ad) { aktif = ad; if (J.el) J.el.sahne = !!ad; cimdikte.sol = cimdikte.sag = false; }
+  function aktifYap(ad) { if (aktif !== ad) cimdikte.sol = cimdikte.sag = false; aktif = ad; if (J.el) J.el.sahne = !!ad; }
 
   const yukle = o => o.m ? Promise.resolve(o.m) : o.yukleniyor ||= import(`./ozellik/${o.ad}/ana.js`).then(async m => { o.m = await m.default(J, O) || {}; return o.m; }).finally(() => { o.yukleniyor = null; });
   function kapat(ad = aktif) { const o = ad && bul(ad); if (!o?.m) return; try { o.m.kapat?.(); } catch (h) { J.hataYaz('özellik ' + ad, h); } if (aktif === ad) aktifYap(null); }
   async function calistir(ad, is) {
-    const o = bul(ad); if (!o) return false; const no = ++istekNo; if (o.bilgi.sahne && !O.gorunur()) { O.de('Bu gözlüğün içinde görünür. Önce Başlat’a bas.'); return false; }
+    const o = bul(ad); if (!o) return false; const no = ++istekNo; if (o.bilgi.sahne && !is.sahnesiz && !O.gorunur()) { O.de('Bu gözlüğün içinde görünür. Önce Başlat’a bas.'); return false; }
     let z; try {
       const m = await Promise.race([yukle(o), new Promise((_, r) => { z = setTimeout(() => r(new Error('süre')), SURE); })]);
-      if (o.bilgi.sahne && aktif && aktif !== ad && is.is !== 'kapat') kapat(aktif);
-      if (o.bilgi.sahne && is.is !== 'kapat') aktifYap(ad); const s = await m.yap(is); if (o.bilgi.sahne && m.acik && !m.acik() && aktif === ad) aktifYap(null);
+      const sahnede = o.bilgi.sahne && !is.sahnesiz && is.is !== 'kapat'; if (sahnede && aktif && aktif !== ad) kapat(aktif); if (sahnede) aktifYap(ad); const s = await m.yap(is); if (o.bilgi.sahne && m.acik && !m.acik() && aktif === ad) aktifYap(null);
       if (s?.soz && no === istekNo) O.de(s.soz); return s?.tamam !== false;
     } catch (h) { J.hataYaz('özellik ' + ad, h); if (aktif === ad) aktifYap(null); o.hata++; O.de(`${o.bilgi.baslik} açılmadı Mali. Bir daha söyler misin?`); return false; } finally { clearTimeout(z); }
   }
@@ -49,8 +48,9 @@ export default async function kur(J) {
     for (const o of L) { let k = null; try { k = o.coz(s, d); } catch (h) { J.hataYaz('özellik sözü ' + o.ad, h); } if (k) { calistir(o.ad, k); return { soz: '' }; } }
     return null;
   }
-  bus.on('xr:bitti', () => { for (const o of L) if (o.bilgi.sahne && o.m) kapat(o.ad); });
+  const sahneleriKapat = () => { for (const o of L) if (o.bilgi.sahne && o.m) kapat(o.ad); }; bus.on('xr:bitti', sahneleriKapat); bus.on('onizleme:bitti', sahneleriKapat);
   bus.on('eylem', e => { if (e?.ad === 'hud_kapa' && aktif) kapat(); });
   function tick(dt, t, kare) { for (const o of L) if (o.m?.tick) { try { o.m.tick(dt, t, kare); } catch (h) { J.hataYaz('özellik tick ' + o.ad, h); if (++o.hata > 20) { o.m.tick = null; kapat(o.ad); } } } }
-  return Object.assign(api, { tick, komut, calistir, kapat, acikMi: ad => !!bul(ad)?.m?.acik?.(), liste: () => L.map(o => o.bilgi), get aktif() { return aktif; }, _L: L, _O: O });
+  Object.defineProperty(api, 'aktif', { get: () => aktif, enumerable: true });
+  return Object.assign(api, { tick, komut, calistir, kapat, acikMi: ad => !!bul(ad)?.m?.acik?.(), liste: () => L.map(o => o.bilgi), _L: L, _O: O });
 }

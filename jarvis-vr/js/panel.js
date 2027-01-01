@@ -13,17 +13,20 @@ export default function kur(J) {
   const a1 = V(), a2 = V(), a3 = V(), a4 = V(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), m1 = new T.Matrix4(), YUK = new T.Vector3(0, 1, 0);
 
   // ================================================== kalıcı küçük veriler
-  let zamanlar = (J.ayar.get('zamanlayicilar', []) || []).filter(z => z && Number.isFinite(z.bitis) && z.bitis > Date.now() - 6e5);
+  let zamanlar = (J.ayar.get('zamanlayicilar', []) || []).filter(z => z && Number.isFinite(z.bitis) && (z.kalan > 0 || z.bitis > Date.now() - 6e5)); // {id, ad, bitis, toplam, tur?:'alarm', kalan?: duraklatıldıysa ms, soz?: bitince söylenecek}
   const notlar = () => { const n = J.ayar.get('notlar', []); return Array.isArray(n) ? n.filter(x => x && x.metin) : []; };
   const turKirlet = tur => { for (const p of acik.values()) if (p.tur === tur) p.kirli = true; };
-  const zamanYay = () => bus.emit('zamanlar', { liste: zamanlar.filter(z => !z.bitti).map(z => ({ bitis: z.bitis, ad: z.ad })) }); // tek sayaç burada; HUD yalnız gösterir
+  const zamanYay = () => { bus.emit('zamanlar', { liste: zamanlar.filter(z => !z.bitti && !z.kalan).map(z => ({ bitis: z.bitis, ad: z.ad })), hepsi: zamanlar.slice() }); halkaYukle(); }; // tek sayaç burada; HUD yalnız gösterir
+  let halkaIstendi = false; const halkaYukle = () => { const o = !halkaIstendi && zamanlar.length && J.ozellik?._L?.find(o => o.ad === 'zaman'); if (o && !o.m && !o.yukleniyor) { halkaIstendi = true; J.ozellik.calistir('zaman', { is: 'izle' }); } }; // odadaki halkalar: ilk sayaçta yüklenir
   const zamanYaz = () => { J.ayar.set('zamanlayicilar', zamanlar); turKirlet('saat'); zamanYay(); };
   bus.on('hazir', zamanYay); bus.on('hud:acildi', zamanYay);
-  function zamanEkle({ saniye, ad } = {}) { const s = Math.round(+saniye); if (s === 0) { zamanlar = zamanlar.filter(z => ad && z.ad !== ad); zamanYaz(); return true; } // 0: iptal
-    if (!(s > 0) || s > 86400 * 2) return false; zamanlar.push({ id: 'z' + Date.now() + sayac++, ad: temiz(ad).slice(0, 60), bitis: Date.now() + s * 1000, toplam: s }); zamanlar.sort((a, b) => a.bitis - b.bitis); zamanlar = zamanlar.slice(0, 12); zamanYaz(); ac({ id: 'saat', tur: 'saat' }); return true; }
+  function zamanEkle({ saniye, ad, tur, soz, sessiz, an } = {}) { const s = Math.round(+saniye); if (s === 0) { zamanlar = zamanlar.filter(z => ad ? z.ad !== ad : (z.tur || 'sayac') !== (tur || 'sayac')); zamanYaz(); return true; } // 0: iptal. Adsız iptal sayaçları siler, alarmlara dokunmaz
+    if (!(s > 0) || s > 86400 * (tur === 'alarm' ? 8 : 2)) return false; zamanlar.push({ id: 'z' + Date.now() + sayac++, ad: temiz(ad).slice(0, 60), bitis: an > Date.now() ? an : Date.now() + s * 1000, toplam: s, ...(tur ? { tur } : {}), ...(soz ? { soz: String(soz) } : {}) }); zamanlar.sort((a, b) => a.bitis - b.bitis); zamanlar = zamanlar.slice(0, 12); zamanYaz(); if (!sessiz) ac({ id: 'saat', tur: 'saat' }); return true; }
   const zamanSil = id => { zamanlar = zamanlar.filter(z => z.id !== id); zamanYaz(); };
+  const zamanDegis = (id, ek) => { const z = zamanlar.find(z => z.id === id); if (!z) return false; Object.assign(z, ek); zamanlar.sort((a, b) => a.bitis - b.bitis); zamanYaz(); return true; };
+  const zamanDurak = (id, dur) => { const z = zamanlar.find(z => z.id === id); return !z || z.bitti || !!z.kalan === dur ? false : zamanDegis(id, dur ? { kalan: Math.max(1, z.bitis - Date.now()) } : { bitis: Date.now() + z.kalan, kalan: undefined }); };
   function notEkle(metin) { metin = temiz(metin).trim(); if (!metin) return false; J.ayar.set('notlar', [{ id: 'n' + Date.now() + sayac++, metin: metin.slice(0, 2000), t: Date.now() }, ...notlar()].slice(0, 100)); turKirlet('notlar'); return true; }
-  const notSil = id => { J.ayar.set('notlar', notlar().filter(n => n.id !== id)); turKirlet('notlar'); };
+  const notYaz = L => { J.ayar.set('notlar', L); turKirlet('notlar'); }, notSil = id => notYaz(notlar().filter(n => n.id !== id)), notDegis = (id, ek) => notYaz(notlar().map(n => n.id === id ? { ...n, ...ek } : n));
 
   // ================================================== yerleşim: kullanıcının çevresindeki yay üstünde boş yer
   const yawOf = v => Math.atan2(-v.x, -v.z), pitchOf = v => Math.atan2(v.y, Math.hypot(v.x, v.z));
@@ -45,7 +48,7 @@ export default function kur(J) {
   const hepsiniYerlestir = () => { for (const p of acik.values()) p.yerlesti = false; for (const p of acik.values()) if (p.imza) yerlestir(p, null, true); };
 
   // ================================================== aç / güncelle / kapat
-  const hizmet = { zamanlar: () => zamanlar, zamanSil, notlar, notSil, hedefDegisti: p => { p.kayitSil?.forEach(f => f()); p.kayitSil = null; } };
+  const hizmet = { zamanlar: () => zamanlar, zamanSil, zamanDurak, notlar, notSil, notDegis, hedefDegisti: p => { p.kayitSil?.forEach(f => f()); p.kayitSil = null; } };
   const efekt = (ad, p, guc) => bus.emit('efekt', { ad, nokta: p ? p.grup.position.clone() : undefined, guc });
   function ac(s = {}) {
     let { id, tur, baslik, veri, yer } = s; if (!TURLER[tur]) { if (tur) return false; tur = 'metin'; } id = String(id ?? 'p' + ++sayac); if (veri === undefined || veri === null) veri = {};
@@ -54,7 +57,7 @@ export default function kur(J) {
     if (e && e.tur === tur) { e.degistir(veri, baslik, !s.sessiz); e.bosBitis = s.bos ? J.zaman + 25 : 0; e.acildi = ++sayac; return true; }
     if (e) kapat(e, 'sade');
     if (tur !== 'onay') { const l = [...acik.values()].filter(p => !p.onay).sort((a, b) => a.acildi - b.acildi); while (l.length >= EN_COK) kapat(l.shift(), 'sade'); }
-    const p = new Pencere(J, { id, tur, baslik, veri }, hizmet); p.acildi = ++sayac; p.bosBitis = s.bos ? J.zaman + 25 : 0; p.tut = new Map(); p.dogum = J.zaman; p.alfa = hudGizli && !p.onay ? 0 : 1; if (onay && !p.onay) p.solgun = 0.08;
+    const p = new Pencere(J, { id, tur, baslik, veri }, hizmet); Object.assign(p.P, hizmet); p.acildi = ++sayac; p.bosBitis = s.bos ? J.zaman + 25 : 0; p.tut = new Map(); p.dogum = J.zaman; p.alfa = hudGizli && !p.onay ? 0 : 1; if (onay && !p.onay) p.solgun = 0.08;
     acik.set(id, p); kok.dunya.add(p.grup); p.ciz(); yerlestir(p, yer); sirala(); efekt('ac', p); return true;
   }
   function guncelle({ id, veri, baslik } = {}) { const p = acik.get(String(id)); if (!p || p.onay) return false; const v = veri && typeof veri === 'object' && !Array.isArray(veri) && p.veri && typeof p.veri === 'object' && !Array.isArray(p.veri) ? { ...p.veri, ...veri } : veri ?? p.veri; p.degistir(v, baslik); p.bosBitis = 0; return true; }
@@ -130,7 +133,7 @@ export default function kur(J) {
   function yakinPanel(nok) { let en = null, ac = 0.62; if (nok) for (const p of acik.values()) { if (!p.onay && (hudGizli || onay)) continue; const d = a1.copy(p.grup.position).sub(bas.konum).angleTo(a2.copy(nok).sub(bas.konum)) - Math.atan(p.gen * p.taban * p.olcek / 2000 / Math.max(0.3, p.grup.position.distanceTo(bas.konum))) * 0.6; if (d < ac) { ac = d; en = p; } } return en; }
   const tutuluyor = () => { for (const p of acik.values()) if (p.tut.size || p.basili) return true; return false; };
   bus.on('el:hareket', h => {
-    if (h.ad === 'savur') { if (tutuluyor() || h.veri?.hedef?.userData?.modelId) return; /* savrulan şey bir model */ const p = panelBul(h.veri?.hedef) || yakinPanel(h.nokta); if (!p || (onay && !p.onay) || (!p.onay && hudGizli) || korumali(p)) return; kapat(p, 'savur', h.yon?.lengthSq?.() ? h.yon : a3.copy(bas.sag)); }
+    if (h.ad === 'savur') { if (tutuluyor() || h.veri?.hedef?.userData?.modelId || h.veri?.hedef?.userData?.ozellik) return; /* savrulan şey bir model ya da özelliğin nesnesi */ const p = panelBul(h.veri?.hedef) || yakinPanel(h.nokta); if (!p || (onay && !p.onay) || (!p.onay && hudGizli) || korumali(p)) return; kapat(p, 'savur', h.yon?.lengthSq?.() ? h.yon : a3.copy(bas.sag)); }
     else if (h.ad === 'imha') { const n = h.nokta || nokta(yawOf(bas.ileri), -0.15, 0.4, V()); let i = 0; for (const p of [...acik.values()]) { if (korumali(p) || (hudGizli && !p.onay)) continue; if (kapat(p, 'imha', null, n)) p.K = -0.09 * i++; } if (i) efekt('kapa', null, 1); }
     else if (h.ad === 'buyut' && Number.isFinite(h.veri?.oran)) { const p = panelBul(h.veri.hedef) || yakinPanel(h.nokta); if (p && !p.tut.size) p.olcek = kis(p.olcek * h.veri.oran, 0.5, 2.5); }
   });
@@ -158,20 +161,22 @@ export default function kur(J) {
   bus.on('medya:durum', m => { medya = m; const p = acik.get('medya'); if (p?.tur === 'medya-kart') { p.veri = { ...medyaVeri() }; p.kirli = true; } });
   bus.on('eylem', ({ ad, veri = {} } = {}) => {
     if (ad === 'panelleri_kapat') hepsiniKapa(); else if (ad === 'not_ekle') { if (notEkle(veri.metin ?? veri.text)) bus.emit('bildirim', { metin: 'Not aldım', tur: 'iyi' }); } else if (ad === 'zamanlayici') zamanEkle(veri);
-    else if (ad === 'panel_ac') { const t = veri.tur; if (['saat', 'notlar', 'yardim'].includes(t)) ac({ id: t, tur: t }); else if (t === 'medya') ac({ id: 'medya', tur: 'medya-kart', veri: medyaVeri() }); else if (t === 'hava' && J.zaman - sonHavaSor > 20) { sonHavaSor = J.zaman; bus.emit('sor', { metin: 'Bugün hava nasıl?' }); } }
+    else if (ad === 'panel_ac') { const t = veri.tur; if (t === 'yardim' && J.ozellik?._L?.some(o => o.ad === 'neler')) J.ozellik.calistir('neler', { is: 'goster', sessiz: true }); else if (['saat', 'notlar', 'yardim'].includes(t)) ac({ id: t, tur: t }); else if (t === 'medya') ac({ id: 'medya', tur: 'medya-kart', veri: medyaVeri() }); else if (t === 'hava' && J.zaman - sonHavaSor > 20) { sonHavaSor = J.zaman; bus.emit('sor', { metin: 'Bugün hava nasıl?' }); } }
   });
-  function zamanTick() {
-    if (J.zaman - zamanBak < 0.2) return; zamanBak = J.zaman; const n = new Date(), sn = n.getSeconds();
-    for (const z of zamanlar) if (!z.bitti && z.bitis <= Date.now()) { z.bitti = true; zamanYaz(); const ad = z.ad || 'zamanlayıcı'; bus.emit('bildirim', { metin: `Süre doldu: ${ad}`, tur: 'uyari', sure: 8 }); bus.emit('efekt', { ad: 'bildirim' }); if (Date.now() - z.bitis < 60000) bus.emit('konus', { metin: `Süre doldu Mali: ${ad}.`, sira: true }); if (!acik.has('saat')) ac({ id: 'saat', tur: 'saat' }); }
+  function zamanTick(zorla) {
+    if (!zorla && J.zaman - zamanBak < 0.2) return; zamanBak = J.zaman; const n = new Date(), sn = n.getSeconds();
+    for (const z of zamanlar) if (!z.bitti && !z.kalan && z.bitis <= Date.now()) { z.bitti = true; zamanYaz(); const ad = z.ad || 'zamanlayıcı'; bus.emit('bildirim', { metin: z.tur === 'alarm' ? `Alarm: ${ad}` : `Süre doldu: ${ad}`, tur: 'uyari', sure: 8 }); bus.emit('efekt', { ad: 'bildirim' }); if (Date.now() - z.bitis < 60000) bus.emit('konus', { metin: z.soz || `Süre doldu Mali: ${ad}.`, sira: true }); if (!acik.has('saat')) ac({ id: 'saat', tur: 'saat' }); }
     if (zamanlar.some(z => z.bitti && z.bitis < Date.now() - 6e5)) { zamanlar = zamanlar.filter(z => !z.bitti || z.bitis > Date.now() - 6e5); zamanYaz(); }
     if (n.getMinutes() !== sonDakika || (zamanlar.some(z => !z.bitti) && sn !== sonSaniye)) { sonDakika = n.getMinutes(); sonSaniye = sn; turKirlet('saat'); }
   }
 
   bus.on('panel:ac', ac); bus.on('panel:guncelle', guncelle); bus.on('panel:kapa', ({ id } = {}) => kapat(acik.get(String(id)) , 'sade')); bus.on('panel:hepsini-kapa', hepsiniKapa);
   bus.on('hud:kapandi', () => { hudGizli = true; for (const p of acik.values()) { if (!p.onay) { p.tut.clear(); p.tutHedef = 0; } } }); bus.on('hud:acildi', () => { hudGizli = false; });
+  let sonKare = 0; setInterval(() => { if (performance.now() - sonKare > 1500) zamanTick(true); }, 1000); // sekme arkadayken kare gelmez; sayaç yine de çalsın
   let yerZaman = 0; bus.on('xr:basladi', () => { yerZaman = 0.35; try { J.isleyici.xr.getReferenceSpace()?.addEventListener?.('reset', () => { yerZaman = 0.1; }); } catch { /* yok */ } }); bus.on('xr:bitti', () => { yerZaman = 0.1; });
 
   function tick(dt) {
+    sonKare = performance.now();
     if (yerZaman > 0 && (yerZaman -= dt) <= 0) hepsiniYerlestir();
     zamanTick(); onayTick(dt);
     // tuval çizimi: karede en çok bir panel, saniyede en çok ~10
@@ -191,5 +196,5 @@ export default function kur(J) {
     for (const p of kapanan) { p.solgun = Math.max(p.solgun, 0.08); p.tick(dt); if (p.durum === 'bitti') { kapanan.delete(p); p.birak(); } }
     if (J.zaman - siraZaman > 0.4 && acik.size > 1) { siraZaman = J.zaman; sirala(); }
   }
-  return { tick, ac, guncelle, kapa: id => kapat(acik.get(String(id)), 'sade'), hepsiniKapa, sahneyiAc, notEkle, zamanEkle, acikMi: id => acik.has(String(id)), liste: () => [...acik.values()].map(p => ({ id: p.id, tur: p.tur })), turEkle: (ad, tanim) => { TURLER[ad] = tanim; }, turler: Object.keys(TURLER), _acik: acik, _kapanan: kapanan, get onay() { return onay?.id ?? null; } };
+  return { tick, ac, guncelle, kapa: id => kapat(acik.get(String(id)), 'sade'), hepsiniKapa, sahneyiAc, notEkle, zamanEkle, zaman: { liste: () => zamanlar, sil: zamanSil, degis: zamanDegis, durak: zamanDurak }, notlar: { liste: notlar, sil: notSil, degis: notDegis, yaz: notYaz }, acikMi: id => acik.has(String(id)), liste: () => [...acik.values()].map(p => ({ id: p.id, tur: p.tur })), turEkle: (ad, tanim) => { TURLER[ad] = tanim; }, turler: Object.keys(TURLER), _acik: acik, _kapanan: kapanan, get onay() { return onay?.id ?? null; } };
 }

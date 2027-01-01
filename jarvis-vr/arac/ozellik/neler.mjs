@@ -1,0 +1,24 @@
+// "Ne yapabilirsin" denemesi. Yalnız sözler: node arac/ozellik/neler.mjs · Tam: node arac/dene.mjs arac/ozellik/neler.mjs --param "ozellik=neler,zaman,kronometre,notlar,yapilacak&kisa"
+import { fileURLToPath } from 'node:url';
+import { yalin } from '../../js/ozellik/metin.js';
+import { coz } from '../../js/ozellik/neler/komut.js';
+import { bekci } from './zaman.mjs';
+let hatali = 0; const bak = (ad, t, ek = '') => { if (!t) hatali++; console.log((t ? '✓ ' : '✗ ') + ad + (ek !== '' ? '  · ' + ek : '')); };
+const c = (ham, acik) => coz(yalin(ham), { ham, aktif: null, acik: a => acik && a === 'neler' });
+export function soz() {
+  for (const s of ['Ne yapabilirsin?', 'Neler yapabilirsin', 'Neler yapabiliyorsun?', 'Jarvis, sen neler yapabilirsin?', 'Başka ne yapabilirsin', 'Bana neler yapabildiğini göster', 'Yardım', 'Yardım et', 'Bana yardım eder misin', 'Komutlar', 'Komutlar neler', 'Komutları göster', 'Özelliklerin neler?', 'Bütün özellikleri göster', 'Yeteneklerini göster', 'Sana ne sorabilirim?', 'Ne diyebilirim', 'Ne işe yararsın?', 'Nasıl kullanılır', 'Yardım panelini aç', 'Neler biliyorsun?', 'Gözlükte neler yapabilirsin?', 'Yapabildiklerini göster', 'Seni nasıl kullanırım?']) { const k = c(s); bak(`“${s}”`, k?.is === 'goster' && !k.sekme, k?.is === 'goster' ? '' : yalin(s)); }
+  for (const s of ['El hareketleri', 'El hareketlerini göster', 'Hareketler neler', 'Elimle ne yapabilirim?', 'Ekran nasıl açılır?']) bak(`“${s}” → el sekmesi`, c(s)?.sekme === 'el', yalin(s)); bak('“Kapat” yalnız açıkken', c('Kapat', 1)?.is === 'kapat' && c('Kapat') === null);
+  for (const s of ['Yarın ne yapacağım?', 'Ödevime yardım et', 'Matematikte bana yardım et', 'Kaan için ne yapabilirim', 'Ne yapıyorsun?', 'Arabayı parçalarına ayır', 'Müziği durdur', 'Sesi aç', 'Hava nasıl?', 'Not al: yardım iste', 'Türkiye’nin başkenti neresi?', 'Listemde ne var?', 'Bilgisayar nasıl çalışır?', '5 dakika zamanlayıcı kur', 'Modelleri göster', 'Hareketli bir şarkı aç']) { const k = c(s); bak(`“${s}” → null`, k === null, k ? JSON.stringify(k) : ''); }
+  return hatali;
+}
+export default async (o) => {
+  hatali = 0; soz(); const { sayfa, cek, bekle, olay } = o, { iste, sor, dedi, sozler, hazirla } = bekci(o); await hazirla(); await sayfa.evaluate(() => window.J.panel.hepsiniKapa());
+  await sor('Neler yapabilirsin?'); bak('panel açıldı ve konuştu', await iste(() => window.J.panel._acik.get('neler')?.A > 1) && await dedi('Birine dokun'), (await sozler()).join()); await bekle(500); await cek('/tmp/g1/neler1.png'); const n = await sayfa.evaluate(() => { const p = window.J.panel._acik.get('neler'); return { alan: p.alanlar.length, icerik: p.icerik, kay: p.kayEnCok, liste: window.J.ozellik.liste().length }; }); bak('kaydırılabilir, örnekler basılabilir', n.kay > 100 && n.alan > 12, JSON.stringify(n));
+  await sayfa.evaluate(() => { const p = window.J.panel._acik.get('neler'); p.kaydir(p.kayEnCok * 0.55); }); await bekle(900); await cek('/tmp/g1/neler2.png'); await sayfa.evaluate(() => { const p = window.J.panel._acik.get('neler'); p.kay = 0; p.ciz(); });
+  const bas = r => sayfa.evaluate(r => { const J = window.J, p = J.panel._acik.get('neler'), e = [], f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (m, ...a) { e.push([m, p.alanlar?.length]); return f.call(this, m, ...a); }; p.ciz(); CanvasRenderingContext2D.prototype.fillText = f; window.__olaylar.length = 0; for (const a of p.alanlar.slice(2)) { const once = window.__olaylar.length; const em = J.bus.emit; let soz = null; J.bus.emit = (ad, v) => { if (ad === 'sor') soz = v.metin; }; a.is(); J.bus.emit = em; if (soz && new RegExp(r).test(soz)) { a.is(); return soz; } } return null; }, r);
+  const tum = await sayfa.evaluate(() => { const J = window.J, p = J.panel._acik.get('neler'), L = [], em = J.bus.emit; J.bus.emit = (ad, v) => { if (ad === 'sor') L.push(v.metin); }; for (const a of p.alanlar.slice(2)) a.is(); J.bus.emit = em; return L; }); bak('WhatsApp, silme gibi örnekler dokununca denenmez', tum.length > 10 && !tum.some(m => /whatsapp|…|sil|temizle/i.test(m)), tum.join(' | '));
+  const s1 = await bas('Kronometreyi başlat'); bak('örneğe dokununca gerçekten yapılır', s1 && await iste(() => window.J.panel.acikMi('kronometre')), String(s1));
+  await sor('El hareketlerini göster'); await dedi('El hareketleri'); await bekle(1500); await cek('/tmp/g1/neler3.png'); await sayfa.evaluate(() => window.J.panel.hepsiniKapa()); await bekle(600); await olay('eylem', { ad: 'panel_ac', veri: { tur: 'yardim' } }); bak('eski “yardim” paneli isteği buraya gelir', await iste(() => window.J.panel.acikMi('neler')));
+  console.log(hatali ? '✗ ' + hatali + ' denetim hatalı' : '✓ neler: hepsi geçti');
+};
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exit(soz() ? 1 : 0);

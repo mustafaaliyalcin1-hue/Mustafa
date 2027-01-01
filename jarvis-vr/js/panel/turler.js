@@ -201,16 +201,32 @@ const medyaDugme = v => v.tur === 'youtube' || (!v.tur && !v.baslik && !v.videol
   ...(var_(v.ses) ? [{ ad: 'ses-eksi', simge: 'eksi', yazi: 'Ses', eylem: 'muzik_ses', veri: { degisim: -0.1, seviye: Math.max(0, Math.round(v.ses * 10 - 1) / 10) } }, { ad: 'ses-arti', simge: 'arti', yazi: 'Ses', eylem: 'muzik_ses', veri: { degisim: 0.1, seviye: Math.min(1, Math.round(v.ses * 10 + 1) / 10) } }] : [])];
 
 // ---------------------------------------------------------------- saat (canlı) + zamanlayıcılar
+const gun0 = t => Math.floor((t + 108e5) / 864e5), gunYaz = t => { const f = gun0(t) - gun0(Date.now()); return f <= 0 ? 'bugün' : f === 1 ? 'yarın' : tarihYaz(t, { timeZone: 'Europe/Istanbul', weekday: 'long' }); }; // Türkiye saati: UTC+3
+const sure2 = s => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60), g = Math.floor(h / 24); return g ? `${g} gün ${h % 24} saat` : h ? `${h} sa ${m % 60} dk` : `${m} dk`; };
 const saat = { gen: 620, enCok: 560, baslik: () => 'Saat',
   ciz(k, v, P) {
     const n = new Date(), ox = k.gen / 2; k.yaz(n.toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), ox, 142, { f: 'baslik', px: 168, hiza: 'center' }); k.yaz(n.toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }), ox, 192, { px: 36, renk: RENK.buz, hiza: 'center', en: k.g }); let y = 212;
-    for (const t of P.zamanlar()) { const kal = (t.bitis - Date.now()) / 1000, b = kal <= 0; k.cizgi(k.sol, y, k.sag, y, RENK.cizgi); k.yaz(t.ad || 'Zamanlayıcı', k.sol, y + 46, { px: 34, en: k.g - 300 }); k.yaz(b ? 'Doldu' : sure(kal), k.sag - 120, y + 50, { f: 'baslik', px: 46, renk: b || kal <= 10 ? RENK.amber : RENK.yazi, hiza: 'right' }); k.dugme(b ? 'Kapat' : 'İptal', k.sag - 100, y + 14, 100, 48, () => P.zamanSil(t.id)); const w = k.g; k.kutu(k.sol, y + 72, w, 8, { dolu: 'rgba(143,233,255,0.2)', k: 2 }); if (!b) k.kutu(k.sol, y + 72, Math.max(4, w * Math.min(1, kal / (t.toplam || 1))), 8, { dolu: RENK.amber, k: 2 }); y += 96; }
+    for (const t of P.zamanlar()) { const dur = t.kalan > 0, kal = dur ? t.kalan / 1000 : (t.bitis - Date.now()) / 1000, b = kal <= 0; k.cizgi(k.sol, y, k.sag, y, RENK.cizgi); if (t.tur === 'alarm') { // alarmda sayan süre değil, çalacağı saat okunur
+        k.yaz(t.ad || 'Alarm', k.sol, y + 40, { px: 34, en: k.g - 300 }); k.yaz((b ? '' : gunYaz(t.bitis) + ' · ') + (b ? 'çaldı' : sure2(kal) + ' sonra'), k.sol, y + 72, { px: 24, renk: RENK.soluk, en: k.g - 300 }); k.yaz(tarihYaz(t.bitis, { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), k.sag - 120, y + 54, { f: 'baslik', px: 46, renk: RENK.amber, hiza: 'right' }); k.dugme(b ? 'Kapat' : 'Sil', k.sag - 100, y + 16, 100, 48, () => P.zamanSil(t.id)); y += 88; continue; }
+      k.yaz((t.ad || 'Zamanlayıcı') + (dur ? ' · durdu' : ''), k.sol, y + 46, { px: 34, en: k.g - 300 }); k.yaz(b ? 'Doldu' : sure(kal), k.sag - 120, y + 50, { f: 'baslik', px: 46, renk: b || kal <= 10 ? RENK.amber : RENK.yazi, hiza: 'right' }); k.dugme(b ? 'Kapat' : 'İptal', k.sag - 100, y + 14, 100, 48, () => P.zamanSil(t.id)); const w = k.g; k.kutu(k.sol, y + 72, w, 8, { dolu: 'rgba(143,233,255,0.2)', k: 2 }); if (!b) k.kutu(k.sol, y + 72, Math.max(4, w * Math.min(1, kal / (t.toplam || 1))), 8, { dolu: RENK.amber, k: 2 }); y += 96; }
     return y + 4;
   } };
 
 // ---------------------------------------------------------------- notlar (gözlükte saklanır)
-const notlar = { gen: 720, enCok: 580, baslik: () => 'Notlar',
-  ciz(k, v, P) { const it = P.notlar(); if (!it.length) return k.paragraf('Henüz not yok.\n“Not al: …” dersen buraya yazarım.', k.sol, 16, k.g, { renk: RENK.soluk, px: 34 }) + 10; let y = 6; it.forEach((n, i) => { const z = k.paragraf(temiz(n.metin), k.sol, y + 8, k.g - 124, { px: 34 }); k.yaz(tarihYaz(n.t, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), k.sol, z + 22, { px: 23, renk: RENK.soluk }); k.dugme('Sil', k.sag - 100, y + 12, 100, 48, () => P.notSil(n.id)); y = Math.max(z + 40, y + 74); if (i < it.length - 1) k.cizgi(k.sol, y, k.sag, y, RENK.kutu); }); return y + 4; } };
+// veri: {idler?: yalnız bunlar, baslik?, soru?: {metin, evet(), hayir()}}. Sabitlenen not üstte durur; "Sil" ikinci dokunuşta siler.
+let silSor = null;
+function igne(c, x, y, r, renk, dolu) { c.save(); c.translate(x, y); c.rotate(0.6); c.strokeStyle = c.fillStyle = renk; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-r * 0.5, -r); c.lineTo(r * 0.5, -r); c.lineTo(r * 0.36, -r * 0.1); c.lineTo(r * 0.72, r * 0.24); c.lineTo(-r * 0.72, r * 0.24); c.lineTo(-r * 0.36, -r * 0.1); c.closePath(); if (dolu) c.fill(); c.stroke(); c.beginPath(); c.moveTo(0, r * 0.24); c.lineTo(0, r * 1.15); c.stroke(); c.restore(); }
+const notlar = { gen: 720, enCok: 580, baslik: v => dizi(v.idler).length ? 'Bulunan notlar' : 'Notlar',
+  ciz(k, v, P) {
+    let it = P.notlar(), y = 6; if (dizi(v.idler).length) it = it.filter(n => v.idler.includes(n.id)); it = [...it.filter(n => n.sabit), ...it.filter(n => !n.sabit)];
+    if (v.soru) { y = k.paragraf(temiz(v.soru.metin), k.sol, 14, k.g, { f: 'dar', px: 40, renk: RENK.amber }) + 10; k.dugme('Hepsini sil', k.sol, y, k.g / 2 - 10, 68, v.soru.evet, { renk: RENK.uyari }); k.dugme('Vazgeç', k.sol + k.g / 2 + 10, y, k.g / 2 - 10, 68, v.soru.hayir); y += 88; k.cizgi(k.sol, y, k.sag, y); }
+    if (!it.length) return k.paragraf('Henüz not yok.\n“Not al: …” dersen buraya yazarım.', k.sol, y + 10, k.g, { renk: RENK.soluk, px: 34 }) + 10;
+    it.forEach((n, i) => {
+      const z = k.paragraf(temiz(n.metin), k.sol, y + 8, k.g - 196, { px: 34 }), emin = silSor?.id === n.id && Date.now() - silSor.t < 3500; k.yaz((n.sabit ? 'Sabit · ' : '') + tarihYaz(n.t, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }), k.sol, z + 22, { px: 23, renk: n.sabit ? RENK.amber : RENK.soluk });
+      k.kutu(k.sag - 174, y + 12, 58, 48, { dolu: RENK.kutu, kenar: n.sabit ? RENK.amber : RENK.buz, k: 9 }); igne(k.x, k.sag - 145, y + 34, 13, n.sabit ? RENK.amber : RENK.buz, n.sabit); k.alan(k.sag - 174, y + 12, 58, 48, () => P.notDegis(n.id, { sabit: n.sabit ? undefined : 1 }));
+      k.dugme(emin ? 'Emin?' : 'Sil', k.sag - 100, y + 12, 100, 48, () => { if (emin) { silSor = null; P.notSil(n.id); } else { silSor = { id: n.id, t: Date.now() }; setTimeout(P.yenile, 3600); } }, emin ? { renk: RENK.uyari } : {});
+      y = Math.max(z + 40, y + 74); if (i < it.length - 1) k.cizgi(k.sol, y, k.sag, y, RENK.kutu);
+    }); return y + 4; } };
 
 // ---------------------------------------------------------------- resim {src|url|image, aciklama?, nesneler?}, video {video, baslik}
 const resim = { gen: 760, enCok: 640, baslik: () => 'Görüntü',
@@ -225,7 +241,7 @@ const video = { gen: 900, enCok: 620, videolu: true, baslik: v => v.baslik || 'V
   dugmeler(v) { const e = v.video; if (!e || v.dugmesiz) return []; return medyaDugme({ videolu: true, caliyor: !e.paused, ses: v.sessizKaynak ? undefined : e.muted ? 0 : e.volume }); } };
 
 // ---------------------------------------------------------------- yardım
-const HAREKET = [['Ekranı aç', 'Kapalı elini öne uzat, parmaklarını birden aç.'], ['Ekranı kapat', 'Açık elini önünde yavaşça yumruk yap.'], ['Jarvis’i çağır', 'İşaret parmağını kulağına götürüp kısa süre tut ya da “Hey Jarvis” de.'], ['Seç, tut', 'Baş ve işaret parmağını birleştir. Paneli üst şeridinden taşı.'], ['Büyüt, küçült', 'Paneli iki elinle çimdikle, ellerini aç ya da kapat.'], ['Paneli at', 'Elini panelin üstünden hızla yana savur.'], ['Hepsini topla', 'İki avucunu birbirine yaklaştırıp kapat.']];
+const HAREKET = [['Ekranı aç', 'Kapalı elini öne uzat, parmaklarını birden aç.'], ['Ekranı kapat', 'Açık elini önünde yavaşça yumruk yap.'], ['Jarvis’i çağır', 'İşaret parmağını kulağına götürüp kısa süre tut ya da “Hey Jarvis” de.'], ['Seç, tut', 'Baş ve işaret parmağını birleştir. Paneli üst şeridinden taşı.'], ['Büyüt, küçült', 'Paneli iki elinle çimdikle, ellerini aç ya da kapat.'], ['Modeli ayır', 'Her elinde işaret ve orta parmağını bitiştir. Ellerini uzaklaştırdıkça parçalar ayrılır, yaklaştırdıkça birleşir.'], ['Paneli at', 'Elini panelin üstünden hızla yana savur.'], ['Hepsini topla', 'İki avucunu birbirine yaklaştırıp kapat.']];
 const ORNEK = ['Hava nasıl?', 'Fenerbahçe maçı kaç kaç?', 'Dolar ve altın ne kadar?', 'Radyo aç', 'YouTube’dan … aç', 'Spotify’dan … çal', '10 dakika sayaç kur', 'Not al: …', 'WhatsApp’tan …’a mesaj yaz', 'Bilgisayar ekranımı göster', 'Modelleri göster'];
 const yardim = { gen: 760, enCok: 620, baslik: () => 'Yardım',
   ciz(k) { let y = 8; for (const [a, b] of HAREKET) { k.yaz(a, k.sol, y + 40, { px: 32, renk: RENK.amber, en: 200 }); y = k.paragraf(b, k.sol + 216, y + 6, k.g - 216, { f: 'dar', px: 31, ara: 1.2 }) + 10; k.cizgi(k.sol, y, k.sag, y, RENK.kutu); } k.yaz('Şöyle diyebilirsin', k.sol, y + 46, { px: 32, renk: RENK.buz }); y += 62; for (const o of ORNEK) { k.yaz('“' + o + '”', k.sol, y + 32, { px: 33, en: k.g }); y += 46; } return y + 4; } };
@@ -270,4 +286,4 @@ const esles = { gen: 820, enCok: 640, baslik: () => 'Gözlük eşleşmedi',
   } };
 
 export const TURLER = { esles, metin, liste, hava, mac, finans, haber, arastirma, tarif, 'medya-kart': medyaKart, dogrulama, saat, notlar, resim, video, yardim, onay, hesap, rota, ceviri, ozet };
-export { sure };
+export { sure, HAREKET };

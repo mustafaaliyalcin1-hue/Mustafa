@@ -36,7 +36,7 @@ export function bilgi(J, U, r, cizgi) {
   async function havaCek() { havaZaman = Date.now();
     try { const c = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.67&longitude=39.22&current=temperature_2m,weather_code,is_day&timezone=Europe%2FIstanbul', { signal: AbortSignal.timeout?.(9000) }); if (!c.ok) throw 0;
       const v = (await c.json()).current, a = havaAdi(v?.weather_code); if (typeof v?.temperature_2m !== 'number' || !a) throw 0;
-      hava = { derece: String(Math.round(v.temperature_2m) || 0).replace('-', '−'), simge: a[0], ad: a[1], gece: v.is_day === 0, zaman: Date.now() }; solCiz(); }
+      hava = J.hava = { derece: String(Math.round(v.temperature_2m) || 0).replace('-', '−'), simge: a[0], ad: a[1], gece: v.is_day === 0, zaman: Date.now() }; solCiz(); }
     catch { havaZaman = Date.now() - 13 * 60e3; if (hava && Date.now() - hava.zaman > 2 * 3600e3) { hava = null; solCiz(); } } } // hata: 2 dk sonra yeniden; eskiyen veri gizlenir
 
   // ---- sağ alt: bağlantılar + pil

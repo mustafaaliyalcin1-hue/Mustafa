@@ -28,15 +28,15 @@ export default function kur(J) {
   }
 
   // ---- dinleme
-  async function basla({ kaynak = 'dugme', onayIcin = false } = {}) {
+  async function basla({ kaynak = 'dugme', onayIcin = false, dil = null } = {}) { // dil: çevirmenin dil ipucu ('en' ya da 'en,tr'); yoksa Türkçe
     if (d) return;
     cevirme?.abort(); cevirme = null;
     const susturdu = konusuyor || konusmaBekliyor; if (susturdu) bus.emit('konus:sus');
-    const ben = d = { no: ++no, kaynak, onay: onayIcin, sonSes: performance.now() };
+    const ben = d = { no: ++no, kaynak, dil, onay: onayIcin, sonSes: performance.now() };
     J.durumAyarla('dinliyor'); kapiAyarla();
     if (!mik.acik && !(await mikrofonAc())) return; if (d !== ben) return;
     ben.sonSes = performance.now(); kapiAyarla();
-    mik.yolla({ tip: 'basla', no: ben.no, kaynak, gecikme: kaynak === 'uyandirma' ? 0 : onayIcin || susturdu ? 200 : 0, sessizlik: 900, konusmasiz: onayIcin ? 5000 : 6000, enCok: onayIcin ? 7000 : 20000 });
+    mik.yolla({ tip: 'basla', no: ben.no, kaynak, gecikme: kaynak === 'uyandirma' ? 0 : onayIcin || susturdu ? 200 : 0, sessizlik: 900, konusmasiz: onayIcin ? 5000 : dil ? 12000 : 6000, enCok: onayIcin ? 7000 : 20000 });
     bus.emit('kulak:basladi', { kaynak, onay: onayIcin }); bus.emit('efekt', { ad: 'dinle', guc: onayIcin ? 0.5 : 1 });
   }
   function dinlemeKapat() { if (!d) return; d = null; seviye = 0; durum.seviye = 0; kapiAyarla(); bus.emit('kulak:bitti'); }
@@ -44,23 +44,24 @@ export default function kur(J) {
 
   async function bitti(m) {
     const ben = d; if (!ben || m.no !== ben.no) return; dinlemeKapat();
-    J.durumAyarla('dusunuyor'); const k = cevirme = new AbortController(), t0 = performance.now(); let metin;
-    try { metin = await yaziyaCevir(m.wav, k.signal); } catch (e) { if (cevirme !== k) return; cevirme = null; if (onay && ben.onay) onay.gecerli = false; return hata(e.neden || 'ag'); }
+    J.durumAyarla('dusunuyor'); const k = cevirme = new AbortController(), t0 = performance.now(); let metin, dil;
+    try { ({ metin, dil } = await yaziyaCevir(m.wav, k.signal, ben.dil)); } catch (e) { if (cevirme !== k) return; cevirme = null; if (onay && ben.onay) onay.gecerli = false; return hata(e.neden || 'ag'); }
     if (cevirme !== k) return; cevirme = null; api.son = { sure: m.sure, neden: m.neden, sezici: m.sezici, susma: m.susma, cevirmeMs: Math.round(performance.now() - t0) };
     if (ben.kaynak === 'uyandirma') { const ayik = uyandirmaAyikla(metin); if (!ayik && metin) return basla({ kaynak: 'devam' }); metin = ayik; } // ayik boş: yalnız "Hey Jarvis" duyuldu: dinlemeyi sürdür
-    if (uydurmaMi(metin)) metin = '';
+    if (dil === 'tr' ? uydurmaMi(metin) : !/[\p{L}\p{N}]/u.test(metin)) metin = ''; // yabancı dilde "Thank you" gerçek söz; harf denetimi yeter
     if (!metin) return sessizKaldi(ben, true);
-    const yanit = !!onay?.gecerli && ben.no > onay.no; bus.emit('kulak:metin', { metin, kaynak: ben.kaynak, onay: yanit });
+    const yanit = !!onay?.gecerli && ben.no > onay.no; bus.emit('kulak:metin', { metin, kaynak: ben.kaynak, onay: yanit, dil });
     if (yanit) return onayYanit(metin);
-    bus.emit('sor', { metin, kaynak: 'ses' });
+    let yutuldu = false; try { yutuldu = !!api.suzgec?.({ metin, kaynak: ben.kaynak, dil }); } catch (e) { J.hataYaz('kulak süzgeci', e); } // çevirmen açıkken söz komut sayılmaz
+    if (!yutuldu) bus.emit('sor', { metin, kaynak: 'ses' });
   }
-  async function yaziyaCevir(wav, sinyal) {
+  async function yaziyaCevir(wav, sinyal, dil) {
     const at = (neden, e) => { throw Object.assign(new Error(neden + ' ' + (e || '')), { neden }); };
     if (!J.beyin?.istek) at('servis', 'beyin yok');
     let r; const sure = setTimeout(() => cevirme?.signal === sinyal && cevirme.abort('sure'), 75000); // uyuyan sunucu bir dakikada açılabilir
-    try { r = await J.beyin.istek('/api/vr/yazi', { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: new Blob([wav], { type: 'audio/wav' }), signal: sinyal }); } catch (e) { at('ag', e); } finally { clearTimeout(sure); }
+    try { r = await J.beyin.istek('/api/vr/yazi' + (dil ? '?dil=' + encodeURIComponent(dil) : ''), { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: new Blob([wav], { type: 'audio/wav' }), signal: sinyal }); } catch (e) { at('ag', e); } finally { clearTimeout(sure); }
     if (r.status === 401 || r.status === 403) at('esles'); if (!r.ok) at('servis', r.status);
-    try { return String((await r.json()).metin || '').trim(); } catch (e) { at('servis', e); }
+    try { const v = await r.json(); return { metin: String(v.metin || '').trim(), dil: v.dil || (dil ? dil.split(',')[0] : 'tr') }; } catch (e) { at('servis', e); }
   }
   function sessizKaldi(ben, ses) { // hiç söz yok ya da anlaşılmadı
     if (ben.onay && onay?.gecerli) return onayYanit('');
@@ -117,7 +118,7 @@ export default function kur(J) {
 
   const api = {
     hazirla: mikrofonAc, // 2B sayfada, kullanıcı dokunuşuyla: izin penceresi XR'a girmeden çıksın
-    birak() { iptal(); mik.birak(); uyIstendi = false; }, dinliyor: () => !!d, uyandirmaHazir: () => uyHazir, bilgiIste: () => mik.isciVar() && mik.yolla({ tip: 'bilgi' }), son: null, sezici: 'enerji',
+    birak() { iptal(); mik.birak(); uyIstendi = false; }, dinliyor: () => !!d, uyandirmaHazir: () => uyHazir, bilgiIste: () => mik.isciVar() && mik.yolla({ tip: 'bilgi' }), son: null, sezici: 'enerji', suzgec: null, // suzgec({metin, kaynak, dil}) → true: sözü aldı, 'sor' yayılmaz
     tick(dt) {
       if (d) { durum.seviye += (seviye - durum.seviye) * Math.min(1, dt * 14); if (mik.acik && performance.now() - d.sonSes > 3000) { mik.yolla({ tip: 'iptal' }); mik.birak(); uyIstendi = false; hata('mikrofon'); } }
       if (onay?.gecerli && !d && !konusuyor && !konusmaBekliyor && performance.now() - onay.son > 60000) onay.gecerli = false;

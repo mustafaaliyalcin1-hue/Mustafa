@@ -175,7 +175,7 @@ export default function kur(J) {
   // ---- soru
   let akis = null; // { k: AbortController, klip }
   function iptal() { if (!akis) return; const a = akis; akis = null; clearTimeout(a.klip); a.k.abort(); }
-  const baglam = () => { let p = []; try { p = J.panel?.liste?.().map(x => x.tur).slice(0, 8) || []; } catch {} return { ekranAcik: !!durum.hud, paneller: p, modeller: (J.model?.liste?.() || []).map(m => m.ad).slice(0, 4), ...(J.ozellik?.aktif ? { ozellik: J.ozellik.aktif } : {}), ...(medya ? { calan: { tur: medya.tur, caliyor: !!medya.caliyor, baslik: String(medya.baslik || '').slice(0, 80) } } : {}) }; };
+  const baglam = () => { let p = []; try { p = J.panel?.liste?.().map(x => x.tur).slice(0, 8) || []; } catch {} return { ekranAcik: !!durum.hud, paneller: p, modeller: (J.model?.liste?.() || []).map(m => m.ad).slice(0, 4), ...(J.ozellik?.aktif ? { ozellik: J.ozellik.aktif } : {}), ...(J.ozellik?.liste?.().length ? { ozellikler: J.ozellik.liste().map(b => b.ad) } : {}), ...(medya ? { calan: { tur: medya.tur, caliyor: !!medya.caliyor, baslik: String(medya.baslik || '').slice(0, 80) } } : {}) }; };
 
   async function sor(metin) {
     metin = String(metin ?? '').replace(/\s+/g, ' ').trim().slice(0, 2000); if (!metin) return;
