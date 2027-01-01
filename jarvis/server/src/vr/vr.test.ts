@@ -488,6 +488,17 @@ test('yeni soru eskisini iptal eder; köprü koparsa yarım cevap kapanır', asy
   assert.equal((await uc).soz, 'Birinci cevap başladı. Cevabın devamı gelmedi efendim.')
 })
 
+test('bilgisayardaki Claude oturumu bitmişse ne yapılacağı söylenir; basit sorular çalışmayı sürdürür', async () => {
+  for (const [surum, kalip] of [['2.0.0', /oturumu bitmiş.*claude auth login/], ['2.1.0', /oturumu bitmiş.*açılan Claude sayfasında izin ver/]] as const) {
+    const k = await kopru(surum, (m, y) => m.tip === 'istem' && y({ tip: 'hata', id: m.id, hata: 'Claude Code oturumu açık değil ya da yetki hatası' }))
+    assert.match((await sor('bana uzun bir hikâye düşün')).soz, kalip)
+    const n = k.gelen.length
+    assert.match((await sor('12 çarpı 15 kaç')).soz, /180/)
+    assert.ok(!k.gelen.slice(n).some((m) => m.tip === 'istem')) // Claude'a hiç gidilmedi
+    await k.kapat()
+  }
+})
+
 test('yazı ve ses: sıra, yedeğe geçiş, uydurma eleme, WAV', async () => {
   const yaz = (h: Record<string, string> = { ...J1, 'content-type': 'audio/webm;codecs=opus' }, n = 4000) => iste('/api/vr/yazi', { method: 'POST', headers: h, body: new Uint8Array(n) })
   assert.deepEqual(await (await yaz()).json(), { metin: 'Jarvis saat kaç', motor: 'groq' })

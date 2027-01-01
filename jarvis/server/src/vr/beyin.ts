@@ -273,10 +273,13 @@ export async function vrSor(g: Girdi): Promise<void> {
   }
 
   // 3) Bilgisayar yok ya da cevap vermedi
+  // Oturum bitmişse ne yapılacağı da söylensin. Köprü 2.1 giriş sayfasını kendisi açar.
+  const oturumBitti = /oturum|giriş|login|yetki hatası/i.test(kopruHatasi)
+  const nasil = !oturumBitti ? '' : parseFloat(kopruOzet().surum) >= 2.1 ? ' Bilgisayarında açılan Claude sayfasında izin ver.' : ' Bilgisayarında PowerShell’i açıp claude auth login yaz, açılan sayfada izin ver.'
   const neden = !kopruHatasi
     ? 'Bilgisayarın kapalı görünüyor'
-    : /oturum|giriş|login|yetki hatası/i.test(kopruHatasi)
-      ? 'Bilgisayarındaki Claude oturumu kapanmış görünüyor'
+    : oturumBitti
+      ? 'Bilgisayarındaki Claude’un oturumu bitmiş, yeniden giriş gerekiyor'
       : 'Bilgisayarındaki Claude şu an cevap vermedi'
   if (config.vrApiYedek && config.anthropicKey) {
     try {
@@ -298,7 +301,7 @@ export async function vrSor(g: Girdi): Promise<void> {
   if (beyinler.length) {
     yay({ tip: 'yol', yol: 'ucretsiz' })
     // Her cümlede tekrarlama: 10 dakikada bir hatırlat
-    if (kopruHatasi || (kapaliSoylendi.get(cihaz) || 0) < Date.now() - 10 * 60_000) soyle(`${neden} efendim; yedek beyinle cevaplıyorum.`)
+    if (kopruHatasi || (kapaliSoylendi.get(cihaz) || 0) < Date.now() - 10 * 60_000) soyle(oturumBitti ? `${neden} efendim.${nasil} Şimdilik yedek beyinle cevaplıyorum.` : `${neden} efendim; yedek beyinle cevaplıyorum.`)
     kapaliSoylendi.set(cihaz, Date.now())
     const turlar: Turn[] = gecmis.map((m) => ({ role: m.rol === 'kullanici' ? 'user' : 'assistant', text: m.metin }))
     while (turlar.length && turlar[0].role !== 'user') turlar.shift()
@@ -320,10 +323,10 @@ export async function vrSor(g: Girdi): Promise<void> {
         log(`VR yedek beyin düştü: ${b.name} (${st || (e as Error).name})`)
       }
     }
-    return soyle('Yedek beyin de şu an cevap veremiyor. Hava, maç, döviz ve hesap gibi işleri yine yapabilirim.')
+    return soyle(oturumBitti ? 'Yedek beyin de şu an cevap veremiyor. Hava, saat ve döviz gibi işleri yine yapabilirim.' : 'Yedek beyin de şu an cevap veremiyor. Hava, maç, döviz ve hesap gibi işleri yine yapabilirim.')
   }
   yay({ tip: 'yol', yol: 'yerel' })
-  soyle(`${neden} efendim, Claude hesabına ulaşamıyorum. ${kopruHatasi ? 'Birazdan yeniden deneyelim.' : 'Bilgisayarını açınca devam ederiz.'} Hava, maç, döviz ve hesap gibi işleri yine yapabilirim.`)
+  soyle(oturumBitti ? `${neden} efendim.${nasil} Hava, saat, maç, döviz ve hesabı yine hemen cevaplarım.` : `${neden} efendim, Claude hesabına ulaşamıyorum. ${kopruHatasi ? 'Birazdan yeniden deneyelim.' : 'Bilgisayarını açınca devam ederiz.'} Hava, maç, döviz ve hesap gibi işleri yine yapabilirim.`)
 }
 
 // ------------------------------------------------------------------ onaylanan iş

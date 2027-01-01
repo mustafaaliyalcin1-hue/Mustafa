@@ -123,10 +123,10 @@ export function baslat(ayar, sorucu, ek = {}) {
     }
   }
 
-  // Claude oturumu kapalıysa giriş penceresini bu bilgisayarda aç (yarım saatte en çok bir kez); onayı Mali tarayıcıda verir
+  // Claude oturumu kapalıysa giriş penceresini bu bilgisayarda aç (on dakikada en çok bir kez); onayı Mali tarayıcıda verir
   let girisAt = -Infinity
   function girisAc() {
-    if (Date.now() - girisAt < 30 * 60_000) return
+    if (Date.now() - girisAt < 10 * 60_000) return
     girisAt = Date.now()
     ;(ek.ps || ps)('giris', {}, { sure: 20_000 }).then((r) => log(r.kod === 0 ? `Claude girişi: ${r.cikti}` : 'Claude giriş penceresi açılamadı'), () => {})
   }
