@@ -151,7 +151,7 @@ export default function kur(J) {
   }
   addEventListener('resize', () => { if (oda) gorusAyarla(); });
   tuval.addEventListener('pointerdown', e => {
-    if (!oda) return;
+    if (!oda || J.el?.sahne) return; // çizim, oyun… sürüklemeyi kendisi kullanır
     fare.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); isin.setFromCamera(fare, kamera);
     const nes = [...J.etkilesim.liste.keys()].filter(n => { for (let a = n; a; a = a.parent) if (!a.visible) return false; return true; });
     if (nes.length && isin.intersectObjects(nes, true).length) return; // panel/düğme tutuluyor: kamera dönmesin

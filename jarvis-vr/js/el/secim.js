@@ -197,7 +197,7 @@ export function secimKur(J, { ses, titres }) {
     }
     if (!p.basili || p.basladi) ustune(p, k);
     if (p.basladi && k) {
-      const tk = p.yanTus ? tutulabilirAta(k) : k;
+      const tk = p.yanTus ? tutulabilirAta(k) : k; if (J.el?.sahne && k.ol.panel !== undefined && k.ol.tutulabilir && !k.ol.basiliTut && !k.ol.bas) return isinYaz(p, k, p.vurus.nokta); // çizim/oyun sırasında uzaktaki panel yanlışlıkla sürüklenmesin
       if (p.yanTus) { if (tk) tutBasla(p, tk, false); }
       else if (k.ol.tutulabilir) { if (k.ol.bas && !k.ol.basiliTut) { p.bekleyen = k; p.g0.copy(p.vurus.nokta); p.mes0 = p.vurus.mesafe; } else tutBasla(p, k, false); }
       else bas(p, k);

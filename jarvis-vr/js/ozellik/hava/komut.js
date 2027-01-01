@@ -1,0 +1,30 @@
+// Odada hava: yağmur, kar, sis, güneş, fırtına. Hava SORULARI ("bugün hava nasıl", "yağmur yağacak mı") buranın değildir.
+export const bilgi = { ad: 'hava', baslik: 'Odada hava', sahne: true, simge: 'bulut', aciklama: 'Yağmuru, karı, sisi, güneşi ya da fırtınayı odana getirir', ornekler: ['Havayı odama getir', 'Odamda yağmur yağdır', 'Kar yağdır', 'Fırtına kopar', 'Kar dursun'] };
+const YER = '(?:odamda|odada|odama|odaya|odamin icinde|odanin icinde|odamin icine|burada|buraya|evde|evimde|evin icinde|icerde|iceride|salonda|salona|ustume|tepeme|tepemden|her yere|her yerde|etrafimda|etrafa|simdi|biraz|bana|bir|azicik|hadi|guzel|sakin|hafif|hafiften|siddetli|cok|bol)';
+const ON = new RegExp(`^(?:${YER} )+`), TUR = [
+  ['firtina', /^(?:(?:bir )?(?:firtina(?:yi)?|kasirga) (?:kopar|koparsana|yap|cikar|cikart|baslat|getir|ac|kopsun|ciksin|baslasin|olsun|istiyorum)|firtinali (?:yap|olsun|hava yap)|(?:simsek|simsekler|yildirim|yildirimlar) (?:cak|caktir|caksin|cakssin|yap|dusur|dussun|baslat|getir|cikar|olsun)|gok (?:gurlesin|gurlet|gurultusu yap)|(?:simsekli|gok gurultulu) (?:yagmur|hava|firtina) (?:yap|yagdir|olsun))$/],
+  ['yagmur', /^(?:(?:saganak |bardaktan bosanircasina )?(?:yagmur(?:u)?|saganak) (?:yagdir|yagdirsana|yagdiralim|yap|baslat|baslasin|yagsin|yagsin istiyorum|getir|ac|olsun|cisele|ciselesin|yagdirt|istiyorum)|yagmurlu (?:yap|olsun|hava yap|bir hava yap))$/],
+  ['kar', /^(?:(?:lapa lapa )?kar(?:i)? (?:yagdir|yagdirsana|yagdiralim|yap|baslat|baslasin|yagsin|yagsin istiyorum|getir|ac|olsun|yagdirt|istiyorum|atistirsin|serpistir)|(?:karli|kis) (?:yap|olsun|hava yap|havasi yap|bir hava yap)|lapa lapa (?:kar )?yagdir)$/],
+  ['sis', /^(?:(?:sis(?:i)?|duman) (?:yap|ver|getir|coksun|cokert|bas|bassin|olsun|ac|yay|kaplasin|baslat|istiyorum)|sisli (?:yap|olsun|hava yap)|(?:odami|odayi|ortaligi|her yeri) (?:sis|sisle) (?:bassin|kapla|kaplasin|doldur))$/],
+  ['gunes', /^(?:gunes(?:i)? (?:ac|acsin|acsana|ciksin|cikar|dogsun|dogur|yap|parlasin|olsun|getir)|gunesli (?:yap|olsun|hava yap|bir hava yap|bir gun yap)|gun isigi (?:getir|ac|yap))$/],
+  ['bulut', /^(?:bulut(?:lari|lar|u)? (?:getir|yap|ciksin|gelsin|olsun|topla|toplansin)|bulutlu (?:yap|olsun|hava yap))$/],
+  ['yildiz', /^(?:yildiz(?:lari|lar|li)? (?:yap|getir|ciksin|cikar|olsun|gece yap|gece olsun|gokyuzu yap|gokyuzu getir)|gokyuzunu yildizlarla doldur)$/],
+];
+const HAVA = '(?:havayi|havasini|hava durumunu|hava durumu|disaridaki havayi|disardaki havayi|disarinin havasini|disarisinin havasini|gercek havayi|su anki havayi|bugunku havayi|disaridaki hava durumunu|elazig havasini|elazigin havasini|elazigdaki havayi)';
+const GERCEK = [new RegExp(`^${HAVA} (?:odama|odaya|buraya|iceri|iceriye|eve|evime|salona|yanima) (?:getir|tasi|al|yansit|kur|sok|getirsene)$`), new RegExp(`^${HAVA} (?:odamda|odada|burada|icerde|iceride) (?:goster|yasat|canlandir|yap|olustur|yasayalim|olsun)$`), /^(?:odama|odaya) (?:havayi|hava durumunu|disaridaki havayi|disardaki havayi|gercek havayi) getir$/, /^(?:disarida|disarda)(?:ki)? (?:hava )?(?:nasilsa|ne varsa|hava nasilsa|neyse) (?:odamda |odam da |burada |icerisi de |burasi da )?(?:da )?(?:oyle|aynisi|aynisini|onu)? ?(?:olsun|yap|yasat|getir)$/, /^(?:odam|odamin havasi|burasi|icerisi) (?:disarisi|disari|disaridaki hava) gibi olsun$/, /^(?:odami|odayi) (?:disarisi gibi yap|disariya cevir)$/];
+const AD = { yagmur: 'yagmur', kar: 'kar', sis: 'sis', gunes: 'gunes', firtina: 'firtina', simsek: 'firtina', bulut: 'bulut', gunesli: 'gunes', yagmurlu: 'yagmur', karli: 'kar', sisli: 'sis', firtinali: 'firtina', yildiz: 'yildiz', yildizlar: 'yildiz' };
+export function coz(s, d) {
+  const ben = d.aktif === 'hava'; s = s.replace(/[:,./]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (GERCEK.some(r => r.test(s))) return { is: 'gercek' };
+  if (ben || d.acik('hava')) {
+    if (/^(?:(?:bu|artik|tamam) )?(?:yagmur|kar|sis|firtina|gunes|hava|bulut|bulutlar|yagis|simsek|simsekler|ruzgar|yildizlar) (?:dursun|dur|dinsin|bitsin|kesilsin|dagilsin|yeter|gitsin|kapansin|sonsun|batsin|yagmasin|cakmasin|essin yeter)$|^(?:yagmuru|kari|sisi|firtinayi|gunesi|havayi|bulutlari|yagisi|simsegi|simsekleri|hava efektini|yildizlari|odadaki havayi|odamdaki havayi) (?:durdur|kapat|kes|dindir|dagit|kaldir|bitir|sondur)$/.test(s)) return { is: 'kapat' };
+    let m; if ((m = s.match(/^(?:(?:yagmurun|ruzgarin|firtinanin|havanin|karin|yagmur|ruzgar|firtina|gok gurultusu) sesi(?:ni)?|gok gurultusunu) (?:biraz )?(kapat|kis|ac|olmasin|olsun|kes|sustur|yukselt)$/))) return { is: 'ses', ac: /^(?:ac|olsun|yukselt)$/.test(m[1]) };
+  }
+  if (!ben) { const y = s.replace(ON, ''), g = s.replace(new RegExp(` ${YER}(?= [a-z]+$)`), ' ').replace(ON, ''); for (const [tur, r] of TUR) if (r.test(y) || r.test(g)) return { is: 'yap', tur, ...guc(s) }; return null; }
+  const y = s.replace(ON, ''), g = s.replace(new RegExp(` ${YER}(?= [a-z]+$)`), ' ').replace(ON, ''); for (const [tur, r] of TUR) if (r.test(y) || r.test(g)) return { is: 'yap', tur, ...guc(s) };
+  const yal = y.replace(/^(?:peki|tamam|o zaman|ya|bence|sadece) /, '').replace(/ (?:olsun|yap|istiyorum|lutfen)$/, ''); if (Object.hasOwn(AD, yal)) return { is: 'yap', tur: AD[yal] };
+  if (/^(?:(?:yagmur|kar|ruzgar|firtina|sis|yagis|onu|yagmuru|kari|sisi|firtinayi) )?(?:(?:daha|biraz|biraz daha|daha da|cok|iyice) )*(?:cok yagsin|fazla yagsin|cok yagdir|fazla yagdir|fazla|siddetli|siddetlensin|siddetlendir|siddetini artir|artir|arttir|artsin|hizlansin|hizlandir|guclendir|guclensin|yogunlastir|yogunlassin|hizli yagsin|cogalt|siddetli yagsin)$/.test(s)) return { is: 'guc', k: 1.6 };
+  if (/^(?:(?:yagmur|kar|ruzgar|firtina|sis|yagis|onu|yagmuru|kari|sisi|firtinayi) )?(?:(?:daha|biraz|biraz daha|daha da|cok|iyice) )*(?:az yagsin|az yagdir|az|hafif|hafiflesin|hafiflet|hafif yagsin|azalt|azalsin|yavaslasin|yavaslat|yavas yagsin|seyrelt|seyrelsin|siddetini azalt|sakinlessin|sakinlestir)$/.test(s)) return { is: 'guc', k: 1 / 1.6 };
+  return null;
+}
+const guc = s => /hafif|azicik|cisele|serpistir|atistir/.test(s) ? { guc: 0.45 } : /siddetli|bol|cok|saganak|bardaktan|lapa/.test(s) ? { guc: 1.3 } : {};

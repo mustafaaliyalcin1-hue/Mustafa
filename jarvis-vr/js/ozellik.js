@@ -2,7 +2,7 @@
 // Biri yüklenmez ya da hata verirse yalnız o özellik çalışmaz; sayfanın geri kalanı etkilenmez. Sözleşme: SOZLESME.md "Özellikler".
 import { YAYINDA } from './ozellik/liste.js';
 import { yalin, KAPAT } from './ozellik/metin.js';
-const SURE = 15000;
+const SURE = 15000, PERDE = new Set(['top', 'isin', 'calgi', 'oyun', 'kure', 'uzay', 'nefes']); // bunlar açıkken paneller ve modeller soluklaşır, el onlara takılmaz
 
 export default async function kur(J) {
   const { bus, durum, bas, THREE } = J, V = () => new THREE.Vector3(), L = [], api = {}; let aktif = null, istekNo = 0;
@@ -29,7 +29,7 @@ export default async function kur(J) {
     onde(h, uz = 0.75, asagi = 0.15) { h.set(bas.ileri.x, 0, bas.ileri.z); if (h.lengthSq() < 1e-4) h.set(0, 0, -1); return h.normalize().multiplyScalar(uz).add(bas.konum).setY(Math.max(0.3, bas.konum.y - asagi)); },
     gorunur: () => durum.xr || durum.mod === 'onizleme', bitti: ad => { if (aktif === ad) aktifYap(null); },
   };
-  function aktifYap(ad) { if (aktif !== ad) cimdikte.sol = cimdikte.sag = false; aktif = ad; if (J.el) J.el.sahne = !!ad; }
+  function aktifYap(ad) { if (aktif !== ad) cimdikte.sol = cimdikte.sag = false; aktif = ad; J.perde = PERDE.has(ad); if (J.el) J.el.sahne = !!ad; }
 
   const yukle = o => o.m ? Promise.resolve(o.m) : o.yukleniyor ||= import(`./ozellik/${o.ad}/ana.js`).then(async m => { o.m = await m.default(J, O) || {}; return o.m; }).finally(() => { o.yukleniyor = null; });
   function kapat(ad = aktif) { const o = ad && bul(ad); if (!o?.m) return; try { o.m.kapat?.(); } catch (h) { J.hataYaz('özellik ' + ad, h); } if (aktif === ad) aktifYap(null); }
