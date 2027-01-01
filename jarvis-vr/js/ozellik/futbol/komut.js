@@ -10,9 +10,10 @@ export function coz(s, d) {
   if (/^(?:bana )?(?:futbol|mac|fener\w*|futbol ve mac|spor)(?: (?:panel|ekran)\w*)(?: (?:ac|goster|getir|gelsin|istiyorum|cikar))?$|^futbol(?:u)? (?:ac|goster)$/.test(s)) return { is: 'goster', ne: 'hepsi' };
   if (YABANCI.test(s) || s.split(' ').length > 11) return null;
   let ne = null;
-  if (/puan (?:durumu|tablosu|cetveli)|puan durum|lig tablosu|siralama(?:sini|si)? (?:goster|ne|nasil)|(?:^| )kacinci(?:yiz|sirada|siradayiz)?$|kacinci sirada|kac puan|lider kim|puan farki/.test(s) && (takim || mac || /puan|lig|siralama|lider|kacinciyiz|siradayiz/.test(s))) ne = 'puan';
+  if (/puan (?:durumu|tablosu|cetveli)|puan durum|lig tablosu|siralama(?:sini|si)? (?:goster|ne|nasil)|(?:^| )kacinci(?:yiz|sirada|siradayiz)?$|kacinci sirada|kac puan|lider kim|lider mi|lideri kim|puan farki/.test(s) && (takim || mac || /puan|lig|siralama|lider|kacinciyiz|siradayiz/.test(s))) ne = 'puan';
   else if (/su an(?:da)? (?:skor|mac|kac)|canli skor|mac(?:i|ta)? (?:su an|canli|devam ediyor)|skor (?:kac|ne)|kacinci dakika|dakika kac$/.test(s) && (takim || mac || /skor/.test(s))) ne = 'canli';
-  else if ((takim || mac) && /ne zaman|siradaki|sonraki|gelecek|saat kac|hangi gun|kiminle|kimle|kime karsi|bu hafta|bu aksam|yarin|bugun mac|maci? var mi|onumuzdeki|fikstur/.test(s) && (mac || /oynuyor|oynayacak|oynuyoruz|fikstur|kiminle|kimle/.test(s))) ne = 'sirada';
+  else if ((takim || mac) && /ne zaman|siradaki|sonraki|gelecek|saat kac|kacta|hangi gun|kiminle|kimle|kime karsi|bu hafta|bu aksam|yarin|bugun mac|maci? var mi|onumuzdeki|fikstur/.test(s) && (mac || /oynuyor|oynayacak|oynuyoruz|fikstur|kiminle|kimle/.test(s))) ne = 'sirada';
+  else if (takim && /^\S+ (?:bugun|yarin|bu aksam|bu hafta|haftaya) (?:mi )?(?:oynuyor|oynayacak)(?: mu| mi)?$|^(?:bugun|yarin|bu aksam|bu hafta) \S+ (?:oynuyor|oynayacak)(?: mu| mi)?$/.test(sade)) ne = 'sirada';
   else if ((takim || mac) && /kac kac|kac bitti|ne oldu|ne yapti|yendi mi|yenildi mi|kazandi mi|kaybetti mi|yendik mi|kazandik mi|berabere mi|son mac|skor|sonuc|nasil bitti/.test(s)) ne = 'son';
   else if (takim && mac && /^(?:\S+ ){1,2}mac[a-z]*(?: (?:goster|ac|bilgisi|bilgileri))?$/.test(sade)) ne = 'hepsi';
   return ne ? { is: 'goster', ne, soz: d.ham } : null;

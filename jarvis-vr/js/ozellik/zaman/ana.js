@@ -4,7 +4,7 @@ import { Halka } from './halka.js';
 import { baglam, anHesapla, saatOku, sureOku } from './komut.js';
 import { duz, hamAl, buyukBas, yalinAd, uyum, dinleSonra } from '../notlar/soz.js';
 
-const YUVA = [[25, -13], [38, -12], [-25, -18], [-38, -16], [51, -11], [-51, -14]], UZ = 0.85, DER = Math.PI / 180, EN_COK = YUVA.length, SAAT3 = 108e5, GUNMS = 864e5;
+const YUVA = [[37, -12], [-37, -14], [49, -11], [-49, -13], [37, -26], [-37, -28]] /* HUD yazıları ±29° içinde, üstlerine binmesin */, UZ = 0.85, DER = Math.PI / 180, EN_COK = YUVA.length, SAAT3 = 108e5, GUNMS = 864e5;
 // ---------------------------------------------------------------- söyleyiş
 export function sureYaz(s, kisa) { s = Math.max(0, Math.round(s)); if (kisa && s >= 3600) s = Math.round(s / 60) * 60; if (s < 1) return '0 saniye'; const y = []; for (const [b, ad] of [[86400, 'gün'], [3600, 'saat'], [60, 'dakika'], [1, 'saniye']]) { const n = Math.floor(s / b); if (n) { y.push(n + ' ' + ad); s -= n * b; } } return y.slice(0, 2).join(' '); }
 const DE = { 0: 'da', 1: 'de', 2: 'de', 3: 'te', 4: 'te', 5: 'te', 6: 'da', 7: 'de', 8: 'de', 9: 'da', 10: 'da', 20: 'de', 30: 'da', 40: 'ta', 50: 'de' };

@@ -2,7 +2,7 @@
 // İçeriği Mali'nin Claude hesabı hazırlar: POST /api/vr/ders. Panel boş ya da takılı kalmaz; olmazsa nedenini söyler.
 import { RENK } from '../../panel/cizim.js';
 import { yalin } from '../metin.js';
-import { canli } from './komut.js';
+import { canli, kokle } from './komut.js';
 const ID = 'odev', KISA = s => String(s || '').slice(0, 90), HARF = ['A', 'B', 'C', 'D'], KIRMIZI = '#ff9a9a';
 const SIRA = ['Birinci', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci'];
 
@@ -51,9 +51,9 @@ const tanim = { gen: 860, enCok: 640, baslik: v => v.baslik || 'Ödev modu',
   } };
 
 export default function kur(J, O) {
-  J.panel.turEkle(ID, tanim); const S = { kip: 'menu', i: 0, ders: null, sina: null, secim: [], ipucu: '', goster: false, bekler: null, sn: 0, don: null }; let acik = false, no = 0, kesici = null, son = null, baslangic = 0;
+  J.panel.turEkle(ID, tanim); const S = { kip: 'menu', i: 0, ders: null, sina: null, secim: [], ipucu: '', goster: false, bekler: null, sn: 0, don: null }; let acik = false, no = 0, kesici = null, son = null, baslangic = 0, kokD = null, kokS = null, kokN = 0;
   const konus = m => { J.bus.emit('konus:sus', {}); O.de(m); }, oku = m => { J.bus.emit('konus:sus', {}); J.bus.emit('konus', { metin: m, sira: true }); }; // yeni söz eskisini keser. oku: metin zaten panelde, altyazı üstüne binmesin
-  const ciz = bastan => { canli.acik = acik; canli.kip = S.kip; canli.siklar = S.kip === 'sina' ? S.sina.sorular[S.i].siklar.map(s => yalin(s)).map((s, i, L) => L.indexOf(s) === L.lastIndexOf(s) ? s : '\0' + i) : []; const baslik = S.kip === 'ders' ? S.ders.baslik : S.kip === 'sina' || S.kip === 'sonuc' ? 'Sınama · ' + S.sina.baslik : 'Ödev modu'; if (!acik) return; if (bastan || !J.panel.acikMi(ID)) J.panel.ac({ id: ID, tur: ID, baslik, veri: { S, baslik } }); else J.panel.guncelle({ id: ID, baslik, veri: { S, baslik } }); };
+  const ciz = bastan => { canli.acik = acik; canli.kip = S.kip; if (S.ders !== kokD || S.sina !== kokS || (S.ders?.adimlar.length || 0) !== kokN) { kokD = S.ders; kokS = S.sina; kokN = S.ders?.adimlar.length || 0; canli.kokler = S.ders || S.sina ? kokle([S.ders?.baslik, ...(S.ders?.adimlar || []).map(a => a.baslik + ' ' + a.metin), S.sina?.baslik, ...(S.sina?.sorular || []).map(q => q.soru + ' ' + (q.aciklama || ''))].join(' ')) : null; } canli.siklar = S.kip === 'sina' ? S.sina.sorular[S.i].siklar.map(s => yalin(s)).map((s, i, L) => L.indexOf(s) === L.lastIndexOf(s) ? s : '\0' + i) : []; const baslik = S.kip === 'ders' ? S.ders.baslik : S.kip === 'sina' || S.kip === 'sonuc' ? 'Sınama · ' + S.sina.baslik : 'Ödev modu'; if (!acik) return; if (bastan || !J.panel.acikMi(ID)) J.panel.ac({ id: ID, tur: ID, baslik, veri: { S, baslik } }); else J.panel.guncelle({ id: ID, baslik, veri: { S, baslik } }); };
   const bosalt = () => { if (J.durum.jarvis === 'dusunuyor') J.durumAyarla('bos'); }, birak = () => { no++; kesici?.abort(); kesici = null; bosalt(); };
   J.bus.on('panel:kapandi', ({ id }) => { if (id === ID && acik) kapat(true); });
   function kapat(elle) { if (!acik) return; acik = false; birak(); S.kip = 'menu'; S.bekler = canli.bekler = null; canli.acik = false; canli.kip = 'menu'; canli.siklar = []; if (!elle) J.panel.kapa(ID); J.bus.emit('konus:sus', {}); }

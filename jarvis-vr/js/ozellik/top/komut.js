@@ -4,10 +4,10 @@ export const bilgi = { ad: 'top', baslik: 'Top', sahne: true, simge: 'top', acik
 const SAYI = '(?:bir|iki|uc|dort|bes|alti|[1-9]|birkac)', VER = '(?:ver|at|getir|cikar|olustur|yap|koy|gelsin|atsana|versene|firlat|yolla|uzat|ac|goster|istiyorum|lazim|alayim|alabilir miyim|verebilir misin|atabilir misin|getirebilir misin)';
 const SIFAT = '(?:basket|basketbol|lastik|ziplayan|seken|hologram|mavi|turuncu|oyun|kucuk|plastik|yeni|sanal)';
 const TOP = '(?:top|topu|topunu|toplar|toplari|topla|topumu|topcuk|topa)', YER = '(?:(?:elime|onume|buraya|odaya|bana|hadi|haydi|simdi) )*';
-const ISTE = new RegExp(`^${YER}(?:(${SAYI}) (?:tane |adet )?)?${YER}((?:${SIFAT} )*)(?:top|topu|topunu|toplar)(?: daha)?(?: (?:elime|onume|buraya|odaya|bana))?(?: ${VER})$`);
+const ISTE = new RegExp(`^${YER}(?:(?:bir tane|tane) )?${YER}(?:(${SAYI}) (?:tane |adet )?)?${YER}((?:${SIFAT} )*)(?:top|topu|topunu|toplar)(?: daha)?(?: (?:elime|onume|buraya|odaya|bana))?(?: ${VER})$`);
 const DAHA = new RegExp(`^(?:bana )?(?:(${SAYI}) (?:tane |adet )?)?(?:${SIFAT} )*(?:top )?daha(?: top)?(?: ${VER})?$`);
 const OYNA = /^(?:(?:hadi|biraz|benimle|seninle|topla|bir|gel) )*(?:top|topla|basket|basketbol|potayla) (?:oyna|oynayalim|oynayabilir miyiz|oynamak istiyorum|oynayacagim|atalim|oyn|oynuyoruz|oyunu(?: (?:ac|baslat|oyna|oynayalim))?|oynasak)$/;
-const POTA = /^(?:(?:karsiya|onume|buraya|odaya|duvara|bana|bir|basket|basketbol|tane) )*(?:pota|potayi|potasi|potasini|basket potasi)(?: (?:karsiya|onume|buraya|odaya|duvara))?(?: (?:koy|ac|getir|kur|as|ekle|goster|olsun|istiyorum|yerlestir|cikar|ver|yap))?$/;
+const POTA = /^(?:(?:karsiya|onume|buraya|odaya|duvara|bana|bir|basket|basketbol|tane) )*(?:pota|potayi|potasi|potasini|basket potasi)(?: (?:karsiya|onume|buraya|odaya|duvara))?(?: (?:koy|ac|getir|kur|as|ekle|goster|olsun|istiyorum|yerlestir|cikar|ver|yap)(?: (?:karsiya|karsima|onume|buraya|odaya|duvara))?)?$/;
 const POTA_YOK = /^(?:basket )?(?:pota|potayi|potasini) (?:kaldir|kapat|sil|gizle|gitsin|al|gotur|yok et)$/;
 const YERC = '(?:yer ?cekimi|yer ?cekimini|yer ?cekimine|yer ?cekimsiz|cekimi|gravite|graviteyi)';
 const SIFIR = new RegExp(`^(?:(?:toplarin|topun) )?(?:${YERC} (?:kapat|kaldir|yok et|sifirla|sifir|sifir olsun|kapansin|olmasin|kapali)|(?:sifir|uzay) ${YERC}(?: (?:yap|olsun|ac|gec))?|yer ?cekimsiz(?: (?:ortam|yap|olsun|mod))*|(?:uzaydaymis|uzayda) gibi(?: (?:yap|olsun))?|toplar(?:i)? (?:havada (?:dursun|kalsin|sussun|suzulsun)|ucsun|ucur))$`);
@@ -29,6 +29,7 @@ export function coz(s, d) {
   if ((m = ISTE.exec(s))) return { is: 'ver', say: kac(m[1], / toplar /.test(` ${s} `) ? 3 : 1), tur: /basket/.test(s) ? 'basket' : 'top', ...(/ (?:at|atsana|firlat|yolla|atabilir misin)$/.test(s) ? { at: true } : {}) };
   if (!a) return null;
   if ((m = DAHA.exec(s))) return { is: 'ver', say: kac(m[1]), tur: /basket/.test(s) ? 'basket' : 'top' };
+  if (/^(?:top|topum|toplar) (?:dustu|kacti|gitti|nerede|nereye gitti|yuvarlandi)(?: (?:getir|geri getir|geri ver|topla))?$/.test(s)) return { is: 'topla' };
   if (/^(?:topla|toparla|geri getir|onume getir|toplari)$/.test(s)) return { is: 'topla' };
   if (/^(?:(?:sayiyi|skoru|puani|basketleri) (?:sifirla|sil)|sifirla|bastan(?: basla)?|yeniden basla)$/.test(s)) return { is: 'sifirla' };
   return null;

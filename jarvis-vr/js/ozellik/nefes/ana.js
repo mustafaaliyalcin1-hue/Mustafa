@@ -42,7 +42,7 @@ export default function kur(J, O) {
   }
   function golgeli(x, m, tx, ty, px, renk, tip) { x.font = yaziTipi(tip, px); x.textAlign = 'center'; x.shadowColor = 'rgba(2,10,18,.95)'; x.shadowBlur = px * 0.32; x.fillStyle = renk; x.fillText(m, tx, ty); x.fillText(m, tx, ty); x.shadowBlur = 0; }
   function yaz(anahtar, buyuk, alt, dipnot) { if (anahtar === yazili) return; yazili = anahtar;
-    yazi.ciz((x, W, H) => { const o = W / 2, m = H / 2; if (buyuk) golgeli(x, buyuk, o, m + (alt ? 12 : 26), buyuk.length > 5 ? 52 : 84, J.tema.yazi, 'baslik'); if (alt) golgeli(x, alt, o, m + 66, 44, J.tema.buz, 'dar'); dipnot.forEach((s, i) => golgeli(x, s, o, m + 340 + i * 40, i ? 30 : 34, i ? J.tema.buz : J.tema.yazi, 'dar')); }); }
+    yazi.ciz((x, W, H) => { const o = W / 2, m = H / 2; if (buyuk) golgeli(x, buyuk, o, m + (alt ? 12 : 26), buyuk.length > 5 ? 52 : 84, J.tema.yazi, 'baslik'); if (alt) golgeli(x, alt, o, m + 66, 44, J.tema.buz, 'dar'); if (dipnot.length) { x.fillStyle = J.tema.zemin; x.beginPath(); x.font = yaziTipi('dar', 34); const en = Math.max(...dipnot.map(s => x.measureText(s).width)) + 44; x.roundRect(o - en / 2, m + 302, en, 14 + dipnot.length * 42, 14); x.fill(); } dipnot.forEach((s, i) => golgeli(x, s, o, m + 340 + i * 40, i ? 30 : 34, i ? J.tema.buz : J.tema.yazi, 'dar')); }); }
   const dkYaz = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
   // ---- ses: süzülmüş hava (alırken açılır, verirken kapanır) + çok kısık iki sinüs. Tek kurulum, kapanınca sökülür.

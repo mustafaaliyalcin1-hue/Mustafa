@@ -2,11 +2,11 @@
 export const bilgi = { ad: 'calgi', baslik: 'Piyano ve davul', sahne: true, simge: 'nota', aciklama: 'Önünde beliren piyanoyu ya da davulu ellerinle çalarsın.',
   ornekler: ['Piyano çalmak istiyorum', 'Davul getir', 'Sesi org yap', 'Bir oktav yukarı', 'Çaldığımı dinlet'] };
 import { sayi } from '../metin.js';
-const FIIL = '(?:ac|acil|acilsin|getir|gelsin|cikar|goster|ver|kur|cal|calalim|calayim|calmak istiyorum|calmak istedim|calabilir miyim|calacagim|calsana|istiyorum|koy|yap|a gec|ya gec|gec|gecelim|a gecelim|olustur|calismak istiyorum|cagir)';
+const FIIL = '(?:modu|modunu|modunu ac|moduna gec|ac|acil|acilsin|getir|gelsin|cikar|goster|ver|kur|cal|calalim(?: mi)?|calayim|calmak istiyorum|calmak istedim|calabilir miyim|calacagim|calsana|istiyorum|koy|yap|a gec|ya gec|gec|gecelim|a gecelim|olustur|calismak istiyorum|cagir)';
 const ON = '(?:(?:bir|bi|su|o|havada|havaya|onume|karsima|buraya|odaya|masaya|biraz|sanal|hologram|hadi|ben|gel|bir tane|simdi|3 ?d) )*', SON = '(?:(?:onume|karsima|buraya|odaya|masaya|masanin ustune) )?';
 const TUR = [
   ['elektro', '(?:elektro piyano|elektro piyanoyu|elektrikli piyano|elektrikli piyanoyu|elektronik piyano|elektro piyanoya|synthesizer|sintisayzir)'], ['org', '(?:org|orgu|orgum|orga)'],
-  ['davul', '(?:davul|davulu|davula|davullari|davullar|davul seti|davul setini|bateri|bateriyi|bateriye|baterileri|trampet|trampeti|perkusyon)'], ['piyano', '(?:piyano|piyanoyu|piyanoya|piyanomu|kuyruklu piyano|kuyruklu piyanoyu|calgi|enstruman|enstrumani|bir enstruman|muzik aleti|muzik aletini)'],
+  ['davul', '(?:davul|davulu|davula|davullari|davullar|davul seti|davul setini|bateri seti|bateri setini|bateri|bateriyi|bateriye|baterileri|trampet|trampeti|perkusyon)'], ['piyano', '(?:piyano|piyanoyu|piyanoya|piyanomu|kuyruklu piyano|kuyruklu piyanoyu|calgi|enstruman|enstrumani|bir enstruman|muzik aleti|muzik aletini)'],
 ].map(([t, k]) => [t, new RegExp(`^${ON}${k}(?: ${SON}${FIIL})?$`), k]);
 const AD = '(?:piyanoyu|piyano|davulu|davul|davullari|bateriyi|orgu|org|elektro piyanoyu|calgiyi|enstrumani|tuslari|klavyeyi)';
 const SES = [['elektro', 'elektro|elektro piyano|elektrikli piyano|elektrikli|elektronik piyano|elektronik'], ['org', 'org|kilise orgu|orga|orgu'], ['piyano', 'piyano|normal piyano|normal|gercek piyano|piyanoya|kuyruklu piyano']];
@@ -32,8 +32,8 @@ export function coz(s, d) {
     if (/^(?:daha |biraz |biraz daha |piyanoyu |davulu )*(?:yukari kaldir|yukari al|yukselt|yukari cek|yukari)$/.test(s)) return { is: 'yer', y: 0.06 };
     if (/^(?:daha |biraz |biraz daha |piyanoyu |davulu )*(?:asagi indir|asagi al|alcalt|indir|asagi cek|asagi)$/.test(s)) return { is: 'yer', y: -0.06 };
     if (/^(?:(?:piyanoyu|davulu|calgiyi|tuslari|bunu) )?(?:onume|karsima|buraya|yanima)(?: (?:getir|al|koy|gel|gelsin))?$|^(?:piyano|davul) nerede$/.test(s)) return { is: 'yer', onume: true };
-    if (/^(?:notalari|nota adlarini|yazilari|harfleri) (?:gizle|kapat|kaldir)$/.test(s)) return { is: 'yazi', ac: false };
-    if (/^(?:notalari|nota adlarini|yazilari|harfleri) (?:goster|ac|yaz|getir)$/.test(s)) return { is: 'yazi', ac: true };
+    if (/^(?:notalari|nota adlarini|notalarin adini|notalarin adlarini|yazilari|harfleri) (?:gizle|kapat|kaldir)$/.test(s)) return { is: 'yazi', ac: false };
+    if (/^(?:notalari|nota adlarini|notalarin adini|notalarin adlarini|yazilari|harfleri) (?:goster|ac|yaz|getir)$/.test(s)) return { is: 'yazi', ac: true };
     const v = /^(?:piyanonun|davulun|baterinin|orgun|calginin) sesini (?:biraz |iyice |cok )?(kis|azalt|dusur|ac|yukselt|artir|arttir)$/.exec(s); if (v) return { is: 'guc', k: /kis|azalt|dusur/.test(v[1]) ? 0.7 : 1.4 };
   }
   for (const [t, r, k] of TUR) if (r.test(s)) { if (/^(?:calgi|trampet|trampeti|org)$/.test(s)) return null; return { is: 'ac', t }; }

@@ -65,7 +65,7 @@ export default function kur(J, O) {
   }
   const IPUCU = 'Avucunu ileri aç; dolunca ışın çıkar, istersen hafifçe it.';
   function yap(is) {
-    if (is.is === 'kapat') { kapat(); return { soz: '' }; } const ilk = !acikMi; ac(); if (ilk) yer.kur(); const ip = soylendi ? '' : IPUCU; soylendi = true;
+    if (is.is === 'kapat') { if (acikMi) O.efekt('kapa'); kapat(); return { soz: '' }; } if (is.is === 'puan') { const r = +J.ayar.get('rekor:hedef', 0) || 0; return { soz: kabuk && kabuk.durum !== 'say' ? `${kabuk.puan} puan${r > kabuk.puan ? `, rekorun ${r}` : ''}.` : r ? `Rekorun ${r} puan.` : 'Henüz oynamadık. Hedef vurma oyunu de, başlayalım.' }; } const ilk = !acikMi; ac(); if (ilk) yer.kur(); const ip = soylendi ? '' : IPUCU; soylendi = true;
     if (is.is === 'oyun') { oyunKur(); return { soz: ip }; } if (kabuk && is.is !== 'hedefYok') { kabuk.birak(); kabuk = null; H.sil(); }
     if (is.is === 'hedef') { yer.kur(); serbest = Math.min(HEP, Math.max(3, H.say() + 1)); while (H.say() < serbest) if (!H.dogur(0.15, 99)) break; for (const h of H.L) if (h.var && h.k === 0) { yer.kutup(a, h.az, h.yuk, h.uz); E.halka(a.x, a.y, a.z, null, h.r * 2.4, h.r, 0.4, R.amber); } S.ton(440, 0.25, 0.08, { f2: 880 }); return { soz: ip }; }
     if (is.is === 'hedefYok') { serbest = 0; if (!kabuk) H.sil(); return { soz: '' }; } seri = 0; return { soz: ip };

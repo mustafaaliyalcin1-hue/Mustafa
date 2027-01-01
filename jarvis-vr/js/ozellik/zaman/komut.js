@@ -58,21 +58,21 @@ export function saatOku(s) {
 const SAAT3 = 108e5, GUNMS = 864e5;
 export function anHesapla(o, simdi = Date.now(), uyan = false) {
   const gun0 = Math.floor((simdi + SAAT3) / GUNMS) * GUNMS - SAAT3, uz = (g, sa) => gun0 + g * GUNMS + sa * 36e5 + o.dk * 6e4; let sa = o.sa, ek = 0, d = o.donem; if (!d && uyan && sa >= 4 && sa < 12) d = 'sabah';
-  let gun = o.gun; if (o.hafta !== null && o.hafta !== undefined) gun = (o.hafta - new Date(simdi + SAAT3).getUTCDay() + 7) % 7;
+  let gun = o.gun; const asil = gun; if (gun > 0 && simdi - gun0 < 5 * 36e5) gun--; /* gece yarısından sonra, yatmadan: "yarın sabah" uyanacağı sabahtır */ if (o.hafta !== null && o.hafta !== undefined) gun = (o.hafta - new Date(simdi + SAAT3).getUTCDay() + 7) % 7;
   const belirsiz = !o.kesin && !d;
   if (!o.kesin) {
-    if (d === 'ogle') sa = sa >= 1 && sa <= 5 ? sa + 12 : sa; else if (d === 'ogleden') sa = sa < 12 ? sa + 12 : sa; else if (d === 'aksam') { if (sa === 12) { sa = 0; ek = 1; } else if (sa >= 3) sa += 12; } else if (d === 'gece') { if (sa === 12) { sa = 0; ek = 1; } else if (sa >= 6) sa += 12; else ek = gun ? 1 : 0; }
-    else if (belirsiz && gun) sa = sa >= 6 && sa <= 12 ? sa : sa + 12; // "yarın 3'te" öğleden sonradır, "yarın 8'de" sabah
+    if (d === 'ogle') sa = sa >= 1 && sa <= 5 ? sa + 12 : sa; else if (d === 'ogleden') sa = sa < 12 ? sa + 12 : sa; else if (d === 'aksam') { if (sa === 12) { sa = 0; ek = 1; } else if (sa >= 3) sa += 12; } else if (d === 'gece') { if (sa === 12) { sa = 0; ek = 1; } else if (sa >= 6) sa += 12; else ek = (asil ?? gun) ? 1 : 0; }
+    else if (belirsiz && (asil || gun)) sa = sa >= 6 && sa <= 12 ? sa : sa + 12; // "yarın 3'te" öğleden sonradır, "yarın 8'de" sabah
   } else if (d === 'gece' && sa < 6 && gun) ek = 0;
   if (gun === null || (gun === 0 && belirsiz)) { let t = uz(gun || 0, sa); if (belirsiz && sa < 12 && t <= simdi) t = uz(0, sa + 12); if (belirsiz && sa === 12 && t <= simdi) t = uz(1, 0); while (t <= simdi) t += GUNMS; return t; }
-  let t = uz(gun + ek, sa); if (ek && gun === 0 && t - GUNMS > simdi) t -= GUNMS; while (t <= simdi) t += (o.hafta ?? null) !== null ? 7 * GUNMS : GUNMS; return t;
+  let t = uz(gun + ek, sa); if (ek && gun === 0 && !(asil > 0) && t - GUNMS > simdi) t -= GUNMS; while (t <= simdi) t += (o.hafta ?? null) !== null ? 7 * GUNMS : GUNMS; return t;
 }
 
 // ---------------------------------------------------------------- söz → iş
 const SAYAC = '(?:sayac|sayaci|sayacini|sayacina|sayacinda|sayacimi|sayacin|sayaca|sayacta|sayaclari|sayaclarimi|sayaclar|zamanlayici|zamanlayiciyi|zamanlayicimi|zamanlayicisini|zamanlayiciya|zamanlayicida|zamanlayicinin|zamanlayicilari|zamanlayicilar|geri sayim|geri sayimi|geri sayima|sureyi|sureye|halka|halkayi|halkalari|halkalar|hatirlatici|hatirlaticiyi|hatirlatmayi|hatirlatmasini|hatirlaticisini|hatirlaticilari)', ALARM = '(?:alarm|alarmi|alarmini|alarmimi|alarma|alarmin|alarmlari|alarmlarimi|alarmlar|alarmlarim)';
 const IKISI = `(${SAYAC}|${ALARM})`, r = m => new RegExp(m);
 const SIL = r(`^(?:(.*) )?${IKISI} (sil|iptal|iptal et|kapat|temizle|durdur|sonlandir|bitir)$`), SIL2 = r(`^${IKISI} (sil|iptal et|kapat) (.+)$`), GIZLE = r(`^(?:(.*) )?${IKISI} (kaldir|gizle|gitsin|gorunmesin|cek|sakla|savur)$`), GOSTER = r(`^(?:(?:butun|tum) )?${IKISI} (goster|getir|geri getir|onume getir|gorunsun|nerede|ac)$`);
-const SOR_ALARM = r(`^(?:hangi |kurulu |aktif )?${ALARM} (?:neler|ne|var|var mi|neler var|kacta|kaca kurulu|kaca|oku|soyle|listele)$|^(?:hangi|kac|kacta|kurulu) (?:tane )?(?:alarm|alarmim|alarmlarim)(?: (?:var|kurulu|var mi))?$`);
+const SOR_ALARM = r(`^(?:hangi |kurulu |aktif )?${ALARM} (?:neler|ne|var|var mi|neler var|kacta|kaca kurulu|kaca|oku|soyle|listele)$|^(?:hangi|kac|kacta|saat kacta|saat kaca|kurulu) (?:tane )?(?:alarm|alarmim|alarmlarim)(?: (?:var|kurulu|var mi))?$`);
 const KALDI = /^(?:(.*?) )?(?:ne kadar|kac dakika|kac dk|kac saniye|kac saat)(?: (?:sure|zaman|vakit|daha))? (?:kaldi|var)$/, KALDI2 = r(`^(?:${IKISI} (?:kac|ne durumda|kacta|kaci gosteriyor|ne kadar|ne alemde)|(?:kalan sure|kalan zaman|sure)(?: (?:ne|ne kadar|kac|kac oldu))?|ne kadar surem kaldi|sayac(?:ta)? kac(?:ta)?)$`);
 const DURAKLAT = r(`^(?:(.*) )?${SAYAC} (duraklat|beklet|dondur|beklesin|dursun|bekle|ara ver)$`), DEVAM = r(`^(?:(.*) )?${SAYAC} (devam|devam et|devam ettir|devam etsin|surdur|yeniden baslat|kaldigi yerden devam et|kaldigi yerden devam ettir)$|^(?:sayac|sure|zamanlayici) devam(?: et| etsin)?$`);
 const temizAd = k => k.replace(/^(?:lutfen|bana|beni|bir|su|ve|icin|ya|ye|a|e|de|da) /, '').replace(/(?:^| )(?:bana|beni|lutfen|icin|bir|sonra|sonraya)$/, '').trim();
@@ -102,6 +102,7 @@ function ic(s) {
   if (SOR_ALARM.test(s)) return { is: 'kaldi', tur: 'alarm' };
   m = s.match(KALDI); if (m) { const k = (m[1] || '').replace(/\b(?:sayacin|sayacta|sayacinin|sayaca|sayac|zamanlayicida|zamanlayicinin|zamanlayiciya|geri sayimda|alarma|alarmin|alarmin calmasina|calmasina|surenin|bitmesine|bitimine|dolmasina|icin|daha|benim|sure)\b/g, '').replace(/\s+/g, ' ').trim(), acik = /sayac|zamanlayici|geri sayim|alarm/.test(m[1] || ''), t = /alarm/.test(m[1] || '') ? 'alarm' : undefined; if (!k) { if (var_ || acik) return { is: 'kaldi', ...(t ? { tur: t } : {}) }; return null; } if (acik || (var_ && B.adlar.some(a => a && k.split(' ').some(x => x.length > 1 && (a.startsWith(x.slice(0, Math.max(2, Math.min(4, x.length - 1)))) || x.startsWith(a.slice(0, Math.max(3, a.length - 1)))))))) return { is: 'kaldi', kim: k }; return null; }
   if (KALDI2.test(s) && (var_ || /sayac|zamanlayici|geri sayim|alarm/.test(s))) return { is: 'kaldi' };
+  s = s.replace(r(`^(duraklat|beklet|devam ettir|surdur) (${SAYAC})$`), '$2 $1');
   m = s.match(DURAKLAT); if (m) return { is: 'duraklat', ...hangi(m[1]) };
   m = s.match(DEVAM); if (m) return { is: 'devam', ...hangi(m[1]) };
   if (B.durak && Date.now() - B.durak < 3e5 && /^(?:devam|devam et|devam ettir|devam etsin|kaldigi yerden devam|kaldigi yerden devam et)$/.test(s)) return { is: 'devam' };

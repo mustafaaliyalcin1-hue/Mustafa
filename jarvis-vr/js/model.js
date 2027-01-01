@@ -160,7 +160,7 @@ export default function kur(J) {
   function elTick(E) {
     const el = J.el, u = el?.eklem?.(E.ad, 'index-finger-tip'); E.var = false; if (u) { a.copy(u); const s = el.eklem(E.ad, 'thumb-tip'); if (s) { E.kavra.copy(a).add(s).multiplyScalar(0.5); E.var = true; } }
     if (E.m) { E.ol.etkin = true; E.levha.visible = true; E.levha.position.copy(E.var ? E.kavra : E.levha.position); return; }
-    const uygun = E.var && !onayVar && !J.perde && !J.odak && !el.yuzeDonuk?.(E.ad) && E.kavra.distanceTo(bas.konum) > 0.2; E.hedef = uygun ? icinde(E.kavra, E.hedef ? 0.06 : 0.035) : null;
+    const uygun = E.var && !onayVar && !J.perde && !el.sahne && !J.odak && !el.yuzeDonuk?.(E.ad) && E.kavra.distanceTo(bas.konum) > 0.2; E.hedef = uygun ? icinde(E.kavra, E.hedef ? 0.06 : 0.035) : null;
     E.ol.etkin = E.levha.visible = !!E.hedef; if (E.hedef) { E.levha.position.copy(E.kavra); m1.lookAt(bas.konum, E.kavra, YUK); E.levha.quaternion.setFromRotationMatrix(m1); }
   }
   let panelYakin = 0;
@@ -184,7 +184,7 @@ export default function kur(J) {
     const s = m.olcek * (1 + ((m.v.ayirOlcek || 1) - 1) * m.patla); k.scale.setScalar(k.scale.x + (s - k.scale.x) * yari(dt, el > 1 ? 0.018 : 0.1)); k.updateMatrixWorld(); for (const ad of IKI) if (eller[ad].m === m && eller[ad].par >= 0) parcaTasi(m, eller[ad], dt); parcalar(m, dt);
     // isabet kutusu ayrılmış hâli de kapsar
     const p = kis(m.patla, 0, 1); m.kutu.position.copy(m.aMerkez).multiplyScalar(p); m.kutu.scale.copy(m.v.yari).lerp(m.aYari, p).multiplyScalar(2); if (m.pr?.oynadi) { m.pr.kutu(g.mat, K1); K1.getCenter(m.kutu.position); K1.getSize(m.kutu.scale); } const enAz = 0.05 / k.scale.x; m.kutu.scale.set(Math.max(enAz, m.kutu.scale.x), Math.max(enAz, m.kutu.scale.y), Math.max(enAz, m.kutu.scale.z));
-    m.kutu.geometry = m.gercek ? kutuGeoUzak : kutuGeo; m.ol.etkin = !onayVar && !J.perde && !J.odak && m.tar > 0.3;
+    m.kutu.geometry = m.gercek ? kutuGeoUzak : kutuGeo; m.ol.etkin = !onayVar && !J.perde && !J.el?.sahne && !J.odak && m.tar > 0.3;
     const ust = el ? 1 : m.ustH * 0.55 + (eller.sol.hedef === m || eller.sag.hedef === m ? 0.45 : 0); m.ust += (kis(ust, 0, 1) - m.ust) * yari(dt, 0.06); m.alfa += ((onayVar ? 0.15 : J.odak ? 0 : J.perde ? 0.2 : 1) - m.alfa) * yari(dt, 0.08);
     const u = g.u; u.uTar.value = m.tar; u.uT.value = J.zaman; u.uParla.value = m.ust; u.uAlfa.value = m.alfa; g.adim(dt, m.renkli); if (m.pr) { secili(m, u.uSec.value); m.pr.adim(dt, J.zaman, m, g.mat, bas, m.patlaH > 0 && m.patla > 0.6 && !onayVar, g.holo.renderOrder + 1); }
   }

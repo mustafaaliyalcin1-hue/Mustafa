@@ -7,10 +7,11 @@ const SISTEM = '(?:gunes sistemi(?:ni|nin|ne|nde)?|gezegenler(?:i|in)?)', YER = 
 const BOY = '(?:(?:oda|odam) (?:boyu|boyunda|boyutunda|buyuklugunde|kadar)|odam kadar|kocaman|devasa|dev|cok buyuk|buyuk|oda olceginde|gercek boyutlu|canli)';
 const AC = [
   new RegExp(`^${SISTEM}(?: ${YER})? (?:kur|kuralim|kursana|yerlestir|yay|doldur|dagit|tasi|sig|sigdir|dok|ser|kurulsun|dolsun)(?:sene|sana)?$`), new RegExp(`^${YER} ${SISTEM} (?:kur|kuralim|yerlestir|yay|doldur|tasi)$`), new RegExp(`^${YER} (?:bir )?gunes sistemi (?:kur|yap|olustur)$`),
+  new RegExp(`^${SISTEM} (?:odama|odaya|odamda|salona) (?:getir|gelsin|ac|goster|koy|olsun)(?:sene|sana)?$`), new RegExp(`^(?:odama|odaya|odamda|salona) ${SISTEM} (?:getir|ac|goster|koy)$`),
   new RegExp(`^(?:bir )?${BOY} (?:bir )?gunes sistemi(?:ni)?(?: (?:${YER} )?(?:goster|getir|ac|kur|yap|olsun|olustur|istiyorum|gormek istiyorum))?$`), new RegExp(`^gunes sistemini (?:${BOY}) (?:goster|getir|ac|kur|yap)$`),
   new RegExp(`^(?:${SISTEM}|gezegenlerin|uzayda|uzayin)(?: (?:arasinda|arasina|icinde|icine|ortasinda|ortasina|yaninda))? (?:gez|gezeyim|gezelim|gezmek istiyorum|gezdir|gezinti|dolasayim|dolasalim|dolasmak istiyorum|dolastir|yuruyeyim|yurumek istiyorum|yuruyelim|olayim|olmak istiyorum|gir|gireyim|girelim|girmek istiyorum|gotur|ucalim|durayim)(?: beni)?$`),
   new RegExp(`^${SISTEM} ${YER} (?:donsun|ucussun|gezsin|dolassin|ucsun|dondur)$`), /^(?:beni )?uzaya (?:cik|cikalim|cikar|cikayim|gidelim|git|gitmek istiyorum|gotur|ucalim|cikmak istiyorum|ucur)(?: beni)?$/,
-  /^uzay(?:i)? (?:odama getir|odaya getir|ac|acilsin|gezisi|yolculugu|turu|moduna gec|modunu ac|modu|gezisi (?:yap|yapalim|baslat)|yolculugu(?:na)? (?:baslat|cikalim|yapalim)|turu (?:yap|yapalim|baslat))$/, /^(?:odami|odayi) (?:uzaya cevir|uzay yap|uzaya donustur|gezegenlerle doldur)$/,
+  /^uzay(?:i)? (?:goster|odama getir|odaya getir|ac|acilsin|gezisi|yolculugu|turu|moduna gec|modunu ac|modu|gezisi (?:yap|yapalim|baslat)|yolculugu(?:na)? (?:baslat|cikalim|yapalim)|turu (?:yap|yapalim|baslat))$/, /^(?:odami|odayi) (?:uzaya cevir|uzay yap|uzaya donustur|gezegenlerle doldur)$/,
 ];
 const GIT = '(?:git|gidelim|gitmek istiyorum|gidebilir miyiz|ucalim|uc|gotur|yaklas|yaklasalim|yaklastir|yakinlastir|yakindan goster|yakindan bakalim|yakindan bak|yakindan gorelim|goster|getir|onume getir|yanima getir|one getir|incele|inceleyelim|bakalim|gorelim|goreyim|ziyaret et)(?:sene|sana)?(?: beni)?';
 const GITR = new RegExp(`^(?:bana |beni |simdi |hadi |bir de |peki )*${ALT} ${GIT}$`), GITB = new RegExp(`^(?:bana |beni |simdi |hadi |bir de |peki |ya )*${TUM}(?: (?:${GIT}|don|donelim|sec|buyut|nerede|nerde|hangisi))?$`);
@@ -29,6 +30,6 @@ export function coz(s, d) {
   if (/^(?:(?:gezegenleri|zamani|sistemi|onlari|gezegenler) )?(?:devam|devam et|devam ettir|devam etsin|baslat|dondur|donsun|donsunl[ae]r|hareket etsin|hareket ettir|don|yurut)$/.test(s)) return { is: 'devam' };
   if (/^(?:bu|su|bu gezegen|su gezegen|baktigim|gosterdigim)(?: (?:ne|hangisi|hangi gezegen|neydi|gezegen ne|gezegen|hangi))$|^bunun adi ne$|^bu gezegenin adi ne$|^hangi gezegen(?: bu)?$/.test(s)) return { is: 'hangi' };
   if (/^(?:(?:gunes sistemini|sistemi|hepsini) )?(?:onume getir|onume al|yeniden kur|ortala|buraya getir|buraya kur|karsima getir|karsima al)$/.test(s)) return { is: 'kur' };
-  if ((m = s.match(/^(?:onu |bunu |gezegeni )?(?:biraz |daha |biraz daha |iyice )?(buyut|buyusun|buyuk yap|kucult|kuculsun|kucuk yap)$/))) return { is: 'boy', k: /^kuc/.test(m[1]) ? 1 / 1.35 : 1.35 };
+  if ((m = s.match(/^(?:onu |bunu |gezegeni )?(?:biraz |daha |biraz daha |iyice )?(buyut|buyusun|buyuk yap|yakinlas|yakinlastir|yaklas|kucult|kuculsun|kucuk yap)$/))) return { is: 'boy', k: /^kuc/.test(m[1]) ? 1 / 1.35 : 1.35 };
   m = GITB.exec(s); return m ? { is: 'git', no: HEP[m[1]] } : null;
 }

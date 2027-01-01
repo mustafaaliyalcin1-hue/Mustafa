@@ -12,15 +12,16 @@ export function dakika(s) { const m = s.match(/\b(\d{1,2}|bir|iki|uc|dort|bes|al
 const YAP = '(?:yap(?:alim|tir|mak istiyorum)?|baslat|basla(?:yalim)?|ac|calistir|al(?:alim|dir|mak istiyorum)?|ver|istiyorum|olsun|calisalim|zamani)';
 const BAS = [
   new RegExp(`^(?:hadi |gel |biraz |bir |beraber |birlikte |benimle )*(?:(?:\\d+|[a-z]+) (?:dakika|dk)(?:lik)? )?(?:\\d ?\\d ?\\d(?: ?\\d)? |kutu |derin |sakin |dort yedi sekiz |dort dort dort dort )*(?:nefes|nefesi)(?: (?:egzersiz\\w*|calismas\\w*|antrenman\\w*|mod\\w*|seans\\w*|al[iı]stirma\\w*))*(?: (?:\\d+|[a-z]+) (?:dakika|dk)(?:lik)?)?(?: ${YAP})?$`),
-  /^(?:hadi |gel |biraz |bir |lutfen |cok )*(?:beni |bizi )?(?:biraz )?(?:sakinlestir|rahatlat|gevset|yatistir)(?:sene|sana|ici bir sey yap)?$/,
+  /^(?:hadi |gel |biraz |bir |lutfen |cok )*(?:beni |bizi )?(?:biraz )?(?:sakinlestir|rahatlat|gevset|yatistir)(?:sene|sana|ici bir sey yap)?(?: beni)?$/,
   /^(?:hadi |gel |biraz |bir |simdi )*(?:sakinles|rahatla|gevse)(?:m[ae]k istiyorum|yeyim|yelim|yalim|yayim|meliyim|maliyim|mem lazim|mam lazim|t beni)$/,
-  /^(?:hadi |gel |biraz |bir )*(?:\S+ (?:dakika|dk)(?:lik)? )?meditasyon (?:yapalim|yap|yaptir|baslat|yapmak istiyorum)$/,
+  /^(?:hadi |gel |biraz |bir )*(?:\S+ (?:dakika|dk)(?:lik)? )?meditasyon (?:yapalim|yap|yaptir|baslat|ac|yapmak istiyorum|modu|modunu ac|zamani)$/,
 ];
 export function coz(s, d) {
+  s = s.replace(/^(?:(?:cok|biraz|bugun|ben) )*(?:stresliyim|gerginim|gergin hissediyorum|stresli hissediyorum|heyecanliyim|sinirliyim|stres oldum|sinirlendim) (?=\S)/, '');
   const k = kip(s), dk = dakika(s), benim = d.aktif === 'nefes';
   if (/^(?:nefes|nefesi|nefes egzersizi\w*|egzersizi|meditasyonu)( mod\w*)? (?:durdur|dur|kapat|bitir|birak|sonlandir|iptal et|kes|kapansin)$/.test(s)) return { is: 'kapat' };
   if (benim) {
-    if (/^(dur|durdur|yeter|tamam yeter|bu kadar|bu kadar yeter|bitir|birakalim|vazgectim|istemiyorum|basim dondu|basim donuyor)$/.test(s)) return { is: 'kapat', erken: /basim/.test(s) };
+    if (/^(dur|durdur|yeter|tamam yeter|bu kadar|bu kadar yeter|bitir|bitirelim|birakalim|vazgectim|istemiyorum|basim dondu|basim donuyor)$/.test(s)) return { is: 'kapat', erken: /basim/.test(s) };
     if (/^(duraklat|bekle|bir dakika|bir saniye|ara ver)$/.test(s)) return { is: 'duraklat' };
     if (/^(devam|devam et|devam edelim|surdur)$/.test(s)) return { is: 'devam' };
     if ((k || dk) && s.split(' ').length <= 7 && !YABANCI.test(s) && !/zamanlayici|sayac|alarm|hatirlat|sonra/.test(s)) return { is: 'basla', kip: k, dk };

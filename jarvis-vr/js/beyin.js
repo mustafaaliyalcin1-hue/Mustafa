@@ -52,7 +52,7 @@ export function yerelCoz(ham) {
   if (t && !/(kac|nedir|ne demek|kaldi|once)\b/.test(d)) {
     const kur = /(zamanlayici|sayac|geri sayim|kronometre|alarm)\w*( (kur|baslat|ac|ayarla|koy))?$/.test(d) || /(zamanlayici|sayac|geri sayim|alarm)/.test(d) && /(kur|baslat|ayarla)$/.test(d), hat = /(hatirlat|haber ver|uyar)$/.test(d);
     if (kur || (hat && /sonra/.test(d))) {
-      const w = s.replace(/^(hey\s+)?jarvis[,\s]+/iu, '').split(/\s+/), at = /^(bana|için|sonra|bir|tane|kur|başlat|aç|ayarla|koy|hatırlat|haber|ver|uyar|beni|lütfen|yarım|buçuk|ve|zamanlayıcı.*|sayaç.*|sayac.*|geri|sayım.*|alarm.*|saniye.*|sn|dakika.*|dk|saat.*|\d+|sıfır|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan)$/iu;
+      const w = s.replace(/^(hey\s+)?jarvis[,\s]+/iu, '').split(/\s+/), at = /^(bana|için|diye|sonra|bir|tane|kur|başlat|aç|ayarla|koy|hatırlat|haber|ver|uyar|beni|lütfen|yarım|buçuk|ve|zamanlayıcı.*|sayaç.*|sayac.*|geri|sayım.*|alarm.*|saniye.*|sn|dakika.*|dk|saat.*|\d+|sıfır|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on|yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan)$/iu;
       const ad = w.filter(x => !at.test(x.replace(/[.,!?]/g, ''))).join(' ').replace(/[.,!?]/g, '').slice(0, 60);
       return { eylem: 'zamanlayici', veri: { saniye: t.saniye, ad }, soz: `${sureYaz(t.saniye)} sonra haber veririm.` };
     }

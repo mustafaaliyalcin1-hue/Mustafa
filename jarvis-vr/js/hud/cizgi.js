@@ -6,15 +6,16 @@ const HALE = 0.42;
 export const KANAL = { sabit: 0, ufuk: 1, saniye: 2, pil: 3, ses: 4, baglanti: 5 };
 
 export function cizgiler(U, tema, r, tanimlar, sira = 102) {
-  const yer = [], dik = [], bil = [], ren = [], idx = []; let n = 0;
+  const yer = [], dik = [], bil = [], ren = [], idx = [], aralik = []; let n = 0;
   for (const t of tanimlar) {
     let P = t.yol.map(p => new THREE.Vector2(...p));
     if (t.yumusak) P = new THREE.SplineCurve(P).getPoints(t.yumusak);
     else if (P.length === 2) { const m = Math.max(1, Math.round(P[0].distanceTo(P[1]) / 1.5)); P = Array.from({ length: m + 1 }, (_, i) => P[0].clone().lerp(P[1], i / m)); }
     const c = ham(tema[t.renk || 'buz']), w = (t.w || 0.1) / 2, L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1]));
-    P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, s = L[i] / L[L.length - 1];
+    const ilk = n; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, s = L[i] / L[L.length - 1];
       for (const y of [-1, 1]) { yer.push(p.x, p.y, 0); dik.push(-dy / l, dx / l, y * (w + HALE)); bil.push(w, s, t.taban ?? 0.2, t.kanal || 0); ren.push(c.r, c.g, c.b, (t.par ?? 1) * (t.uc ? Math.min(1, s / t.uc, (1 - s) / t.uc) : 1)); }
       if (i) idx.push(n - 2, n - 1, n, n - 1, n + 1, n); n += 2; });
+    aralik.push([ilk, n, t.renk || 'buz']);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(yer, 3)); g.setAttribute('aDik', new THREE.Float32BufferAttribute(dik, 3));
@@ -42,5 +43,5 @@ export function cizgiler(U, tema, r, tanimlar, sira = 102) {
         float g = vRenk.a * dol;
         vec3 c = mix(vRenk.rgb, vec3(1.0), 0.15 + p * 0.5) * ic + vRenk.rgb * isil;
         gl_FragColor = vec4(c * g, clamp(ic * 0.8 * g + golge * min(1.0, g * 1.4), 0.0, 1.0)) * o; if (gl_FragColor.a < 0.003) discard; }` }), sira);
-  return { mesh: m, u };
+  return { mesh: m, u, boya() { const A = g.attributes.aRenk; for (const [a, b, k] of aralik) { const c = ham(tema[k]); for (let i = a; i < b; i++) A.setXYZ(i, c.r, c.g, c.b); } A.needsUpdate = true; } };
 }

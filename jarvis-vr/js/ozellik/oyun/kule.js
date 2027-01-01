@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { KARISIM } from './ortak.js';
 const H = 0.042, EN = 0.19, N = 26, GOR = 10, TAM = 0.0085, kis = (x, a, b) => x < a ? a : x > b ? b : x;
-export const ayar = { ad: 'kule', baslik: 'Blok kulesi', sure: 0, birim: 'kat' };
+export const ayar = { ad: 'kule', baslik: 'Blok kulesi', sure: 0, birim: 'kat', tabY: 0.08 };
 
 export default function kur(J, O, S, E, R, yer, uclar, kabuk) {
   const kok = new THREE.Group(); kok.name = 'kule'; J.kok.dunya.add(kok);
@@ -38,7 +38,7 @@ export default function kur(J, O, S, E, R, yer, uclar, kabuk) {
     cimdik(el) { if (kabuk.durum !== 'oyna' || !son || dusen || bekle > 0 || bittiMi || cikis < 0.3) return; let ofs = salinim; const hedef = J.zaman - (J.el?.kaynak?.(el) === 'el' ? 0.035 : 0); for (let i = 0; i < 24; i++) { const k = (gi - i + 24) % 24; if (gT[k] < 0) break; ofs = gecmis[k]; if (gT[k] <= hedef) break; } dusen = { ofs, t: 0 }; S.hava(900, 400, 0.1, 0.05); }, // çimdik ~35 ms geç algılanır: o anki yeri say
     tick(dt, oynuyor) {
       // yer: önümüzde, köşesi bize dönük; üst kat hep göğüs hizasında (kule yükseldikçe aşağı kayar)
-      yer.nokta(kok.position, 0, 0, 0.6); kok.position.y = Math.max(0.45, yer.y - 0.56); kok.rotation.y = yer.aci + 0.62; kok.updateMatrixWorld(true);
+      yer.nokta(kok.position, 0, 0, 0.62); kok.position.y = Math.max(0.45, yer.y - 0.46); kok.rotation.y = yer.aci + 0.62; kok.updateMatrixWorld(true);
       const ht = Math.max(0, kat - 6) * H; alcal += (ht - alcal) * O.yari(dt, 0.12); let i = 0;
       if (oynuyor && !bittiMi) { if (bekle > 0) { bekle -= dt; if (bekle <= 0) yeniBlok(); } else if (son && !dusen) { t += dt * hizi(); salinim = Math.sin(t) * genlik; cikis = Math.min(1, cikis + dt * 5); gi = (gi + 1) % 24; gecmis[gi] = salinim; gT[gi] = J.zaman; } if (dusen) { dusen.t += dt / 0.11; if (dusen.t >= 1) otur(); } }
       const taban = -H * 0.9 - alcal; for (let q = 0; q < L.length; q++) { const o = L[q], no = kat - (L.length - 1 - q), y = no * H + H / 2 - alcal; o.p = Math.max(0, o.p - dt * 3); const al = kis((y + alcal * 0 + 0.05) / 0.05, 0, 1); if (al <= 0) continue; yazi(i++, o.x, y, o.z, o.a, o.b, H / 2 - 0.0012, al, o.p, o.renk); }

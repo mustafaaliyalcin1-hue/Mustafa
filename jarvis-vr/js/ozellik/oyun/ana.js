@@ -31,6 +31,7 @@ export default function kur(J, O) {
   }
   function yap(is) {
     if (is.is === 'kapat') { kapat(); return { soz: '' }; } const ilk = !acikMi; ac(); if (ilk) yer.kur();
+    if (is.is === 'puan') return { soz: kabuk ? `${kabuk.puan} ${kabuk.o.birim}${kabuk.rekor > kabuk.puan ? `, rekorun ${kabuk.rekor}` : ''}.` : 'Önce bir oyun seç.' };
     if (is.is === 'oyna') { const y = !soylendi.has(is.oyun); soylendi.add(is.oyun); oyna(is.oyun); return { soz: y ? IPUCU[is.oyun] : '' }; } if (is.is === 'yeniden' && oyun) { basla(); return { soz: '' }; }
     sec(); return { soz: is.ritim ? 'Ritim oyunum yok Mali. Hafıza oyunu sesli ve ışıklı, istersen ona dokun.' : 'Hangisini oynayalım?' };
   }

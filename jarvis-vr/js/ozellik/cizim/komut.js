@@ -8,7 +8,7 @@ const AC = [
   new RegExp(`^${YER}(?:bir ?(?:sey|seyler) |sekil |sekiller |resim )?(?:ciz${IST})$`),
   new RegExp(`^(?:(?:3 ?d|uc boyutlu|hava) )?(?:cizim|cizim modu|hava kalemi|isik kalemi)$`),
   /^(?:hava |isik |boya )?(?:kalemi|kalemini|kalem|fircayi|firca|boya kalemini) (?:ac|ver|getir|al|cikar|istiyorum|alayim)$/,
-  /^(?:havaya|havada|odaya|boslukta) (?:resim|yazi|bir ?sey|bir ?seyler)(?: (?:ciz|yaz|yap)(?:mak istiyorum|mek istiyorum|ayim|alim|sana|acagim)?)$/, /^(?:havaya|havada) yaz(?:mak istiyorum|ayim|alim|i yazmak istiyorum|i yazalim)$/,
+  /^(?:havaya|havada|odaya|boslukta) (?:resim|yazi|bir ?sey|bir ?seyler)(?: (?:ciz|yaz|yap)(?:mak istiyorum|mek istiyorum|ayim|alim|sana|acagim)?)$/, /^resim (?:yapmak istiyorum|yapalim|yapayim|yapacagim|yapabilir miyim)$/, /^(?:havaya|havada) yaz(?:mak istiyorum|ayim|alim|i yazmak istiyorum|i yazalim)$/,
 ];
 const RENK = { buz: 'buz|buz mavisi|buz rengi|mavi|acik mavi|turkuaz|camgobegi', amber: 'amber|sari|turuncu|altin|altin rengi|kehribar', kirmizi: 'kirmizi|al', yesil: 'yesil', mor: 'mor|menekse|eflatun', beyaz: 'beyaz|ak' };
 const RENKLER = Object.entries(RENK).flatMap(([ad, k]) => k.split('|').map(s => [s, ad])).sort((a, b) => b[0].length - a[0].length);
@@ -38,7 +38,7 @@ export function coz(s, d) {
   if (/^(?:kalem|kaleme|kalemi|fircaya|cizmeye|cizime)(?: (?:don|gec|ac|al|ver|sec|devam|devam et))?$|^silgiyi (?:kapat|birak|kaldir)$|^cizmeye devam(?: edeyim| et)?$/.test(s)) return { is: 'kalem' };
   const r = R1.exec(s); if (r) return { is: 'renk', renk: RENKLER.find(x => x[0] === r[1])?.[1] || null };
   for (const [k, v] of KALIN) if (k.test(s)) return { is: 'kalin', k: v };
-  if (/^(?:paleti?|renkler|renkleri|renk paletini|boyalari|menuyu)(?: (?:getir|goster|ac|nerede|gelsin|onume getir|yaklastir|buraya getir))?$/.test(s)) return { is: 'palet', ac: true };
+  if (/^(?:(?:rengi|rengini|kalemin rengini|renkleri) degistir|baska renk|renk degistir|renk sec|paleti?|renkler|renkleri|renk paletini|boyalari|menuyu)(?: (?:getir|goster|ac|nerede|gelsin|onume getir|yaklastir|buraya getir))?$/.test(s)) return { is: 'palet', ac: true };
   if (/^(?:paleti|renkleri|menuyu) (?:gizle|kapat|kaldir|gitsin)$/.test(s)) return { is: 'palet', ac: false };
   return null;
 }

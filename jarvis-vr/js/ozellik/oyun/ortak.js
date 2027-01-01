@@ -132,7 +132,7 @@ export class Kabuk {
     if (this.durum === 'say' && !durak) { this.say -= dt; const n = Math.ceil(this.say - 0.2); if (n !== this.sonSayi && n > 0) { this.sonSayi = n; this.sayi.son = -9; this.yazT = -9; this.S.ton(523, 0.18, 0.12); } this.sayi.hedef = this.say > 0.3 ? 1 : 0; if (this.say <= 0.2) { this.durum = 'oyna'; this.S.ton(1047, 0.45, 0.13); this.o.basla?.(); } }
     if (this.durum === 'oyna' && !durak && this.o.sure) { const on = Math.ceil(this.kalan); this.kalan -= dt; const n = Math.ceil(this.kalan); if (n !== on && n <= 5 && n > 0) this.S.ton(880, 0.09, 0.06); if (this.kalan <= 0) { this.kalan = 0; this.bitir(); } }
     this.parla = Math.max(0, this.parla - dt * 3); if (once !== this.durum || !(J.zaman - this.yazT < 0.1)) this._yaz();
-    y.nokta(this.tab.mesh.position, 0, 0.33, 1.45); y.nokta(this.sayi.mesh.position, 0, -0.02, 1.25); this.sayi.mesh.scale.setScalar(1 + 0.2 * Math.max(0, 1 - (this.sonSayi + 0.2 - this.say) * 5)); y.nokta(this.son.mesh.position, 0, -0.02, 0.8); y.nokta(this.d1.mesh.position, -0.145, -0.27, 0.62); y.nokta(this.d2.mesh.position, 0.145, -0.27, 0.62);
+    y.nokta(this.tab.mesh.position, 0, this.o.tabY ?? 0.33, 1.45); y.nokta(this.sayi.mesh.position, 0, -0.02, 1.25); this.sayi.mesh.scale.setScalar(1 + 0.2 * Math.max(0, 1 - (this.sonSayi + 0.2 - this.say) * 5)); y.nokta(this.son.mesh.position, 0, -0.02, 0.8); y.nokta(this.d1.mesh.position, -0.145, -0.27, 0.62); y.nokta(this.d2.mesh.position, 0.145, -0.27, 0.62);
     for (const t of this.L) { t.bak(); t.tick(dt); }
   }
   birak() { for (const t of this.L) t.birak(); this.L.length = 0; }
