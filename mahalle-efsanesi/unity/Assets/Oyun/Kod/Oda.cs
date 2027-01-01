@@ -54,7 +54,7 @@ namespace Mahalle
     {
         public enum Hal { Kapali, Bagleniyor, Acik }
         public static Hal hal; public static string kod = "", ben = "", hata; public static int hat, renkNo, degisim; public static readonly List<Arkadas> kisiler = new List<Arkadas>();   // degisim: ekranlar yenilensin diye artar
-        public static event Action<Arkadas, OdaOlay> geldi; public static event Action<string, string> yazildi; public static event Action<Arkadas> gitti;   // yazildi: sayfadaki pencerenin cevabı (ad, kod, yok)
+        public static event Action<Arkadas, OdaOlay> geldi; public static event Action<string, string> yazildi; public static event Action<Arkadas> gitti;   // yazildi: sayfadaki pencerenin cevabı (nick, kod, yok)
         public static bool Acik => hal == Hal.Acik; public const int ENCOK = 6; const string HARF = "ABCDEFGHJKMNPRSTUVYZ23456789"; const float OLAY_SN = 2.5f, ARA = .1f;
         public static readonly Color32[] RENK = { Arayuz.H(0xb23a1a), Arayuz.H(0x1f6f86), Arayuz.H(0x2f7a48), Arayuz.H(0x7a3f9c), Arayuz.H(0x8f6400), Arayuz.H(0xb03468) };
         public static string Ad => string.IsNullOrEmpty(G.ayar.ad) ? "Abi" : G.ayar.ad;
@@ -117,6 +117,7 @@ namespace Mahalle
             int i = s.IndexOf('|', 2); string bir = i < 0 ? s.Substring(2) : s.Substring(2, i - 2), iki = i < 0 ? "" : s.Substring(i + 1);
             switch (s[0])
             {
+                case 'd': Dostlar.Durum(s.Substring(2)); return; case 'e': Dostlar.Haber(bir, iki); return; case 'v': Dostlar.Gelen(bir, iki); return;
                 case 'y': Kopru.YaziKapandi(); yazildi?.Invoke(bir, iki); return;
                 case 'a': if (hal == Hal.Kapali) return; hal = Hal.Acik; ben = bir; kod = iki; koptu = false; G.ayar.oda = kod; G.AyarYaz(); degisim++; Olay.Yay("odaAcildi"); return;
                 case 'x': if (hal == Hal.Kapali) return; hal = Hal.Kapali; Bosalt(); hata = bir == "dolu" ? "Oda dolu. En çok " + ENCOK + " kişi." : bir == "baglanti" ? "Bağlanamadı. İnternetini yoklayıp yeniden dene." : bir == "kod" ? "Bu kod olmadı. 8 harf ve rakam olmalı." : "Oda açılamadı, yeniden dene."; degisim++; if (G.basladi) Arayuz.KisaMesaj(hata, 2); Olay.Yay("odaBitti"); return;

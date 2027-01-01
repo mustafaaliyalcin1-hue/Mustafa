@@ -12,7 +12,7 @@ namespace Mahalle
         static Sahte Bul(string id) => l.Find(q => q.id == id); static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
         public static void Kur()
         {
-            Test.Ekle("odagir", a => { if (string.IsNullOrEmpty(G.ayar.ad)) G.ayar.ad = "Deneme"; Oda.Gir("ABCDEFGH"); }); Test.Ekle("odacik", a => Oda.Ayril()); Test.Ekle("odaac", a => OdaEkran.Ac()); Test.Ekle("adsil", a => G.ayar.ad = "");
+            Test.Ekle("odagir", a => { if (string.IsNullOrEmpty(G.ayar.ad)) G.ayar.ad = "Deneme"; if (!Dostlar.Nickli) Dostlar.nick = G.ayar.ad; Oda.Gir("ABCDEFGH"); }); Test.Ekle("odacik", a => Oda.Ayril()); Test.Ekle("odaac", a => OdaEkran.Ac()); Test.Ekle("adsil", a => G.ayar.ad = Dostlar.nick = ""); SahteListe();
             // dost ekle <id> <ad> <renk> · yer <id> <mod> <ileri> <sağ> <yön farkı> <hız> <dönüş> (oyuncuya göre) · bin <id> [kime] · olay <id> <tür> <sayı> [yazı] · bit <id> <n> · poz <id> <n> · yaris <id> <hız> · sil <id>
             Test.Ekle("dost", a =>
             {
@@ -31,9 +31,39 @@ namespace Mahalle
         }
 #if UNITY_WEBGL && !UNITY_EDITOR
         static void Kopru_(string s) { } static void Olay(Sahte q, string t, int x, string s) { }
+        /// Tarayıcıda gerçek arkadaş listesiyle deneme: ark cagir <ad> · cevap <ad> <1|0> · sec <1|0> · nick · ekle · duzenle
+        static void SahteListe()
+        {
+            Test.Ekle("ark", a => { if (a[1] == "cagir") { foreach (var k in Dostlar.liste) if (k.ad == a[2]) { Dostlar.Cagir(k); return; } } else if (a[1] == "cevap") { foreach (var k in Dostlar.istekler) if (k.ad == a[2]) { Dostlar.Istek(k.id, a[3] == "1"); return; } } else if (a[1] == "ekle") { Kopru.YaziAc("arkadas", ""); return; } else if (a[1] == "nick") { OdaEkran.NickSor(); return; } else if (a[1] == "duzenle") { OdaEkran.Duzenle(); return; } else if (a[1] == "sec") { if (Dostlar.Soruda) { Dostlar.sec(a[2] == "1"); return; } } Debug.LogError("[test] ark: bulunamadı"); });
+            Test.Deger("ark_kisi", () => Dostlar.liste.Length); Test.Deger("ark_istek", () => Dostlar.istekler.Length); Test.Deger("ark_soru", () => Dostlar.Soruda ? 1 : 0); Test.Deger("ark_acik", () => Dostlar.Acik);
+        }
         public static void Adim(float dt) { }
 #else
         static void Kopru_(string s) => Kopru.odaKuyruk.Enqueue(s);
+        /// Sahte arkadaş listesi: arkadas.js'in yerine geçer. ark kisi <id> <ad> <d> <v> · sil <id> · istek <id> <ad> · davet <id> <ad> <no> <kod> · haber <tür> <ad> · sec <1|0> (açık davet sorusu) · cagir <id> · nick <ad>
+        static string nick = ""; static readonly List<DostKisi> al = new List<DostKisi>(), ai = new List<DostKisi>(); static string sonArk = ""; static int arkDavet, arkEvet, arkHayir;
+        static void Bildir() => Kopru_("d|" + JsonUtility.ToJson(new DostBilgi { nick = nick, hat = 1, l = al.ToArray(), i = ai.ToArray() }));
+        static void SahteListe()
+        {
+            Kopru.ark = (ad, v) =>
+            {
+                sonArk = ad + " " + v; var q = v.Split('|'); switch (ad)
+                {
+                    case "nick": nick = v; Bildir(); break; case "arkadas": al.Add(new DostKisi { id = "y" + al.Count, ad = v, d = 0 }); Bildir(); break; case "arkdavet": arkDavet++; Kopru_("e|gitti|" + al.Find(k => k.id == q[0]).ad); break; case "arkdavetcevap": if (q[2] == "1") arkEvet++; else arkHayir++; break;
+                    case "arkcevap": { var k = ai.Find(x => x.id == q[0]); ai.Remove(k); if (q[1] == "1") { k.d = k.v = 1; al.Add(k); } Bildir(); break; } case "arkcikar": al.RemoveAll(k => k.id == v); Bildir(); break; case "arkekle": Kopru_("e|ekle|tamam|" + v); break;
+                }
+            };
+            Test.Ekle("ark", a =>
+            {
+                switch (a[1])
+                {
+                    case "nick": nick = a[2]; Bildir(); break; case "kisi": al.RemoveAll(k => k.id == a[2]); al.Add(new DostKisi { id = a[2], ad = a[3], d = int.Parse(a[4]), v = int.Parse(a[5]) }); Bildir(); break; case "sil": al.RemoveAll(k => k.id == a[2]); Bildir(); break;
+                    case "istek": ai.Add(new DostKisi { id = a[2], ad = a[3] }); Bildir(); Kopru_("v|istek|" + a[2] + "|" + a[3]); break; case "davet": Kopru_("v|davet|" + a[2] + "|" + a[3] + "|" + a[4] + "|" + a[5]); break; case "haber": Kopru_("e|" + a[2] + "|" + a[3]); break;
+                    case "cevap": Dostlar.Istek(a[2], a[3] == "1"); break; case "cagir": Dostlar.Cagir(al.Find(k => k.id == a[2])); break; case "yaz": Kopru.yaziCevap = a[2]; break; case "ekle": Kopru.YaziAc("arkadas", ""); break; case "duzenle": OdaEkran.Duzenle(); break; case "sec": if (Dostlar.Soruda) Dostlar.sec(a[2] == "1"); break;
+                }
+            });
+            Test.Deger("ark_kisi", () => Dostlar.liste.Length); Test.Deger("ark_istek", () => Dostlar.istekler.Length); Test.Deger("ark_soru", () => Dostlar.Soruda ? 1 : 0); Test.Deger("ark_davet", () => arkDavet); Test.Deger("ark_evet", () => arkEvet); Test.Deger("ark_hayir", () => arkHayir); Test.Deger("ark_nick", () => Dostlar.nick == nick && G.ayar.ad == nick ? nick.Length : -1); Test.Deger("ark_acik", () => Dostlar.Acik);
+        }
         static void Olay(Sahte q, string tur, int x, string s) { q.e = $"[{{\"n\":{++q.n},\"t\":\"{tur}\",\"h\":\"\",\"x\":{x}{(s != null ? ",\"s\":\"" + s + "\"" : "")}}}]"; q.eSon = saat + 2; }
         public static void Adim(float dt)
         {

@@ -17,13 +17,13 @@ namespace Mahalle
         [DllImport("__Internal")] static extern void MK_OdaDurum(string h, string y);
         [DllImport("__Internal")] static extern int MK_OdaSay();
         [DllImport("__Internal")] static extern string MK_OdaAl();
-        /// Çevrim içi oda, sayfadaki oda.js: gir <kod>, ayril, hazirla, kapat. Cevaplar OdaAl sırasından gelir.
+        /// Çevrim içi oda, sayfadaki oda.js: gir <kod>, ayril, hazirla, kapat; arkadaşlar, arkadas.js: arkbasla, arkdurum, arkekle, arkcevap, arkcikar, arkdavet, arkdavetcevap. Cevaplar OdaAl sırasından gelir.
         public static void OdaKomut(string ad, string veri) => MK_OdaKomut(ad, veri ?? "");
         /// Anlık durum (h) ve değiştiyse ağır bilgi (y); h boş: oyuncu mahallede değil.
         public static void OdaDurum(string h, string y) => MK_OdaDurum(h, y ?? "");
         public static int OdaSay() => MK_OdaSay();
         public static string OdaAl() => MK_OdaAl();
-        /// Sayfada yazı penceresi açar: ad, kod, davet. Açıkken klavye oyuna değil sayfaya gider.
+        /// Sayfada yazı penceresi açar: nick, arkadas, kod, davet, atm, tutar. Açıkken klavye oyuna değil sayfaya gider.
         public static void YaziAc(string tur, string deger) { WebGLInput.captureAllKeyboardInput = false; MK_OdaKomut(tur, deger ?? ""); }
         public static void YaziKapandi() { WebGLInput.captureAllKeyboardInput = true; }
         [DllImport("__Internal")] static extern void MK_Foto(byte[] b, int n);
@@ -65,12 +65,12 @@ namespace Mahalle
         public const bool Tarayici = true;
 #else
         /// Tarayıcı dışında oda hemen açılır, kimse gelmez; denemeler sahte arkadaşı buradan yollar (OdaTest).
-        public static readonly System.Collections.Generic.Queue<string> odaKuyruk = new System.Collections.Generic.Queue<string>(); public static string sonDurum = "", sonYavas = "", yaziCevap = "Deneme";
-        public static void OdaKomut(string ad, string veri) { if (ad == "gir") { odaKuyruk.Enqueue("a|benim123|" + veri); odaKuyruk.Enqueue("b|2"); } else if (ad == "ayril") odaKuyruk.Clear(); }
+        public static readonly System.Collections.Generic.Queue<string> odaKuyruk = new System.Collections.Generic.Queue<string>(); public static string sonDurum = "", sonYavas = "", yaziCevap = "Deneme"; public static Action<string, string> ark;   // ark: OdaTest'in sahte arkadaş listesi
+        public static void OdaKomut(string ad, string veri) { if (ad == "gir") { odaKuyruk.Enqueue("a|benim123|" + veri); odaKuyruk.Enqueue("b|2"); } else if (ad == "ayril") odaKuyruk.Clear(); else if (ad.StartsWith("ark")) ark?.Invoke(ad, veri); }
         public static void OdaDurum(string h, string y) { sonDurum = h; if (y != "") sonYavas = y; }
         public static int OdaSay() => odaKuyruk.Count;
         public static string OdaAl() => odaKuyruk.Dequeue();
-        public static void YaziAc(string tur, string deger) { odaKuyruk.Enqueue(tur == "davet" ? "y|yok|" : "y|" + tur + "|" + yaziCevap); }
+        public static void YaziAc(string tur, string deger) { if (tur == "nick" || tur == "arkadas") ark?.Invoke(tur, yaziCevap); odaKuyruk.Enqueue(tur == "davet" ? "y|yok|" : "y|" + tur + "|" + yaziCevap); }
         public static void YaziKapandi() { }
         public static int fotoBoy; public static void Foto(byte[] b) { fotoBoy = b.Length; var y = Arg("-foto"); if (y != "") System.IO.File.WriteAllBytes(y, b); }
         static string Arg(string ad) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i + 1 < a.Length; i++) if (a[i] == ad) return a[i + 1]; return ""; }
