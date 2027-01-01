@@ -26,7 +26,7 @@ export default function kur(J, O) {
   function baslat(a) { oyna(a); if (!soylendi.has(a)) { soylendi.add(a); O.de(IPUCU[a]); } }
   function tick(dt) {
     if (!acikMi) return; yer.tick(dt); uclar.tick(); E.basla();
-    for (const k of kartlar) { k.gec -= dt; if (k.gec <= 0) k.hedef = 1; yer.kutup(k.mesh.position, k.i * 0.4, -0.12 - (1 - k.alfa) * 0.03, 0.58); k.bak(); k.tick(dt); }
+    for (const k of kartlar) { k.gec -= dt; if (k.gec <= 0) k.hedef = 1; yer.kutup(k.mesh.position, k.i * 0.4, 0.05 - (1 - k.alfa) * 0.03, 0.58); k.bak(); k.tick(dt); }
     if (oyun) { oyun.tick(dt, kabuk.durum === 'oyna' && !O.duraklat()); kabuk.tick(dt); } E.bitir();
   }
   function yap(is) {
