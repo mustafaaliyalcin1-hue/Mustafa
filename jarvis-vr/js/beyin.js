@@ -147,7 +147,7 @@ export default function kur(J) {
   bus.on('konus:bitti', () => { konusBekler = false; setTimeout(() => { if (konusBekler || durum.jarvis === 'konusuyor' || durum.jarvis === 'dinliyor') return; if (akis) J.durumAyarla('dusunuyor'); else bosal(); }, 120); });
 
   // ---- gözlük eylemleri. hud_ac, hud_kapa, panel_ac, not_ekle… 'eylem' olayını dinleyen modüllerde yapılır; 'cikis' burada.
-  const IZINLI = new Set(['hud_ac', 'hud_kapa', 'panelleri_kapat', 'panel_ac', 'radyo_ac', 'radyo_dur', 'muzik_ses', 'youtube_ac', 'ekran_ac', 'ekran_kapat', 'zamanlayici', 'not_ekle', 'cikis', 'medya', 'model_goster', 'modelleri_goster', 'model_kaldir']);
+  const IZINLI = new Set(['hud_ac', 'hud_kapa', 'panelleri_kapat', 'panel_ac', 'radyo_ac', 'radyo_dur', 'muzik_ses', 'youtube_ac', 'ekran_ac', 'ekran_kapat', 'zamanlayici', 'not_ekle', 'cikis', 'medya', 'model_goster', 'modelleri_goster', 'model_kaldir', 'model_ayir', 'model_birlestir']);
   function eylem(ad, veri = {}) {
     if (!IZINLI.has(ad)) return false; bus.emit('eylem', { ad, veri: veri && typeof veri === 'object' ? veri : {} });
     if (ad === 'cikis') { const bitir = () => { clearTimeout(z); birak(); bus.emit('hud:kapa', { kaynak: 'cikis' }); setTimeout(() => J.bitir?.(), 700); }, birak = bus.on('konus:bitti', () => bitir()), z = setTimeout(bitir, konusBekler ? 5000 : 50); }

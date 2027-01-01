@@ -3,9 +3,9 @@
 import { KATALOG } from './katalog.js';
 const duz = s => String(s).toLocaleLowerCase('tr-TR').replace(/[’'`]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^a-z0-9%/ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const KOKLER = Object.entries(KATALOG).flatMap(([ad, t]) => t.kok.map(k => [k, ad])).sort((a, b) => b[0].length - a[0].length);
-const EK = '(ni|nu|yi|yu|i|u|leri|lari|lerini|larini|sini|sinin|nin|nun|in|un)?', MODEL = '( (?:modellerini|modelleri|modeller|modelini|modeli|model|hologramlarini|hologramini|hologrami|hologram|maketini|maketi))?';
+const EK = '(ni|nu|yi|yu|i|u|leri|lari|lerini|larini|sini|sinin|nin|nun|in|un)?', MODEL = '( (?:modellerini|modelleri|modeller|modelinin|modelini|modelin|modeli|model|hologramlarini|hologramini|hologrami|hologram|maketini|maketi))?';
 const ADLI = KOKLER.map(([k, ad]) => [new RegExp(`^${k}${EK}${MODEL}(?= |$)`), ad, k]);
-const ZAMIR = /^(modeli|modelin|hologrami|hologramin|onu|bunu|sunu|arabayi|araci|hepsini|ikisini|modelleri|hologramlari|butun modelleri|tum modelleri)(?= |$)/, COGUL = /hepsini|ikisini|modelleri|hologramlari/;
+const ZAMIR = /^(modeli|modelin|hologrami|hologramin|onu|onun|bunu|bunun|sunu|arabayi|arabanin|araci|aracin|hepsini|ikisini|modelleri|hologramlari|butun modelleri|tum modelleri)(?= |$)/, COGUL = /hepsini|ikisini|modelleri|hologramlari/;
 const UC = '(?:3 ?de?|uc ?(?:de?|boyutlu))';
 // "ekrana", "önüme", "buraya": gösterme isteğinin yeri; anlamı değiştirmez
 const YER = /^(?:(?:ekrana|ekranda|onume|karsima|yanima|buraya|odaya|odama|masaya|bana|bize|bir tane|de|da|hemen|simdi) )+(?=(?:goster|getir|gelsin|cikar|koy|olustur|ac|yukle|cagir)(?:sene|sana|ir misin|ar misin)?$)/;
@@ -13,9 +13,13 @@ const GOSTER = /^(?:(?:goster|getir|cagir|yukle|koy|cikar|ac)(?:sene|sana|iver|a
 const ON = /^(?:(?:bana|bir|su|o|bir tane|ekrana|onume|karsima|buraya|odaya|uc boyutlu|3 boyutlu|3 ?d|hologram|kirmizi|siyah|beyaz|mavi|sari|guzel|havali) )+/;
 const LISTE = new RegExp(`^(?:(?:bana|hangi|butun|tum) )*(?:${UC} )?(?:araba |arac |otomobil )?(?:(?:modeller|modelleri|modellerini|modellerimi|hologramlari|hologramlar|model listesini|model listesi)(?: (?:goster|ac|getir|listele|neler|var|neler var|gelsin|cikar|gormek istiyorum))?|(?:bir )?(?:model|hologram) (?:goster|ac|getir|cikar))$`);
 const YER_SON = / (?:ekrana|ekranda|onume|karsima|buraya|odaya|bana) (?=(?:goster|getir|ac|cikar|gelsin)$)/;
+// "parçalarına / parçalara / parça parça / tek tek … ayır, ayırsana, ayrılsın, sök, dağıt, böl" ve devriği
+const PARCA = '(?:(?:butun|tum|hepsini|tek|parca|parcalar|parcalari|parcalarini|parcalarina|parcalara|parcalarindan|parcasini|parcaya|icini|ikiye|birbirinden) )', EYLEM_EKI = '(?:abil|ebil|sana|sene|in|iver|manizi istiyorum|mani istiyorum|meni istiyorum|mak istiyorum|mek istiyorum)?';
+const AYIR = new RegExp(`^${PARCA}*(?:(?:ayir|ayristir|parcala|dagit|patlat|sok|bol)${EYLEM_EKI}|ayrilsin|ayrilsinlar|parcalansin|dagilsin|sokulsun)(?: (?:parcalarini|parcalarina|parcalara|parcalari))?$|^(?:icini|parcalarini|parcalari|ic yapisini) (?:goster|ac|gorelim|gormek istiyorum)(?:sana|sene)?$`);
+const PARCALI = /parca|icini|ic yapi|ayristir|sok/;
 const ISLEM = [
-  [/^(parcalarina |parcalarini |parcalari )?(ayir|parcala|dagit|patlat)$|^(icini|parcalarini|ic yapisini) (goster|ac)$/, { is: 'ayir' }],
-  [/^(parcalari |parcalarini |geri |yeniden )?(birlestir|toparla)$|^(parcalari|parcalarini|geri|yeniden) topla$|^(bir araya|eski haline) getir$/, { is: 'birlestir' }],
+  [AYIR, { is: 'ayir' }],
+  [/^(?:(?:parcalari|parcalarini|parcalar|geri|yeniden|tekrar) )*(?:(?:birlestir|toparla)(?:sana|sene|abil|ebil)?|birlessin|tak)$|^(?:(?:parcalari|parcalarini|geri|yeniden|tekrar) )+topla$|^(?:(?:tekrar|geri|yeniden) )?(?:bir araya|eski haline|ilk haline) getir$/, { is: 'birlestir' }],
   [/^(biraz |biraz daha |daha |iyice |cok |iki kat |iki katina )?(buyut|buyult|buyusun|buyuk yap|buyuk olsun)$/, m => ({ is: 'boy', k: kat(m[1]) })],
   [/^(biraz |biraz daha |daha |iyice |cok |yari yariya |yarisina )?(kucult|kucuk yap|kuculsun|kucuk olsun)$/, m => ({ is: 'boy', k: 1 / kat(m[1]) })],
   [/^(gercek|birebir|bire bir) (boy|boyut|olcu|olcek|buyukluk)[a-z]*( (getir|yap|goster|cevir|buyut))?$|^(birebir|bire bir) (yap|goster)$/, { is: 'gercek' }],
@@ -50,6 +54,8 @@ export function modelCoz(ham, d = { acik: [], donen: false, ayrik: false }) {
     }
     return { is: 'goster', ad };
   }
+  // Ekranda model yokken "arabayı parçalarına ayır": getir, sonra ayır. Hangi araba olduğu söylenmediyse son modele model.js karar verir.
+  if (AYIR.test(kalan) && (ad ? !acik : !var_) && (ad || (zamir && PARCALI.test(kalan)) || /parca/.test(kalan))) return { is: 'goster', ad: /^(araba|otomobil)$/.test(kok) ? null : ad, sonra: 'ayir', ...(/^(araba|otomobil)$/.test(kok) || /^ara/.test(zamir || '') ? { araba: true } : {}) };
   if (!var_ || (ad && !acik)) return null;
   const hepsi = !!zamir && COGUL.test(zamir), ek = { ...(ad ? { ad } : {}), ...(hepsi ? { hepsi: true } : {}) };
   if (/^((her seyi|hepsini) (kapat|kaldir|topla|temizle))$/.test(s)) return { is: 'kaldir', hepsi: true, paneller: true };

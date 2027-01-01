@@ -2,7 +2,7 @@
 // Sesli komut metni, yapay ellerle tutma/döndürme/ölçekleme/fırlatma, ayırma, eski hareket ve komutların bozulmadığı, çizim çağrısı ve üçgen sayısı.
 // Yazılımsal GPU yavaştır: burada kare hızı ÖLÇÜLMEZ. Gerçek gözlük denemesi değildir.
 import { ac } from './dene.mjs';
-const CIK = process.argv[2] || '/tmp/model'; let gecen = 0, kalan = 0; const BOLUM = new Set((process.env.BOLUM || '1,2,3,4,5').split(',')); // BOLUM=4 node … : yalnız o bölüm
+const CIK = process.argv[2] || '/tmp/model'; let gecen = 0, kalan = 0; const BOLUM = new Set((process.env.BOLUM || '1,2,3,4,5,6').split(',')); // BOLUM=4 node … : yalnız o bölüm
 const bak = (ad, tamam, ek = '') => { tamam ? gecen++ : kalan++; console.log((tamam ? '  ✓ ' : '  ✗ ') + ad + (ek !== '' ? '  · ' + ek : '')); };
 const o = await ac({ param: 'kisa' }), { sayfa, xr, cek, oda, olay, bekle } = o;
 const sor = metin => olay('sor', { metin }), ol = () => sayfa.evaluate(() => { const L = window.__olaylar.splice(0); return L.map(([a, v]) => [a, a === 'eylem' ? v.ad : a === 'el:hareket' ? v.ad : a === 'panel:kapandi' ? v.id : a === 'konus' ? v.metin : '']); });
@@ -82,6 +82,27 @@ try {
   await cimdik('sag', false); await elYok(); await bekle(400); await sor('önüme getir'); await bekle(1200); const f = (await M()).k; await ayarla('sag', f); await cimdik('sag', true); await ol();
   await sayfa.evaluate(() => new Promise(bit => { const h = window.__xr.hands.right, x0 = h.position.x, t0 = performance.now(); const ad = () => { const t = (performance.now() - t0) / 1000; h.position.x = x0 + Math.min(0.5, t * 2.6); if (t > 0.13 && !h.__b) { h.__b = true; h.updatePinchValue(0); } t < 0.3 ? setTimeout(ad, 4) : (h.__b = false, bit()); }; ad(); })); await bekle(250); await cek(`${CIK}/t4-firlat.png`);
   bak('hızla fırlatınca dağıldı', await bosMu()); const fo = await ol(); bak('fırlatma başka hareket tetiklemedi', !fo.some(([a]) => a === 'el:hareket'), fo.filter(([a]) => a === 'el:hareket').map(x => x[1]).join());
+  }
+
+  if (BOLUM.has('6')) {
+  console.log('\n6) Parçalarına ayırma');
+  const parca = ad => sayfa.evaluate(ad => { const J = window.J, m = J.model._liste.at(-1), i = m.pr.L.findIndex(q => q.p.ad === ad), v = m.pr.merkez(i, m.gor.mat, m.kok, new J.THREE.Vector3()); return { i, k: v.toArray(), kay: m.pr.L[i].kay.length(), patla: m.patla, par: Object.values(J.model._eller).map(E => E.par), ad: m.pr.mesh.visible, goster: m.pr.L.filter(q => q.alfa > 0.5).map(q => q.ad), sec: [...m.pr.sec] }; }, ad);
+  await ol(); await sor('arabayı parçalarına ayır'); bak('ekranda model yokken getirip ayırdı', await iste(() => window.J.model._liste.some(m => m.ad === 'spor' && m.patla > 0.95)));
+  await bekle(900); let L = await ol(); bak('söz ayrıldıktan sonra', L.filter(x => x[0] === 'konus').at(-1)?.[1] === 'Parçalarına ayırdım. İstediğin parçayı tutup çekebilirsin.' && !L.some(x => x[0] === 'konus' && /karşında/.test(x[1])), L.filter(x => x[0] === 'konus').map(x => x[1]).join('|'));
+  await bekle(800); let p = await parca('Kapi_On_Sag'); bak('parça adları yazıyor', p.ad && p.goster.length >= 5, p.goster.join(', ')); await cek(`${CIK}/t6-ayrik.png`);
+  m0 = await M(); await ayarla('sag', p.k); p = await parca('Kapi_On_Sag'); bak('el parçanın üstünde: o parça gösteriliyor', p.sec.includes(p.i), p.sec.join()); await cimdik('sag', true); p = await parca('Kapi_On_Sag'); bak('yalnız kapıyı tuttu', p.par.includes(p.i), p.par.join()); const g = ELS.sag.son, k0 = p.k;
+  const h6 = [g[0] + 0.14, g[1] + 0.1, g[2] + 0.1]; await tasi({ sag: h6 }); await bekle(500); p = await parca('Kapi_On_Sag'); m = await M(); bak('kapı elle geldi, araba yerinde kaldı', Math.abs(uz(p.k, k0) - uz(h6, g)) < 0.03 && uz(m.k, m0.k) < 0.01, `kapı ${y2(uz(p.k, k0))} m, el ${y2(uz(h6, g))} m, araba ${y2(uz(m.k, m0.k))} m`); await cek(`${CIK}/t6-kapi.png`);
+  await cimdik('sag', false); await bekle(400); const p1 = await parca('Kapi_On_Sag'); bak('bırakınca orada kaldı', uz(p1.k, p.k) < 0.02); await ayarla('sag', p1.k); await cimdik('sag', true); p = await parca('Kapi_On_Sag'); bak('taşınan parça yeniden tutuldu', p.par.includes(p.i)); await cimdik('sag', false); await elYok(); await bekle(300);
+  await sor('birleştir'); bak('birleşince parça yerine döndü', await iste(() => { const m = window.J.model._liste.at(-1); return m.patla < 0.01 && !m.pr.oynadi; })); await bekle(500); bak('adlar kayboldu', !(await parca('Kaput')).ad);
+  // iki elle hızlı çekme / bastırma
+  const hizli = (dx, sure) => sayfa.evaluate((dx, sure) => new Promise(b => { const R = window.__xr.hands.right, L = window.__xr.hands.left, r = R.position.x, l = L.position.x, t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / sure); R.position.x = r + dx * k; L.position.x = l - dx * k; k < 1 ? setTimeout(f, 5) : b(); }; f(); }), dx, sure);
+  await sor('önüme getir'); await bekle(1200); const c6 = (await M()).k; ELS.sag.q = ELS.sol.q = [0, 0, 0, 1]; await ayarla('sag', [c6[0] + 0.1, c6[1], c6[2] + 0.02]); await ayarla('sol', [c6[0] - 0.1, c6[1], c6[2] + 0.02]); await cimdik('sag', true); await cimdik('sol', true); m = await M(); const b6 = m.hedefBoy;
+  await hizli(0.17, 260); bak('iki elle hızlı çekince ayrıldı', await iste(() => window.J.model._liste.at(-1).patla > 0.9, null, 8000)); m = await M(); bak('çekerken boyu kaçmadı', m.hedefBoy / b6 < 1.45, `×${y2(m.hedefBoy / b6)}`); await cek(`${CIK}/t6-cekme.png`);
+  await bekle(900); await hizli(-0.17, 260); bak('iki elle hızlı bastırınca birleşti', await iste(() => window.J.model._liste.at(-1).patla < 0.05, null, 8000)); await cimdik('sag', false); await cimdik('sol', false); await elYok(); await bekle(400); L = await ol(); bak('başka hareket tetiklenmedi', !L.some(([a]) => a === 'el:hareket'), L.filter(([a]) => a === 'el:hareket').map(x => x[1]).join());
+  // ışınla parça
+  await sor('bunu parçalara ayır'); await iste(() => window.J.model._liste.at(-1).patla > 0.97); await bekle(600); const q6 = await sayfa.evaluate(() => { const J = window.J, m = J.model._liste.at(-1), V = J.THREE.Vector3, i = m.pr.L.findIndex(q => q.p.ad === 'Kaput'), c = m.pr.merkez(i, m.gor.mat, m.kok, new V()), o = new V(0.1, 1.5, 0.1), k = m.kok.matrixWorld.clone().invert(); const s = m.pr.isinda(m.gor.mat, o.clone().applyMatrix4(k), c.clone().sub(o).transformDirection(k)); return m.pr.L[s]?.ad; }); bak('ışın kaputu seçer', q6 === 'Kaput', q6);
+  const mm = await olc(); bak('çizim çağrısı ≤ 80', mm.cagri <= 80, String(mm.cagri)); await sor('kapat'); await bosMu();
+  await sor('güneş sistemini parçalarına ayır'); await iste(() => window.J.model._liste.some(m => m.ad === 'gunes' && m.patla > 0.97)); await bekle(1500); await cek(`${CIK}/t6-gunes.png`); p = await parca('Jupiter'); bak('gezegen adları yazıyor', p.goster.includes('Jüpiter') && p.goster.includes('Satürn'), p.goster.join(', ')); await sor('kapat'); await bosMu();
   }
 
   if (BOLUM.has('5')) {

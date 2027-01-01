@@ -5,10 +5,10 @@ const ham = h => new THREE.Color().setStyle(h, THREE.LinearSRGBColorSpace);
 export const ENCOK = 20; // bir modelde en çok parça; sabit olunca bütün modeller aynı programı paylaşır
 const KOSE = /* glsl */`
 #define N ${ENCOK}
-uniform mat4 uP[N]; attribute vec4 aRenk, aBil; varying vec3 vN, vD, vL; varying vec4 vRenk; varying vec3 vBil; varying vec2 vUv;
+uniform mat4 uP[N]; uniform vec2 uSec; attribute vec4 aRenk, aBil; varying vec3 vN, vD, vL; varying vec4 vRenk; varying vec3 vBil; varying vec2 vUv;
 void main(){
   mat4 P = uP[int(aBil.x + .5)]; vec4 p = P * vec4(position, 1.), d = modelMatrix * p;
-  vN = mat3(modelMatrix) * (mat3(P) * normal); vD = d.xyz; vL = position; vBil = vec3(aBil.yz, position.y); vRenk = aRenk; vUv = uv;
+  vN = mat3(modelMatrix) * (mat3(P) * normal); vD = d.xyz; vL = position; float sc = min(1., step(abs(aBil.x - uSec.x), .5) + step(abs(aBil.x - uSec.y), .5)); vBil = vec3(max(aBil.y, sc * .55), aBil.z, position.y); vRenk = aRenk; vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * d;
 }`;
 // Belirme (alttan üste tarama), dağılma (hücre hücre) ve hologram↔renk geçişi bütün geçişlerde AYNI hesapla yapılır.
@@ -81,7 +81,7 @@ export function halkaYap(J) {
 
 export class Gorunum {
   constructor(J, v) {
-    const T = J.tema, O = { uP: { value: Array.from({ length: ENCOK }, () => new THREE.Matrix4()) }, uTar: { value: 0 }, uDag: { value: 0 }, uHucre: { value: 30 / Math.max(v.yari.x, v.yari.y, v.yari.z) }, uYari: { value: v.yari.y }, uT: { value: 0 }, uAlfa: { value: 1 }, uSade: { value: J.durum.kalite ? 1 : 0 }, uParla: { value: 0 }, uBuz: { value: ham(T.buz) }, uAna: { value: ham(T.ana) }, uDerin: { value: ham(T.derin) }, uAmber: { value: ham(T.amber) } };
+    const T = J.tema, O = { uP: { value: Array.from({ length: ENCOK }, () => new THREE.Matrix4()) }, uSec: { value: new THREE.Vector2(-9, -9) }, uTar: { value: 0 }, uDag: { value: 0 }, uHucre: { value: 30 / Math.max(v.yari.x, v.yari.y, v.yari.z) }, uYari: { value: v.yari.y }, uT: { value: 0 }, uAlfa: { value: 1 }, uSade: { value: J.durum.kalite ? 1 : 0 }, uParla: { value: 0 }, uBuz: { value: ham(T.buz) }, uAna: { value: ham(T.ana) }, uDerin: { value: ham(T.derin) }, uAmber: { value: ham(T.amber) } };
     this.u = O; this.v = v; this.gecis = { value: 0 }; this.renkli = 0; this.grup = new THREE.Group(); this.mat = O.uP.value;
     const hu = { ...O, uGecis: this.gecis, uYon: { value: 1 } }, ru = { ...O, uGecis: this.gecis, uYon: { value: -1 } }, V = KOSE;
     const on = new THREE.ShaderMaterial({ uniforms: hu, vertexShader: V, fragmentShader: ON, side: THREE.DoubleSide, colorWrite: false, depthWrite: true, transparent: true });
