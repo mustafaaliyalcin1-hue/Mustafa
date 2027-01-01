@@ -123,6 +123,14 @@ export function baslat(ayar, sorucu, ek = {}) {
     }
   }
 
+  // Claude oturumu kapalıysa giriş penceresini bu bilgisayarda aç (yarım saatte en çok bir kez); onayı Mali tarayıcıda verir
+  let girisAt = -Infinity
+  function girisAc() {
+    if (Date.now() - girisAt < 30 * 60_000) return
+    girisAt = Date.now()
+    ;(ek.ps || ps)('giris', {}, { sure: 20_000 }).then((r) => log(r.kod === 0 ? `Claude girişi: ${r.cikti}` : 'Claude giriş penceresi açılamadı'), () => {})
+  }
+
   const isler = {
     async istem(m) {
       if (typeof m.istem !== 'string' || m.istem.length > EN_UZUN_ISTEM) return yolla({ tip: 'hata', id: m.id, hata: 'İstem boş ya da çok uzun' })
@@ -136,6 +144,7 @@ export function baslat(ayar, sorucu, ek = {}) {
           }
         : undefined
       const s = await iptalli(m.id, (signal) => soruSirasi(() => (signal.aborted ? { hata: 'İstek iptal edildi' } : claude.sor(m.istem, { model: m.model, parca, signal }))))
+      if (/oturumu açık değil/.test(s.hata || '')) girisAc()
       const kisa = m.id.slice(0, 8)
       log(s.hata ? `✗ Hata (${kisa}): ${s.hata}` : `← Cevap gönderildi (${kisa}, ${ilk ? `ilk söz ${(ilk / 1000).toFixed(1)} sn, ` : ''}${((Date.now() - t0) / 1000).toFixed(1)} sn)`)
       yolla(s.hata ? { tip: 'hata', id: m.id, hata: s.hata, ...(s.yarim ? { yarim: true } : {}) } : { tip: 'cevap', id: m.id, cevap: m.akis ? s.tamami : s.cevap })

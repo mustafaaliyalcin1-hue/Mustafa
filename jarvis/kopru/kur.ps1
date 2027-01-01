@@ -44,11 +44,16 @@ if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
 }
 $ErrorActionPreference = 'Continue'
 $giris = (claude auth status 2>$null | Out-String)
+if ($giris -notmatch '"loggedIn"\s*:\s*true') {
+  Uyari "Claude Code'a giriş yapılmamış. Şimdi tarayıcıda Claude'un giriş sayfası açılacak; kendi hesabınla onayla, sonra buraya dön."
+  claude auth login
+  $giris = (claude auth status 2>$null | Out-String)
+}
 $ErrorActionPreference = 'Stop'
 if ($giris -match '"loggedIn"\s*:\s*true') { Tamam "Claude Code kurulu ve giriş yapılmış" }
 else {
   Uyari "Claude Code'a giriş yapılmamış görünüyor."
-  $yapilacak += "Bir terminal açıp 'claude' yaz ve kendi hesabınla giriş yap. Yapana kadar Jarvis sorulara bilgisayardan cevap veremez."
+  $yapilacak += "Bir terminal açıp 'claude auth login' yaz ve kendi hesabınla giriş yap. Yapana kadar Jarvis sorulara bilgisayardan cevap veremez."
 }
 
 # 2) Paketler

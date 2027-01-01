@@ -9,7 +9,7 @@ import { cocukOrtami, WINDOWS } from './ayar.mjs'
 
 const klasor = path.join(path.dirname(fileURLToPath(import.meta.url)), 'win')
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-const BETIKLER = ['ac', 'tus', 'medya', 'ses', 'konus', 'esles', 'bilgi']
+const BETIKLER = ['ac', 'tus', 'medya', 'ses', 'konus', 'esles', 'giris', 'bilgi']
 
 /** win/<ad>.ps1 çalıştır → { kod, cikti }. pencere:true ise betiğin açtığı pencere görünür olur. */
 export function ps(ad, degerler = {}, { sure = 15_000, pencere = false } = {}) {

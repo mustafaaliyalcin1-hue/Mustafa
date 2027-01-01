@@ -505,9 +505,13 @@ test('v1 sunucuyla: akışsız istem eskisi gibi tek cevap döner', async () => 
   assert.deepEqual(await b.al((x) => x.id === 'v1-1'), { tip: 'cevap', id: 'v1-1', cevap: 'Bilgisayardan cevap: selam [klasör: geçici]' })
   assert.ok(!b.gelen.some((x) => x.tip === 'parca'))
   process.env.SAHTE_MOD = 'giris'
-  const c = await sahteBulut()
+  const acilan = []
+  const c = await sahteBulut({ ps: async (ad) => (acilan.push(ad), { kod: 0, cikti: 'pencere açıldı' }) })
   c.yolla({ tip: 'istem', id: 'v1-2', istem: 'x' })
   assert.match((await c.al((x) => x.id === 'v1-2')).hata, /oturumu açık değil/)
+  c.yolla({ tip: 'istem', id: 'v1-3', istem: 'x' })
+  await c.al((x) => x.id === 'v1-3')
+  assert.deepEqual(acilan, ['giris']) // giriş penceresi bir kez açılır
 })
 
 test('v2: akışlı istem parça + cevap; bozuk ve tanınmayan mesajlar yok sayılır', async () => {
