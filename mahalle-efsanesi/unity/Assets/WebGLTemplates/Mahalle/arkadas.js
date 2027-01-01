@@ -61,13 +61,14 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
 
   // ---- hatlar
   function baglan() {
-    if (hatlar) return; kapali = false; ilkHat = 0; hatlar = []; sunucu.forEach((u, no) => hatlar.push(oda.hat(no, u, null, al, () => hatDegisti(no), { canli: 120, ping: 25000, olu: 65000 })));
+    if (hatlar) return; kapali = gidiyor = false; ilkHat = 0; hatlar = []; sunucu.forEach((u, no) => hatlar.push(oda.hat(no, u, null, al, () => hatDegisti(no), { canli: 120, ping: 25000, olu: 65000 })));
     sonTik = Date.now(); saat = setInterval(() => { const t = Date.now(), dondu = t - sonTik > 4000; sonTik = t; for (const h of hatlar) h.yokla(t, dondu); if (t - sonYokla > YOKLA) { sonYokla = t; selam(false); } let x = 0; for (const a of d.l) if (a.gor && t - a.gor > ACIK_SURE) { a.gor = 0; x = 1; } if (x) degisti(); }, 1000);
     globalThis.addEventListener?.('pagehide', veda); globalThis.addEventListener?.('pageshow', uyan); globalThis.document?.addEventListener('visibilitychange', uyan); globalThis.addEventListener?.('online', uyan); globalThis.addEventListener?.('storage', e => { if (e.key === DEPO) { const g = new Map(d.l.map(a => [a.i, a.gor])), j = d.j?.d; oku(); if (d.j?.d !== j) { ben = null; kimSoz = null; } for (const a of d.l) a.gor = g.get(a.i) || 0; degisti(); } });
   }
   const konum = () => globalThis.document?.hidden ? 2 : odada() ? 1 : 0;
-  function uyan() { if (globalThis.document?.hidden) return selam(false); for (const h of hatlar || []) h.uyan(); selam(false); if (gizliDavet) { const g = gizliDavet; gizliDavet = null; if (baslik) { document.title = baslik; baslik = ''; } if (Date.now() - g.an < 180000) koy(g.satir); else koy('e|kacti|' + g.ad); } }
-  function veda() { for (const a of d.l) if (a.veda) for (const h of hatlar || []) h.yay(a.veda.konu, a.veda.p); }   // sayfa kapanırken şifrelemeye vakit yok: hazır bekler
+  let gidiyor = false;   // "çıktım" dendikten sonra, şifrelenmesi biten eski bir "buradayım" ardından gitmesin
+  function uyan() { gidiyor = false; if (globalThis.document?.hidden) return selam(false); for (const h of hatlar || []) h.uyan(); selam(false); if (gizliDavet) { const g = gizliDavet; gizliDavet = null; if (baslik) { document.title = baslik; baslik = ''; } if (Date.now() - g.an < 180000) koy(g.satir); else koy('e|kacti|' + g.ad); } }
+  function veda() { gidiyor = true; for (const a of d.l) if (a.veda) for (const h of hatlar || []) h.yay(a.veda.konu, a.veda.p); }   // sayfa kapanırken şifrelemeye vakit yok: hazır bekler
   async function hatDegisti(no) {
     const h = hatlar?.[no]; degisti(); if (!h?.acik) return; const tur = h.tur = (h.tur || 0) + 1; if (!ilkHat) ilkHat = Date.now();
     try {
@@ -85,7 +86,7 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
   }
 
   // ---- kutu
-  async function yolla(a, m, kalici, hat) { if (!hatlar) return; const k = ham(a.k), c = await kapatSifre(await cift(k), { u: oda.rast(10, HARF), ...m }), p = new Uint8Array(66 + c.length); p[0] = 1; p.set(ben.k, 1); p.set(c, 66); const konu = KOK + 'kutu/' + a.i + '/' + ben.i; for (const h of hat ? [hat] : hatlar) h.yay(konu, p, kalici); return { konu, p }; }
+  async function yolla(a, m, kalici, hat) { if (!hatlar) return; const k = ham(a.k), c = await kapatSifre(await cift(k), { u: oda.rast(10, HARF), ...m }), p = new Uint8Array(66 + c.length); p[0] = 1; p.set(ben.k, 1); p.set(c, 66); const konu = KOK + 'kutu/' + a.i + '/' + ben.i; if (!gidiyor) for (const h of hat ? [hat] : hatlar || []) h.yay(konu, p, kalici); return { konu, p }; }
   const bosalt = (i, hat) => { for (const h of hat ? [hat] : hatlar) h.yay(KOK + 'kutu/' + ben.i + '/' + i, new Uint8Array(0), true); };
   /// Arkadaşlara "buradayım". herkes: kapalı görünenlere de, cevap isteyerek (açılışta).
   async function selam(herkes, hat) { if (!d.b || !hatlar) return; const v = { t: 'var', b: d.b, o: konum(), c: herkes ? 1 : 0 }; for (const a of d.l) if (a.d === 1 && (herkes || a.gor)) { await yolla(a, v, false, hat); a.veda = await yolla(a, { t: 'yok' }, false, BOS); } }
@@ -104,7 +105,7 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
       case 'istek': {
         bosalt(i); const b = await bilgi(); if (!b || !d.b) return; if (a) { const yeni = a.d === 0; await ortak(b); await yolla(a, { t: 'kabul', b: d.b }, true); if (yeni) koy('e|dost|' + a.n); selam(true); return; }
         if (d.r[i] && d.r[i] >= (m.no || 1)) return void await yolla({ i, k: kb }, { t: 'ret' }, true); let s = null; try { s = sahip(await sor(b.n)); } catch { /* bağlantı yok: imzası yeter */ } if (s && s.k !== kb) return;   // başkasının nick'iyle gelen istek gösterilmez
-        if (istekler.size >= 20 && !istekler.has(i)) return; const ilk = !istekler.has(i); istekler.set(i, { i, k: kb, n: b.n, b, no: m.no || 1 }); degisti(); if (ilk) koy('v|istek|' + i + '|' + b.n); return;
+        if (istekler.size >= 20 && !istekler.has(i)) return; const ilk = !istekler.has(i); istekler.set(i, { i, k: kb, n: b.n, b, no: m.no || 1 }); bildir(); if (ilk) koy('v|istek|' + i + '|' + b.n); return;   // önce liste, sonra soru: oyun listede olmayan isteği sormaz
       }
       case 'kabul': bosalt(i); if (!a) return; { const yeni = a.d === 0; await ortak(await bilgi()); if (yeni) { koy('e|dost|' + a.n); selam(true); } } return;
       case 'ret': bosalt(i); if (a && a.d === 0) { d.l = d.l.filter(q => q !== a); degisti(true); } return;
@@ -122,7 +123,8 @@ export function kur({ oda, koy, depo = globalThis.localStorage, sunucu = oda.sun
   }
 
   // ---- oyuna bildirim: d|{ nick, hat, l: [{ id, ad, d 0 istek gitti 1 arkadaş, v 0 kapalı 1 açık 2 odada 3 sekmesi arkada }], i: bekleyen istekler }
-  function degisti(sakla) { if (sakla) yaz(); if (!yenile) yenile = setTimeout(() => { yenile = 0; koy('d|' + JSON.stringify({ nick: nick(), hat: hatSay(), l: [...d.l].sort((a, b) => (b.gor ? 1 : 0) - (a.gor ? 1 : 0) || b.d - a.d || a.n.localeCompare(b.n, 'tr')).map(a => ({ id: a.i, ad: a.n, d: a.d, v: a.d === 1 && a.gor ? [1, 2, 3][a.o || 0] : 0 })), i: [...istekler.values()].map(q => ({ id: q.i, ad: q.n })) })); }, 40); }
+  function degisti(sakla) { if (sakla) yaz(); if (!yenile) yenile = setTimeout(bildir, 40); }
+  function bildir() { clearTimeout(yenile); yenile = 0; koy('d|' + JSON.stringify({ nick: nick(), hat: hatSay(), l: [...d.l].sort((a, b) => (b.gor ? 1 : 0) - (a.gor ? 1 : 0) || b.d - a.d || a.n.localeCompare(b.n, 'tr')).map(a => ({ id: a.i, ad: a.n, d: a.d, v: a.d === 1 && a.gor ? [1, 2, 3][a.o || 0] : 0 })), i: [...istekler.values()].map(q => ({ id: q.i, ad: q.n })) })); }
   /// Nick al ya da değiştir. → { ad } | { hata: 'bicim' | 'dolu' | 'baglanti' }
   async function nickAl(yazi) {
     const n = nickDuzelt(yazi); if (!n) return { hata: 'bicim' }; mesgulNick = true; const eski = d.b;
