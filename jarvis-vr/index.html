@@ -13,4 +13,23 @@
   addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') yaz('dosya inmedi'); else if (e.message) yaz(String(e.message).slice(0, 90)); }, true);
   addEventListener('unhandledrejection', function (e) { yaz(String(e.reason && e.reason.message || e.reason).slice(0, 90)); });
 })();
-</script><script type="module" src="js/ana.js"></script></body></html>
+// Güncelleme: tarayıcıda eski dosya kalmasın. Yeni sürüm varsa dosyalar tazelenir, sonra sayfa başlar.
+window.__surum = '5e0bd56c76ee';
+(function () {
+  var ANAHTAR = 'jarvisvr:surum', sakla = function (k, v, d) { try { if (v === undefined) return d.getItem(k); d.setItem(k, v); } catch (e) { return null; } };
+  function bak(ms) { var c = new AbortController(), z = setTimeout(function () { c.abort(); }, ms); return fetch('surum.json?' + Date.now(), { cache: 'no-store', signal: c.signal }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (j) { clearTimeout(z); return j; }); }
+  function tazele(j) { return Promise.race([Promise.all(j.dosyalar.map(function (f) { return fetch(f, { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }); })), new Promise(function (_, h) { setTimeout(h, 20000); })]).then(function () { sakla(ANAHTAR, j.surum, localStorage); return true; }, function () { return false; }); }
+  function baslat() { import('./js/ana.js').catch(function (e) { yaz(String(e && e.message || e).slice(0, 90)); }); }
+  bak(3500).then(function (j) {
+    if (!j || !j.surum || sakla(ANAHTAR, undefined, localStorage) === j.surum && j.surum === window.__surum) return baslat();
+    return tazele(j).then(function (oldu) {
+      // Bu sayfanın kendisi eskiyse bir kez yeniden aç
+      if (oldu && j.surum !== window.__surum && sakla('jarvisvr:acildi', undefined, sessionStorage) !== j.surum) { sakla('jarvisvr:acildi', j.surum, sessionStorage); return location.reload(); }
+      baslat();
+    });
+  });
+  // Sayfa açık kalırsa: gözlük takılı değilken yeni sürüme geç
+  function yokla() { var J = window.J; if (!J || J.durum.xr || document.visibilityState !== 'visible') return; bak(6000).then(function (j) { if (!j || j.surum === window.__surum || J.durum.xr || sakla('jarvisvr:acildi', undefined, sessionStorage) === j.surum) return; tazele(j).then(function (oldu) { if (oldu && !J.durum.xr) { sakla('jarvisvr:acildi', j.surum, sessionStorage); location.reload(); } }); }); }
+  setInterval(yokla, 120000); document.addEventListener('visibilitychange', yokla);
+})();
+</script></body></html>

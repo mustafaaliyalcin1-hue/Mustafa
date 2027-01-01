@@ -13,7 +13,7 @@ export default function kur(J) {
   const efekt = (ad, m, guc) => bus.emit('efekt', { ad, nokta: m ? m.kok.position.clone() : undefined, guc });
   const gizli = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); gizli.visible = false; // isabet hedefleri çizilmez
   const kutuGeo = new THREE.BoxGeometry(1, 1, 1), kutuGeoUzak = new THREE.BoxGeometry(1, 1, 1); kutuGeo.computeBoundingBox(); kutuGeoUzak.boundingBox = new THREE.Box3(); // boş kutu: yalnız ışınla seçilir
-  J.panel?.turEkle?.('modeller', seciciTuru({ acikMi: ad => liste.some(m => m.ad === ad), sec: ad => { const m = liste.find(x => x.ad === ad); if (m) { kapat(m); return; } goster(ad); J.panel?.kapa?.('modeller'); } }));
+  J.panel?.turEkle?.('modeller', seciciTuru({ acikMi: ad => liste.some(m => m.ad === ad), sec: ad => { const m = liste.find(x => x.ad === ad); if (m) { kapat(m); return; } gosterVeSoyle(ad); } }));
   const secKirlet = () => { const p = J.panel?._acik?.get('modeller'); if (p) p.kirli = true; };
 
   // ---- ışın ↔ kutu: üçgen taramasız, çöpsüz. Başlangıç kutunun içindeyse vurmaz (gerçek boydaki arabanın içinde durulabilir)
@@ -63,11 +63,11 @@ export default function kur(J) {
       const k = await gorunumModulu(); if (!dogru(m)) return false; m.halka = k.halkaYap(J); m.halka.mesh.userData.isinYok = true; kok.dunya.add(m.halka.mesh); efekt('ac', m);
       const v = t.glb ? await k.glbYukle(t, new URL(`../modeller/${t.glb}.glb`, import.meta.url).href) : k.URET[t.uret]();
       const g = new k.Gorunum(J, v); if (!dogru(m)) { g.birak(); return false; }
-      hazirla(m, v, g); g.grup.visible = false; m.kok.add(g.grup);
+      hazirla(m, v, g); g.grup.visible = false; m.kok.add(g.grup); m.cizim = 0; g.grup.traverse(x => { if (x.isMesh) { const once = x.onAfterRender; x.onAfterRender = function (...k) { m.cizim++; return once?.apply(this, k); }; } });
       try { await Promise.race([J.isleyici.compileAsync(g.grup, J.kamera, J.sahne), new Promise(r => setTimeout(r, 2500))]); for (const x of v.gruplar) if (x.doku) J.isleyici.initTexture(x.doku); } catch { /* ilk karede derlenir */ }
       if (!dogru(m)) { g.birak(); return false; }
       m.gor = g; g.grup.visible = true; m.durum = 'gel'; m.patla = v.ayrik ? 0 : 0.55; bus.emit('model:acildi', { ad, ucgen: v.ucgen }); return true;
-    } catch (h) { J.hataYaz('model ' + ad, h); if (dogru(m)) { sok(m); temizle(m); } bus.emit('bildirim', { metin: `${t.ad} yüklenemedi`, tur: 'hata' }); return false; }
+    } catch (h) { J.hataYaz('model ' + ad, h); sonHata = /fetch|network|load|404|HTTP/i.test(String(h?.message || h)) ? 'dosyası inmedi' : 'çizilemedi'; if (dogru(m)) { sok(m); temizle(m); } bus.emit('bildirim', { metin: `${t.ad} ${sonHata}`, tur: 'hata' }); return false; }
   }
   function hazirla(m, v, g) {
     m.v = v; m.enUzun = 2 * Math.max(v.yari.x, v.yari.y, v.yari.z); m.olcek = (m.t.boy || BOY) / m.enUzun; m.egim = v.egim || 0; m.don = !!m.t.don;
@@ -77,11 +77,11 @@ export default function kur(J) {
   // kullanıcıya göre duruş: +Z kullanıcıda, durus kadar çevrik (arabalar önü bize yakın, üç çeyrek görünür)
   function yonVer(m) { a.copy(bas.konum).sub(m.konum); m.yon.setFromAxisAngle(YUK, Math.atan2(a.x, a.z) + (m.v?.durus ?? -0.62)); if (m.egim) { a.set(a.z, 0, -a.x).normalize(); m.yon.premultiply(q1.setFromAxisAngle(a, m.egim)); } }
   const fark = (x, y) => { let d = (x - y) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return Math.abs(d); };
-  function yerBul(m) { // önümüzde, göz hizasının altında, kol boyunda; açık panel ve öbür modelin üstüne gelmeyen ilk yer
+  function yerBul(m) { // önümüzde, göz hizasının altında, kol boyunda; açık panel ve öbür modelin üstüne gelmeyen ilk yer. En çok ~28° yana: görüş alanının dışına asla konmaz
     const yon = Math.atan2(-bas.ileri.x, -bas.ileri.z), uz = m.gercek ? 3.4 : 0.74, gen = Math.atan((m.gercek ? 2.6 : boyu(m) * 0.5) / uz), dolu = [];
     for (const p of J.panel?._acik?.values?.() || []) if (p.yerlesti && p.id !== 'modeller') { a.copy(p.konum).sub(bas.konum); dolu.push([Math.atan2(-a.x, -a.z), Math.atan(p.gen * p.taban * p.olcek / 2000 / Math.max(0.3, a.length()))]); }
     for (const o of liste) if (o !== m) { a.copy(o.konum).sub(bas.konum); dolu.push([Math.atan2(-a.x, -a.z), Math.atan(boyu(o) * 0.5 / Math.max(0.3, Math.hypot(a.x, a.z)))]); }
-    let sec = yon, enAz = 1e9; if (!m.gercek) for (let i = 0; i < 40; i++) { const y = yon + Math.ceil(i / 2) * 0.08 * (i % 2 ? -1 : 1); let cak = 0; for (const [d, g] of dolu) cak += Math.max(0, gen + g - fark(y, d)); if (cak < enAz - 1e-3) { enAz = cak; sec = y; } if (!cak) break; }
+    let sec = yon, enAz = 1e9; if (!m.gercek) for (let i = 0; i < 13; i++) { const y = yon + Math.ceil(i / 2) * 0.08 * (i % 2 ? -1 : 1); let cak = 0; for (const [d, g] of dolu) cak += Math.max(0, gen + g - fark(y, d)); if (cak < enAz - 1e-3) { enAz = cak; sec = y; } if (!cak) break; }
     m.konum.set(bas.konum.x - Math.sin(sec) * uz, m.gercek ? m.v.yari.y * m.olcek + 0.01 : Math.max(0.35, bas.konum.y - 0.2), bas.konum.z - Math.cos(sec) * uz);
   }
   function onuneGetir(m) { m.sonT = ++sayac; if (!m.v) return; if (m.gercek) boyAyarla(m, (m.t.boy || BOY) / m.enUzun); yerBul(m); yonVer(m); m.hiz.set(0, 0, 0); tabanla(m); efekt('ac', m, 0.5); }
@@ -175,6 +175,23 @@ export default function kur(J) {
   bus.on('kalite', ({ kalite }) => { for (const m of liste) if (m.gor) m.gor.u.uSade.value = kalite ? 1 : 0; });
   bus.on('xr:bitti', () => { for (const m of [...liste]) { sok(m); temizle(m); } for (const m of giden.splice(0)) temizle(m); });
 
+  // ---- "karşında" sözü yalnız model gerçekten çizildiyse ve önümüzdeyse söylenir
+  let sonHata = '', istekNo = 0; const uyu = ms => new Promise(r => setTimeout(r, ms));
+  const de = metin => { bus.emit('altyazi', { kim: 'jarvis', metin, bitti: true }); bus.emit('konus', { metin, sira: true }); };
+  const onde = m => { a.copy(m.konum).sub(bas.konum); const uz = a.length(); return uz < 6 && uz > 0.05 && a.angleTo(bas.ileri) < 0.75; };
+  async function gosterVeSoyle(ad) {
+    const t = KATALOG[ad], no = ++istekNo; if (!t) return false; if (!(J.durum.xr || J.durum.mod === 'onizleme')) { de('Modeller gözlüğün içinde görünür. Önce Başlat’a bas.'); return false; }
+    sonHata = ''; J.panel?.kapa?.('modeller'); const gec = setTimeout(() => { if (no === istekNo) de(`${t.i} getiriyorum.`); }, 1800); let tamam = await goster(ad), m = liste.find(x => x.ad === ad);
+    if (tamam && m) { const ilk = m.cizim || 0; let tasindi = false; tamam = false;
+      for (let i = 0; i < 80 && dogru(m); i++) { await uyu(100); const ilerledi = (m.cizim || 0) >= ilk + 3; if (!onde(m) && !tutan(m) && i % 10 === 9) { onuneGetir(m); tasindi = true; } if (ilerledi && onde(m) && m.tar > 0.5) { tamam = true; break; } }
+      if (!tamam && !sonHata) sonHata = (m.cizim || 0) > ilk ? 'önünde değil' : 'ekrana çizilemedi'; if (tasindi) J.sonModelTasindi = true; }
+    clearTimeout(gec); if (no !== istekNo || (!tamam && !sonHata)) return tamam; // yeni istek geldi ya da bu arada kapatıldı
+    de(tamam ? `${t.ad} karşında.` : `${t.i} getiremedim Mali, ${sonHata}. Bir daha söyler misin?`); bus.emit('model:sonuc', { ad, tamam, neden: sonHata }); return tamam;
+  }
+  bus.on('eylem', e => { const v = e?.veri || {};
+    if (e?.ad === 'model_goster') gosterVeSoyle(Object.hasOwn(KATALOG, v.ad) ? v.ad : 'spor');
+    else if (e?.ad === 'modelleri_goster') J.panel?.ac?.({ id: 'modeller', tur: 'modeller' });
+    else if (e?.ad === 'model_kaldir') hepsi(); });
   const aktif = () => liste.reduce((x, y) => !x || y.sonT > x.sonT ? y : x, null);
   // beyin.js sorar: bu söz modellere mi ait? null → hayır (eski anlamı geçerli). Aksi hâlde işi yapar, {soz?} döner.
   function komut(metin) {
@@ -182,7 +199,7 @@ export default function kur(J) {
   }
   function yap(k) {
     if (k.is === 'liste') { J.panel?.ac?.({ id: 'modeller', tur: 'modeller' }); return { soz: 'Modeller burada. Birine dokun ya da adını söyle.' }; }
-    if (k.is === 'goster') { const var_ = liste.some(m => m.ad === k.ad); goster(k.ad); J.panel?.kapa?.('modeller'); return { soz: var_ ? '' : `${KATALOG[k.ad].i} getiriyorum.` }; }
+    if (k.is === 'goster') { gosterVeSoyle(k.ad); return { soz: '' }; }
     if (k.paneller) bus.emit('eylem', { ad: 'panelleri_kapat', veri: {} });
     const H = (k.hepsi ? [...liste] : [k.ad ? liste.find(m => m.ad === k.ad) : k.is === 'dur' ? liste.filter(m => m.don).sort((x, y) => y.sonT - x.sonT)[0] || aktif() : k.is === 'birlestir' ? liste.filter(m => m.patlaH > 0).sort((x, y) => y.sonT - x.sonT)[0] || aktif() : aktif()]).filter(Boolean); let soz = '';
     for (const m of H) {
