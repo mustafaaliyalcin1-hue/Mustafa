@@ -92,5 +92,10 @@ v2: `merhaba {makine, surum:'2.x', yetenek:{…}}`; `{tip:'istem', id, istem, ak
 `xr.basla()`, `xr.bas(x,y,z,yaw,pitch)`, `xr.el('sag',{konum,yon,poz:'default'|'pinch',cimdik:0..1})`, `oda('aydinlik')` odayı taklit eden arka plan, `cek('/tmp/<sen>/a.png')` sonra Read ile BAK. Yazılımsal GPU yavaştır, kare hızı ölçüsü değildir.
 Sayfa `?test` ile açılır. Taklit görüş açısı gerçek gözlükten farklı olabilir; açı hesabını sen yap. Başkasının modülü henüz yoksa hata satırı normaldir.
 
+## Modeller (js/model.js, modeller/)
+- `J.model.komut(metin)`: söz ekrandaki modellere aitse işi yapar ve `{soz?}` döner, değilse null (eski anlam geçerli). beyin.js yerel komutlardan önce sorar.
+- Olaylar: `model:acildi {ad, ucgen}`, `model:kapandi {ad}`. En çok 2 model; onay paneli açıkken modeller çekilir ve tutulamaz.
+
 ## Sonradan eklenen olaylar
+- `esles:gerekli`: eşleşmeden soru soruldu; js/esles.js kodu odada gösterir.
 - `zamanlar` {liste:[{bitis,ad}]}: sayaçların tek kaynağı panel.js; HUD yalnız gösterir.

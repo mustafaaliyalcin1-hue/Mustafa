@@ -59,7 +59,7 @@ export default function kur(J) {
   // bir panele bakarken göstergeler geri çekilir (yalnız bildirim, imza ve altyazı kalır)
   const SOL = { value: 1 }; for (const m of [uzak.mesh, pus.mesh, yakin.mesh, ...bil.orguler.slice(0, 4)]) { m.material.uniforms.uSolgun = SOL; m.material.fragmentShader = 'uniform float uSolgun;\n' + m.material.fragmentShader.replace(/\}\s*$/, ' gl_FragColor *= uSolgun; }'); }
   const pv = new THREE.Vector3(); let panelde = false;
-  function panelBak() { panelde = false; const L = J.panel?._acik; if (!L) return; for (const p of L.values()) { if (!(p.alfa > 0.3) || !p.yerlesti) continue; pv.copy(p.grup.position).sub(J.bas.konum).normalize(); if (pv.dot(J.bas.ileri) > 0.85) { panelde = true; return; } } }
+  function panelBak() { panelde = false; for (const m of J.model?._liste || []) { pv.copy(m.kok.position).sub(J.bas.konum).normalize(); if (m.gor && pv.dot(J.bas.ileri) > 0.84) { panelde = true; return; } } const L = J.panel?._acik; if (!L) return; for (const p of L.values()) { if (!(p.alfa > 0.3) || !p.yerlesti) continue; pv.copy(p.grup.position).sub(J.bas.konum); const u = Math.max(0.3, pv.length()), yg = Math.atan((p.gen || 700) * p.taban * p.olcek / 2000 / u), yy = Math.atan((p.yuk || 400) * p.taban * p.olcek / 2000 / u); pv.divideScalar(u); /* panel, göstergelerin durduğu alana (±28° yatay, ±17° dikey) giriyor mu */ if (pv.dot(J.bas.ileri) > 0 && Math.abs(Math.asin(Math.max(-1, Math.min(1, pv.dot(J.bas.sag))))) < 0.49 + yg * 0.9 && Math.abs(Math.asin(Math.max(-1, Math.min(1, pv.y))) - Math.asin(Math.max(-1, Math.min(1, J.bas.ileri.y)))) < 0.3 + yy) { panelde = true; return; } } }
 
   // ---- durum
   let yon = 0, hazir = false, aciliyor = false, el = new THREE.Vector3(), elVar = false, yon0 = null, bak = 0, ustunde = false, zorAc = null;
@@ -95,7 +95,7 @@ export default function kur(J) {
       const a = Math.atan2(v1.x, -v1.z) * 180 / Math.PI; if (yon0 === null && (hazir || aciliyor)) yon0 = a; if (gor) pus.yon(a - (yon0 || 0));
       yakin.u.uYukari.value.set(0, 1, 0).applyQuaternion(q1.invert());
       kenar.u.uBas.value.set(a * Math.PI / 180, Math.asin(Math.max(-1, Math.min(1, J.bas.ileri.y))));
-      if (gor) { bakis(dt); if (bak === 0) panelBak(); SOL.value += ((panelde ? 0.16 : 1) - SOL.value) * (1 - Math.pow(0.5, dt / 0.12)); nis.visible = !panelde; yakin.u.uV.value[KANAL.ufuk] = 1 - un.uBuyu.value; /* panele bakınca ufuk çizgisi çekilir */ un.uBuyu.value += ((ustunde ? 1 : 0) - un.uBuyu.value) * (1 - Math.pow(0.5, dt / 0.07)); }
+      if (gor) { bakis(dt); if (bak === 0) panelBak(); SOL.value += ((panelde ? 0 : 1) - SOL.value) * (1 - Math.pow(0.5, dt / 0.12)); nis.visible = !panelde; yakin.u.uV.value[KANAL.ufuk] = 1 - un.uBuyu.value; /* panele bakınca ufuk çizgisi çekilir */ un.uBuyu.value += ((ustunde ? 1 : 0) - un.uBuyu.value) * (1 - Math.pow(0.5, dt / 0.07)); }
       // durum noktası
       const h = hazir && !gor && !aciliyor ? 1 : 0; ud.uO.value += (h - ud.uO.value) * (1 - Math.pow(0.5, dt / 0.09)); nok.visible = ud.uO.value > 0.01; if (nok.visible) { ud.uS.value += ((d === 'bos' ? 0 : 0.25 + J.durum.seviye * 0.75) - ud.uS.value) * (1 - Math.pow(0.5, dt / 0.08)); ud.uRenk.value.lerp(RENK[d] || RENK.bos, 1 - Math.pow(0.5, dt / 0.1)); }
     } };

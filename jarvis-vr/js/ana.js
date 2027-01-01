@@ -9,6 +9,7 @@ await modulEkle('acilis', () => import('./acilis.js'));
 await modulEkle('hud', () => import('./hud.js'));
 await modulEkle('panel', () => import('./panel.js'));
 await modulEkle('medya', () => import('./medya.js'));
+await modulEkle('model', () => import('./model.js'));
 await modulEkle('beyin', () => import('./beyin.js'));
 await modulEkle('esles', () => import('./esles.js'));
 await modulEkle('kabuk', () => import('./kabuk.js'));

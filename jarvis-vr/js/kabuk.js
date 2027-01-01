@@ -43,6 +43,12 @@ const SAYFA = (sunucu, adres) => `
     <p class="kucuk">Avucun yüzüne dönükken çimdiklersen gözlüğün kendi menüsü açılır, Jarvis o sırada bekler.</p>
   </section>
 
+  <section class="bolum" aria-labelledby="b-model">
+    <h2 id="b-model">3D modeller</h2>
+    <p>“Modelleri göster” ya da “Sedanı göster” de. Model odanda belirince çimdikleyip taşı, iki elinle büyüt, hızla fırlatınca dağılır. “Ayır” dersen parçalarına açılır, “birleştir” toplar, “rengini göster” gerçek rengine çevirir.</p>
+    <p class="kucuk" style="margin-top:14px">Araç modelleri: Daniel Zhabotinsky ve REM_Yankee, Sketchfab, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, sadeleştirildi.</p>
+  </section>
+
   <section class="bolum" aria-labelledby="b-ayar">
     <h2 id="b-ayar">Ayarlar</h2>
     <div class="ayarlar">

@@ -224,7 +224,7 @@ const video = { gen: 900, enCok: 620, videolu: true, baslik: v => v.baslik || 'V
 
 // ---------------------------------------------------------------- yardım
 const HAREKET = [['Ekranı aç', 'Kapalı elini öne uzat, parmaklarını birden aç.'], ['Ekranı kapat', 'Açık elini önünde yavaşça yumruk yap.'], ['Jarvis’i çağır', 'İşaret parmağını kulağına götürüp kısa süre tut ya da “Hey Jarvis” de.'], ['Seç, tut', 'Baş ve işaret parmağını birleştir. Paneli üst şeridinden taşı.'], ['Büyüt, küçült', 'Paneli iki elinle çimdikle, ellerini aç ya da kapat.'], ['Paneli at', 'Elini panelin üstünden hızla yana savur.'], ['Hepsini topla', 'İki avucunu birbirine yaklaştırıp kapat.']];
-const ORNEK = ['Hava nasıl?', 'Fenerbahçe maçı kaç kaç?', 'Dolar ve altın ne kadar?', 'Radyo aç', 'YouTube’dan … aç', '10 dakika sayaç kur', 'Not al: …', 'WhatsApp’tan …’a mesaj yaz', 'Bilgisayar ekranımı göster'];
+const ORNEK = ['Hava nasıl?', 'Fenerbahçe maçı kaç kaç?', 'Dolar ve altın ne kadar?', 'Radyo aç', 'YouTube’dan … aç', '10 dakika sayaç kur', 'Not al: …', 'WhatsApp’tan …’a mesaj yaz', 'Bilgisayar ekranımı göster', 'Modelleri göster'];
 const yardim = { gen: 760, enCok: 620, baslik: () => 'Yardım',
   ciz(k) { let y = 8; for (const [a, b] of HAREKET) { k.yaz(a, k.sol, y + 40, { px: 32, renk: RENK.amber, en: 200 }); y = k.paragraf(b, k.sol + 216, y + 6, k.g - 216, { f: 'dar', px: 31, ara: 1.2 }) + 10; k.cizgi(k.sol, y, k.sag, y, RENK.kutu); } k.yaz('Şöyle diyebilirsin', k.sol, y + 46, { px: 32, renk: RENK.buz }); y += 62; for (const o of ORNEK) { k.yaz('“' + o + '”', k.sol, y + 32, { px: 33, en: k.g }); y += 46; } return y + 4; } };
 
