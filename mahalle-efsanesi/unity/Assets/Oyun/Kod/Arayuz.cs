@@ -10,7 +10,7 @@ namespace Mahalle
     public enum Dt { Normal, Ana, Acik, Kirmizi, Bos }   // düğme türü
 
     /// Liste satırı: simge, başlık, alt yazı, sağdaki yazı, düğme.
-    public class Satir { public string ikon, ad, alt, f, dugme; public Color32? fRenk; public bool kapali; public Action fn; }
+    public class Satir { public string ikon, ad, alt, f, dugme; public Color32? fRenk; public bool kapali, acik; public Action fn; }   // acik: düğme ana eylem değil, sakin renkte
 
     /// Açık pencere. ic: içerik (dikey yerleşim, kaydırılır). Yenile(): içerik değişince boyu ayarlar.
     public class Pencere
@@ -191,7 +191,7 @@ namespace Mahalle
             {
                 if (n++ > 0) Olcu(Panel(k, H(0xd9c79d), 0, "Cizgi"), -1, 1); var r = Kutu(k, "Satir"); var d = r.gameObject.AddComponent<SatirDizgi>(); if (s.ikon != null) d.ikon = Simge(r, s.ikon, 24, PET).rectTransform;
                 d.orta = Kutu(r, "Orta"); Dikey(d.orta, 2); Metin(d.orta, s.ad, 17, MUR, kalin); if (!string.IsNullOrEmpty(s.alt)) Metin(d.orta, s.alt, 15, SOLUK); if (s.f != null) { var f = Metin(r, s.f, 17, s.fRenk ?? MUR, kalin, TextAnchor.MiddleRight); f.horizontalOverflow = HorizontalWrapMode.Overflow; d.f = f.rectTransform; }
-                if (s.dugme != null) { var b = Dugme(r, s.dugme, s.fn, s.kapali ? Dt.Acik : Dt.Ana, null, null, 15); Kapali(b, s.kapali); d.dugme = (RectTransform)b.transform; }
+                if (s.dugme != null) { var b = Dugme(r, s.dugme, s.fn, s.kapali || s.acik ? Dt.Acik : Dt.Ana, null, null, 15); Kapali(b, s.kapali); d.dugme = (RectTransform)b.transform; }
             }
             if (n == 0) Metin(k, "Burada henüz bir şey yok.", 15, SOLUK);
         }

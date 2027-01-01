@@ -16,23 +16,23 @@ namespace Mahalle
         {
             string ad = Kopru.Adres(); if (ad.IndexOf("oda=", StringComparison.OrdinalIgnoreCase) >= 0) davet = Oda.KodDuzelt(ad); Oda.yazildi += Yazildi; Oda.gitti += EtiketSil; boyutDegisti += () => { if (kok != null) { UnityEngine.Object.Destroy(kok.gameObject); kok = null; } };
             Olay.Dinle("odaAcildi", () => { if (G.basladi) KisaMesaj("Odaya girdin: " + Oda.kod, 1); if (girince) { girince = false; if (pen != null) Ciz(); } }); Olay.Dinle("oyunBasladi", () => { pen = null; soz = false; });
-            Telefon.rehber.Insert(0, () => new Satir { ikon = Ikon.kisi, ad = "Arkadaşlarla oyna", alt = Oda.Acik ? "Oda " + Oda.kod + ", " + (Oda.kisiler.Count + 1) + " kişi" : "Oda kur, bağlantıyı yolla", dugme = "Aç", fn = () => { Telefon.Kapat(); Ac(); } });
+            Telefon.rehber.Insert(0, () => new Satir { ikon = Ikon.kisi, ad = "Arkadaşlarla oyna", alt = Oda.Acik ? "Oda " + Oda.kod + ", " + (Oda.kisiler.Count + 1) + " kişi" : Dostlar.istekler.Length > 0 ? Dostlar.istekler[0].ad + " arkadaşın olmak istiyor" : Dostlar.Acik > 0 ? Dostlar.Acik + " arkadaşın oyunda" : "Nick'inden ekle, odana çağır", dugme = "Aç", fn = () => { Telefon.Kapat(); Ac(); } });
             OdaTest.Kur();
         }
 
-        // ---- Sayfadaki yazı penceresi: ad ve kod oradan gelir
+        // ---- Sayfadaki yazı penceresi: nick, arkadaş ve kod oradan gelir. Çevrim içi ad nick'tir; herkeste tektir, oyunu açan herkesten önce sayfada denetlenir.
         static void Yazildi(string tur, string deger) { var c = cevap; cevap = null; if (tur == "yok" || string.IsNullOrEmpty(deger)) return; c?.Invoke(deger); }
-        static void AdSor(Action sonra) { cevap = d => { d = Oda.Temiz(d); if (d == "") return; G.ayar.ad = d; G.AyarYaz(); Oda.degisim++; sonra?.Invoke(); }; Kopru.YaziAc("ad", G.ayar.ad ?? ""); }
-        static void Adli(Action sonra) { if (string.IsNullOrEmpty(G.ayar.ad)) AdSor(sonra); else sonra(); }
+        static void AdSor(Action sonra) { cevap = d => { d = Oda.Temiz(d); if (d == "") return; Dostlar.nick = G.ayar.ad = d; G.AyarYaz(); Oda.Duyur(); Oda.degisim++; sonra?.Invoke(); }; Kopru.YaziAc("nick", G.ayar.ad ?? ""); }
+        static void Adli(Action sonra) { if (!Dostlar.Nickli) AdSor(sonra); else sonra(); }
 
-        /// Davet bağlantısıyla gelen: adını sorar, odaya bağlanır, oyuna girer.
+        /// Davet bağlantısıyla gelen: nick'ini sorar, odaya bağlanır, oyuna girer.
         public static void DavetGir() { string k = davet; if (k == null) return; Adli(() => { davet = null; Oda.Gir(k); Acilis.OyunaGir(); }); }
 
         // ---- Oda penceresi
         public static void Kurdur() => Adli(() => { girince = true; Oda.Gir(Oda.KodUret()); });
-        public static void Kapat() => pen?.Kapat();
+        public static void Kapat() => pen?.Kapat(); public static bool Ustte => pen != null && pen.acik && pencereler.Count > 0 && pencereler[pencereler.Count - 1] == pen;
         public static void Ac() { if (pen != null && pen.acik) return; Kopru.OdaKomut("hazirla", ""); pen = PencereAc("Arkadaşlarla oyna", true, kisa ? 600 : 460, () => pen = null); Ciz(); }
-        static RectTransform Sira() { var s = Kutu(pen.ic, "Sira"); Yatay(s, 8); Olcu(s, -1, 48); return s; }
+        static RectTransform Sira(Transform ust = null) { var s = Kutu(ust ?? pen.ic, "Sira"); Yatay(s, 8); Olcu(s, -1, 48); return s; }
         static void Yari(RectTransform s, string ad, Action fn, Dt t, string ik) { var b = Dugme(s, ad, fn, t, ik, null, 16); Olcu(b, -1, 48, 1); var l = b.GetComponent<LayoutElement>(); l.preferredWidth = l.minWidth = 40; }
         static void Ciz()
         {
@@ -40,23 +40,34 @@ namespace Mahalle
             if (Oda.hal == Oda.Hal.Bagleniyor) { Metin(ic, "Odaya bağlanıyor: " + Oda.kod, 18, MUR, kalin); Metin(ic, "Birkaç saniye sürer.", 16, SOLUK); Dugme(ic, "Vazgeç", Oda.Ayril, Dt.Acik); pen.Yenile(); return; }
             if (Oda.hal == Oda.Hal.Kapali)
             {
-                Metin(ic, "Arkadaşların aynı mahalleye gelsin: birlikte dolaşın, yarışın, birbirinize harçlık yollayın. En çok " + Oda.ENCOK + " kişi.", 16, SOLUK); if (Oda.hata != null) Metin(ic, Oda.hata, 16, KIR, kalin);
-                Liste(ic, new[] { new Satir { ikon = Ikon.kisi, ad = string.IsNullOrEmpty(G.ayar.ad) ? "Adını yaz" : "Adın: " + G.ayar.ad, dugme = string.IsNullOrEmpty(G.ayar.ad) ? "Yaz" : "Değiştir", fn = () => AdSor(null) } });
-                Dugme(ic, "Oda kur", Kurdur, Dt.Ana, Ikon.ev, null, 19); var s = Sira(); Yari(s, "Kodla katıl", () => Adli(() => { cevap = Oda.Gir; Kopru.YaziAc("kod", ""); }), Dt.Acik, Ikon.sag); if (!string.IsNullOrEmpty(G.ayar.oda)) Yari(s, "Son odaya dön", () => Adli(() => Oda.Gir(G.ayar.oda)), Dt.Acik, Ikon.tekrar);
+                if (Dostlar.liste.Length == 0) Metin(ic, Dostlar.Nickli ? "Arkadaşını nick'inden ekle, \"Davet et\" de, yanına gelsin. Bir odada en çok " + Oda.ENCOK + " kişi." : "Önce kendine bir nick seç. Aynı nick'ten bir tane olur, arkadaşların seni onunla bulur.", 16, SOLUK); if (Oda.hata != null) Metin(ic, Oda.hata, 16, KIR, kalin);
+                if (!Dostlar.Nickli) Dugme(ic, "Nick'ini seç", () => AdSor(null), Dt.Ana, Ikon.kisi, null, 19); else { Liste(ic, new[] { new Satir { ikon = Ikon.kisi, ad = Dostlar.nick, alt = "Senin nick'in", dugme = "Değiştir", acik = true, fn = () => AdSor(null) } }); Arkadaslar(ic); }
+                Dugme(ic, "Oda kur", Kurdur, Dostlar.Nickli && Dostlar.liste.Length == 0 ? Dt.Ana : Dt.Acik, Ikon.ev, null, 18); var s = Sira(); Yari(s, "Kodla katıl", () => Adli(() => { cevap = Oda.Gir; Kopru.YaziAc("kod", ""); }), Dt.Acik, Ikon.sag); if (!string.IsNullOrEmpty(G.ayar.oda)) Yari(s, "Son odaya dön", () => Adli(() => Oda.Gir(G.ayar.oda)), Dt.Acik, Ikon.tekrar);
                 pen.Yenile(); return;
             }
-            var bas = Sira(); var kd = Metin(bas, "Oda kodu\n<size=21>" + Oda.kod + "</size>", 14, MUR, kalin, TextAnchor.MiddleLeft); Olcu(kd, -1, 48, 1); var db = Dugme(bas, "Davet et", () => Kopru.YaziAc("davet", Oda.kod), menu ? Dt.Acik : Dt.Ana, Ikon.kisi, null, 17); Olcu(db, 150, 48); if (menu) Dugme(ic, "Oyuna gir", () => { pen.Kapat(); Acilis.OyunaGir(); }, Dt.Ana, Ikon.oyna, null, 19);
-            var l = new List<Satir>(); if (!menu) l.Add(new Satir { ikon = Ikon.daire, ad = Oda.Ad + " (sen)", alt = G.RUTBE[G.Rutbe(G.k.itibar)].ad, dugme = "Değiştir", fn = () => AdSor(null) });
-            foreach (var a in Oda.kisiler) if (a.tanindi) { var q = a; l.Add(new Satir { ikon = Ikon.daire, ad = a.ad, alt = Nerede(a), dugme = menu ? null : "Seç", fn = () => Kisi(q) }); } int ilk = menu ? 0 : 1; Liste(ic, l); RenkVer(ilk); if (l.Count == ilk) Metin(ic, Oda.hat == 0 ? "Hat bekleniyor." : "Henüz kimse yok. Bağlantıyı yolla, açan doğruca yanına gelir.", 16, SOLUK);
+            var bas = Sira(); var kd = Metin(bas, "Oda kodu\n<size=21>" + Oda.kod + "</size>", 14, MUR, kalin, TextAnchor.MiddleLeft); Olcu(kd, -1, 48, 1); var db = Dugme(bas, "Bağlantı", () => Kopru.YaziAc("davet", Oda.kod), Dt.Acik, Ikon.sag, null, 17); Olcu(db, 150, 48); if (menu) Dugme(ic, "Oyuna gir", () => { pen.Kapat(); Acilis.OyunaGir(); }, Dt.Ana, Ikon.oyna, null, 19);
+            var l = new List<Satir>(); if (!menu) l.Add(new Satir { ikon = Ikon.daire, ad = Oda.Ad + " (sen)", alt = G.RUTBE[G.Rutbe(G.k.itibar)].ad, dugme = "Değiştir", acik = true, fn = () => AdSor(null) });
+            foreach (var a in Oda.kisiler) if (a.tanindi) { var q = a; l.Add(new Satir { ikon = Ikon.daire, ad = a.ad, alt = Nerede(a), dugme = menu ? null : "Seç", fn = () => Kisi(q) }); } int ilk = menu ? 0 : 1; Liste(ic, l); RenkVer(ilk); if (l.Count == ilk) Metin(ic, Oda.hat == 0 ? "Hat bekleniyor." : "Odada senden başka kimse yok. Arkadaşını aşağıdan çağır ya da bağlantıyı yolla.", 16, SOLUK);
+            Arkadaslar(ic);
             if (!menu) { var s = Sira(); Yari(s, "Yarış kur", YarisSec, Dt.Acik, Ikon.bayrak); Yari(s, "Ebelemece", EbeKur, Dt.Acik, Ikon.kos); Dugme(ic, "Odadan ayrıl", Oda.Ayril, Dt.Acik, Ikon.inn); } else Dugme(ic, "Odadan ayrıl", Oda.Ayril, Dt.Acik, Ikon.inn); pen.Yenile(); ic.anchoredPosition = new Vector2(0, Mathf.Clamp(y, 0, Mathf.Max(0, ic.rect.height - pen.alan.rect.height)));
         }
+        /// Arkadaş bölümü: gelen istekler, liste ve "Davet et", nick'ten ekleme
+        static void Arkadaslar(RectTransform ic)
+        {
+            foreach (var q in Dostlar.istekler) { var a = q; Metin(ic, a.ad + " arkadaşın olmak istiyor", 17, MUR, kalin); var e = Sira(); Yari(e, "Evet", () => Dostlar.Istek(a.id, true), Dt.Ana, Ikon.tamam); Yari(e, "Hayır", () => Dostlar.Istek(a.id, false), Dt.Acik, Ikon.kapat); }
+            Metin(ic, "Arkadaşların", 18, PET, baslik); var l = new List<Satir>(); var ls = new List<DostKisi>(Dostlar.liste); ls.RemoveAll(Dostlar.Yaninda); foreach (var q in ls) { var a = q; bool gelir = a.d == 1 && a.v > 0, cag = Dostlar.Cagrildi(a.id); l.Add(new Satir { ikon = Ikon.daire, ad = a.ad, alt = Dostlar.Hal(a), dugme = a.d == 0 ? null : cag ? "Çağrıldı" : "Davet et", kapali = cag || !gelir, fn = () => Dostlar.Cagir(a) }); }
+            if (l.Count == 0) Metin(ic, Dostlar.liste.Length > 0 ? "Hepsi yanında." : "Henüz kimse yok. Arkadaşının nick'ini yaz, kabul edince burada görünür.", 16, SOLUK); else { Liste(ic, l); var k = ic.GetChild(ic.childCount - 1); int i = 0; foreach (Transform t in k) if (t.name == "Satir") { var a = ls[i++]; t.Find("Simge").GetComponent<Text>().color = a.v > 0 ? YES : SOLUK; } }
+            var s = Sira(); Yari(s, "Arkadaş ekle", () => Kopru.YaziAc("arkadas", ""), Dt.Acik, Ikon.arti); if (Dostlar.liste.Length > 0) Yari(s, "Düzenle", Duzenle, Dt.Acik, Ikon.defter);
+        }
+        internal static void NickSor() => AdSor(null);
+        internal static void Duzenle() => ListePenceresi("Listeyi düzenle", p => { var l = new List<Satir>(); foreach (var q in Dostlar.liste) { var a = q; l.Add(new Satir { ikon = Ikon.kisi, ad = a.ad, alt = Dostlar.Hal(a), dugme = a.d == 0 ? "Vazgeç" : "Çıkar", acik = true, fn = () => { Dostlar.Cikar(a.id); p.Kapat(); } }); } return l; }, "Çıkardığın kişinin listesinden sen de çıkarsın.");
         /// Listedeki daire simgelerini kişinin oda rengine boyar (addaki ve haritadaki renk).
         static void RenkVer(int ilk) { var l = pen.ic.Find("Liste"); if (l == null) return; int i = 0; foreach (Transform t in l) { if (t.name != "Satir") continue; int k = i - ilk; i++; if (k < 0) { t.Find("Simge").GetComponent<Text>().color = Oda.RENK[Mathf.Clamp(Oda.renkNo, 0, 5)]; continue; } int q = 0; foreach (var a in Oda.kisiler) if (a.tanindi && q++ == k) { var s = t.Find("Simge").GetComponent<Text>(); s.color = a.Renk; } } }
         static string Nerede(Arkadas a) { string r = G.RUTBE[a.rutbe].ad; if (!G.basladi) return r; if (a.uzak) return r + " · sekmesi kapalı"; if (!a.Ortada) return r + " · evinde"; if (a.Var(Arkadas.YARISTA)) return r + " · yarışta"; string y = Harita.YerAdi(a.x, a.z); return y + ", " + MiniHarita.Metre(a.Uzak) + (a.Var(Arkadas.MOLA) ? " · çay molasında" : ""); }
         static void Kisi(Arkadas a)
         {
             var p = PencereAc(a.ad, true, 420); p.ParaGoster(); Metin(p.ic, Nerede(a), 16, SOLUK); string e = Birlikte.GitEngel(a); var g = Dugme(p.ic, e ?? "Yanına git", () => { p.Kapat(); pen?.Kapat(); Birlikte.Git(a); }, Dt.Ana, Ikon.hedef); Kapali(g, e != null);
-            Metin(p.ic, "Harçlık yolla. Taksite koyar, belki çekirdeğe.", 16, MUR, kalin); var s = Kutu(p.ic, "Sira"); Yatay(s, 8); Olcu(s, -1, 48); foreach (int n in Birlikte.HARCLIK) { int m = n; var b = Dugme(s, G.Tl(n), () => { if (Birlikte.ParaVer(a, m)) p.Kapat(); }, Dt.Acik, null, null, 17); Olcu(b, -1, 48, 1); Kapali(b, G.k.para < n); } Kapali(Dugme(p.ic, "Tutarı kendin yaz", () => Birlikte.TutarSor(a, n => p.Kapat()), Dt.Acik, Ikon.para), G.k.para <= 0); p.Yenile();
+            Metin(p.ic, "Harçlık yolla. Taksite koyar, belki çekirdeğe.", 16, MUR, kalin); var s = Kutu(p.ic, "Sira"); Yatay(s, 8); Olcu(s, -1, 48); foreach (int n in Birlikte.HARCLIK) { int m = n; var b = Dugme(s, G.Tl(n), () => { if (Birlikte.ParaVer(a, m)) p.Kapat(); }, Dt.Acik, null, null, 17); Olcu(b, -1, 48, 1); Kapali(b, G.k.para < n); } Kapali(Dugme(p.ic, "Tutarı kendin yaz", () => Birlikte.TutarSor(a, n => p.Kapat()), Dt.Acik, Ikon.para), G.k.para <= 0); if (Dostlar.Nickli && !Dostlar.Tanidik(a.ad)) Dugme(p.ic, "Arkadaş ekle", () => { p.Kapat(); Dostlar.Ekle(a.ad); }, Dt.Acik, Ikon.arti); p.Yenile();
         }
         static void EbeKur() { var e = OdaEbe.Engel; if (e != null) { Arayuz.KisaMesaj(e, 2); return; } pen?.Kapat(); OdaEbe.Cagir(); }
         static void YarisSec()

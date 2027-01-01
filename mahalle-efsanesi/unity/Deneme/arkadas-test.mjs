@@ -1,0 +1,46 @@
+// Arkadaşlar (arkadas.js) tarayıcısız denemesi: node Deneme/arkadas-test.mjs   (≈1 dk; üç yerel sunucu, her oyuncu ayrı depo)
+import { createRequire } from 'module'; globalThis.window = {}; const oda = await import('../Assets/WebGLTemplates/Mahalle/oda.js'), { kur, nickDuzelt, nickKat } = await import('../Assets/WebGLTemplates/Mahalle/arkadas.js');
+const { yayinci } = createRequire(import.meta.url)('./mqtt-yerel.cjs'), PORT = 9471, uyu = ms => new Promise(t => setTimeout(t, ms)); let gecti = 0, kaldi = 0;
+const bak = (ad, v) => { if (v) gecti++; else { kaldi++; console.log('KALDI', ad); } };
+const kadar = async (ad, f, ms = 9000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return bak(ad, true); await uyu(40); } bak(ad, false); };
+const dukkan = n => Array.from({ length: n }, () => { const y = yayinci(PORT + dukkan.no++); y.adres = 'ws://127.0.0.1:' + (PORT + dukkan.no - 1); y.gecikme = [30, 40]; return y; }); dukkan.no = 0;
+const depoYap = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m }; };
+function oyuncu(Y, depo = depoYap()) { const o = { depo, s: [], odada: false }; o.a = kur({ oda, depo, sunucu: Y.map(y => y.adres), odada: () => o.odada, koy: x => { if (x[0] === 'd') o.d = JSON.parse(x.slice(2)); else o.s.push(x); } }); o.var = b => o.s.some(x => x.startsWith(b)); o.kisi = ad => o.d?.l.find(q => q.ad === ad); return o; }
+
+async function yazim() {
+  bak('boşluk', nickDuzelt(' Ali 3 ') === 'Ali3'); bak('kısa', nickDuzelt('ab') === null); bak('uzun', nickDuzelt('a'.repeat(13)) === null); bak('işaret', nickDuzelt('ali<b>') === null); bak('türkçe', nickDuzelt('Çağrı_5') === 'Çağrı_5'); bak('kiril', nickDuzelt('Аli') === null);
+  bak('kat', nickKat('IŞIL') === 'isil' && nickKat('Işıl') === 'isil' && nickKat('isil') === 'isil' && nickKat('İSİL') === 'isil'); bak('kat ə', nickKat('Əli') === 'eli');
+}
+async function ana() {   // nick, istek, kabul, davet, çıkarma, yeniden açılış
+  const Y = dukkan(3); for (const y of Y) await y.ac(); const a = oyuncu(Y), b = oyuncu(Y), c = oyuncu(Y); for (const o of [a, b, c]) await o.a.basla();
+  bak('nicksiz bağlanmaz', Y[0].bagli === 0); bak('nicksiz eklemez', (await a.a.ekle('Can')).hata === 'nicksiz'); bak('a nick', (await a.a.nickAl('Mali')).ad === 'Mali'); bak('aynı nick dolu', (await b.a.nickAl('mali')).hata === 'dolu'); bak('büyük harfle de dolu', (await b.a.nickAl('MALI')).hata === 'dolu'); bak('b nick', (await b.a.nickAl('Can')).ad === 'Can'); await c.a.nickAl('Ece');
+  bak('olmayan', (await a.a.ekle('Yokki')).hata === 'yok'); bak('kendin', (await a.a.ekle('MALİ')).hata === 'kendin'); bak('ekle', (await a.a.ekle('can')).ad === 'Can'); bak('istek gitti', a.kisi('Can') === undefined || a.kisi('Can').d === 0); await kadar('istek geldi', () => b.var('v|istek|')); bak('bir daha ekle', (await a.a.ekle('Can')).hata === 'bekliyor'); await uyu(200); bak('istek bir kez', b.s.filter(x => x.startsWith('v|istek')).length === 1); bak('istek listede', b.d.i.length === 1 && b.d.i[0].ad === 'Mali');
+  const davetNo = a.s.length; await a.a.davet(a.d.l[0].id, 'ABCDEFGH'); bak('kabulsüz davet gitmez', !b.var('v|davet') && a.s.length === davetNo);
+  await b.a.cevap(b.d.i[0].id, true); await kadar('a dost', () => a.kisi('Can')?.d === 1 && a.kisi('Can').v === 1 && a.var('e|dost|Can')); await kadar('b dost', () => b.kisi('Mali')?.d === 1 && b.kisi('Mali').v === 1);
+  a.odada = true; a.a.davet(a.d.l[0].id, 'ABCDEFGH'); await kadar('davet geldi', () => b.var('v|davet|')); await kadar('davet ulaştı', () => a.var('e|gitti|Can')); const v = b.s.find(x => x.startsWith('v|davet')).split('|'); bak('davet içeriği', v[3] === 'Mali' && v[5] === 'ABCDEFGH'); await b.a.davetCevap(v[2], v[4], true); await kadar('gelir', () => a.var('e|gelir|Can')); await uyu(3500); bak('davet bir kez', b.s.filter(x => x.startsWith('v|davet')).length === 1);
+  a.a.durum(); await kadar('odada görünür', () => b.kisi('Mali').v === 2);
+  a.a.davet(a.d.l[0].id, 'ABCDEFGH'); await kadar('ikinci davet', () => b.s.filter(x => x.startsWith('v|davet')).length === 2); const w = b.s.filter(x => x.startsWith('v|davet'))[1].split('|'); await b.a.davetCevap(w[2], w[4], false); await kadar('gelmez', () => a.var('e|gelmez|Can'));
+  // b kapanır: kapalı görünür, davet ulaşmaz; açılınca yine arkadaş
+  b.a.kapat(); await kadar('kapalı görünür', () => a.kisi('Can').v === 0); await a.a.davet(a.d.l[0].id, 'ABCDEFGH'); bak('ulaşmadı', a.var('e|ulasmadi|Can')); const b2 = oyuncu(Y, b.depo); await b2.a.basla(); await kadar('b yeniden', () => a.kisi('Can').v === 1 && b2.kisi('Mali')?.v === 2); bak('b nick kaldı', b2.a.nick === 'Can');
+  // kapalıyken gelen istek bekler, kapalıyken gelen kabul da
+  b2.a.kapat(); await uyu(300); bak('ece ekler', (await c.a.ekle('Can')).ad === 'Can'); await uyu(300); c.a.kapat(); const b3 = oyuncu(Y, b.depo); await b3.a.basla(); await kadar('bekleyen istek', () => b3.d?.i.length === 1 && b3.d.i[0].ad === 'Ece'); await b3.a.cevap(b3.d.i[0].id, true); await uyu(400); const c2 = oyuncu(Y, c.depo); await c2.a.basla(); await kadar('bekleyen kabul', () => c2.kisi('Can')?.d === 1 && c2.kisi('Can').v === 1);
+  // nick değişince arkadaşlarda da değişir, eskisi boşa çıkar
+  bak('nick değişti', (await b3.a.nickAl('Canavar')).ad === 'Canavar'); await kadar('arkadaşta yeni nick', () => a.kisi('Canavar')?.v === 1 && c2.kisi('Canavar')); const e = oyuncu(Y); bak('eski nick boşta', (await e.a.nickAl('Can')).ad === 'Can'); await uyu(300); bak('davet yine asıl kişiye', a.d.l.length === 1 && a.d.l[0].ad === 'Canavar');
+  // red: istek düşer, yinelenen istek sorulmaz; elle yeniden eklenirse yine sorulur
+  await e.a.ekle('Ece'); await kadar('ece istek', () => c2.d.i.length === 1); await c2.a.cevap(c2.d.i[0].id, false); await kadar('red düştü', () => e.d.l.length === 0); await uyu(100); await e.a.ekle('Ece'); await kadar('yeniden sorulur', () => c2.d.i.length === 1); bak('karşılıklı ekleme hemen olur', (await c2.a.ekle('Can')).oldu === true); await kadar('karşılıklı', () => e.kisi('Ece')?.d === 1);
+  // çıkarma iki tarafta da siler
+  await a.a.cikar(a.d.l[0].id); await kadar('çıkarma', () => !b3.kisi('Mali')); bak('a listesi boş', a.d.l.length === 0); for (const o of [a, b3, c2, e]) o.a.kapat(); await uyu(300); bak('kutular boş', Y.every(y => [...y.kalici.keys()].filter(k => k.includes('/kutu/')).length === 0)); for (const y of Y) await y.kapat();
+}
+async function yaris() {   // aynı anda aynı nick: yalnızca biri alır, sunucuda onun kaydı kalır
+  const Y = dukkan(3); for (const y of Y) await y.ac(); for (let t = 0; t < 2; t++) { const l = [oyuncu(Y), oyuncu(Y), oyuncu(Y)], r = await Promise.all(l.map((o, i) => uyu(t * i * 90).then(() => o.a.nickAl('Yaris' + t)))); bak('yarışta tek kazanan ' + t, r.filter(x => x.ad).length === 1); await uyu(400); const z = oyuncu(Y); bak('sonradan gelen alamaz ' + t, (await z.a.nickAl('yaris' + t)).hata === 'dolu'); for (const o of [...l, z]) o.a.kapat(); await uyu(200); const q = oyuncu(Y); bak('hepsi kapalıyken de dolu ' + t, (await q.a.nickAl('YARIS' + t)).hata === 'dolu'); q.a.kapat(); } for (const y of Y) await y.kapat();
+}
+async function saat() {   // zaman sayfa sunucusundan alınır, cihaz saatinden değil
+  const Y = dukkan(1); await Y[0].ac(); const a = oyuncu(Y); await a.a.nickAl('Saatli'); const gercek = globalThis.fetch; globalThis.location = { protocol: 'http:', pathname: '/', search: '' }; const an = Date.now(); globalThis.fetch = async () => new Response('', { headers: { date: new Date(an + 400 * 864e5).toUTCString() } });
+  const b = oyuncu(Y); bak('saat düzeltilir', (await b.a.nickAl('saatli')).ad === 'saatli'); delete globalThis.location; globalThis.fetch = gercek; a.a.kapat(); b.a.kapat(); await Y[0].kapat();   // sunucuya göre 400 gün geçmiş: kayıt düşmüş sayılır
+}
+async function bozuk() {   // bir sunucu kalıcı kayıt tutmuyor, biri kalıcı pakette hattı kesiyor, biri kapalı, biri sağlam; sonra sağlam olan her şeyi unutuyor
+  const Y = dukkan(4); for (const y of Y) await y.ac(); Y[0].kaliciYok = true; Y[1].kaliciKes = true; Y[2].kapaliKapi = true; const a = oyuncu(Y), b = oyuncu(Y); bak('bozukta nick', (await a.a.nickAl('Selim')).ad === 'Selim'); await b.a.nickAl('Derya'); bak('bozukta dolu', (await b.a.nickAl('selim')).hata === 'dolu'); bak('b eski nickini korur', b.a.nick === 'Derya'); await b.a.ekle('Selim'); await kadar('bozukta istek', () => a.d.i.length === 1); await a.a.cevap(a.d.i[0].id, true); await kadar('bozukta dost', () => b.kisi('Selim')?.v === 1);
+  a.a.kapat(); await uyu(200); Y[3].kalici.clear(); Y[3].kopar(); const c = oyuncu(Y); await uyu(5500); bak('unutulan kaydı arkadaşı yazar', (await c.a.nickAl('Selim')).hata === 'dolu'); await kadar('hat kesen sunucu durulur', () => Y[1].bagli >= 2, 6000); for (const o of [b, c]) o.a.kapat();
+  for (const y of Y) y.kapaliKapi = true; for (const y of Y) y.kopar(); const z = oyuncu(Y); const t = Date.now(); bak('bağlantı yok', (await z.a.nickAl('Kimse')).hata === 'baglanti' && Date.now() - t < 15000); z.a.kapat(); for (const y of Y) await y.kapat();
+}
+await yazim(); await saat(); await Promise.all([ana(), yaris(), bozuk()].map(p => p.catch(e => { kaldi++; console.log('KALDI istisna', e); }))); console.log(`bitti: ${gecti} geçti, ${kaldi} kaldı`); process.exit(kaldi ? 1 : 0);

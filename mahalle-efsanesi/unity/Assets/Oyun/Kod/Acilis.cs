@@ -32,7 +32,7 @@ namespace Mahalle
         const float SURE = 11, KESME = .5f;
 
         static RectTransform kok; static CanvasGroup grup; static Image karart, perde; static string ozet;
-        static int durak = -1; static float durakT, y0, y1, y2, y3, fov0, ayarKirli, sikisma; static bool gizledim, duraklatildi; static int acildi = -9; static Pencere mola;
+        static int durak = -1; static float durakT, y0, y1, y2, y3, fov0, ayarKirli, sikisma; static bool gizledim, duraklatildi; static int acildi = -9; static Pencere mola; internal static Pencere Mola => mola;
 
         public static void Kur()
         {
