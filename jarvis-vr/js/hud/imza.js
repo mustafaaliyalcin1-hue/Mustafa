@@ -1,7 +1,7 @@
 // Jarvis'in varlığı: vizörün alt kenar çizgisi ortada tellere ayrılır. Teller iki uçta çizgiye bağlıdır; sese göre açılır,
 // dinlerken dalga içeri akar, konuşurken dışarı yayılır, düşünürken 3B örülür, hatada ortadan kopar.
 import * as THREE from 'three';
-import { UCUS, malzeme, orgu, ham, dokuYap, yaz, yumusa } from './ortak.js';
+import { UCUS, malzeme, orgu, ham, dokuYap, temizle, yaz, yumusa } from './ortak.js';
 export const IMZA = { el: -20.6, gen: 13.5 };
 const AD = ['bos', 'dinliyor', 'dusunuyor', 'konusuyor', 'hata'], ETIKET = ['', 'DİNLİYORUM', 'DÜŞÜNÜYORUM', '', 'SORUN VAR'];
 
@@ -37,14 +37,14 @@ export function imza(U, tema, r) {
 
   // durum sözcüğü: dört satır tek dokuda, satır uniform'la seçilir
   const c = document.createElement('canvas'), P = 36, SY = 62; c.width = 12 * P; c.height = SY * 4; const x = c.getContext('2d');
-  for (let i = 1; i < 5; i++) { if (!ETIKET[i]) continue; x.letterSpacing = '5px'; yaz(x, ETIKET[i], c.width / 2, SY * i - 17, 'dar', 46, ['', tema.buz, tema.amber, tema.yazi, tema.uyari][i], 'center'); }
+  function boya() { temizle(x, c); for (let i = 1; i < 5; i++) { if (!ETIKET[i]) continue; x.letterSpacing = '5px'; yaz(x, ETIKET[i], c.width / 2, SY * i - 17, 'dar', 46, ['', tema.buz, tema.amber, tema.yazi, tema.uyari][i], 'center'); } } boya();
   const e = { uAc: U.uAc, uNokta: U.uNokta, uR: { value: r }, uDoku: { value: dokuYap(c) }, uSatir: { value: 0 }, uOrt: { value: 0 } };
   const eg = new THREE.PlaneGeometry(12, SY / P, 10, 1); eg.translate(0, IMZA.el - 3.0, 0);
   const etiket = orgu(eg, malzeme({ uniforms: e, vertexShader: UCUS + `uniform float uR; varying vec2 vUv; varying float vK; void main(){ vUv = uv; vec3 s = kure(position.xy, uR); vK = sira(s, 0.9); gl_Position = projectionMatrix * modelViewMatrix * vec4(ucus(s, vK), 1.0); }`,
     fragmentShader: `uniform sampler2D uDoku; uniform float uSatir, uOrt; varying vec2 vUv; varying float vK; void main(){ gl_FragColor = texture2D(uDoku, vec2(vUv.x, 1.0 - (uSatir + 1.0 - vUv.y) / 4.0)) * uOrt * smoothstep(0.4, 1.0, vK); if (gl_FragColor.a < 0.003) discard; }` }), 113);
 
-  const RENK = [tema.buz, '#b9f4ff', tema.amber, tema.buz, tema.uyari].map(ham), A = [1, 0, 0, 0, 0]; let satir = 0;
-  return { mesh: [tel, etiket], u, kalite(k) { g.setDrawRange(0, k ? Infinity : idx.length / TEL * 5); },
+  const renkler = () => [tema.buz, tema.parlak, tema.amber, tema.buz, tema.uyari].map(ham); let RENK = renkler(); const A = [1, 0, 0, 0, 0]; let satir = 0;
+  return { mesh: [tel, etiket], u, boya() { boya(); e.uDoku.value.needsUpdate = true; RENK = renkler(); }, kalite(k) { g.setDrawRange(0, k ? Infinity : idx.length / TEL * 5); },
     tick(dt, d, seviye) { const h = Math.max(0, AD.indexOf(d)); u.uZ.value += dt; u.uSev.value = yumusa(u.uSev.value, Math.min(1, seviye || 0), dt, seviye > u.uSev.value ? 0.03 : 0.12);
       for (let i = 0; i < 5; i++) A[i] = yumusa(A[i], i === h ? 1 : 0, dt, 0.13);
       u.uBos.value = A[0]; u.uS.value.set(A[1], A[2], A[3], A[4]); u.uRenk.value.lerp(RENK[h], 1 - Math.pow(0.5, dt / 0.12));

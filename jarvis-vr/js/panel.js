@@ -2,7 +2,7 @@
 import { Pencere } from './panel/pencere.js';
 import { TURLER } from './panel/turler.js';
 import { sahneCevir } from './panel/sahne.js';
-import { temiz } from './panel/cizim.js';
+import { temiz, renkTazele } from './panel/cizim.js';
 
 const UZAK = 1.2, ONAY_UZAK = 0.75, EN_COK = 5, ALCAK = -0.1, ONAY_SURE = 110000, BASILI = 0.35, KORUMA = 0.7;
 const kis = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -52,6 +52,7 @@ export default function kur(J) {
   const efekt = (ad, p, guc) => bus.emit('efekt', { ad, nokta: p ? p.grup.position.clone() : undefined, guc });
   function ac(s = {}) {
     let { id, tur, baslik, veri, yer } = s; if (!TURLER[tur]) { if (tur) return false; tur = 'metin'; } id = String(id ?? 'p' + ++sayac); if (veri === undefined || veri === null) veri = {};
+    if (J.odak && tur !== 'onay' && tur !== 'esles') bus.emit('odak:bitir'); // Mali bir şey açtırdıysa odak biter
     if (hudGizli && tur !== 'onay') bus.emit('hud:ac', { kaynak: 'panel' });
     const e = acik.get(id);
     if (e && e.tur === tur) { e.degistir(veri, baslik, !s.sessiz); e.bosBitis = s.bos ? J.zaman + 25 : 0; e.acildi = ++sayac; return true; }
@@ -70,7 +71,7 @@ export default function kur(J) {
   function sirala() { const l = [...acik.values()].sort((a, b) => a.onay - b.onay || b.grup.position.distanceToSquared(bas.konum) - a.grup.position.distanceToSquared(bas.konum)); l.forEach((p, i) => p.sira(p.onay ? 84 : 54 + i * 5)); }
 
   // ================================================== etkileşim kaydı
-  const etkin = p => p.A > 0.5 && (p.durum === 'acilis' || p.durum === 'acik') && (p.onay || (!hudGizli && !onay && !J.perde));
+  const etkin = p => p.A > 0.5 && (p.durum === 'acilis' || p.durum === 'acik') && (p.onay || (!hudGizli && !onay && !J.perde && !J.odak));
   function kayit(p, ac) { if (!ac) { p.kayitSil?.forEach(f => f()); p.kayitSil = null; p.ustHedef = p.tutHedef = 0; return; } if (p.kayitSil) return; p.kayitSil = p.hedefler.map(h => etkilesim.kaydet(h, olaylar(p, h.name))); }
   // 'ustunde', 'sec', 'tut', 'birak' seslerini el modülü verir (ses: true).
   const korumali = p => p.onay && J.zaman - p.dogum < KORUMA;
@@ -170,6 +171,7 @@ export default function kur(J) {
     if (n.getMinutes() !== sonDakika || (zamanlar.some(z => !z.bitti) && sn !== sonSaniye)) { sonDakika = n.getMinutes(); sonSaniye = sn; turKirlet('saat'); }
   }
 
+  bus.on('tema:degisti', () => { renkTazele(); for (const p of acik.values()) p.kirli = true; });
   bus.on('panel:ac', ac); bus.on('panel:guncelle', guncelle); bus.on('panel:kapa', ({ id } = {}) => kapat(acik.get(String(id)) , 'sade')); bus.on('panel:hepsini-kapa', hepsiniKapa);
   bus.on('hud:kapandi', () => { hudGizli = true; for (const p of acik.values()) { if (!p.onay) { p.tut.clear(); p.tutHedef = 0; } } }); bus.on('hud:acildi', () => { hudGizli = false; });
   let sonKare = 0; setInterval(() => { if (performance.now() - sonKare > 1500) zamanTick(true); }, 1000); // sekme arkadayken kare gelmez; sayaç yine de çalsın
@@ -185,7 +187,7 @@ export default function kur(J) {
     for (const p of acik.values()) {
       if (p.bosBitis && J.zaman > p.bosBitis) { kapat(p, 'sade'); continue; }
       const e = etkin(p); if (e !== !!p.kayitSil) kayit(p, e);
-      p.alfa += ((hudGizli && !p.onay ? 0 : 1) - p.alfa) * ya; if (p.alfa < 0.01 && hudGizli) p.alfa = 0; p.solgun += (((!p.onay && (onay ? 0.08 : J.perde ? 0.14 : 0)) || 1) - p.solgun) * ya;
+      p.alfa += (((hudGizli || J.odak) && !p.onay ? 0 : 1) - p.alfa) * ya; if (p.alfa < 0.01 && hudGizli) p.alfa = 0; p.solgun += (((!p.onay && (onay ? 0.08 : J.perde ? 0.14 : 0)) || 1) - p.solgun) * ya;
       const g = p.grup, tu = p.tut.size > 0; g.position.lerp(p.konum, tu ? y : ya);
       // yüzü hep kullanıcıda: küçük baş oynamalarında kıpırdamaz, 5°'yi aşınca yumuşakça döner; taşınırken hafif yatar
       bakYon(g.position, q1); if (tu || p.yon.angleTo(q1) > 0.09) p.yon.copy(q1); q2.copy(p.yon); if (tu && p.tut.size === 1) { a1.copy(p.konum).sub(g.position); q1.copy(p.yon).invert(); const yan = a1.applyQuaternion(q1).x; q2.multiply(q1.setFromAxisAngle(a2.set(0, 0, 1), kis(-yan * 2.2, -0.14, 0.14))); } g.quaternion.slerp(q2, yy);

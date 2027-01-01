@@ -1,9 +1,10 @@
 // Panel çizim kalemi. Bütün ölçüler MİLİMETRE (panel 1.2 m uzakta); tuval ölçeğini pencere.js ayarlar.
 // Yazı boyu em cinsinden: 22 mm = izin verilen en küçük (x-yüksekliği ≈0.55°), 36 mm = ana metin (≈0.9°).
 import { TEMA, yaziTipi } from '../cekirdek.js';
+import { saydam } from '../palet.js';
 
 export const KUCUK = 22, ORTA = 28, ANA = 36;
-export const RENK = { ...TEMA, soluk: '#b4d3de', cam: 'rgba(4,14,22,0.74)', cizgi: 'rgba(143,233,255,0.28)', kutu: 'rgba(55,200,255,0.12)' };
+export const RENK = {}; export const renkTazele = () => Object.assign(RENK, TEMA, { cam: 'rgba(4,14,22,0.74)', cizgi: saydam(TEMA.buz, 0.28), kutu: saydam(TEMA.ana, 0.12) }); renkTazele(); // tema değişince panel.js yeniden çağırır
 const TR = 'tr-TR';
 export const buyuk = s => String(s ?? '').toLocaleUpperCase(TR);
 export const sayi = (n, b = 0, enAz = 0) => Number.isFinite(+n) ? (+n).toLocaleString(TR, { maximumFractionDigits: b, minimumFractionDigits: enAz }) : '–';

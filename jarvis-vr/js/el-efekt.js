@@ -23,6 +23,7 @@ export default function kur(J) {
     a.subVectors(J.bas.konum, E.avuc).normalize(); E.yuzeDonuk = a.dot(E.n) > 0.62; if (E.yuzeDonuk) E.cimdikK = 0; // sistem hareketi duruşu: sessiz kal
   }
 
+  J.bus.on('tema:degisti', () => { for (const k of ['buz', 'ana', 'amber']) { const h = hex(J.tema[k]); for (let i = 0; i < 3; i++) renk[k][i] = h[i]; } });
   J.bus.on('el:hazirlik', har.hazirlik);
   J.bus.on('el:hareket', har.hareket);
   J.bus.on('el:cimdik', ({ el, basladi, nokta }) => {

@@ -1,5 +1,6 @@
 // Jarvis VR çekirdeği: olay yolu, paylaşılan durum, sahne, XR oturumu, yardımcı malzemeler.
 // Modüller buradaki J nesnesiyle konuşur; birbirlerini doğrudan import etmezler. Bkz. SOZLESME.md
+import { PALET, temaKur } from './palet.js';
 import * as THREE from 'three';
 
 const ONEK = 'jarvisvr:';
@@ -31,6 +32,7 @@ export const TEMA = {
   buz: '#8fe9ff', ana: '#37c8ff', derin: '#0b6ea8', amber: '#ffb454', uyari: '#ff5d5d', onay: '#5dffb0', yazi: '#eafaff', sonuk: '#7fa9b8', zemin: 'rgba(4,14,22,0.62)',
   baslik: '800 {}px "Saira Condensed"', yaziTipi: '600 {}px "Saira"', ince: '400 {}px "Saira"', dar: '600 {}px "Saira Condensed"',
 };
+Object.assign(TEMA, PALET.mavi, PALET[ayar.get('geceModu') ? 'gece' : ayar.get('tema')]);
 export const yaziTipi = (ad, px) => TEMA[ad].replace('{}', px) + ', system-ui, sans-serif';
 
 const durum = {
@@ -93,7 +95,7 @@ const moduller = [];
 // ?sunucu= yalnız yerel denemede geçerli: kötü bir bağlantı jetonu başka sunucuya kaçıramasın
 function yerelMi(a) { try { const u = new URL(a); return /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /^(127\.0\.0\.1|localhost)$/.test(u.hostname) ? u.origin : ''; } catch { return ''; } }
 export const J = { THREE, bus: olayYolu(), ayar, durum, tema: TEMA, yaziTipi, sahne, kamera, isleyici, kok, bas, mat, tuval, etkilesim, moduller, PARAM, zaman: 0, hataYaz, sunucuAdresi: yerelMi(PARAM.get('sunucu')) || 'https://jarvis-server-hdfg.onrender.com' };
-window.J = J;
+window.J = J; { const T = temaKur(J); J.temaSec = T.uygula; J.temaAdi = () => T.ad; moduller.push({ ad: 'tema', tick: T.tick, api: T }); }
 
 J.durumAyarla = (d, ek = {}) => { if (durum.jarvis === d) return; durum.jarvis = d; J.bus.emit('jarvis:durum', { durum: d, ...ek }); };
 

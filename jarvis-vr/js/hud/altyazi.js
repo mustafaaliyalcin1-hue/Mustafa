@@ -27,7 +27,7 @@ export function altyazi(J, U, r) {
     if (k !== kim || (k === 'mali' ? bitti && !yeni.startsWith(metin) : !yeni.startsWith(metin) && !metin.startsWith(yeni))) { kim = k; metin = yeni; taban = 0; goster = 0; u.uKay.value = -1; ilk = 0; hizli = false; }
     else if (k === 'mali' || yeni.length > metin.length) metin = yeni; // metin hep toplam olarak gelir, büyür
     bitti = !!v.bitti; sonra = 0; diz(); });
-  return { mesh, sifirla() { metin = ''; L = []; kim = null; bitti = true; u.uOrt.value = 0; mesh.visible = false; },
+  return { mesh, boya() { kirli = L.length > 0; }, sifirla() { metin = ''; L = []; kim = null; bitti = true; u.uOrt.value = 0; mesh.visible = false; },
     tick(dt) { cizSay += dt; let top = 0; for (const s of L) top += s.length; // harf cinsinden
       if (L.length) { const ak = kim === 'mali' ? 70 : hizli ? 60 : konusma ? 15.5 : 24; ilk += dt; if (kim === 'mali' || konusma || ilk > 0.35) goster = Math.min(top, goster + ak * dt); }
       let sat = 0, kal = goster; while (sat < L.length - 1 && kal >= L[sat].length) kal -= L[sat++].length;

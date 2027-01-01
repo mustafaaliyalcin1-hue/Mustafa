@@ -34,7 +34,7 @@ export default async function kur(J) {
   const yukle = o => o.m ? Promise.resolve(o.m) : o.yukleniyor ||= import(`./ozellik/${o.ad}/ana.js`).then(async m => { o.m = await m.default(J, O) || {}; return o.m; }).finally(() => { o.yukleniyor = null; });
   function kapat(ad = aktif) { const o = ad && bul(ad); if (!o?.m) return; try { o.m.kapat?.(); } catch (h) { J.hataYaz('özellik ' + ad, h); } if (aktif === ad) aktifYap(null); }
   async function calistir(ad, is) {
-    const o = bul(ad); if (!o) return false; const no = ++istekNo; if (o.bilgi.sahne && !is.sahnesiz && !O.gorunur()) { O.de('Bu gözlüğün içinde görünür. Önce Başlat’a bas.'); return false; }
+    const o = bul(ad); if (!o) return false; const no = is.is === 'izle' ? -1 : ++istekNo; if (o.bilgi.sahne && !is.sahnesiz && !O.gorunur()) { O.de('Bu gözlüğün içinde görünür. Önce Başlat’a bas.'); return false; }
     let z; try {
       const m = await Promise.race([yukle(o), new Promise((_, r) => { z = setTimeout(() => r(new Error('süre')), SURE); })]);
       const sahnede = o.bilgi.sahne && !is.sahnesiz && is.is !== 'kapat'; if (sahnede && aktif && aktif !== ad) kapat(aktif); if (sahnede) aktifYap(ad); const s = await m.yap(is); if (o.bilgi.sahne && m.acik && !m.acik() && aktif === ad) aktifYap(null);

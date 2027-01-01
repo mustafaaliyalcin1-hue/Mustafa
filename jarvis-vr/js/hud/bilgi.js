@@ -32,7 +32,7 @@ export function bilgi(J, U, r, cizgi) {
     sol.ciz((x, g, y, P) => { x.translate(0.9 * P, 0.6 * P); cam(x, 0.2 * P, 0.9 * P, 12 * P, 5.5 * P, 1 * P, 0.5); if (hava) cam(x, 0.2 * P, 7.3 * P, 12.4 * P, 2.1 * P, 1.1 * P, 0.5);
       yaz(x, dakika, 0.9 * P, 4.3 * P, 'baslik', 4.7 * P, T.yazi);
       const gun = fGun.format(s), gg = (yaz(x, fTarih.format(s), 0.95 * P, 6.35 * P, 'dar', 1.55 * P, T.yazi), x.measureText(fTarih.format(s)).width); yaz(x, gun, 0.95 * P + gg + 0.5 * P, 6.35 * P, 'dar', 1.55 * P, T.amber);
-      if (hava) { havaSimge(x, hava.simge, hava.gece, 1.85 * P, 8.5 * P, 0.95 * P, T); const d = `${hava.derece}°`; yaz(x, d, 3.4 * P, 9.05 * P, 'baslik', 1.75 * P, T.yazi); const w = x.measureText(d).width; x.font = ''; yaz(x, hava.ad, 3.4 * P + w + 0.45 * P, 9.02 * P, 'dar', 1.42 * P, '#cfeef8'); } }); }
+      if (hava) { havaSimge(x, hava.simge, hava.gece, 1.85 * P, 8.5 * P, 0.95 * P, T); const d = `${hava.derece}°`; yaz(x, d, 3.4 * P, 9.05 * P, 'baslik', 1.75 * P, T.yazi); const w = x.measureText(d).width; x.font = ''; yaz(x, hava.ad, 3.4 * P + w + 0.45 * P, 9.02 * P, 'dar', 1.42 * P, T.soluk); } }); }
   async function havaCek() { havaZaman = Date.now();
     try { const c = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.67&longitude=39.22&current=temperature_2m,weather_code,is_day&timezone=Europe%2FIstanbul', { signal: AbortSignal.timeout?.(9000) }); if (!c.ok) throw 0;
       const v = (await c.json()).current, a = havaAdi(v?.weather_code); if (typeof v?.temperature_2m !== 'number' || !a) throw 0;
@@ -47,7 +47,7 @@ export function bilgi(J, U, r, cizgi) {
     V[3] = pil ? 1 : 0; G[3] = pil ? pil.level : 0; const iz = JSON.stringify(L); if (iz === sagIz) return; sagIz = iz;
     sag.ciz((x, g, y, P) => { g -= 1.0 * P; x.translate(0, 0.6 * P); cam(x, 1.2 * P, 0.5 * P, 13 * P, (L.length * 2 + 0.4) * P, 1 * P, 0.5);
       L.forEach(([a, b, iyi], i) => { const sy = (1.95 + i * 2) * P, sx = g - 1.9 * P; if (i < 2) nokta(x, g - 1.0 * P, sy - 0.48 * P, 0.34 * P, iyi, iyi ? T.onay : T.amber);
-        yaz(x, b, i < 2 ? sx : g - 0.7 * P, sy, 'dar', 1.42 * P, iyi ? T.yazi : T.amber, 'right'); const w = x.measureText(b).width; yaz(x, a, (i < 2 ? sx : g - 0.7 * P) - w - 0.5 * P, sy, 'dar', 1.42 * P, '#a9d3e0', 'right'); }); }); }
+        yaz(x, b, i < 2 ? sx : g - 0.7 * P, sy, 'dar', 1.42 * P, iyi ? T.yazi : T.amber, 'right'); const w = x.measureText(b).width; yaz(x, a, (i < 2 ? sx : g - 0.7 * P) - w - 0.5 * P, sy, 'dar', 1.42 * P, T.soluk, 'right'); }); }); }
   navigator.getBattery?.().then(b => { pil = b; b.addEventListener('levelchange', sagCiz); b.addEventListener('chargingchange', sagCiz); sagCiz(); }).catch(() => {});
 
   // ---- sol alt: medya şeridi
@@ -55,7 +55,7 @@ export function bilgi(J, U, r, cizgi) {
   function medCiz() { const m = medya, iz = m ? [m.tur, m.caliyor, m.baslik].join('|') : ''; G[4] = typeof m?.ses === 'number' ? Math.min(1, Math.max(0, m.ses)) : 0; if (!m?.tur || iz === medIz) return; medIz = iz;
     med.ciz((x, g, y, P) => { x.translate(0.9 * P, 0.6 * P); cam(x, 0.2 * P, 0.35 * P, 14.6 * P, 2.9 * P, 1 * P, 0.5); const cy = 1.85 * P, b = 0.78 * P; x.fillStyle = m.caliyor ? T.ana : T.amber; x.shadowColor = 'rgba(2,9,15,.9)'; x.shadowBlur = 10;
       if (m.caliyor) { x.beginPath(); x.moveTo(1.0 * P, cy - b); x.lineTo(1.0 * P + b * 1.55, cy); x.lineTo(1.0 * P, cy + b); x.fill(); } else { x.fillRect(1.0 * P, cy - b, b * 0.5, b * 2); x.fillRect(1.0 * P + b, cy - b, b * 0.5, b * 2); } x.shadowBlur = 0;
-      const ad = { radyo: 'Radyo', youtube: 'YouTube', ekran: 'Bilgisayar ekranı' }[m.tur] || m.tur; yaz(x, ad + (m.caliyor ? '' : ' · duraklatıldı'), 2.9 * P, 1.45 * P, 'dar', 1.2 * P, '#a9d3e0');
+      const ad = { radyo: 'Radyo', youtube: 'YouTube', ekran: 'Bilgisayar ekranı' }[m.tur] || m.tur; yaz(x, ad + (m.caliyor ? '' : ' · duraklatıldı'), 2.9 * P, 1.45 * P, 'dar', 1.2 * P, T.soluk);
       x.font = J.yaziTipi('dar', 1.5 * P); if (m.baslik) yaz(x, kisalt(x, String(m.baslik), 12 * P), 2.9 * P, 3.0 * P, 'dar', 1.5 * P, T.yazi); }); }
 
   // ---- sol orta: zamanlayıcılar (en çok 3 satır)
@@ -74,7 +74,7 @@ export function bilgi(J, U, r, cizgi) {
   // ---- sağ üst: bildirimler
   const YUK = 6.4, UST = 12.6, ALT = -4.2, yuva = [0, 1, 2].map(i => { const y = yama(U, { az: 21.4, el: 8, gen: 17.4, yuk: YUK + 0.8, r, taban: 0.6, sira: 130 + i }); y.mesh.visible = false; return y; }), bek = [], acikB = [];
   const RENK = { bilgi: T.buz, iyi: T.onay, uyari: T.amber, hata: T.uyari };
-  J.bus.on('bildirim', ({ metin, tur, sure: sn } = {}) => { if (/süre doldu/i.test(metin)) doldu = Date.now(); metin = String(metin || '').trim().slice(0, 160); if (!metin) return; if (acikB.some(b => b.metin === metin && !b.cik)) return; tur = RENK[tur] ? tur : 'bilgi'; sn = Number(sn) || (tur === 'hata' ? 9 : 6); if (sn > 60) sn /= 1000; if (bek.length > 8) bek.shift(); bek.push({ metin, tur, sure: Math.max(2.5, sn), geldi: Date.now() }); });
+  J.bus.on('bildirim', ({ metin, tur, sure: sn } = {}) => { if (/süre doldu/i.test(metin)) doldu = Date.now(); metin = String(metin || '').trim().slice(0, 160); if (!metin) return; if (J.odak && tur !== 'hata' && !/süre doldu|alarm|odak/i.test(metin)) return; /* odak modunda yalnız önemli olan */ if (acikB.some(b => b.metin === metin && !b.cik)) return; tur = RENK[tur] ? tur : 'bilgi'; sn = Number(sn) || (tur === 'hata' ? 9 : 6); if (sn > 60) sn /= 1000; if (bek.length > 8) bek.shift(); bek.push({ metin, tur, sure: Math.max(2.5, sn), geldi: Date.now() }); });
   function bilCiz(b) { const y = b.y; y.ciz((x, g, h, P) => { x.translate(0, 0.6 * P); x.font = J.yaziTipi('dar', 1.55 * P); let L = sar(x, b.metin, 12.6 * P); if (L.length > 3) { L = [L[0], L[1], kisalt(x, L.slice(2).join(' '), 12.6 * P)]; if (!L[2].endsWith('…')) L[2] += '…'; }
       b.h = L.length * 1.85 + 1.15; const H = b.h * P, c = RENK[b.tur]; cam(x, 0.9 * P, 0.25 * P, 14.9 * P, H - 0.5 * P, 1.0 * P, 0.72);
       // sol kenarda dışa kavisli vurgu çizgisi + tür simgesi
@@ -90,7 +90,7 @@ export function bilgi(J, U, r, cizgi) {
 
   J.bus.on('baglanti', b => { bag = b; sagCiz(); }); J.bus.on('medya:durum', m => { medya = m?.tur ? m : null; medCiz(); });
   solCiz(); sagCiz(); let say = 1, hedef = 0;
-  return { orguler: [sol.mesh, sag.mesh, med.mesh, zam.mesh, ...yuva.map(y => y.mesh)], sifirla() { for (const b of acikB) b.y.mesh.visible = false; acikB.length = bek.length = 0; },
+  return { boya() { Object.assign(RENK, { bilgi: T.buz, uyari: T.amber }); solCiz(); sagIz = ''; sagCiz(); medIz = ''; medCiz(); zamIz = ''; zamTik(); }, orguler: [sol.mesh, sag.mesh, med.mesh, zam.mesh, ...yuva.map(y => y.mesh)], sifirla() { for (const b of acikB) b.y.mesh.visible = false; acikB.length = bek.length = 0; },
     // her kare; acik: HUD görünür mü
     tick(dt, acik) { const s = Date.now(); G[2] = (s / 1000 % 60) / 60; say += dt;
       if (say > 0.25) { say = 0; zamTik(); if (acik) { if (fSaat.format(s) !== dakika) solCiz(); if (s - havaZaman > 15 * 60e3) havaCek(); sagCiz(); } }

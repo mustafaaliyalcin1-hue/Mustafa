@@ -113,3 +113,8 @@ Her yeni özellik kendi klasöründedir; adı yalnız a-z, en çok 20 harf. Sayf
 - Çimdik/uc fareyle de çalışır (önizleme ve bilgisayar sürümü): gözlüğe özgü çağrı (XRSession, hit-test, plane) ana.js'te tek yerde, yoksa çalışmaya devam eden bir yedekle.
 - Bütçe: bir sahne ≤ 12 çizim çağrısı, ≤ 60 bin üçgen, `tick` içinde nesne üretme yok, kapanınca her geometri/malzeme/doku/dinleyici bırakılır (ikinci açılışta sızıntı yok). Ses: `J.ses` bağlamını kullan, yeni AudioContext açma.
 - Deneme: sayfa `?ozellik=<ad>,<ad2>` ile açılınca yayında olmayan özellik de yüklenir (`arac/dene.mjs --param ozellik=<ad>`; `js/ozellik/liste.js`'e SEN yazma). Söz denemesi: `olay('sor', {metin:'…'})`.
+
+## Kaynaklar
+- Ülke sınırları: Natural Earth (kamu malı), world-atlas 2.0.2 üzerinden; veri/ulkeler.json.
+- Renk temaları: js/palet.js; açıkken değişim `J.temaSec(ad)`, tuval çizen modüller `tema:degisti` olayını dinler.
+- `J.perde`: el isteyen bir sahne açık, paneller/modeller soluk. `J.odak`: odak modu, saat dışında her şey gizli.
