@@ -5,6 +5,7 @@
  *   GET  /vr/esles/durum             x-esles: <gizli>
  *   POST /api/vr/esles/onayla        YALNIZ uygulama anahtarı
  *   GET  /api/vr/durum · POST /api/vr/{sor,onay,yazi,konus,bilgisayar}   cihaz jetonu ya da uygulama anahtarı
+ *   POST /api/vr/{ders,cevir,futbol}   gözlük özellikleri (ozellik.ts)
  *   WS   /vr/sinyal                  ekran paylaşımı sinyali
  */
 import crypto from 'node:crypto'
@@ -19,6 +20,8 @@ import { eylemDogrula, onayAl } from './eylemler.ts'
 import { baslat, durumSor, KOD_OMRU_MS, onayla } from './eslesme.ts'
 import { ayniAg, gorunurMetin, ipBul, jetonCoz, kesinIp, Sinir, tasiyici, uygulamaAnahtariMi } from './guvenlik.ts'
 import { kopruEylem, kopruOzet, type KopruMesaji } from './kopru2.ts'
+import { dilListesi, dilMi } from './diller.ts'
+import { ozellikUclari } from './ozellik.ts'
 import { eslesSayfasi } from './sayfa.ts'
 import { konustur, sesMotoru, yaziMotoru, yaziyaCevir } from './ses.ts'
 import { sinyalKur } from './sinyal.ts'
@@ -39,7 +42,7 @@ export async function vrKur(app: FastifyInstance) {
   const yoklaIp = new Sinir(90, DK)
   const onaylaIp = new Sinir(10, DK)
   const pencere = new Sinir(3, 10 * DK)
-  const sinirlar: Record<string, Sinir> = { sor: new Sinir(30, DK), yazi: new Sinir(40, DK), konus: new Sinir(120, DK), onay: new Sinir(30, DK), bilgisayar: new Sinir(60, DK), durum: new Sinir(60, DK) }
+  const sinirlar: Record<string, Sinir> = { sor: new Sinir(30, DK), yazi: new Sinir(40, DK), konus: new Sinir(120, DK), onay: new Sinir(30, DK), bilgisayar: new Sinir(60, DK), durum: new Sinir(60, DK), ders: new Sinir(12, DK), cevir: new Sinir(40, DK), futbol: new Sinir(20, DK) }
 
   // Köprü penceresi yalnız gözlük ile bilgisayar aynı evdeyse açılır: yabancı biri Mali'nin ekranına pencere düşüremez
   let kopruIp = ''
@@ -168,17 +171,22 @@ export async function vrKur(app: FastifyInstance) {
       if (!/^audio\/(webm|ogg|wav|x-wav|wave|mpeg|mp4|m4a)\b/.test(mime) || !Buffer.isBuffer(req.body)) return reply.code(415).send({ error: 'Ses bekleniyor' })
       if (!yaziMotoru()) return reply.code(503).send({ error: 'Konuşmayı yazıya çevirecek bir motor yok' })
       if (req.body.length < 200) return { metin: '', motor: null }
-      const s = await yaziyaCevir(req.body, mime.replace(/^audio\/(x-wav|wave)/, 'audio/wav'), log)
-      return s ?? reply.code(502).send({ error: 'Ses şu an yazıya çevrilemedi' })
+      // dil ipucu (çevirmen): ?dil=en ya da ?dil=en,tr. Yoksa eskisi gibi Türkçe ve cevapta dil alanı yok
+      const diller = dilListesi((req.query as { dil?: unknown } | null)?.dil)
+      const s = await yaziyaCevir(req.body, mime.replace(/^audio\/(x-wav|wave)/, 'audio/wav'), log, diller.length ? diller : undefined)
+      if (s) return { metin: s.metin, motor: s.motor, ...(diller.length ? { dil: s.dil } : {}) }
+      return reply.code(502).send({ error: 'Ses şu an yazıya çevrilemedi' })
     })
 
     vr.post('/konus', { bodyLimit: 8 * 1024 }, async (req, reply) => {
-      const m = (req.body as { metin?: unknown } | null)?.metin
+      const { metin: m, dil } = (req.body || {}) as { metin?: unknown; dil?: unknown }
       const metin = gorunurMetin(typeof m === 'string' ? m : '').slice(0, 1200)
-      const s = metin ? await konustur(metin, log) : null
+      const s = metin ? await konustur(metin, log, dilMi(dil) ? dil : 'tr') : null
       if (!s) return reply.code(204).send()
       return reply.type(s.mime).send(s.ses)
     })
+
+    ozellikUclari(vr, log)
 
     vr.post('/bilgisayar', { bodyLimit: 4 * 1024 }, async (req, reply) => {
       const b = (req.body || {}) as { ad?: unknown; veri?: unknown }

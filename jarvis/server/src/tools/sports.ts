@@ -35,6 +35,8 @@ export interface Match {
   league: string
   status: 'pre' | 'in' | 'post'
   detail: string
+  /** Kaynak günü biliyor, saati henüz belli değil */
+  saatsiz?: boolean
   home: { name: string; short: string; logo?: string; score?: number }
   away: { name: string; short: string; logo?: string; score?: number }
 }
@@ -61,7 +63,7 @@ export function parseScoreboard(j: any, league: string): Match[] {
       return { name: t.team?.displayName || t.team?.name || '?', short: t.team?.abbreviation || '', logo: t.team?.logo || t.team?.logos?.[0]?.href, score: scoreOf(t) }
     }
     const state = status.type?.state || (status.type?.completed ? 'post' : 'pre')
-    return { id: e.id, date: e.date || c.date, league, status: state, detail: status.type?.shortDetail || status.type?.detail || '', home: side('home'), away: side('away') }
+    return { id: e.id, date: e.date || c.date, league, status: state, detail: status.type?.shortDetail || status.type?.detail || '', ...(e.timeValid === false || c.timeValid === false ? { saatsiz: true } : {}), home: side('home'), away: side('away') }
   })
 }
 

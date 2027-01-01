@@ -45,7 +45,7 @@ const TEAMS: [string[], string, string][] = [
 /** Takım adına gelebilecek Türkçe ekler (Fener'in, Fenerbahçe'yi, Galatasaray'dan...) — "Milano" gibi başka kelimeler eşleşmesin */
 const TEAM_SUFFIX = /^(y?[iu]n?|n[iu]n|y?[ae]|[dt][ae]n?|l[ae]r\w*|li|lu|nin|in|e|ye)?$/
 
-function findTeam(n: Norm): { search: string; display: string; generic?: boolean } | undefined {
+export function findTeam(n: Norm): { search: string; display: string; generic?: boolean } | undefined {
   for (const [aliases, search, display] of TEAMS) {
     for (const a of aliases) {
       if (a.includes(' ') ? n.f.includes(a) : n.words.some((w) => w === a || (a.length >= 4 && w.startsWith(a) && TEAM_SUFFIX.test(w.slice(a.length))))) return { search, display }

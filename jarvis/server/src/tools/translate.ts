@@ -28,7 +28,7 @@ export const LANGS: Record<string, { code: string; name: string; flag: string }>
 
 export async function translateText(text: string, from: string, to: string): Promise<string> {
   return cached(`tr:${from}:${to}:${text}`, 864e5, async () => {
-    const j = await getJson<{ responseStatus: number; responseData: { translatedText: string }; responseDetails?: string }>(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=${from}|${to}`)
+    const j = await getJson<{ responseStatus: number; responseData: { translatedText: string }; responseDetails?: string }>(`${process.env.MYMEMORY_BASE_URL || 'https://api.mymemory.translated.net'}/get?q=${encodeURIComponent(text.slice(0, 480))}&langpair=${from}|${to}`)
     if (j.responseStatus !== 200 || !j.responseData?.translatedText || /MYMEMORY WARNING|QUERY LENGTH/i.test(j.responseData.translatedText)) throw new Error(j.responseDetails || 'Çeviri servisi yanıt vermedi')
     return j.responseData.translatedText
   })
