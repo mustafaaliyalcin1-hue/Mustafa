@@ -1,0 +1,39 @@
+.at-kas-gevsetme .kg-sahne{position:relative;border-radius:var(--kose);overflow:hidden;background:#5fa3ab}
+.at-kas-gevsetme .kg-sahne svg{display:block;width:100%;height:auto;max-height:46vh;overflow:visible}
+.at-kas-gevsetme .kg-cizik{stroke:#5a2417;stroke-width:5.5}
+.at-kas-gevsetme .kg-cizik.ust{stroke:#fff3d0;stroke-width:2.8}
+.at-kas-gevsetme .kg-uzak{animation:kg-suzul 46s ease-in-out infinite alternate}
+@keyframes kg-suzul{from{transform:translateX(-18px)}to{transform:translateX(26px)}}
+.at-kas-gevsetme .kg-soz{position:absolute;left:14px;top:14px;overflow:hidden;padding:7px 18px 8px;border-radius:99px;background:#0b2730;color:#f8efdc;font:600 1.12rem/1.4 var(--okuma)}
+.at-kas-gevsetme .kg-soz i{display:none;position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffcf7d;transform:scaleX(0);transform-origin:0 50%}
+.at-kas-gevsetme .kg-soz.akan i{display:block}
+
+.at-kas-gevsetme .kg-anlat{min-height:9.2em}.at-kas-gevsetme.kg-sonda .kg-anlat{min-height:0}.at-kas-gevsetme .kg-anlat:focus{outline:none}
+.at-kas-gevsetme .kg-ad{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:4px}
+.at-kas-gevsetme .kg-kac{font-size:.92rem}
+.at-kas-gevsetme .kg-metin{font:400 1.24rem/1.55 var(--okuma);max-width:62ch;text-wrap:pretty}
+.at-kas-gevsetme .kg-yan{margin-top:6px;max-width:60ch}
+.at-kas-gevsetme .kg-ana{min-width:210px;min-height:50px}
+
+.at-kas-gevsetme .kg-ayar,.at-kas-gevsetme .kg-ozel,.at-kas-gevsetme .kg-iyi{display:flex;flex-wrap:wrap;gap:4px 22px}
+.at-kas-gevsetme .kg-ayar{padding-top:12px;border-top:1px solid var(--cizgi)}
+.at-kas-gevsetme .kg-anahtar{display:inline-flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.at-kas-gevsetme input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ana)}
+.at-kas-gevsetme fieldset{margin:0;padding:0;border:0;min-width:0}
+.at-kas-gevsetme legend{padding:0;margin-bottom:8px;font-weight:600}
+
+.at-kas-gevsetme .kg-kurulum,.at-kas-gevsetme .kg-son{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.at-kas-gevsetme .kg-duzen{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.at-kas-gevsetme .kg-duzen label,.at-kas-gevsetme .kg-sikma{display:flex;gap:12px;align-items:center;min-height:52px;padding:8px 14px;line-height:1.4;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);cursor:pointer}
+.at-kas-gevsetme .kg-duzen label:has(:checked),.at-kas-gevsetme .kg-sikma:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
+.at-kas-gevsetme .kg-duzen small,.at-kas-gevsetme .kg-sikma small{display:block;font-size:.9rem;color:var(--soluk)}
+.at-kas-gevsetme .kg-duzen strong,.at-kas-gevsetme .kg-sikma strong{font-weight:600}
+
+@media(max-width:600px){
+.at-kas-gevsetme.kg-surer{gap:14px}
+.at-kas-gevsetme .kg-metin{font-size:1.14rem}
+.at-kas-gevsetme .kg-ana{width:100%}
+.at-kas-gevsetme .kg-dugmeler .dugme.ikincil{flex:1 1 auto;padding:9px 12px}
+.at-kas-gevsetme .kg-soz{font-size:1rem;left:10px;top:10px}
+.at-kas-gevsetme .kg-duzen{gap:8px}
+}

@@ -1,6 +1,7 @@
 <section class="bolum" id="eylem"><h2><span class="no">9</span> Öncelikli Eylem Listesi ve Bilimsel Değerlendirme</h2>
 <h3>Öncelik sırasıyla yapılacaklar</h3>
 <p>Yedi eylemin tamamı ön testten önce bitmelidir. Sorumlu ve çıktı bilgileri öneridir; ekip kendi görev dağılımına göre değiştirebilir.</p>
+<div class="ey-ilerleme ekran" id="ey-ilerleme" hidden><span class="ey-cubuk" aria-hidden="true"><i></i></span><span id="ey-durum" role="status"></span></div>
 <ol class="ey-liste">
 <li><label class="ey-bas"><input type="checkbox" data-eylem="degisken" aria-describedby="ey-degisken"><span>1. Değişken adlarını birleştirin</span></label>
 <div class="ey-ic" id="ey-degisken"><p>Amaç ve alt hedeflerdeki değişken adlarını tek listede toplayın.</p><dl><div><dt>Sorumlu (öneri)</dt><dd>Araştırmacı ve danışman</dd></div><div><dt>Çıktı (öneri)</dt><dd>Tek sayfalık değişken listesi</dd></div></dl></div></li>
@@ -17,17 +18,17 @@
 <li><label class="ey-bas"><input type="checkbox" data-eylem="analiz" aria-describedby="ey-analiz"><span>7. Analiz planını önceden sabitleyin</span></label>
 <div class="ey-ic" id="ey-analiz"><p>Güç analizini ve sınıf içi kümelenmeyi dikkate alan analiz planını veri toplamadan önce kesinleştirin.</p><dl><div><dt>Sorumlu (öneri)</dt><dd>Araştırmacı, istatistik danışmanlığıyla</dd></div><div><dt>Çıktı (öneri)</dt><dd>Tarihli analiz planı ve hedef örneklem</dd></div></dl></div></li>
 </ol>
-<p class="kucuk soluk ekran"><span id="ey-durum" role="status"></span> İşaretler yalnızca bu tarayıcıda saklanır.</p>
+<div class="ey-alt ekran"><p class="kucuk soluk">İşaretler yalnızca bu tarayıcıda saklanır.</p><button type="button" class="dugme sade" id="ey-temizle" hidden>{{ikon:rotate-ccw}} İşaretleri temizle</button></div>
 
 <h3>Bilimsel değerlendirme</h3>
 <p>Proje, duygu, özdeşim, katarsis (arınma) ve içgörü basamaklarından oluşan savunulabilir bir kuramsal hat üzerine kuruludur ve bunu dijital ortama uyarlamasıyla özgün bir katkı potansiyeli taşır. Öneriler doğru yöndedir, ancak tek başına yeterli değildir.</p>
 <div class="ey-ikili">
-<div><h4>Mevcut çalışma neyi destekliyor?</h4><ul>
+<div class="ey-var"><h4>{{ikon:circle-check}} Mevcut çalışma neyi destekliyor?</h4><ul>
 <li>Kuramsal hattın tutarlı ve savunulabilir olduğunu</li>
 <li>Bu hattın çalışan bir dijital oturuma dönüştürülebildiğini</li>
 <li>Etkinin hangi desen, ölçüm ve analizle sınanabileceğini</li>
 </ul></div>
-<div><h4>Neyi henüz gösteremiyor?</h4><ul>
+<div class="ey-yok"><h4>{{ikon:circle-dashed}} Neyi henüz gösteremiyor?</h4><ul>
 <li>Okuma direncinin veya kaygısının azaldığını: gerçek öğrenci verisi yok</li>
 <li>Etkinin büyüklüğünü ve kalıcılığını: ölçek, örneklem ve izleme verisi henüz yok</li>
 <li>Değişimin duygu temelli bileşenden geldiğini: kontrol grubunun niteliği kesinleşmedi</li>

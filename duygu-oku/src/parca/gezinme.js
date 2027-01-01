@@ -2,7 +2,8 @@ var menu = DO.$('#gz-menu'); if (!menu) return;
 var kok = document.documentElement, liste = DO.$('#gz-liste'), acBtn = DO.$('#gz-ac'), kapatBtn = DO.$('#gz-kapat'),
   perde = DO.$('#gz-perde'), konum = DO.$('#gz-konum'), cizgi = DO.$('#gz-ilerleme'), ustBtn = DO.$('#gz-basa-ust');
 var genis = window.matchMedia('(min-width:1100px)');
-var baglar = DO.$$('a', liste).map(function (a) { return { a: a, id: a.hash.slice(1), ad: a.textContent.trim().replace(/\s+/g, ' ') }; });
+/* Yalnızca sayfa içi bağlantılar izlenir; ayrı sayfaya gidenler (Sınıf panosu) etkin bölüm hesabına girmez */
+var baglar = DO.$$('a[href^="#"]', liste).map(function (a) { return { a: a, id: a.hash.slice(1), ad: a.textContent.trim().replace(/\s+/g, ' ') }; });
 
 /* Etkin bölüm: okuma çizgisini geçen son bölüm. Sayfa sonuna yaklaşırken çizgi aşağı iner; kısa son bölümler de etkinleşir. */
 var etkin = null, hedef = '', oturdu = false, bekle = 0, sira = 0;
@@ -44,7 +45,10 @@ addEventListener('touchmove', birak, { passive: true });
 addEventListener('resize', iste);
 addEventListener('load', iste);
 addEventListener('hashchange', function () { hedefle(location.hash.slice(1)); });
-document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && !e.defaultPrevented) hedefle(a.hash.slice(1)); });
+document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented) return; hedefle(a.hash.slice(1));
+  // Çerçeve içinde (srcdoc) “#bölüm” bağlantısı dıştaki sayfayı açmaya çalışır; burada kendimiz gideriz
+  if (window.self !== window.top && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); var b = document.getElementById(a.hash.slice(1)); try { location.hash = a.hash; } catch (h) { /* adres değişmese de olur */ } if (b) b.scrollIntoView(); }
+});
 if (window.ResizeObserver) new ResizeObserver(iste).observe(document.body);
 
 /* Çekmece (<1100px) */
@@ -73,9 +77,19 @@ genis.addEventListener('change', function () { kapat(false); iste(); });
 liste.addEventListener('click', function (e) {
   var a = e.target.closest('a'); if (!a || !kok.classList.contains('gz-acik') || e.ctrlKey || e.metaKey || e.shiftKey) return;
   kapat(false);
+  if (a.getAttribute('href').charAt(0) !== '#') return;
   var b = document.getElementById(a.hash.slice(1)), h = b && (DO.$('h2', b) || b); // odak da bölüme taşınır; tarayıcının kendi atlaması odağı sıfırladığı için ondan sonra
   if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); setTimeout(function () { h.focus({ preventScroll: true }); }); }
 });
+
+/* Telefonda çekmece sağa kaydırılarak da kapanır */
+var dok = null;
+menu.addEventListener('touchstart', function (e) { dok = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+menu.addEventListener('touchend', function (e) { var t = e.changedTouches[0]; if (dok && t.clientX - dok.x > 60 && Math.abs(t.clientY - dok.y) < 40) kapat(); dok = null; }, { passive: true });
+/* Sayfada karşılığı olmayan bölüm bağlantısı gösterilmez */
+baglar.forEach(function (b) { if (!document.getElementById(b.id)) b.a.parentNode.hidden = true; });
+/* Çerçeve içinde ayrı sayfa çerçeveyi değil yeni sekmeyi açar */
+if (window.self !== window.top) DO.$$('a.gz-dis', liste).forEach(function (a) { a.target = '_blank'; a.rel = 'noopener'; });
 
 /* Alt düğmeler */
 function basa() { kapat(); hedef = ''; oturdu = true; if (location.hash) history.replaceState(history.state, '', location.pathname + location.search); window.scrollTo({ top: 0 }); }

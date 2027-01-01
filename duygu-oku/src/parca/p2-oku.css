@@ -3,7 +3,24 @@
 .oku-sinif label{font-weight:600}.oku-sinif .alan{width:auto;min-width:140px}
 .oku-havuz,.oku-dolu{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .oku-havuz h4,.oku-havuz summary{font:600 1rem/1.4 var(--yazi)}
-.oku-havuz summary{min-height:44px;padding:10px 0;cursor:pointer}
+/* Diğer öyküler: kapalıyken tek satırlık düğme gibi durur; içinde arama + küme süzgeci */
+.oku-diger summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 14px;cursor:pointer;list-style:none;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey)}
+.oku-diger summary::-webkit-details-marker{display:none}
+.oku-diger summary:hover{background:var(--yuzey2)}
+.oku-diger summary .ikon{flex:none;color:var(--soluk);transition:transform .15s}
+.oku-diger[open] summary .ikon{transform:rotate(90deg)}
+.oku-diger-ic{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding-top:14px}
+.oku-suz{display:flex;flex-wrap:wrap;gap:10px}
+.oku-ara{position:relative;flex:1 1 220px;min-width:0;display:block}
+.oku-ara .ikon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soluk);pointer-events:none}
+.oku-ara .alan{padding-left:40px}
+.oku-suz select.alan{flex:1 1 200px;width:auto;min-width:0;max-width:100%}
+.oku-say{margin:-4px 0}.oku-say:empty{display:none}
+.oku-yok{display:grid;gap:10px;justify-items:start;padding:14px 16px;border:1px dashed var(--cizgi2);border-radius:var(--kose-k)}
+.oku-yok[hidden],.oku-liste[hidden],.oku-liste>li[hidden]{display:none}
+.oku-fazla{justify-self:center}
+.oku-secili{display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:var(--kose-k);background:var(--ana-zemin);line-height:1.5}
+.oku-secili[hidden]{display:none}.oku-secili .ikon{flex:none;margin-top:.2em;color:var(--ana-koyu)}
 .oku-liste{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:700px){.oku-liste.iki{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .oku-liste>li{display:grid}
@@ -15,6 +32,7 @@
 .oku-kapak>span{position:absolute;inset:0;display:grid;place-items:center;border-radius:3px 5px 5px 3px;color:#fff;background:linear-gradient(90deg,rgba(0,0,0,.28) 0 5px,rgba(255,255,255,.16) 6px,transparent 9px),color-mix(in oklab,var(--c,#51635c) 72%,#14312b);transform-origin:0 50%;transform:rotateY(-10deg);transition:transform .45s cubic-bezier(.2,.7,.2,1);backface-visibility:hidden}
 .oku-kapak .ikon{width:1.5rem;height:1.5rem}
 .oku-oyku:hover .oku-kapak>span,.oku-oyku[aria-pressed=true] .oku-kapak>span{transform:rotateY(-38deg)}
+@media(max-width:420px){.secenek.oku-oyku{column-gap:12px;padding-left:12px}.oku-oyku>.oku-kapak{width:40px;height:56px}.oku-kapak .ikon{width:1.25rem;height:1.25rem}.oku-fazla{justify-self:stretch}}
 .oku-oyku small{margin-top:3px}.oku-oyku small .nokta{display:inline-block;margin-right:7px}
 .oku-bos{display:grid;gap:12px;justify-items:start}
 .oku-arac{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--cizgi)}

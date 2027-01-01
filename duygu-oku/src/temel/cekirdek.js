@@ -48,6 +48,20 @@ DO.oturum = {
   git: function (n) { od.adim = Math.max(0, Math.min(5, n)); oy.ver(od); },
   sifirla: function () { var s = od.sinif; od = bos(); od.sinif = s; oy.ver(od); }
 };
+/* Sınıf panosu: rumuzla, isteyerek kaydedilen oturum işaretleri. Yalnızca bu cihazda durur; günlük yazıları alınmaz.
+   kayıt: {rumuz,sinif,zaman,duygu,once,sonra,hikaye,bakilan[],eklenen[],cevaplar{},defter[],notSayisi} (+ deneme verisinde notlar[], yapay:true) */
+var KP = 'duyguOkuPanoV1', KR = 'duyguOkuRumuzV1', py = yayin();
+DO.pano = {
+  on: py.on,
+  rumuz: function () { return String(DO.oku(KR, '') || ''); },
+  kayit: function (rumuz) { var o = od, sec = {}; Object.keys(o.cevaplar || {}).forEach(function (k) { sec[k] = String(o.cevaplar[k]).slice(0, 600); });
+    return { rumuz: String(rumuz || '').trim().slice(0, 24), sinif: String(o.sinif), zaman: Date.now(), duygu: o.duygu || '', once: o.once || 0, sonra: o.sonraSecildi ? o.sonra : 0, hikaye: o.hikaye || '',
+      bakilan: (o.bakilan || []).slice(), eklenen: (o.eklenen || []).slice(), cevaplar: sec, defter: DO.defter.kelimeler().map(function (x) { return x.word; }), notSayisi: DO.defter.notlar().length }; },
+  yerel: function () { return dizi(KP).filter(function (k) { return k && k.rumuz; }); },
+  kaydet: function (rumuz) { var k = this.kayit(rumuz); if (!k.rumuz) return false; DO.yaz(KR, k.rumuz); var a = this.yerel().filter(function (x) { return x.rumuz.toLocaleLowerCase('tr') !== k.rumuz.toLocaleLowerCase('tr'); }); a.push(k); var ok = DO.yaz(KP, a); py.ver(); return ok; },
+  sil: function (rumuz) { DO.yaz(KP, rumuz == null ? [] : this.yerel().filter(function (x) { return x.rumuz !== rumuz; })); py.ver(); },
+  deneme: function () { return (DO.panoDeneme || []).slice(); }
+};
 /* Kısa durum bildirimi (alert yerine) */
 var bh; DO.bildir = function (m) { if (!bh) { bh = DO.el('div', { class: 'bildirim', role: 'status' }); document.body.append(bh); } bh.textContent = m; bh.classList.add('acik'); clearTimeout(bh.t); bh.t = setTimeout(function () { bh.classList.remove('acik'); }, 3200); };
 if (window.self !== window.top) document.documentElement.classList.add('cercevede');

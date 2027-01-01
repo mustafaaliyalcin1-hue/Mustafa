@@ -1,0 +1,55 @@
+.at-beden-haritasi{gap:16px;position:relative}
+.at-beden-haritasi fieldset{position:relative;margin:0;padding:0;border:0;min-width:0}
+.at-beden-haritasi .bh-ust{display:grid;gap:12px 20px;grid-template-columns:minmax(220px,280px) minmax(0,1fr);align-items:end}
+.at-beden-haritasi .bh-sec{display:grid;gap:6px}.at-beden-haritasi .bh-sec label{font-weight:600}
+.at-beden-haritasi .bh-an{display:flex;gap:12px;align-items:center;justify-content:space-between;min-height:44px}
+.at-beden-haritasi .bh-an p{display:grid;line-height:1.45}.at-beden-haritasi .bh-an p>span:last-child{font:400 1.06rem/1.4 var(--okuma)}
+.at-beden-haritasi .bh-an .dugme{padding:9px 12px;flex:none}
+.at-beden-haritasi .bh-don{margin:-6px 0}.at-beden-haritasi .bh-don .dugme{padding-left:4px}
+.at-beden-haritasi .bh-tahta{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) 212px}
+.at-beden-haritasi .bh-sahne{border-radius:4px 16px 16px 4px;overflow:hidden;background:#183650;min-height:500px;position:relative}
+.at-beden-haritasi .bh-sahne>svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.at-beden-haritasi .bh-ada{cursor:crosshair}.at-beden-haritasi [data-arac=bolge] .bh-ada,.at-beden-haritasi [data-arac=silgi] .bh-ada{cursor:pointer}
+.at-beden-haritasi .bh-lejant{display:grid;gap:4px;align-content:space-between}
+.at-beden-haritasi .bh-lejant label{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 8px;border:2px solid transparent;border-radius:var(--kose-k);cursor:pointer;line-height:1.25;position:relative}
+.at-beden-haritasi .bh-lejant label:hover{background:var(--yuzey2)}
+.at-beden-haritasi .bh-lejant label:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
+.at-beden-haritasi fieldset input{position:absolute;opacity:0;width:1px;height:1px}
+.at-beden-haritasi label:has(:focus-visible){outline:3px solid var(--ana);outline-offset:2px}
+.at-beden-haritasi .bh-renk{flex:none;width:34px;height:34px;border-radius:8px;overflow:hidden;border:1px solid #7d5f2e}.at-beden-haritasi :is(.bh-renk,.bh-cift) svg{display:block;width:100%}
+.at-beden-haritasi .bh-des strong{display:block;font-weight:600;font-size:.95rem}.at-beden-haritasi .bh-des small{color:var(--soluk);font-size:.875rem}
+.at-beden-haritasi .bh-arac{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.at-beden-haritasi .bh-parca{display:inline-flex;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);overflow:hidden;max-width:100%}
+.at-beden-haritasi .bh-parca:has(:focus-visible){overflow:visible}
+.at-beden-haritasi .bh-parca label{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:6px 14px;cursor:pointer;font-weight:500;line-height:1.2}
+.at-beden-haritasi .bh-parca label+label{border-left:1px solid var(--cizgi)}
+.at-beden-haritasi :is(.bh-parca label:has(:checked),.bh-bolgeler [aria-pressed=true]){background:var(--ana-zemin);box-shadow:inset 0 -3px 0 var(--ana);font-weight:650}
+.at-beden-haritasi .bh-uc{width:8px;height:8px;border-radius:50%;background:currentColor}.at-beden-haritasi .bh-uc.iri{width:16px;height:16px}
+.at-beden-haritasi .bh-ipucu{margin-top:-6px}
+.at-beden-haritasi .bh-bolgeler{display:flex;flex-wrap:wrap;gap:8px}
+.at-beden-haritasi .bh-bolgeler button{min-height:44px;padding:6px 14px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey)}
+.at-beden-haritasi .bh-not{padding:2px 0 2px 16px;border-left:3px solid #c98f1b;font:400 1.08rem/1.55 var(--okuma)}
+.at-beden-haritasi .bh-kars{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);padding-top:20px;border-top:1px solid var(--cizgi)}.at-beden-haritasi h3:focus{outline:none}
+.at-beden-haritasi .tablo table{min-width:0}.at-beden-haritasi .tablo tbody th{font-weight:600}
+.at-beden-haritasi .bh-iz{display:inline-flex;align-items:center;gap:8px;margin:2px 14px 2px 0}.at-beden-haritasi .bh-iz>span{width:22px;height:22px;border-radius:6px}
+.at-beden-haritasi .bh-yorum{font:400 1.12rem/1.6 var(--okuma);max-width:68ch}
+.at-beden-haritasi .bh-yaz{display:grid;gap:8px}.at-beden-haritasi .bh-soru{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}.at-beden-haritasi .bh-soru label{font-weight:600;flex:1 1 260px}
+.at-beden-haritasi .bh-ornek{display:grid;gap:16px;margin-top:12px;padding-top:24px;border-top:1px solid var(--cizgi)}
+.at-beden-haritasi .bh-obas{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.at-beden-haritasi .bh-cift{display:grid;gap:20px;grid-template-columns:1fr 1fr}
+.at-beden-haritasi .bh-cift figure{display:grid;gap:18px;grid-template-columns:130px minmax(0,1fr);align-items:center}
+.at-beden-haritasi figcaption{display:grid;gap:4px}.at-beden-haritasi figcaption span{font:400 1.06rem/1.55 var(--okuma)}
+.at-beden-haritasi .bh-dene{display:grid;gap:8px}.at-beden-haritasi .bh-dene ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.at-beden-haritasi .bh-dene li{display:flex;gap:10px;align-items:flex-start;line-height:1.5}.at-beden-haritasi .bh-dene .bh-renk{width:24px;height:24px;border-radius:6px;margin-top:1px}
+@media(max-width:680px){.at-beden-haritasi{gap:14px}
+.at-beden-haritasi .bh-ust{grid-template-columns:minmax(0,1fr)}
+.at-beden-haritasi .bh-tahta{gap:6px;grid-template-columns:minmax(0,1fr) 122px}
+.at-beden-haritasi .bh-sahne{min-height:460px}
+.at-beden-haritasi .bh-lejant{gap:2px}
+.at-beden-haritasi .bh-lejant label{gap:7px;padding:2px 4px;min-height:44px}
+.at-beden-haritasi .bh-renk{width:30px;height:30px}.at-beden-haritasi .bh-des small{display:none}.at-beden-haritasi .bh-des strong{font-size:.875rem}
+.at-beden-haritasi .bh-arac{gap:8px}.at-beden-haritasi .bh-parca label{padding:6px 11px}.at-beden-haritasi .bh-arac .dugme{padding:9px 12px}
+.at-beden-haritasi .bh-cift{gap:14px}.at-beden-haritasi .bh-cift figure{grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start;align-content:start;gap:10px}.at-beden-haritasi .bh-cift svg{max-width:124px;margin:auto}
+.at-beden-haritasi .tablo :is(th,td){padding:9px 10px}
+.at-beden-haritasi.bh-karsi .bh-tahta{grid-template-columns:minmax(0,1fr)}.at-beden-haritasi.bh-karsi :is(.bh-lejant,.bh-arac){display:none}.at-beden-haritasi.bh-karsi .bh-sahne{min-height:0;aspect-ratio:480/448}}
+@media(max-width:360px){.at-beden-haritasi .tablo table{font-size:.875rem}.at-beden-haritasi .tablo :is(th,td){padding:8px 5px}.at-beden-haritasi .bh-iz{gap:5px;margin-right:0}}

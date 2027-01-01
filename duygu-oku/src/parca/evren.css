@@ -9,6 +9,9 @@
 .evren h1{font-size:clamp(2.3rem,1.5rem + 2.6vw,3.7rem);font-weight:600;line-height:1.08;letter-spacing:-.015em;color:var(--ey)}
 .ev-soz{margin-top:20px;font:400 1.2rem/1.6 var(--okuma);color:#e6ebe0;max-width:34ch}
 .ev-eylem{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+/* Kapaktaki üç düğme: ana eylem üstte tam boy, iki ikincil düğme altında yan yana */
+.ev-giris .ev-eylem{display:grid;grid-template-columns:1fr 1fr;max-width:350px}
+.ev-giris .ev-eylem>:first-child{grid-column:1/-1}.ev-giris .ev-eylem .ev-dugme{padding-inline:12px;white-space:nowrap}
 .ev-dugme{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:11px 22px;border-radius:14px;border:1px solid transparent;background:#ffd98f;color:#2c2210;font-weight:600;line-height:1.3;text-decoration:none;transition:background .2s,transform .2s}
 .ev-dugme:hover{background:#ffe6b3}.ev-dugme:active{transform:translateY(1px)}
 .ev-dugme.ikincil{background:rgba(9,35,43,.6);border-color:rgba(248,239,220,.42);color:var(--ey)}.ev-dugme.ikincil:hover{background:rgba(20,62,72,.85)}
@@ -63,4 +66,6 @@ body.ev-kilit{overflow:hidden}
 .ev-adalar{left:0;right:0;bottom:14px;padding:4px 16px;-webkit-mask:linear-gradient(90deg,transparent,#000 16px calc(100% - 34px),transparent);mask:linear-gradient(90deg,transparent,#000 16px calc(100% - 34px),transparent)}
 .ev-arac{top:16px;right:14px;gap:6px}.ev-arac button{width:44px;height:44px}
 .ev-etiketler button{font-size:.84rem;padding:3px 9px}}
+/* Yatay telefon: düğmeler ilk ekranda görünsün */
+@media(max-height:480px) and (min-width:560px){.ev-sutun{top:16px;align-items:start}.evren h1{font-size:1.75rem}.ev-soz{margin-top:8px;font-size:1rem;line-height:1.45}.ev-giris .ev-eylem{margin-top:14px;gap:8px}.ev-giris .ev-dugme{min-height:46px;padding-block:8px}}
 @media print{.evren{height:auto;min-height:0;background:none;color:#000;overflow:visible}.ev-sutun{position:static;display:block;width:auto}.evren h1{color:#000;font-size:24pt}}

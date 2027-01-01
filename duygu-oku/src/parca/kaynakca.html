@@ -13,8 +13,13 @@
 <button type="button" class="kyn-d" data-k="yontem" aria-pressed="false">Araştırma yöntemi</button>
 <button type="button" class="kyn-d" data-k="mevzuat" aria-pressed="false">Mevzuat</button>
 </div>
+<div class="kyn-ara ekran" hidden>
+<label for="kyn-q">Kaynaklarda ara</label>
+<div class="kyn-kutu">{{ikon:search}}<input type="search" id="kyn-q" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Yazar, yıl ya da konu" aria-controls="kyn-liste"></div>
+</div>
 <p class="kucuk soluk ekran" id="kyn-sayi" role="status"></p>
-<ul class="kyn-liste">
+<div class="not kyn-bos ekran" hidden><p>Bu aramaya uyan kaynak yok. Yazımı denetle ya da daha kısa bir sözcük dene.</p><button type="button" class="dugme ikincil kyn-sil">{{ikon:x}}Aramayı temizle</button></div>
+<ul class="kyn-liste" id="kyn-liste">
 <li data-k="okuma"><p class="kyn-kunye">Çeliktürk, Z. ve Yamaç, A. (2015). İlkokul ve ortaokul öğrencileri için okuma kaygısı ölçeğinin geliştirilmesi: Geçerlik ve güvenirlik çalışması. <i>İlköğretim Online, 14</i>(1), 97-107. <a href="https://doi.org/10.17051/io.2015.03320" target="_blank" rel="noopener">https://doi.org/10.17051/io.2015.03320</a></p><p class="kyn-ne"><a href="#arastirma-deseni">6. bölüm</a>: Okuma kaygısını ölçmek için aday araç; yazarlar ölçeği ilkokul ve ortaokul öğrencileri için önerir.</p></li>
 <li data-k="okuma"><p class="kyn-kunye">Durmuş, G. (2014). “Okuma Motivasyonu Ölçeği”nin Türkçeye uyarlanması. <i>Uluslararası Eğitim Bilimleri Dergisi, 1</i>(1), 16-40. <a href="https://dergipark.org.tr/tr/pub/inesj/article/475634" target="_blank" rel="noopener">dergipark.org.tr/tr/pub/inesj/article/475634</a></p><p class="kyn-ne"><a href="#arastirma-deseni">6. bölüm</a>: Okuma motivasyonu için aday araç; Wigfield ve Guthrie’nin ölçeğinin 5-8. sınıf uyarlamasıdır.</p></li>
 <li data-k="biblio"><p class="kyn-kunye">Karacan Özdemir, N. (2016). Deneysel bir çalışma: Bibliyopsikolojik danışmaya dayalı özgüven geliştirme programının 6. sınıf öğrencilerinin özgüven düzeylerine etkisi. <i>İlköğretim Online, 15</i>(1), 136-147. <a href="https://doi.org/10.17051/io.2016.59570" target="_blank" rel="noopener">https://doi.org/10.17051/io.2016.59570</a></p><p class="kyn-ne"><a href="#kuramsal-tutarlilik">1. bölüm</a>, <a href="#arastirma-deseni">6. bölüm</a>: Türkiye’de ortaokul düzeyinde bir örnek: 24 öğrencilik küçük bir deneyde özgüven puanları artmış; sonuç okuma kaygısına genellenemez.</p></li>

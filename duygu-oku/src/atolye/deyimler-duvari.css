@@ -1,0 +1,50 @@
+.at-deyimler-duvari .dv-yer{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.at-deyimler-duvari h3{outline:0;margin-bottom:4px}
+.at-deyimler-duvari .dv-sekme{display:flex;flex-wrap:wrap;gap:8px}
+.at-deyimler-duvari .dv-sekme button{min-height:44px;padding:8px 14px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);font-weight:600}
+.at-deyimler-duvari .dv-sekme small{margin-left:8px;font-weight:400}
+.at-deyimler-duvari .dv-sekme [aria-pressed=true]{background:var(--ana-zemin);border-color:var(--ana);box-shadow:inset 0 -3px 0 var(--ana)}
+.at-deyimler-duvari .dv-duvar{list-style:none;margin:0;padding:44px 20px 56px;display:grid;gap:44px 24px;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:var(--kose);background:linear-gradient(#b97b4b,#a06538) bottom/100% 22px no-repeat,linear-gradient(#f6ead2,#f6ead2) 0 calc(100% - 22px)/100% 10px no-repeat,repeating-linear-gradient(90deg,#fff0 0 26px,#ffffff12 26px 40px) var(--d)}
+.at-deyimler-duvari .dv-w0{--d:#9a5029}.at-deyimler-duvari .dv-w1{--d:#4a4580}.at-deyimler-duvari .dv-w2{--d:#22605a}
+.at-deyimler-duvari .dv-cerceve{position:relative;display:grid;gap:12px;padding:0;border:0;background:none;color:#fff;width:100%;justify-items:center}
+.at-deyimler-duvari .dv-cerceve>*{position:relative}
+.at-deyimler-duvari .dv-resim{display:block;width:100%;aspect-ratio:1;border:9px solid #6d3f22;outline:2px solid #3a1f10;background:#fdf6e6;padding:5px;box-shadow:0 9px 14px #140a1e61;transition:rotate .25s}
+.at-deyimler-duvari li:nth-child(3n+2) .dv-resim{border-color:#d99a2b;outline-color:#8a5c10}.at-deyimler-duvari li:nth-child(3n) .dv-resim{border-color:#f3efe4;outline-color:#8c8573}
+.at-deyimler-duvari li:nth-child(4n+1) .dv-resim{rotate:-1.2deg}.at-deyimler-duvari li:nth-child(4n+3) .dv-resim{rotate:1.3deg}.at-deyimler-duvari button:hover .dv-resim{rotate:0deg}
+.at-deyimler-duvari .dv-resim svg{display:block;width:100%;height:100%}
+.at-deyimler-duvari .dv-cerceve .dv-lamba{position:absolute;z-index:1;top:-25px;width:46px;height:12px;border-radius:9px 9px 3px 3px;background:#3a3344;border:2px solid #17131d}
+.at-deyimler-duvari .dv-yanik .dv-lamba{background:#ffd873}
+.at-deyimler-duvari .dv-yanik::before{content:"";position:absolute;inset:-12px -14px -10px;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);background:linear-gradient(#ffe39ab0,#ffe39a00)}
+.at-deyimler-duvari button.dv-cerceve:focus-visible{outline:3px solid #fff;outline-offset:8px}
+.at-deyimler-duvari .dv-plaka,.at-deyimler-duvari .dv-etiket{padding:5px 12px;border-radius:3px;background:#f6e3b4;color:#33240f;border:1px solid #8a6a2c;font:600 .95rem/1.3 var(--okuma)}
+.at-deyimler-duvari .dv-bos{width:70%;height:32px;background:none;border:2px dashed #f6e3b4}
+.at-deyimler-duvari .dv-alt{font-size:.875rem;line-height:1.45}
+.at-deyimler-duvari .dv-yakin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:start}
+.at-deyimler-duvari .dv-tek{display:block;padding:52px 34px 66px}
+.at-deyimler-duvari .dv-tek .dv-resim{border-width:13px;transform-origin:50% -20px;animation:dv-as .9s ease-out}
+.at-deyimler-duvari .dv-bilgi,.at-deyimler-duvari dl{display:grid;gap:14px}.at-deyimler-duvari .dv-bilgi h3{font-size:1.7rem}
+.at-deyimler-duvari dt{font-size:.875rem;font-weight:600;color:var(--soluk)}.at-deyimler-duvari dd{margin:0;font-family:var(--okuma);line-height:1.55}
+.at-deyimler-duvari .dv-tamam,.at-deyimler-duvari .dv-asil dd{font-size:1.2rem;font-weight:600;line-height:1.45}
+.at-deyimler-duvari .dv-duygu{display:flex;flex-wrap:wrap;gap:8px}
+.at-deyimler-duvari textarea{min-height:72px}
+.at-deyimler-duvari .dv-el{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;position:sticky;top:-20px;z-index:3;padding:10px 16px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey)}
+.at-deyimler-duvari .dv-el p{grid-column:1/-1}
+.at-deyimler-duvari .dv-etiket{padding:12px 18px 12px 34px;font-size:1.1rem;line-height:1.4;position:relative}
+.at-deyimler-duvari .dv-etiket::before{content:"";position:absolute;left:12px;top:calc(50% - 6px);width:11px;height:11px;border-radius:50%;background:var(--yuzey);border:1px solid #8a6a2c}
+.at-deyimler-duvari .dv-ipucu{min-height:3em;line-height:1.5}
+.at-deyimler-duvari .dv-hayir{animation:dv-hayir .4s}
+.at-deyimler-duvari .dv-secim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.at-deyimler-duvari .dv-secim button{display:grid;align-content:start;gap:6px;padding:0 0 14px;text-align:left;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);overflow:hidden}
+.at-deyimler-duvari .dv-secim .dv-resim{border:0;outline:0;padding:0;box-shadow:none;aspect-ratio:1.4;overflow:hidden;margin-bottom:6px}
+.at-deyimler-duvari .dv-secim svg{height:auto;margin-top:-12%}
+.at-deyimler-duvari .dv-secim strong,.at-deyimler-duvari .dv-secim small{padding:0 14px;line-height:1.4}.at-deyimler-duvari small{color:var(--soluk);font-size:.875rem}
+.at-deyimler-duvari .dv-secim [aria-pressed=true]{border-color:var(--ana);background:var(--ana-zemin);box-shadow:0 0 0 2px var(--ana)}
+.at-deyimler-duvari .dv-tek g>g[class]{transform-box:fill-box;transform-origin:50% 50%;animation:dv-kabar 1.4s ease-in-out infinite alternate}
+.at-deyimler-duvari .dv-tek g>g.dv-s{animation-name:dv-salla}.at-deyimler-duvari .dv-tek g>g.dv-u{animation-name:dv-yuksel}
+@keyframes dv-as{0%{transform:rotate(-5deg)}40%{transform:rotate(3deg)}70%{transform:rotate(-1.5deg)}}
+@keyframes dv-hayir{25%{transform:translateX(-6px)}60%{transform:translateX(5px)}}
+@keyframes dv-salla{0%{rotate:-2.5deg}to{rotate:2.5deg}}
+@keyframes dv-yuksel{0%{translate:0 2px}to{translate:0 -4px}}
+@keyframes dv-kabar{0%{scale:.97}to{scale:1.03}}
+@media(max-width:860px){.at-deyimler-duvari .dv-duvar{grid-template-columns:repeat(2,minmax(0,1fr))}.at-deyimler-duvari .dv-secim{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.at-deyimler-duvari .dv-duvar{gap:42px 18px;padding:42px 16px 50px}.at-deyimler-duvari .dv-yakin{grid-template-columns:minmax(0,1fr);gap:18px}.at-deyimler-duvari .dv-tek{padding:44px 60px 50px}.at-deyimler-duvari .dv-plaka{font-size:.9rem;padding:4px 8px}.at-deyimler-duvari .dv-resim{border-width:7px;padding:3px}.at-deyimler-duvari .dv-sekme button{flex:1 1 auto;padding:8px 10px;font-size:.9rem}.at-deyimler-duvari .dv-etiket{font-size:1rem;padding:10px 12px 10px 30px}}

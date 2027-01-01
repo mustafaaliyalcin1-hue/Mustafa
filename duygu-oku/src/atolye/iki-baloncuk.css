@@ -1,0 +1,72 @@
+/* İki Baloncuk: krem çizgi öykü sayfası. Sayfa her temada kâğıttır; bu yüzden renk değişkenleri burada açık tona sabitlenir. */
+.at-iki-baloncuk .ib-sayfa{color-scheme:light;--yuzey:#fffdf7;--yuzey2:#f3ead6;--metin:#2b2431;--soluk:#5d5463;--cizgi:#dccfb4;--cizgi2:#8d8072;--ana:#1f6b52;--ana-koyu:#174f3d;--ana-zemin:#dfeee6;--ana-ustu:#fff;
+  display:grid;gap:14px 0;padding:20px 22px 24px;background:#fbf5e6;color:var(--metin);border-radius:4px 14px 14px 4px;box-shadow:inset 9px 0 12px -9px rgba(80,55,25,.45),0 2px 0 #d9c9a5,0 12px 30px rgba(40,30,15,.16);scroll-margin-top:8px}
+.at-iki-baloncuk .ib-sayfa h3{color:inherit;font-size:1.5rem}
+.at-iki-baloncuk .ib-sayfa h3:focus{outline:none}
+.at-iki-baloncuk .ib-bag{font:400 1.08rem/1.55 var(--okuma)}
+.at-iki-baloncuk .ib-sutun{display:grid;gap:12px;align-content:start;min-width:0}
+.at-iki-baloncuk .ib-kare{scroll-margin-top:12px}
+.at-iki-baloncuk .ib-kare>svg{display:block;width:100%;height:auto}
+.at-iki-baloncuk .ib-soru{font-weight:600}
+.at-iki-baloncuk .ib-soru small{display:block;margin-top:2px;font-size:.9rem;font-weight:400;color:var(--soluk)}
+/* Düşünce kâğıtları: baloncuğa benzer yuvarlak köşeler, solda iki küçük yuvar */
+.at-iki-baloncuk .ib-dusler{display:grid;gap:10px}
+.at-iki-baloncuk .ib-dus{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;margin-left:26px;padding:8px 18px;text-align:left;line-height:1.4;color:var(--metin);background:#fff;border:2px solid var(--metin);border-radius:26px;transition:background .15s,transform .15s}
+.at-iki-baloncuk .ib-dus::before,.at-iki-baloncuk .ib-dus::after{content:"";position:absolute;border:2px solid var(--metin);border-radius:50%;background:inherit}
+.at-iki-baloncuk .ib-dus::before{left:-16px;top:50%;width:11px;height:11px}
+.at-iki-baloncuk .ib-dus::after{left:-27px;top:calc(50% + 9px);width:7px;height:7px}
+.at-iki-baloncuk .ib-dus span{flex:1;min-width:0;overflow-wrap:anywhere}
+.at-iki-baloncuk .ib-dus small{flex:none;font-size:.875rem;color:var(--soluk)}
+.at-iki-baloncuk .ib-dus:hover{background:#eef4ff}
+.at-iki-baloncuk .ib-dus[aria-pressed=true]{background:#dbe7fb;box-shadow:inset 0 0 0 1px var(--metin)}
+.at-iki-baloncuk .ib-dus[aria-pressed=true] small{color:var(--metin);font-weight:600}
+.at-iki-baloncuk .ib-dus:focus-visible{border-radius:26px}
+.at-iki-baloncuk .ib-yazan{border-style:dashed;background:#fbf5e6}
+.at-iki-baloncuk .ib-kendi{display:grid;gap:12px;margin-left:26px;padding:4px 0 6px}
+.at-iki-baloncuk .ib-kendi>label{font-weight:600}
+.at-iki-baloncuk .ib-kendi textarea.alan{min-height:72px}
+.at-iki-baloncuk .ib-alan{display:grid;gap:6px}
+.at-iki-baloncuk .ib-kendi .dugme{justify-self:start}
+.at-iki-baloncuk .ib-yuzler{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:0;padding:0;border:0;min-width:0}
+.at-iki-baloncuk .ib-yuzler legend{padding:0;margin-bottom:8px;font-weight:600}
+.at-iki-baloncuk .ib-yuzler label{position:relative;cursor:pointer}
+.at-iki-baloncuk .ib-yuzler input,.at-iki-baloncuk .ib-tur input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.at-iki-baloncuk .ib-yuzler span{display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;font-size:.9rem;line-height:1.3;border:2px solid var(--cizgi);border-radius:12px;background:#fff}
+.at-iki-baloncuk .ib-yuzler svg{width:56px;height:60px}
+.at-iki-baloncuk .ib-yuzler :checked+span{border-color:var(--metin);background:#dbe7fb;font-weight:600}
+.at-iki-baloncuk .ib-yuzler :focus-visible+span,.at-iki-baloncuk .ib-tur :focus-visible+span{outline:3px solid var(--ana);outline-offset:2px}
+/* İkinci karenin altı */
+.at-iki-baloncuk .ib-sonra{display:grid;gap:12px}
+.at-iki-baloncuk .ib-bekle{color:var(--soluk)}
+.at-iki-baloncuk .ib-tur{display:grid;grid-template-columns:1fr 1fr;margin:0;padding:0;border:2px solid var(--metin);border-radius:12px;overflow:hidden;background:#fff}
+.at-iki-baloncuk .ib-tur label{position:relative;display:grid}
+.at-iki-baloncuk .ib-tur label:last-child{border-left:2px solid var(--metin)}
+.at-iki-baloncuk .ib-tur span{display:grid;place-items:center;min-height:46px;padding:6px 10px;text-align:center;line-height:1.3}
+.at-iki-baloncuk .ib-tur :checked+span{background:var(--metin);color:#fffaf0;font-weight:600}
+.at-iki-baloncuk .ib-tur :focus-visible+span{outline-offset:-5px;outline-color:#6fa98f}
+.at-iki-baloncuk .ib-dene{display:flex;gap:8px;align-items:flex-start;padding:8px 12px;line-height:1.45;background:var(--ana-zemin);border-left:4px solid var(--ana);border-radius:4px}
+.at-iki-baloncuk .ib-dene[hidden]{display:none}
+.at-iki-baloncuk .ib-dene .ikon{flex:none;margin-top:3px;color:var(--ana)}
+.at-iki-baloncuk .ib-yazi{min-height:3.1em;font:500 1.12rem/1.55 var(--okuma)}
+.at-iki-baloncuk .ib-ip{display:grid;gap:10px;padding-top:12px;border-top:2px dotted var(--cizgi2);line-height:1.6}
+.at-iki-baloncuk .ib-duygu{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.at-iki-baloncuk .ib-duygu .etiket{font-size:.9rem}
+.at-iki-baloncuk .ib-kar{padding:12px 16px;background:#f8dc8f;border:2px solid var(--metin);font:500 1.05rem/1.5 var(--okuma)}
+/* Sahne şeridi */
+.at-iki-baloncuk .ib-serit{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.at-iki-baloncuk .ib-serit button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;text-align:left;font-size:.9rem;line-height:1.25;color:var(--metin);background:var(--yuzey);border:1px solid var(--cizgi2);border-radius:4px}
+.at-iki-baloncuk .ib-serit button:hover{background:var(--yuzey2)}
+.at-iki-baloncuk .ib-serit [aria-current]{border-color:var(--metin);box-shadow:inset 0 -4px 0 var(--metin)}
+.at-iki-baloncuk .ib-serit b{font:650 1.15rem/1 var(--okuma)}
+.at-iki-baloncuk .ib-serit span{flex:1;min-width:0}
+@media(min-width:760px){.at-iki-baloncuk .ib-sayfa{grid-template-columns:1fr 1fr}.at-iki-baloncuk header,.at-iki-baloncuk .ib-kar{grid-column:1/-1}
+  .at-iki-baloncuk .ib-kar{margin-top:6px}.at-iki-baloncuk .ib-kare[data-k="1"]{margin-left:-6px}.at-iki-baloncuk .ib-sonra{padding-left:16px}.at-iki-baloncuk .ib-kare[data-k="0"]{margin-right:-2px}}
+@media(max-width:759px){.at-iki-baloncuk .ib-sayfa{padding:14px 10px 18px;margin:0 -6px}.at-iki-baloncuk .ib-sag{margin-top:6px}
+  .at-iki-baloncuk .ib-serit button{flex-direction:column;justify-content:center;gap:3px;min-height:52px;padding:6px 2px}.at-iki-baloncuk .ib-serit span{display:none}.at-iki-baloncuk .ib-serit .ikon{width:16px;height:16px}}
+/* Bulut dolarken ve yeni kare gelirken kısa hareket */
+.at-iki-baloncuk .ib-bos circle:nth-last-child(-n+3){animation:ib-nokta 1.8s infinite}
+.at-iki-baloncuk .ib-bos circle:nth-last-child(2){animation-delay:.25s}
+.at-iki-baloncuk .ib-bos circle:nth-last-child(1){animation-delay:.5s}
+.at-iki-baloncuk .ib-yeni>svg{animation:ib-ac .5s cubic-bezier(.2,.8,.3,1)}
+@keyframes ib-nokta{0%,60%,100%{opacity:1}30%{opacity:.25}}
+@keyframes ib-ac{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}

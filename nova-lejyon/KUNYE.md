@@ -12,3 +12,10 @@ Tarayıcıda çalışan 3B kahraman toplama aksiyon RPG'si (telefon + bilgisayar
 | Parça | Lisans |
 |---|---|
 | three.js | MIT |
+
+## Sürüm 2 (28 Aralık 2026): Devasa Evren
+- 2033 oynanabilir kahraman (33 el yapımı + 2000 üretilmiş, 12 sınıf, 6 nadirlik); her birinin ayrı yetenek imzası, ses profili, yetenek ağacı ve ustalığı var.
+- 20.330 kostüm, kahraman başına 10 kademe; kademeler model parçalarını ve efektleri değiştirir.
+- 4 ana destan (Kırılma Çağı, Zaman Savaşları, Boyut Yarığı, Kozmik Savaş), 204 kahraman/sınıf görevi, 45 gizli görev, seçimler ve gizli sonlar.
+- 7 keşif haritası, 48 yan görev; 10 yeni savaş arenası; Çağrı Kapısı (yalnız oyun içi para), etkinlikler, 309 başarım.
+- Kaynak sözleşmesi `kaynak/CONTRACT_V2.md`, test raporu `kaynak/QA_REPORT.md`.

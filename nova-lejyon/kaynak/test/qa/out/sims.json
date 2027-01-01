@@ -1,0 +1,796 @@
+{
+ "perClass": {
+  "kozmik": {
+   "team": [
+    "g1335",
+    "g0586",
+    "g1313"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 17.2,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "tanrisal": {
+   "team": [
+    "g1986",
+    "g1346",
+    "g1329"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 14,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "efsanevi": {
+   "team": [
+    "g0338",
+    "g1804",
+    "g1424"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 13.1,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "superguclu": {
+   "team": [
+    "g1664",
+    "g1476",
+    "g0594"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 15.6,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "teknolojik": {
+   "team": [
+    "g1601",
+    "g0447",
+    "g1248"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 13,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "buyucu": {
+   "team": [
+    "g0403",
+    "g0382",
+    "g1557"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 12.9,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "mutant": {
+   "team": [
+    "g1648",
+    "g1574",
+    "g0178"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 12,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "uzayli": {
+   "team": [
+    "g0935",
+    "g1435",
+    "g0739"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 12.2,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "boyutlar": {
+   "team": [
+    "g0644",
+    "g0772",
+    "g1816"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 11.9,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "savasci": {
+   "team": [
+    "g1710",
+    "g0814",
+    "g0852"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 11.8,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "destek": {
+   "team": [
+    "g1762",
+    "g0426",
+    "g0405"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 13.8,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  },
+  "hiz": {
+   "team": [
+    "g0589",
+    "g0708",
+    "g0868"
+   ],
+   "win": true,
+   "finished": true,
+   "time": 12.4,
+   "kills": 6,
+   "errs": [],
+   "nan": []
+  }
+ },
+ "skillTypesUsedNaturally": 39,
+ "solo": {
+  "stage": "2-8",
+  "level": 20,
+  "wins": 0,
+  "unfinished": [],
+  "rows": [
+   {
+    "id": "g1946",
+    "cls": "hiz",
+    "rarity": 6,
+    "win": false,
+    "finished": true,
+    "time": 88
+   },
+   {
+    "id": "g0936",
+    "cls": "efsanevi",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 130
+   },
+   {
+    "id": "g1508",
+    "cls": "boyutlar",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 145
+   },
+   {
+    "id": "g0451",
+    "cls": "teknolojik",
+    "rarity": 5,
+    "win": false,
+    "finished": true,
+    "time": 139
+   },
+   {
+    "id": "g0873",
+    "cls": "destek",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 165
+   },
+   {
+    "id": "g1747",
+    "cls": "mutant",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 53
+   },
+   {
+    "id": "g1638",
+    "cls": "destek",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 49
+   },
+   {
+    "id": "g0616",
+    "cls": "buyucu",
+    "rarity": 4,
+    "win": false,
+    "finished": true,
+    "time": 67
+   },
+   {
+    "id": "g1072",
+    "cls": "hiz",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 86
+   },
+   {
+    "id": "g1694",
+    "cls": "superguclu",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 161
+   },
+   {
+    "id": "g1401",
+    "cls": "buyucu",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 104
+   },
+   {
+    "id": "g0223",
+    "cls": "kozmik",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 43
+   },
+   {
+    "id": "g1179",
+    "cls": "superguclu",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 81
+   },
+   {
+    "id": "g0185",
+    "cls": "tanrisal",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 59
+   },
+   {
+    "id": "g1382",
+    "cls": "superguclu",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 174
+   },
+   {
+    "id": "g0800",
+    "cls": "savasci",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 122
+   },
+   {
+    "id": "g1400",
+    "cls": "superguclu",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 77
+   },
+   {
+    "id": "g0509",
+    "cls": "hiz",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 40
+   },
+   {
+    "id": "g0765",
+    "cls": "tanrisal",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 35
+   },
+   {
+    "id": "g0801",
+    "cls": "hiz",
+    "rarity": 4,
+    "win": false,
+    "finished": true,
+    "time": 89
+   },
+   {
+    "id": "g0837",
+    "cls": "efsanevi",
+    "rarity": 4,
+    "win": false,
+    "finished": true,
+    "time": 60
+   },
+   {
+    "id": "g1889",
+    "cls": "hiz",
+    "rarity": 4,
+    "win": false,
+    "finished": true,
+    "time": 58
+   },
+   {
+    "id": "g0862",
+    "cls": "efsanevi",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 63
+   },
+   {
+    "id": "g0046",
+    "cls": "boyutlar",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 75
+   },
+   {
+    "id": "g0504",
+    "cls": "boyutlar",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 30
+   },
+   {
+    "id": "g0266",
+    "cls": "boyutlar",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 43
+   },
+   {
+    "id": "g1334",
+    "cls": "hiz",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 76
+   },
+   {
+    "id": "g0011",
+    "cls": "superguclu",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 82
+   },
+   {
+    "id": "g0573",
+    "cls": "superguclu",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 123
+   },
+   {
+    "id": "g0562",
+    "cls": "efsanevi",
+    "rarity": 4,
+    "win": false,
+    "finished": true,
+    "time": 92
+   },
+   {
+    "id": "g0836",
+    "cls": "superguclu",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 65
+   },
+   {
+    "id": "g0437",
+    "cls": "kozmik",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 100
+   },
+   {
+    "id": "g1607",
+    "cls": "tanrisal",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 53
+   },
+   {
+    "id": "g0959",
+    "cls": "uzayli",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 29
+   },
+   {
+    "id": "g1077",
+    "cls": "kozmik",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 57
+   },
+   {
+    "id": "g1697",
+    "cls": "efsanevi",
+    "rarity": 4,
+    "win": false,
+    "finished": true,
+    "time": 138
+   },
+   {
+    "id": "g1227",
+    "cls": "savasci",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 78
+   },
+   {
+    "id": "g1399",
+    "cls": "kozmik",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 114
+   },
+   {
+    "id": "g0042",
+    "cls": "destek",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 81
+   },
+   {
+    "id": "g1109",
+    "cls": "uzayli",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 125
+   },
+   {
+    "id": "g0898",
+    "cls": "kozmik",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 44
+   },
+   {
+    "id": "g1022",
+    "cls": "hiz",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 80
+   },
+   {
+    "id": "g1328",
+    "cls": "efsanevi",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 132
+   },
+   {
+    "id": "g0584",
+    "cls": "savasci",
+    "rarity": 6,
+    "win": false,
+    "finished": true,
+    "time": 82
+   },
+   {
+    "id": "g0977",
+    "cls": "kozmik",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 60
+   },
+   {
+    "id": "g1909",
+    "cls": "kozmik",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 63
+   },
+   {
+    "id": "g0404",
+    "cls": "mutant",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 89
+   },
+   {
+    "id": "g1039",
+    "cls": "efsanevi",
+    "rarity": 2,
+    "win": false,
+    "finished": true,
+    "time": 70
+   },
+   {
+    "id": "g1813",
+    "cls": "superguclu",
+    "rarity": 1,
+    "win": false,
+    "finished": true,
+    "time": 59
+   },
+   {
+    "id": "g1220",
+    "cls": "efsanevi",
+    "rarity": 3,
+    "win": false,
+    "finished": true,
+    "time": 126
+   }
+  ]
+ },
+ "skillCoverage": {
+  "pairs": 463,
+  "heroesUsed": 188,
+  "fired": 463,
+  "notFired": [],
+  "fail": []
+ },
+ "costumeInBattle": [
+  {
+   "c": "base",
+   "unitCostume": "base",
+   "rigCostume": "base",
+   "fx": null,
+   "want": null,
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 150
+  },
+  {
+   "c": "kapsonlu",
+   "unitCostume": "kapsonlu",
+   "rigCostume": "kapsonlu",
+   "fx": "#ff3df2",
+   "want": "#ff3df2",
+   "names": "Pembe Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 150
+  },
+  {
+   "c": "zirhli",
+   "unitCostume": "zirhli",
+   "rigCostume": "zirhli",
+   "fx": "#00e5ff",
+   "want": "#00e5ff",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 150
+  },
+  {
+   "c": "gokyuzu",
+   "unitCostume": "gokyuzu",
+   "rigCostume": "gokyuzu",
+   "fx": "#ffd23f",
+   "want": "#ffd23f",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Altın Dalış",
+   "atk": 158
+  },
+  {
+   "c": "alt_evren",
+   "unitCostume": "alt_evren",
+   "rigCostume": "alt_evren",
+   "fx": "#4ade80",
+   "want": "#4ade80",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 154
+  },
+  {
+   "c": "gelecek",
+   "unitCostume": "gelecek",
+   "rigCostume": "gelecek",
+   "fx": "#22d3ee",
+   "want": "#22d3ee",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 150
+  },
+  {
+   "c": "gecmis",
+   "unitCostume": "gecmis",
+   "rigCostume": "gecmis",
+   "fx": "#eba747",
+   "want": "#eba747",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 150
+  },
+  {
+   "c": "etkinlik",
+   "unitCostume": "etkinlik",
+   "rigCostume": "etkinlik",
+   "fx": "#f04c9e",
+   "want": "#f04c9e",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 150
+  },
+  {
+   "c": "animasyonlu",
+   "unitCostume": "animasyonlu",
+   "rigCostume": "animasyonlu",
+   "fx": "#fef08a",
+   "want": "#fef08a",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 154
+  },
+  {
+   "c": "gizli",
+   "unitCostume": "gizli",
+   "rigCostume": "gizli",
+   "fx": "#f0de42",
+   "want": "#f0de42",
+   "names": "Neon Kanca,Çatı Savrulması,Halat Fırtınası,Gökdelen Dalışı",
+   "atk": 150
+  }
+ ],
+ "allies": [
+  {
+   "m": "7-2",
+   "raw": "{\"id\":\"npc_ela\",\"name\":\"Ela\",\"level\":63,\"role\":\"escort\"}",
+   "spawned": true,
+   "name": "Ela",
+   "role": "escort",
+   "wantsProtect": true,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "8-6",
+   "raw": "{\"id\":\"npc_umay\",\"name\":\"Bekçi Umay\",\"level\":69,\"role\":\"escort\"}",
+   "spawned": true,
+   "name": "Bekçi Umay",
+   "role": "escort",
+   "wantsProtect": true,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "8-8",
+   "raw": "{\"id\":\"npc_kirikkanat\",\"name\":\"Kırıkkanat\",\"level\":71,\"role\":\"ally\"}",
+   "spawned": true,
+   "name": "Kırıkkanat",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "8-h1",
+   "raw": "{\"id\":\"npc_kirikkanat\",\"name\":\"Kırıkkanat\",\"level\":73,\"role\":\"ally\"}",
+   "spawned": true,
+   "name": "Kırıkkanat",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "9-2",
+   "raw": "{\"id\":\"npc_derya\",\"name\":\"Kaptan Derya\",\"level\":70,\"role\":\"ally\"}",
+   "spawned": true,
+   "name": "Kaptan Derya",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "9-2b",
+   "raw": "{\"id\":\"npc_arka\",\"name\":\"ARKA\",\"level\":70,\"role\":\"ally\"}",
+   "spawned": true,
+   "name": "ARKA",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "10-3",
+   "raw": "{\"id\":\"npc_derya\",\"name\":\"Kaptan Derya\",\"level\":73,\"role\":\"ally\"}",
+   "spawned": true,
+   "name": "Kaptan Derya",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "10-6",
+   "raw": "{\"id\":\"vektor99\",\"heroId\":\"vektor99\",\"name\":\"Vektör 2099\",\"level\":76,\"role\":\"escort\"}",
+   "spawned": true,
+   "name": "Vektör 2099",
+   "role": "escort",
+   "wantsProtect": true,
+   "npcSpecUsed": null
+  },
+  {
+   "m": "10-gizli",
+   "raw": "{\"id\":\"npc_kirikkanat\",\"name\":\"Kırıkkanat\",\"level\":79,\"role\":\"ally\"}",
+   "spawned": true,
+   "name": "Kırıkkanat",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "s2-2-3",
+   "raw": "{\"npc\":\"n2_genc_valtor\",\"heroId\":\"valtor\",\"costume\":\"gecmis\",\"name\":\"Genç Valtor\",\"level\":30,\"protect\":true}",
+   "spawned": true,
+   "name": "Genç Valtor",
+   "role": "escort",
+   "wantsProtect": true,
+   "npcSpecUsed": null
+  },
+  {
+   "m": "s2-3-5",
+   "raw": "{\"npc\":\"n2_arslanbey\",\"name\":\"Kral Arslanbey\",\"level\":58}",
+   "spawned": true,
+   "name": "Kral Arslanbey",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "s2-3-6",
+   "raw": "{\"npc\":\"n2_kizil_ebru\",\"name\":\"Kızıl Ebru\",\"level\":58,\"protect\":true}",
+   "spawned": true,
+   "name": "Kızıl Ebru",
+   "role": "escort",
+   "wantsProtect": true,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "s2-4-2",
+   "raw": "{\"npc\":\"n2_lale\",\"name\":\"Lale Pasdemir\",\"level\":62}",
+   "spawned": true,
+   "name": "Lale Pasdemir",
+   "role": "ally",
+   "wantsProtect": false,
+   "npcSpecUsed": true
+  },
+  {
+   "m": "s2-5-5",
+   "raw": "{\"npc\":\"n2_gecmis_titan\",\"heroId\":\"titanx\",\"costume\":\"gecmis\",\"name\":\"Genç Titan-X\",\"level\":40,\"protect\":true}",
+   "spawned": true,
+   "name": "Genç Titan-X",
+   "role": "escort",
+   "wantsProtect": true,
+   "npcSpecUsed": null
+  }
+ ]
+}

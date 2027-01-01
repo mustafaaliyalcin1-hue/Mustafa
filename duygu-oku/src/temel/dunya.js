@@ -12,6 +12,7 @@ DO.adalar = [
 DO.dunya = function (tuval, ayar) {
   var U = window.UCB; if (!U) return null;
   var hafif = !!ayar.hafif, cizer;
+  try { var dn = document.createElement('canvas'); if (!dn.getContext('webgl2')) return null; } catch (e) { return null; } // WebGL yoksa three.js konsola hata yazmadan sessizce vazgeçilir
   try { cizer = new U.WebGLRenderer({ canvas: tuval, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!ayar.sakla }); } catch (e) { return null; }
   cizer.toneMapping = U.ACESFilmicToneMapping; cizer.toneMappingExposure = 1.12;
   cizer.shadowMap.enabled = true; cizer.shadowMap.type = U.PCFSoftShadowMap; cizer.shadowMap.autoUpdate = false;
@@ -474,6 +475,10 @@ DO.dunya = function (tuval, ayar) {
       yakinGizle.forEach(function (b) { b.visible = b.position.distanceTo(kamera.position) > 6.5; });  gok.position.copy(kamera.position); cizer.render(sahne, kamera); },
     ekran: function (o, dy, w, h) { o.getWorldPosition(gecici); gecici.y += dy; var u = gecici.distanceTo(kamera.position); gecici.project(kamera); return { x: (gecici.x + 1) / 2 * w, y: (1 - gecici.y) / 2 * h, uz: u, on: gecici.z < 1 }; }
   });
+  // Ekler: src/temel/dunya-ek/*.js → DO.dunyaEk.push(function (ek) {...})
+  DO.dunyaEk.forEach(function (f) { try { f({ U: U, D: dunya, sahne: sahne, kamera: kamera, hafif: hafif, canli: canli, yakinGizle: yakinGizle, Yapi: Yapi, ANA: ANA, V: V, renk: renk, r: r, ar: ar, gur: gur, parilti: parilti, isikDoku: isikDoku, adaGovde: adaGovde, agac: agac, cam: cam, hava: function () { return gok.material.uniforms.kut.value; } }); } catch (e) { console.error('[dunya-ek]', e); } });
+  cizer.shadowMap.needsUpdate = true;
   return dunya;
 };
+DO.dunyaEk = [];
 var dunya = {};

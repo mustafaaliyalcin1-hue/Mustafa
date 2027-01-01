@@ -1,0 +1,304 @@
+{
+ "realBattle": {
+  "res": {
+   "win": true,
+   "time": 13.7,
+   "kills": 6
+  },
+  "hudSeen": true,
+  "hudButtons": 1,
+  "errs": [],
+  "frameFnsLeft": 1,
+  "hudLeft": false
+ },
+ "pauseQuit": {
+  "hudButtons": [
+   "Esc"
+  ],
+  "quitClicked": "Evet, çık",
+  "res": {
+   "win": false,
+   "stars": 0,
+   "time": 1,
+   "kills": 0,
+   "damageDealt": 0,
+   "bossDamage": 0,
+   "heroHpLeft": [
+    1,
+    1,
+    1
+   ],
+   "quit": true,
+   "timeout": false,
+   "waves": 0,
+   "mode": "story",
+   "team": [
+    "vektor",
+    "buzkiran",
+    "sancak"
+   ],
+   "maxCombo": 0,
+   "comboGrade": null,
+   "comboLabel": ""
+  },
+  "errs": []
+ },
+ "storyUI": {
+  "played": "Başla",
+  "trail": [
+   "Atla ⏭",
+   "Atla ⏭",
+   "Başla ▶",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Başla",
+   "Ana Menü"
+  ],
+  "ok": true,
+  "battles": [
+   [
+    "1-1",
+    "sehir"
+   ]
+  ],
+  "errs": [],
+  "screen": "saga"
+ },
+ "mode_tower": {
+  "clicked": "Kat 1'e Saldır ⚡5",
+  "trail": [
+   "Başla ▶",
+   "Ana Menü"
+  ],
+  "battles": [
+   {
+    "mode": "tower",
+    "arena": "kule",
+    "team": [
+     "vektor",
+     "buzkiran",
+     "sancak"
+    ],
+    "waves": 1
+   }
+  ],
+  "problems": [],
+  "changed": true,
+  "errs": [],
+  "screen": "tower"
+ },
+ "mode_worldboss": {
+  "clicked": "Saldır (3/3)",
+  "trail": [
+   "Başla ▶",
+   "Ana Menü"
+  ],
+  "battles": [
+   {
+    "mode": "worldboss",
+    "arena": "gezegen",
+    "team": [
+     "vektor",
+     "buzkiran",
+     "sancak"
+    ],
+    "waves": 1
+   }
+  ],
+  "problems": [],
+  "changed": true,
+  "errs": [],
+  "screen": "worldboss"
+ },
+ "mode_arena": {
+  "clicked": "Savaş 🎫1",
+  "trail": [
+   "Başla ▶",
+   "Ana Menü"
+  ],
+  "battles": [
+   {
+    "mode": "arena",
+    "arena": "tapinak",
+    "team": [
+     "vektor",
+     "buzkiran",
+     "sancak"
+    ],
+    "waves": 0,
+    "eh": 3
+   }
+  ],
+  "problems": [],
+  "changed": true,
+  "errs": [],
+  "screen": "arena"
+ },
+ "mode_daily": {
+  "clicked": "Başlat ⚡6",
+  "trail": [
+   "Başla ▶",
+   "Ana Menü"
+  ],
+  "battles": [
+   {
+    "mode": "daily",
+    "arena": "kapi",
+    "team": [
+     "vektor",
+     "buzkiran",
+     "sancak"
+    ],
+    "waves": 3
+   }
+  ],
+  "problems": [],
+  "changed": true,
+  "errs": [],
+  "screen": "daily"
+ },
+ "mode_multiverse": {
+  "clicked": "Yarığa Gir ⚡10",
+  "trail": [
+   "Başla ▶",
+   "Ana Menü"
+  ],
+  "battles": [
+   {
+    "mode": "multiverse",
+    "arena": "zaman",
+    "team": [
+     "vektor",
+     "buzkiran",
+     "sancak"
+    ],
+    "waves": 3
+   }
+  ],
+  "problems": [],
+  "changed": true,
+  "errs": [],
+  "screen": "multiverse"
+ },
+ "mode_events": {
+  "clicked": "Savaş ▶",
+  "trail": [
+   "Savaş ▶",
+   "Ana Menü"
+  ],
+  "battles": [
+   {
+    "mode": "event",
+    "arena": "sehir",
+    "team": [
+     "vektor",
+     "buzkiran",
+     "sancak"
+    ],
+    "waves": 3
+   }
+  ],
+  "problems": [],
+  "changed": true,
+  "errs": [],
+  "screen": "events"
+ },
+ "summonButtons": [
+  "Beren SaniyeciKozmik",
+  "Mürva AmmonitKozmik",
+  "Kristal (10.000)",
+  "Çağrı Bileti (5)",
+  "×1 Çağrı300",
+  "×10 Çağrı2.700"
+ ],
+ "summonUI": {
+  "clicked": "×10 Çağrı2.700",
+  "trail": [
+   "Çağır",
+   "Kapat ✕"
+  ],
+  "spent": 2700,
+  "results": 10,
+  "errs": []
+ },
+ "costumeUI": {
+  "buy": "180",
+  "eq": "Gelişmiş✓Sokak KapüşonlusuVektörGiy",
+  "spent": 180,
+  "owned": [
+   "base",
+   "kapsonlu"
+  ],
+  "current": "base",
+  "errs": []
+ },
+ "levelUI": {
+  "clicked": "Seviye Atla (+1)",
+  "lv0": 1,
+  "lv1": 2,
+  "errs": []
+ },
+ "exploreHudButtons": [
+  "Haritayı büyüt",
+  "❚❚",
+  "Devam Et",
+  "Harita",
+  "Keşfi Bitir"
+ ],
+ "exploreUI": {
+  "mapBtn": "🏙️Neon Metropol%0Keşfedilmemiş bölge · ",
+  "go2": "Keşfe Çık",
+  "session": true,
+  "hud": 23,
+  "walked": 9.65,
+  "inter": {
+   "kind": "async",
+   "goldGained": 500,
+   "collected": true
+  },
+  "exited": "Keşfi Bitir",
+  "res": {
+   "collected": [
+    "mt_sandik_1"
+   ],
+   "quests": [],
+   "quit": true
+  },
+  "errs": []
+ },
+ "explorePortal": {
+  "portal": "yk_kapi_1",
+  "trail": [
+   "Gir",
+   "Devam Et",
+   "Devam Et",
+   "Topla",
+   "Devam Et"
+  ],
+  "battles": [
+   {
+    "mode": "explore",
+    "arena": "harabe",
+    "waves": 2
+   }
+  ],
+  "problems": [],
+  "done": true,
+  "gold": 2600,
+  "errs": []
+ }
+}

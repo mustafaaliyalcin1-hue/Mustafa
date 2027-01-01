@@ -1,0 +1,450 @@
+{
+ "multiStage": {
+  "mission": "3-8b",
+  "stages": 3,
+  "result": {
+   "played": true,
+   "win": true,
+   "stars": 3,
+   "first": true,
+   "rewards": {
+    "gold": 2720,
+    "crystals": 70,
+    "xp": 460,
+    "shards": {
+     "granit": 6,
+     "g0380": 6
+    },
+    "items": {
+     "bio_cip": 3,
+     "sandik_superguclu": 1,
+     "kristal_toz": 6
+    },
+    "levelUps": {}
+   },
+   "choice": "home"
+  },
+  "battles": [
+   {
+    "id": "3-8b",
+    "stage": 0,
+    "startHp": null,
+    "enemies": [
+     "m_lav",
+     "m_lav",
+     "m_golge"
+    ]
+   },
+   {
+    "id": "3-8b",
+    "stage": 1,
+    "startHp": [
+     1,
+     1,
+     1
+    ],
+    "enemies": [
+     "e_dev_robot",
+     "m_robot",
+     "e_golge_sovalye",
+     "m_lav"
+    ]
+   },
+   {
+    "id": "3-8b",
+    "stage": 2,
+    "startHp": [
+     0.9893938643009367,
+     1,
+     1
+    ],
+    "enemies": [
+     "m_lav"
+    ]
+   }
+  ]
+ },
+ "choice": {
+  "mission": "8-5",
+  "result": {
+   "played": true,
+   "win": true,
+   "stars": 3,
+   "first": true,
+   "rewards": {
+    "gold": 6029,
+    "crystals": 120,
+    "xp": 892,
+    "shards": {
+     "samuray": 4,
+     "g0329": 4
+    },
+    "items": {
+     "bio_cip": 6,
+     "sandik_efsanevi": 1,
+     "kristal_toz": 8
+    },
+    "levelUps": {}
+   },
+   "choice": "home"
+  },
+  "flag": "s1_kirikkanat_son",
+  "choices": {
+   "i": 1,
+   "flag": "s1_kirikkanat_son",
+   "at": 1798574593895
+  },
+  "branchA": [
+   "8-8:hidden",
+   "8-h1:hidden",
+   "10-gizli:hidden"
+  ],
+  "branchB": [
+   "8-8b:locked",
+   "gz-10:hidden"
+  ]
+ },
+ "hidden": {
+  "result": {
+   "played": true,
+   "win": true,
+   "stars": 3,
+   "first": true,
+   "rewards": {
+    "gold": 1760,
+    "crystals": 90,
+    "xp": 280,
+    "shards": {
+     "kale": 2
+    },
+    "items": {
+     "bio_cip": 3,
+     "tier_cekirdek": 1
+    },
+    "levelUps": {}
+   },
+   "choice": "home"
+  },
+  "revealed": [
+   "2-h1"
+  ],
+  "status": "open",
+  "toasts": [
+   "Gizli görev keşfedildi: Fısıltının Kaynağı"
+  ]
+ },
+ "summon": {
+  "cost": {
+   "crystals": 2700
+  },
+  "first": [
+   "g0529:3*",
+   "g1929:4*",
+   "g0999:2*",
+   "g0522:1*",
+   "g0393:2*",
+   "g0318:1*",
+   "g1218:1*",
+   "g0593:2*",
+   "g1462:4*",
+   "g1873:1*"
+  ],
+  "tickets": 10
+ },
+ "mastery": {
+  "ups": [
+   [
+    1,
+    [
+     "gold"
+    ]
+   ],
+   [
+    2,
+    [
+     "items"
+    ]
+   ],
+   [
+    3,
+    [
+     "crystals"
+    ]
+   ],
+   [
+    4,
+    [
+     "gold",
+     "shards"
+    ]
+   ],
+   [
+    5,
+    [
+     "items",
+     "title"
+    ]
+   ],
+   [
+    6,
+    [
+     "items"
+    ]
+   ],
+   [
+    7,
+    [
+     "crystals"
+    ]
+   ],
+   [
+    8,
+    [
+     "items"
+    ]
+   ],
+   [
+    9,
+    [
+     "shards",
+     "items"
+    ]
+   ],
+   [
+    10,
+    [
+     "crystals",
+     "costume",
+     "title",
+     "costumesGranted"
+    ]
+   ]
+  ],
+  "gizli": {
+   "mastery": 10
+  },
+  "owns": true
+ },
+ "ach": {
+  "id": "sav_kill_1",
+  "goal": 50,
+  "reward": {
+   "gold": 3000,
+   "crystals": 15
+  }
+ },
+ "event": {
+  "ev": "ev6",
+  "mid": "ev6_m1",
+  "win": true,
+  "settle": {
+   "rewards": {
+    "gold": 2000,
+    "crystals": 30,
+    "xp": 80,
+    "levelUps": {},
+    "items": {
+     "etkinlik_jetonu": 68
+    }
+   },
+   "points": 788,
+   "tokens": 68,
+   "first": true
+  },
+  "rank": 19
+ },
+ "explore": [
+  {
+   "map": "metropol",
+   "chest": "mt_sandik_1",
+   "walkS": 3.3,
+   "dist": 1.3,
+   "opened": "chest",
+   "rewards": {
+    "gold": 500,
+    "items": {
+     "bio_cip": 1
+    }
+   },
+   "progress": 3
+  },
+  {
+   "map": "yikik",
+   "chest": "yk_sandik_3",
+   "walkS": 2.8,
+   "dist": 1.5,
+   "opened": "chest",
+   "rewards": {
+    "gold": 1200,
+    "crystals": 18,
+    "items": {
+     "beceri_kitabi": 1,
+     "kristal_toz": 2
+    }
+   },
+   "progress": 3
+  },
+  {
+   "map": "istasyon",
+   "chest": "ist_chest_1",
+   "walkS": 1.9,
+   "dist": 1.52,
+   "opened": "chest",
+   "rewards": {
+    "gold": 400,
+    "items": {
+     "bio_cip": 1
+    }
+   },
+   "progress": 3
+  },
+  {
+   "map": "gemi_ic",
+   "chest": "gic_chest_3",
+   "walkS": 4.6,
+   "dist": 1.56,
+   "opened": "chest",
+   "rewards": {
+    "gold": 1390,
+    "items": {
+     "bio_cip": 2
+    }
+   },
+   "progress": 3
+  },
+  {
+   "map": "gezegen_x",
+   "chest": "gx_chest_6",
+   "walkS": 10.6,
+   "dist": 1.52,
+   "opened": "chest",
+   "rewards": {
+    "gold": 898,
+    "crystals": 15,
+    "items": {
+     "bio_cip": 3
+    }
+   },
+   "progress": 3
+  },
+  {
+   "map": "tapinak_k",
+   "chest": "tk_chest_9",
+   "walkS": 4.2,
+   "dist": 1.53,
+   "opened": "chest",
+   "rewards": {
+    "gold": 731,
+    "crystals": 19,
+    "items": {
+     "bio_cip": 3
+    }
+   },
+   "progress": 3
+  },
+  {
+   "map": "kozmik_b",
+   "chest": "kb_chest_1",
+   "walkS": 1.2,
+   "dist": 1.33,
+   "opened": "chest",
+   "rewards": {
+    "gold": 952,
+    "crystals": 10,
+    "items": {
+     "bio_cip": 3
+    }
+   },
+   "progress": 3
+  }
+ ],
+ "migration": {
+  "keys": [
+   "v",
+   "created",
+   "name",
+   "gold",
+   "crystals",
+   "energy",
+   "energyAt",
+   "heroes",
+   "inventory",
+   "team",
+   "story",
+   "tower",
+   "arena",
+   "worldBoss",
+   "multiverse",
+   "daily",
+   "settings",
+   "stats",
+   "flags",
+   "summon",
+   "titles",
+   "ecoV",
+   "ach"
+  ],
+  "vektor": {
+   "unlocked": true,
+   "shards": 3,
+   "level": 25,
+   "xp": 128,
+   "stars": 3,
+   "tier": 2,
+   "skills": [
+    3,
+    2,
+    2,
+    1
+   ],
+   "costume": "kapsonlu",
+   "costumes": [
+    "base",
+    "kapsonlu"
+   ],
+   "gear": {
+    "weapon": "u1",
+    "armor": null,
+    "ring": null,
+    "emblem": null
+   },
+   "talents": [],
+   "mastery": {
+    "xp": 130,
+    "lv": 1
+   }
+  },
+  "ecoV": 2,
+  "story2": {
+   "v": 2,
+   "cleared": {
+    "1-4": 3
+   },
+   "flags": {},
+   "endings": {},
+   "revealed": {},
+   "choices": {},
+   "seen": {
+    "m:1-4": 1
+   },
+   "sagas": {}
+  },
+  "gift": 10
+ },
+ "warnings": [],
+ "errors": [],
+ "skillEvent": {
+  "events": 1,
+  "missionDelta": 1,
+  "payloads": [
+   {
+    "heroId": "vektor",
+    "skillId": "vektor_kanca",
+    "idx": 0,
+    "ult": false,
+    "side": "hero",
+    "kind": "hero"
+   }
+  ]
+ }
+}

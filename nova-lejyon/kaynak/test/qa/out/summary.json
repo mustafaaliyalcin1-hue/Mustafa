@@ -1,0 +1,552 @@
+{
+ "boot-screens-fresh.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "[fresh] boot ok"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen home: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen inventory: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen missions: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen shop: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen events: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen achievements: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen costumes: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen costumes{\"hero\":\"vektor\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen collection: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen hero{\"id\":\"vektor\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen hero{\"id\":\"g0001\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen hero{\"id\":\"g2000\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen lab: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen story: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen worldboss: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen tower: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen arena: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen multiverse: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen daily: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen explore: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen sagas: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen saga{\"id\":\"saga1\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen saga{\"id\":\"saga2\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen saga{\"id\":\"saga3\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen saga{\"id\":\"saga4\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen saga{\"id\":\"kahraman\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen saga{\"id\":\"gizli\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] screen summon: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] settings modal: every tab and control"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] back navigation (random hops)"
+   },
+   {
+    "ok": true,
+    "name": "[fresh] summary"
+   }
+  ]
+ },
+ "data-economy.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "summon: odds sum to 1, 3000 pulls follow the odds, pity (≥5★ within 60) and ten-pull floor hold"
+   },
+   {
+    "ok": true,
+    "name": "every chest opens into valid rewards; every usable item can be used"
+   },
+   {
+    "ok": true,
+    "name": "every one of the 2033 heroes has shard sources and an unlock cost; unlock→level→star→tier→skill chain works"
+   },
+   {
+    "ok": true,
+    "name": "costume unlock paths: crystal tiers buyable; event/mastery/achievement/gizli NOT buyable with crystals"
+   }
+  ]
+ },
+ "boot-screens-late.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "[late] boot ok"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen home: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen inventory: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen missions: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen shop: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen events: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen achievements: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen costumes: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen costumes{\"hero\":\"titanx\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen collection: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen hero{\"id\":\"titanx\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen hero{\"id\":\"g0001\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen hero{\"id\":\"g2000\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen lab: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen story: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen worldboss: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen tower: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen arena: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen multiverse: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen daily: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen explore: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen sagas: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen saga{\"id\":\"saga1\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen saga{\"id\":\"saga2\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen saga{\"id\":\"saga3\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen saga{\"id\":\"saga4\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen saga{\"id\":\"kahraman\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen saga{\"id\":\"gizli\"}: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] screen summon: mount, click everything, unmount"
+   },
+   {
+    "ok": true,
+    "name": "[late] settings modal: every tab and control"
+   },
+   {
+    "ok": true,
+    "name": "[late] back navigation (random hops)"
+   },
+   {
+    "ok": true,
+    "name": "[late] summary"
+   }
+  ]
+ },
+ "data-missions.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "all 554 story missions: enemies, arenas, conds, requires, rewards, speakers"
+   },
+   {
+    "ok": true,
+    "name": "reachability: every mission can be opened by some choice path (maxed account)"
+   },
+   {
+    "ok": true,
+    "name": "fresh account: saga1 first mission open, every saga lock has a Turkish reason"
+   },
+   {
+    "ok": true,
+    "name": "event missions: every weekly event mission builds a valid battle config"
+   },
+   {
+    "ok": true,
+    "name": "explore: every map builds (low), POIs unique & inside bounds, portals give valid battles, side quests link to real POIs"
+   },
+   {
+    "ok": true,
+    "name": "no mission requires two flags that are different options of the same permanent choice"
+   }
+  ]
+ },
+ "data-modes.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "tower floors 1..500 (v2 generator, as modes.js calls it)"
+   },
+   {
+    "ok": true,
+    "name": "world bosses (v1 table, v2 table, 14 consecutive days)"
+   },
+   {
+    "ok": true,
+    "name": "arena rivals from the 2033-hero pool (60 seeds × 4 ratings)"
+   },
+   {
+    "ok": true,
+    "name": "rifts (v1 + v2), daily ops (every diff), class ops (12 × every diff)"
+   },
+   {
+    "ok": true,
+    "name": "hardest configs simulate headless without errors (tower 100/250/500, top rift, top daily)"
+   }
+  ]
+ },
+ "data-heroes.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "every one of the 2033 heroes has a complete, runtime-valid kit"
+   },
+   {
+    "ok": true,
+    "name": "signatures: unique across all 2033 AND consistent with the actual kit (generated heroes)"
+   },
+   {
+    "ok": true,
+    "name": "every costume of every hero (20k+): valid tier/unlock/price, shape differs for non-base, animated tier animates"
+   },
+   {
+    "ok": true,
+    "name": "300 heroes (all 33 hand-made + every class × rarity) build a valid rig and animate without NaN"
+   },
+   {
+    "ok": true,
+    "name": "costume builds: every tier of 30 heroes builds and changes the real mesh (not just colour)"
+   },
+   {
+    "ok": true,
+    "name": "search index: every filter returns consistent results"
+   },
+   {
+    "ok": true,
+    "name": "every skill param key used in hero data is read by some combat module (no dead params)"
+   }
+  ]
+ },
+ "flows-headless.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "story: v1 stage 1-1 via playMission writes v2 AND v1 progress, grants first-clear rewards once"
+   },
+   {
+    "ok": true,
+    "name": "story: multi-stage mission runs every stage in order and carries hp between stages"
+   },
+   {
+    "ok": true,
+    "name": "story: choice mission stores the permanent choice, sets the flag and opens the matching branch only"
+   },
+   {
+    "ok": true,
+    "name": "story: hidden mission is revealed by its condition (3★ on 2-8 → 2-h1) and announced"
+   },
+   {
+    "ok": true,
+    "name": "summon ×10 with crystals: cost, 10 results, pity counter, new heroes join the roster, insufficient funds fail"
+   },
+   {
+    "ok": true,
+    "name": "talents: points from level, learn respects requirements, bonus applies to stats, reset refunds for gold"
+   },
+   {
+    "ok": true,
+    "name": "mastery: battle XP → level up event with rewards; level 10 unlocks the gizli costume"
+   },
+   {
+    "ok": true,
+    "name": "achievements: progress via events, claim grants rewards exactly once"
+   },
+   {
+    "ok": true,
+    "name": "event mission: config → real headless battle → settle grants tokens/rewards, leaderboard has me"
+   },
+   {
+    "ok": true,
+    "name": "explore: makeExploreSim walks from spawn to the nearest chest on every map and opens it (rewards, saved)"
+   },
+   {
+    "ok": true,
+    "name": "save → reload → identical state (JSON round-trip, nothing lost)"
+   },
+   {
+    "ok": true,
+    "name": "v1 save migration: a v1-shaped save loads, keeps progress/heroes/gear/costumes, gets v2 fields"
+   },
+   {
+    "ok": true,
+    "name": "no swallowed combat/progression exceptions during the flows"
+   },
+   {
+    "ok": true,
+    "name": "one skill cast = one heroUsedSkill event = +1 on the daily \"skill\" mission"
+   }
+  ]
+ },
+ "build-perf.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "tools/check.mjs src/main.js bundles without errors"
+   },
+   {
+    "ok": true,
+    "name": "tools/build.mjs → dist/index.html: size, no unresolved dynamic import, no leftover module syntax; warnings listed"
+   },
+   {
+    "ok": true,
+    "name": "tools/glsl-check.mjs: 0 failed"
+   },
+   {
+    "ok": true,
+    "name": "extended GLSL check (all arenas, explore maps, battle scenes, fx, post, onBeforeCompile): 0 failed"
+   },
+   {
+    "ok": true,
+    "name": "performance: registry build, search, 60 portraits, collection first render, sim speed"
+   }
+  ]
+ },
+ "ui-flows.test.mjs": {
+  "exit": 0,
+  "tests": [
+   {
+    "ok": true,
+    "name": "real battle (battle.js + HUD + fx + camera, ?bot) runs to the end in the DOM and cleans up"
+   },
+   {
+    "ok": true,
+    "name": "real battle with touch/keyboard controls: Escape → pause menu → quit resolves {quit:true}"
+   },
+   {
+    "ok": true,
+    "name": "story from the saga map: node → play → (cutscene) → pickTeam → battle → results → saved"
+   },
+   {
+    "ok": true,
+    "name": "mode tower: screen → start → pickTeam → battle → results, valid config, rewards/progress"
+   },
+   {
+    "ok": true,
+    "name": "mode worldboss: screen → start → pickTeam → battle → results, valid config, rewards/progress"
+   },
+   {
+    "ok": true,
+    "name": "mode arena: screen → start → pickTeam → battle → results, valid config, rewards/progress"
+   },
+   {
+    "ok": true,
+    "name": "mode daily: screen → start → pickTeam → battle → results, valid config, rewards/progress"
+   },
+   {
+    "ok": true,
+    "name": "mode multiverse: screen → start → pickTeam → battle → results, valid config, rewards/progress"
+   },
+   {
+    "ok": true,
+    "name": "mode events: screen → start → pickTeam → battle → results, valid config, rewards/progress"
+   },
+   {
+    "ok": true,
+    "name": "summon screen: ×10 with crystals through the UI spends crystals and grants 10 results"
+   },
+   {
+    "ok": true,
+    "name": "costume gallery: buy a crystal costume and equip it on its hero"
+   },
+   {
+    "ok": true,
+    "name": "lab → hero detail: level-up button really levels the hero and spends gold"
+   },
+   {
+    "ok": true,
+    "name": "explore: screen → map → real startExplore session (DOM HUD), walk, interact, exit"
+   },
+   {
+    "ok": true,
+    "name": "explore portal: interact → confirm → team → battle(stub win) → portal marked done, rewards"
+   }
+  ]
+ },
+ "sim-battles.test.mjs": {
+  "exit": 1,
+  "tests": [
+   {
+    "ok": false,
+    "name": "per class: 3 generated heroes vs saga1 1-1 → no errors, no NaN, battle ends"
+   },
+   {
+    "ok": true,
+    "name": "50 random generated heroes solo vs a mid-game stage → no errors/NaN, battle always ends"
+   },
+   {
+    "ok": true,
+    "name": "every skill type of every class casts in a live battle (castSkill → true, heroUsedSkill emitted, no errors)"
+   },
+   {
+    "ok": true,
+    "name": "costume chosen in the save reaches the battle unit (model, skill names, fx colour, stats bonus)"
+   },
+   {
+    "ok": true,
+    "name": "saga2 escort/ally missions: allies spawn with their NPC identity and protect rule"
+   },
+   {
+    "ok": true,
+    "name": "arena: 3v3 vs AI rival heroes (enemyHeroes) of random classes ends without errors"
+   }
+  ]
+ }
+}

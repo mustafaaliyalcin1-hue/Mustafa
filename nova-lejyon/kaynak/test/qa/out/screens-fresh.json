@@ -1,0 +1,533 @@
+{
+ "variant": "fresh",
+ "screens": {
+  "home": {
+   "badText": [],
+   "english": [],
+   "landed": "home",
+   "clickables": 20,
+   "clicked": 14,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [
+    "button.hm-cat \"Savaş\""
+   ],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.hm-entry.missions.enter \"GörevlerGünlük görevler\" → missions",
+    "button.hm-entry.achievements.enter \"BaşarımlarHedefler ve ödüller\" → achievements",
+    "button.hm-entry.shop.enter \"MağazaKristal · altın · paketler\" → shop",
+    "div.hm-herotag \"Neon Halatın AkrobatıVektör★★★★★★SV. 1 ·\" → hero",
+    "button.nl-btn.gold.big \"SAVAŞ\" → sagas"
+   ],
+   "mountErrors": [],
+   "text": "KomutanTAKIM GÜCÜ 2.368SavaşKoleksiyonGelişimDiğerSavaşGörevler ve modlarHikâyeMaceraya başlaKeşifHikâye 1-4 \"Santraldeki Ejder\" aşamasını tamamlayınca açılır.Dünya BossuHikâye 1-8 \"Demir Taht\" aşamasını tamamlayınca açılır.Sonsuz KuleHikâye 1-4 \"Santraldeki Ejder\" aşamasını tamamlayınca açılır.Aren"
+  },
+  "inventory": {
+   "badText": [],
+   "english": [],
+   "landed": "inventory",
+   "clickables": 9,
+   "clicked": 10,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nm-btn \"Başarımlar\" → achievements"
+   ],
+   "mountErrors": [],
+   "text": "EnvanterMalzemelerEkipmanSandıklar2Bilet & Jeton1Unvanlar×30Biyo-Çip×6Beceri Kitabı×20Kristal Tozu×2Enerji İçeceği"
+  },
+  "missions": {
+   "badText": [],
+   "english": [],
+   "landed": "missions",
+   "clickables": 12,
+   "clicked": 3,
+   "disabled": 2,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nm-btn.ghost.small \"Git\" → saga"
+   ],
+   "mountErrors": [],
+   "text": "GörevlerYenilenme:03:58:177 Günlük Giriş Ödülü1. GÜN×3.0002. GÜN×103. GÜN×504. GÜN×1+1 ödül5. GÜN×8.000+1 ödül6. GÜN×100+1 ödül7. GÜN×10.0K+4 ödül1. Gün Ödülünü AlHer gün giriş yap, 7. günde büyük ödülü kazan!Günlük Görevler (0/10)Giriş YapBugün oyuna giriş yap.1/1×1.000Al3 Savaş KazanHerhangi bir m"
+  },
+  "shop": {
+   "badText": [],
+   "english": [],
+   "landed": "shop",
+   "clickables": 13,
+   "clicked": 9,
+   "disabled": 1,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nm-btn.small \"Çağrı Kapısı ▶\" → summon"
+   ],
+   "mountErrors": [],
+   "text": "MağazaTüm ürünler oyun içi altın ve kristalle alınır.Çağrı Kapısı ▶Günlük5Çağrı BiletleriSınıf SandıklarıKahraman KutularıKaynaklarGünlük TekliflerBEDAVAGünlük Bedava KutuHer gün 1 kezAltın, malzeme ve bazen kristal ya da kahraman parçası içerir.ÜCRETSİZAlEnerji DolumuBugün 0/3 · Enerji 120/120+60 e"
+  },
+  "events": {
+   "badText": [],
+   "english": [],
+   "landed": "events",
+   "clickables": 12,
+   "clicked": 4,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "🔥Kızıl Çete FestivaliHaftalık Etkinlik · Kızıl Çete'nin yeraltı dövüş festivaliÇete, yıkık şehirde kanunsuz bir festival düzenliyor. Kabadayıları devir, Kızıl Patron'un ödül kemerini al.⏱ Bitişe 5g 03:58:17🪙 0 jeton🎟️ 5 bilet🏆 0 puan · 21. sıraGünlük Bonus (1/7)GörevlerMağazaSıralamaGÖREV 1★★★So"
+  },
+  "achievements": {
+   "badText": [],
+   "english": [],
+   "landed": "achievements",
+   "clickables": 14,
+   "clicked": 19,
+   "disabled": 1,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": " %0,0 Başarımlar 0 / 309 tamamlandı Unvan: Yok · 0 unvan Unvan Seç Tümünü Topla ⚔ Savaş 0/67◈ Koleksiyon 0/53📜 Hikâye 0/23🧭 Keşif 0/21👘 Kostüm 0/24✦ Ustalık 0/101? Gizli 0/20 TümüToplanabilirDevam EdenTamamlananSavaş: 0/67 B İlk Av Bronz 50 düşman yen. 3.000 altın · 15 kristal 0 / 50 G Avcı Gümüş"
+  },
+  "costumes": {
+   "badText": [],
+   "english": [],
+   "landed": "costumes",
+   "clickables": 54,
+   "clicked": 39,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "HAFTANIN KOSTÜMLERİ · 5g 3sAtlı Ulak: Kadim YüzyılGeçmiş VektörHız +%4 · Kritik +%2İncele450KOSTÜM GALERİSİ300Sahip olunan 3 / 20.33020.330 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal2.033Gelişmiş2.033Efsanevi2.033Kozmik2.033Alte"
+  },
+  "costumes{\"hero\":\"vektor\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "costumes",
+   "clickables": 36,
+   "clicked": 38,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "HAFTANIN KOSTÜMLERİ · 5g 3sAtlı Ulak: Kadim YüzyılGeçmiş VektörHız +%4 · Kritik +%2İncele450KOSTÜM GALERİSİ300Sahip olunan 3 / 20.3300 sonuçÖnerilenKademeFiyat ↑Kahraman A→ZNadirlik ↓TümüSahip OlunanSahip OlunmayanŞimdi AçılabilirTüm KademelerNormal0Gelişmiş1Efsanevi0Kozmik0Alternatif Evren0Gelecek0"
+  },
+  "collection": {
+   "badText": [],
+   "english": [],
+   "landed": "collection",
+   "clickables": 36,
+   "clicked": 37,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "div.nl-card.hx-card.hx-r2 \"NadirT1Vektör★★★★★★Sv 1⚡960\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Nadir🔒Akça Işıltan0/30parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Mitik🔒Akça Tezel0/100parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Akça Yivarin0/25parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Nadir🔒Akın Kervan0/35parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Akın Kikirotan0/25parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Efsanevi🔒Akın Pekatedem0/70parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Mitik🔒Akın Toçezen0/100parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Nadir🔒Akın Yeldeğirmen0/30parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Aksel Durmaz0/25parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Aksel Hortumcu0/20parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Mitik🔒Aksel Yetaneray0/95parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Arven Rebalakoy0/25parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Yaygın🔒Arven Tozkoparan0/20parça\" → hero",
+    "div.nl-card.hx-card.hx-locked \"Epik🔒Atak Silvaro0/50parça\" → hero"
+   ],
+   "mountErrors": [],
+   "text": "KAHRAMANLAR2.033 / 2.033 kahraman · 3 açıkGüçNadirlikYıldızSeviyeAd⌕✕▾ FiltrelerSıfırlaTüm SınıflarKozmikTanrısalEfsaneviSüper GüçlüTeknolojikBüyücüMutantUzaylıBoyutlar ArasıSavaşçıDestekHız UzmanıNadirT1Vektör★★★★★★Sv 1⚡960NadirT1Sancak★★★★★★Sv 1⚡706NadirT1Buzkıran★★★★★★Sv 1⚡702Nadir🔒Atmaca12/35pa"
+  },
+  "hero{\"id\":\"vektor\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "hero",
+   "clickables": 26,
+   "clicked": 22,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nl-btn.gold.small \"Çağrı Kapısı'na Git\" → summon"
+   ],
+   "mountErrors": [],
+   "text": "‹›GÜÇ9603 / 3🔊 Ses✓🔒🔒🔒🔒🔒🔒🔒🔒🔒VektörNeon Halatın AkrobatıHız UzmanıFizikselSokak Bekçileri⚔ SavaşçıNadir★★★★★★Kademe 1Sv 1/60Gündüzleri sıradan bir lise öğrencisi olan Deniz, okul atölyesinde yaptığı bilekliklerle neon ışık halatları fırlatmayı öğrendi. Geceleri çatılar arasında savrularak m"
+  },
+  "hero{\"id\":\"g0001\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "hero",
+   "clickables": 21,
+   "clicked": 14,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nl-btn.small.cx-gal \"Galeride Aç\" → costumes",
+    "button.nl-btn.gold.small \"Çağrı Kapısı'na Git\" → summon"
+   ],
+   "mountErrors": [],
+   "text": "‹›GÜÇ74134 / 2.033🔊 Ses🔒🔒🔒🔒🔒🔒🔒🔒🔒Varrog PlazmorAy KabuğuUzaylıKristalNebula Muhafızları✚ DestekEnerjiYaygınKendi gemisini kendi kitininden büyüten Varrog Plazmor, organik teknolojinin dâhisi sayılır. Mühendis klanları ona saygıyla Ay Kabuğu der.🔒 Kahraman kilitli0 / 25 parça25 parça daha g"
+  },
+  "hero{\"id\":\"g2000\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "hero",
+   "clickables": 21,
+   "clicked": 14,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nl-btn.small.cx-gal \"Galeride Aç\" → costumes",
+    "button.nl-btn.gold.small \"Çağrı Kapısı'na Git\" → summon"
+   ],
+   "mountErrors": [],
+   "text": "‹›GÜÇ7902.033 / 2.033🔊 Ses🔒🔒🔒🔒🔒🔒🔒🔒🔒Pelin MercanlıAltın ŞifaDestekSesGök KalkanıFizikselEfsaneviKüçük bir dağ köyünde şifalı otları tanıyarak büyüyen Pelin Mercanlı, köyünü yutan yarığın ardından otların değil ellerinin parladığını fark etti. Halk ona Altın Şifa dedi.🔒 Kahraman kilitli0 / "
+  },
+  "lab": {
+   "badText": [],
+   "english": [],
+   "landed": "lab",
+   "clickables": 3,
+   "clicked": 3,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "div.nl-card.hx-labrow \"VektörTAKIM★★★★★★Sv 17/60T1GÜÇ1.605\" → hero",
+    "div.nl-card.hx-labrow \"SancakTAKIM★★★★★★Sv 1/60T1▲ SeviyeGÜÇ706\" → hero",
+    "div.nl-card.hx-labrow \"BuzkıranTAKIM★★★★★★Sv 1/60T1▲ SeviyeGÜÇ7\" → hero"
+   ],
+   "mountErrors": [],
+   "text": "LABORATUVARKahramanlarını geliştir: seviye, yıldız, kademe, yetenek ve ekipman.Takım Gücü3.013VektörTAKIM★★★★★★Sv 17/60T1GÜÇ1.605SancakTAKIM★★★★★★Sv 1/60T1▲ SeviyeGÜÇ706BuzkıranTAKIM★★★★★★Sv 1/60T1▲ SeviyeGÜÇ702"
+  },
+  "story": {
+   "badText": [],
+   "english": [],
+   "landed": "saga",
+   "clickables": 22,
+   "clicked": 28,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "Kırılma Çağı%0 · 0/90 görev · ★ 0/270 · Gizli 0/12HaritaSonlar 0/31Kırık Gökyüzü2Kristal Fısıltılar3Kızıl Çekirdek4Donmuş Yörünge5Zamanın Kum Saati6Hiçliğin Kalbi7Demir Yankı8Gölge Sancağı9İhanet Saati10Kırılma ÇağıKırık GökyüzüBölüm 1 · Nova Şehri0/9★ 0/27ÖnsözÇatlayan GökyüzüÇatı KovalamacasıNeon "
+  },
+  "worldboss": {
+   "badText": [],
+   "english": [],
+   "landed": "worldboss",
+   "clickables": 1,
+   "clicked": 1,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nlm-btn.primary \"Hikâyeye Git\" → sagas"
+   ],
+   "mountErrors": [],
+   "text": "🔒Dünya BossuHikâye 1-8 \"Demir Taht\" aşamasını tamamlayınca açılır.Her gün farklı boss, 3 deneme, hasara göre ödül.Hikâyeye Git"
+  },
+  "tower": {
+   "badText": [],
+   "english": [],
+   "landed": "tower",
+   "clickables": 1,
+   "clicked": 1,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nlm-btn.primary \"Hikâyeye Git\" → sagas"
+   ],
+   "mountErrors": [],
+   "text": "🔒Sonsuz KuleHikâye 1-4 \"Santraldeki Ejder\" aşamasını tamamlayınca açılır.Her kat daha zor. 5 katta bir ödül sandığı.Hikâyeye Git"
+  },
+  "arena": {
+   "badText": [],
+   "english": [],
+   "landed": "arena",
+   "clickables": 1,
+   "clicked": 1,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nlm-btn.primary \"Hikâyeye Git\" → sagas"
+   ],
+   "mountErrors": [],
+   "text": "🔒ArenaHikâye 1-6 \"Laboratuvar Koridoru\" aşamasını tamamlayınca açılır.Rakip komutanların takımlarıyla dövüş, ligde yüksel.Hikâyeye Git"
+  },
+  "multiverse": {
+   "badText": [],
+   "english": [],
+   "landed": "multiverse",
+   "clickables": 1,
+   "clicked": 1,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nlm-btn.primary \"Hikâyeye Git\" → sagas"
+   ],
+   "mountErrors": [],
+   "text": "🔒Çoklu Evren SavaşlarıHikâye 2-4 \"Kovanın Kalbi\" aşamasını tamamlayınca açılır.Kuralları bozuk yarıklar, nadir kahraman parçaları.Hikâyeye Git"
+  },
+  "daily": {
+   "badText": [],
+   "english": [],
+   "landed": "daily",
+   "clickables": 1,
+   "clicked": 1,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nlm-btn.primary \"Hikâyeye Git\" → sagas"
+   ],
+   "mountErrors": [],
+   "text": "🔒Günlük OperasyonlarHikâye 1-2 \"Çatı Kovalamacası\" aşamasını tamamlayınca açılır.Güne özel altın, biyo-çip, kitap ve parça koşuları.Hikâyeye Git"
+  },
+  "explore": {
+   "badText": [],
+   "english": [],
+   "landed": "explore",
+   "clickables": 1,
+   "clicked": 1,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.nlm-btn.primary \"Hikâyeye Git\" → sagas"
+   ],
+   "mountErrors": [],
+   "text": "🔒KeşifHikâye 1-4 \"Santraldeki Ejder\" aşamasını tamamlayınca açılır.7 büyük harita: sandıklar, sırlar, yan görevler ve portallar.Hikâyeye Git"
+  },
+  "sagas": {
+   "badText": [],
+   "english": [],
+   "landed": "sagas",
+   "clickables": 7,
+   "clicked": 7,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.mm-card \"%0DESTAN IKırılma ÇağıKaranlık Konsey ço\" → saga",
+    "button.mm-card \"%0KAHRAMANLARKahraman HikâyeleriHer kahr\" → saga",
+    "button.mm-card \"%0GİZLİGizli GörevlerEvrenin karanlık kö\" → saga",
+    "button.nl-btn.primary \"Devam Et ▶\" → saga"
+   ],
+   "mountErrors": [],
+   "text": "DestanlarAna hikâye: 0/253 görev · Ulaşılan sonlar: 0/12%0DESTAN IKırılma ÇağıKaranlık Konsey çoklu evreni Kırılma Çekirdekleri'yle parçalıyor. NOVA LEJYON'un doğuşundan Kronos Valtor'un ihanet saatine, on bölümlük destan.0/90 görev★ 0/270Sonlar 0/3 Gizli 0/12Hikâye 6-8 tamamlanmalıDESTAN IIZaman Sa"
+  },
+  "saga{\"id\":\"saga1\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "saga",
+   "clickables": 22,
+   "clicked": 28,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "Kırılma Çağı%0 · 0/90 görev · ★ 0/270 · Gizli 0/12HaritaSonlar 0/31Kırık Gökyüzü2Kristal Fısıltılar3Kızıl Çekirdek4Donmuş Yörünge5Zamanın Kum Saati6Hiçliğin Kalbi7Demir Yankı8Gölge Sancağı9İhanet Saati10Kırılma ÇağıKırık GökyüzüBölüm 1 · Nova Şehri0/9★ 0/27ÖnsözÇatlayan GökyüzüÇatı KovalamacasıNeon "
+  },
+  "saga{\"id\":\"saga2\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "saga",
+   "clickables": 20,
+   "clicked": 22,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [
+    "button. \"Harita\""
+   ],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "Zaman Savaşları%0 · 0/51 görev · ★ 0/153 · Gizli 0/20HaritaSonlar 0/3Hikâye 6-8 tamamlanmalı1Kırık Saniye2Ezelya'nın Kum Sarayı3Demirtaç Kuşatması4Çarkkent 30775Saatlerin Ardındaki El6Valtor'un Yemini7Çağların Çöküşü8Son SaniyeKırık SaniyeBölüm 1 · Şimdi · Nova Şehri0/8★ 0/24ÖnsözDuran ŞehirDonmuş S"
+  },
+  "saga{\"id\":\"saga3\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "saga",
+   "clickables": 20,
+   "clicked": 21,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [
+    "button. \"Harita\""
+   ],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "Boyut Yarığı%0 · 0/61 görev · ★ 0/183 · Gizli 0/14HaritaSonlar 0/3Zaman Savaşları'nın 4. bölüm finalini tamamla.1Bölüm 1: Çatlak2Bölüm 2: Ayna Evren3Bölüm 3: Kötülerin Kazandığı Dünya4Bölüm 4: Oyuncak Evren5Bölüm 5: Donmuş Evren6Bölüm 6: İhanet7Bölüm 7: Yansımaların Savaşı8Bölüm 8: Hiç'in TahtıBölüm"
+  },
+  "saga{\"id\":\"saga4\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "saga",
+   "clickables": 18,
+   "clicked": 21,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [
+    "button. \"Harita\""
+   ],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "Kozmik Savaş%0 · 0/51 görev · ★ 0/153 · Gizli 0/6HaritaSonlar 0/3Kırılma Çağı'nın 10. bölümünü ve Boyut Yarığı'nın sonlarından birine ulaş.1Uyanış Sinyali2Prizma Hapishanesi3Galaksi Ateş Altında4Kara Delik Ufku5Kadim Hükümdar6Son SatırUyanış SinyaliBölüm 10/8★ 0/24ÖnsözUfuktan Gelen SinyalGözcü İsta"
+  },
+  "saga{\"id\":\"kahraman\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "saga",
+   "clickables": 22,
+   "clicked": 24,
+   "disabled": 1,
+   "noHandler": [],
+   "noEffect": [],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "Kahraman Hikâyeleri%0 · 0/204 görev · ★ 0/612TümüKahramanlarSınıf YollarıSahip olduklarımTüm sınıflarTeknolojikTanrısalSüper GüçlüDestekSavaşçıEfsaneviBüyücüMutantHız UzmanıBoyutlar ArasıUzaylıKozmikDemir Dahi: İlk ZırhTitan-X · TeknolojikFırtınanın Oğlu: Susan GökVolkar · TanrısalYürüyen Dağ: Çekir"
+  },
+  "saga{\"id\":\"gizli\"}": {
+   "badText": [],
+   "english": [],
+   "landed": "saga",
+   "clickables": 20,
+   "clicked": 11,
+   "disabled": 0,
+   "noHandler": [],
+   "noEffect": [
+    "button.mm-ctab \"1Saklı Devler\""
+   ],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [],
+   "mountErrors": [],
+   "text": "Gizli GörevlerKeşfedilen 0/45 · Tamamlanan 0/01Saklı Devler2Kahraman Sırları3Sınıf Mühürleri4Keşif Sırları5Kayıp Arşiv6Kayıp Yankılar7Kayıp Yıldız8Gizli Yol9Perdenin ArdıSaklı DevlerBölüm 10/11★ 0/33??????????????????????????????????????????????????????????????????"
+  },
+  "summon": {
+   "badText": [],
+   "english": [],
+   "landed": "summon",
+   "clickables": 26,
+   "clicked": 27,
+   "disabled": 1,
+   "noHandler": [],
+   "noEffect": [
+    "button.nl-tab \"Çağrı Kapısı\""
+   ],
+   "yakinda": [],
+   "errors": [],
+   "navigated": [
+    "button.sm-fh \"Onur ReaktörlüKozmik\" → hero",
+    "button.sm-fh \"Beren SaniyeciKozmik\" → hero",
+    "button.sm-fh \"Mürva AmmonitKozmik\" → hero"
+   ],
+   "mountErrors": [],
+   "text": "Çağrı KapısıGeçmiş3005Olasılıklar‹StandartHaftalıkKozmikTanrısalEfsaneviSüper GüçlüTeknolojikBüyücüMutantUzaylıBoyutlar ArasıSavaşçıDestekHız Uzmanı›Destek Kapısı169 kahramanlık havuzYalnızca Destek sınıfından kahramanlar çağrılır. İyileştiren, kalkan veren, takımı güçlendiren ve yardımcı çağıran ka"
+  }
+ },
+ "global": {
+  "screens": [
+   "home",
+   "inventory",
+   "missions",
+   "shop",
+   "events",
+   "achievements",
+   "costumes",
+   "collection",
+   "hero",
+   "lab",
+   "story",
+   "worldboss",
+   "tower",
+   "arena",
+   "multiverse",
+   "daily",
+   "explore",
+   "sagas",
+   "saga",
+   "summon"
+  ],
+  "bootErrors": [],
+  "settings": {
+   "clicked": 20,
+   "controls": 0,
+   "errors": [],
+   "noHandler": []
+  },
+  "battlesStarted": [],
+  "allConsoleErrors": [],
+  "warnSample": [],
+  "selectorWarnings": []
+ }
+}

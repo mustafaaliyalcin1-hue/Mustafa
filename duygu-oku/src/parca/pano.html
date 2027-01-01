@@ -1,0 +1,25 @@
+<section class="bolum" id="sinif-panosu">
+<h2>Sınıf Panosu</h2>
+<p class="giris">Oturumu bitirip panoya eklenen herkes burada görünür: kim hangi duyguyu seçti, hangi öyküyü okudu, hangi sözcüklere dokundu ve defterine neleri yazdı.</p>
+<div class="not pn-uyari" id="pn-uyari">
+<p><strong>Buradaki 40 kayıt deneme verisidir.</strong> Kırk yapay zekâ ajanı, her biri farklı bir öğrenci rolüyle, prototipteki formları ve duygu defterini baştan sona doldurdu. Gerçek öğrenci verisi değildir, araştırma bulgusu sayılmaz; panonun dolu hâlini göstermek ve arayüzü sınamak için üretildi.</p>
+<p class="kucuk">Bu cihazda panoya eklenen kayıtlar yalnızca bu tarayıcıda saklanır, hiçbir yere gönderilmez. Günlüğe yazılan metinler panoya alınmaz.</p>
+</div>
+<div class="pn-ozet" id="pn-ozet"></div>
+<div class="pn-grafikler">
+  <figure class="pn-grafik"><figcaption>Seçilen duygular</figcaption><ol class="pn-cubuk" id="pn-duygular"></ol></figure>
+  <figure class="pn-grafik"><figcaption>Deftere en çok eklenen sözcükler</figcaption><ol class="pn-cubuk" id="pn-sozcukler"></ol></figure>
+  <figure class="pn-grafik"><figcaption>Okunan öyküler</figcaption><ol class="pn-cubuk" id="pn-oykuler"></ol></figure>
+</div>
+<h3>Katılımcılar</h3>
+<div class="pn-suzgec" role="group" aria-label="Katılımcı süzgeci">
+  <label class="pn-ara"><span class="gizli-metin">Rumuz ara</span><input class="alan" id="pn-ara" type="search" placeholder="Rumuz ara" autocomplete="off"></label>
+  <label><span class="gizli-metin">Kaynak</span><select class="alan" id="pn-kaynak"><option value="">Tüm kayıtlar</option><option value="yerel">Bu cihaz</option><option value="yapay">Deneme verisi</option></select></label>
+  <label><span class="gizli-metin">Sınıf</span><select class="alan" id="pn-sinif"><option value="">Tüm sınıflar</option><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="7">7. sınıf</option><option value="8">8. sınıf</option></select></label>
+  <label><span class="gizli-metin">Duygu kümesi</span><select class="alan" id="pn-kume"><option value="">Tüm duygular</option></select></label>
+</div>
+<p class="kucuk soluk" id="pn-sayi" role="status"></p>
+<ul class="pn-liste" id="pn-liste"></ul>
+<p class="pn-alt"><button type="button" class="dugme sade" id="pn-sil" hidden>{{ikon:trash-2}}Bu cihazdaki kayıtları sil</button></p>
+<p class="pr-basili">Pano dijital sürümde yer alır.</p>
+</section>

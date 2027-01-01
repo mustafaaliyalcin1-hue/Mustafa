@@ -1,10 +1,26 @@
 // NOVA LEJYON — economy tables (pure data, no logic, no imports).
-// Owned by agent "economy". Logic lives in src/meta/progression.js.
+// Owned by agent "economy" (v1) / "economy-v2". Logic lives in src/meta/progression.js.
+//
+// ------------------------------------------------------------------ v2 BALANCE NOTES (enemy level up to 120)
+// Enemies scale linearly ×(1 + 0.09·(lv-1)) in battle.js → L60 ×6.3, L80 ×8.1, L100 ×9.9, L120 ×11.7.
+// Heroes (v1 core, unchanged): ×(1+0.08·(L-1)) × (1+0.15·(★-1)) × (1+0.12·(T-1)) → L60/4★/T1 ×8.3, L80/6★/T4 ×17.4.
+// v2 adds four multiplicative layers on top so end-game content (enemy L100-120) is reachable but needs investment:
+//   • Talents (talents.js tree, 18 nodes, 36 points): points = ⌊level/5⌋ + mastery level (max 16 + 10 = 26); typically +20-35 % stats.
+//   • Mastery (Ustalık 0-10, earned by fighting with that hero): +1 % hp/atk/def per level (max +10 %), rewards at every
+//     level (gold, Biyo-Çip, crystals, shards, Çağrı Bileti, Tier Çekirdeği, titles, the gizli costume at 10) and talent points.
+//   • Gear grows with its wearer: hp/atk/def lines × (1 + GEAR_HERO_LEVEL_SCALE·(L-1)) (×2.58 at L80); new rarity-6 "Ebedi" gear
+//     (×10 lines, Ebedi Sandık / hard content only). A full +10 Kozmik/Ebedi set adds ≈ +35-60 % atk at L80.
+//   • Costume bonuses (+3..+8 %) from 10 costume tiers.
+// Measured hero power (heroStats().power): L1 ≈ 0.7-1.1k (starter team ≈ 2.4k) · L60/4★/T2 + some gear/talents ≈ 7-10k ·
+// L80/6★/T4 without extras ≈ 8.8-13.5k · fully built (+10 Kozmik gear, Ustalık 10, 26 talent points) ≈ 15-21k (Ebedi gear +1.8k).
+// recommendedPower(enemyLevel) (TEAM of 3) for content authors: L1 ≈ 2.0k, L20 ≈ 4.7k, L40 ≈ 8.7k, L60 ≈ 13k, L80 ≈ 21k,
+// L100 ≈ 29k, L120 ≈ 41k ⇒ a bare max-level team (26-40k) handles ~L100; L110-120 needs talents + mastery + good gear (45-64k).
+// Summons: crystals only come from play (login, missions, events) — about 250-400 per day ⇒ ~1 summon/day, 10-pull every ~9 days.
 
 // ---------------------------------------------------------------- currencies / energy
 export const START = {
   gold: 5000, crystals: 300, energy: 120,
-  items: { bio_cip: 30, beceri_kitabi: 6, kristal_toz: 20, enerji_icecegi: 2, sandik_kahraman: 1, sandik_gunluk: 1 },
+  items: { bio_cip: 30, beceri_kitabi: 6, kristal_toz: 20, enerji_icecegi: 2, sandik_kahraman: 1, sandik_gunluk: 1, cagri_bileti: 5 },
   gear: ['w1', 'a1'],                       // starter gear (one common weapon + armor)
   shards: { okcu: 12, demirgul: 8 },         // a head start toward the first unlocks
   starterStars: { vektor: 2 },               // starters get 1 star unless listed here
@@ -35,8 +51,13 @@ export const STAR_COSTS = [null, null,
   { shards: 120, gold: 100000 },
   { shards: 200, gold: 250000 },
 ];
-// stars a hero has right after being unlocked, by rarity (1..5)
-export const UNLOCK_STARS = [1, 1, 1, 1, 2, 3];
+// stars a hero has right after being unlocked, by rarity (1..5) — v1 hand-made heroes (index 6 for completeness)
+export const UNLOCK_STARS = [1, 1, 1, 1, 2, 3, 3];
+// generated heroes (rarity 1..6; their base stats already scale with rarity)
+export const GEN_UNLOCK_STARS = [1, 1, 1, 1, 1, 2, 3];
+// hero rarity 1..6 (v2). NOTE: RARITY_NAMES / RARITY_COLORS further below are GEAR rarities (v1, kept).
+export const HERO_RARITY_NAMES = ['', 'Yaygın', 'Nadir', 'Epik', 'Efsanevi', 'Mitik', 'Kozmik'];
+export const HERO_RARITY_COLORS = ['', '#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b', '#f43f5e'];
 
 // ---------------------------------------------------------------- tiers (index = TARGET tier)
 export const TIER_COSTS = [null, null,
@@ -95,15 +116,91 @@ export const CHESTS = {
   sandik_ekipman:  { items: { kristal_toz: [5, 10] }, gear: { count: 1, min: 2, max: 5, bias: 0.25 } },
 };
 
+// ---------------------------------------------------------------- v2 currencies & chests
+// Çağrı Bileti / Etkinlik Jetonu are inventory items (kind 'currency') so grant/spend/canAfford/describeRewards handle them.
+Object.assign(ITEMS, {
+  cagri_bileti:    { id: 'cagri_bileti', name: 'Çağrı Bileti', icon: '🎟️', color: '#f0abfc', rarity: 3, kind: 'currency',
+                     desc: 'Çağrı Kapısı\'nda kristal yerine kullanılır: 1 bilet = 1 çağrı, 10 bilet = 10\'lu çağrı.' },
+  etkinlik_jetonu: { id: 'etkinlik_jetonu', name: 'Etkinlik Jetonu', icon: '🏵️', color: '#fb7185', rarity: 3, kind: 'currency',
+                     desc: 'Haftalık etkinlik görevlerinden kazanılır; etkinlik mağazasında özel kostüm, parça ve eşyalarla takas edilir.' },
+  sandik_ebedi:    { id: 'sandik_ebedi', name: 'Ebedi Sandık', icon: '🏺', color: '#f43f5e', rarity: 6, kind: 'chest',
+                     desc: 'Kozmik veya Ebedi nadirlikte bir ekipman, bol Kristal Tozu ve Tier Çekirdeği içerir.' },
+});
+CHESTS.sandik_ebedi = { items: { kristal_toz: [20, 40], tier_cekirdek: [1, 3] }, gear: { count: 1, min: 5, max: 6, bias: 0.4 } };
+
+// The 12 hero classes (same ids/order as data/classmap.js; duplicated here so this file stays import-free).
+export const CLASS_CHEST_INFO = {
+  kozmik: ['Kozmik', '#a855f7'], tanrisal: ['Tanrısal', '#facc15'], efsanevi: ['Efsanevi', '#f59e0b'], superguclu: ['Süper Güçlü', '#ef4444'],
+  teknolojik: ['Teknolojik', '#38bdf8'], buyucu: ['Büyücü', '#818cf8'], mutant: ['Mutant', '#22c55e'], uzayli: ['Uzaylı', '#14b8a6'],
+  boyutlar: ['Boyutlar Arası', '#ec4899'], savasci: ['Savaşçı', '#f97316'], destek: ['Destek', '#4ade80'], hiz: ['Hız Uzmanı', '#eab308'],
+};
+/** Class shard chest id: sandik_<cls> (the Kozmik class uses sandik_kozmik_sinif — 'sandik_kozmik' is the v1 Kozmik Sandık). */
+export function classChestId(cls) { return 'sandik_' + cls + (ITEMS['sandik_' + cls] && !ITEMS['sandik_' + cls].cls ? '_sinif' : ''); }
+export const CLASS_CHEST_IDS = [];
+for (const [cls, [name, color]] of Object.entries(CLASS_CHEST_INFO)) {
+  const id = classChestId(cls);
+  CLASS_CHEST_IDS.push(id);
+  ITEMS[id] = { id, name: `${name} Sınıf Sandığı`, icon: '🗃️', color, rarity: 4, kind: 'chest', cls,
+    desc: `${name} sınıfından rastgele bir kahramanın 8-14 parçasını ve altın içerir. Kilitli kahramanlar daha olası.` };
+  CHESTS[id] = { gold: [800, 2000], shards: { pool: 'class:' + cls, amount: [8, 14], bias: 0.3 } };
+}
+
+// ---------------------------------------------------------------- v2 summon (Çağrı Kapısı) — in-game currencies only
+// Probability of each hero rarity per pull (sums to 1).
+export const SUMMON_ODDS = { 1: 0.38, 2: 0.30, 3: 0.18, 4: 0.09, 5: 0.04, 6: 0.01 };
+export const SUMMON_PITY = 60;              // a rarity ≥ 5 hero is guaranteed within 60 pulls
+export const SUMMON_PITY_RARITY = 5;
+export const SUMMON_TEN_MIN_RARITY = 3;     // a 10-pull always contains at least one Epik (3) or better
+export const SUMMON_COST = { crystals: { 1: 300, 10: 2700 }, cagri_bileti: { 1: 1, 10: 10 } };
+export const SUMMON_FEATURED_RATE = 0.5;    // on a featured banner, a pull of a featured hero's rarity is that hero 50 % of the time
+// duplicate (already owned) hero → shards of that hero, by rarity
+export const SUMMON_DUP_SHARDS = [0, 8, 10, 12, 15, 20, 25];
+export const SUMMON_HISTORY_MAX = 50;
+
+// ---------------------------------------------------------------- v2 mastery (Ustalık 0..10)
+// cumulative mastery XP needed for each level (index = level)
+export const MASTERY_XP = [0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000];
+export const MASTERY_MAX = 10;
+// mastery XP per battle for each team hero: win base + per star, loss consolation; boss/world boss/tower bonus on wins
+export const MASTERY_GAIN = { win: 60, perStar: 15, loss: 20, bossBonus: 25 };
+export const MASTERY_STAT_PER_LV = 0.01;    // +1 % hp/atk/def per mastery level
+// cumulative talent points from mastery (index = mastery level)
+export const MASTERY_TALENT_POINTS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];   // 1 per mastery level (same rule as talents.js talentPointsFor)
+// reward at each mastery level. `selfShards` = shards of the hero itself, `title` uses {name}, `gizli` = the hero's gizli
+// costume when its unlock is { mastery: n ≤ level } (resolved by progression.js).
+export const MASTERY_REWARDS = [null,
+  { gold: 3000 },
+  { items: { bio_cip: 10 } },
+  { crystals: 50 },
+  { selfShards: 10, gold: 5000 },
+  { title: '{name} Kalfası', items: { beceri_kitabi: 5 } },
+  { items: { cagri_bileti: 1, kristal_toz: 20 } },
+  { crystals: 100 },
+  { items: { tier_cekirdek: 3 } },
+  { selfShards: 20, items: { cagri_bileti: 2 } },
+  { gizli: true, title: '{name} Ustası', crystals: 200 },
+];
+
+// ---------------------------------------------------------------- v2 talents
+export const TALENT_LEVELS_PER_POINT = 5;   // 1 talent point per 5 hero levels
+export function talentResetCost(spent) { return { gold: 1000 + 750 * spent }; }
+
+// ---------------------------------------------------------------- v2 costumes
+// tokens for an etkinlik costume, bought through the event shop while its event runs (see progression.unlockCostume)
+export const EVENT_COSTUME_TOKENS = 300;
+
 // ---------------------------------------------------------------- gear
 export const GEAR_SLOTS = ['weapon', 'armor', 'ring', 'emblem'];
 export const SLOT_NAMES = { weapon: 'Silah', armor: 'Zırh', ring: 'Yüzük', emblem: 'Amblem' };
-export const RARITY_NAMES = ['', 'Sıradan', 'Nadir', 'Epik', 'Efsanevi', 'Kozmik'];
-export const RARITY_COLORS = ['', '#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b'];
+export const RARITY_NAMES = ['', 'Sıradan', 'Nadir', 'Epik', 'Efsanevi', 'Kozmik', 'Ebedi'];
+export const RARITY_COLORS = ['', '#9ca3af', '#22c55e', '#3b82f6', '#a855f7', '#f59e0b', '#f43f5e'];
 export const GEAR_MAX_LVL = 10;
 export const GEAR_UPGRADE_PER_LVL = 0.12;   // +12% of base stats per +1
-export const GEAR_RARITY_MULT = [0, 1, 1.8, 3, 4.6, 7];
-export const GEAR_DROP_WEIGHTS = [0, 50, 30, 14, 5, 1];
+export const GEAR_RARITY_MULT = [0, 1, 1.8, 3, 4.6, 7, 10];
+export const GEAR_DROP_WEIGHTS = [0, 50, 30, 14, 5, 1, 0.25];   // rarity 6 only rolls when max ≥ 6 is asked for
+export const GEAR_RARITY_MAX = 6;
+// v2: gear hp/atk/def lines grow with the wearer's level (see notes at the top)
+export const GEAR_HERO_LEVEL_SCALE = 0.02;
 // base stat line per slot at rarity-mult 1
 const SLOT_BASE = {
   weapon: { atk: 12, crit: 0.6 },
@@ -112,17 +209,17 @@ const SLOT_BASE = {
   emblem: { hp: 120, def: 4, atk: 4 },
 };
 const GEAR_NAMES = {
-  weapon: ['Eğitim Bıçağı', 'Plazma Hançer', 'Fırtına Kılıcı', 'Kuantum Kesici', 'Yıldız Çekirdeği Silahı'],
-  armor:  ['Kumaş Yelek', 'Kevlar Zırh', 'Nano Zırh', 'Titan Göğüslük', 'Kozmik Örtü'],
-  ring:   ['Bakır Yüzük', 'Gümüş Halka', 'Rün Yüzüğü', 'Nebula Halkası', 'Sonsuzluk Yüzüğü'],
-  emblem: ['Çaylak Nişanı', 'Lejyon Arması', 'Kahraman Amblemi', 'Evren Mührü', 'Nova Amblemi'],
+  weapon: ['Eğitim Bıçağı', 'Plazma Hançer', 'Fırtına Kılıcı', 'Kuantum Kesici', 'Yıldız Çekirdeği Silahı', 'Ebedi Yarık Kılıcı'],
+  armor:  ['Kumaş Yelek', 'Kevlar Zırh', 'Nano Zırh', 'Titan Göğüslük', 'Kozmik Örtü', 'Ebedi Nova Zırhı'],
+  ring:   ['Bakır Yüzük', 'Gümüş Halka', 'Rün Yüzüğü', 'Nebula Halkası', 'Sonsuzluk Yüzüğü', 'Ebedi Zaman Halkası'],
+  emblem: ['Çaylak Nişanı', 'Lejyon Arması', 'Kahraman Amblemi', 'Evren Mührü', 'Nova Amblemi', 'Ebedi Lejyon Mührü'],
 };
 const GEAR_ICONS = { weapon: '🗡️', armor: '🛡️', ring: '💍', emblem: '🏅' };
 const SLOT_CODE = { weapon: 'w', armor: 'a', ring: 'r', emblem: 'e' };
-// GEAR_DEFS: { w1..w5, a1..a5, r1..r5, e1..e5 } → { id, name, slot, rarity, stats, icon, color, desc }
+// GEAR_DEFS: { w1..w6, a1..a6, r1..r6, e1..e6 } → { id, name, slot, rarity, stats, icon, color, desc }
 export const GEAR_DEFS = {};
 for (const slot of GEAR_SLOTS) {
-  for (let r = 1; r <= 5; r++) {
+  for (let r = 1; r <= GEAR_RARITY_MAX; r++) {
     const id = SLOT_CODE[slot] + r;
     const stats = {};
     for (const [k, v] of Object.entries(SLOT_BASE[slot])) stats[k] = Math.round(v * GEAR_RARITY_MULT[r] * 10) / 10;

@@ -62,9 +62,10 @@ div.aralik{display:grid;gap:4px}
 .pr-karsila{font:400 1.06rem/1.6 var(--okuma);margin-bottom:24px;max-width:62ch}
 .pr-alt{display:flex;align-items:center;gap:16px;padding:16px 24px;border-top:1px solid var(--cizgi)}
 .pr-neden{flex:1;text-align:right}
-.pr-neden.vurgu{font-weight:600}
+.pr-neden.vurgu{font-weight:600;color:var(--uyari-metin)}
 .dugme[aria-disabled=true]{background:var(--yuzey2);border-color:var(--cizgi2);color:var(--soluk);cursor:not-allowed}
-.pr-ok{display:contents}
+.pr-ok,.pr-don{display:contents}.pr-ok[hidden],.pr-don[hidden]{display:none}
+#pr-ileri{min-width:0}
 .pr-basili{display:none}
 /* Seçilen duygunun adası: yalnızca seçim ve bitiş adımlarında; okurken ve yazarken gizli (dikkat dağıtmasın) */
 .pr-manzara{display:block;width:100%;height:190px;background:#1d4954}
@@ -75,6 +76,10 @@ div.aralik{display:grid;gap:4px}
 .pr-ust{padding:10px 14px}.pr-marka .soluk{display:block;margin:0}
 .pr-ilerleme{padding:12px 6px 8px}.pr-ilerleme button{font-size:.78rem}
 .pr-govde{padding:22px 16px 26px}
-.pr-alt{flex-wrap:wrap;padding:14px 16px;gap:10px;justify-content:space-between}
-.pr-neden{order:-1;flex:1 0 100%;text-align:left}.pr-neden:empty{margin-bottom:-10px}}
+.pr-alt{display:grid;grid-template-columns:auto minmax(0,1fr);padding:14px 16px;gap:10px}
+.pr-neden{order:-1;grid-column:1/-1;text-align:left}.pr-neden:empty{display:none}
+#pr-ileri{justify-self:end}}
+/* Dar telefonda adım adları üst üste biniyordu: yalnızca bulunulan adımın adı görünür (ekran okuyucu hepsini okur) */
+@media(max-width:359px){.pr-ilerleme{padding-inline:12px}.pr-ilerleme button:not([aria-current]){font-size:0}.pr-ilerleme [aria-current=step]{white-space:nowrap}
+.pr-marka>.ikon{display:none}.pr-marka strong{white-space:nowrap}.pr-ust .dugme,.pr-alt .dugme{padding-inline:12px}}
 @media print{.pr-basili{display:block;font-style:italic}}

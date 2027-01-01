@@ -92,18 +92,24 @@ function odak(e) {
 function cumleCiz(odakla) {
   var c = C[tur[no]], kayit = { c: c, secim: [] }, acik = false, son = no === tur.length - 1;
   var cumle = el('p', { class: 'dd-cumle' }, [c.o, el('mark', {}, c.i), c.s]);
-  var bas = el('div', { class: 'dd-bas', tabindex: '-1', role: 'group', 'aria-label': 'Cümle ' + (no + 1) + ' / ' + tur.length }, [el('p', { class: 'soluk kucuk' }, 'Cümle ' + (no + 1) + ' / ' + tur.length), cumle]);
+  var bas = el('div', { class: 'dd-bas', tabindex: '-1', role: 'group', 'aria-label': 'Cümle ' + (no + 1) + ' / ' + tur.length }, [
+    el('div', { class: 'dd-ust' }, [el('p', { class: 'soluk kucuk' }, 'Cümle ' + (no + 1) + ' / ' + tur.length),
+      el('div', { class: 'dd-adim', 'aria-hidden': 'true' }, tur.map(function (_, k) { return el('span', { class: k < no ? 'gecti' : k === no ? 'simdi' : null }); }))]),
+    cumle, el('p', { class: 'gizli-metin' }, 'İpucu ifadesi: “' + c.i + '”')]);
 
   var secenekler = el('div', { class: 'dd-secenekler', role: 'group', 'aria-labelledby': 'dd-soru', 'aria-describedby': 'dd-yardim' },
     karistir(c.a.concat(c.d), tur[no] * 97 + 11).map(function (ad) {
       return el('button', { type: 'button', class: 'dd-sec', 'aria-pressed': 'false', onclick: function () {
         var k = kayit.secim.indexOf(ad); if (k < 0) kayit.secim.push(ad); else kayit.secim.splice(k, 1);
-        this.setAttribute('aria-pressed', String(k < 0)); if (acik) { yanitYaz(); iliskiYaz(); ekleYaz(); }
+        this.setAttribute('aria-pressed', String(k < 0)); sayiYaz(); if (acik) { yanitYaz(); iliskiYaz(); ekleYaz(); }
       } }, [nokta(ad), el('span', {}, ad), DO.ikon('check')]);
     }));
+  var sayi = el('p', { class: 'soluk kucuk dd-sayi' });
+  function sayiYaz() { var n = kayit.secim.length; sayi.textContent = n ? n + ' duygu seçtin. Seçimini sonra da değiştirebilirsin.' : 'Henüz seçim yapmadın. Seçmeden de ipuçlarına bakabilirsin.'; }
+  sayiYaz();
   var bakSira = el('div', { class: 'dd-sira dd-ileri' }, [
     el('button', { type: 'button', class: 'dugme', onclick: ac }, [DO.ikon('search'), 'İpuçlarına bak']),
-    el('button', { type: 'button', class: 'dugme sade', onclick: ozetCiz }, 'Turu burada bitir')]);
+    el('button', { type: 'button', class: 'dugme sade', onclick: ozetCiz }, 'Turu burada bitir'), sayi]);
 
   // Canlı bölge baştan DOM'da durur; yalnızca geri bildirim metni buraya yazılır
   var ipBas = el('h4', { tabindex: '-1' }, 'Metindeki ipucu: “' + c.i + '”'), canli = el('div', { class: 'dd-canli', 'aria-live': 'polite' }), yanit = el('p');

@@ -3,7 +3,7 @@
 .kt-isi tbody th{font-weight:500;vertical-align:middle}
 .kt-isi thead th+th{text-align:center}
 .kt-isi td{padding:0;height:60px;border-left:1px solid var(--cizgi)}
-.kt-ad{display:flex;align-items:baseline;gap:8px}
+.kt-ad{display:flex;align-items:baseline;gap:8px;min-width:0;overflow-wrap:anywhere}
 .kt-hucre{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:60px;height:100%;padding:4px 2px;border:0;border-radius:0;color:var(--metin);line-height:1.25;background:color-mix(in srgb,var(--ana) var(--pay,0%),var(--yuzey))}
 .kt-hucre b{font-size:1.1rem;font-weight:600;font-variant-numeric:tabular-nums}
 .kt-hucre small{font-size:.75rem;color:var(--soluk)}
@@ -42,6 +42,13 @@
 .kt-bos div{display:flex;flex-wrap:wrap;gap:8px}
 .kt-daha{justify-self:center}
 .kt-yazdir{display:none}
+.kt-ara{grid-column:span 2}.kt-ara.tam{grid-column:1/-1}
+.kt-hucre small .ikon,.kt-kalem{display:none}
+.kt-kalem .ikon{width:1em;height:1em;vertical-align:-.12em}
+.kt-liste .kt-tur{display:flex;align-items:center;gap:6px;align-self:flex-start;font-size:.8rem;font-weight:600;line-height:1.3;color:var(--ana-koyu);background:var(--ana-zemin);border-radius:99px;padding:3px 10px}
+.kt-tur .ikon{width:1em;height:1em}
+.kt-oku{align-self:flex-start;margin-top:4px}
+.kt-liste>li:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
 @media(max-width:700px){
 .kt-katla{display:inline-flex}
 .kt-suz{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -51,10 +58,20 @@
 .kt-isi table{font-size:.82rem}.kt-isi th:first-child{width:38%}.kt-isi th{padding:9px 8px;overflow-wrap:break-word}.kt-isi thead th+th{padding:9px 2px}
 .kt-ad{gap:6px}
 }
+@media(max-width:380px){
+.kt-isi table{font-size:.76rem}.kt-isi th:first-child{width:40%}.kt-isi th{padding:9px 5px}.kt-ad{gap:4px;font-size:.7rem;letter-spacing:-.01em}
+}
+@media(max-width:480px){
+.kt-hucre small span{display:none}.kt-hucre small .ikon{display:block;width:16px;height:16px;margin-top:2px}
+.kt-kalem:not([hidden]){display:inline}
+.kt-oku{align-self:stretch}
+}
 @media print{
 .kt-yazdir{display:block}
 .kt-yazdir table{font-size:8pt;line-height:1.35}
 .kt-yazdir td:nth-child(7){white-space:nowrap}
 .kt-yazdir th,.kt-yazdir td{padding:4px 6px}
 .kt-hucre[aria-pressed=true]{box-shadow:none}
+.kt-hucre small span{display:inline}.kt-hucre small .ikon,.kt-kalem{display:none}
+.kt-yazdir tr{break-inside:avoid}
 }

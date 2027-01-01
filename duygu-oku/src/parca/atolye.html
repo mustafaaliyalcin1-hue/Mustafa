@@ -1,0 +1,29 @@
+<section class="bolum" id="duygu-atolyesi">
+<h2>Duygu Atölyesi</h2>
+<p class="giris">Atölye, öyküden sonra ya da öykünün yerine uğranabilecek kısa etkinliklerden oluşur. Öğrenci hangi odaya gireceğini kendisi seçer; hiçbirinde puan, süre baskısı ya da “yanlış” yoktur.</p>
+<div class="at-hizli ekran" role="group" aria-label="Hızlı başlangıç">
+  <button type="button" class="dugme" id="at-rastgele">{{ikon:compass}}Bana bir tane seç</button>
+  <button type="button" class="dugme ikincil" id="at-kisa">{{ikon:leaf}}Sadece birkaç dakikam var</button>
+</div>
+<div class="at-sonlar ekran" id="at-sonlar" role="group" aria-label="Son açtıkların" hidden></div>
+<div class="at-bul ekran" role="search" aria-label="Etkinlik ara">
+  <div class="at-ara">{{ikon:search}}<label class="gizli-metin" for="at-ara">Etkinlik ara</label><input type="search" class="alan" id="at-ara" placeholder="Etkinlik ara: nefes, mektup, çizim" autocomplete="off" enterkeyhint="search"><button type="button" class="at-ara-sil" id="at-ara-sil" aria-label="Aramayı temizle" hidden>{{ikon:x}}</button></div>
+  <div class="at-sureler" id="at-sureler" role="group" aria-label="Süreye göre süz">{{ikon:clock}}<button type="button" data-sure="" aria-pressed="true">Her süre</button><button type="button" data-sure="kisa" aria-pressed="false">3 dk’ya kadar</button><button type="button" data-sure="orta" aria-pressed="false">4–5 dk</button><button type="button" data-sure="uzun" aria-pressed="false">6 dk ve üstü</button></div>
+</div>
+<div class="at-odalar ekran" role="tablist" aria-label="Atölye odaları" id="at-odalar"></div>
+<p class="at-sayi ekran kucuk" id="at-sayi" role="status"></p>
+<div class="at-oda ekran" id="at-oda" role="tabpanel" tabindex="-1"></div>
+<div class="at-sil ekran"><button type="button" class="dugme sade" id="at-sil">{{ikon:trash-2}}Atölyedeki kayıtlarımı sil</button>
+<div id="at-sil-soru" role="group" aria-label="Kayıtları silme onayı" hidden><p>Atölyede yazdıkların, çizdiklerin ve sakladıkların bu tarayıcıdan silinecek. Geri alınamaz.</p><div class="at-dugmeler"><button type="button" class="dugme" id="at-sil-vazgec">Vazgeç</button><button type="button" class="dugme ikincil" id="at-sil-evet">Evet, sil</button></div></div></div>
+<div class="at-basili" id="at-basili"></div>
+<p class="soluk kucuk">Bu bölümdeki etkinlikler ve çizimler yapay zekâ (Claude) desteğiyle hazırlandı. Etkinliklerde yazılanlar yalnızca bu tarayıcıda kalır; atölye tanı koymaz ve psikolojik destek yerine geçmez.</p>
+</section>
+<dialog class="at-sahne ekran" id="at-sahne" aria-labelledby="at-baslik">
+  <div class="at-ust">
+    <button type="button" class="at-geri" id="at-geri">{{ikon:arrow-left}}<span>Atölye</span></button>
+    <h2 id="at-baslik" tabindex="-1"></h2>
+    <span class="at-sure" id="at-sure"></span>
+  </div>
+  <div class="at-govde" id="at-govde"></div>
+  <p class="at-durum" id="at-durum" role="status"></p>
+</dialog>

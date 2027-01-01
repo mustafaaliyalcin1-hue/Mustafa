@@ -31,9 +31,9 @@ function degerler() {
   var v = { a: +g('a').value, g: +g('g').value }, tamam = true;
   Object.keys(ALAN).forEach(function (k) {
     var s = ALAN[k], gir = g(k), t = gir.value.trim().replace(',', '.'), x = /^(\d+\.?\d*|\.\d+)$/.test(t) ? +t : NaN,
-      ok = x >= s[0] && x <= s[1] && (!s[2] || x % 1 === 0), h = DO.$('.b6-hata', gir.parentNode);
+      ok = x >= s[0] && x <= s[1] && (!s[2] || x % 1 === 0), h = DO.$('.b6-hata', gir.closest('.b6-g'));
     if (!ok) { tamam = false;
-      if (!h) { h = el('p', { class: 'b6-hata kucuk', id: 'b6-' + k + '-h' }); gir.after(h); }
+      if (!h) { h = el('p', { class: 'b6-hata kucuk', id: 'b6-' + k + '-h' }); (gir.closest('.b6-sayac') || gir).after(h); }
       h.textContent = kisa(s[0]) + ' ile ' + kisa(s[1]) + ' arasında bir ' + (s[2] ? 'tam sayı' : 'sayı') + ' yazın.';
       gir.setAttribute('aria-invalid', 'true');
     } else { if (h) h.remove(); gir.removeAttribute('aria-invalid'); }
@@ -67,7 +67,21 @@ function ciz() {
       el('td', {}, tr(x.s.n)), el('td', {}, tr(x.s.sinif))]); }));
 }
 var form = DO.$('form', kok);
+/* Sayı kutuları: − / + düğmeleri ve ↑ ↓ tuşları (telefonda klavye açmadan denemek için) */
+var ADIM = { d: 0.05, r: 0.05, m: 1, i: 0.01, k: 1 };
+function oyna(k, yon) {
+  var gir = g(k), s = ALAN[k], t = gir.value.trim().replace(',', '.'), x = /^(\d+\.?\d*|\.\d+)$/.test(t) ? +t : +gir.defaultValue.replace(',', '.');
+  x = Math.min(s[1], Math.max(s[0], Math.round((x + yon * ADIM[k]) / ADIM[k] + yon * 1e-6) * ADIM[k]));
+  gir.value = x.toLocaleString('tr-TR', { minimumFractionDigits: ADIM[k] < 1 ? 2 : 0, maximumFractionDigits: 2, useGrouping: false }); ciz();
+}
+Object.keys(ADIM).forEach(function (k) {
+  var gir = g(k), ad = DO.$('label', gir.parentNode).textContent, kutu = el('div', { class: 'b6-sayac' });
+  function dugme(yon) { var b = el('button', { type: 'button', class: 'ekran', tabindex: '-1', 'aria-label': ad + ': ' + (yon < 0 ? 'azalt' : 'artır') }, DO.ikon(yon < 0 ? 'minus' : 'plus'));
+    b.addEventListener('click', function () { oyna(k, yon); }); return b; }
+  gir.before(kutu); kutu.append(dugme(-1), gir, dugme(1));
+  gir.addEventListener('keydown', function (e) { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); oyna(k, e.key === 'ArrowUp' ? 1 : -1); } });
+});
 form.addEventListener('input', ciz); form.addEventListener('change', ciz);
 form.addEventListener('submit', function (e) { e.preventDefault(); });
-g('sifirla').addEventListener('click', function () { form.reset(); ciz(); });
+g('sifirla').addEventListener('click', function () { form.reset(); ciz(); if (DO.bildir) DO.bildir('Örnek değerlere dönüldü.'); });
 ciz();

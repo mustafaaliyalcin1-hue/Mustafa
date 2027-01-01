@@ -1,13 +1,31 @@
 #kaynakca .kyn-suz{display:flex;flex-wrap:wrap;gap:8px}
-#kaynakca .kyn-d{min-height:44px;padding:8px 14px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey)}
-#kaynakca .kyn-d[aria-pressed=true]{background:var(--ana);border-color:var(--ana);color:var(--ana-ustu)}
+#kaynakca .kyn-d{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);color:var(--metin);cursor:pointer}
+#kaynakca .kyn-d:hover{background:var(--ana-zemin)}
+#kaynakca .kyn-d[aria-pressed=true]{background:var(--ana);border-color:var(--ana);color:var(--ana-ustu);font-weight:600}
+#kaynakca .kyn-d:disabled{opacity:.55;cursor:default}
+#kaynakca .kyn-n{min-width:1.6em;padding:0 6px;border-radius:99px;background:var(--yuzey2);color:var(--metin);font-size:.8125rem;font-weight:600;line-height:1.6;text-align:center;font-variant-numeric:tabular-nums}
+#kaynakca .kyn-d[aria-pressed=true] .kyn-n{background:var(--ana-ustu);color:var(--ana)}
+#kaynakca .kyn-ara{display:grid;gap:6px;max-width:26rem}
+#kaynakca .kyn-ara label{font-size:.9375rem;font-weight:600}
+#kaynakca .kyn-kutu{position:relative}
+#kaynakca .kyn-kutu .ikon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soluk);pointer-events:none}
+#kaynakca .kyn-kutu input{width:100%;min-height:44px;padding:8px 12px 8px 40px;border:1px solid var(--cizgi2);border-radius:var(--kose-k);background:var(--yuzey);color:var(--metin);font:inherit}
+#kaynakca .kyn-kutu input::placeholder{color:var(--soluk);opacity:1}
+#kaynakca .kyn-bos{display:grid;gap:12px;justify-items:start}
+#kaynakca .kyn-bos[hidden],#kaynakca .kyn-ara[hidden]{display:none}
 #kaynakca .kyn-liste{list-style:none;padding:0;max-width:none;display:grid;gap:0;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--cizgi)}
 #kaynakca .kyn-liste li{padding:16px 0;border-bottom:1px solid var(--cizgi);display:grid;gap:6px;break-inside:avoid}
 #kaynakca .kyn-kunye{padding-left:1.8em;text-indent:-1.8em;line-height:1.6;overflow-wrap:anywhere}
 #kaynakca .kyn-ne{padding-left:1.8em;font-size:.9375rem;line-height:1.6;color:var(--soluk)}
+#kaynakca .kyn-son{white-space:nowrap}
+#kaynakca .kyn-liste a .ikon{width:.9em;height:.9em;margin-left:.2em;vertical-align:-.1em;text-indent:0}
+#kaynakca .kyn-tur{display:inline-block;margin-left:.25em;padding:1px 9px;border:1px solid var(--cizgi);border-radius:99px;background:var(--yuzey2);color:var(--metin);font-size:.8125rem;line-height:1.5;white-space:nowrap}
 #kaynakca .kyn-tablo tbody th{font-weight:600}
 @media screen{#kaynakca .kyn-liste li.kyn-gizli{display:none}}
+@media print{#kaynakca .kyn-liste a .ikon,#kaynakca .kyn-tur{display:none}}
 @media screen and (max-width:640px){
+#kaynakca .kyn-kunye{padding-left:1.1em;text-indent:-1.1em}
+#kaynakca .kyn-ne{padding-left:1.1em}
 #kaynakca .kyn-tablo table{min-width:0}
 #kaynakca .kyn-tablo thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #kaynakca .kyn-tablo :is(table,tbody,tr,th,td){display:block}

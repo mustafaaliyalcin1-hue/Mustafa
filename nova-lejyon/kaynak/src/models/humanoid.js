@@ -1,5 +1,7 @@
-// Procedural stylized hero figure built from three.js primitives (lathe limbs, scaled spheres, boxes).
-// Exports: buildHero(heroDef, costumeId='base') → Rig, buildFromSpec(spec) → Rig, mergeSpec(base, costumeModel) → ModelSpec.
+// Procedural hero figure (v2, model-core-v2): anatomical tube meshes generated from radius profiles with muscle bumps,
+// sculpted head, segmented fingers, conforming suit panels, generated detail maps (textures.js via materials.js), LOD.
+// Exports: buildHero(heroDef, costumeId='base', {quality}) → Rig, buildFromSpec(spec, {quality}) → Rig,
+//          mergeSpec(base, costumeModel) → ModelSpec, BODY_TYPES, QUALITIES, resolveQuality, triCount(root), ready (Promise).
 //
 // Rig layout (see CONTRACT.md):
 //   root (feet at y=0, facing +Z) → scaler (uniform scale = spec.height / natural height) → hips → spine → chest → neck → head
@@ -11,11 +13,28 @@
 // (scale.z = -1 on elL/elR/knL/knR). Result: only armL/armR/legL/legR have a mirrored local frame (local +Z = world back);
 // shoulders, elbows/forearms, hands, knees/shins, feet, weapons and the whole torso/head use the normal frame
 // (+Y up, +Z forward, +X = the hero's left). Spine/chest/neck/head: positive X leans forward.
-// All bone-local sizes are in "reference units" (the unscaled ~1.85 m figure); see rig.dims for useful measurements.
+// All bone-local sizes are in "reference units" (the unscaled ~1.85 m figure); see rig.dims for useful measurements
+// (rig.dims.face holds eye/mouth/nose anchors in head-bone space for face.js).
+//
+// Quality / LOD: opts.quality ('low'|'medium'|'high'|'ultra', default globalThis.__NL_QUALITY || 'high').
+//   low ≈ 4-6k tris (mitten hands, no detail maps), medium ≈ 12-15k (2-segment fingers, color+normal maps),
+//   high ≈ 22-28k body tris (3-segment fingers + thumb, roughness maps, clearcoat eyes/visors).
+// Integrations (all optional): face.js buildFace(rig, spec) → when it sets rig.faceRig, the built-in eyes/brows/mouth
+// (rig.faceBasic) are removed; secondary.js addHair(rig, style, color) → replaces the built-in fallback hair;
+// parts.js addPart(rig, part, colors) for every spec part (v2 part types are delegated by parts.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { mat, glowMat, colorOf, shade, geo, starTexture, beginMatScope, endMatScope } from './materials.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mat, glowMat, colorOf, shade, geo, starTexture, beginMatScope, endMatScope, resolveQuality as resolveQ, DEFAULTS, patchRimShader, RIM } from './materials.js';
 import * as Parts from './parts.js';
+// face.js / secondary.js are optional peers: loaded through a guarded dynamic import so a missing file never breaks the
+// build or Node tests (esbuild bundles them when present; in the bundle they resolve on the first microtask).
+let Face = {}, Sec = {};
+/** Resolves once the optional peer modules (face.js, secondary.js) are loaded or known to be missing. */
+export const ready = Promise.all([
+  (async () => { try { Face = await import('./face.js'); } catch (e) { /* optional peer */ } })(),
+  (async () => { try { Sec = await import('./secondary.js'); } catch (e) { /* optional peer */ } })(),
+]);
 
 // ---------------------------------------------------------------- body proportions (reference units ≈ meters)
 const BASE = {
@@ -51,39 +70,208 @@ const BODIES = {
     radius: 0.55, defHeight: 1.95 },
 };
 export const BODY_TYPES = Object.keys(BODIES);
+export const QUALITIES = ['low', 'medium', 'high'];
+/** 'low' | 'medium' | 'high' from any quality value (default globalThis.__NL_QUALITY || 'high'; 'ultra' → 'high'). */
+export const resolveQuality = (q) => resolveQ(q);
 
-// Head part types that replace the default hair.
+// Head size multiplier per body (heads read too small on the bulky silhouettes otherwise).
+const HEAD_K = { athletic: 1.12, slim: 1.1, heavy: 1.12, brute: 1.17, giant: 1.15, cosmic: 1.1, beast: 1.12, robot: 1.1 };
+// Head shape tuning per body (jaw width factor, chin forward, cheekbones, brow ridge).
+const HEADP = {
+  athletic: { jaw: 1, chin: 0.06, cheek: 0.035, brow: 0.035 }, slim: { jaw: 0.92, chin: 0.05, cheek: 0.04, brow: 0.025 },
+  heavy: { jaw: 1.15, chin: 0.05, cheek: 0.03, brow: 0.035 }, brute: { jaw: 1.25, chin: 0.08, cheek: 0.04, brow: 0.06 },
+  giant: { jaw: 1.15, chin: 0.07, cheek: 0.035, brow: 0.05 }, cosmic: { jaw: 0.9, chin: 0.04, cheek: 0.05, brow: 0.02 },
+  beast: { jaw: 1.3, chin: 0.09, cheek: 0.05, brow: 0.09 }, robot: { jaw: 1, chin: 0, cheek: 0, brow: 0 },
+};
+
+// LOD: radial segments of limb tubes, ring density, cap rings, head sphere, sphere density, finger segments (0 = mitten).
+const LOD = {
+  low: { radial: 8, ring: 0.4, cap: 2, head: [14, 10], sph: 0.5, fseg: 0, fr: 0, torso: 12, rbox: false },
+  medium: { radial: 14, ring: 0.7, cap: 3, head: [28, 20], sph: 0.8, fseg: 2, fr: 6, torso: 20, rbox: false },
+  high: { radial: 22, ring: 1, cap: 3, head: [36, 26], sph: 1, fseg: 3, fr: 8, torso: 28, rbox: true },
+};
+
+// Head part types that replace the default hair (v1 + v2 lists).
 const HEAD_COVER = new Set(['helmet_full', 'helmet_visor', 'helmet_wolf', 'helmet_samurai', 'mask_full', 'hood', 'hair_long', 'hair_spiky',
-  'hair_bun', 'flame_head', 'crystal_head']);
+  'hair_bun', 'flame_head', 'crystal_head', 'helmet_knight', 'helmet_bug', 'helmet_tech_full', 'skull_helm', 'hood_tech', 'hat_wizard']);
+// spec.surface → material kind of the main suit
+const SURFACE = { fabric: 'suit', suit: 'suit', carbon: 'carbon', metal: 'metal', scales: 'scales', leather: 'leather', hex: 'armor', armor: 'armor' };
 
 const DEFAULT_SPEC = { body: 'athletic', height: 1.85, colors: { primary: '#2d4a8a', secondary: '#c8d0dc', accent: '#ffc640', skin: '#d9a27c', glow: '#6ee8ff' }, parts: [] };
+
+// ---------------------------------------------------------------- small math helpers
+const TAU = Math.PI * 2;
+const f3 = (v) => (Math.round(v * 1000) / 1000).toFixed(3);
+const sstep = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const fin = (v, d) => (Number.isFinite(v) ? v : d);
 
 // ---------------------------------------------------------------- shared geometries
 const sph = (w = 14, h = 10) => geo(`sph${w}x${h}`, () => new THREE.SphereGeometry(1, w, h));
 const box = () => geo('box1', () => new THREE.BoxGeometry(1, 1, 1));
+const rbox = () => geo('rbox1', () => new RoundedBoxGeometry(1, 1, 1, 2, 0.12));
 const cyl = (n = 12) => geo(`cyl${n}`, () => new THREE.CylinderGeometry(1, 1, 1, n, 1));
-const capHair = () => geo('hairCap', () => new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5));
-const torus = (n = 16) => geo(`tor${n}`, () => new THREE.TorusGeometry(1, 0.12, 6, n));
-const f3 = (v) => (Math.round(v * 1000) / 1000).toFixed(3);
+const capHair = (w = 16, h = 8) => geo(`hairCap${w}x${h}`, () => new THREE.SphereGeometry(1, w, h, 0, Math.PI * 2, 0, Math.PI * 0.5));
+const lidGeo = (w, h) => geo(`lid${w}x${h}`, () => new THREE.SphereGeometry(1, w, h, 0, Math.PI * 2, 0, Math.PI * 0.42));
+const torus = (n = 16, r = 6) => geo(`tor${n}x${r}`, () => new THREE.TorusGeometry(1, 0.12, r, n));
+const coneDown = (n = 6) => geo(`coneDown${n}`, () => { const g = new THREE.ConeGeometry(1, 1, n, 1); g.rotateX(Math.PI); g.translate(0, -0.5, 0); return g; });
 
-/** Smooth tapered limb along -Y from 0 to -len (rounded caps). bulge adds muscle mass around bulgeAt (0..1). */
-function limbGeo(len, r0, r1, bulge = 0, bulgeAt = 0.4, radial = 11) {
-  return geo(`limb:${f3(len)}:${f3(r0)}:${f3(r1)}:${f3(bulge)}:${f3(bulgeAt)}:${radial}`, () => {
-    const pts = [];
-    // built bottom → top (increasing y) so lathe normals face outward
-    for (let i = 0; i <= 3; i++) { const a = Math.PI - (i / 3) * (Math.PI / 2); pts.push(new THREE.Vector2(r1 * Math.sin(a), -len + r1 * 0.75 * Math.cos(a))); }
-    for (let i = 7; i >= 1; i--) {
-      const t = i / 8, r = r0 + (r1 - r0) * t + bulge * Math.exp(-Math.pow((t - bulgeAt) / 0.3, 2));
-      pts.push(new THREE.Vector2(r, -t * len));
+/** Average normals of coincident vertices (UV seams, poles) so generated surfaces shade without visible seams. */
+function smoothCoincident(g) {
+  const p = g.attributes.position, n = g.attributes.normal;
+  if (!p || !n) return g;
+  const map = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const k = Math.round(p.getX(i) * 1e5) + ',' + Math.round(p.getY(i) * 1e5) + ',' + Math.round(p.getZ(i) * 1e5);
+    let l = map.get(k); if (!l) { l = []; map.set(k, l); } l.push(i);
+  }
+  const v = new THREE.Vector3();
+  for (const l of map.values()) {
+    if (l.length < 2) continue;
+    v.set(0, 0, 0);
+    for (const i of l) v.x += n.getX(i), v.y += n.getY(i), v.z += n.getZ(i);
+    if (v.lengthSq() < 1e-12) continue;
+    v.normalize();
+    for (const i of l) n.setXYZ(i, v.x, v.y, v.z);
+  }
+  n.needsUpdate = true;
+  return g;
+}
+
+/** Hermite spline through control rows [t, f, b, o, i] (column idx 1..4). */
+function spline(ctrl, t, idx) {
+  const n = ctrl.length;
+  if (n === 1 || t <= ctrl[0][0]) return ctrl[0][idx];
+  if (t >= ctrl[n - 1][0]) return ctrl[n - 1][idx];
+  let k = 0; while (k < n - 2 && t > ctrl[k + 1][0]) k++;
+  const p1 = ctrl[k], p2 = ctrl[k + 1], p0 = ctrl[k - 1] || p1, p3 = ctrl[k + 2] || p2;
+  const h = Math.max(1e-6, p2[0] - p1[0]), u = (t - p1[0]) / h;
+  const m1 = (p2[idx] - p0[idx]) / Math.max(1e-6, p2[0] - p0[0]) * h;
+  const m2 = (p3[idx] - p1[idx]) / Math.max(1e-6, p3[0] - p1[0]) * h;
+  const u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * p1[idx] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[idx] + (u3 - u2) * m2;
+}
+/**
+ * Tube surface radius at length fraction t (0 = top) and anatomical angle th (0 = front, +π/2 = outward/lateral, ±π = back,
+ * -π/2 = inward/medial). Cross-section = 4-quadrant ellipse (front, back, out, in) + gaussian muscle bumps.
+ * bump = [angle, t, angularWidth, lengthWidth, height, lengthWidthAbove?]
+ */
+function tubeR(T, t, th) {
+  const s = Math.sin(th), c = Math.cos(th);
+  const ax = Math.max(1e-4, spline(T.ctrl, t, s >= 0 ? 3 : 4)), az = Math.max(1e-4, spline(T.ctrl, t, c >= 0 ? 1 : 2));
+  let r = 1 / Math.sqrt((s / ax) * (s / ax) + (c / az) * (c / az));
+  for (const b of T.bumps) {
+    let d = th - b[0]; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const l = (t < b[1] && b[5]) ? b[5] : b[3];
+    const e = (d / b[2]) * (d / b[2]) + ((t - b[1]) / l) * ((t - b[1]) / l);
+    if (e < 12) r += b[4] * Math.exp(-e);
+  }
+  if (T.fade) for (const f of T.fade) r *= 1 - f[2] * sstep(f[0], f[1], t); // overlap fade: tuck a segment end under its neighbour
+  return Math.max(r, 0.002) + (T.inflate || 0);
+}
+/** Normalised tube description (also the geometry cache key). */
+function T_(o) {
+  return { len: o.len, radial: Math.max(3, o.radial | 0), rings: Math.max(2, o.rings | 0), ctrl: o.ctrl.map(r => (r.length >= 5 ? r : [r[0], r[1], r[2], r[3], r[3]])), bumps: o.bumps || [], fs: o.fs ?? 1, os: o.os ?? 1,
+    capT: o.capT || 0, capB: o.capB || 0, capSeg: Math.max(1, o.capSeg || 3), inflate: o.inflate || 0, t0: o.t0 ?? 0, t1: o.t1 ?? 1,
+    arc: o.arc || null, flatB: o.flatB ?? null, fade: o.fade && o.fade.length ? o.fade : null };
+}
+const tKey = (T) => JSON.stringify(T, (k, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v));
+/**
+ * Build (cached) the tube mesh along -Y from y = -t0*len to -t1*len (+ rounded caps). fs/os = sign of local Z for "front" and of
+ * local X for "outward" (mirrored limb frames). arc = [a0, a1] builds an open conforming panel patch instead (suit stripes).
+ */
+function tubeGeo(T) {
+  return geo('tube:' + tKey(T), () => {
+    const R = T.radial, len = T.len, arc = T.arc;
+    const rows = [];
+    const capT = arc ? 0 : T.capT, capB = arc ? 0 : T.capB, nc = T.capSeg;
+    if (capT > 0) for (let j = 0; j < nc; j++) { const a = (Math.PI / 2) * (j / nc); rows.push({ y: -T.t0 * len + capT * Math.cos(a), t: T.t0, k: Math.sin(a) }); }
+    for (let j = 0; j <= T.rings; j++) { const t = T.t0 + (T.t1 - T.t0) * j / T.rings; rows.push({ y: -t * len, t, k: 1 }); }
+    if (capB > 0) for (let j = 1; j <= nc; j++) { const a = (Math.PI / 2) * (1 - j / nc); rows.push({ y: -T.t1 * len - capB * Math.cos(a), t: T.t1, k: Math.sin(a) }); }
+    const cols = R + 1, pos = new Float32Array(rows.length * cols * 3), uv = new Float32Array(rows.length * cols * 2);
+    let pi = 0, ui = 0;
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j];
+      for (let c = 0; c < cols; c++) {
+        const th = arc ? arc[0] + (arc[1] - arc[0]) * c / R : Math.PI + TAU * c / R; // closed tubes start at the back (UV seam hidden)
+        const r = tubeR(T, row.t, th) * row.k;
+        let fr = Math.cos(th) * r;
+        if (T.flatB != null && fr < -T.flatB) fr = -T.flatB;
+        pos[pi++] = T.os * Math.sin(th) * r; pos[pi++] = row.y; pos[pi++] = T.fs * fr;
+        uv[ui++] = c / R; uv[ui++] = 1 - j / Math.max(1, rows.length - 1);
+      }
     }
-    for (let i = 0; i <= 3; i++) { const a = Math.PI / 2 - (i / 3) * (Math.PI / 2); pts.push(new THREE.Vector2(Math.max(0, r0 * Math.sin(a)), r0 * 0.75 * Math.cos(a))); }
-    pts[0].x = 0; pts[pts.length - 1].x = 0;
-    return new THREE.LatheGeometry(pts, radial);
+    const idx = [], flip = T.fs * T.os < 0;
+    for (let j = 0; j < rows.length - 1; j++) for (let c = 0; c < R; c++) {
+      const a = j * cols + c, b = a + cols;
+      if (!flip) idx.push(a, b, a + 1, a + 1, b, b + 1); else idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return smoothCoincident(g);
   });
 }
-/** Lathe from an explicit [r, y] profile (bottom → top). */
-function profileGeo(key, prof, radial = 18) {
-  return geo('prof:' + key, () => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), radial));
+/** Point on a tube surface in the bone frame: [x, y, z] (+ off along the outward radial direction). */
+function tubePt(T, t, th, off = 0, y0 = 0) {
+  const r = tubeR(T, t, th) + off;
+  return [T.os * Math.sin(th) * r, y0 - t * T.len, T.fs * Math.cos(th) * r];
+}
+const avgR = (T, t) => [(tubeR(T, t, Math.PI / 2) + tubeR(T, t, -Math.PI / 2)) / 2, (tubeR(T, t, 0) + tubeR(T, t, Math.PI)) / 2];
+
+/** Light rounded segment along -Y (fingers): 6 profile points. */
+function segGeo(len, r0, r1, radial) {
+  return geo(`seg:${f3(len)}:${f3(r0 * 10)}:${f3(r1 * 10)}:${radial}`, () => {
+    const pts = [[0, -len - r1 * 0.85], [r1 * 0.72, -len - r1 * 0.55], [r1, -len], [r0, 0], [r0 * 0.72, r0 * 0.55], [0, r0 * 0.85]];
+    return smoothCoincident(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), radial));
+  });
+}
+
+/** Sculpted head: unit direction → position (head-radius units, head center at origin). */
+function headShape(x, y, z, P) {
+  let X = x * 0.9, Y = y * 1.04, Z = z * 0.98;
+  if (z < 0) { Z *= 1 + 0.07 * -z; Y += 0.04 * -z * Math.max(0, y); }                    // fuller occiput
+  const low = sstep(0.05, -0.9, y), front = Math.max(0, z);
+  X *= 1 - low * (0.3 - 0.14 * (P.jaw - 1)) * (0.55 + 0.45 * front);                    // jaw → chin taper
+  if (z > 0) Z += P.chin * sstep(-0.35, -0.95, y) * z * (1 - Math.min(1, Math.abs(x)));   // chin forward
+  if (y < -0.5 && z < 0.3) Y *= 1 - 0.16 * sstep(0.3, -0.7, z) * sstep(-0.5, -1, y);     // under-skull toward the neck
+  if (z > 0.55) Z -= 0.07 * ((z - 0.55) / 0.45) * (1 - Math.min(1, Math.abs(x))) * (1 - low * 0.5); // flatter face plane
+  const g = (cx, cy, cz, wx, wy, wz, h) => h * Math.exp(-(((x - cx) / wx) ** 2 + ((y - cy) / wy) ** 2 + ((z - cz) / wz) ** 2));
+  let k = 1;
+  for (const sx of [1, -1]) {
+    k += g(sx * 0.6, -0.12, 0.78, 0.26, 0.2, 0.3, P.cheek);       // cheekbones
+    k += g(sx * 0.36, 0.05, 0.93, 0.17, 0.14, 0.2, -0.045);       // eye sockets
+    k += g(sx * 0.92, 0.22, 0.32, 0.25, 0.3, 0.3, -0.025);        // temples
+  }
+  k += g(0, 0.24, 0.97, 0.55, 0.11, 0.25, P.brow);                // brow ridge
+  k += g(0, -0.6, 0.85, 0.35, 0.2, 0.3, P.chin * 0.4);            // chin mass
+  return [X * k, Y * k, Z * k];
+}
+function headGeo(bodyType, P, ws, hs) {
+  return geo(`head:${bodyType}:${ws}x${hs}`, () => {
+    const g = new THREE.SphereGeometry(1, ws, hs);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const r = headShape(p.getX(i), p.getY(i), p.getZ(i), P); p.setXYZ(i, r[0], r[1], r[2]); }
+    g.computeVertexNormals();
+    return smoothCoincident(g);
+  });
+}
+/** Flat sole following the foot tube footprint (extruded downward from y=0 by depth). */
+function soleGeo(T, sx, L0, depth, margin) {
+  return geo(`sole:${tKey(T)}:${sx}:${f3(L0)}:${f3(depth)}`, () => {
+    const pts = [], n = 10, len = T.len;
+    const ro = (t) => tubeR(T, t, Math.PI / 2) + margin, ri = (t) => tubeR(T, t, -Math.PI / 2) + margin;
+    for (let j = 0; j <= n; j++) { const t = j / n; pts.push([ro(t), -L0 + t * len]); }
+    for (let j = 1; j < 6; j++) { const a = (j / 6) * Math.PI; pts.push([Math.cos(a) * (a < Math.PI / 2 ? ro(1) : ri(1)), -L0 + len + Math.sin(a) * (T.capB * 0.95 + margin)]); }
+    for (let j = n; j >= 0; j--) { const t = j / n; pts.push([-ri(t), -L0 + t * len]); }
+    for (let j = 1; j < 6; j++) { const a = Math.PI + (j / 6) * Math.PI; pts.push([Math.cos(a) * (a > 1.5 * Math.PI ? ro(0) : ri(0)), -L0 + Math.sin(a) * (T.capT * 0.95 + margin)]); }
+    const shape = new THREE.Shape(pts.map(([lx, z]) => new THREE.Vector2(sx * lx, z)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 2 });
+    g.rotateX(Math.PI / 2);
+    g.computeVertexNormals();
+    return g;
+  });
 }
 /** Hexagonal prism limb (robot) from 0 to -len. */
 function prismGeo(len, r0, r1, n = 6) {
@@ -100,79 +288,176 @@ function emblemGeo() {
     ring.closePath();
     for (let i = 5; i >= 0; i--) { const a = i * Math.PI / 3 + Math.PI / 6; const x = Math.cos(a), y = Math.sin(a); i === 5 ? hole.moveTo(x * 0.98, y * 0.98) : hole.lineTo(x * 0.98, y * 0.98); }
     hole.closePath(); ring.holes.push(hole);
-    const g = mergeGeometries([new THREE.ExtrudeGeometry(star, { depth: 0.22, bevelEnabled: false }), new THREE.ExtrudeGeometry(ring, { depth: 0.14, bevelEnabled: false })]);
-    return g;
+    return mergeGeometries([new THREE.ExtrudeGeometry(star, { depth: 0.22, bevelEnabled: false }), new THREE.ExtrudeGeometry(ring, { depth: 0.14, bevelEnabled: false })]);
   });
 }
 
 // ---------------------------------------------------------------- spec helpers
-/** Merge a costume's partial model over the base model. `parts` replaces, `addParts` appends, `colors` merges. */
+/** Costume color expressions: 'hue:+40' (degrees), 'light:+0.2' / 'light:-0.3', 'sat:+0.2', 'swap:secondary'. Hex passes through. */
+function colorExpr(v, baseHex, bc) {
+  if (typeof v !== 'string' || v[0] === '#' || !v.includes(':')) return v;
+  const i = v.indexOf(':'), op = v.slice(0, i).trim(), arg = v.slice(i + 1).trim();
+  const base = baseHex || '#888888';
+  try {
+    if (op === 'swap') return bc[arg] || DEFAULTS[arg] || base;
+    const n = parseFloat(arg); if (!Number.isFinite(n)) return base;
+    if (op === 'light') return shade(base, Math.max(-1, Math.min(1, n)));
+    const c = new THREE.Color(base), hsl = {}; c.getHSL(hsl);
+    if (op === 'hue') c.setHSL((((hsl.h + n / 360) % 1) + 1) % 1, hsl.s, hsl.l);
+    else if (op === 'sat') c.setHSL(hsl.h, Math.max(0, Math.min(1, hsl.s + n)), hsl.l);
+    else return base;
+    return '#' + c.getHexString();
+  } catch (e) { return base; }
+}
+/**
+ * Merge a costume's partial model over the base model. `parts` replaces, `addParts` appends, `colors` merges (values may be
+ * color expressions, see colorExpr). v2 extras: `removeParts:[type]` drops base parts, `heightMul` scales height, `hair`, `surface`.
+ */
 export function mergeSpec(base, costumeModel) {
   const b = base || DEFAULT_SPEC, c = costumeModel || {};
   const out = { ...b, ...c };
-  out.colors = { ...(b.colors || {}), ...(c.colors || {}) };
-  const parts = Array.isArray(c.parts) ? c.parts : (b.parts || []);
-  out.parts = parts.map(p => ({ ...p }));
-  if (Array.isArray(c.addParts)) out.parts.push(...c.addParts.map(p => ({ ...p })));
-  delete out.addParts;
+  const bc = b.colors || {};
+  out.colors = { ...bc };
+  for (const [k, v] of Object.entries(c.colors || {})) out.colors[k] = colorExpr(v, bc[k] || DEFAULTS[k], bc);
+  let parts = (Array.isArray(c.parts) ? c.parts : (b.parts || [])).filter(Boolean).map(p => ({ ...p }));
+  if (Array.isArray(c.removeParts) && c.removeParts.length) {
+    const rm = new Set(c.removeParts.map(r => (typeof r === 'string' ? r : r && r.type)));
+    parts = parts.filter(p => !rm.has(p.type));
+  }
+  if (Array.isArray(c.addParts)) parts.push(...c.addParts.filter(Boolean).map(p => ({ ...p })));
+  out.parts = parts;
+  const hm = Number(c.heightMul);
+  if (Number.isFinite(hm) && hm > 0) out.height = (Number(c.height ?? b.height) || DEFAULT_SPEC.height) * hm;
+  delete out.addParts; delete out.removeParts; delete out.heightMul;
   return out;
 }
 
-/** Build the rig for a hero definition and costume id (falls back to base costume / default spec). */
-export function buildHero(heroDef, costumeId = 'base') {
-  if (!heroDef || typeof heroDef !== 'object') { console.warn('[humanoid] buildHero: heroDef missing', heroDef); return buildFromSpec(DEFAULT_SPEC); }
-  const costume = (heroDef.costumes || []).find(c => c.id === costumeId) || null;
+/** Build the rig for a hero definition and costume id (falls back to base costume / default spec). opts: {quality}. */
+export function buildHero(heroDef, costumeId = 'base', opts = {}) {
+  if (costumeId && typeof costumeId === 'object') { opts = costumeId; costumeId = 'base'; }
+  if (!heroDef || typeof heroDef !== 'object') { console.warn('[humanoid] buildHero: heroDef missing', heroDef); return buildFromSpec(DEFAULT_SPEC, opts); }
+  let costume = null;
+  try { costume = (heroDef.costumes || []).find(c => c && c.id === costumeId) || null; } catch (e) { costume = null; }
   const baseModel = heroDef.model || DEFAULT_SPEC;
   const spec = costume && costume.model ? mergeSpec(baseModel, costume.model) : mergeSpec(baseModel, null);
-  const rig = buildFromSpec(spec);
+  const rig = buildFromSpec(spec, opts);
   rig.heroId = heroDef.id; rig.costumeId = costume ? costume.id : 'base';
   rig.fxColor = costume?.fxColor || spec.colors.glow;
   rig.root.name = 'hero_' + (heroDef.id || 'x');
   return rig;
 }
 
+/** Visible triangle count of an object tree. */
+export function triCount(root) {
+  let n = 0;
+  root?.traverse?.(o => { if (o.isMesh && o.visible && o.geometry) { const g = o.geometry; n += (g.index ? g.index.count : (g.attributes.position?.count || 0)) / 3; } });
+  return n;
+}
+
 // ---------------------------------------------------------------- main builder
-/** Build a Rig from a ModelSpec. Never throws on bad data (falls back to defaults). */
-export function buildFromSpec(specIn) {
+const DOWN = new THREE.Vector3(0, -1, 0), UPV = new THREE.Vector3(0, 1, 0);
+// finger layout (hand frame, reference units at handS = 1): z offset, length factor, radius, knuckle height offset
+const FING = [{ z: 0.026, l: 1.0, r: 0.0095, y: 0.004 }, { z: 0.009, l: 1.08, r: 0.0098, y: 0 }, { z: -0.008, l: 1.0, r: 0.0092, y: 0.002 }, { z: -0.024, l: 0.8, r: 0.0082, y: 0.008 }];
+const THUMB = [[-0.012, -0.014, 0.03], [0.006, -0.036, 0.046], [0.028, -0.05, 0.043], [0.044, -0.053, 0.025]];
+
+// ---------------------------------------------------------------- low-quality edge lift for near-black rigs
+// On 'low' (Lambert, no environment map, no high-only fresnel) very dark suits (shadow faction: m_golge, e_golge_sovalye,
+// e_buyucu...) read as black holes. Rigs whose PRIMARY colour is near-black get a faint fresnel edge (materials.js
+// patchRimShader, works on Lambert/Phong/Standard) on their own dark lit materials, tinted by the rig's glow colour.
+// Zero geometry / draw-call cost; one shared program variant. Gate: primary AND secondary near-black (whole silhouette
+// dark); normal-coloured heroes are untouched. buildFromSpec opts.darkRim: true forces it, false disables it.
+export const DARK_RIM = { primaryL: 0.022, secondaryL: 0.05, matL: 0.06, k: 0.2 };
+const DARK_RIM_TINT = new THREE.Color(0.8, 0.84, 0.95);
+const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+function darkRimKey() { return 'nlrim1'; }
+function lowDarkRim(rig, colors, force) {
+  let pc, sl = 1;
+  try { pc = new THREE.Color(colorOf(colors, 'primary')); sl = lumOf(new THREE.Color(colorOf(colors, 'secondary'))); } catch (e) { return; }
+  const pl = lumOf(pc);
+  // auto: only when the whole silhouette is near-black (primary AND secondary dark); opts.darkRim true/false forces it
+  if (!force && !(pl < DARK_RIM.primaryL && sl < DARK_RIM.secondaryL)) return;
+  let gc; try { gc = new THREE.Color(colorOf(colors, 'glow')); } catch (e) { gc = new THREE.Color(0.6, 0.6, 0.8); }
+  const gl = Math.max(1e-3, Math.max(gc.r, gc.g, gc.b));
+  const tint = gc.clone().multiplyScalar(1 / gl).lerp(DARK_RIM_TINT, 0.45);
+  const k = DARK_RIM.k * (0.6 + 0.4 * Math.max(0, 1 - pl / DARK_RIM.primaryL));
+  let n = 0;
+  for (const m of rig.materials) {
+    const u = m && m.userData;
+    if (!u || u.glow || u.rim != null || u.lowRim != null || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) continue;
+    if (!(u.rigOwned || u.partOwned) || u.kind === 'eye' || m.transparent || m.side === THREE.BackSide || !m.color) continue;
+    if (!(m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial)) continue;
+    const ml = lumOf(m.color);
+    if (!(ml < DARK_RIM.matL)) continue;
+    const uc = { value: tint.clone().multiplyScalar(k * (0.55 + 0.45 * (1 - ml / DARK_RIM.matL))) };
+    m.onBeforeCompile = (shader) => {
+      shader.uniforms.nlRimColor = uc; shader.uniforms.nlRimK = RIM;
+      shader.fragmentShader = patchRimShader(shader.fragmentShader);
+    };
+    m.customProgramCacheKey = darkRimKey;
+    u.lowRim = Math.round(uc.value.r * 1000) / 1000;
+    n++;
+  }
+  rig.lowRim = n;
+}
+
+/** Build a Rig from a ModelSpec. Never throws on bad data (falls back to defaults). opts: {quality}. */
+export function buildFromSpec(specIn, opts = {}) {
   const spec = mergeSpec(DEFAULT_SPEC, specIn || {});
+  const quality = resolveQ(opts && opts.quality);
+  const L = LOD[quality] || LOD.high;
   const bodyType = BODIES[spec.body] ? spec.body : 'athletic';
   if (!BODIES[spec.body]) console.warn('[humanoid] unknown body type', spec.body);
   const D = { ...BASE, ...BODIES[bodyType] };
+  // stylized-realistic proportions (gfx v3): ~12% larger heads (brute/giant a bit more), slightly larger hands & necks
+  D.headR *= HEAD_K[bodyType] || 1.12; D.handS *= 1.06; D.neckR *= 1.04;
   const robot = bodyType === 'robot', cosmic = bodyType === 'cosmic', beast = bodyType === 'beast';
+  const armored = bodyType === 'heavy' || bodyType === 'brute' || bodyType === 'giant';
   let height = Number(spec.height); if (!isFinite(height) || height <= 0) height = D.defHeight;
   height = Math.min(4.5, Math.max(1.0, height));
   const C = spec.colors;
   const col = (k) => colorOf(C, k);
+  const R = L.radial, CS = L.cap, rr = (n) => Math.max(2, Math.round(n * L.ring));
+  const sphQ = (w, h) => sph(Math.max(5, Math.round(w * L.sph)), Math.max(4, Math.round(h * L.sph)));
+  const bx = () => (L.rbox ? rbox() : box());
 
-  const scope = beginMatScope();
+  const scope = beginMatScope({ quality });
   let rig;
   try {
-    // ---------------- materials (per-rig scope)
+    // ---------------- materials (per-rig scope; kinds pick detail maps in materials.js)
     const M = {};
+    const suitKind = SURFACE[spec.surface] || (beast ? 'leather' : 'suit');
+    const secKind = robot ? 'carbon' : beast ? 'scales' : armored ? 'armor' : 'leather';
     if (cosmic) {
       M.suit = mat(col('primary'), { emissive: '#ffffff', emissiveMap: starTexture(), emissiveIntensity: 2.2, opacity: 0.84, depthWrite: true, rough: 0.3, metal: 0.1 });
       M.suit2 = mat(shade(col('primary'), 0.12), { emissive: col('glow'), emissiveIntensity: 0.35, opacity: 0.84, depthWrite: true, rough: 0.3 });
-      M.skin = mat(col('skin'), { emissive: col('glow'), emissiveIntensity: 0.45, rough: 0.35 });
+      M.skin = mat(col('skin'), { emissive: col('glow'), emissiveIntensity: 0.45, rough: 0.35, kind: 'skin' });
     } else if (robot) {
-      M.suit = mat(col('primary'), { metal: 0.75, rough: 0.35, flat: true });
-      M.suit2 = mat(shade(col('primary'), 0.1), { metal: 0.75, rough: 0.3, flat: true });
-      M.skin = mat(col('skin'), { metal: 0.6, rough: 0.35, flat: true });
+      M.suit = mat(col('primary'), { kind: SURFACE[spec.surface] || 'metal', metal: 0.75, rough: 0.35, flat: true });
+      M.suit2 = mat(shade(col('primary'), 0.1), { kind: 'metal', metal: 0.75, rough: 0.3, flat: true });
+      M.skin = mat(col('skin'), { kind: 'metal', metal: 0.6, rough: 0.35, flat: true });
     } else {
-      M.suit = mat(col('primary'), { metal: 0.18, rough: 0.5 });
-      M.suit2 = mat(shade(col('primary'), 0.08), { metal: 0.18, rough: 0.45 });
-      M.skin = mat(col('skin'), { metal: 0, rough: 0.62 });
+      M.suit = mat(col('primary'), { kind: suitKind });
+      M.suit2 = mat(shade(col('primary'), 0.07), { kind: suitKind });
+      M.skin = mat(col('skin'), { kind: 'skin' });
     }
-    M.sec = mat(col('secondary'), { metal: robot ? 0.8 : 0.3, rough: robot ? 0.3 : 0.45, flat: robot });
-    M.acc = mat(col('accent'), { metal: 0.7, rough: 0.3 });
+    M.sec = mat(col('secondary'), robot ? { kind: secKind, metal: 0.8, rough: 0.3, flat: true } : { kind: secKind });
+    M.acc = mat(col('accent'), { kind: 'metal', metal: 0.7, rough: 0.3 });
     M.emblem = glowMat(col('accent'), 1.5);
     M.glow = glowMat(col('glow'), 2.2);
-    M.sole = mat(shade(col('secondary'), -0.65), { rough: 0.8 });
-    M.joint = mat(shade(col('secondary'), -0.45), { metal: 0.85, rough: 0.35 });
-    M.hair = mat(col('hair'), { rough: 0.85 });
-    M.eyeW = mat('#f6f4ef', { rough: 0.3 });
-    M.iris = beast ? glowMat(col('glow'), 1.6) : mat(C.eye || '#3a2a1f', { rough: 0.25 });
-    M.mouth = mat(shade(col('skin'), -0.35), { rough: 0.7 });
-    M.brow = mat(shade(col('hair'), -0.1), { rough: 0.85 });
+    // robot visor screen: lit glossy glass with a moderate self-light (tone-mapped), not a 2.2 bloom slab that whites out;
+    // face.js puts the two eye cores on top of it (it only re-dims glow materials, so this one is left as is)
+    M.visor = mat(shade(col('glow'), -0.62), { kind: 'visor', emissive: col('glow'), emissiveIntensity: 0.72, metal: 0.35, rough: 0.08 });
+    M.visor.userData.visor = true;
+    M.sole = mat(shade(col('secondary'), -0.65), { kind: 'leather', rough: 0.8 });
+    M.joint = mat(shade(col('secondary'), -0.45), { kind: 'metal', metal: 0.85, rough: 0.35 });
+    M.hair = mat(col('hair'), { kind: 'hair', side: 'double' });
+    M.eyeW = mat('#f6f4ef', { kind: 'eye' });
+    M.iris = beast ? glowMat(col('glow'), 1.6) : mat(C.eye || '#3a2a1f', { kind: 'eye', rough: 0.2 });
+    M.pupil = mat('#08080a', { kind: 'eye', rough: 0.1 });
+    M.mouth = mat(shade(col('skin'), -0.55), { rough: 0.7 });
+    M.lip = mat('#' + new THREE.Color(col('skin')).lerp(new THREE.Color('#a8504a'), 0.28).getHexString(), { kind: 'skin', rough: 0.42 });
+    M.brow = mat(shade(col('hair'), -0.1), { kind: 'hair' });
+    M.claw = mat('#e9e2cf', { rough: 0.3, metal: 0.1 });
 
     // ---------------- skeleton
     const root = new THREE.Group(); root.name = 'rig';
@@ -200,214 +485,380 @@ export function buildFromSpec(specIn) {
       B['foot' + s] = node('foot' + s, B['kn' + s], 0, -D.shin, 0);
     }
 
-    // ---------------- mesh collection (merged per bone per material at the end → few draw calls)
-    const pending = [];
+    // ---------------- mesh collection (merged per bone per material → few draw calls)
+    let pending = [];
     const P = (bone, g, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => pending.push({ bone, g, m, x, y, z, sx, sy, sz, rx, ry, rz });
-    const S = (bone, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, seg) => P(bone, seg || sph(), m, x, y, z, sx, sy, sz, rx, ry, rz);
-    const mu = D.muscle;
+    const S = (bone, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, seg) => P(bone, seg || sphQ(14, 10), m, x, y, z, sx, sy, sz, rx, ry, rz);
+    const tube = (bone, m, T, x = 0, y = 0, z = 0) => P(bone, tubeGeo(T), m, x, y, z);
+    const vdir = new THREE.Vector3();
+    /** rounded segment from a to b (bone space). */
+    const segTo = (bone, m, a, b, r0, r1, radial) => {
+      vdir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const len = vdir.length(); if (len < 1e-5) return; vdir.multiplyScalar(1 / len);
+      pending.push({ bone, g: segGeo(len, r0, r1, radial), m, x: a[0], y: a[1], z: a[2], sx: 1, sy: 1, sz: 1, q: new THREE.Quaternion().setFromUnitVectors(DOWN, vdir) });
+    };
+    /** primitive (unit sphere/box/cone…) stretched between a and b: local Y along a→b, cross-section (r1 → X, r2 → Z). */
+    const spanTo = (bone, g, m, a, b, r1, r2, atStart = false) => {
+      vdir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const len = vdir.length(); if (len < 1e-5) return; vdir.multiplyScalar(1 / len);
+      const q = new THREE.Quaternion().setFromUnitVectors(atStart ? DOWN : UPV, vdir);
+      const c = atStart ? a : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+      pending.push({ bone, g, m, x: c[0], y: c[1], z: c[2], sx: r1, sy: atStart ? len : len / 2, sz: r2, q });
+    };
+    const mu = D.muscle, m1 = Math.min(2, Math.max(0, mu)), m2 = 0.5 + 0.5 * mu;
 
-    // ---- pelvis / hips
+    // ================================================================ TORSO
+    const cw = D.chestW, cd = D.chestD, ch = D.chest, ww = D.waistW, wd = D.waistD, bw = D.belly;
+    const rowsY = (ytop, len, rows) => rows.map(([y, f, b, o, i]) => [(ytop - y) / len, f, b, o, i ?? o]);
+    const bumpsY = (ytop, len, bs) => bs.map(([a, y, w, ly, h, lyUp]) => [a, (ytop - y) / len, w, ly / len, h, lyUp ? lyUp / len : 0]);
+    const TR = L.torso;
+    let chestT = null, abdT = null, pelT = null;
     if (robot) {
-      P(B.hips, box(), M.suit, 0, -0.01, 0, D.pelvisW * 2, D.pelvisH * 1.5, D.waistD * 2.1);
-      P(B.hips, box(), M.sec, 0, -0.03, D.waistD * 1.05, D.pelvisW * 0.9, D.pelvisH * 1.2, 0.03, 0.12);
+      P(B.hips, bx(), M.suit, 0, -0.01, 0, D.pelvisW * 2, D.pelvisH * 1.5, D.waistD * 2.1);
+      P(B.hips, bx(), M.sec, 0, -0.03, D.waistD * 1.05, D.pelvisW * 0.9, D.pelvisH * 1.2, 0.03, 0.12);
       P(B.hips, cyl(8), M.joint, 0, -0.06, 0, D.hipW * 2.6, 0.08, 0.08, 0, 0, Math.PI / 2);
-    } else {
-      S(B.hips, M.suit, 0, -0.005, 0, D.pelvisW, D.pelvisH, D.waistD * 1.12);
-      S(B.hips, M.suit, D.hipW * 0.95, -0.05, 0, D.legR * 1.05, D.legR * 1.0, D.legR * 1.02);
-      S(B.hips, M.suit, -D.hipW * 0.95, -0.05, 0, D.legR * 1.05, D.legR * 1.0, D.legR * 1.02);
-    }
-    // belt + buckle (accent) with a glowing core
-    P(B.hips, cyl(16), M.acc, 0, 0.065, 0, D.waistW * 1.07, 0.04, D.waistD * 1.18);
-    P(B.hips, box(), M.acc, 0, 0.065, D.waistD * 1.17, 0.075, 0.05, 0.022);
-    P(B.hips, sph(9, 7), M.glow, 0, 0.065, D.waistD * 1.17 + 0.012, 0.016, 0.016, 0.008);
-
-    // ---- abdomen (spine)
-    const dzW = D.waistD / D.waistW;
-    if (robot) {
-      P(B.spine, prismGeo(D.spine + 0.06, D.waistW * 0.85, D.waistW * 0.95, 8), M.joint, 0, D.spine + 0.03, 0, 1, 1, dzW);
-      for (let i = 0; i < 3; i++) P(B.spine, box(), M.suit2, 0, 0.01 + i * 0.045, D.waistD * 0.95, D.waistW * 1.25, 0.034, 0.03);
-    } else {
-      const bw = D.belly;
-      const prof = [[0, -0.05], [D.waistW * 0.9, -0.045], [D.waistW * 1.02 + bw * 0.5, -0.01], [D.waistW + bw, 0.05], [D.waistW * 1.03 + bw * 0.6, 0.11], [D.waistW * 1.08, D.spine + 0.03], [D.waistW * 0.7, D.spine + 0.06], [0, D.spine + 0.07]];
-      P(B.spine, profileGeo(`abd:${f3(D.waistW)}:${f3(bw)}:${f3(D.spine)}`, prof), M.suit, 0, 0, 0, 1, 1, (D.waistD + bw) / (D.waistW + bw));
-      if (mu > 0.3 && bw < 0.02) {
-        const fz = D.waistD * 0.96;
-        for (let r = 0; r < 3; r++) for (const sx of [1, -1]) S(B.spine, M.suit2, sx * 0.034, 0.0 + r * 0.047, fz, 0.031, 0.022, 0.014 + 0.004 * mu, 0, 0, 0, sph(8, 6));
+      P(B.hips, cyl(16), M.acc, 0, 0.065, 0, D.waistW * 1.07, 0.04, D.waistD * 1.18);
+      P(B.spine, prismGeo(D.spine + 0.06, D.waistW * 0.85, D.waistW * 0.95, 8), M.joint, 0, D.spine + 0.03, 0, 1, 1, wd / ww);
+      for (let i = 0; i < 3; i++) P(B.spine, bx(), M.suit2, 0, 0.01 + i * 0.045, D.waistD * 0.95, D.waistW * 1.25, 0.034, 0.03);
+      // pistons on the abdomen sides
+      for (const sx of [1, -1]) { P(B.spine, cyl(8), M.acc, sx * ww * 0.88, D.spine * 0.5, -0.01, 0.012, D.spine + 0.04, 0.012); P(B.spine, cyl(8), M.joint, sx * ww * 0.88, D.spine * 0.2, -0.01, 0.019, 0.06, 0.019); }
+      P(B.chest, bx(), M.suit, 0, ch * 0.55, 0, cw * 2, ch * 0.9, cd * 2);
+      P(B.chest, bx(), M.suit2, 0, ch * 0.62, cd + 0.012, cw * 1.5, ch * 0.55, 0.04, -0.08);
+      P(B.chest, bx(), M.sec, 0, ch * 0.18, cd * 0.85, cw * 1.3, 0.05, 0.05);
+      for (const sx of [1, -1]) {
+        P(B.chest, bx(), M.sec, sx * cw * 1.02, ch * 0.52, 0, 0.03, ch * 0.7, cd * 1.5);
+        for (let i = 0; i < 3; i++) P(B.chest, box(), M.joint, sx * cw * 0.6, ch * (0.4 + i * 0.12), -cd - 0.006, cw * 0.5, 0.018, 0.02); // back vents
       }
-      // side panels (secondary)
-      for (const sx of [1, -1]) S(B.spine, M.sec, sx * D.waistW * 0.97, 0.06, 0, 0.02, 0.1, D.waistD * 0.3);
-    }
-
-    // ---- chest
-    const cw = D.chestW, cd = D.chestD, ch = D.chest;
-    if (robot) {
-      P(B.chest, box(), M.suit, 0, ch * 0.55, 0, cw * 2, ch * 0.9, cd * 2);
-      P(B.chest, box(), M.suit2, 0, ch * 0.62, cd + 0.012, cw * 1.5, ch * 0.55, 0.04, -0.08);
-      P(B.chest, box(), M.sec, 0, ch * 0.18, cd * 0.85, cw * 1.3, 0.05, 0.05);
-      for (const sx of [1, -1]) P(B.chest, box(), M.sec, sx * cw * 1.02, ch * 0.52, 0, 0.03, ch * 0.7, cd * 1.5);
-      P(B.chest, box(), M.joint, 0, ch * 0.98, -0.01, cw * 1.2, 0.05, cd * 1.3);
+      P(B.chest, bx(), M.joint, 0, ch * 0.98, -0.01, cw * 1.2, 0.05, cd * 1.3);
+      P(B.chest, cyl(12), M.glow, 0, ch * 0.62, cd + 0.034, 0.03, 0.008, 0.03, Math.PI / 2); // reactor core
     } else {
-      const prof = [[0, -0.03], [D.waistW * 1.0, -0.025], [D.waistW * 1.1, 0.04], [cw * 0.94, 0.13], [cw, 0.2], [cw * 1.0, 0.255], [cw * 0.88, ch * 0.93], [cw * 0.55, ch * 1.03], [0, ch * 1.06]];
-      P(B.chest, profileGeo(`chest:${f3(cw)}:${f3(D.waistW)}:${f3(ch)}`, prof, 20), M.suit, 0, 0, 0, 1, 1, cd / cw);
-      // pecs
-      const pz = cd * 0.83;
-      for (const sx of [1, -1]) S(B.chest, M.suit2, sx * cw * 0.39, 0.215, pz, cw * 0.42, 0.06 + 0.008 * mu, 0.035 + 0.015 * mu, -0.15, sx * 0.25, 0);
-      // upper abs row
-      for (const sx of [1, -1]) S(B.chest, M.suit2, sx * 0.034, 0.075, cd * 0.86, 0.032, 0.024, 0.016 + 0.004 * mu, 0, 0, 0, sph(8, 6));
-      // lats / side panels (secondary stripes)
-      for (const sx of [1, -1]) S(B.chest, M.sec, sx * cw * 0.92, 0.12, -0.005, 0.026, 0.155, cd * 0.3, 0, 0, sx * 0.16);
-      // traps
-      S(B.chest, M.suit, 0, ch * 0.92, -0.025, cw * 0.62 * Math.min(1.4, 0.75 + 0.25 * D.traps), 0.05 + 0.012 * D.traps, cd * 0.55);
-      // collar ring (secondary)
-      P(B.chest, cyl(14), M.sec, 0, ch * 1.02, -0.005, D.neckR * 1.3, 0.035, D.neckR * 1.25);
+      // ---- one continuous torso surface (heights Ys in the spine frame), cut into three rigid segments (hips / spine /
+      // chest). Every segment samples the SAME profile + muscle bumps, so where two meet the surfaces coincide; the outer
+      // end then fades a few % under its neighbour (crossings under the belt and under the ribcage). Result: no lip, ring
+      // or lump in the rest pose and no gap when the spine / chest bend. Muscles are gentle bumps of that one surface.
+      const sp = D.spine, pW = D.pelvisW, pd = wd * 1.05 + bw * 0.3, HO = 0.05; // HO = spine pivot height above the hips pivot
+      const mix = (a, b, k) => a + (b - a) * k;
+      const yTop = sp + ch, yBot = -0.165, tlen = yTop - yBot, ty = (y) => (yTop - y) / tlen;
+      const prof = [ // [Ys, front, back, side]
+        [sp + ch, cd * 0.6, cd * 0.7, cw * 0.84],                                  // shoulder yoke (top cap rounds to the neck)
+        [sp + ch * 0.93, cd * 0.86, cd * 0.92, cw * 0.97],
+        [sp + ch * 0.8, cd * 0.98, cd * 0.98, cw * 1.0],                           // armpits / upper chest
+        [sp + 0.2, cd * 1.0, cd * 0.97, cw * 0.99],
+        [sp + 0.13, cd * 0.93, cd * 0.93, cw * 0.94],                              // lower ribcage
+        [sp + 0.06, mix(cd * 0.93, wd * 1.08 + bw * 0.4, 0.45), mix(cd * 0.93, wd, 0.45), mix(cw * 0.94, ww * 1.02 + bw * 0.2, 0.5)],
+        [sp - 0.02, wd * 1.08 + bw * 0.55, wd * 1.0, ww * 1.03 + bw * 0.25],
+        [0.07, wd * 1.04 + bw * 0.9, wd * 0.97, ww * 1.0 + bw * 0.45],           // waist
+        [0.01, wd * 1.03 + bw, wd * 0.99, ww * 1.03 + bw * 0.5],
+        [-0.05, pd * 1.03, pd * 1.07, mix(ww, pW, 0.55)],                          // iliac crest
+        [-0.09, pd * 0.98, pd * 1.14, pW * 0.98],                                  // hips / glutes (widest)
+        [-0.13, pd * 0.85, pd * 1.06, pW * 0.9],
+        [yBot, pd * 0.62, pd * 0.76, pW * 0.7],                                    // crotch (bottom cap)
+      ];
+      const qd = quality === 'low' ? 0 : quality === 'medium' ? 0.6 : 1;             // fine-detail weight (ring density)
+      const abW = (mu > 0.3 && bw < 0.02) ? qd : 0;
+      const PI = Math.PI, sb = [];
+      const sym = (a, y, w, l, h, lu) => { sb.push([a, y, w, l, h, lu], [-a, y, w, l, h, lu]); };
+      sym(0.48, sp + 0.22, 0.52, 0.045, 0.018 + 0.016 * mu, 0.09);                // pectorals
+      if (qd) sym(0.5, sp + 0.158, 0.55, 0.022, -0.0045 * Math.min(1.5, mu) * qd);  // crease under the pecs
+      sb.push([0, sp + 0.2, 0.1, 0.07, -0.005 * m2]);                               // sternum valley
+      sym(1.85, sp + 0.16, 0.45, 0.08, 0.011 * mu, 0.1);                            // lats (V-taper)
+      sym(PI - 0.55, sp + 0.23, 0.42, 0.06, 0.009 * m2);                            // scapulae
+      sb.push([PI, sp * 0.8, 0.13, 0.22, -0.006 * m2]);                             // spine groove
+      sym(PI - 0.62, sp + ch * 0.93, 0.6, 0.04, 0.008 * Math.min(2, D.traps));     // trapezius
+      sym(PI - 0.55, -0.1, 0.55, 0.05, 0.02 * (0.6 + 0.4 * mu));                  // glutes
+      sym(0.78, -0.025, 0.16, 0.035, -0.004 * Math.min(1.5, mu));                  // iliac furrow (V-line)
+      if (abW) {
+        for (const ay of [0.05, 0.12, 0.19, 0.255]) sym(0.19, ay, 0.17, 0.026, 0.0058 * Math.min(1.5, mu) * abW);
+        sb.push([0, 0.15, 0.05, 0.14, -0.003 * mu * abW]);                          // linea alba
+      }
+      const TQ = TR + (quality === 'high' ? 2 : 0), dens = quality === 'high' ? 70 : quality === 'medium' ? 48 : 22;
+      const TB = T_({ len: tlen, radial: TQ, rings: 4, ctrl: prof.map(([y, f, b, o]) => [ty(y), f, b, o, o]), bumps: bumpsY(yTop, tlen, sb) });
+      const X1 = 0.0, X2 = sp + 0.02, FK = 0.06, FL = 0.05;                        // crossings (under the belt / ribcage)
+      const seg = (t0, t1, capT, capB, fade) => ({ ...TB, t0, t1, capT, capB, capSeg: capT > 0.02 || capB > 0.02 ? CS : 2, rings: Math.max(3, Math.round(dens * tlen * (t1 - t0))), fade });
+      pelT = seg(ty(X1 + 0.06), 1, 0.012, 0.045, [[ty(X1), ty(X1 + FL), FK]]);
+      abdT = seg(ty(X2 + 0.07), ty(X1 - 0.06), 0.012, 0.012, [[ty(X1), ty(X1 - FL), FK], [ty(X2), ty(X2 + FL), FK]]);
+      chestT = seg(0, ty(X2 - 0.07), 0.045, 0.012, [[ty(X2), ty(X2 - FL), FK]]);
+      const yH = yTop + HO, yS = yTop, yC = yTop - sp;                              // segment placement per bone frame
+      pelT.capB = 0.04;
+      tube(B.hips, M.suit, pelT, 0, yH, 0);
+      tube(B.spine, M.suit, abdT, 0, yS, 0);
+      tube(B.chest, M.suit, chestT, 0, yC, 0);
+      for (const sx of [1, -1]) S(B.hips, M.suit, sx * D.hipW * 0.95, -0.05, 0, D.legR * 1.03, D.legR * 1.0, D.legR * 1.02, 0, 0, 0, sphQ(12, 8)); // hip joints
+      // belt band hugging the surface (hides the hips/spine crossing) + buckle with glowing core
+      const bY0 = 0.008, bY1 = -0.038, beltT = { ...TB, t0: ty(bY0), t1: ty(bY1), inflate: 0.008, capT: 0.006, capB: 0.006, capSeg: 1, rings: 3, bumps: [], fade: null };
+      tube(B.hips, M.acc, beltT, 0, yH, 0);
+      const bf = tubePt(beltT, ty((bY0 + bY1) / 2), 0, 0.004, yH);
+      P(B.hips, bx(), M.acc, 0, bf[1], bf[2], 0.075, 0.052, 0.02);
+      S(B.hips, M.glow, 0, bf[1], bf[2] + 0.011, 0.016, 0.016, 0.007, 0, 0, 0, sphQ(9, 7));
+      // side panels (secondary): one continuous stripe over the waist and ribcage (meets exactly at the crossing)
+      const arcs = [[1.42, 1.82], [-1.82, -1.42]], pr = Math.max(3, Math.round(TQ / 8));
+      for (const a of arcs) {
+        tube(B.spine, M.sec, { ...abdT, arc: a, t0: ty(X2), t1: ty(bY0 + 0.004), inflate: 0.0025, radial: pr, rings: Math.max(3, Math.round(dens * (X2 - bY0))), fade: null }, 0, yS, 0);
+        tube(B.chest, M.sec, { ...chestT, arc: a, t0: ty(sp + 0.27), t1: ty(X2), inflate: 0.0025, radial: pr, rings: Math.max(3, Math.round(dens * 0.25)), fade: null }, 0, yC, 0);
+      }
+      // soft collar band around the neck base (secondary)
+      const nr0 = D.neckR, colT = T_({ len: 0.04, radial: Math.max(10, TR - 4), rings: 2, capT: 0.008, capB: 0.004, capSeg: 2,
+        ctrl: [[0, nr0 * 1.2, nr0 * 1.28, nr0 * 1.24], [1, nr0 * 1.36, nr0 * 1.5, nr0 * 1.44]] });
+      tube(B.chest, M.sec, colT, 0, ch + 0.062, -0.006);
+      if (D.traps > 1.2) S(B.chest, M.suit, 0, ch * 0.92, -cd * 0.5, cw * 0.55, 0.045 * Math.min(1.7, 0.7 + 0.3 * D.traps), cd * 0.36); // bull neck hump
     }
     // emblem (accent glow, original nova-star design)
-    const ez = robot ? cd + 0.035 : cd * 0.93 + 0.02 * mu;
-    P(B.chest, emblemGeo(), M.emblem, 0, robot ? ch * 0.62 : 0.27, ez, 0.048, 0.048, 0.08);
+    if (robot) P(B.chest, emblemGeo(), M.emblem, 0, ch * 0.62, cd + 0.035, 0.048, 0.048, 0.08);
+    else { // emblem sits on the upper chest, pushed out to clear the pecs around it
+      const yC = D.chest, te = (D.spine + D.chest - (D.spine + 0.275)) / chestT.len, p = tubePt(chestT, te, 0, 0, yC);
+      const z = Math.max(p[2], ...[0.3, -0.3].map(a => tubePt(chestT, te, a, 0, yC)[2]));
+      P(B.chest, emblemGeo(), M.emblem, 0, p[1], z + 0.002, 0.048, 0.048, 0.06, -0.1);
+    }
 
-    // ---- neck & head
+    // ================================================================ NECK & HEAD
+    const nr = D.neckR;
     if (robot) {
-      P(B.neck, cyl(8), M.joint, 0, 0.04, 0, D.neckR, 0.1, D.neckR);
+      P(B.neck, cyl(8), M.joint, 0, 0.04, 0, nr, 0.1, nr);
+      for (let i = 0; i < 3; i++) P(B.neck, cyl(8), M.sec, 0, 0.0 + i * 0.03, 0, nr * 1.22, 0.012, nr * 1.22);
     } else {
-      P(B.neck, cyl(12), cosmic ? M.suit2 : M.skin, 0, 0.035, 0.005, D.neckR, 0.12, D.neckR * 1.05);
-      if (beast) S(B.neck, M.suit, 0, 0.0, -0.04, D.neckR * 1.4, 0.07, D.neckR * 1.1);
+      const neckT = T_({ len: 0.16, radial: R, rings: rr(6), capT: 0.02, capB: 0.02, capSeg: 2,
+        ctrl: [[0, nr * 0.92, nr * 0.98, nr * 0.95], [0.45, nr * 0.95, nr * 1.0, nr * 1.0], [1, nr * 1.1, nr * 1.25, nr * 1.15]],
+        bumps: [[0.6, 0.5, 0.35, 0.3, nr * 0.1], [-0.6, 0.5, 0.35, 0.3, nr * 0.1]] });
+      tube(B.neck, cosmic ? M.suit2 : M.skin, neckT, 0, 0.13, 0.004);
+      if (beast) S(B.neck, M.suit, 0, 0.0, -0.04, nr * 1.4, 0.07, nr * 1.1);
     }
     const hr = D.headR, hc = hr * 0.95; // head center height above head pivot
+    const HP = HEADP[bodyType] || HEADP.athletic;
     const face = new THREE.Group(); face.name = 'face'; B.head.add(face);
-    let hair = null;
+    const faceBasic = new THREE.Group(); faceBasic.name = 'faceBasic'; face.add(faceBasic);
+    /** point on the sculpted head surface toward direction (x,y,z), offset outward by off (head-bone space). */
+    const surfH = (x, y, z, off = 0) => {
+      const l = Math.hypot(x, y, z) || 1; const d = [x / l, y / l, z / l]; const s = headShape(d[0], d[1], d[2], HP);
+      return [s[0] * hr + d[0] * off, hc + s[1] * hr + d[1] * off, s[2] * hr + d[2] * off];
+    };
+    let faceAnchors = null;
     if (robot) {
-      P(B.head, box(), M.skin, 0, hc, 0, hr * 1.7, hr * 1.9, hr * 1.8);
-      P(B.head, box(), M.sec, 0, hc + hr * 0.95, -0.005, hr * 1.4, hr * 0.12, hr * 1.5);
-      P(B.head, box(), M.joint, 0, hc - hr * 0.55, hr * 0.85, hr * 1.2, hr * 0.5, hr * 0.2);
+      P(B.head, bx(), M.skin, 0, hc, 0, hr * 1.7, hr * 1.9, hr * 1.8);
+      P(B.head, bx(), M.sec, 0, hc + hr * 0.95, -0.005, hr * 1.4, hr * 0.12, hr * 1.5);
+      P(B.head, bx(), M.joint, 0, hc - hr * 0.55, hr * 0.85, hr * 1.2, hr * 0.5, hr * 0.2);
+      for (let i = 0; i < 4; i++) P(B.head, box(), M.sec, (i - 1.5) * hr * 0.28, hc - hr * 0.55, hr * 0.96, hr * 0.12, hr * 0.32, hr * 0.04); // grille
       for (const sx of [1, -1]) P(B.head, cyl(10), M.sec, sx * hr * 0.88, hc, 0, hr * 0.35, 0.03, hr * 0.35, 0, 0, Math.PI / 2);
-      P(face, box(), M.glow, 0, hc + hr * 0.12, hr * 0.9, hr * 1.4, hr * 0.28, hr * 0.12);
+      P(B.head, cyl(6), M.joint, hr * 0.55, hc + hr * 1.1, -hr * 0.3, 0.006, hr * 0.5, 0.006); // antenna stub
+      P(faceBasic, bx(), M.visor, 0, hc + hr * 0.12, hr * 0.9, hr * 1.4, hr * 0.28, hr * 0.12);
+      faceAnchors = { eyeL: [hr * 0.35, hc + hr * 0.12, hr * 0.96], eyeR: [-hr * 0.35, hc + hr * 0.12, hr * 0.96], eyeRadius: hr * 0.12, mouth: [0, hc - hr * 0.55, hr * 0.96], nose: [0, hc - hr * 0.2, hr * 0.92], browY: hc + hr * 0.35 };
     } else {
-      S(B.head, M.skin, 0, hc, 0, hr * 0.9, hr * 1.04, hr * 0.98, 0, 0, 0, sph(18, 14));
-      S(B.head, M.skin, 0, hc - hr * 0.48, hr * 0.17, hr * 0.68, hr * 0.5, hr * 0.72); // jaw
-      for (const sx of [1, -1]) S(B.head, M.skin, sx * hr * 0.88, hc - hr * 0.05, -hr * 0.02, hr * 0.13, hr * 0.26, hr * 0.19, 0, 0, 0, sph(9, 7)); // ears
-      // face features live in a group so masks/helmets can hide them (rig.face.visible = false)
-      const fm = (g, m, x, y, z, sx, sy, sz, rz = 0) => P(face, g, m, x, y, z, sx, sy, sz, 0, 0, rz);
-      const ey = hc + hr * 0.05, ez2 = hr * 0.8;
+      P(B.head, headGeo(bodyType, HP, L.head[0], L.head[1]), M.skin, 0, hc, 0, hr, hr, hr);
+      // ears: outer shell + helix rim + lobe
       for (const sx of [1, -1]) {
-        if (cosmic) fm(sph(9, 7), M.glow, sx * hr * 0.36, ey, ez2 + 0.004, hr * 0.2, hr * 0.12, hr * 0.08);
+        const e = surfH(sx, -0.06, -0.08, -0.01 * hr);
+        S(B.head, M.skin, e[0] + sx * hr * 0.035, e[1], e[2], hr * 0.065, hr * 0.24, hr * 0.15, -0.12, sx * 0.3, sx * 0.06, sphQ(10, 8));
+        if (quality !== 'low') {
+          S(B.head, M.skin, e[0] + sx * hr * 0.075, e[1] + hr * 0.03, e[2] - hr * 0.07, hr * 0.04, hr * 0.2, hr * 0.06, -0.15, sx * 0.3, 0, sphQ(8, 6)); // helix fold
+          S(B.head, M.skin, e[0] + sx * hr * 0.05, e[1] - hr * 0.19, e[2] + hr * 0.01, hr * 0.045, hr * 0.065, hr * 0.055, 0, 0, 0, sphQ(8, 6)); // lobe
+        }
+      }
+      // nose (in `face`, hidden by masks): bridge + tip + alae
+      const eyeD = [0.36, 0.06, 0.93];
+      if (!cosmic) {
+        const nb = surfH(0, 0.04, 1, -0.03 * hr), nt = surfH(0, -0.24, 1, 0.06 * hr);
+        spanTo(face, sphQ(10, 8), M.skin, nb, nt, hr * 0.05, hr * 0.06);                                       // bridge (sunk into the face)
+        S(face, M.skin, nt[0], nt[1] + hr * 0.005, nt[2] + hr * 0.005, hr * 0.07, hr * 0.065, hr * 0.065, 0, 0, 0, sphQ(10, 8)); // tip
+        for (const sx of [1, -1]) { const a = surfH(sx * 0.1, -0.28, 0.96, 0.012 * hr); S(face, M.skin, a[0], a[1], a[2], hr * 0.05, hr * 0.045, hr * 0.05, 0, 0, sx * 0.3, sphQ(8, 6)); }
+        // nostrils (medium/high, human faces): two small flattened dark dimples tucked under the tip, angled down-forward,
+        // so the nose reads from below / three-quarter views instead of as a smooth skin lump
+        if (!beast && quality !== 'low') for (const sx of [1, -1]) {
+          S(face, M.mouth, nt[0] + sx * hr * 0.036, nt[1] - hr * 0.046, nt[2] - hr * 0.004, hr * 0.02, hr * 0.011, hr * 0.03, 0.55, sx * -0.35, 0, sphQ(7, 5));
+        }
+      }
+      // eyes, lids, brows, mouth (faceBasic: replaced by face.js when present)
+      const er = hr * 0.125;
+      const eyes = {};
+      for (const sx of [1, -1]) {
+        const s = surfH(sx * eyeD[0], eyeD[1], eyeD[2]);
+        const n = new THREE.Vector3(sx * eyeD[0], eyeD[1], eyeD[2]).normalize();
+        const c = [s[0] - n.x * er * 0.55, s[1] - n.y * er * 0.55, s[2] - n.z * er * 0.5];
+        eyes[sx] = c;
+        if (cosmic) { S(faceBasic, M.glow, c[0], c[1], c[2] + er * 0.3, er * 1.15, er * 0.7, er * 0.7, 0, 0, 0, sphQ(10, 8)); continue; }
+        S(faceBasic, M.eyeW, c[0], c[1], c[2], er, er, er, 0, 0, 0, sphQ(12, 9));
+        S(faceBasic, M.iris, c[0], c[1], c[2] + er * 0.86, er * 0.56, er * 0.58, er * 0.2, 0, 0, 0, sphQ(12, 8));
+        if (!beast && quality !== 'low') S(faceBasic, M.pupil, c[0], c[1], c[2] + er * 0.98, er * 0.25, er * 0.27, er * 0.1, 0, 0, 0, sphQ(8, 6));
+        if (quality !== 'low') P(faceBasic, lidGeo(Math.max(8, Math.round(14 * L.sph)), Math.max(3, Math.round(5 * L.sph))), M.skin, c[0], c[1], c[2], er * 1.08, er * 1.08, er * 1.08, beast ? 0.75 : 0.42, 0, 0);
+        // brow: two ellipsoids following the brow ridge
+        const bi = surfH(sx * 0.16, 0.25, 0.97, 0.012 * hr), bm = surfH(sx * 0.36, 0.29, 0.9, 0.014 * hr), bo = surfH(sx * 0.56, 0.24, 0.78, 0.01 * hr);
+        const tilt = beast ? 0.06 * hr : 0;
+        if (quality === 'low') spanTo(faceBasic, sphQ(10, 6), M.brow, [bi[0], bi[1] - tilt, bi[2]], bo, hr * 0.035, hr * 0.04);
         else {
-          fm(sph(9, 7), M.eyeW, sx * hr * 0.36, ey, ez2, hr * 0.21, hr * 0.15, hr * 0.1);
-          fm(sph(9, 7), M.iris, sx * hr * 0.35, ey, ez2 + hr * 0.075, hr * 0.1, hr * 0.11, hr * 0.05);
-          fm(box(), M.brow, sx * hr * 0.37, ey + hr * 0.23, ez2 + hr * 0.07, hr * 0.38, hr * 0.075, hr * 0.1, sx * (beast ? 0.32 : 0.14));
+          spanTo(faceBasic, sphQ(10, 6), M.brow, [bi[0], bi[1] - tilt, bi[2]], bm, hr * 0.035, hr * 0.04);
+          spanTo(faceBasic, sphQ(10, 6), M.brow, bm, bo, hr * 0.03, hr * 0.035);
         }
       }
       if (!cosmic) {
-        fm(sph(9, 7), M.skin, 0, hc - hr * 0.18, hr * 0.93, hr * 0.12, hr * 0.22, hr * 0.15); // nose
-        fm(box(), M.mouth, 0, hc - hr * 0.5, hr * 0.84, hr * 0.32, hr * 0.05, hr * 0.06);   // mouth
+        const ul = surfH(0, -0.46, 0.92, 0.012 * hr), ll = surfH(0, -0.55, 0.9, 0.012 * hr);
+        S(faceBasic, M.lip, ul[0], ul[1], ul[2], hr * 0.19, hr * 0.038, hr * 0.045, -0.1, 0, 0, sphQ(12, 6));
+        S(faceBasic, M.lip, ll[0], ll[1], ll[2], hr * 0.16, hr * 0.045, hr * 0.05, 0.15, 0, 0, sphQ(12, 6));
+        const mm = surfH(0, -0.505, 0.93, 0.02 * hr);
+        P(faceBasic, box(), M.mouth, mm[0], mm[1], mm[2], hr * 0.3, hr * 0.012, hr * 0.03);
       }
-      // default hair if no head-covering part
-      const covered = spec.parts.some(p => p && HEAD_COVER.has(p.type));
-      if (!covered && !cosmic) {
-        hair = new THREE.Group(); hair.name = 'hair'; B.head.add(hair);
-        const hm = (g, x, y, z, sx, sy, sz, rx = 0) => P(hair, g, M.hair, x, y, z, sx, sy, sz, rx);
-        hm(capHair(), 0, hc + hr * 0.12, -hr * 0.05, hr * 0.97, hr * 1.02, hr * 1.06, -0.42);
-        hm(sph(12, 8), 0, hc + hr * 0.86, hr * 0.38, hr * 0.6, hr * 0.24, hr * 0.46, -0.35);  // front swoop
-        hm(sph(12, 8), 0, hc - hr * 0.1, -hr * 0.5, hr * 0.84, hr * 0.8, hr * 0.52);          // back volume
-        for (const sx of [1, -1]) hm(sph(9, 7), sx * hr * 0.78, hc + hr * 0.15, -hr * 0.12, hr * 0.2, hr * 0.42, hr * 0.5); // sideburn volume
-      }
+      const mo = surfH(0, -0.5, 0.92), no = surfH(0, -0.24, 1, 0.1 * hr);
+      faceAnchors = { eyeL: eyes[1], eyeR: eyes[-1], eyeRadius: er, mouth: mo, nose: no, browY: surfH(0.36, 0.29, 0.9)[1] };
     }
 
-    // ---- arms (armX is mirrored: local -Z = world front)
+    // ================================================================ ARMS
     for (const [s, sx] of [['L', 1], ['R', -1]]) {
       const sh = B['sh' + s], arm = B['arm' + s], el = B['el' + s], hand = B['hand' + s];
       const ar = D.armR, fr = D.foreR, ua = D.ua, fa = D.fa, hs = D.handS;
       if (robot) {
-        P(sh, sph(12, 8), M.sec, 0, 0, 0, D.delt * 1.15, D.delt, D.delt * 1.1);
-        P(sh, box(), M.suit2, sx * D.delt * 0.4, D.delt * 0.45, 0, D.delt * 1.6, D.delt * 0.5, D.delt * 1.9, 0, 0, -sx * 0.35);
+        P(sh, sphQ(12, 8), M.sec, 0, 0, 0, D.delt * 1.15, D.delt, D.delt * 1.1);
+        P(sh, bx(), M.suit2, sx * D.delt * 0.4, D.delt * 0.45, 0, D.delt * 1.6, D.delt * 0.5, D.delt * 1.9, 0, 0, -sx * 0.35);
         P(arm, prismGeo(ua * 0.85, ar, ar * 0.9), M.suit, 0, -ua * 0.08, 0);
-        P(arm, box(), M.suit2, 0, -ua * 0.45, -ar * 0.8, ar * 1.5, ua * 0.5, 0.025);
-        P(el, sph(9, 7), M.joint, 0, 0, 0, fr * 1.15, fr * 1.15, fr * 1.15);
+        P(arm, bx(), M.suit2, 0, -ua * 0.45, -ar * 0.8, ar * 1.5, ua * 0.5, 0.025);
+        P(arm, cyl(8), M.acc, sx * ar * 0.95, -ua * 0.45, 0, 0.008, ua * 0.6, 0.008); // hydraulic line
+        P(el, sphQ(9, 7), M.joint, 0, 0, 0, fr * 1.15, fr * 1.15, fr * 1.15);
         P(el, prismGeo(fa * 0.8, fr * 1.05, fr * 0.95), M.suit, 0, -fa * 0.08, 0);
         P(el, prismGeo(fa * 0.45, fr * 1.2, fr * 1.12), M.sec, 0, -fa * 0.5, 0);
-        P(hand, box(), M.sec, 0, -0.045 * hs, 0.004, 0.075 * hs, 0.09 * hs, 0.085 * hs);
-        P(hand, box(), M.joint, 0, -0.012 * hs, 0, 0.065 * hs, 0.03 * hs, 0.07 * hs);
+        P(el, box(), M.glow, sx * fr * 1.15, -fa * 0.55, 0, 0.006, fa * 0.25, 0.012);
       } else {
-        // deltoid (secondary shoulder panel)
-        S(sh, M.sec, sx * 0.008, 0.0, 0, D.delt * 1.08, D.delt * 0.98, D.delt * 1.05);
-        // upper arm with biceps (front) / triceps (back)
-        P(arm, limbGeo(ua, ar, fr * 1.05, 0.004 * mu, 0.4), M.suit, 0, -0.01, 0);
-        if (mu > 0.2) {
-          S(arm, M.suit, 0, -ua * 0.45, -ar * 0.42, ar * 0.72, ua * 0.27, ar * 0.62);   // biceps (local -Z = front)
-          S(arm, M.suit, 0, -ua * 0.38, ar * 0.38, ar * 0.75, ua * 0.3, ar * 0.6);      // triceps
+        // upper arm: deltoid cap, biceps (front), triceps (back) in one surface
+        const uaT = T_({ len: ua, radial: R, rings: rr(14), fs: -1, os: sx, capT: ar * 1.15, capB: fr * 0.75, capSeg: CS,
+          ctrl: [[0, ar * 1.02, ar * 1.02, ar * 1.16, ar * 0.92], [0.18, ar * 1.0, ar * 1.02, ar * 1.1, ar * 0.9], [0.55, ar * 0.96, ar * 0.98, ar * 0.98, ar * 0.92],
+            [0.88, fr * 1.1, fr * 1.08, fr * 1.08, fr * 1.02], [1, fr * 1.04, fr * 1.04, fr * 1.02, fr * 1.0]],
+          bumps: [[Math.PI / 2, 0.07, 1.25, 0.2, ar * 0.3 * (0.45 + 0.55 * m1), 0.12], [0.5, 0.1, 0.7, 0.16, ar * 0.12 * m1], [-0.6, 0.1, 0.6, 0.15, ar * 0.06 * m1],
+            [0, 0.5, 0.75, 0.2, ar * 0.22 * m1], [Math.PI, 0.36, 0.85, 0.26, ar * 0.17 * m1], [2.3, 0.28, 0.5, 0.16, ar * 0.08 * m1]] });
+        tube(arm, M.suit, uaT, 0, -0.005, 0);
+        // shoulder panel: hugs the deltoid and melts into the sleeve (lower edge fades under the arm surface, no lip)
+        tube(arm, M.sec, { ...uaT, t1: 0.3, inflate: 0.003, capB: ar * 0.1, rings: rr(7), capSeg: 2, fade: [[0.17, 0.3, 0.08]] }, 0, -0.005, 0);
+        S(sh, M.suit, sx * 0.004, -0.01, 0, D.delt * 0.82, D.delt * 0.8, D.delt * 0.85);                  // joint filler
+        S(el, M.suit, 0, 0, 0, fr * 1.02, fr * 1.02, fr * 1.02, 0, 0, 0, sphQ(12, 8));                        // elbow
+        // forearm: brachioradialis / flexor mass near the elbow, flattened wrist
+        const faT = T_({ len: fa, radial: R, rings: rr(12), fs: 1, os: sx, capT: fr * 0.8, capB: fr * 0.45, capSeg: CS,
+          ctrl: [[0, fr * 1.02, fr * 1.02, fr * 1.08, fr * 1.04], [0.22, fr * 1.1, fr * 1.0, fr * 1.16, fr * 1.08], [0.62, fr * 0.86, fr * 0.8, fr * 0.94, fr * 0.9], [1, fr * 0.64, fr * 0.58, fr * 0.8, fr * 0.76]],
+          bumps: [[0.9, 0.18, 0.7, 0.18, fr * 0.16 * m1], [-1.7, 0.22, 0.8, 0.2, fr * 0.11 * m1]] });
+        tube(el, M.suit, faT);
+        // glove cuff (secondary) + rim
+        tube(el, M.sec, { ...faT, t0: 0.5, inflate: 0.0045, capT: fr * 0.25, capB: fr * 0.42, rings: rr(6), capSeg: 2 });
+      }
+      buildHand(hand, sx, hs);
+    }
+
+    // ---- hands: palm + segmented fingers & thumb (high/medium), mitten fist (low); robot: boxy segments
+    function buildHand(hb, sx, hs) {
+      const at = (xin, y, z) => [-sx * xin * hs, y * hs, z * hs]; // xin: toward the body (palm side)
+      const mG = M.sec; // gloves use the secondary color
+      if (robot) {
+        P(hb, bx(), M.sec, 0, -0.036 * hs, 0.004, 0.05 * hs, 0.07 * hs, 0.082 * hs);
+        P(hb, box(), M.joint, 0, -0.008 * hs, 0, 0.06 * hs, 0.022 * hs, 0.07 * hs);
+      } else {
+        if (L.fseg) { // palm / back of hand: rounded slab (wide along Z, thin along X)
+          const pT = T_({ len: 0.072 * hs, radial: Math.max(10, R - 6), rings: 4, os: sx, capT: 0.01 * hs, capB: 0.014 * hs, capSeg: 2,
+            ctrl: [[0, 0.033 * hs, 0.033 * hs, 0.016 * hs, 0.015 * hs], [0.6, 0.041 * hs, 0.041 * hs, 0.018 * hs, 0.017 * hs], [1, 0.039 * hs, 0.039 * hs, 0.016 * hs, 0.015 * hs]] });
+          P(hb, tubeGeo(pT), mG, sx * 0.014 * hs, -0.006 * hs, 0.002 * hs, 1, 1, 1, 0, 0, sx * 0.05);
         }
-        S(el, M.suit, 0, 0, 0, fr * 1.02, fr * 1.02, fr * 1.02, 0, 0, 0, sph(12, 8));  // elbow
-        // forearm + glove cuff (secondary)
-        P(el, limbGeo(fa, fr * 1.08, fr * 0.78, 0.006 * mu, 0.25), M.suit, 0, 0, 0);
-        P(el, limbGeo(fa * 0.52, fr * 1.07, fr * 0.86, 0, 0.5), M.sec, 0, -fa * 0.46, 0);
-        P(el, torus(16), M.sec, 0, -fa * 0.44, 0, fr * 1.08, fr * 1.08, fr * 1.08, Math.PI / 2);
-        // fist (glove) + thumb + knuckle ridge
-        S(hand, M.sec, 0, -0.045 * hs, 0.004, 0.041 * hs, 0.052 * hs, 0.049 * hs);
-        S(hand, M.sec, -sx * 0.024 * hs, -0.035 * hs, 0.036 * hs, 0.016 * hs, 0.03 * hs, 0.017 * hs, 0.3, 0, 0, sph(9, 7));
-        S(hand, M.sec, 0, -0.078 * hs, 0.01 * hs, 0.038 * hs, 0.02 * hs, 0.045 * hs, 0, 0, 0, sph(9, 7));
+        else S(hb, mG, sx * 0.016 * hs, -0.042 * hs, 0.002 * hs, 0.021 * hs, 0.046 * hs, 0.044 * hs, 0, 0, 0, sphQ(12, 9));
+        S(hb, mG, sx * 0.004 * hs, -0.08 * hs, 0, 0.014 * hs, 0.012 * hs, 0.042 * hs, 0, 0, 0, sphQ(10, 6)); // knuckle ridge
+        if (L.fseg) S(hb, mG, -sx * 0.012 * hs, -0.062 * hs, 0.004 * hs, 0.011 * hs, 0.014 * hs, 0.034 * hs, 0, 0, 0, sphQ(10, 6)); // finger pads inside the curl
+      }
+      if (L.fseg === 0) { // mitten
+        const fm = at(0.014, -0.074, 0.0), tm = at(0.02, -0.042, 0.04);
+        if (robot) P(hb, box(), M.joint, fm[0], fm[1], fm[2], 0.045 * hs, 0.045 * hs, 0.085 * hs);
+        else S(hb, mG, fm[0], fm[1], fm[2], 0.026 * hs, 0.028 * hs, 0.046 * hs);
+        S(hb, mG, tm[0], tm[1], tm[2], 0.015 * hs, 0.026 * hs, 0.016 * hs, 0.3, 0, 0);
+        return;
+      }
+      const segs = L.fseg >= 3 ? [[0.036, 85], [0.024, 175], [0.019, 245]] : [[0.036, 85], [0.04, 205]];
+      for (const f of FING) {
+        let p = [-0.004, -0.08 + f.y, f.z], r = f.r, last = null;
+        for (const [len0, deg] of segs) {
+          const len = len0 * f.l, a = deg * Math.PI / 180;
+          const q = [p[0] + Math.sin(a) * len, p[1] - Math.cos(a) * len, p[2]];
+          if (robot) spanTo(hb, box(), M.joint, at(...p), at(...q), r * 2.1 * hs, r * 2.1 * hs);
+          else segTo(hb, mG, at(...p), at(...q), r * hs, r * 0.92 * hs, L.fr);
+          last = [p, q]; p = q; r *= 0.92;
+        }
+        if (beast && last) { // claws continue the last phalanx
+          const [a0, a1] = last, d = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]], dl = Math.hypot(...d) || 1;
+          const tip = [a1[0] + d[0] / dl * 0.024, a1[1] + d[1] / dl * 0.024, a1[2] + d[2] / dl * 0.024];
+          spanTo(hb, coneDown(6), M.claw, at(...a1), at(...tip), r * 0.85 * hs, r * 0.6 * hs, true);
+        }
+      }
+      for (let i = 0; i < THUMB.length - 1; i++) {
+        const a = at(...THUMB[i]), b = at(...THUMB[i + 1]), r0 = (0.0125 - i * 0.0013) * hs;
+        if (robot) spanTo(hb, box(), M.joint, a, b, r0 * 2.1, r0 * 2.1); else segTo(hb, mG, a, b, r0, r0 * 0.92, L.fr);
       }
     }
 
-    // ---- legs (legX is mirrored: local -Z = world front)
+    // ================================================================ LEGS (legX is mirrored: local -Z = world front)
     for (const [s, sx] of [['L', 1], ['R', -1]]) {
       const leg = B['leg' + s], kn = B['kn' + s], foot = B['foot' + s];
       const lr = D.legR, kr = D.kneeR, sr = D.shinR, ar = D.ankleR, th = D.thigh, sn = D.shin;
       if (robot) {
-        P(leg, sph(9, 7), M.joint, 0, 0, 0, lr * 0.9, lr * 0.9, lr * 0.9);
+        P(leg, sphQ(9, 7), M.joint, 0, 0, 0, lr * 0.9, lr * 0.9, lr * 0.9);
         P(leg, prismGeo(th * 0.85, lr, kr * 1.05), M.suit, 0, -th * 0.06, 0);
-        P(leg, box(), M.suit2, 0, -th * 0.45, -lr * 0.85, lr * 1.3, th * 0.55, 0.03);
-        P(kn, sph(9, 7), M.joint, 0, 0, 0, kr * 1.05, kr * 1.05, kr * 1.05);
-        P(kn, box(), M.sec, 0, -0.01, kr * 0.9, kr * 1.4, kr * 1.3, 0.04);
+        P(leg, bx(), M.suit2, 0, -th * 0.45, -lr * 0.85, lr * 1.3, th * 0.55, 0.03);
+        P(kn, sphQ(9, 7), M.joint, 0, 0, 0, kr * 1.05, kr * 1.05, kr * 1.05);
+        P(kn, bx(), M.sec, 0, -0.01, kr * 0.9, kr * 1.4, kr * 1.3, 0.04);
         P(kn, prismGeo(sn * 0.55, sr, sr * 0.95), M.suit, 0, -sn * 0.05, 0);
         P(kn, prismGeo(sn * 0.48, sr * 1.15, ar * 1.25), M.sec, 0, -sn * 0.52, 0);
-        P(foot, box(), M.sec, 0, -D.ankle * 0.45, D.footL * 0.22, D.footW * 2.1, D.ankle * 0.9, D.footL);
+        P(kn, cyl(8), M.acc, 0, -sn * 0.3, -sr * 0.95, 0.009, sn * 0.45, 0.009); // calf piston
+        P(foot, bx(), M.sec, 0, -D.ankle * 0.45, D.footL * 0.22, D.footW * 2.1, D.ankle * 0.9, D.footL);
         P(foot, box(), M.sole, 0, -D.ankle + 0.012, D.footL * 0.22, D.footW * 2.2, 0.024, D.footL * 1.04);
-      } else {
-        P(leg, limbGeo(th, lr, kr, 0.008 * (0.5 + mu * 0.5), 0.3), M.suit, 0, 0, 0);
-        if (mu > 0.2) S(leg, M.suit, sx * lr * 0.12, -th * 0.4, -lr * 0.45, lr * 0.72, th * 0.3, lr * 0.55); // quads (front)
-        // outer side stripe (secondary): follows the taper
-        const tilt = Math.atan2(lr - kr, th);
-        P(leg, box(), M.sec, sx * ((lr + kr) * 0.5 + 0.004), -th * 0.5, 0, 0.012, th * 0.9, lr * 0.55, 0, 0, sx * tilt);
-        S(kn, M.suit, 0, 0, kr * 0.55, kr * 0.75, kr * 0.75, kr * 0.55, 0, 0, 0, sph(9, 7)); // knee cap
-        P(kn, limbGeo(sn, sr * 1.02, ar, 0.006 * (0.5 + mu * 0.5), 0.25), M.suit, 0, 0, 0);
-        if (mu > 0.2) S(kn, M.suit, 0, -sn * 0.24, -sr * 0.35, sr * 0.8, sn * 0.22, sr * 0.7); // calf (back)
-        // boot (secondary) shaft + rim
-        P(kn, limbGeo(sn * 0.5, sr * 1.06, ar * 1.18, 0.004, 0.2), M.sec, 0, -sn * 0.5, 0);
-        P(kn, torus(16), M.sec, 0, -sn * 0.49, 0, sr * 1.04, sr * 1.04, sr * 1.04, Math.PI / 2);
-        // foot
-        S(foot, M.sec, 0, -D.ankle * 0.42, D.footL * 0.2, D.footW, D.ankle * 0.62, D.footL * 0.5);
-        S(foot, M.sec, 0, -D.ankle * 0.1, -0.005, ar * 1.15, ar * 1.0, ar * 1.2, 0, 0, 0, sph(9, 7));
-        P(foot, box(), M.sole, 0, -D.ankle + 0.011, D.footL * 0.2, D.footW * 1.9, 0.022, D.footL * 0.98);
+        continue;
       }
+      // thigh: quads front (rectus + vastus lateralis/medialis teardrop), hamstrings back
+      const thT = T_({ len: th, radial: R, rings: rr(14), fs: -1, os: sx, capT: lr * 0.9, capB: kr * 0.85, capSeg: CS,
+        ctrl: [[0, lr * 1.0, lr * 1.06, lr * 1.08, lr * 0.96], [0.28, lr * 0.98, lr * 0.98, lr * 1.02, lr * 0.92], [0.7, kr * 1.32, kr * 1.16, kr * 1.2, kr * 1.22], [1, kr * 1.1, kr * 1.02, kr * 1.08, kr * 1.08]],
+        bumps: [[0, 0.45, 0.8, 0.3, lr * 0.12 * m1], [0.95, 0.48, 0.6, 0.28, lr * 0.09 * m1], [-0.8, 0.8, 0.5, 0.11, lr * 0.12 * m1, 0.14],
+          [Math.PI, 0.42, 1.0, 0.3, lr * 0.06 * m1], [-1.6, 0.15, 0.6, 0.18, lr * 0.04]] });
+      tube(leg, M.suit, thT);
+      tube(leg, M.sec, { ...thT, arc: [Math.PI / 2 - 0.2, Math.PI / 2 + 0.2], t0: 0.06, t1: 0.9, inflate: 0.003, rings: rr(10), radial: 3 }); // outer stripe
+      S(kn, M.suit, 0, 0, 0, kr * 1.05, kr * 1.05, kr * 1.05, 0, 0, 0, sphQ(12, 8));                       // knee joint filler (hidden transition)
+      S(kn, M.suit, 0, -0.012, kr * 0.5, kr * 0.62, kr * 0.68, kr * 0.5, 0, 0, 0, sphQ(10, 8));              // knee cap
+      // shin: gastrocnemius heads at the back, tibialis front
+      const snT = T_({ len: sn, radial: R, rings: rr(14), fs: 1, os: sx, capT: kr * 0.8, capB: ar * 0.6, capSeg: CS,
+        ctrl: [[0, kr * 1.08, kr * 1.02, kr * 1.06, kr * 1.06], [0.3, sr * 0.9, sr * 1.08, sr * 1.0, sr * 1.04], [0.72, ar * 1.3, ar * 1.25, ar * 1.18, ar * 1.22], [1, ar * 1.0, ar * 1.05, ar * 1.0, ar * 1.02]],
+        bumps: [[-2.62, 0.3, 0.6, 0.17, sr * 0.26 * m2, 0.13], [2.62, 0.26, 0.55, 0.15, sr * 0.2 * m2, 0.12], [0.45, 0.3, 0.5, 0.3, sr * 0.05]] });
+      tube(kn, M.suit, snT);
+      // boot shaft (secondary) + rim
+      tube(kn, M.sec, { ...snT, t0: 0.5, inflate: 0.005, capT: sr * 0.3, capB: ar * 0.65, rings: rr(7), capSeg: 2 });
+      // foot: heel → arch → ball → toe, flat sole
+      const fl = D.footL, fw = D.footW, ak = D.ankle, L0 = 0.055 * (fl / 0.26), flen = fl * 0.72 + L0, soleT = 0.02;
+      const ftT = T_({ len: flen, radial: R, rings: rr(8), fs: 1, os: sx, capT: ak * 0.45, capB: fw * 0.7, capSeg: CS, flatB: ak * 0.5 - soleT,
+        ctrl: [[0, ak * 0.62, ak * 0.5, fw * 0.78, fw * 0.74], [0.28, ak * 0.82, ak * 0.5, fw * 0.86, fw * 0.84], [0.62, ak * 0.5, ak * 0.5, fw * 1.02, fw * 0.96], [1, ak * 0.34, ak * 0.5, fw * 0.82, fw * 0.76]] });
+      P(foot, tubeGeo(ftT), M.sec, 0, -ak * 0.5, -L0, 1, 1, 1, -Math.PI / 2, 0, 0);
+      P(foot, soleGeo(ftT, sx, L0, soleT + 0.002, 0.003), M.sole, 0, -ak + soleT + 0.002, 0);
+      S(foot, M.sec, 0, -ak * 0.1, -0.005, ar * 1.15, ar * 1.0, ar * 1.2, 0, 0, 0, sphQ(10, 8)); // ankle
     }
 
     // ---- merge pending meshes: one Mesh per (bone, material)
-    const byBone = new Map();
-    for (const p of pending) {
-      if (!byBone.has(p.bone)) byBone.set(p.bone, new Map());
-      const mm = byBone.get(p.bone); if (!mm.has(p.m)) mm.set(p.m, []); mm.get(p.m).push(p);
-    }
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
-    for (const [bone, mm] of byBone) {
-      for (const [m, list] of mm) {
-        const gs = list.map(p => {
-          const g = p.g.index ? p.g.clone() : p.g.clone().setIndex([...Array(p.g.attributes.position.count).keys()]);
-          g.userData = {};
-          for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
-          if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-          g.clearGroups();
-          m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(p.rx, p.ry, p.rz)), sc.set(p.sx, p.sy, p.sz));
-          g.applyMatrix4(m4);
-          return g;
-        });
-        let merged = gs.length === 1 ? gs[0] : mergeGeometries(gs, false);
-        if (!merged) { for (const g of gs) bone.add(new THREE.Mesh(g, m)); continue; }
-        if (merged !== gs[0]) for (const g of gs) g.dispose();
-        merged.userData = { shared: false };
-        merged.computeBoundingSphere();
-        const mesh = new THREE.Mesh(merged, m); mesh.name = bone.name + '_body';
-        bone.add(mesh);
+    const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), bb = new THREE.Box3(), bs = new THREE.Vector3();
+    const flush = (list) => {
+      const byBone = new Map();
+      for (const p of list) {
+        if (!byBone.has(p.bone)) byBone.set(p.bone, new Map());
+        const mm = byBone.get(p.bone); if (!mm.has(p.m)) mm.set(p.m, []); mm.get(p.m).push(p);
       }
-    }
+      for (const [bone, mm] of byBone) {
+        for (const [m, items] of mm) {
+          const tile = m.userData && m.userData.texTile;
+          const gs = items.map(p => {
+            const g = p.g.index ? p.g.clone() : p.g.clone().setIndex([...Array(p.g.attributes.position.count).keys()]);
+            g.userData = {};
+            for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
+            if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+            if (!g.attributes.normal) g.computeVertexNormals();
+            g.clearGroups();
+            m4.compose(v.set(p.x, p.y, p.z), p.q || qq.setFromEuler(e.set(p.rx, p.ry, p.rz)), sc.set(p.sx, p.sy, p.sz));
+            g.applyMatrix4(m4);
+            if (tile) { // constant texel density: scale UVs to the primitive's size (integer wraps keep lathe seams seamless)
+              bb.setFromBufferAttribute(g.attributes.position); bb.getSize(bs);
+              const U = Math.max(1, Math.round(Math.PI * (bs.x + bs.z) / 2 / tile)), V = Math.max(0.25, bs.y / tile);
+              const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * U, uv.getY(i) * V);
+            }
+            return g;
+          });
+          let merged = gs.length === 1 ? gs[0] : mergeGeometries(gs, false);
+          if (!merged) { for (const g of gs) bone.add(new THREE.Mesh(g, m)); continue; }
+          if (merged !== gs[0]) for (const g of gs) g.dispose();
+          merged.userData = { shared: false };
+          merged.computeBoundingSphere();
+          const mesh = new THREE.Mesh(merged, m); mesh.name = bone.name + '_body';
+          bone.add(mesh);
+        }
+      }
+    };
+    flush(pending); pending = [];
 
     // ---------------- rig object
     const updaters = [];
@@ -420,11 +871,13 @@ export function buildFromSpec(specIn) {
     const headC = new THREE.Vector3(0, hc, 0); B.head.localToWorld(headC);
 
     rig = {
-      root, bones: B, scaler, face, hair,
-      body: bodyType, spec, colors: C,
+      root, bones: B, scaler, face, faceBasic, hair: null,
+      body: bodyType, spec, colors: C, quality, lod: quality,
       height, scale: s, headY: height, headCenterY: headC.y,
       radius: Math.min(1.3, Math.max(0.35, D.radius * Math.pow(height / D.defHeight, 0.9))),
-      dims: { ...D, headCenter: hc, hipsY },
+      dims: { ...D, headCenter: hc, hipsY, face: faceAnchors },
+      // sculpted head surface (unit direction → head-radius units, centre at origin) so hair/headgear can hug the real head
+      headShape: robot ? null : (x, y, z) => headShape(x, y, z, HP),
       materials: scope.list, glowMats: [], updaters,
       setTint: null, dispose: null,
     };
@@ -434,6 +887,39 @@ export function buildFromSpec(specIn) {
     if (cosmic) {
       const sm = M.suit, base = sm.emissiveIntensity;
       updaters.push((dt, t) => { if (!rig._tinted) sm.emissiveIntensity = base + Math.sin(t * 2.3) * 0.5; if (sm.emissiveMap) sm.emissiveMap.offset.y = (t * 0.01) % 1; });
+    }
+
+    // ---------------- face (face.js): replaces the built-in eyes/brows/mouth when it provides a faceRig
+    if (typeof Face.buildFace === 'function') {
+      try {
+        const fr = Face.buildFace(rig, spec);
+        // robots attach rig.faceRig on the next microtask; faceBuilt tells parts (eyes_glow) that face.js draws the eyes
+        rig.faceBuilt = !!(rig.faceRig || (fr && typeof fr === 'object'));
+        if (rig.faceRig) { face.remove(faceBasic); faceBasic.traverse(o => { if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); }); rig.faceBasic = null; }
+      } catch (err) { console.warn('[humanoid] buildFace failed', err && err.message); }
+    }
+
+    // ---------------- hair: secondary.js addHair when available, built-in cap otherwise
+    const covered = spec.parts.some(p => p && HEAD_COVER.has(p.type));
+    const style = typeof spec.hair === 'string' ? spec.hair : (robot || cosmic ? null : 'short');
+    if (!covered && style && style !== 'bald' && !robot) {
+      let done = false;
+      if (typeof Sec.addHair === 'function') {
+        try { const h = Sec.addHair(rig, style, col('hair')); done = true; if (h && h.isObject3D) rig.hair = h; } catch (err) { console.warn('[humanoid] addHair failed', err && err.message); }
+      }
+      if (!done) {
+        const hair = new THREE.Group(); hair.name = 'hair'; B.head.add(hair); rig.hair = hair;
+        const hm = (g, x, y, z, sx, sy, sz, rx = 0, rz = 0) => P(hair, g, M.hair, x, y, z, sx, sy, sz, rx, 0, rz);
+        const cw2 = Math.round(20 * L.sph), chh = Math.round(9 * L.sph);
+        hm(capHair(Math.max(10, cw2), Math.max(5, chh)), 0, hc + hr * 0.1, -hr * 0.05, hr * 0.99, hr * 1.04, hr * 1.1, -0.42);
+        hm(sphQ(14, 9), 0, hc + hr * 0.86, hr * 0.36, hr * 0.62, hr * 0.24, hr * 0.48, -0.35);   // front swoop
+        hm(sphQ(14, 9), 0, hc + hr * 0.05, -hr * 0.5, hr * 0.88, hr * 0.7, hr * 0.56);            // back volume
+        for (const sx of [1, -1]) {
+          hm(sphQ(10, 7), sx * hr * 0.8, hc + hr * 0.15, -hr * 0.12, hr * 0.2, hr * 0.42, hr * 0.5);  // sides
+          if (quality !== 'low') hm(sphQ(10, 7), sx * hr * 0.34, hc + hr * 0.78, hr * 0.42, hr * 0.32, hr * 0.16, hr * 0.32, -0.5, sx * 0.4); // fringe tufts
+        }
+        flush(pending); pending = [];
+      }
     }
 
     // ---------------- parts (another module); guarded so a broken part never breaks the hero
@@ -457,6 +943,8 @@ export function buildFromSpec(specIn) {
   });
   rig.materials = [...mats];
   rig.glowMats = rig.materials.filter(m => m.userData && m.userData.glow);
+  if (quality === 'low' && !(opts && opts.darkRim === false)) lowDarkRim(rig, spec.colors, !!(opts && opts.darkRim === true));
+  rig.tris = triCount(rig.root);
 
   // ---------------- tint (hit flash / freeze) & dispose
   const saved = new Map();
@@ -484,7 +972,7 @@ export function buildFromSpec(specIn) {
       if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (!m || done.has(m) || (m.userData && m.userData.globalCached)) continue;
         done.add(m);
-        for (const k of ['map', 'emissiveMap', 'alphaMap', 'normalMap']) { const t = m[k]; if (t && !(t.userData && t.userData.shared) && !done.has(t)) { done.add(t); t.dispose(); } }
+        for (const k of ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'bumpMap']) { const t = m[k]; if (t && !(t.userData && t.userData.shared) && !done.has(t)) { done.add(t); t.dispose(); } }
         m.dispose();
       }
     });

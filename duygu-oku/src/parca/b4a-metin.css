@@ -15,7 +15,11 @@
 .hy-yollar li::before{content:"";position:absolute;left:-20px;top:-18px;width:20px;height:calc(50% + 18px);border:solid var(--cizgi2);border-width:0 0 2px 2px;border-bottom-left-radius:10px}
 .hy-yollar li+li::before{top:calc(-50% - 24px);height:calc(100% + 24px)}
 .hy-yollar .dugme{width:100%;justify-content:space-between;text-align:left;font-weight:500;color:var(--metin);gap:4px 14px;flex-wrap:wrap}
-.hy-goruldu{font-size:.84rem;font-weight:400;color:var(--soluk)}
+.hy-goruldu{display:inline-flex;align-items:center;gap:4px;font-size:.84rem;font-weight:500;color:var(--ana-koyu)}
+.hy-goruldu .ikon{width:16px;height:16px}
+.hy-yollar .dugme[data-goruldu]{background:var(--yuzey2)}.hy-yollar .dugme[data-goruldu]:hover{background:var(--ana-zemin)}
+#hikaye-yolu{scroll-margin-block:72px}
+.oy-kars thead .ikon{vertical-align:-.18em}.oy-kars thead th:nth-child(2) .ikon{color:var(--ana)}.oy-kars thead th:nth-child(3) .ikon{color:var(--tehlike-metin)}
 .hy-sonuc{border-top:1px solid var(--cizgi);padding-top:16px}
 .hy-duygu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.94rem}
 .hy-secilen:focus{outline:0}
@@ -45,4 +49,6 @@
 #hikaye-yolu{max-width:none;break-inside:auto}
 #hikaye-yolu .hy-secim,#hikaye-yolu .hy-sonuc{display:grid!important;break-inside:avoid}
 #hikaye-yolu .hy-yollar,#hikaye-yolu .hy-goruldu{display:none!important}
+#hikaye-yolu{counter-reset:hy}#hikaye-yolu .hy-sonuc{counter-increment:hy}
+#hikaye-yolu .hy-secilen .soluk{display:none}#hikaye-yolu .hy-secilen::before{content:counter(hy) ". yol: ";font-weight:600}
 }

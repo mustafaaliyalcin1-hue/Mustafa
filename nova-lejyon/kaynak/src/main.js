@@ -7,8 +7,14 @@ import './ui/heroes.js';
 import './ui/costumes.js';
 import './ui/meta.js';
 import './modes/modes.js';
+import './ui/missionmap.js';
+import './ui/summon.js';
+import './meta/achievements.js';
+import './meta/events.js';
+import { voice } from './audio/voice.js';
 import { audio } from './audio/audio.js';
 import { autotest } from './autotest.js';
+import { installDev } from './devshots.js';
 
 function debugOverlay() {
   if (!/[?&]debug/.test(location.search)) return;
@@ -32,11 +38,14 @@ function boot() {
   const had = load();
   if (!had || !getS().heroes || !Object.keys(getS().heroes).length) PG.newGame();
   try { PG.checkDaily(); } catch (e) { console.warn(e); }
+  try { PG.migrate?.(); } catch (e) { console.warn(e); }
   const q = getS().settings?.quality; if (q && q !== 'auto') setQuality(q);
-  globalThis.__NL_SHADOWS = q === 'high' || (q !== 'low' && q !== 'medium' && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent));
   save();
   startApp();
-  window.__nl = { getS, PG, audio };
+  const unlock = () => { try { voice.init?.(); } catch (e) {} window.removeEventListener('pointerdown', unlock); };
+  window.addEventListener('pointerdown', unlock);
+  window.__nl = { getS, PG, audio, voice };
+  if (/[?&]dev\b/.test(location.search)) installDev();
   if (/[?&]autotest/.test(location.search)) autotest();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

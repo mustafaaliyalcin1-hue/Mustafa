@@ -1,0 +1,79 @@
+/* ÇALIŞMA KÂĞIDI ÜRETİCİ: solda raf ve ayarlar, sağda kesim matının üstünde kâğıt */
+.at-calisma-kagidi{max-width:1140px}
+.at-calisma-kagidi fieldset{margin:0;padding:0;border:0;min-width:0}
+.at-calisma-kagidi .ck-duzen{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.at-calisma-kagidi .ck-duzen>.at-bitis{margin-top:0}
+.at-calisma-kagidi .ck-turler>legend{padding:0;margin-bottom:12px;font:650 1.4rem/1.25 var(--okuma)}
+.at-calisma-kagidi .ck-raf{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.at-calisma-kagidi .ck-raf label{position:relative;display:flex;align-items:center;gap:12px;min-height:84px;padding:8px 10px;border:1px solid var(--cizgi);border-radius:var(--kose-k);background:var(--yuzey);cursor:pointer}
+.at-calisma-kagidi .ck-raf label:hover{background:var(--yuzey2)}
+.at-calisma-kagidi .ck-raf label:has(:checked){border-color:var(--ana);background:var(--ana-zemin);box-shadow:inset 0 0 0 1px var(--ana)}
+.at-calisma-kagidi .ck-raf label:has(:focus-visible),.at-calisma-kagidi .ck-cipler label:has(:focus-visible){outline:3px solid var(--ana);outline-offset:2px}
+.at-calisma-kagidi .ck-raf input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.at-calisma-kagidi .ck-mini{flex:none;width:46px;transition:transform .2s}
+.at-calisma-kagidi .ck-mini svg{display:block;width:100%}
+.at-calisma-kagidi .ck-raf label:has(:checked) .ck-mini{transform:rotate(-5deg) scale(1.06)}
+.at-calisma-kagidi .ck-tad{min-width:0;line-height:1.35}
+.at-calisma-kagidi .ck-tad strong{display:block;font-weight:600}
+.at-calisma-kagidi .ck-tad small{display:block;font-size:.875rem;color:var(--soluk)}
+/* Ayarlar */
+.at-calisma-kagidi .ck-ayar{display:grid;gap:12px;align-content:start;justify-items:start}
+.at-calisma-kagidi .ck-ayar>h3{margin-top:10px}
+.at-calisma-kagidi .ck-bas{display:flex;align-items:baseline;gap:12px}
+.at-calisma-kagidi .ck-secili{display:flex;flex-wrap:wrap;gap:6px}
+.at-calisma-kagidi .ck-secili .etiket{font-size:.9rem}
+.at-calisma-kagidi .ck-elle{width:100%;border:1px solid var(--cizgi);border-radius:var(--kose-k);background:var(--yuzey)}
+.at-calisma-kagidi .ck-elle summary{min-height:44px;padding:10px 14px;font-weight:600;cursor:pointer}
+.at-calisma-kagidi .ck-elle fieldset{padding:4px 14px 14px}
+.at-calisma-kagidi .ck-elle legend{display:flex;align-items:center;gap:8px;padding:0;margin-bottom:6px;font-size:.9rem;color:var(--soluk)}
+.at-calisma-kagidi .ck-cipler{display:flex;flex-wrap:wrap;gap:8px}
+.at-calisma-kagidi .ck-cipler label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 10px;border:1px solid var(--cizgi2);border-radius:99px;cursor:pointer}
+.at-calisma-kagidi .ck-cipler label:has(:checked){border-color:var(--ana);background:var(--ana-zemin)}
+.at-calisma-kagidi .ck-cipler input,.at-calisma-kagidi .ck-onay input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ana)}
+.at-calisma-kagidi .ck-cipler input:focus-visible{outline:none}
+.at-calisma-kagidi .ck-onay{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.at-calisma-kagidi .ck-oykuo{display:grid;gap:6px;width:100%}
+/* Kesim matı */
+.at-calisma-kagidi .ck-masa{display:grid;gap:16px;align-content:start;min-width:0}
+.at-calisma-kagidi .ck-mat{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:12px 12px 20px;border-radius:var(--kose);overflow:hidden;background:
+  repeating-linear-gradient(0deg,#34766d 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#34766d 0 1px,transparent 1px 28px),#1f5c55;box-shadow:inset 0 0 0 6px #174842}
+.at-calisma-kagidi .ck-mat-ust{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:4px}
+.at-calisma-kagidi .ck-sekme,.at-calisma-kagidi .ck-sag{display:flex;flex-wrap:wrap;gap:6px}
+.at-calisma-kagidi .ck-sekme button,.at-calisma-kagidi .ck-mat-d{min-height:44px;padding:8px 14px;border:1px solid #7fb0a6;border-radius:var(--kose-k);background:#123f3a;color:#f5ecd9;font-weight:600;line-height:1.3}
+.at-calisma-kagidi .ck-sekme button:hover,.at-calisma-kagidi .ck-mat-d:hover{background:#0d302c;border-color:#f5ecd9}
+.at-calisma-kagidi .ck-sekme button[aria-pressed=true]{background:#fffdf6;border-color:#fffdf6;color:#1d2b28}
+.at-calisma-kagidi .ck-mat :focus-visible{outline-color:#ffd98f}
+.at-calisma-kagidi .ck-pencere{position:relative;z-index:1}
+.at-calisma-kagidi .ck-kagit{width:min(100%,460px);margin:0 auto;background:#fff;box-shadow:0 2px 3px rgba(5,30,27,.5),0 14px 30px rgba(5,30,27,.45)}
+.at-calisma-kagidi .ck-kagit svg{display:block;width:100%;height:auto}
+.at-calisma-kagidi .ck-yakin .ck-esya{display:none}
+.at-calisma-kagidi .ck-gel{animation:ck-gel .35s ease-out}
+@keyframes ck-gel{from{transform:translateY(-14px) rotate(-1.6deg);opacity:.4}}
+.at-calisma-kagidi .ck-yakin .ck-pencere{overflow:auto;max-height:70vh;border-radius:4px}
+.at-calisma-kagidi .ck-yakin .ck-kagit{width:880px;box-shadow:none}
+.at-calisma-kagidi .ck-esya svg{position:absolute;display:none}
+@media(min-width:960px){
+  .at-calisma-kagidi .ck-duzen{grid-template-columns:minmax(0,430px) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:24px 32px}
+  .at-calisma-kagidi .ck-duzen>.at-bitis{grid-column:1;grid-row:3}
+  .at-calisma-kagidi .ck-masa{grid-column:2;grid-row:1/4;position:sticky;top:0;align-self:start}
+  .at-calisma-kagidi .ck-kagit{width:min(100%,470px,calc((100vh - 270px)*.707))}
+  .at-calisma-kagidi .ck-yakin .ck-kagit{width:880px}
+  .at-calisma-kagidi .ck-esya svg{display:block}
+  .at-calisma-kagidi .ck-kalem{width:34px;right:32px;bottom:44px;transform:rotate(7deg)}
+  .at-calisma-kagidi .ck-silgi{width:66px;left:28px;top:170px}
+  .at-calisma-kagidi .ck-makas{width:62px;left:30px;bottom:52px;transform:rotate(-9deg)}
+}
+@media(max-width:600px){
+  .at-calisma-kagidi .ck-raf{gap:8px}
+  .at-calisma-kagidi .ck-raf label{gap:9px;padding:8px}
+  .at-calisma-kagidi .ck-mini{width:38px}
+  .at-calisma-kagidi .ck-tad small{display:none}
+  .at-calisma-kagidi .ck-mat{padding:10px 10px 16px}
+  .at-calisma-kagidi .ck-masa .dugme{width:100%}
+  .at-calisma-kagidi .ck-mat .ck-mat-d{width:auto}
+}
+@media print{
+  .at-calisma-kagidi.ck-baski{max-width:none}
+  .at-calisma-kagidi.ck-baski svg{display:block;width:100%;height:262mm;break-after:page;break-inside:avoid}
+  .at-calisma-kagidi.ck-baski svg:last-child{break-after:auto}
+}

@@ -1,6 +1,14 @@
 .dd-oyun{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 .dd-oyun h4:focus,.dd-oyun .dd-bas:focus{outline:none}
-.dd-bas{display:grid;gap:8px}
+.dd-bas{display:grid;gap:8px;position:relative}
+.dd-ust{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dd-adim{display:flex;gap:6px}
+.dd-adim span{width:22px;height:6px;border-radius:3px;background:var(--cizgi2)}
+.dd-adim .gecti{background:var(--ana)}
+.dd-adim .simdi{background:var(--ana);box-shadow:0 0 0 2px var(--ana-zemin)}
+.dd-sayi{flex-basis:100%}
+.dd-sec>span:not(.nokta){min-width:0;overflow-wrap:anywhere}
+.dd-ekle .dugme[aria-disabled=true]{cursor:default}
 .dd-cumle{font:500 clamp(1.25rem,1.1rem + .8vw,1.55rem)/1.55 var(--okuma);text-wrap:pretty}
 .dd-cumle mark{background:var(--ana-zemin);color:inherit;border-bottom:2px solid var(--ana);padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .dd-secim,.dd-ipucu,.dd-goz,.dd-ekle{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -27,7 +35,10 @@
 .dd-baski{display:none}
 @media(max-width:600px){
 .dd-secenekler{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.dd-sec{gap:6px;padding:8px;font-size:.94rem}.dd-sec .ikon{width:16px;height:16px}
+.dd-sec{gap:6px;padding:8px;font-size:.94rem}
+.dd-sec .ikon{display:none;width:16px;height:16px;margin:0 -3px;order:-1;visibility:visible}
+.dd-sec[aria-pressed=true] .ikon{display:block}.dd-sec[aria-pressed=true] .nokta{display:none}
+.dd-adim span{width:16px}
 .dd-ileri .dugme{width:100%}
 .dd-ozet>div{grid-template-columns:minmax(0,1fr)}}
-@media print{.dd-baski{display:grid;gap:8px}}
+@media print{.dd-baski{display:grid;gap:8px}.dd-baski .dd-cumle{font-size:13pt}}
