@@ -1,14 +1,16 @@
 # Arkadaşlar: nick, istek, "Davet et" (oda yokken de), gelen davete Evet/Hayır, listeden çıkarma. Ağ yok: OdaTest.SahteListe; gerçek ağ denemesi Deneme/arkadas-test.mjs
 yeni; zabitayok; yayayok 1; bekle 1; adsil; ark yaz Mali; kontrol ark_nick==0
 # nick'i olmayan oda kurarken nick seçer
-odaac; bekle .3; odakur; bekle 1; kontrol oda_hal==2; kontrol ark_nick==4; odacik; bekle .5; kontrol oda_hal==0
+odaac; bekle .3; odakur; bekle 1; kontrol oda_hal==2; kontrol ark_nick==4; odacik; bekle .5; kontrol oda_hal==0; tus Geri; bekle .5; kontrol mesgul==0
 # nick'ten ekleme, gelen istek
 ark yaz Can; ark ekle; bekle .5; kontrol ark_kisi==1; ark sil y0; bekle .3; kontrol ark_kisi==0
-ark istek e1 Ece; bekle .5; kontrol ark_istek==1; ark cevap e1 1; bekle .5; kontrol ark_istek==0; kontrol ark_kisi==1; kontrol ark_acik==1
-ark istek k1 Kaan; bekle .5; ark cevap k1 0; bekle .5; kontrol ark_istek==0; kontrol ark_kisi==1
+ark istek e1 Ece; bekle .5; kontrol ark_istek==1; kontrol ark_soru==1; ark sec 1; bekle .5; kontrol ark_soru==0; kontrol mesgul==0; kontrol ark_istek==0; kontrol ark_kisi==1; kontrol ark_acik==1
+ark istek k1 Kaan; bekle .5; ark sec 0; bekle .5; kontrol ark_istek==0; kontrol ark_kisi==1; kontrol mesgul==0
+# soruyu kapatan isteği reddetmiş olmaz, listede bekler; liste açıkken gelen istek ayrıca sorulmaz; listeden cevaplanınca açık soru kapanır
+ark istek k2 Koray; bekle .5; tus Geri; bekle .5; kontrol ark_soru==0; kontrol ark_istek==1; odaac; bekle .3; ark istek k3 Kemal; bekle .5; kontrol ark_soru==0; kontrol ark_istek==2; tus Geri; bekle .5; ark istek k4 Kadir; bekle .5; kontrol ark_soru==1; ark cevap k4 0; bekle .5; kontrol ark_soru==0; ark cevap k2 0; ark cevap k3 0; bekle .5; kontrol ark_istek==0; kontrol ark_kisi==1; kontrol mesgul==0
 # oda yokken çağırma: önce oda kurulur, davet arkasından gider; odadayken hemen gider
 ark kisi c1 Can 1 1; bekle .3; kontrol ark_davet==0; ark cagir e1; bekle 1; kontrol oda_hal==2; kontrol ark_davet==1; ark cagir c1; bekle .5; kontrol ark_davet==2; ark haber gelir Can; ark haber gelmez Ece; bekle .5
-tus Geri; bekle .5; odacik; bekle .5; kontrol mesgul==0
+odacik; bekle .5; kontrol mesgul==0
 # gelen davet: Hayır, sonra Evet
 ark davet c1 Can n1 ABCDEFGH; bekle 1; kontrol ark_soru==1; kontrol mesgul==1; ark sec 0; bekle .5; kontrol ark_soru==0; kontrol ark_hayir==1; kontrol oda_hal==0; kontrol mesgul==0
 ark davet c1 Can n2 ABCDEFGH; bekle 1; kontrol ark_soru==1; ark sec 1; bekle 1; kontrol ark_soru==0; kontrol ark_evet==1; kontrol oda_hal==2; kontrol mesgul==0

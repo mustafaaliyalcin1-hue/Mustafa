@@ -144,7 +144,7 @@ Yeni olay eklersen raporunda yaz.
   - Çevrim içi ad nick'tir (`Dostlar.nick`, `G.ayar.ad` onu izler); nick'i olmayan odaya giremez, seçme penceresi açılır (`AdSor`). 3–12 harf, rakam, `_`; büyük/küçük ve ı/i, ş/s… farkı sayılmaz.
   - Hesap ve sunucu yok: her cihazın imza anahtarı `localStorage` `mahalle-efsanesi:arkadas`'tadır. Nick'in imzalı kaydı MQTT'de **kalıcı** durur; çakışırsa önce alan kazanır, 30 gün oyunu açmayanın nick'i boşa çıkar, sunucu unutursa sahibi ya da arkadaşları yeniden yazar. Arkadaşlık nick'e değil anahtara bağlıdır. Nick bu yüzden cihaza/tarayıcıya bağlıdır; tarayıcı verisi silinirse nick ve liste gider.
   - İstek ve kabul kalıcıdır (karşısı kapalıyken bekler); davet, cevap ve "oyunda" bilgisi anlıktır. Hepsi alana özel şifrelidir. Davet yalnız karşılıklı arkadaştan kabul edilir.
-  - Gelen davet `Dostlar.Sorulur` olunca sorulur: menüde, molada, oda penceresinde ve eli boşken; kavga, yarış, konuşma ve havada bekler (150 sn). 40 sn cevapsız kalırsa Hayır sayılır. Odası olmayan "Davet et"e basınca önce oda kurulur.
+  - Gelen davet `Dostlar.Sorulur` olunca sorulur: menüde, molada, oda penceresinde ve eli boşken; kavga, yarış, konuşma ve havada bekler (150 sn). 40 sn cevapsız kalırsa Hayır sayılır. Arkadaşlık isteği de aynı pencereyle sorulur; cevaplanmazsa listede bekler. Odası olmayan "Davet et"e basınca önce oda kurulur.
   - Sıradaki satırlar: `d|{durum}`, `v|davet|kimlik|ad|no|kod`, `v|istek|kimlik|ad`, `e|tür|ad`. Nick'i olmayan oyuncu açılışta hiçbir sunucuya bağlanmaz.
   - Denemeler: `node Deneme/arkadas-test.mjs` (ağ tarafı, üç yerel sunucu), `Deneme/arkadas.txt` (ekran ve karar; sahte liste `ark …` komutları).
 
