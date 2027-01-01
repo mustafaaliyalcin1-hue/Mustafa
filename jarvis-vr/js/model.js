@@ -5,6 +5,7 @@ import { KATALOG, BOY } from './model/katalog.js';
 import { modelCoz } from './model/komut.js';
 import { seciciTuru } from './model/secici.js';
 import { Parcalar } from './model/parca.js';
+import { IkiParmak, Isik } from './model/ikiparmak.js';
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), kis = (x, a, b) => x < a ? a : x > b ? b : x, yari = (dt, s) => 1 - Math.pow(0.5, dt / s);
 const EN_COK = 2, KUCUK = 0.08, BUYUK = 1.2, FIRLAT = 1.8, IKI = ['sol', 'sag'], GIT_SURE = 0.75;
 
@@ -35,14 +36,14 @@ export default function kur(J) {
   const tutan = m => { let n = 0; for (const ad of IKI) if (eller[ad].m === m && eller[ad].par < 0) n++; return n; }; // modelin tamamını tutan el sayısı; tek parça tutan el sayılmaz
   const tekTek = m => !!m.pr?.oynar && m.patlaH > 0 && m.patla > 0.5; // parçalar ayrı ayrı tutulabilir mi
   const tabanla = m => { m.ikili = false; m.sabit = false; for (const ad of IKI) if (eller[ad].m === m && eller[ad].par < 0) eller[ad].taze = true; };
-  function tutBasla(m, v, E) { if (!m.gor || m.durum === 'git' || onayVar) return; E.m = m; E.yakin = !!v.yakin; E.suzVar = false; E.T.copy(v.nokta); m.hiz.set(0, 0, 0); m.donHiz = 0; m.sonT = ++sayac; m.cek = false; E.par = -1;
+  function tutBasla(m, v, E) { if (!m.gor || m.durum === 'git' || onayVar) return; E.m = m; E.yakin = !!v.yakin; E.suzVar = false; E.T.copy(v.nokta); m.hiz.set(0, 0, 0); m.donHiz = 0; m.sonT = ++sayac; E.par = -1;
     if (tekTek(m)) { const i = E.yakin ? yakinPar(m, E.T) : isinPar(m, E.ad); if (i >= 0 && m.pr.L[i].p.ad !== 'Govde' && eller[E.ad === 'sol' ? 'sag' : 'sol'].par !== i) { E.par = i; E.taze = true; } }
     tabanla(m); }
   const yakinPar = (m, p) => { lo.copy(p).applyMatrix4(ters.copy(m.kok.matrixWorld).invert()); return m.pr.noktada(m.gor.mat, lo, 0.05 / m.kok.scale.x); };
   const isinPar = (m, ad) => { const I = J.el?.isin?.(ad); if (!I) return -1; ters.copy(m.kok.matrixWorld).invert(); lo.copy(I.baslangic).applyMatrix4(ters); ld.copy(I.yon).transformDirection(ters); return m.pr.isinda(m.gor.mat, lo, ld); };
   function tasi(E, v) { if (!E.m) return; E.T.copy(v.nokta); E.p.setFromMatrixPosition(v.matris); q1.setFromRotationMatrix(v.matris); if (!E.suzVar) { E.suz.copy(q1); E.suzVar = true; } E.q.copy(q1); }
   function birak(E, v) {
-    const m = E.m; if (!m) return; E.m = null; m.cek = false; if (E.par >= 0) { E.par = -1; return; } tabanla(m); if (tutan(m)) return;
+    const m = E.m; if (!m) return; E.m = null; if (E.par >= 0) { E.par = -1; return; } tabanla(m); if (tutan(m)) return;
     const el = v.hiz.length(), uz = v.noktaHiz.length(); if (v.iptal) return;
     if (!m.gercek && (el > FIRLAT || (!E.yakin && uz > 4.5 && el > 0.9))) { a.copy(E.yakin ? v.hiz : v.noktaHiz); const h = a.length(); return kapat(m, 'firlat', a.multiplyScalar(kis(h, 1.2, 3.2) / h)); }
     m.hiz.copy(E.yakin ? v.hiz : v.noktaHiz).multiplyScalar(0.45); if (m.hiz.length() > 0.7) m.hiz.setLength(0.7); if (m.gercek) m.hiz.multiplyScalar(0.3);
@@ -119,20 +120,27 @@ export default function kur(J) {
       if (!m.ikili || A.taze || B.taze) { A.taze = B.taze = false; m.ikili = true; m.d0 = d; m.yon0.copy(a); m.orta0.copy(c); m.s0 = m.olcek; m.p0.copy(m.konum); m.q0.copy(m.yon); m.qt.identity(); m.uzak0 = yk ? 1 : kis(m.konum.distanceTo(bas.konum) / 0.45, 1, 3); }
       if (m.gercek) { a.y = 0; m.yon0.y = 0; if (a.lengthSq() < 1e-4 || m.yon0.lengthSq() < 1e-4) { m.yon0.copy(a); return; } a.normalize(); m.yon0.normalize(); }
       q1.setFromUnitVectors(m.yon0, a); m.qt.premultiply(q1).normalize(); m.yon0.copy(a); m.yon.multiplyQuaternions(m.qt, m.q0);
-      const es = m.olcek; if (m.koptu) { m.d0 = d; m.s0 = es; } else boyAyarla(m, m.s0 * d / m.d0); if (es !== m.olcek && (m.olcek === KUCUK / m.enUzun || m.olcek === BUYUK / m.enUzun)) efekt('ustunde', m, 0.6);
+      const es = m.olcek; boyAyarla(m, m.s0 * d / m.d0); if (es !== m.olcek && (m.olcek === KUCUK / m.enUzun || m.olcek === BUYUK / m.enUzun)) efekt('ustunde', m, 0.6);
       if (yk) m.konum.copy(m.p0).sub(m.orta0).applyQuaternion(m.qt).multiplyScalar(m.olcek / m.s0).add(c); else m.konum.copy(c).sub(m.orta0).multiplyScalar(m.uzak0).add(m.p0);
       if (m.gercek) m.konum.y = m.v.yari.y * m.olcek + 0.01;
     }
     a.copy(m.konum).sub(bas.konum); const u = a.length(); if (!m.gercek && (u < 0.24 || u > 4)) m.konum.copy(bas.konum).addScaledVector(a.multiplyScalar(1 / (u || 1)), kis(u, 0.24, 4));
   }
-  // ---- iki elle hızlı çekme: ayır; hızlı bastırma: birleştir. Yavaş hareket eskisi gibi büyütür/küçültür.
-  function cekme(m, dt) {
-    const S = eller.sol, R = eller.sag; if (S.m !== m || R.m !== m || !S.suzVar || !R.suzVar || m.gercek) { m.cek = false; return; }
-    const d = S.yakin && R.yakin ? S.T.distanceTo(R.T) : S.p.distanceTo(R.p); if (!m.cek) { m.cek = true; m.koptu = false; m.dY = m.dOn = d; m.dHiz = 0; return; }
-    const dd = Math.max(dt, 1e-3); m.dHiz += ((d - m.dOn) / dd - m.dHiz) * yari(dt, 0.03); m.dOn = d; m.dY += (d - m.dY) * yari(dt, 0.25); const g = d - m.dY;
-    if (!m.patlaH && m.dHiz > 0.8 && g > 0.1) { if (m.ikili) boyAyarla(m, m.s0 * m.dY / m.d0); m.koptu = true; ayir(m); } else if (m.patlaH && m.patla > 0.5 && m.dHiz < -0.8 && g < -0.1) { if (m.ikili) boyAyarla(m, m.s0 * m.dY / m.d0); m.koptu = true; birlestir(m); }
+  // ---- iki parmak bitişik, eller uzaklaştıkça ayrılır / yaklaştıkça birleşir (js/model/ikiparmak.js). Çimdikle büyütme değişmedi.
+  const IP = new IkiParmak(); let ipM = null, ipIsik = null, ipSonK = 0;
+  const ipEl = { sol: { kivrim: null, isaret: V(), orta: V(), bas: V(), olcek: 1 }, sag: { kivrim: null, isaret: V(), orta: V(), bas: V(), olcek: 1 } };
+  function ipOku(ad) { const el = J.el; if (!el || el.kaynak?.(ad) !== 'el' || eller[ad].m) return null; const A = el.avuc(ad); if (!A) return null; const h = ipEl[ad], i = el.eklem(ad, 'index-finger-tip'), o = el.eklem(ad, 'middle-finger-tip'), b = el.eklem(ad, 'thumb-tip'); if (!i || !o || !b) return null; h.kivrim = A.kivrim; h.isaret.copy(i); h.orta.copy(o); h.bas.copy(b); h.olcek = el.olcek?.(ad) || 1; return h; }
+  function ipHedef() { let s = null, e = 0.62; for (const m of liste) { if (!m.gor || !m.v || m.durum === 'gel' && m.tar < 0.8 || tutan(m)) continue; a.copy(m.konum).sub(bas.konum); const t = a.angleTo(bas.ileri) - (m === aktif() ? 0.12 : 0); if (t < e) { e = t; s = m; } } return s; } // bakılan model, dokunmak gerekmez
+  function ipAdim(dt) {
+    const m = onayVar || J.el?.sahne ? null : ipM && dogru(ipM) && ipM.gor ? ipM : ipHedef(); if (!m) { if (IP.birak()) ipBitir(); ipM = null; J.el && (J.el.ikiParmak = false); ipIsik?.adim(dt, 0, IP.a, IP.b, bas.konum, IP.k); return; }
+    const r = IP.adim(dt, ipOku('sol'), ipOku('sag'), kis(m.patla, 0, 1)); if (J.el) J.el.ikiParmak = IP.etkin || IP.hazir > 0.35;
+    if (r === 'basla') { ipM = m; m.sonT = ++sayac; istekNo++; m.hiz.set(0, 0, 0); ipSonK = Math.round(IP.k * 8); efekt('tut', m, 0.7); if (!ipIsik) { ipIsik = new Isik(J); kok.dunya.add(ipIsik.mesh); } }
+    if (r === 'surer') { m.patlaH = IP.k < 0.012 ? 0 : IP.k; const n = Math.round(IP.k * 8); if (n !== ipSonK) { ipSonK = n; efekt(n === 0 ? 'kapa' : n === 8 ? 'ac' : 'ustunde', m, n === 0 || n === 8 ? 0.7 : 0.35); } }
+    if (r === 'bitti') ipBitir();
+    if (ipIsik) ipIsik.adim(dt, IP.etkin ? 1 : IP.hazir * 0.4, IP.a, IP.b, bas.konum, IP.k);
   }
-  function ayir(m) { m.patlaH = 1; efekt('ac', m, 0.8); m.cekT = J.zaman; }
+  function ipBitir() { if (ipM && dogru(ipM) && ipM.patlaH > 0 && ipM.patlaH < 0.04) ipM.patlaH = 0; if (ipM) efekt('birak', ipM, 0.5); ipM = null; if (J.el) J.el.ikiParmak = false; }
+  function ayir(m) { m.patlaH = 1; efekt('ac', m, 0.8); }
   function birlestir(m) { m.patlaH = 0; for (const ad of IKI) { const E = eller[ad]; if (E.m === m && E.par >= 0) { E.m = null; E.par = -1; } } efekt('kapa', m, 0.7); }
   function parcaTasi(m, E, dt) {
     if (!E.suzVar) return; if (!m.patlaH) { E.par = -1; E.m = null; return; } const k = m.kok; E.suz.slerp(E.q, yari(dt, 0.028));
@@ -162,12 +170,12 @@ export default function kur(J) {
   }
   function adim(m, dt) {
     const g = m.gor, k = m.kok, el = g ? tutan(m) : 0; if (m.halka) halkaAdim(m, dt, el); if (!g) return;
-    if (m.durum === 'gel') { m.tar = Math.min(1.2, m.tar + dt / 0.95); m.patla += (m.patlaH - m.patla) * yari(dt, 0.16); if (m.tar >= 1.2 && Math.abs(m.patla - m.patlaH) < 0.004) m.durum = 'acik'; } else if (m.durum === 'acik') { m.patla += (m.patlaH - m.patla) * yari(dt, 0.1); if (Math.abs(m.patla - m.patlaH) < 1e-4) m.patla = m.patlaH; }
+    if (m.durum === 'gel') { m.tar = Math.min(1.2, m.tar + dt / 0.95); m.patla += (m.patlaH - m.patla) * yari(dt, 0.16); if (m.tar >= 1.2 && Math.abs(m.patla - m.patlaH) < 0.004) m.durum = 'acik'; } else if (m.durum === 'acik') { m.patla += (m.patlaH - m.patla) * yari(dt, m === ipM ? 0.025 : 0.1); if (Math.abs(m.patla - m.patlaH) < 1e-4) m.patla = m.patlaH; }
     if (m.durum === 'git') {
       m.git += dt / (m.gitTur === 'imha' ? 0.45 : GIT_SURE); m.hiz.multiplyScalar(Math.pow(0.5, dt / 0.35)); k.position.addScaledVector(m.hiz, dt); if (m.gitTur === 'imha') { k.position.lerp(m.gitNokta, yari(dt, 0.07)); k.scale.multiplyScalar(Math.pow(0.5, dt / 0.09)); } else if (m.gitTur === 'firlat') k.rotateOnWorldAxis(YUK, dt * 3); else { k.position.y += dt * 0.06; m.patla += dt * 0.12; }
       g.u.uDag.value = Math.min(1.01, m.git * 1.05); parcalar(m, dt); m.pr?.adim(dt, J.zaman, m, g.mat, bas, false, 95); g.u.uT.value = J.zaman; return;
     }
-    cekme(m, dt); eliIsle(m, dt);
+    eliIsle(m, dt);
     if (!el) {
       if (m.hiz.lengthSq() > 1e-6) { m.konum.addScaledVector(m.hiz, dt); m.hiz.multiplyScalar(Math.pow(0.5, dt / 0.11)); }
       m.donK += ((m.don ? 1 : 0) - m.donK) * yari(dt, 0.15); if (m.donK > 0.002) { if (m.v.canlandir) m.aci += dt * m.donK * 1.1; else m.yon.premultiply(q1.setFromAxisAngle(YUK, dt * m.donK * 0.75)); } else m.donK = 0;
@@ -187,8 +195,8 @@ export default function kur(J) {
   }
   let siraZ = 0;
   function tick(dt) {
-    if (!liste.length && !giden.length) return;
-    const o = J.panel?.onay != null; if (o !== onayVar) { onayVar = o; siraZ = 0; if (o) for (const ad of IKI) { const E = eller[ad]; if (E.m) { const m = E.m; E.m = null; E.par = -1; tabanla(m); } } }
+    if (!liste.length && !giden.length) { if (ipIsik?.mesh.visible) ipAdim(dt); return; }
+    ipAdim(dt); const o = J.panel?.onay != null; if (o !== onayVar) { onayVar = o; siraZ = 0; if (o) for (const ad of IKI) { const E = eller[ad]; if (E.m) { const m = E.m; E.m = null; E.par = -1; tabanla(m); } } }
     for (const m of liste) adim(m, dt); for (const ad of IKI) if (liste.length) { elTick(eller[ad]); goz(eller[ad]); }
     if (J.zaman - siraZ > 0.25 || !siraZ) { siraZ = J.zaman; for (const m of liste) sira(m); }
     for (let i = giden.length - 1; i >= 0; i--) { const m = giden[i]; adim(m, dt); if (m.git >= 1) { giden.splice(i, 1); temizle(m); } }

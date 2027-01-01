@@ -26,13 +26,13 @@ export default function kur(J) {
   const v = new V3(), v2 = new V3(), omuz = new V3(), yukari = new V3(), Y = new V3(0, 1, 0), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), ikiNokta = new V3(), ikiHaz = { ad: 'imha', el: 'iki', k: 0, nokta: ikiNokta };
   let t = 0, tSon = 0, kareNo = 0, govde = 0, govdeVar = false, girdi = 'yok', solVar = false, sagVar = false, acilista = false, tAcilis = 0, gorunen = 0;
 
-  const api = { sahne: false };
+  const api = { sahne: false, ikiParmak: false };
   // ---- hareketler
   let hudSoz = null, tSoz = 0; // istek yollandı ama hud henüz cevap vermedi
   const hudAcik = () => hudSoz !== null && t < tSoz ? hudSoz : !!durum.hud;
   const tan = new Tanici({
     yay(ad, el, n, y, guc, ek) {
-      if (api.sahne && ad !== 'dinle') return; // bir özellik (çizim, oyun, piyano…) elleri kullanıyor: HUD/panel hareketleri susar
+      if (api.ikiParmak || (api.sahne && ad !== 'dinle')) return; // bir özellik (çizim, oyun, piyano…) elleri kullanıyor: HUD/panel hareketleri susar
       const nokta = new V3(n[0], n[1], n[2]), yon = new V3(y[0], y[1], y[2]), o = { ad, el, nokta, yon, guc };
       if (ad === 'savur') { const k = secim.savurHedef(ek.p0, ek.p1); o.veri = { hedef: k ? k.obj : null, hiz: ek.tepe }; }
       bus.emit('el:hareket', o);
@@ -40,7 +40,7 @@ export default function kur(J) {
       if (ad === 'kapa') { hudSoz = false; tSoz = t + 2.5; tan.hudDegisti(false, t); bus.emit('hud:kapa', { kaynak: 'el', nokta, el }); }
       if (ad === 'dinle') bus.emit('dinle:basla', { kaynak: 'el' });
     },
-    hazir(ad, el, k, n) { if (api.sahne && ad !== 'dinle') k = 0; const o = el === 'iki' ? ikiHaz : taraf[el].haz; o.ad = ad; o.k = k; o.nokta.set(n[0], n[1], n[2]); bus.emit('el:hazirlik', o); },
+    hazir(ad, el, k, n) { if (api.ikiParmak || (api.sahne && ad !== 'dinle')) k = 0; const o = el === 'iki' ? ikiHaz : taraf[el].haz; o.ad = ad; o.k = k; o.nokta.set(n[0], n[1], n[2]); bus.emit('el:hazirlik', o); },
   });
   const tanDurum = { hud: false, mesgul: { sol: false, sag: false } };
   bus.on('hud:acildi', () => { hudSoz = null; tan.hudDegisti(true, t); }); bus.on('hud:kapandi', () => { hudSoz = null; tan.hudDegisti(false, t); });
