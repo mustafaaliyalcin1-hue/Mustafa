@@ -14,7 +14,7 @@ import { describeError, resetConversation, runAgent } from './agent.ts'
 import { config, hasFreeBrain, provider, services } from './config.ts'
 import { ApiAnahtariYok, hafizayaEkle, kopruDurumu, kopruyuBagla, sor } from './karma.ts'
 import { vrKur } from './vr/index.ts'
-import { sesMotoru, yaziMotoru } from './vr/ses.ts'
+import { sesMotoru, yaziHatalari, yaziMotoru } from './vr/ses.ts'
 import { uygulamaAnahtariMi } from './vr/guvenlik.ts'
 import { AllBrainsBusy, brainStatus, rememberTurn, resetFreeConversation, runFreeBrains } from './brains.ts'
 import { tryLocal } from './intents/index.ts'
@@ -134,7 +134,7 @@ const kopruOzeti = (yetkili: boolean) => {
   const d = kopruDurumu()
   return yetkili ? d : { bagli: d.bagli, ...('surum' in d ? { surum: d.surum } : {}) }
 }
-app.get('/health', async (req) => ({ ok: true, services, vr: { yazi: yaziMotoru(), ses: sesMotoru() }, kopru: provider === 'karma' ? kopruOzeti(uygulamaAnahtariMi(req.headers['x-jarvis-key'])) : undefined, model: provider === 'free' ? currentGeminiModel() : config.model, brains: provider === 'free' ? brainStatus() : undefined, time: new Date().toISOString() }))
+app.get('/health', async (req) => ({ ok: true, services, vr: { yazi: yaziMotoru(), ses: sesMotoru(), yaziHata: yaziHatalari() }, kopru: provider === 'karma' ? kopruOzeti(uygulamaAnahtariMi(req.headers['x-jarvis-key'])) : undefined, model: provider === 'free' ? currentGeminiModel() : config.model, brains: provider === 'free' ? brainStatus() : undefined, time: new Date().toISOString() }))
 
 /**
  * TEŞHİS: veri kaynaklarına sunucudan ulaşılabiliyor mu? (tarayıcıda açılır, gizli bilgi içermez)

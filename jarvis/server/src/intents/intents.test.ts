@@ -422,3 +422,10 @@ test('milli maçlar yerelde Fenerbahçe’ye ya da La Liga’ya düşmez, yapay 
   assert.equal(recognize('Süper Lig puan durumu')?.params.league, 'super_lig')
   assert.equal(recognize('Türkiye hava durumu')?.intent.name, 'weather')
 })
+
+test('basit bilgi soruları yapay zekâya gitmeden cevaplanır', () => {
+  for (const [s, ad] of [['Hava durumu nedir?', 'weather'], ['Hava sıcaklığı nedir', 'weather'], ['Dışarısı nasıl', 'weather'], ['Bugün hava nasıl', 'weather'], ['Saat kaç', 'time'], ['Dolar ne kadar', 'finance'], ['12 çarpı 15', 'calc']]) assert.equal(recognize(s)?.intent.name, ad, s)
+  assert.equal(recognize('Bugün hava nasıl olacak biliyor musun')!.params.city, undefined)
+  assert.equal(recognize("Muş'ta hava nasıl")!.params.city, 'Muş')
+  assert.equal(recognize('Küresel ısınma nedir'), null)
+})

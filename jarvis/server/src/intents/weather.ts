@@ -29,7 +29,7 @@ function askOf(n: Norm): Ask {
 function isWeather(n: Norm) {
   return (
     hasStem(n, 'hava') && !hasStem(n, 'havaalan', 'havalimani', 'havayol', 'havale', 'havai', 'havuz')
-  ) || hasStem(n, 'yagmur', 'yagis', 'semsiye', 'sicaklik', 'derece', 'ruzgar', 'saganak') || hasPhrase(n, 'kar yag', 'kar var mi', 'soguk mu', 'sicak mi', 'mont giy', 'ne giy')
+  ) || hasStem(n, 'yagmur', 'yagis', 'semsiye', 'sicaklik', 'derece', 'ruzgar', 'saganak') || hasPhrase(n, 'disarisi nasil', 'disari nasil', 'kar yag', 'kar var mi', 'soguk mu', 'sicak mi', 'mont giy', 'ne giy')
 }
 
 export const weatherIntent: Intent<P> = {

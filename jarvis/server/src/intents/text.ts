@@ -61,6 +61,7 @@ PLACE_MAP.set('los angeles', 'Los Angeles')
 /** Metinden yer adı çıkar: bilinen il/şehir listesi + "Kadıköy'de" gibi büyük harfli ekli kelimeler */
 export function extractPlace(n: Norm): string | undefined {
   for (const [k, v] of PLACE_MAP) {
+    if (k === 'mus' && /\bm[uü]s[uü]n|\bmus[iu]n/i.test(n.raw) && !/Muş|muş['’]/.test(n.raw)) continue // "biliyor musun" Muş değildir
     if (k.includes(' ')) {
       if (n.f.includes(k)) return v
     } else if (n.words.some((w) => w === k || (w.startsWith(k) && /^(da|de|ta|te|daki|deki|taki|teki|nin|nın|in|un|un|a|e|ya|ye|dan|den|tan|ten|li|lu)$/.test(w.slice(k.length))))) return v

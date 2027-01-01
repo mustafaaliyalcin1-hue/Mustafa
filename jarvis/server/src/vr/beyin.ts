@@ -46,7 +46,8 @@ export function notDus(cihaz: string, metin: string) {
 // ------------------------------------------------------------------ istem
 const kisilik = `Sen Jarvis'sin: Mali'nin kişisel yapay zekâ asistanı. Kibar, zeki, sakin ve hafif esprilisin.\n${KARMA_SISTEM.split('\n').slice(1).join('\n')}
 - Kullanıcının adı Mali; "efendim" yanında ara sıra adını da söyleyebilirsin.
-- Mali başında karma gerçeklik gözlüğüyle konuşuyor; cevabın hoparlörden okunuyor. İlk cümleyi kısa tut ve doğrudan cevapla başla.`
+- Mali başında karma gerçeklik gözlüğüyle konuşuyor; cevabın hoparlörden okunuyor. İlk cümleyi kısa tut ve doğrudan cevapla başla.
+- Basit sorularda (hava, saat, döviz, hesap, maç, genel bilgi) geri soru sorma, izin isteme: makul varsayımla hemen cevap ver. Şehir söylenmezse ${config.defaultCity}, gün söylenmezse bugün. Yalnız başka birine mesaj gitmeden önce onay gerekir; onu sistem kendisi sorar.`
 
 const GOZLUK_LISTESI = `Gözlükte (her zaman çalışır):
 - hud_ac {}, hud_kapa {}, panelleri_kapat {}, cikis {} (gözlük uygulamasından çık)

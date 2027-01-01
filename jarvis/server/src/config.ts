@@ -57,8 +57,10 @@ export const config = {
   /** Değiştirilirse bütün gözlüklerin eşleşmesi düşer (uygulama anahtarı aynı kalır) */
   vrNesil: env('VR_NESIL', '1'),
   vrKaynaklar: env('VR_KAYNAKLAR', 'https://mustafaaliyalcin1-hue.github.io').split(',').map((s) => s.trim()).filter(Boolean),
-  yaziSira: env('YAZI_SIRA', 'groq,gemini,kopru').split(',').map((s) => s.trim()).filter(Boolean),
+  yaziSira: env('YAZI_SIRA', 'groq,gemini,elevenlabs,kopru').split(',').map((s) => s.trim()).filter(Boolean),
   groqYaziModel: env('GROQ_YAZI_MODEL', 'whisper-large-v3-turbo'),
+  // Ücretsiz katmanda günlük sınır MODEL başına: ana Flash günde ~20, Flash-Lite günde ~500 istek. Önce Lite'lar; en sonda sohbetin modeli
+  geminiYaziModeller: env('GEMINI_YAZI_MODEL', 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest').split(',').map((s) => s.trim()).filter(Boolean),
   geminiSesModeller: env('GEMINI_TTS_MODEL', 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts').split(',').map((s) => s.trim()).filter(Boolean),
   geminiSesAdi: env('GEMINI_TTS_SES', 'Charon'),
 }

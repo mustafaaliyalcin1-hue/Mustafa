@@ -193,6 +193,7 @@ let surec: ChildProcess
 let taban = ''
 let gunluk = ''
 let groqDurum = 200
+const doluModeller = new Set<string>()
 let groqMetin = 'Jarvis saat kaç'
 const disari: { url: string; govde: string }[] = []
 const sahte = http.createServer((q, r) => {
@@ -204,6 +205,8 @@ const sahte = http.createServer((q, r) => {
       r.statusCode = groqDurum
       return r.end(JSON.stringify({ text: groqMetin, segments: [{ text: groqMetin, no_speech_prob: 0.01, avg_logprob: -0.2 }, { text: ' hayalet', no_speech_prob: 0.9, avg_logprob: -1.2 }] }))
     }
+    if (q.url!.includes('/speech-to-text')) return r.end(JSON.stringify({ text: 'Scribe duydu' }))
+    if ([...doluModeller].some((m) => q.url!.includes(m + ':'))) return ((r.statusCode = 429), r.end(JSON.stringify({ error: { code: 429, message: 'kota', status: 'RESOURCE_EXHAUSTED' } })))
     if (q.url!.includes('gemini-3.8-flash-tts')) return ((r.statusCode = 404), r.end(JSON.stringify({ error: { code: 404, message: 'yok', status: 'NOT_FOUND' } })))
     if (q.url!.includes('flash-lite-tts')) return r.end(JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: Buffer.alloc(960).toString('base64') } }] } }] }))
     if (q.url!.includes('generateContent')) return r.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: disari.at(-1)!.govde.includes('inlineData') ? 'Gemini duydu' : 'Radyoyu açıyorum.\n@@{"eylem":"radyo_ac","veri":{"sorgu":"türkü"}}\n@@{"eylem":"whatsapp","veri":{"kime":"A","metin":"b"}}' }] } }] }))
@@ -494,6 +497,16 @@ test('yazı ve ses: sıra, yedeğe geçiş, uydurma eleme, WAV', async () => {
   groqDurum = 429
   assert.deepEqual(await (await yaz()).json(), { metin: 'Gemini duydu', motor: 'gemini' })
   assert.equal((await (await iste('/api/vr/durum', { headers: J1 })).json()).yazi, 'gemini')
+  assert.match(disari.at(-1)!.url, /gemini-3\.5-flash-lite:/) // günlük kotası geniş model önce
+  doluModeller.add('gemini-3.5-flash-lite').add('gemini-3.1-flash-lite')
+  assert.deepEqual(await (await yaz({ ...J1, 'content-type': 'audio/wav' })).json(), { metin: 'Gemini duydu', motor: 'gemini' })
+  assert.match(disari.at(-1)!.url, /gemini-flash-lite-latest:/)
+  const n = disari.length
+  await (await yaz()).json()
+  assert.equal(disari.length, n + 1) // kotası dolan model dinleniyor, yeniden denenmedi
+  const saglik = JSON.stringify((await (await fetch(taban + '/health')).json()).vr.yaziHata)
+  assert.match(saglik, /"gemini-3\.5-flash-lite":"429"/)
+  doluModeller.clear()
   assert.equal((await yaz({ ...J1, 'content-type': 'audio/webm' }, 1.6 * 1024 * 1024)).status, 413)
   assert.equal((await yaz({ ...J1, 'content-type': 'application/json' })).status >= 400, true)
   const r = await post('/api/vr/konus', { metin: 'Merhaba efendim' }, J1)

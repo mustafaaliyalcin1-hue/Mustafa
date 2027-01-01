@@ -39,6 +39,13 @@ export function recognize(text: string, ctx: IntentContext = {}, skip: string[] 
   // Çeviri kalıpları "ne demek/çevir" içerir; yapay zekâ filtresinden önce denenir
   const tr = translateIntent.detect(n, ctx)
   if (tr && !FACT_CHECK.test(n.f)) return { intent: translateIntent as unknown as Intent, params: tr }
+  // "Hava durumu nedir?", "dolar nedir kaç lira" gibi kısa bilgi soruları: soru sormadan hemen cevap
+  const kisa = n.words.length <= 7 && /\bnedir\b/.test(n.f) && !NEEDS_AI.test(n.f.replace(/\bnedir\b/g, ''))
+  if (kisa && !FACT_CHECK.test(n.f))
+    for (const intent of [timeIntent, weatherIntent] as unknown as Intent[]) {
+      const params = intent.detect(n, ctx)
+      if (params) return { intent, params }
+    }
   if (NEEDS_AI.test(n.f) || FACT_CHECK.test(n.f)) return null
   for (const intent of INTENTS) {
     if (skip.includes(intent.name)) continue
