@@ -9,7 +9,8 @@ const DOLGU = /^(?:(?:bana|bir|su|o|bize|buyuk|kocaman|hologram|3 boyutlu|uc boy
 const GETIR = '(?:goster|getir|ac|cikar|cagir|gelsin|acilsin|koy|olustur|gorelim|goreyim|gormek istiyorum|acalim|bakalim|inceleyelim|istiyorum|yukle)(?:sene|sana|iver)?';
 const KURE = '(?:dunya haritasi(?:ni|na)?|dunyanin haritasi(?:ni|na)?|haritayi|harita|haritaya|(?:dunya |yer |ulke |ulkeler |yerkure )?kure(?:yi|si|sini|ye)?|yerkure(?:yi|ye)?|(?:butun |tum |dunyadaki |dunya )*ulkeler(?:i|ini|e)?|ulkeler(?:in)? haritasi(?:ni)?|ulke haritasi(?:ni)?|atlas(?:i)?|dunya atlasi(?:ni)?)';
 const AC = new RegExp(`^${KURE}(?: (?:ekrana|onume|karsima|odama|odaya|buraya|bana|bir))* ${GETIR}$|^(?:dunya haritasi|dunya kuresi|yerkure|kure|harita)$|^${GETIR} ${KURE}$`);
-const KAPA = new RegExp(`^${KURE} (?:kapat|kaldir|gitsin|kapansin|topla|gizle|yok et)$`);
+const DUNYA = new RegExp(`^dunya(?:yi|mizi|ya|)(?: (?:ekrana|onume|karsima|odama|odaya|buraya|bana|bir))* ${GETIR}$|^${GETIR} dunya(?:yi|mizi)$`); // yalnız "dünya": küre gelir; "dünyanın katmanları/modeli" model.js'e gider
+const KAPA = new RegExp(`^(?:${KURE}|dunya(?:yi|)) (?:kapat|kaldir|gitsin|kapansin|topla|gizle|yok et)$`);
 const NEREDE = /^(?:(?:yeri|yerini|konumu|konumunu) )?(?:tam olarak |acaba )?(?:nerede|nerde|neresi|neresinde|nerededir|nerdedir|nerelerde|nereye dusuyor|hangi tarafta|dunyanin neresinde|dunyanin hangi tarafinda|ne tarafta|nerede kaliyor|nerede bulunuyor|nerede duruyor|nerede oluyor|nerede ya|nerdeydi|neredeydi)(?: (?:goster|bulunuyor|kaliyor|bakalim|acaba))?$|^(?:yerini|konumunu) (?:goster|bul|isaretle)$/;
 const BULDUR = /^(?:(?:yerini|konumunu|haritasini|haritasi) )?(?:bana )?(?:goster|getir|bul|ac|git|gidelim|gidelim mi|ucalim|gotur|don|dondur|cevir|gel|gelsin|gorelim|goreyim|isaretle|vurgula|one getir|onume getir|bulalim|bulur musun|bakalim|bak|sec|olsun)(?:sene|sana)?$/;
 const BULMACA = /^(?:(?:bir|yeni|haydi|baska|tekrar) )*(?:(?:ulke|ulkeler|ulkeleri|cografya|harita|baskent) (?:bulmaca(?:si|sini|yi)?|bul|bulma|bulma oyunu(?:nu)?|oyunu(?:nu)?|oyun|bilmece(?:si|sini)?(?: oyunu(?:nu)?)?|bilmecesi|yarismasi(?:ni)?|testi(?:ni)?|sorusu|tahmin(?: oyunu)?|tahmin etme(?: oyunu)?))(?: (?:oyna|oynayalim|oynamak istiyorum|baslat|baslasin|ac|acalim|yapalim|yap|sor|coz|cozelim|getir))?$|^(?:bana )?(?:bir )?(?:ulke|harita|cografya) (?:sor|sorusu sor)(?: bana)?$/;
@@ -17,7 +18,7 @@ export function coz(s, d) {
   const ben = d.aktif === 'kure', acik = ben || d.acik('kure'); s = s.replace(/[:,.\/]/g, ' ').replace(/\s+/g, ' ').trim();
   if (acik && KAPA.test(s)) return { is: 'kapat' };
   if (BULMACA.test(s)) return { is: 'bulmaca' };
-  const y = s.replace(DOLGU, ''); if (AC.test(y)) return { is: 'ac' };
+  const y = s.replace(DOLGU, ''); if (AC.test(y) || DUNYA.test(y)) return { is: 'ac' };
   if (ben) {
     if (/^(?:bu|burasi|burada|su|surasi|sectigim|gosterdigim|isaret ettigim|bu gosterdigim|bu sectigim)(?: yer)? (?:hangi ulke|neresi|ne|hangisi|nere|ulke hangisi|ulke ne|ulkenin adi ne|ulke neresi)(?:ymis|si|dir)?$|^hangi ulke(?: bu| burasi)?$|^(?:bu|su) (?:ulke|ulkenin adi) (?:ne|hangisi|neresi)$|^burasi hangi ulke$/.test(s)) return { is: 'hangi' };
     if (/^(?:(?:bunun|buranin|onun|bu ulkenin|sunun|sectigim ulkenin) )?baskenti (?:ne|neresi|nere|nedir|neymis)$/.test(s)) return { is: 'baskent' };
