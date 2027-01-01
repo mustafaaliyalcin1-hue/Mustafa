@@ -248,6 +248,28 @@ Arayüzün `VITE_JARVIS_API_URL` değerini yeni sunucu adresine çevirin.
 3. `kur.ps1`'e sağ tık → **PowerShell ile çalıştır**. Sunucu adresini ve `KOPRU_SIFRESI`'ni sorar (şifre `%APPDATA%\JarvisKopru\ayar.json`'a, yalnızca sizin okuyabileceğiniz şekilde yazılır), Başlangıç klasörüne gizli çalışan kısayolu koyar ve köprüyü başlatır.
 4. Bilgisayar her açıldığında köprü pencere açmadan başlar. `baslat.cmd` görünür çalıştırır (sorun ararken), `durdur.cmd` durdurur, `kaldir.ps1` tamamen kaldırır. Günlük: `%APPDATA%\JarvisKopru\kopru.log`.
 
+## 🥽 VR gözlük (Meta Quest 3)
+
+Gözlükte açılan sayfa (`jarvis-vr/`) aynı sunucuyu kullanır; kod `server/src/vr/` altında. Cevaplar bilgisayarınızdaki
+Claude Code'dan (köprü) gelir. Köprü kapalıysa bunu söyler ve tanımlıysa ücretsiz zinciri kullanır; **ücretli Claude API'ye
+kendiliğinden geçmez**.
+
+**Eşleştirme:** gözlükteki 6 haneli kodu (5 dk, tek kullanımlık) şu yollardan biriyle onaylayın:
+telefonda `https://<sunucu>/esles` · Jarvis uygulaması → Ayarlar → *VR gözlüğünü eşleştir* · köprü v2 ve gözlük aynı
+evdeyse bilgisayarda açılan pencere. Gözlük 180 gün geçerli bir cihaz jetonu alır. Jeton diske yazılmaz,
+`JARVIS_APP_SECRET`'tan türetilir; yalnız `/api/vr/*` uçlarında geçer, eski `/api/*` uçlarını açmaz.
+
+| Değişken *(hepsi isteğe bağlı)* | Ne |
+|---|---|
+| `VR_MODEL` | Köprü v2'nin kullanacağı model. Varsayılan `claude-opus-5-6`. |
+| `VR_API_YEDEK` | `1` ise bilgisayar kapalıyken ücretli `ANTHROPIC_API_KEY` kullanılır. Varsayılan kapalı. |
+| `VR_NESIL` | Değeri değiştirilince (ör. `2`) bütün gözlüklerin bağlantısı düşer; gözlük kaybolursa bunu yapın. |
+| `VR_KAYNAKLAR` | `ALLOWED_ORIGINS` doluysa ayrıca izin verilecek sayfa adresleri. Varsayılan GitHub Pages adresiniz. |
+| `YAZI_SIRA` | Konuşmayı yazıya çevirme sırası. Varsayılan `groq,gemini,kopru` (anahtarı olmayan atlanır). |
+| `GROQ_YAZI_MODEL`, `GEMINI_TTS_MODEL`, `GEMINI_TTS_SES` | Varsayılanlar: `whisper-large-v3-turbo`, `gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts`, `Charon`. |
+
+Ses sırası: ElevenLabs → Gemini → köprü → gözlüğün kendi sesi. Düşen motor 10 dakika dinlendirilir; ses ve metin kaydedilmez.
+
 ## Ücretsiz beyin zinciri (kota dolunca otomatik geçiş)
 
 Sunucu, anahtarı tanımlı ücretsiz beyinleri sırayla dener: **Gemini → Groq → OpenRouter → Ollama (yerel)**.

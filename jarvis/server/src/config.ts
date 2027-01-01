@@ -33,6 +33,9 @@ export const config = {
   karmaEffort: env('KARMA_EFFORT', 'low') as 'low' | 'medium' | 'high',
   elevenKey: env('ELEVENLABS_API_KEY'),
   elevenVoice: env('ELEVENLABS_VOICE_ID'),
+  // VR gözlüğünün sesi: Mali'nin seçtiği "Jarvis TR" (eski /api/tts bunu kullanmaz)
+  vrElevenVoice: env('VR_ELEVENLABS_VOICE_ID', 'Dr5hSZt8M2aw3kVqDEN8'),
+  vrElevenModel: env('VR_ELEVENLABS_MODEL', 'eleven_flash_v2_5'),
   defaultCity: env('DEFAULT_CITY', 'Elazığ'),
   tz: env('TZ', 'Europe/Istanbul'),
   dataDir: env('DATA_DIR', './data'),
@@ -44,6 +47,20 @@ export const config = {
   youtubeRefreshToken: env('YOUTUBE_REFRESH_TOKEN'),
   /** Yüklenen videoların geçici klasörü */
   uploadDir: env('UPLOAD_DIR', '/tmp/jarvis-uploads'),
+  // --- VR gözlük (src/vr)
+  /** Köprü v2'ye bildirilen Claude modeli (Mali'nin kendi Claude hesabı) */
+  vrModel: env('VR_MODEL', 'claude-opus-5-6'),
+  /** Ücretli Claude API'ye düşmek yalnız 1 ise serbest */
+  vrApiYedek: env('VR_API_YEDEK') === '1',
+  /** İsteğe bağlı: resmi YouTube araması için anahtar (yoksa Claude Code web aramasıyla bulur) */
+  youtubeApiKey: env('YOUTUBE_API_KEY'),
+  /** Değiştirilirse bütün gözlüklerin eşleşmesi düşer (uygulama anahtarı aynı kalır) */
+  vrNesil: env('VR_NESIL', '1'),
+  vrKaynaklar: env('VR_KAYNAKLAR', 'https://mustafaaliyalcin1-hue.github.io').split(',').map((s) => s.trim()).filter(Boolean),
+  yaziSira: env('YAZI_SIRA', 'groq,gemini,kopru').split(',').map((s) => s.trim()).filter(Boolean),
+  groqYaziModel: env('GROQ_YAZI_MODEL', 'whisper-large-v3-turbo'),
+  geminiSesModeller: env('GEMINI_TTS_MODEL', 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts').split(',').map((s) => s.trim()).filter(Boolean),
+  geminiSesAdi: env('GEMINI_TTS_SES', 'Charon'),
 }
 
 /** Hangi beyin? Varsayılan: Gemini anahtarı varsa Gemini (ücretsiz), yoksa Claude. AI_PROVIDER ile zorlanabilir. */

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:* ws://localhost:* wss://127.0.0.1:* wss://localhost:*; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><title>Jarvis ekran paylaşımı</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#04101a;color:#eafaff;font:18px/1.5 "Segoe UI",system-ui,sans-serif}
+main{width:min(560px,calc(100vw - 48px));padding:24px 0}
+h1{margin:0 0 20px;font-size:24px;font-weight:600}
+#durum{margin:0 0 24px;padding:0 0 0 16px;border-left:4px solid #37c8ff;font-size:22px;line-height:1.4;min-height:62px}
+#durum[data-tur=bekle]{border-color:#ffb454}#durum[data-tur=hata]{border-color:#ff5d5d}#durum[data-tur=iyi]{border-color:#5dffb0}
+button{width:100%;min-height:76px;border:0;border-radius:12px;font:700 26px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer;background:#37c8ff;color:#04101a}
+button:hover{background:#8fe9ff}button:focus-visible{outline:3px solid #ffb454;outline-offset:3px}
+#dur{background:transparent;color:#bfefff;border:2px solid #2b6f8c;font-size:19px;min-height:56px}
+#yardim{margin:16px 0 0;color:#9dc3d1}[hidden]{display:none}
+</style></head>
+<body><main><h1>Jarvis ekran paylaşımı</h1><p id="durum" role="status">Başlıyor…</p>
+<button id="paylas" type="button" hidden>YouTube sekmesini paylaş</button>
+<button id="dur" type="button" hidden>Paylaşımı durdur</button>
+<p id="yardim" hidden>Açılan pencerede YouTube sekmesini seç, “Sekme sesini de paylaş” açık kalsın, sonra Paylaş’a bas.</p></main>
+<script type="module" src="ekran.js"></script></body></html>

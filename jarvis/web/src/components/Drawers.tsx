@@ -67,6 +67,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
         {settings.perf === 'auto' && <p className="mt-2 font-mono text-[11px] text-hud-cyan/60">Tespit edilen: {lowPerf ? 'zayıf cihaz → efektler azaltıldı' : 'güçlü cihaz → tüm efektler açık'}</p>}
       </div>
       <ServerSettings />
+      {settings.apiUrl && settings.apiKey && <VrPairing />}
     </Drawer>
   )
 }
@@ -118,6 +119,55 @@ function ServerSettings() {
       <input value={key} onChange={(e) => setKey(e.target.value)} type="password" placeholder="Uygulama anahtarı (JARVIS_APP_SECRET)" className="mb-2 w-full rounded-sm border border-hud-cyan/30 bg-black/30 px-3 py-2 font-mono text-xs text-white placeholder:text-hud-cyan/30 focus:border-hud-cyan focus:outline-none" />
       <button onClick={save} className="hud-btn w-full">Kaydet ve bağlan</button>
       <p className="mt-2 font-mono text-[11px] leading-relaxed text-hud-cyan/60">{status || (connected ? 'Gerçek beyin (Claude) kullanılıyor.' : 'DEMO MODU · Sunucu adresi girilmedi; sahte verilerle çalışıyor.')}</p>
+    </div>
+  )
+}
+
+/** VR gözlüğünü eşleştir: gözlükte görünen 6 haneli kodu kayıtlı uygulama anahtarıyla onaylar */
+function VrPairing() {
+  const { apiUrl, apiKey } = useJarvis((s) => s.settings)
+  const [open, setOpen] = useState(false)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+
+  const send = async (izin: boolean) => {
+    if (!/^\d{6}$/.test(code)) return setStatus('Kod 6 haneli olmalı.')
+    setBusy(true)
+    setStatus('Gönderiliyor…')
+    try {
+      const r = await fetch(apiUrl.replace(/\/+$/, '') + '/api/vr/esles/onayla', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-jarvis-key': apiKey },
+        body: JSON.stringify({ kod: code, izin }),
+        signal: AbortSignal.timeout(60000),
+      })
+      const j = (await r.json().catch(() => ({}))) as { error?: string }
+      if (!r.ok) setStatus(r.status === 401 ? 'Uygulama anahtarı hatalı.' : j.error || `Olmadı (${r.status}).`)
+      else {
+        setCode('')
+        setStatus(izin ? 'Gözlüğün bağlandı.' : 'Reddedildi; o gözlük bağlanamaz.')
+      }
+    } catch {
+      setStatus('Sunucuya ulaşılamadı, birazdan yeniden deneyin.')
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="border-t border-hud-cyan/10 py-3">
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="hud-btn w-full">VR gözlüğünü eşleştir</button>
+      {open && (
+        <div className="mt-3">
+          <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="off" aria-label="Gözlükte görünen 6 haneli kod" placeholder="000000" className="mb-2 w-full rounded-sm border border-hud-cyan/30 bg-black/30 px-3 py-2 text-center font-mono text-2xl tracking-[0.3em] text-white placeholder:text-hud-cyan/20 focus:border-hud-cyan focus:outline-none" />
+          <p className="mb-2 font-mono text-[11px] leading-relaxed text-white/80">Bu kodu kendi gözlüğünde görüyor musun? Başkası verdiyse izin verme.</p>
+          <div className="flex gap-2">
+            <button disabled={busy} onClick={() => send(false)} className="hud-btn flex-1">Reddet</button>
+            <button disabled={busy} onClick={() => send(true)} className="hud-btn flex-1 border-hud-cyan bg-hud-cyan/20 text-white">Evet, izin ver</button>
+          </div>
+        </div>
+      )}
+      <p role="status" className="mt-2 min-h-4 font-mono text-[11px] leading-relaxed text-hud-cyan/80">{status}</p>
     </div>
   )
 }

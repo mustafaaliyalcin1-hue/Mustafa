@@ -14,6 +14,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk'
 import crypto from 'node:crypto'
+import { EventEmitter } from 'node:events'
 import fs from 'node:fs'
 import type { IncomingMessage, Server } from 'node:http'
 import path from 'node:path'
@@ -154,7 +155,17 @@ interface Bekleyen {
   zaman: ReturnType<typeof setTimeout>
 }
 let kopru: WebSocket | null = null
-let kopruBilgi: { makine?: string; surum?: string; baglandi: number } | null = null
+let kopruBilgi: { makine?: string; surum?: string; yetenek?: Record<string, boolean>; baglandi: number } | null = null
+/** VR modülü için: 'bagli' (istek), 'mesaj' (eski protokolün tanımadığı köprü mesajı), 'ayrildi' */
+export const kopruOlay = new EventEmitter()
+/** Aynı HTTP sunucusundaki diğer websocket yolları (ör. /vr/sinyal) */
+export const upgradeYollari = new Map<string, (req: IncomingMessage, socket: Duplex, head: Buffer) => void>()
+/** Köprüye ham mesaj yolla; bağlı değilse false */
+export function kopruyeGonder(m: Record<string, unknown>) {
+  if (!kopru || kopru.readyState !== 1) return false
+  kopru.send(JSON.stringify(m))
+  return true
+}
 const bekleyenler = new Map<string, Bekleyen>()
 
 export const kopruBagli = () => !!kopru && kopru.readyState === 1
@@ -182,10 +193,12 @@ function tumBekleyenleriReddet(neden: string) {
 
 /** HTTP sunucusuna /kopru websocket ucunu ekler */
 export function kopruyuBagla(server: Server, log: { info: (m: string) => void; warn: (m: string) => void }) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 2 * 1024 * 1024 })
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 * 1024 })
 
   server.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
     const yol = (req.url || '').split('?')[0]
+    const diger = upgradeYollari.get(yol)
+    if (diger) return diger(req, socket, head)
     if (yol !== KOPRU_YOLU) return socket.destroy()
     const auth = req.headers.authorization || ''
     const sifre = auth.startsWith('Bearer ') ? auth.slice(7).trim() : undefined
@@ -197,15 +210,17 @@ export function kopruyuBagla(server: Server, log: { info: (m: string) => void; w
     wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req))
   })
 
-  wss.on('connection', (ws: WebSocket) => {
+  wss.on('connection', (ws: WebSocket, req: IncomingMessage) => {
     // Aynı anda tek köprü: yenisi eskisinin yerini alır
     if (kopru && kopru !== ws) {
       kopru.close(4000, 'Yeni köprü bağlandı')
       tumBekleyenleriReddet('Köprü değişti')
+      kopruOlay.emit('ayrildi')
     }
     kopru = ws
     kopruBilgi = { baglandi: Date.now() }
     log.info('🖥  Bilgisayar köprüsü bağlandı')
+    kopruOlay.emit('bagli', req)
     let canli = true
     ws.on('pong', () => (canli = true))
     const nabiz = setInterval(() => {
@@ -215,7 +230,7 @@ export function kopruyuBagla(server: Server, log: { info: (m: string) => void; w
     }, 30_000)
 
     ws.on('message', (veri) => {
-      let m: { tip?: string; id?: string; cevap?: string; hata?: string; makine?: string; surum?: string }
+      let m: { tip?: string; id?: string; cevap?: string; hata?: string; makine?: string; surum?: string; yetenek?: unknown }
       try {
         m = JSON.parse(veri.toString())
       } catch {
@@ -223,10 +238,14 @@ export function kopruyuBagla(server: Server, log: { info: (m: string) => void; w
       }
       if (m.tip === 'merhaba') {
         kopruBilgi = { baglandi: kopruBilgi?.baglandi || Date.now(), makine: String(m.makine || '').slice(0, 60), surum: String(m.surum || '').slice(0, 20) }
+        if (m.yetenek && typeof m.yetenek === 'object') kopruBilgi.yetenek = Object.fromEntries(Object.entries(m.yetenek).slice(0, 20).map(([k, v]) => [k.slice(0, 20), v === true]))
         return
       }
       const b = m.id ? bekleyenler.get(m.id) : undefined
-      if (!b) return
+      if (!b) {
+        if (kopru === ws) kopruOlay.emit('mesaj', m)
+        return
+      }
       bekleyenler.delete(m.id!)
       clearTimeout(b.zaman)
       if (m.tip === 'cevap' && typeof m.cevap === 'string' && m.cevap.trim()) b.coz(m.cevap)
@@ -239,6 +258,7 @@ export function kopruyuBagla(server: Server, log: { info: (m: string) => void; w
         kopru = null
         kopruBilgi = null
         tumBekleyenleriReddet('Köprü bağlantısı koptu')
+        kopruOlay.emit('ayrildi')
         log.info('🖥  Bilgisayar köprüsü ayrıldı')
       }
     })

@@ -4,6 +4,7 @@
  *   POST /api/chat        { text, conversationId } → SSE ile JarvisEvent akışı
  *   POST /api/tts         { text } → ElevenLabs MP3 (yoksa 204: tarayıcı TTS'i kullanılır)
  *   WS   /kopru           bilgisayar köprüsü (karma beyin) — Authorization: Bearer KOPRU_SIFRESI
+ *   /esles, /vr/*, /api/vr/*  VR gözlük (src/vr) — kendi yetkisi var: cihaz jetonu
  *   POST /cron/tick       zamanlanmış görevler (hatırlatıcı, sabah brifingi) — dış cron servisi çağırır
  * Tüm /api ve /cron uçları "x-jarvis-key" başlığında JARVIS_APP_SECRET ister.
  */
@@ -12,6 +13,9 @@ import Fastify from 'fastify'
 import { describeError, resetConversation, runAgent } from './agent.ts'
 import { config, hasFreeBrain, provider, services } from './config.ts'
 import { ApiAnahtariYok, hafizayaEkle, kopruDurumu, kopruyuBagla, sor } from './karma.ts'
+import { vrKur } from './vr/index.ts'
+import { sesMotoru, yaziMotoru } from './vr/ses.ts'
+import { uygulamaAnahtariMi } from './vr/guvenlik.ts'
 import { AllBrainsBusy, brainStatus, rememberTurn, resetFreeConversation, runFreeBrains } from './brains.ts'
 import { tryLocal } from './intents/index.ts'
 import { isFactCheck } from './intents/text.ts'
@@ -29,14 +33,17 @@ import type { PushSubscription } from 'web-push'
 const app = Fastify({ logger: { level: 'info' } })
 
 await app.register(cors, {
-  origin: config.allowedOrigins.length ? config.allowedOrigins : true,
-  allowedHeaders: ['content-type', 'x-jarvis-key', 'x-file-name'],
+  origin: config.allowedOrigins.length ? [...config.allowedOrigins, ...config.vrKaynaklar] : true,
+  allowedHeaders: ['content-type', 'x-jarvis-key', 'x-file-name', 'authorization', 'x-esles'],
 })
 
 // --- basit kimlik doğrulama + hız sınırı
 const hits = new Map<string, number[]>()
 app.addHook('onRequest', async (req, reply) => {
-  if (!req.url.startsWith('/api') && !req.url.startsWith('/cron')) return
+  // Yetki, adres metnine değil eşleşen uca göre: "/%61pi/chat" ya da "http://x/api/chat" yazımı da aynı uca gider
+  const uc = req.routeOptions.url ?? req.url
+  if (!uc.startsWith('/api') && !uc.startsWith('/cron')) return
+  if (uc.startsWith('/api/vr/') && req.routeOptions.url) return // kendi yetki kancası var (vr/index.ts)
   if (!config.appSecret) return reply.code(500).send({ error: 'Sunucuda JARVIS_APP_SECRET tanımlı değil' })
   if (req.headers['x-jarvis-key'] !== config.appSecret) return reply.code(401).send({ error: 'Yetkisiz' })
   const now = Date.now()
@@ -82,7 +89,7 @@ app.get<{ Querystring: { code?: string; state?: string; error?: string } }>('/oa
     reply.type('text/html; charset=utf-8').send(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>J.A.R.V.I.S.</title><body style="background:#020814;color:#e6faff;font-family:system-ui;padding:24px;line-height:1.5"><h2 style="color:#3ee8ff">${title}</h2>${body}</body>`)
   const until = state ? oauthStates.get(state) : undefined
   if (state) oauthStates.delete(state)
-  if (error) return page('Bağlantı iptal edildi', `<p>Google: ${error}</p>`)
+  if (error) return page('Bağlantı iptal edildi', `<p>Google: ${String(error).replace(/[^\w .-]/g, '').slice(0, 80)}</p>`)
   if (!code || !until || until < Date.now()) return page('Bağlantı geçersiz', '<p>Bağlantının süresi dolmuş. Jarvis’ten tekrar “YouTube’u bağla” deyin.</p>')
   try {
     const rt = await exchangeCode(code)
@@ -91,7 +98,7 @@ app.get<{ Querystring: { code?: string; state?: string; error?: string } }>('/oa
       : `<p><b>Son adım (kalıcı olması için):</b> Render → jarvis-server → Environment → <b>Add</b> → anahtar adı <code>YOUTUBE_REFRESH_TOKEN</code>, değer aşağıdaki metin → Save.</p><textarea readonly style="width:100%;height:90px;background:#041325;color:#3ee8ff;border:1px solid #3ee8ff55;padding:8px" onclick="this.select()">${rt}</textarea><p style="opacity:.7">Bu metni kimseyle paylaşmayın. Sunucu yeniden başlarsa bağlantı bu değerle korunur.</p>`
     return page('YouTube bağlandı ✓', `${persist}<p>Bu sekmeyi kapatıp Jarvis’e dönebilirsiniz.</p>`)
   } catch (e) {
-    return page('Bağlantı başarısız', `<p>${(e as Error).message}</p>`)
+    return page('Bağlantı başarısız', `<p>${(e as Error).message.replace(/[<>&"]/g, ' ')}</p>`)
   }
 })
 
@@ -122,7 +129,12 @@ app.post<{ Body: { image?: string; question?: string } }>('/api/vision', { bodyL
   }
 })
 
-app.get('/health', async () => ({ ok: true, services, kopru: provider === 'karma' ? kopruDurumu() : undefined, model: provider === 'free' ? currentGeminiModel() : config.model, brains: provider === 'free' ? brainStatus() : undefined, time: new Date().toISOString() }))
+// Bilgisayar adı gibi ayrıntılar yalnız uygulama anahtarıyla görünür
+const kopruOzeti = (yetkili: boolean) => {
+  const d = kopruDurumu()
+  return yetkili ? d : { bagli: d.bagli, ...('surum' in d ? { surum: d.surum } : {}) }
+}
+app.get('/health', async (req) => ({ ok: true, services, vr: { yazi: yaziMotoru(), ses: sesMotoru() }, kopru: provider === 'karma' ? kopruOzeti(uygulamaAnahtariMi(req.headers['x-jarvis-key'])) : undefined, model: provider === 'free' ? currentGeminiModel() : config.model, brains: provider === 'free' ? brainStatus() : undefined, time: new Date().toISOString() }))
 
 /**
  * TEŞHİS: veri kaynaklarına sunucudan ulaşılabiliyor mu? (tarayıcıda açılır, gizli bilgi içermez)
@@ -291,6 +303,7 @@ app.post<{ Body: { subscription: PushSubscription } }>('/api/push/test', async (
 })
 
 startPushLoop()
+await vrKur(app)
 // Bilgisayar köprüsü (websocket): wss://<sunucu>/kopru — "Authorization: Bearer <KOPRU_SIFRESI>"
 kopruyuBagla(app.server, { info: (m) => app.log.info(m), warn: (m) => app.log.warn(m) })
 
