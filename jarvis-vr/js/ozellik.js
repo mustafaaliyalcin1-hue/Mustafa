@@ -27,7 +27,7 @@ export default async function kur(J) {
     avuc: el => J.el?.avuc?.(el) || null, el: el => !!J.el?.var?.(el),
     duraklat: () => J.panel?.onay != null, // onay sorusu açıkken hiçbir özellik eli kullanmaz
     onde(h, uz = 0.75, asagi = 0.15) { h.set(bas.ileri.x, 0, bas.ileri.z); if (h.lengthSq() < 1e-4) h.set(0, 0, -1); return h.normalize().multiplyScalar(uz).add(bas.konum).setY(Math.max(0.3, bas.konum.y - asagi)); },
-    gorunur: () => durum.xr || durum.mod === 'onizleme', bitti: ad => { if (aktif === ad) aktifYap(null); },
+    gorunur: () => durum.xr || durum.mod === 'onizleme', bitti: ad => { if (aktif === ad) aktifYap(null); }, aktif: () => aktif,
   };
   // is.perde/is.elSerbest ya da bilgi.perde/bilgi.elSerbest: paneller soluklaşsın mı, HUD el hareketleri açık kalsın mı (yalnız görüntü olan sahneler)
   function aktifYap(ad, is = {}) { if (aktif !== ad) cimdikte.sol = cimdikte.sag = false; aktif = ad; const b = (ad && bul(ad)?.bilgi) || {}; J.perde = PERDE.has(ad) || !!(is.perde ?? b.perde); if (J.el) J.el.sahne = !!ad && ad !== 'hava' && !(is.elSerbest ?? b.elSerbest); }
@@ -49,6 +49,8 @@ export default async function kur(J) {
     for (const o of L) { let k = null; try { k = o.coz(s, d); } catch (h) { J.hataYaz('özellik sözü ' + o.ad, h); } if (k) { calistir(o.ad, k); return { soz: '' }; } }
     return null;
   }
+  bus.once('hazir', () => { for (const o of L) if (o.bilgi.onyukle && J.ayar.get(o.bilgi.onyukle) !== undefined) calistir(o.ad, { is: 'izle' }); }); // açılışta gereken özellik (hitap)
+  bus.on('xr:basladi', () => { for (const o of L) if (o.bilgi.arkada && J.ayar.get(o.bilgi.arkada)) yukle(o).catch(h => J.hataYaz('özellik ' + o.ad, h)); }); // kayıtlı el kısayolları
   const sahneleriKapat = () => { for (const o of L) if (o.bilgi.sahne && o.m) kapat(o.ad); }; bus.on('xr:bitti', sahneleriKapat); bus.on('onizleme:bitti', sahneleriKapat);
   bus.on('eylem', e => { if (e?.ad === 'hud_kapa' && aktif) kapat(); });
   function tick(dt, t, kare) { for (const o of L) if (o.m?.tick) { try { o.m.tick(dt, t, kare); } catch (h) { J.hataYaz('özellik tick ' + o.ad, h); if (++o.hata > 20) { o.m.tick = null; kapat(o.ad); } } } }

@@ -13,6 +13,7 @@ export default function kur(J) {
   bus.on('xr:basladi', () => setTimeout(() => { if (J.durum.xr && !giriste && ac() && !L.istendi()) L.kur(1.6); }, 1500)); // açılış modülü yoksa
   bus.on('xr:bitti', () => { L.sil(); giriste = false; }); bus.on('onizleme:bitti', () => L.sil());
   bus.on('ayar:degisti', ({ ad }) => { if (ad !== 'zirh') return; if (!ac()) L.cikar(); else if (J.durum.xr && !L.istendi()) L.kur(1.6); });
+  if (ayar.get('zirhlab:boya')) import('./ozellik/zirhlab/kalici.js').then(m => m.default(J)).catch(h => J.hataYaz('zırh boyası', h));
   const gor = el => { const E = L.eller[el]; return E && E.mesh.visible && E.gorunur ? E : null; };
   return {
     tick: dt => L.tick(dt), hazir: L.hazir, acik: L.acik, goster: L.goster, parla: L.parla, sira: L.sira,

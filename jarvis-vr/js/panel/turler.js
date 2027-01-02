@@ -167,13 +167,13 @@ const dogrulama = { gen: 760, enCok: 620, baslik: () => 'Doğrulama',
 
 // ---------------------------------------------------------------- tarif {name, emoji?, time?, servings?, ingredients[{item,amount,emoji}], steps[]}
 const tarif = { gen: 760, enCok: 620, baslik: () => 'Tarif',
-  ciz(k, v) {
+  ciz(k, v, P) {
     let y = 12; y = baslikYaz(k, temiz([v.emoji, v.name].filter(Boolean).join(' ')), y); const a = [v.time, v.servings && (/\d\s*$/.test(v.servings) ? v.servings + ' kişilik' : v.servings)].filter(Boolean).join(' · '); if (a) { k.yaz(a, k.sol, y + 30, { px: 28, renk: RENK.amber, en: k.g }); y += 42; }
     const m = dizi(v.ingredients); if (m.length) {
       k.cizgi(k.sol, y + 4, k.sag, y + 4); y += 12; const w = (k.g - 28) / 2;
       for (let i = 0; i < m.length; i += 2) { let z = y; for (let j = 0; j < 2 && m[i + j]; j++) { const e = typeof m[i + j] === 'string' ? { item: m[i + j] } : m[i + j], x = k.sol + j * (w + 28), aw = e.amount ? Math.min(150, k.olc(temiz(e.amount), 'dar', 28)) : 0; if (aw) k.yaz(e.amount, x + w, y + 32, { px: 28, renk: RENK.buz, hiza: 'right', en: 150 }); z = Math.max(z, k.paragraf(temiz(e.item || ''), x, y + 2, w - aw - 12, { f: 'dar', px: 31, ara: 1.2 })); } y = z + 8; }
     }
-    const s = dizi(v.steps); if (s.length) { k.cizgi(k.sol, y + 4, k.sag, y + 4); y += 14; s.forEach((t, i) => { k.yaz(String(i + 1), k.sol, y + 37, { f: 'baslik', px: 38, renk: RENK.amber }); y = k.paragraf(sade(t), k.sol + 52, y, k.g - 52, { px: 34 }) + 10; }); }
+    const s = dizi(v.steps); if (s.length) { k.cizgi(k.sol, y + 4, k.sag, y + 4); y += 14; k.dugme('Pişirmeye başla, ekran yanımda gelsin', k.sol, y, k.g, 62, () => P?.sor?.('Pişirmeye başla'), { renk: RENK.amber }); y += 76; s.forEach((t, i) => { k.yaz(String(i + 1), k.sol, y + 37, { f: 'baslik', px: 38, renk: RENK.amber }); y = k.paragraf(sade(t), k.sol + 52, y, k.g - 52, { px: 34 }) + 10; }); }
     return y + 4;
   } };
 

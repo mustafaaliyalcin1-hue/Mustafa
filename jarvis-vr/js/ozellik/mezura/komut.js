@@ -3,7 +3,7 @@ export const bilgi = { ad: 'mezura', baslik: 'Mezura', sahne: true, simge: 'cetv
   ornekler: ['Mezurayı aç', 'Şunu ölçelim', 'Son ölçüyü söyle', 'Ölçüleri sil'] };
 const ALET = '(?:mezura|mezuraya|mezurayi|mezuray|metre|metreyi|serit metre|serit metreyi|serit metreyi|cetvel|cetveli|olcum aletini|olcu aletini|olcum modunu|olcum modu|olcmeyi|olcum|olcumu)';
 const OLC = '(?:olc|olcelim|olceyim|olcsene|olcmek istiyorum|olcmem lazim|olcmemiz lazim|olcelim mi|olcebilir miyim|olcebilir miyiz|olcecegim|olcer|olcum yap|olcum yapalim|olcumu yap|olcum yapmak istiyorum|olcusunu al|olculerini al|olcusunu alalim|olcu al|olcu alalim|olcu almak istiyorum|olcu alacagim|olcum alacagim|olcum al)';
-const BASKA = /\b(?:ates|atesi|atesimi|tansiyon|tansiyonu|tansiyonumu|nabiz|nabzi|nabzimi|nabiz|sicaklik|sicakligi|isi|isiyi|hava|havayi|havanin|hiz|hizi|hizini|hizimi|kilo|kilomu|agirlik|agirligi|agirligini|zaman|zamani|sure|sureyi|suresini|internet|internetin|ses|sesi|sesin|seker|sekerimi|nem|zeka|zekami|iq|basinc|basinci|deprem|nasil|neden|niye|kim|ne zaman)\b/;
+const BASKA = /\b(?:refleks\w*|reflex\w*|tepki\w*|reaksiyon\w*|ates|atesi|atesimi|tansiyon|tansiyonu|tansiyonumu|nabiz|nabzi|nabzimi|nabiz|sicaklik|sicakligi|isi|isiyi|hava|havayi|havanin|hiz|hizi|hizini|hizimi|kilo|kilomu|agirlik|agirligi|agirligini|zaman|zamani|sure|sureyi|suresini|internet|internetin|ses|sesi|sesin|seker|sekerimi|nem|zeka|zekami|iq|basinc|basinci|deprem|nasil|neden|niye|kim|ne zaman)\b/;
 const BOY = '(?:boyu|eni|uzunlugu|genisligi|yuksekligi|derinligi|arasi|capi|mesafe|mesafesi|aralik)';
 
 export function coz(s, d) {

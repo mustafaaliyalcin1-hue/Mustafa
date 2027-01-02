@@ -83,7 +83,7 @@ export function ucus(J, r) {
     // acik: HUD görünür mü · kil: açılış kilidi 0..1 · sol: geri çekilme payı · izin: parça açık mı · dhiz: baş dönme hızı (rad/sn)
     tick(dt, { acik, kil = 1, sol = 1, izin = true, dhiz = 0 }) {
       const h = olc(dt, dhiz), goster = acik && izin && (J.durum.kalite || surekli), hd = goster ? surekli ? 1 : h : 0; bel = yumusa(bel, hd, dt, hd > bel ? 0.07 : 0.32); acd = yumusa(acd, surekli ? 1 : 0, dt, 0.15);
-      const so = Math.max(sol, acd * 0.0); u.uGost.value = goster || bel > 0.01 ? so * (izin ? 0.45 + 0.55 * bel : bel) * (J.durum.kalite || surekli ? 1 : bel) : 0; u.uMer.value = so * bel * 0.85; u.uK.value = kil; mesh.visible = acik && kil > 0 && (u.uGost.value > 0.01 || u.uMer.value > 0.01); if (!mesh.visible) return;
+      const so = Math.max(sol, acd); u.uGost.value = goster || bel > 0.01 ? so * (izin ? 0.45 + 0.55 * bel : bel) * (J.durum.kalite || surekli ? 1 : bel) : 0; u.uMer.value = so * bel * 0.85; u.uK.value = kil; mesh.visible = acik && kil > 0 && (u.uGost.value > 0.01 || u.uMer.value > 0.01); if (!mesh.visible) return;
       const hiz = (Number.isFinite(veri?.hiz) ? veri.hiz : D.hiz) * 3.6, yks = Number.isFinite(veri?.yukseklik) ? veri.yukseklik : D.yukseklik, eg = Number.isFinite(veri?.egim) ? veri.egim : D.egim;
       serit(0, hiz < 0.25 ? 0 : hiz); serit(1, yks); u.uG.value = D.g; u.uEg.value.set(-eg, D.yunus * 1.2);
       yazT += dt; if (yazT > 0.2) { yazT = 0; kon(0, hiz < 0.25 ? '0,0' : hiz < 99.5 ? ond(hiz, 1) : String(Math.round(hiz))); kon(1, yks < 9.95 ? ond(yks, 2) : yks < 99.5 ? ond(yks, 1) : String(Math.round(yks))); kon(2, ond(D.g, 1)); kon(3, String(Math.abs(Math.round(eg / DER))) + '°'); }

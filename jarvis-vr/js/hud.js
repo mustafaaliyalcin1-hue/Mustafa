@@ -65,7 +65,8 @@ export default function kur(J) {
   J.bus.on('tema:degisti', () => { yakin.boya(); uzak.boya(); pus.boya(); im.boya(); alt.boya(); bil.boya(); der.boya(); hed.boya(); Object.assign(RENK, renkler()); });
   // ---- kullanıcının açıp kapattığı parçalar (ayar hud:gizli)
   const PARCA = ['pusula', 'saat', 'hava', 'ucus', 'hedef', 'medya', 'baglanti', 'kask']; let gizli = new Set();
-  const gizliOku = () => { const L = J.ayar.get('hud:gizli', []); gizli = new Set(Array.isArray(L) ? L.filter(a => PARCA.includes(a)) : []); bil.parca(gizli); }; gizliOku(); J.bus.on('ayar:degisti', e => { if (e?.ad === 'hud:gizli') gizliOku(); });
+  let sade = false; J.bus.on('hud:sade', e => { sade = !!e?.ac; gizliOku(); }); // geçici: mutfakta kask kenarı ve göstergeler görüşü kapatmasın
+  const gizliOku = () => { const L = J.ayar.get('hud:gizli', []); gizli = new Set(sade ? PARCA : Array.isArray(L) ? L.filter(a => PARCA.includes(a)) : []); bil.parca(gizli); }; gizliOku(); J.bus.on('ayar:degisti', e => { if (e?.ad === 'hud:gizli') gizliOku(); });
   function parca(ad, ac) { if (!PARCA.includes(ad)) return false; if (ac === undefined) return !gizli.has(ad); const L = new Set(gizli); ac ? L.delete(ad) : L.add(ad); J.ayar.set('hud:gizli', L.size ? [...L] : undefined); return true; }
   const pv = new THREE.Vector3(); let panelde = false;
   function panelBak() { panelde = false; if (J.el?.sahne) { panelde = true; return; } // oyun, çizim… açıkken göstergeler kenara çekilir
@@ -98,14 +99,14 @@ export default function kur(J) {
       if (yon) { uAc.value = Math.min(SON, Math.max(0, uAc.value + yon * dt * SON / (yon > 0 ? AC_SN : KAPA_SN))); noktaYerles(1 - Math.pow(0.5, dt / 0.05));
         if (yon > 0 && uAc.value >= SON) { yon = 0; J.durum.hud = true; J.bus.emit('hud:acildi'); } else if (yon < 0 && uAc.value <= 0) { yon = 0; J.durum.hud = false; J.bus.emit('hud:kapandi'); } }
       const gor = uAc.value > 0; for (const m of govde) m.visible = gor; gorSira[0].visible = gor && !bil.gizli(0); gorSira[1].visible = gor && !bil.gizli(1); if (gizli.has('pusula')) pus.mesh.visible = false; dal.mesh.visible = gor && uAc.value < 1.1 && J.durum.kalite > 0; kenar.mesh.visible = gor;
-      bil.tick(dt, gor); const d = J.durum.jarvis; im.tick(dt, d, J.durum.seviye); alt.tick(dt);
+      bil.tick(dt, gor); const d = J.durum.jarvis; im.tick(dt, d, J.durum.seviye); alt.tick(dt); if (sade && J.bas.ileri.y < -0.3) alt.mesh.visible = false; /* mutfakta aşağı bakarken yazı ellerin önünde durmasın */
       if (!gor) for (const m of durumlu) m.visible = false;
       // baş yönü
       q1.copy(kafa.quaternion); v1.set(0, 0, -1).applyQuaternion(q1); if (Math.abs(v1.y) > 0.9) { v2.set(0, 1, 0).applyQuaternion(q1); if (v1.y > 0) v2.negate(); v1.copy(v2); }
       const a = Math.atan2(v1.x, -v1.z) * 180 / Math.PI; if (yon0 === null && (hazir || aciliyor)) yon0 = a; if (gor) pus.yon(a - (yon0 || 0));
       yakin.u.uYukari.value.set(0, 1, 0).applyQuaternion(q1.invert());
       kenar.u.uBas.value.set(a * Math.PI / 180, Math.asin(Math.max(-1, Math.min(1, J.bas.ileri.y))));
-      if (gor) { bakis(dt); if (bak === 0) panelBak(); const yr = 1 - Math.pow(0.5, dt / 0.12); SOL.value += ((panelde || J.odak ? 0 : 1) - SOL.value) * yr; SAAT.value += ((panelde && !J.odak ? 0 : 1) - SAAT.value) * yr; KEN.value += ((J.odak ? 0 : 1) - KEN.value) * yr; nis.visible = !panelde && !J.odak; if (J.odak && J.durum.jarvis === 'bos') im.mesh[0].visible = false; else im.mesh[0].visible = true; yakin.u.uV.value[KANAL.ufuk] = 1 - un.uBuyu.value; /* panele bakınca ufuk çizgisi çekilir */ un.uBuyu.value += ((ustunde ? 1 : 0) - un.uBuyu.value) * (1 - Math.pow(0.5, dt / 0.07)); }
+      if (gor) { bakis(dt); if (bak === 0) panelBak(); const yr = 1 - Math.pow(0.5, dt / 0.12); SOL.value += ((panelde || J.odak ? 0 : 1) - SOL.value) * yr; SAAT.value += ((panelde && !J.odak ? 0 : 1) - SAAT.value) * yr; KEN.value += ((J.odak || sade ? 0 : 1) - KEN.value) * yr; if (sade) SAAT.value *= 1 - yr; nis.visible = !panelde && !J.odak; im.mesh[0].visible = !((J.odak || sade) && J.durum.jarvis === 'bos') && !(sade && J.bas.ileri.y < -0.3); yakin.u.uV.value[KANAL.ufuk] = 1 - un.uBuyu.value; /* panele bakınca ufuk çizgisi çekilir */ un.uBuyu.value += ((ustunde ? 1 : 0) - un.uBuyu.value) * (1 - Math.pow(0.5, dt / 0.07)); }
       // derinlik, uçuş göstergeleri, hedef çerçevesi
       const onayda = !!J.panel?.onay, cekil = gor ? SOL.value : 1; der.tick(dt, { sol: onayda ? Math.min(cekil, SOL.value * 0) : cekil, ken: gor ? KEN.value : 1, kask: !gizli.has('kask'), renk: RENK[d] || RENK.bos });
       kenar.u.uCan.value = der.can() * 0.3 + der.seviye() * 0.9; kenar.u.uRenk.value.lerp(RENK[d] || RENK.bos, 1 - Math.pow(0.5, dt / 0.14));

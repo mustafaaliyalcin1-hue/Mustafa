@@ -48,7 +48,7 @@ export default function kur(J) {
   const hepsiniYerlestir = () => { for (const p of acik.values()) p.yerlesti = false; for (const p of acik.values()) if (p.imza) yerlestir(p, null, true); };
 
   // ================================================== aç / güncelle / kapat
-  const hizmet = { zamanlar: () => zamanlar, zamanSil, zamanDurak, notlar, notSil, notDegis, hedefDegisti: p => { p.kayitSil?.forEach(f => f()); p.kayitSil = null; } };
+  const hizmet = { sor: metin => bus.emit('sor', { metin }), zamanlar: () => zamanlar, zamanSil, zamanDurak, notlar, notSil, notDegis, hedefDegisti: p => { p.kayitSil?.forEach(f => f()); p.kayitSil = null; } };
   const efekt = (ad, p, guc) => bus.emit('efekt', { ad, nokta: p ? p.grup.position.clone() : undefined, guc });
   function ac(s = {}) {
     let { id, tur, baslik, veri, yer } = s; if (!TURLER[tur]) { if (tur) return false; tur = 'metin'; } id = String(id ?? 'p' + ++sayac); if (veri === undefined || veri === null) veri = {};
@@ -187,7 +187,7 @@ export default function kur(J) {
     for (const p of acik.values()) {
       if (p.bosBitis && J.zaman > p.bosBitis) { kapat(p, 'sade'); continue; }
       const e = etkin(p); if (e !== !!p.kayitSil) kayit(p, e);
-      p.alfa += (((hudGizli || J.odak) && !p.onay ? 0 : 1) - p.alfa) * ya; if (p.alfa < 0.01 && hudGizli) p.alfa = 0; p.solgun += (((!p.onay && (onay ? 0.08 : J.perde ? 0.14 : 0)) || 1) - p.solgun) * ya;
+      p.alfa += (((hudGizli || J.odak) && !p.onay ? 0 : 1) - p.alfa) * ya; if (p.alfa < 0.01 && hudGizli) p.alfa = 0; p.solgun += (((!p.onay && (onay ? 0.08 : J.perde ? 0.14 : 0)) || p.soluk || 1) - p.solgun) * ya;
       const g = p.grup, tu = p.tut.size > 0; g.position.lerp(p.konum, tu ? y : ya);
       // yüzü hep kullanıcıda: küçük baş oynamalarında kıpırdamaz, 5°'yi aşınca yumuşakça döner; taşınırken hafif yatar
       bakYon(g.position, q1); if (tu || p.yon.angleTo(q1) > 0.09) p.yon.copy(q1); q2.copy(p.yon); if (tu && p.tut.size === 1) { a1.copy(p.konum).sub(g.position); q1.copy(p.yon).invert(); const yan = a1.applyQuaternion(q1).x; q2.multiply(q1.setFromAxisAngle(a2.set(0, 0, 1), kis(-yan * 2.2, -0.14, 0.14))); } g.quaternion.slerp(q2, yy);
