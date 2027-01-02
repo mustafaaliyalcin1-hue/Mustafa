@@ -1,0 +1,18 @@
+// film (iki parmak bitişik) ve vur (parmakla vuruş) kliplerini sanal saatle gerçek algılayıcılara verir. Kullanım: node arac/el-film.mjs film.json vur.json [--gurultu 0.0015] [--kare 30|20|15]
+import fs from 'node:fs'; import { register } from 'node:module';
+const KOK = new URL('..', import.meta.url).href; register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { return s === 'three' ? { url: '${KOK}vendor/three.module.js', format: 'module', shortCircuit: true } : n(s, c); } export async function load(u, c, n) { return n(u, { ...c, format: u.startsWith('${KOK}') && u.endsWith('.js') ? 'module' : c.format }); }`));
+const S = JSON.parse(fs.readFileSync(new URL('../surum.json', import.meta.url))).surum; let saat = 100; performance.now = () => saat * 1000;
+Object.assign(globalThis, { addEventListener() {}, document: { createElement: () => ({ style: {} }), addEventListener() {}, body: { classList: { toggle() {} } } }, innerWidth: 1600, innerHeight: 900 });
+const THREE = await import('three'), { default: kamKur } = await import(KOK + S + '/js/kamera-el.js'), { default: elKur } = await import(KOK + S + '/js/el.js'), { IkiParmak } = await import(KOK + S + '/js/model/ikiparmak.js'), { Darbe } = await import(KOK + S + '/js/ozellik/calgi/basma.js');
+const ar = process.argv.slice(2), al = (a, v) => { const i = ar.indexOf(a); return i < 0 ? v : +ar.splice(i, 2)[1]; }, gur = al('--gurultu', 0), fps = al('--kare', 30); let tohum = 7; const rast = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647 * 2 - 1;
+for (const f of ar) {
+  const { klip, kare } = JSON.parse(fs.readFileSync(f)), d = new Map(); saat += 10; const bus = { on: (a, f) => { (d.get(a) || d.set(a, []).get(a)).push(f); }, emit: (a, v = {}) => (d.get(a) || []).forEach(f => f(v)) }, et = []; const kamera = new THREE.PerspectiveCamera(54, 16 / 9, 0.02, 60); kamera.position.set(0, 1.5, 0); kamera.updateMatrixWorld();
+  const J = { THREE, bus, durum: { xr: true, hud: true, kalite: 1 }, ayar: { get: (k, v) => v }, kamera, sahne: new THREE.Scene(), PARAM: new URLSearchParams(), bas: { konum: new THREE.Vector3(0, 1.5, 0), yon: new THREE.Quaternion(), ileri: new THREE.Vector3(0, 0, -1), sag: new THREE.Vector3(1, 0, 0) }, etkilesim: { liste: et, hedefler: () => [], vurus: () => null, kaydet() {} } };
+  J.kameraEl = kamKur(J); Object.defineProperty(J.kameraEl, 'acik', { value: true }); J.el = elKur(J); const IP = new IkiParmak(), D = new Darbe(0.45, 0.022); let k = 0, n = -1; const t0 = saat, L = [], A = [];
+  const oku = ad => { const a = J.el.avuc(ad); return a && { kivrim: a.kivrim, isaret: J.el.eklem(ad, 'index-finger-tip'), orta: J.el.eklem(ad, 'middle-finger-tip'), bas: J.el.eklem(ad, 'thumb-tip'), olcek: J.el.olcek(ad) }; };
+  while (saat - t0 < kare.length / 30 + 0.3) { saat += 1 / 60; const i = Math.floor(Math.floor((saat - t0 - 0.03) * fps) * 30 / fps); if (i > n && i < kare.length) { n = i; J.kameraEl.gelen({ eller: kare[i].map(h => ({ ad: h.ad, g: Float32Array.from(h.g, x => x + rast() * gur), d: Float32Array.from(h.d, x => x + rast() * gur) })), oran: 4 / 3 }); } J.el.tick();
+    if (klip === 'vur') { const p = J.el.var('sag') && J.el.eklem('sag', 'index-finger-tip'); if (p) { const v = D.adim(p.y - 1.5, 1 / 60, saat - t0); if (v) L.push((saat - t0).toFixed(2) + ' sn ' + v.toFixed(2) + ' m/sn'); } }
+    else { const r = IP.adim(1 / 60, oku('sol'), oku('sag'), k); if (r === 'surer') k = IP.k; if (r && r !== 'surer') L.push(r + '@' + (saat - t0).toFixed(2)); if (Math.round((saat - t0) * 60) % 15 === 0) A.push(k.toFixed(2) + '/' + IP.d.toFixed(2)); } }
+  console.log(klip, fps + ' kare/sn', L.join(', ') || '-', A.length ? '\n  ayrılık/el arası (m): ' + A.join(' ') : '');
+}
+process.exit(0);

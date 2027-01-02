@@ -1,0 +1,13 @@
+// Renk teması sözleri. Saf işlev.
+export const bilgi = { ad: 'tema', baslik: 'Renk teması', sahne: false, simge: 'palet', aciklama: 'Kaskın ve panellerin rengini değiştirir: mavi, kırmızı, altın, yeşil, mor.', ornekler: ['Temayı kırmızı yap', 'Altın tema', 'Yeşil tema', 'Mavi temaya dön', 'Temayı değiştir'] };
+const RENK = [[/^(kirmizi|kizil|al)$/, 'kirmizi'], [/^(altin|sari|gold|amber|turuncu)$/, 'altin'], [/^(yesil|zumrut)$/, 'yesil'], [/^(mor|eflatun|menekse|lila)$/, 'mor'], [/^(mavi|buz|buzmavisi|normal|eski|varsayilan|ilk|kendi)$/, 'mavi']];
+const YER = '(?:temayi|temasini|temanin|tema|temaya|temasi|hudu|hud|hudun|arayuzu|arayuzun|arayuz|ekrani|ekranin|ekran|vizoru|vizorun|vizor|kaski|kaskin|panelleri|panellerin|paneller|gorunumu|gorunumun|her seyi|jarvisi)';
+const SON = '(?: ?(?:renk|renge|rengi|rengini|renginde|rengine|olsun|yap|yapar|yapalim|yapsana|ac|acalim|gec|gecelim|getir|cevir|degistir|don|donelim|dondur|sec|kullan|istiyorum|uygula|ayarla|koy|moda|modu|moduna|tema|temaya|temayi|temasi|temasini|temasina|haline|haline getir))*';
+const R = '(kirmizi|kizil|altin|sari|gold|amber|turuncu|yesil|zumrut|mor|eflatun|menekse|lila|buz mavisi|mavi|buz|normal|eski|varsayilan|ilk|kendi)(?:ya|ye|yi|si|sine|a|e|i|u)?';
+const A = new RegExp(`^(?:${YER} )+(?:renk |rengi |rengini |renkleri |renklerini )?${R}(?: ?sarisi| ?rengi)?${SON}$`), C = new RegExp(`^(?:renk |rengi |renkleri )${R}(?: (?:yap|olsun|sec|ac))$|^${R} (?:renk|renge|rengi)(?: (?:yap|olsun|sec|ac|gec|don|istiyorum|kullan))$|^${R} (?:yap|olsun) (?:temayi|tema|hudu|arayuzu|ekrani|renkleri|rengi)$`), B = new RegExp(`^${R} (?:renk |renkli )?(?:tema|temaya|temayi|temasi|temasini|temasina|hud|hudu|arayuz|arayuzu|arayuze|gorunum|gorunume|vizor)${SON}$`);
+export function coz(s, d) {
+  const sahne = d?.aktif === 'cizim' || d?.aktif === 'calgi'; // orada "kırmızı yap" kalemin rengidir
+  if (/^(?:temayi|temalari|rengi|temanin rengini|temanin renklerini|renk temasini|hud rengini|hudun rengini|arayuzun rengini|ekranin rengini|arayuz rengini|renkleri) (?:degistir|sonraki|degis)$|^(?:baska|sonraki|degisik|yeni) (?:bir )?tema(?:ya|yi)?(?: (?:gec|ac|yap|getir|dene|sec))?$|^tema degistir$|^(?:baska|degisik|farkli) (?:bir )?renk(?: (?:olsun|yap|sec|ac))?$/.test(s)) return { is: 'sonraki' };
+  if (/^(?:hangi temalar var|temalar neler|temalar|temalari goster|tema listesi|renk temalari(?: neler)?)$/.test(s)) return { is: 'liste' };
+  const c = sahne ? null : C.exec(s), m = A.exec(s) || B.exec(s) || c; if (!m) return null; const r = m.slice(1).find(Boolean).replace('buz mavisi', 'buz'); for (const [k, ad] of RENK) if (k.test(r)) return { is: 'sec', ad }; return null;
+}
