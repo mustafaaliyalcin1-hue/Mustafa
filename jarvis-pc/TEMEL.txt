@@ -1,1 +1,3 @@
-Kopyanın alındığı jarvis-vr sürümü: b18acf5 (yalnız el işareti ve Hey Jarvis; b07bafb’den sonraki Spotify adımları gözlüğe özel, alınmadı)
+Kopyanın alındığı jarvis-vr sürümü: 0c43a9e
+Bilerek alınmayanlar: sınırsız oda isteği (ozellik/sinir ve cekirdek.js'teki 'unbounded' adımları, yalnız gözlük), b07bafb'den sonraki Spotify'ın gözlükte çalma adımları, gözlükte henüz yayında olmayan özellik klasörleri (gorev, guc, protokol, yoldas, zirhlab).
+Bilgisayara özel: zirh/giris-el.js (girişte bakış ve eller), hud/derinlik.js'te kaskın ağzının pencereye ölçeklenmesi, ucus kadranlarının gizlenmesi, mutfak panelinin karşıda durması ve ok tuşları.
