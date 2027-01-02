@@ -3,7 +3,7 @@ import { duz } from '../metin.js';
 export const bilgi = { ad: 'yapilacak', baslik: 'Yapılacaklar', sahne: false, simge: 'liste', aciklama: 'Kalıcı yapılacaklar listesi. Satıra dokununca tik atılır; bitenler alta iner.',
   ornekler: ['Yapılacaklara ekmek almayı ekle', 'Listeye süt, yumurta ve peynir ekle', 'Ekmek almayı bitirdim', 'Listemde ne var?', 'Yapılacakları göster'] };
 // soru: {tur:'ekle'|'hepsi', son}. liste(): kayıtlı öğeler; "ödevi bitirdim" yalnız listede öyle bir iş varsa buraya aittir.
-export const baglam = { soru: null, liste() { try { const L = JSON.parse(globalThis.localStorage?.getItem('jarvisvr:yapilacak') || '[]'); return Array.isArray(L) ? L : []; } catch { return []; } } };
+export const baglam = { soru: null, liste() { try { const L = JSON.parse(globalThis.localStorage?.getItem((globalThis.JARVIS_ONEK || 'jarvisvr:') + 'yapilacak') || '[]'); return Array.isArray(L) ? L : []; } catch { return []; } } };
 
 const ayniKok = (a, b) => { if (a === b) return true; const en = Math.min(a.length, b.length); let n = 0; while (n < en && a[n] === b[n]) n++; return n >= 2 && n >= en - (en > 3 ? 1 : 0) && Math.max(a.length, b.length) - n <= 6; };
 const BOS = new Set('bir bu su o ve de da icin isi isini isimi gorevi gorevini maddesi maddesini listeden listedeki bugun ben artik'.split(' ')), EYLEM = /^(?:al|yap|et|git|ol|ver|bak|ara|at|coz|oku|yaz|gonder|bitir|tamamla|temizle|hazirla)(?:mak|mek|ma|me|mayi|meyi|di|ti|dim|tim)?$/;

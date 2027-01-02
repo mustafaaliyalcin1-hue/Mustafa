@@ -31,9 +31,9 @@ export default function kur(J) {
     const mk = durum.mikrofon && mik === 'bekliyor' ? durum.mikrofon : mik;
     return [
       { ad: 'El takibi', deger: el || 'bekleniyor', iyi: !!el },
-      { ad: 'Mikrofon', deger: mk === 'var' ? 'açık' : mk === 'yok' ? 'izin yok' : 'bekleniyor', iyi: mk === 'var', kotu: mk === 'yok' },
+      ...(J.misafir ? [{ ad: 'Mod', deger: 'misafir', iyi: true }, { ad: 'Hesap', deger: 'gerekmez', iyi: true }, { ad: 'Modeller', deger: 'hazır', iyi: true }] : [{ ad: 'Mikrofon', deger: mk === 'var' ? 'açık' : mk === 'yok' ? 'izin yok' : 'bekleniyor', iyi: mk === 'var', kotu: mk === 'yok' },
       { ad: 'Sunucu', deger: durum.sunucu ? 'bağlı' : 'bekleniyor', iyi: !!durum.sunucu },
-      durum.eslesti ? { ad: 'Bilgisayar', deger: durum.kopru ? 'bağlı' : 'bekleniyor', iyi: !!durum.kopru } : { ad: 'Hesap', deger: 'eşleşmedi', kotu: true },
+      durum.eslesti ? { ad: 'Bilgisayar', deger: durum.kopru ? 'bağlı' : 'bekleniyor', iyi: !!durum.kopru } : { ad: 'Hesap', deger: 'eşleşmedi', kotu: true }]),
     ];
   }
 
@@ -90,6 +90,7 @@ export default function kur(J) {
       const [, ad, veri, kisada] = CIZELGE[o.sira];
       if ((o.kisa || o.hizli) && !kisada) continue;
       if (o.hizli && veri.ad === 'acilis-plaka') continue;
+      if (J.misafir && ad === 'konus:klip') { if (veri.ad === 'hosgeldin') { const metin = 'Hoş geldin. Ne istediğini yaz, ya da “neler yapabilirsin” de.'; bus.emit('altyazi', { kim: 'jarvis', metin, bitti: true }); bus.emit('konus', { metin, sira: true }); } continue; } // hazır sözler Mali'ye sesleniyor
       bus.emit(ad, { ...veri });
     }
     return i;

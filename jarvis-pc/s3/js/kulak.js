@@ -10,7 +10,7 @@ const bekle = ms => new Promise(c => setTimeout(c, ms));
 export default function kur(J) {
   const { bus, durum, ayar } = J; let kendi = null;
   const baglam = () => J.ses?.baglam?.() || (kendi ||= new AudioContext({ latencyHint: 'interactive' }));
-  const uyandirmaIste = () => ayar.get('uyandirma', true) !== false;
+  const uyandirmaIste = () => !J.misafir && ayar.get('uyandirma', true) !== false;
   let no = 0, d = null;            // d: süren dinleme {no, kaynak, onay, soz, sonSes}
   let konusmaBekliyor = false, konusuyor = false, uyHazir = false, uyIstendi = false, gizli = false, uyardi = false, cevirme = null, seviye = 0, bosta = 0;
   let onay = null;                 // {id, soruldu, gecerli} — sesle yanıtlanabilecek açık onay
@@ -28,7 +28,7 @@ export default function kur(J) {
   }
 
   // ---- dinleme
-  async function basla({ kaynak = 'dugme', onayIcin = false, dil = null } = {}) { // dil: çevirmenin dil ipucu ('en' ya da 'en,tr'); yoksa Türkçe
+  async function basla({ kaynak = 'dugme', onayIcin = false, dil = null } = {}) { if (J.misafir) { if (kaynak === 'dugme') bus.emit('bildirim', { metin: 'Misafir modunda mikrofon kapalı. Enter’a bas, yaz.', tur: 'bilgi', sure: 5 }); return; } // dil: çevirmenin dil ipucu ('en' ya da 'en,tr'); yoksa Türkçe
     if (d) return;
     cevirme?.abort(); cevirme = null;
     const susturdu = konusuyor || konusmaBekliyor; if (susturdu) bus.emit('konus:sus');

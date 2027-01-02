@@ -5,12 +5,12 @@ export default function kur(J) {
   const { bus, durum } = J, ID = 'eslesme'; let is = false, soylendi = false, kapatti = false, oncekiEs = !!durum.eslesti;
   const acikMi = () => !!J.panel?.acikMi?.(ID), goster = veri => { kapatti = false; J.panel?.ac?.({ id: ID, tur: 'esles', veri: { ...veri, adres: UYGULAMA, yenile: () => { kodGetir(); } } }); };
   async function kodGetir() {
-    if (is || durum.eslesti) return; is = true; goster({ durum: 'istek' });
+    if (is || J.misafir || durum.eslesti) return; is = true; goster({ durum: 'istek' });
     try { const v = await J.beyin.eslesBaslat(); if (!durum.eslesti && !kapatti) goster({ durum: 'kod', kod: v.kod, bilgisayar: v.bilgisayar, eskiKopru: !!durum.pcBagli && !/^[2-9]/.test(durum.kopruSurum || '') }); }
     catch (e) { if (!durum.eslesti && !kapatti) goster({ durum: 'hata', metin: /deneme|eşleşme/i.test(e?.message || '') ? e.message : 'Sunucudan kod gelmedi. Bilgisayarın internetini kontrol et.' }); }
     finally { is = false; }
   }
-  function uyar(yeniden) { if (durum.eslesti || !(durum.xr)) return; if (!soylendi || yeniden) { soylendi = true; bus.emit('konus:klip', { ad: 'eslesmedi' }); } if (!acikMi()) kodGetir(); }
+  function uyar(yeniden) { if (J.misafir || durum.eslesti || !(durum.xr)) return; if (!soylendi || yeniden) { soylendi = true; bus.emit('konus:klip', { ad: 'eslesmedi' }); } if (!acikMi()) kodGetir(); }
   bus.on('hud:acildi', () => { if (!kapatti) setTimeout(uyar, 500); });
   bus.on('esles:gerekli', () => uyar(true));
   bus.on('panel:kapandi', ({ id }) => { if (id === ID && !durum.eslesti) kapatti = true; }); // kendisi kapattıysa, yeniden sorana kadar açma

@@ -62,7 +62,7 @@ export default function kur(J, O) {
   function ac(on) { const o = oyun; if (!o || o.kilit || o.bitti) return; const s = ulke(o.L[o.i]); o.kilit = true; o.sonuc = 'Burada'; o.renk = J.tema.amber; kartYaz(); secYap(s.no); git(s); sonraki(`${on} ${s.ad} burada.`.trim(), 2600); }
   async function sonraki(soz, bek = 1500) {
     const o = oyun; O.de(soz); await uyu(bek); for (let i = 0; i < 40 && (onay || J.durum.jarvis === 'konusuyor'); i++) await uyu(150); if (oyun !== o || !acik) return; o.i++; o.sonuc = ''; o.renk = null; o.hak = 2;
-    if (o.i >= 5) { o.bitti = true; o.i = 4; secYap(0); kartYaz(); O.efekt('bildirim', null, 0.8); O.de(o.puan === 5 ? 'Beşini de bildin Mali, tam puan.' : `${SAYI[o.puan]} bildin. Bir daha oynayalım mı?`); return; }
+    if (o.i >= 5) { o.bitti = true; o.i = 4; secYap(0); kartYaz(); O.efekt('bildirim', null, 0.8); O.de(o.puan === 5 ? 'Beşini de bildin, tam puan.' : `${SAYI[o.puan]} bildin. Bir daha oynayalım mı?`); return; }
     o.kilit = false; secYap(0); kartYaz(); O.de(`${SIRA[o.i]} soru, ${ulke(o.L[o.i]).ad} nerede?`);
   }
 
@@ -107,16 +107,16 @@ export default function kur(J, O) {
   const soz = s => ({ soz: s }), BUL = u => u.kod === 'AQ' ? 'Antarktika burada, en güneyde.' : `${u.ad} burada.${u.baskent ? ` Başkenti ${u.baskent}.` : ''}`;
   async function yap(is) {
     if (is.is === 'kapat') { kapat(); return soz(''); }
-    const yeni = !acik; if (!harita) ilk = null; else ilk = is.kod ? harita.V.kod.get(is.kod) : null; const ben = ++no; if (!await ac_()) { if (hata) { const h = hata; hata = ''; return { soz: `Küreyi getiremedim Mali, ${h}.`, tamam: false }; } return soz(''); } if (ben !== no) return soz('');
+    const yeni = !acik; if (!harita) ilk = null; else ilk = is.kod ? harita.V.kod.get(is.kod) : null; const ben = ++no; if (!await ac_()) { if (hata) { const h = hata; hata = ''; return { soz: `Küreyi getiremedim, ${h}.`, tamam: false }; } return soz(''); } if (ben !== no) return soz('');
     if (!onumde() && !tutan()) { O.onde(cH, 0.62 + RH * 0.8, 0.03); T.bak(goz(), cH); }
     if (is.is === 'ulke') { oyun = null; const u = harita.V.kod.get(is.kod); if (!u) return soz('Bu ülkeyi haritada bulamadım.'); secYap(u.no); kartYaz(); git(u); return soz(await gorunene(() => !T.gidiyor) ? BUL(u) : ''); }
     if (is.is === 'boy') { boy(is.k); return soz(''); } if (is.is === 'getir') { O.onde(cH, 0.62 + RH * 0.8, 0.03); return soz(''); }
     if (is.is === 'don') { T.t = 1; T.oto = 0.5; T.w = 0.5; return soz(''); } if (is.is === 'dur') { T.dur(); return soz(''); }
-    if (is.is === 'hangi' || is.is === 'baskent') { const u = ulke(sec); if (!u || oyun) return soz(oyun ? 'Onu sen bulacaksın Mali.' : 'Bir ülkeye işaret et, adını söyleyeyim.'); return soz(is.is === 'hangi' ? `Burası ${u.ad}.${u.baskent ? ` Başkenti ${u.baskent}.` : ''}` : u.baskent ? `${u.ad}: başkenti ${u.baskent}.` : `${u.ad} için başkent bilgim yok.`); }
+    if (is.is === 'hangi' || is.is === 'baskent') { const u = ulke(sec); if (!u || oyun) return soz(oyun ? 'Onu sen bulacaksın.' : 'Bir ülkeye işaret et, adını söyleyeyim.'); return soz(is.is === 'hangi' ? `Burası ${u.ad}.${u.baskent ? ` Başkenti ${u.baskent}.` : ''}` : u.baskent ? `${u.ad}: başkenti ${u.baskent}.` : `${u.ad} için başkent bilgim yok.`); }
     if (is.is === 'cevap') { if (oyun && sec) cevap(sec); return soz(''); } if (is.is === 'gec') { if (oyun) ac(''); return soz(''); }
     if (is.is === 'oyunbitir') { if (!oyun) { kapat(); return soz(''); } oyun = null; secYap(0); kartYaz(); return soz('Bulmaca bitti, küre sende.'); }
     if (is.is === 'bulmaca') { if (!await gorunene(() => true)) return soz(''); return soz(bulmaca()); }
-    return soz(yeni ? await gorunene(() => !T.gidiyor) ? 'Dünya karşında. Tutup çevir ya da bir ülkenin adını söyle.' : acik && ben === no ? 'Küreyi açtım ama çizilemedi Mali.' : '' : '');
+    return soz(yeni ? await gorunene(() => !T.gidiyor) ? 'Dünya karşında. Tutup çevir ya da bir ülkenin adını söyle.' : acik && ben === no ? 'Küreyi açtım ama çizilemedi.' : '' : '');
   }
   return { yap, acik: () => acik, kapat, tick(dt) { if (g) adim(dt); }, _: { get T() { return T; }, c, eller, get sec() { return ulke(sec); }, get oyun() { return oyun; }, get R() { return R; }, get hazir() { return hazir; }, get g() { return g; }, get harita() { return harita; }, ulkeYon: (kod, out) => { const u = harita.V.kod.get(kod); return yonYaz(out, u.x, u.y).applyQuaternion(T.q).multiplyScalar(R).add(c); } } };
 }

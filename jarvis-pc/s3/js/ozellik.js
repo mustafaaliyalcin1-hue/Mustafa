@@ -6,7 +6,8 @@ const SURE = 15000, PERDE = new Set(['top', 'isin', 'calgi', 'oyun', 'kure', 'uz
 
 export default async function kur(J) {
   const { bus, durum, bas, THREE } = J, V = () => new THREE.Vector3(), L = [], api = {}; let aktif = null, istekNo = 0;
-  const adlar = [...new Set([...YAYINDA, ...(J.PARAM?.get('ozellik') || '').split(',').filter(a => /^[a-z]{2,20}$/.test(a))])];
+  const SUNUCULU = new Set(['ceviri', 'odev', 'futbol']); // cevabı Mali'nin sunucusundan gelenler misafirde hiç yüklenmez
+  const adlar = [...new Set([...YAYINDA.filter(a => !J.misafir || !SUNUCULU.has(a)), ...(J.PARAM?.get('ozellik') || '').split(',').filter(a => /^[a-z]{2,20}$/.test(a))])];
   const sonuc = await Promise.allSettled(adlar.map(a => import(`./ozellik/${a}/komut.js`)));
   sonuc.forEach((s, i) => { if (s.status === 'fulfilled' && typeof s.value.coz === 'function') L.push({ ad: adlar[i], coz: s.value.coz, bilgi: { ad: adlar[i], baslik: adlar[i], ornekler: [], sahne: false, ...s.value.bilgi }, m: null, yukleniyor: null, hata: 0 }); else J.hataYaz('özellik ' + adlar[i], s.reason || 'coz yok'); });
   const bul = ad => L.find(o => o.ad === ad);

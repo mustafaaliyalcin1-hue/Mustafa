@@ -3,8 +3,13 @@
 import { PALET, temaKur } from './palet.js';
 import * as THREE from 'three';
 
-const ONEK = 'jarvisvr:';
 export const PARAM = new URLSearchParams(location.search);
+// MİSAFİR: adreste ?misafir varsa ("Misafir olarak gir" oraya götürür). Sayfa boyunca değişmez. Misafirde Mali'nin sunucusuna, anahtarına, hesabına ve
+// bilgisayarına HİÇ istek gitmez, eşleşme istenmez (tek kapı: beyin.js ham()). Notlar, rekorlar ve ayarlar da ayrı yerde durur: Mali'ninkiler görünmez.
+export const MISAFIR = PARAM.has('misafir');
+const ONEK = globalThis.JARVIS_ONEK = MISAFIR ? 'jarvismisafir:' : 'jarvisvr:';
+// Misafir Mali değil: sözlerdeki ad düşer ("Süre doldu Mali: çay" → "Süre doldu: çay").
+const adsiz = m => m.replace(/^Mali,\s*(\p{L})/u, (_, h) => h.toLocaleUpperCase('tr-TR')).replace(/,?\s+Mali(?=[.,!?:;]|$)/gu, '');
 
 function olayYolu() {
   const d = new Map();
@@ -12,6 +17,7 @@ function olayYolu() {
     on(ad, fn) { if (!d.has(ad)) d.set(ad, new Set()); d.get(ad).add(fn); return () => d.get(ad)?.delete(fn); },
     once(ad, fn) { const k = this.on(ad, v => { k(); fn(v); }); return k; },
     emit(ad, veri = {}) {
+      if (MISAFIR && typeof veri?.metin === 'string' && !(J.ozellik?.aktif === 'kure') && (ad === 'konus' || ad === 'bildirim' || (ad === 'altyazi' && veri.kim === 'jarvis'))) veri = { ...veri, metin: adsiz(veri.metin) };
       if (window.__olaylar) window.__olaylar.push([ad, veri]);
       for (const fn of [...(d.get(ad) || [])]) { try { fn(veri); } catch (e) { hataYaz('olay ' + ad, e); } }
     },
@@ -92,7 +98,7 @@ const etkilesim = { liste: new Map(), kaydet(obj, olaylar) { this.liste.set(obj,
 const moduller = [];
 // ?sunucu= yalnız yerel denemede geçerli: kötü bir bağlantı jetonu başka sunucuya kaçıramasın
 function yerelMi(a) { try { const u = new URL(a); return /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && /^(127\.0\.0\.1|localhost)$/.test(u.hostname) ? u.origin : ''; } catch { return ''; } }
-export const J = { THREE, bus: olayYolu(), ayar, durum, tema: TEMA, yaziTipi, sahne, kamera, isleyici, kok, bas, mat, tuval, etkilesim, moduller, PARAM, zaman: 0, hataYaz, sunucuAdresi: yerelMi(PARAM.get('sunucu')) || 'https://jarvis-server-hdfg.onrender.com' };
+export const J = { misafir: MISAFIR, THREE, bus: olayYolu(), ayar, durum, tema: TEMA, yaziTipi, sahne, kamera, isleyici, kok, bas, mat, tuval, etkilesim, moduller, PARAM, zaman: 0, hataYaz, sunucuAdresi: yerelMi(PARAM.get('sunucu')) || 'https://jarvis-server-hdfg.onrender.com' };
 window.J = J; { const T = temaKur(J); J.temaSec = T.uygula; J.temaAdi = () => T.ad; moduller.push({ ad: 'tema', tick: T.tick, api: T }); }
 
 J.durumAyarla = (d, ek = {}) => { if (durum.jarvis === d) return; durum.jarvis = d; J.bus.emit('jarvis:durum', { durum: d, ...ek }); };

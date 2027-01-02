@@ -33,7 +33,7 @@ export function bilgi(J, U, r, cizgi) {
       yaz(x, dakika, 0.9 * P, 4.3 * P, 'baslik', 4.7 * P, T.yazi);
       const gun = fGun.format(s), gg = (yaz(x, fTarih.format(s), 0.95 * P, 6.35 * P, 'dar', 1.55 * P, T.yazi), x.measureText(fTarih.format(s)).width); yaz(x, gun, 0.95 * P + gg + 0.5 * P, 6.35 * P, 'dar', 1.55 * P, T.amber);
       if (hava) { havaSimge(x, hava.simge, hava.gece, 1.85 * P, 8.5 * P, 0.95 * P, T); const d = `${hava.derece}°`; yaz(x, d, 3.4 * P, 9.05 * P, 'baslik', 1.75 * P, T.yazi); const w = x.measureText(d).width; x.font = ''; yaz(x, hava.ad, 3.4 * P + w + 0.45 * P, 9.02 * P, 'dar', 1.42 * P, T.soluk); } }); }
-  async function havaCek() { havaZaman = Date.now();
+  async function havaCek() { havaZaman = Date.now(); if (J.misafir) return;
     try { const c = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.67&longitude=39.22&current=temperature_2m,weather_code,is_day&timezone=Europe%2FIstanbul', { signal: AbortSignal.timeout?.(9000) }); if (!c.ok) throw 0;
       const v = (await c.json()).current, a = havaAdi(v?.weather_code); if (typeof v?.temperature_2m !== 'number' || !a) throw 0;
       hava = J.hava = { derece: String(Math.round(v.temperature_2m) || 0).replace('-', '−'), simge: a[0], ad: a[1], gece: v.is_day === 0, zaman: Date.now() }; solCiz(); }
@@ -42,7 +42,7 @@ export function bilgi(J, U, r, cizgi) {
   // ---- sağ alt: bağlantılar + pil
   const sag = yama(U, { az: 31.5, el: -7.2, gen: 15.6, yuk: 8.2, r, taban: 0.6 }); let pil = null, bag = null, sagIz = '';
   function sagCiz() { const d = J.durum, su = bag ? !!bag.sunucu : d.sunucu, ko = bag ? !!bag.kopru : d.kopru, es = bag && 'eslesti' in bag ? !!bag.eslesti : d.eslesti;
-    const L = [['Sunucu', su ? 'bağlı' : !es && !d.sunucuBakildi ? 'aranıyor' : 'bağlı değil', su], !es ? ['Hesap', 'eşleşmedi', false] : ['Bilgisayar', ko ? 'bağlı' : 'bağlı değil', ko]];
+    const L = J.misafir ? [['Mod', 'misafir', true]] : [['Sunucu', su ? 'bağlı' : !es && !d.sunucuBakildi ? 'aranıyor' : 'bağlı değil', su], !es ? ['Hesap', 'eşleşmedi', false] : ['Bilgisayar', ko ? 'bağlı' : 'bağlı değil', ko]];
     if (pil) L.push(['Pil', `%${Math.round(pil.level * 100)}${pil.charging ? ' şarjda' : ''}`, pil.charging || pil.level > 0.15]);
     V[3] = pil ? 1 : 0; G[3] = pil ? pil.level : 0; const iz = JSON.stringify(L); if (iz === sagIz) return; sagIz = iz;
     sag.ciz((x, g, y, P) => { g -= 1.0 * P; x.translate(0, 0.6 * P); cam(x, 1.2 * P, 0.5 * P, 13 * P, (L.length * 2 + 0.4) * P, 1 * P, 0.5);

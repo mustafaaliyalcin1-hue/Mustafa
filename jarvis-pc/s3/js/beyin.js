@@ -62,13 +62,13 @@ export function yerelCoz(ham) {
 
 // ---------------------------------------------------------------- modül
 export default function kur(J) {
-  const { bus, durum } = J, api = {};
+  const { bus, durum, misafir } = J, api = {}, MISAFIRDE = 'Bu, misafir modunda yok. Modeller, çizim, piyano ve oyunlar açık; “neler yapabilirsin” yaz, hepsini göstereyim.';
   const sunucu = sunucuSec(J.PARAM?.get('sunucu'), J.ayar?.get('sunucu'), location.hostname); J.sunucuAdresi = sunucu;
   const bildir = (metin, tur = 'bilgi', sure) => bus.emit('bildirim', { metin, tur, ...(sure ? { sure } : {}) });
 
   // ---- jeton
   let jeton = null;
-  try { const k = JSON.parse(localStorage.getItem(ANAHTAR) || 'null'); if (k?.s === sunucu && typeof k.j === 'string') jeton = k.j; } catch {}
+  if (!misafir) try { const k = JSON.parse(localStorage.getItem(ANAHTAR) || 'null'); if (k?.s === sunucu && typeof k.j === 'string') jeton = k.j; } catch {}
   const jetonYaz = j => { jeton = j; try { j ? localStorage.setItem(ANAHTAR, JSON.stringify({ s: sunucu, j })) : localStorage.removeItem(ANAHTAR); } catch {} };
   durum.eslesti = !!jeton;
   let yetenek = {}, motor = { yazi: null, ses: null };
@@ -78,6 +78,7 @@ export default function kur(J) {
   // ---- istek
   let sonCevap = -1e9, uyanmaSoylendi = -1e9;
   async function ham(yol, { method = 'GET', headers, body, signal } = {}) {
+    if (misafir) throw new Error('misafir'); // Mali'nin sunucusuna giden tek kapı
     const z = performance.now() - sonCevap > 6e5 && performance.now() - uyanmaSoylendi > 9e4 ? setTimeout(() => { uyanmaSoylendi = performance.now(); bildir('Sunucu uyanıyor, bir dakika kadar sürebilir', 'bilgi', 8); }, 3500) : 0;
     try { const r = await fetch(sunucu + yol, { method, headers, body, signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', redirect: 'error' }); sonCevap = performance.now(); return r; }
     finally { clearTimeout(z); }
@@ -85,6 +86,7 @@ export default function kur(J) {
   // {method, govde, baslik} ya da fetch biçimi {method, body, headers, signal}. govde düz nesneyse JSON olur. Dönen: Response
   async function istek(yol, { method, govde, baslik, body = govde, headers = baslik, signal } = {}) {
     if (!yol.startsWith('/api/vr/')) throw new Error('bilinmeyen yol');
+    if (misafir) return new Response('{"error":"misafir"}', { status: 403, headers: { 'content-type': 'application/json' } });
     if (!jeton) return new Response('{"error":"eslesmedi"}', { status: 401, headers: { 'content-type': 'application/json' } });
     const h = { ...headers }, duzNesne = body && typeof body === 'object' && Object.getPrototypeOf(body) === Object.prototype;
     if (duzNesne) { h['content-type'] = 'application/json'; body = JSON.stringify(body); }
@@ -97,7 +99,7 @@ export default function kur(J) {
   let yokZ = 0, yokta = false, hata = 0, haberSon = 0; // haberSon: bilgisayarda süren iş var, sonucu sık sor
   const etkin = () => durum.xr || document.visibilityState === 'visible';
   async function yokla() {
-    clearTimeout(yokZ); if (yokta || !etkin()) return; yokta = true; if (!jeton) return sunucuYokla(); const k = new AbortController(), z = setTimeout(() => k.abort(), 100000);
+    clearTimeout(yokZ); if (yokta || !etkin() || misafir) return; yokta = true; if (!jeton) return sunucuYokla(); const k = new AbortController(), z = setTimeout(() => k.abort(), 100000);
     try {
       const r = await istek('/api/vr/durum', { signal: k.signal });
       if (r.ok) { const v = await r.json(); hata = 0; yetenek = v.kopru?.yetenek || {}; motor = { yazi: v.yazi ?? null, ses: v.ses ?? null }; const once = durum.kopru, ilk = !durum.sunucu;
@@ -156,7 +158,7 @@ export default function kur(J) {
   }
   let medya = null; bus.on('medya:durum', m => { medya = m?.tur ? m : null; });
   async function yerelYap(k) {
-    const say = m => m ? jarvisDer(m) : bosal();
+    const say = m => m ? jarvisDer(m) : bosal(); if (misafir && (k.pcSes || k.eylem === 'ekran_ac')) return say(MISAFIRDE);
     if (k.eylem) { eylem(k.eylem, k.veri); return say(k.soz); }
     if (k.is === 'sus') return bosal();
     if (k.is === 'cik') { jarvisDer('Görüşürüz Mali.'); eylem('cikis'); return; }
@@ -184,6 +186,7 @@ export default function kur(J) {
     const oz = J.ozellik?.komut?.(metin); if (oz) { if (durum.jarvis !== 'konusuyor') bosal(); return; } // gözlükteki özellikler (js/ozellik.js)
     const mk = J.model?.komut?.(metin); if (mk) { mk.soz ? jarvisDer(mk.soz) : bosal(); return; } // ekrandaki 3B modeller (js/model.js)
     const yerel = yerelCoz(metin); if (yerel) { await yerelYap(yerel); return; }
+    if (misafir) return jarvisDer(MISAFIRDE);
     if (!jeton) { bildir('Bilgisayar eşleşmedi: önce hesabına bağla', 'uyari', 6); bosal(); bus.emit('esles:gerekli', {}); return; }
     const ben = akis = { k: new AbortController(), klip: 0 }; J.durumAyarla('dusunuyor');
     ben.klip = setTimeout(() => { if (akis === ben) { konusBekler = true; bus.emit('konus:klip', { ad: 'bakiyorum' }); } }, 1200);
@@ -247,12 +250,13 @@ export default function kur(J) {
 
   // ---- bilgisayar düğmeleri ve ekran sinyali
   async function bilgisayar(ad, veri = {}, sessiz = false) {
+    if (misafir) { if (!sessiz) bildir('Bilgisayar kumandası misafir modunda yok', 'uyari'); return { tamam: false, metin: MISAFIRDE }; }
     try { const r = await istek('/api/vr/bilgisayar', { method: 'POST', body: { ad, veri } }), v = await r.json().catch(() => ({})); const s = { tamam: r.ok && !!v.tamam, veri: v.veri, metin: v.metin || (r.status === 401 ? 'Önce bu sayfayı hesabına bağla.' : undefined) }; if (!s.tamam && !sessiz) bildir(s.metin || 'Bilgisayarda olmadı', 'uyari'); return s; }
     catch { if (!sessiz) bildir('Bilgisayara ulaşamadım', 'hata'); return { tamam: false, metin: 'Bilgisayarına ulaşamadım efendim.' }; }
   }
   function sinyal() { // → {gonder(mesaj), dinle(fn), kapat()}
     return new Promise((coz, reddet) => {
-      if (!jeton) return reddet(new Error('eşleşmedi'));
+      if (misafir || !jeton) return reddet(new Error('eşleşmedi'));
       const ws = new WebSocket(sunucu.replace(/^http/, 'ws') + '/vr/sinyal'); let fn = null, hazir = false, bizden = false; const birikim = [], ver = m => fn ? fn(m) : birikim.push(m);
       const z = setTimeout(() => { bizden = true; ws.close(); reddet(new Error('süre')); }, 20000);
       ws.onopen = () => ws.send(JSON.stringify({ tip: 'yetki', jeton }));

@@ -119,3 +119,4 @@ kbd{font:600 17px/1 Saira,sans-serif;padding:8px 12px;display:inline-block;backg
 .kart-ayar{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;background:rgb(3 14 22/.82);color:var(--yazi);text-align:center}
 .kart-ayar .kart{border:2px solid var(--buz);background:rgb(55 200 255/.1)}.kart-ayar p{max-width:30em;margin:0;font:400 18px/1.45 Saira,system-ui,sans-serif}.kart-ayar input{width:min(420px,80vw);accent-color:#8fe9ff}.kart-ayar .dugmeler{display:flex;gap:12px}
 .kart-ayar .ana{min-height:52px;min-width:0;padding:0 30px;font-size:24px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}.kart-ayar .ikinci{min-height:52px}
+.misafir-not{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:18px;color:var(--ikinci);max-width:44em}.misafir-not .ikinci{display:inline-flex;align-items:center;text-decoration:none;color:var(--yazi)}

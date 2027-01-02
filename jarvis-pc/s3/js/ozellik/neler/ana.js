@@ -9,13 +9,14 @@ const CEKIRDEK = [
   ['Bilgisayarın', [['Ses', 'Bilgisayar bağlantın açık olmalı.', ['Bilgisayarın sesini kıs', 'Bilgisayarın sesini aç']]]],
   ['3B modeller', [['Hologramlar', 'Tut, çevir, büyüt, parçalarını tek tek al.', ['Modelleri göster', 'Spor arabayı getir', 'Arabayı parçalarına ayır', 'Rengini göster']]]],
 ];
+const MISAFIR_CEKIRDEK = [['Müzik', [['Radyo', 'Bu sayfada çalar.', ['Radyo aç', 'Sonraki istasyon', 'Müziği durdur']]]], CEKIRDEK.at(-1)];
 // Dokununca denenmeyen örnekler: başkasına ulaşan, silen, kapatan ya da boşluk bırakılan sözler yalnız okunur.
 export const denenir = m => !/…|\.\.\.|whatsapp|mesaj|mail|e-posta|gönder|(?:^|\s)ara(?:\s|$|[.!?])|\bsil|temizle|sıfırla|uygulama|satın|sipariş|kapat(?:$|[.!?])|\bçık/iu.test(m);
 export default function kur(J, O) {
   const EK_HAREKET = () => [...(J.ozellik?.liste?.().some(b => b.ad === 'zaman') ? [['Sayaç halkası', 'Tut, istediğin yere koy.']] : [])];
   let sekme = 'soz', son = null; const T = J.tema, acik = () => J.panel.acikMi(ID);
   const ozellikler = () => (J.ozellik?.liste?.() || []).filter(b => b.ad !== ID && (b.ornekler || []).length);
-  function gruplar() { const L = ozellikler(), el = L.filter(b => b.sahne), yan = L.filter(b => !b.sahne), c = b => [b.baslik, b.aciklama || '', b.ornekler]; return [...(el.length ? [['Ekranda oyna', el.map(c)]] : []), ...(yan.length ? [['Günlük yardımcılar', yan.map(c)]] : []), ...CEKIRDEK]; }
+  function gruplar() { const L = ozellikler(), el = L.filter(b => b.sahne), yan = L.filter(b => !b.sahne), c = b => [b.baslik, b.aciklama || '', b.ornekler]; return [...(el.length ? [['Ekranda oyna', el.map(c)]] : []), ...(yan.length ? [['Günlük yardımcılar', yan.map(c)]] : []), ...(J.misafir ? MISAFIR_CEKIRDEK : CEKIRDEK)]; }
   function dene(m) { son = { m, t: Date.now() }; O.efekt('sec'); setTimeout(yenile, 1600); J.bus.emit('sor', { metin: m.replace(/[“”]/g, '') }); }
   const yenile = () => { const p = J.panel._acik.get(ID); if (p) p.kirli = true; };
   J.panel.turEkle(ID, { gen: 800, enCok: 660, baslik: () => 'Ne yapabilirim',
