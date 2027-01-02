@@ -106,13 +106,27 @@ export async function modulEkle(ad, yukle) {
 
 // ---- XR oturumu
 export async function xrVar(mod = 'immersive-ar') { try { return !!navigator.xr && await navigator.xr.isSessionSupported(mod); } catch { return false; } }
+// Sınırsız uzayın başlangıcı başın hizasında olabilir: bütün sahneler yerde y=0 sayar. Uzayı gerçek zemine kaydırır; zemin bilinmiyorsa kayıtlı göz yüksekliğinden.
+function zeminiBul(ses, uzay, zemin) {
+  return new Promise(c => { const t0 = performance.now(); let n = 0;
+    const bak = (_, kare) => { let p = null, y = null; try { p = zemin && kare.getPose(zemin, uzay); } catch {} if (!p) try { y = kare.getViewerPose(uzay)?.transform.position.y ?? null; } catch {}
+      const gec = performance.now() - t0 > 1500; if (!p && !(y !== null && (!zemin || gec) && ++n > 2)) { if (gec && y === null && performance.now() - t0 > 4000) return c(false); return ses.requestAnimationFrame(bak); }
+      const o = p ? p.transform : new XRRigidTransform({ x: 0, y: y - Number(ayar.get('gozBoyu', 1.6)), z: 0 }); isleyici.xr.setReferenceSpace(uzay.getOffsetReferenceSpace(o)); c(true); };
+    ses.requestAnimationFrame(bak); });
+}
 export async function basla() {
   if (durum.xr) return;
   const ar = await xrVar('immersive-ar');
-  const ses = await navigator.xr.requestSession(ar ? 'immersive-ar' : 'immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['hand-tracking', ...(ayar.get('odaTani') ? ['plane-detection'] : [])] });
-  ses.addEventListener('end', () => { durum.xr = false; durum.mod = 'yok'; J.bus.emit('xr:bitti'); });
+  // Sınır (Guardian): Quest 3'te 'unbounded' uzayda çalışan karma gerçeklik oturumu sınır istemiyor. sinirsiz: 1 açık · 2 katı (local-floor hiç istenmez) · 0 kapalı.
+  const sz = ar ? Number(ayar.get('sinirsiz', 1)) : 0, EK = ['hand-tracking', ...(ayar.get('odaTani') ? ['plane-detection'] : [])];
+  const ses = await navigator.xr.requestSession(ar ? 'immersive-ar' : 'immersive-vr', sz ? { optionalFeatures: ['unbounded', ...(sz === 2 ? [] : ['local-floor']), ...EK] } : { requiredFeatures: ['local-floor'], optionalFeatures: EK });
+  const uzay = sz ? await ses.requestReferenceSpace('unbounded').catch(() => null) : null, zemin = sz === 2 ? null : await ses.requestReferenceSpace('local-floor').catch(() => null);
+  if (!uzay && !zemin) { await ses.end().catch(() => {}); if (!sz) throw new Error('zemin uzayı yok'); ayar.set('sinirsiz', 0); return basla(); }
+  isleyici.xr.setReferenceSpaceType(uzay ? 'unbounded' : 'local-floor');
+  ses.addEventListener('end', () => { if (zemin && bas.konum.y > 0.7 && bas.konum.y < 2.2) ayar.set('gozBoyu', +bas.konum.y.toFixed(2)); durum.xr = false; durum.mod = 'yok'; J.bus.emit('xr:bitti'); });
   ses.addEventListener('visibilitychange', () => J.bus.emit('xr:gorunurluk', { durum: ses.visibilityState }));
-  await isleyici.xr.setSession(ses);
+  await isleyici.xr.setSession(ses); isleyici.xr.setReferenceSpace(null);
+  if (uzay) { await zeminiBul(ses, uzay, zemin); zemin?.addEventListener?.('reset', () => zeminiBul(ses, uzay, zemin)); } durum.sinirsiz = !!uzay;
   isleyici.xr.setFoveation?.(0.5);
   try { const h = ses.supportedFrameRates; if (h && [...h].includes(90)) ses.updateTargetFrameRate?.(90)?.catch?.(() => {}); } catch {} // hızlı el hareketleri için
   durum.xr = true; durum.mod = ar ? 'ar' : 'vr';
