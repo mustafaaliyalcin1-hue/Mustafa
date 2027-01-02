@@ -32,7 +32,13 @@ export async function boruKur(ort, modeller, sec = { executionProviders: ['wasm'
   };
 }
 // Karar: eşik + ardışık sayısı + soğuma. Jarvis konuşurken eşik yükselir ki kendi sesi uyandırmasın.
-export function kararci({ esik = 0.5, esikKonusma = 0.8, ardisik = 2, soguma = 2 } = {}) {
-  let n = 0, kilit = -1e9;
-  return { sifirla() { n = 0; }, ver(skor, sn, konusuyor) { n = skor >= (konusuyor ? esikKonusma : esik) ? n + 1 : 0; if (n >= ardisik && sn - kilit >= soguma) { kilit = sn; n = 0; return true; } return false; } };
+// Türkçe söylenişte skor çoğu kez tek karede tepe yapar ya da kararsız yükselir: çok yüksek tek kare ya da yakın iki kare yeter.
+// Jarvis konuşurken kendi sesi duyulabildiği için eski katı kural sürer (art arda iki yüksek kare).
+export function kararci({ esik = 0.45, tek = 0.7, esikKonusma = 0.8, pencere = 3, soguma = 2 } = {}) {
+  let kare = 0, son = -1e9, kilit = -1e9;
+  return { sifirla() { son = -1e9; }, ver(skor, sn, konusuyor) {
+    kare++; if (skor < (konusuyor ? esikKonusma : esik)) return false;
+    const yakin = kare - son < (konusuyor ? 2 : pencere); son = kare;
+    if (!(yakin || (!konusuyor && skor >= tek)) || sn - kilit < soguma) return false; kilit = sn; son = -1e9; return true;
+  } };
 }

@@ -1,1 +1,1 @@
-Kopyanın alındığı jarvis-vr sürümü: b07bafb
+Kopyanın alındığı jarvis-vr sürümü: b18acf5 (yalnız el işareti ve Hey Jarvis; b07bafb’den sonraki Spotify adımları gözlüğe özel, alınmadı)

@@ -3,13 +3,13 @@ import { malzeme, hex, kis, ara, cik, gir, TAU } from './efekt-havuz.js';
 import { UC } from './efekt-eldiven.js';
 
 const YUVA = 6, ALTIN = 2.39996;
-const SURE = { ac: 0.95, kapa: 0.72, savur: 0.3, dinle: 1.15, imha: 1.1 };
+const SURE = { ac: 0.95, kapa: 0.72, savur: 0.3, dinle: 1.15, imha: 1.1, tamam: 1.05 };
 const rgb = h => `vec3(${hex(h).map(x => x.toFixed(4)).join(',')})`;
 
 export function hareketKur(J, H, renk, eller, iz) {
   const T = J.THREE, V = T.Vector3, a = new V(), b = new V(), c = new V(), d = new V(), m = new V(), YUK = new V(0, 1, 0);
   const aktif = []; for (let i = 0; i < YUVA; i++) aktif.push({ ad: '', el: null, t0: -9, c: new V(), n: new V(), u: new V(), v: new V(), ucB: [new V(), new V(), new V(), new V(), new V()], ucY: [new V(), new V(), new V(), new V(), new V()], ucVar: false, taraf: 1, guc: 1, patladi: false }); let sira = 0;
-  const hazir = { ac: yeni(), kapa: yeni(), dinle: yeni(), imha: yeni() };
+  const hazir = { ac: yeni(), kapa: yeni(), dinle: yeni(), imha: yeni(), tamam: yeni() };
   function yeni() { return { sol: { k: 0, g: 0, t: -9, c: new V() }, sag: { k: 0, g: 0, t: -9, c: new V() }, iki: { k: 0, g: 0, t: -9, c: new V() } }; }
   const buyut = { t: -9 };
 
@@ -32,7 +32,7 @@ export function hareketKur(J, H, renk, eller, iz) {
   function hazirlik({ ad, el, k, nokta }) { const h = hazir[ad]?.[el || 'iki']; if (!h) return; if (k > 0) { h.t = J.zaman; if (nokta) h.c.copy(nokta); } else if (h.k > 0.35 && !patladiMi(ad, el)) dagil(h, ad); h.k = kis(k); }
   const patladiMi = (ad, el) => aktif.some(s => s.ad === ad && s.el === el && J.zaman - s.t0 < 0.3);
   function dagil(h, ad) { // iptal: toplanan enerji yavaşça dağılır
-    const n = az(4 + Math.round(h.k * 10)), k = ad === 'dinle' ? 0.3 : 1;
+    const n = az(4 + Math.round(h.k * 10)), k = ad === 'dinle' || ad === 'tamam' ? 0.3 : 1;
     for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), f = i * ALTIN, s = (0.16 + Math.random() * 0.14) * k; H.kivilcim(h.c.x + Math.cos(f) * r * 0.025, h.c.y + y * 0.025, h.c.z + Math.sin(f) * r * 0.025, Math.cos(f) * r * s, y * s + 0.03, Math.sin(f) * r * s, 0.45 + Math.random() * 0.25, 0.0009, 0.1, 3.5); }
     h.g *= 0.3;
   }
@@ -46,7 +46,7 @@ export function hareketKur(J, H, renk, eller, iz) {
     if (ad === 'imha') { eller.sol.parla = eller.sag.parla = 1; ortala(s.c, nokta); s.n.copy(J.bas.ileri).negate(); }
     else {
       if (E) E.parla = 1; const elVar = E && E.var > 0.3;
-      if (ad !== 'dinle' && elVar) { s.n.copy(E.n); s.c.copy(E.avuc).addScaledVector(E.n, 0.02); } else { s.c.copy(nokta || J.bas.konum); s.n.copy(yon && yon.lengthSq() > 1e-4 ? yon : J.bas.ileri).normalize(); }
+      if (ad !== 'dinle' && ad !== 'tamam' && elVar) { s.n.copy(E.n); s.c.copy(E.avuc).addScaledVector(E.n, 0.02); } else { s.c.copy(nokta || J.bas.konum); s.n.copy(yon && yon.lengthSq() > 1e-4 ? yon : J.bas.ileri).normalize(); }
       s.ucVar = !!elVar; if (elVar) for (let i = 0; i < 5; i++) { s.ucB[i].copy(E.j[UC[i]]); s.ucY[i].subVectors(s.ucB[i], E.avuc).normalize().multiplyScalar(0.62).addScaledVector(E.n, 0.72).normalize(); }
     }
     eksen(s.n, s.u, s.v);
@@ -70,6 +70,18 @@ export function hareketKur(J, H, renk, eller, iz) {
   function sakakYeri(o, taraf, f) { // şakaktan görüşün kenarına süzülen yol: merkezi kapatmaz
     const y = taraf * (0.13 + 0.2 * f), z = 0.2 + 0.28 * f; return o.copy(J.bas.konum).addScaledVector(J.bas.sag, y).addScaledVector(J.bas.ileri, z);
   }
+  // yuvarlak işaret: parmak halkasının gerçek düzlemi (eklem 2–4 başparmak, 6–9 işaret); o merkez, a ve b düzlem, dönüş yarıçap
+  const HAL = [2, 3, 4, 6, 7, 8, 9];
+  function halkaYeri(E, o) {
+    if (!E || E.var < 0.3) { a.copy(J.bas.sag); b.crossVectors(J.bas.sag, J.bas.ileri); return 0.034; }
+    o.set(0, 0, 0); for (const i of HAL) o.addScaledVector(E.j[i], 1 / 7); let r = 0; for (const i of HAL) r += E.j[i].distanceTo(o) / 7;
+    a.subVectors(E.j[9], o).normalize(); d.subVectors(E.j[2], o).cross(c.subVectors(E.j[6], o)); if (d.lengthSq() < 1e-9) d.copy(J.bas.ileri); d.normalize(); b.crossVectors(d, a).normalize(); a.crossVectors(b, d); return r;
+  }
+  function tamamHazir(h, E) { // halkanın çevresinde dolan ışık: dolunca Jarvis dinler
+    m.copy(h.c); const R = halkaYeri(E, m) + 0.016, t = J.zaman, son = h.k > 0.85; h.c.copy(m);
+    H.halka(m, a, b, R, 0.0006, renk.ana, 0.35 * h.g, 0, TAU, 40, 0.35); H.halka(m, a, b, R, 0.0019, son ? renk.amber : renk.buz, 0.95 * h.g, 0, TAU * h.k); H.halka(m, a, b, R + 0.008, 0.0008, renk.ana, 0.5 * h.g * h.k, -t * 2.4, TAU * 0.3);
+    H.nokta(m.x, m.y, m.z, 0.012 + 0.02 * h.k, renk.buz, 0.5 * h.g * h.k, 0);
+  }
   function hazirCiz(dt) { // 'ac' yumrukta k=0.25'ten başlar: dinlenen yumruk ışık saçmasın diye oradan sonra belirir
     for (const ad in hazir) for (const el in hazir[ad]) {
       const h = hazir[ad][el]; if (h.k > 0 && J.zaman - h.t > 2) { if (h.k > 0.35) dagil(h, ad); h.k = 0; } // olay kesildi (el ajanı yalnız k değişince yayar, kısa sessizlik iptal değildir)
@@ -77,6 +89,7 @@ export function hareketKur(J, H, renk, eller, iz) {
       if (ad === 'imha') { ortala(h.c, null); imhaHazir(h); continue; }
       const E = eller[el]; if (E) E.istek = Math.max(E.istek, h.k * h.g * 0.8);
       if (ad === 'dinle') { const s = el === 'sol' ? -1 : 1; sakakYeri(c, s, 0.75); a.copy(J.bas.sag); b.crossVectors(J.bas.sag, J.bas.ileri); H.halka(c, a, b, 0.034, 0.0011, renk.buz, h.g * 0.85, -Math.PI / 2, TAU * h.k); H.halka(c, a, b, 0.034, 0.0005, renk.ana, h.g * 0.25, 0, TAU, 36, 0.35); continue; }
+      if (ad === 'tamam') { tamamHazir(h, E); continue; }
       topla(E, h, ad);
     }
   }
@@ -124,6 +137,12 @@ export function hareketKur(J, H, renk, eller, iz) {
         H.halka(m, a, b, R, 0.0015 * (1 - 0.45 * q), i % 3 === 1 ? renk.amber : renk.buz, al * 0.95, i * 1.1 + e * 1.2, TAU * 0.8, 0, 0.6, 0, 0, 0.75); if (i % 2 === 0) H.halka(m, a, b, R * 1.14, 0.0007, renk.ana, al * 0.7, -e, TAU, 28, 0.3);
       }
       const E = eller[s.el]; if (E && E.var > 0.3) { const p = E.j[9]; H.nokta(p.x, p.y, p.z, 0.012, renk.buz, (1 - x) * 0.5, 0); }
+    },
+    tamam(s, x, t) { // halkadan dışa atan ışık: "duydum, dinliyorum"
+      m.copy(s.c); const r0 = halkaYeri(eller[s.el], m), g = s.guc; s.c.copy(m);
+      if (!s.patladi) { s.patladi = true; for (let i = 0, n = az(26); i < n; i++) { const f = i * TAU / n, h = 0.35 + Math.random() * 0.45, k = Math.cos(f), l = Math.sin(f); H.kivilcim(m.x + (a.x * k + b.x * l) * r0, m.y + (a.y * k + b.y * l) * r0, m.z + (a.z * k + b.z * l) * r0, (a.x * k + b.x * l) * h, (a.y * k + b.y * l) * h, (a.z * k + b.z * l) * h, 0.4 + Math.random() * 0.3, 0.0013, i % 4 ? 0.1 : 0.9, 4.5); } }
+      for (let i = 0; i < 3; i++) { const q = kis((x - i * 0.13) / 0.62); if (q <= 0 || q >= 1) continue; const e = cik(q), al = (1 - q) * g; H.halka(m, a, b, r0 + 0.014 + e * (0.15 - i * 0.03), 0.0024 * (1 - 0.6 * q), i === 1 ? renk.amber : renk.buz, al, i * 1.4 + e, i === 1 ? TAU * 0.8 : TAU); H.halka(m, a, b, r0 + 0.02 + e * (0.17 - i * 0.03), 0.0008, renk.ana, al * 0.7, -e * 1.5, TAU, 48, 0.35); }
+      H.nokta(m.x, m.y, m.z, 0.03 + 0.05 * cik(x * 2), renk.buz, gir(1 - kis(x * 1.8)) * 0.9 * g, 0);
     },
     imha(s, x, t) { // sıkış → kısa bekleyiş → yumuşak patlama
       const g = s.guc, SK = 0.34; if (x < SK) { const q = x / SK, e = q * q; ortala(s.c, s.c); const R = 0.062 * (1 - e) + 0.014; kureAyar(s.c, R, 0.4 + 0.6 * e, g); cemberler(s.c, R * (1.9 - 0.6 * q), g, t * (1 + q), e); for (const E of [eller.sol, eller.sag]) if (E.var > 0.3) for (let i = 0; i < 5; i++) baglanti(E.j[UC[i]], s.c, R, (1 - e * 0.5) * 0.8 * g, (t * 2.6 + i * 0.37) % 1);
