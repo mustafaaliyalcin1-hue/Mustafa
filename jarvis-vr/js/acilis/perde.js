@@ -9,10 +9,11 @@ void main(){ vA = aci; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 const PARCA = /* glsl */`
 precision highp float;
 varying vec2 vA;
-uniform float uZ, uCizgi, uCizgiG, uBant, uEkran, uHucre, uSup, uSupG, uOdak, uOdakG, uKilit, uCekil, uIz, uSus;
+uniform float uZ, uCizgi, uCizgiG, uBant, uEkran, uHucre, uSup, uSupG, uOdak, uOdakG, uKilit, uCekil, uIz, uSus, uGecis, uKarar;
 uniform vec3 uBuz, uAna, uAmber;
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main(){
+  if (uGecis < 0.001) { gl_FragColor = vec4(0.0, 0.0, 0.0, uKarar); return; } // zırh kapanırken: yalnız odayı biraz karartır
   // Plakalar geri çekilirken desen merkezden dışa büyür: plakalar başın iki yanından arkaya kayar.
   vec2 P = vA / (1.0 + uCekil * 1.5);
   float ax = abs(P.x), ay = abs(P.y), yan = step(0.0, P.y);
@@ -95,7 +96,7 @@ void main(){
     rgb = rgb * (1.0 - gz * 0.5 * uOdakG) + mix(uAmber, mix(uBuz, vec3(1.0), 0.35), uKilit) * cz * uOdakG;
   }
   float son = 1.0 - smoothstep(0.5, 1.0, uCekil);
-  gl_FragColor = vec4(min(rgb, vec3(1.0)) * son, a * son);
+  gl_FragColor = vec4(min(rgb, vec3(1.0)) * son * uGecis, mix(uKarar, a * son, uGecis));
 }`;
 
 // Yalnızca başın önündeki geniş parça (±100°) örülür; arka taraf baş kilitli olduğundan hiç görünmez.
@@ -120,21 +121,23 @@ const yum = x => x * x * (3 - 2 * x), cik = x => 1 - Math.pow(1 - x, 3), gir = x
 export const ZAMAN = { guc: 0.35, cizgi: 0.5, uyan: 1.25, hucre: 2.2, supur: 5.05, odak: 5.85, kilit: 6.5, cekil: 6.65, bitti: 7.05, son: 7.7 };
 
 export function perdeYap(tema) {
-  const u = {}; for (const k of ['uZ', 'uCizgi', 'uCizgiG', 'uBant', 'uEkran', 'uHucre', 'uSup', 'uSupG', 'uOdak', 'uOdakG', 'uKilit', 'uCekil', 'uIz', 'uSus']) u[k] = { value: 0 };
-  u.uBuz = { value: srgb(tema.buz) }; u.uAna = { value: srgb(tema.ana) }; u.uAmber = { value: srgb(tema.amber) };
+  const u = {}; for (const k of ['uZ', 'uCizgi', 'uCizgiG', 'uBant', 'uEkran', 'uHucre', 'uSup', 'uSupG', 'uOdak', 'uOdakG', 'uKilit', 'uCekil', 'uIz', 'uSus', 'uGecis', 'uKarar']) u[k] = { value: 0 };
+  u.uGecis.value = 1; u.uBuz = { value: srgb(tema.buz) }; u.uAna = { value: srgb(tema.ana) }; u.uAmber = { value: srgb(tema.amber) };
   const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: TEPE, fragmentShader: PARCA, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(geometri(), m); mesh.frustumCulled = false; mesh.renderOrder = 150; mesh.name = 'acilis-perde';
   const Z = ZAMAN;
   return { mesh,
     // T: çizelgedeki an, gercek: akan saat (parazit bunun hızında oynar, hızlandırılmaz)
-    ayarla(T, gercek, kalite = 1) {
-      const s = (k, v) => { u[k].value = v; };
+    // zirh: {gecis 0..1, karar 0..1, uzak: gerçek oda arkada mı} kask kapanışından devralırken; gecis 0 iken yalnız uzaktaki odayı karartır (derinliğe bakar, zırh aydınlık kalır)
+    ayarla(T, gercek, kalite = 1, zirh = null) {
+      const s = (k, v) => { u[k].value = v; }, oda = !!zirh && zirh.gecis < 0.001, uzak = oda && zirh.uzak; if (m.depthTest !== !!uzak) { m.depthTest = !!uzak; mesh.scale.setScalar(uzak ? 30 : 1); }
+      s('uGecis', zirh ? zirh.gecis : 1); s('uKarar', zirh ? zirh.karar : 0); mesh.visible = !oda || zirh.karar > 0.002; if (oda) return;
       s('uZ', gercek % 1000); s('uSus', kalite ? 1 : 0);
-      s('uCizgi', cik(ara(T, Z.cizgi, Z.cizgi + 0.95)) * 66);
+      s('uCizgi', zirh ? 66 : cik(ara(T, Z.cizgi, Z.cizgi + 0.95)) * 66); // kaskın birleşme çizgisi zaten uçtan uca: aynı çizgi uyanır
       // uyanırken yumuşak titreme: tepe sayısı saniyede 3'ün altında, kararma derin değil
       const tit = 1 - 0.28 * (0.5 + 0.5 * Math.sin(T * 13)) * (1 - ara(T, 1.3, 2.2));
-      s('uCizgiG', yum(ara(T, Z.cizgi, Z.cizgi + 0.35)) * tit * (1 - 0.55 * yum(ara(T, 1.7, 2.6))) * (1 - yum(ara(T, Z.supur - 0.05, Z.supur + 0.12))));
+      s('uCizgiG', (zirh ? 0.7 + 0.3 * yum(ara(T, Z.cizgi, Z.cizgi + 0.5)) : yum(ara(T, Z.cizgi, Z.cizgi + 0.35))) * tit * (1 - 0.55 * yum(ara(T, 1.7, 2.6))) * (1 - yum(ara(T, Z.supur - 0.05, Z.supur + 0.12))));
       s('uBant', 1 + yum(ara(T, Z.uyan, Z.uyan + 1.05)) * 74); s('uEkran', yum(ara(T, Z.uyan, Z.uyan + 0.7)) * (0.86 + 0.14 * Math.sin(T * 9)));
       s('uHucre', T - Z.hucre); s('uIz', 1);
       const sp = ara(T, Z.supur, Z.supur + 1.05); s('uSup', sp > 0 ? yum(sp) * 64 : 0); s('uSupG', T < Z.supur ? 0 : yum(ara(T, Z.supur, Z.supur + 0.12)) * (1 - ara(sp, 0.8, 1)));

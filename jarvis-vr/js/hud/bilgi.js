@@ -27,12 +27,12 @@ const nokta = (x, cx, cy, b, dolu, renk) => { x.shadowColor = 'rgba(2,9,15,.9)';
 export function bilgi(J, U, r, cizgi) {
   const T = J.tema, V = cizgi.u.uV.value, G = cizgi.u.uG.value;
   // ---- sol üst: saat, tarih, hava
-  const sol = yama(U, { az: -21.6, el: 8.4, gen: 17.4, yuk: 11.6, r, taban: 0.45 }); let dakika = '', hava = null, havaZaman = 0;
+  const sol = yama(U, { az: -21.6, el: 8.4, gen: 17.4, yuk: 11.6, r, taban: 0.45 }); let dakika = '', hava = null, havaZaman = 0; const gizli = new Set(); // kullanıcının kapattığı parçalar
   function solCiz() { const s = new Date(); dakika = fSaat.format(s);
-    sol.ciz((x, g, y, P) => { x.translate(0.9 * P, 0.6 * P); cam(x, 0.2 * P, 0.9 * P, 12 * P, 5.5 * P, 1 * P, 0.5); if (hava) cam(x, 0.2 * P, 7.3 * P, 12.4 * P, 2.1 * P, 1.1 * P, 0.5);
-      yaz(x, dakika, 0.9 * P, 4.3 * P, 'baslik', 4.7 * P, T.yazi);
-      const gun = fGun.format(s), gg = (yaz(x, fTarih.format(s), 0.95 * P, 6.35 * P, 'dar', 1.55 * P, T.yazi), x.measureText(fTarih.format(s)).width); yaz(x, gun, 0.95 * P + gg + 0.5 * P, 6.35 * P, 'dar', 1.55 * P, T.amber);
-      if (hava) { havaSimge(x, hava.simge, hava.gece, 1.85 * P, 8.5 * P, 0.95 * P, T); const d = `${hava.derece}°`; yaz(x, d, 3.4 * P, 9.05 * P, 'baslik', 1.75 * P, T.yazi); const w = x.measureText(d).width; x.font = ''; yaz(x, hava.ad, 3.4 * P + w + 0.45 * P, 9.02 * P, 'dar', 1.42 * P, T.soluk); } }); }
+    sol.ciz((x, g, y, P) => { x.translate(0.9 * P, 0.6 * P); const sa = !gizli.has('saat'), ha = hava && !gizli.has('hava'); if (sa) cam(x, 0.2 * P, 0.9 * P, 12 * P, 5.5 * P, 1 * P, 0.5); if (ha) cam(x, 0.2 * P, 7.3 * P, 12.4 * P, 2.1 * P, 1.1 * P, 0.5);
+      if (sa) { yaz(x, dakika, 0.9 * P, 4.3 * P, 'baslik', 4.7 * P, T.yazi);
+      const gun = fGun.format(s), gg = (yaz(x, fTarih.format(s), 0.95 * P, 6.35 * P, 'dar', 1.55 * P, T.yazi), x.measureText(fTarih.format(s)).width); yaz(x, gun, 0.95 * P + gg + 0.5 * P, 6.35 * P, 'dar', 1.55 * P, T.amber); }
+      if (ha) { havaSimge(x, hava.simge, hava.gece, 1.85 * P, 8.5 * P, 0.95 * P, T); const d = `${hava.derece}°`; yaz(x, d, 3.4 * P, 9.05 * P, 'baslik', 1.75 * P, T.yazi); const w = x.measureText(d).width; x.font = ''; yaz(x, hava.ad, 3.4 * P + w + 0.45 * P, 9.02 * P, 'dar', 1.42 * P, T.soluk); } }); }
   async function havaCek() { havaZaman = Date.now();
     try { const c = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.67&longitude=39.22&current=temperature_2m,weather_code,is_day&timezone=Europe%2FIstanbul', { signal: AbortSignal.timeout?.(9000) }); if (!c.ok) throw 0;
       const v = (await c.json()).current, a = havaAdi(v?.weather_code); if (typeof v?.temperature_2m !== 'number' || !a) throw 0;
@@ -44,7 +44,7 @@ export function bilgi(J, U, r, cizgi) {
   function sagCiz() { const d = J.durum, su = bag ? !!bag.sunucu : d.sunucu, ko = bag ? !!bag.kopru : d.kopru, es = bag && 'eslesti' in bag ? !!bag.eslesti : d.eslesti;
     const L = [['Sunucu', su ? 'bağlı' : !es && !d.sunucuBakildi ? 'aranıyor' : 'bağlı değil', su], !es ? ['Gözlük', 'eşleşmedi', false] : ['Bilgisayar', ko ? 'bağlı' : 'bağlı değil', ko]];
     if (pil) L.push(['Gözlük pili', `%${Math.round(pil.level * 100)}${pil.charging ? ' şarjda' : ''}`, pil.charging || pil.level > 0.15]);
-    V[3] = pil ? 1 : 0; G[3] = pil ? pil.level : 0; const iz = JSON.stringify(L); if (iz === sagIz) return; sagIz = iz;
+    V[3] = pil && !gizli.has('baglanti') ? 1 : 0; G[3] = pil ? pil.level : 0; const iz = JSON.stringify(L); if (iz === sagIz) return; sagIz = iz;
     sag.ciz((x, g, y, P) => { g -= 1.0 * P; x.translate(0, 0.6 * P); cam(x, 1.2 * P, 0.5 * P, 13 * P, (L.length * 2 + 0.4) * P, 1 * P, 0.5);
       L.forEach(([a, b, iyi], i) => { const sy = (1.95 + i * 2) * P, sx = g - 1.9 * P; if (i < 2) nokta(x, g - 1.0 * P, sy - 0.48 * P, 0.34 * P, iyi, iyi ? T.onay : T.amber);
         yaz(x, b, i < 2 ? sx : g - 0.7 * P, sy, 'dar', 1.42 * P, iyi ? T.yazi : T.amber, 'right'); const w = x.measureText(b).width; yaz(x, a, (i < 2 ? sx : g - 0.7 * P) - w - 0.5 * P, sy, 'dar', 1.42 * P, T.soluk, 'right'); }); }); }
@@ -90,11 +90,12 @@ export function bilgi(J, U, r, cizgi) {
 
   J.bus.on('baglanti', b => { bag = b; sagCiz(); }); J.bus.on('medya:durum', m => { medya = m?.tur ? m : null; medCiz(); });
   solCiz(); sagCiz(); let say = 1, hedef = 0;
-  return { boya() { Object.assign(RENK, { bilgi: T.buz, uyari: T.amber }); solCiz(); sagIz = ''; sagCiz(); medIz = ''; medCiz(); zamIz = ''; zamTik(); }, orguler: [sol.mesh, sag.mesh, med.mesh, zam.mesh, ...yuva.map(y => y.mesh)], sifirla() { for (const b of acikB) b.y.mesh.visible = false; acikB.length = bek.length = 0; },
+  return { parca(L) { gizli.clear(); for (const a of L) gizli.add(a); V[2] = gizli.has('saat') ? 0 : 1; solCiz(); sagIz = ''; sagCiz(); }, gizli: i => i === 0 ? gizli.has('saat') && (gizli.has('hava') || !hava) : gizli.has('baglanti'), // ilk iki yama
+    boya() { Object.assign(RENK, { bilgi: T.buz, uyari: T.amber }); solCiz(); sagIz = ''; sagCiz(); medIz = ''; medCiz(); zamIz = ''; zamTik(); }, orguler: [sol.mesh, sag.mesh, med.mesh, zam.mesh, ...yuva.map(y => y.mesh)], sifirla() { for (const b of acikB) b.y.mesh.visible = false; acikB.length = bek.length = 0; },
     // her kare; acik: HUD görünür mü
     tick(dt, acik) { const s = Date.now(); G[2] = (s / 1000 % 60) / 60; say += dt;
       if (say > 0.25) { say = 0; zamTik(); if (acik) { if (fSaat.format(s) !== dakika) solCiz(); if (s - havaZaman > 15 * 60e3) havaCek(); sagCiz(); } }
       if (!acik) return; bilTik(dt);
-      hedef = medya ? 1 : 0; med.u.uOrt.value = yumusa(med.u.uOrt.value, hedef, dt, 0.1); med.mesh.visible = med.u.uOrt.value > 0.01; V[4] = typeof medya?.ses === 'number' ? med.u.uOrt.value : 0;
+      hedef = medya && !gizli.has('medya') ? 1 : 0; med.u.uOrt.value = yumusa(med.u.uOrt.value, hedef, dt, 0.1); med.mesh.visible = med.u.uOrt.value > 0.01; V[4] = typeof medya?.ses === 'number' ? med.u.uOrt.value : 0;
       hedef = sayac.length ? 1 : 0; zam.u.uOrt.value = yumusa(zam.u.uOrt.value, hedef, dt, 0.1); zam.mesh.visible = zam.u.uOrt.value > 0.01; } };
 }

@@ -1,5 +1,6 @@
 // Efekt sesleri: hepsi WebAudio ile kodda üretilir, dosya yok. Tek aile: re–la–mi beşlileri, yumuşak FM cam tınısı + süzülmüş hava.
 // efektKur(ctx, cikis) → { cal(ad, {guc:0..1, pan:-1..1}), sus(), adlar }. OfflineAudioContext ile de çalışır (ölçüm için).
+import { zirhEfekt } from './ses/efekt-zirh.js'; // zırh, giriş, itki, enerji
 const D2 = 73.42, A2 = 110, D3 = 146.83, A3 = 220, D4 = 293.66, E4 = 329.63, A4 = 440, B4 = 493.88, D5 = 587.33, E5 = 659.26, A5 = 880, B5 = 987.77, E6 = 1318.5;
 const TAVAN = 0.385; // -8.3 dBFS: toplam çıkış bunu aşamaz
 
@@ -16,12 +17,12 @@ export function efektKur(...arg) { // (ctx, cikis) ya da ses.js'in çağırdığ
   // gürültü: 2 sn'lik tek tampon herkese yeter
   const gt = ctx.createBuffer(1, sr * 2, sr); { const d = gt.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = rast(); b = 0.97 * b + 0.03 * w; d[i] = w * 0.45 + b * 2.2; } }
 
-  const calan = []; let sonUstunde = -1;
+  const calan = [], HAVUZ = 12;
   function ses(t, pan, guc, yanki) { // bir efektin kendi kanalı
     const g = ctx.createGain(), p = ctx.createStereoPanner(), y = ctx.createGain(); g.gain.value = guc; p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); y.gain.value = yanki; g.connect(p); p.connect(giris); p.connect(y); y.connect(oda);
-    return { g, p, y, t, n: 0, bitir() { const i = calan.indexOf(this); if (i >= 0) calan.splice(i, 1); g.disconnect(); p.disconnect(); y.disconnect(); } };
+    return { g, p, y, t, guc, n: 0, k: [], bitir() { const i = calan.indexOf(this); if (i >= 0) calan.splice(i, 1); g.disconnect(); p.disconnect(); y.disconnect(); } };
   }
-  const izle = (S, kaynak, bas, son) => { S.n++; kaynak.onended = () => { kaynak.disconnect(); if (--S.n === 0) S.bitir(); }; kaynak.start(bas); kaynak.stop(son); };
+  const izle = (S, kaynak, bas, son) => { S.n++; S.k.push(kaynak); kaynak.onended = () => { kaynak.disconnect(); if (--S.n === 0) S.bitir(); }; kaynak.start(bas); kaynak.stop(son); };
   function zarf(p, t, ata, sure, tepe, tut = 0) { p.setValueAtTime(0.00001, t); p.linearRampToValueAtTime(tepe, t + ata); if (tut) p.setValueAtTime(tepe, t + ata + tut); p.exponentialRampToValueAtTime(tepe * 0.001, t + sure); p.linearRampToValueAtTime(0, t + sure + 0.012); }
   // FM cam tını. f2: kayma hedefi, m: kip oranı, k: parlaklık
   function ton(S, t, f, sure, tepe, { f2, kay = sure * 0.6, ata = 0.006, m = 2, k = 0.9, tut = 0, tur = 'sine', det = 0 } = {}) {
@@ -52,25 +53,24 @@ export function efektKur(...arg) { // (ctx, cikis) ya da ses.js'in çağırdığ
     'dinle-bitti': [0.3, (S, t) => { ton(S, t, A5, 0.18, 0.075, { k: 0.5 }); ton(S, t + 0.07, D5, 0.3, 0.1, { k: 0.5 }); }],
     tut: [0.12, (S, t) => { tik(S, t, 0.06, 2000); govde(S, t, D3, 0.15, 0.15); ton(S, t + 0.01, A4, 0.14, 0.05, { k: 0.5 }); }],
     birak: [0.16, (S, t) => { tik(S, t, 0.04, 2500); ton(S, t, D5, 0.17, 0.07, { f2: A4, kay: 0.1, k: 0.5 }); govde(S, t + 0.01, A2, 0.13, 0.08); }],
-    // uyanan makine: derin re, beşlisi, yavaş açılan süzgeç, hafif atım
-    'acilis-guc': [0.4, (S, t) => { const sz = ctx.createBiquadFilter(), g = ctx.createGain(), L = 2.9; sz.type = 'lowpass'; sz.Q.value = 2.2; sz.frequency.setValueAtTime(70, t); sz.frequency.exponentialRampToValueAtTime(900, t + 1.9); sz.frequency.exponentialRampToValueAtTime(180, t + L); g.gain.setValueAtTime(0.00001, t); g.gain.linearRampToValueAtTime(0.085, t + 0.9); g.gain.linearRampToValueAtTime(0.15, t + 1.9); g.gain.exponentialRampToValueAtTime(0.0002, t + L); g.gain.linearRampToValueAtTime(0, t + L + 0.02); sz.connect(g); g.connect(S.g);
-      for (const [f, d] of [[D2 / 2, 0], [D2, -5], [D2, 6], [A2, 3]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = d; o.frequency.setValueAtTime(f * 0.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 1.5); o.connect(sz); izle(S, o, t, t + L + 0.03); }
-      hava(S, t + 0.2, 2.4, 0.1, 160, 1500, { f3: 300, ata: 1.5, orta: 0.72, q: 0.7 }); ton(S, t + 1.5, D4, 1.2, 0.03, { ata: 0.3, k: 0.5 }); ton(S, t + 1.7, A4, 1.1, 0.02, { ata: 0.25, k: 0.4 }); }],
-    // sırayla kapanan dört kilit, sonuncusu daha tok; kısık çağrıda (guc ≤ 0.9) yalnız iki küçük kilit
-    'acilis-plaka': [0.3, (S, t, guc) => { (guc > 0.9 ? [0, 0.15, 0.28, 0.47] : [0, 0.13]).forEach((a, i) => { const b = i === 3; hava(S, t + Math.max(0, a - 0.08), 0.09, 0.09, 900, 1900, { q: 2, ata: 0.06 }); tik(S, t + a, b ? 0.11 : 0.075, [1700, 1950, 2200, 1400][i]); govde(S, t + a, [A2, A2, 123.5, D2][i], b ? 0.42 : 0.16, b ? 0.24 : 0.12); ton(S, t + a + 0.004, [D4, E4, A4, D4][i], b ? 0.5 : 0.18, 0.03, { k: 1.2, m: 2.76 }); }); }],
-    'acilis-tarama': [0.4, (S, t) => { hava(S, t, 1.15, 0.3, 420, 3200, { f3: 800, q: 5, ata: 0.4, orta: 0.6 }); ton(S, t, D4, 1.1, 0.045, { f2: A4, kay: 0.9, ata: 0.3, k: 0.6 }); for (let i = 0; i < 6; i++) ton(S, t + 0.12 + i * 0.14, [A4, D5, E5, A5, B5, E6][i], 0.13, 0.03, { k: 0.3 }); }],
-    'acilis-hazir': [0.6, (S, t) => { govde(S, t, D2, 0.7, 0.15); hava(S, t, 0.8, 0.1, 500, 2600, { f3: 900, ata: 0.2, q: 0.8 }); [D4, A4, D5, E5, A5].forEach((f, i) => ton(S, t + i * 0.055, f, 1.5 - i * 0.08, [0.075, 0.07, 0.055, 0.05, 0.024][i], { k: 0.6, ata: 0.012 })); }],
     uyandi: [0.4, (S, t) => { ton(S, t, D5, 0.22, 0.1, { k: 0.7 }); ton(S, t + 0.075, A5, 0.42, 0.1, { k: 0.6 }); ton(S, t + 0.08, E6, 0.3, 0.02, { k: 0.2 }); }],
   };
 
   // ölçülmüş denge: en gür 50 ms'leri birbirine yaklaştırır (ustunde bilerek çok kısık)
-  const DENGE = { ac: 1.9, kapa: 1.65, savur: 2.5, sec: 2, ustunde: 1.5, onay: 1.9, ret: 1.8, bildirim: 2.1, hata: 1.5, dinle: 2.1, 'dinle-bitti': 2, tut: 1.7, birak: 1.8, 'acilis-guc': 1.15, 'acilis-plaka': 1.5, 'acilis-tarama': 3, 'acilis-hazir': 1.75, uyandi: 2 };
+  const DENGE = { ac: 1.9, kapa: 1.65, savur: 2.5, sec: 2, ustunde: 1.5, onay: 1.9, ret: 1.8, bildirim: 2.1, hata: 1.5, dinle: 2.1, 'dinle-bitti': 2, tut: 1.7, birak: 1.8, uyandi: 2 };
+  const Z = zirhEfekt({ ctx, gt, izle, zarf, hava }); Object.assign(EF, Z.EF); Object.assign(DENGE, Z.DENGE);
+  // en sık tekrar (sn) ve havuz dolunca ilk gidecekler
+  const ARA = { ustunde: 0.07, 'zirh-servo': 0.08, 'zirh-ucus': 0.04, 'zirh-kilit': 0.03, 'hedef-ara': 0.1 }, son = {}, kacinci = {}, KUCUK = new Set(['ustunde', 'zirh-servo', 'zirh-ucus', 'hedef-ara']);
 
+  const kes = (s, t, tau) => { const i = calan.indexOf(s); if (i >= 0) calan.splice(i, 1); s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t, tau); for (const k of s.k) try { k.stop(t + tau * 8); } catch { } }; // yumuşakça çekilir, kaynakları da durur (işlemci boşalır)
   function cal(ad, { guc = 1, pan = 0, an } = {}) {
-    const E = EF[ad]; if (!E) return false; const t = an ?? ctx.currentTime + 0.005;
-    if (ad === 'ustunde') { if (t - sonUstunde < 0.07) return false; sonUstunde = t; }
-    while (calan.length >= 8) { const s = calan.shift(); s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t, 0.012); } // en eskisi yumuşakça çekilir
-    const S = ses(t, pan, Math.max(0, Math.min(1, guc)) * (DENGE[ad] || 1), E[0]); S.ad = ad; calan.push(S); E[1](S, t, guc); return true;
+    const E = EF[ad]; if (!E) return false; const t = an ?? ctx.currentTime + 0.005; guc = Math.max(0, Math.min(1, guc));
+    if (ARA[ad]) { if (t - (son[ad] ?? -9) < ARA[ad]) return false; son[ad] = t; }
+    if (calan.length >= HAVUZ) kes(calan.find(s => KUCUK.has(s.ad)) || calan.find(s => !Z.YATAK.has(s.ad)) || calan[0], t, 0.012); // önce küçükler, en son yatak
+    // yatak: bitiş sesiyle söner, tok sesin altında kısılıp geri gelir (ikisi de açık duyulur)
+    for (const s of [...calan]) if (Z.YATAK.has(s.ad)) { if (Z.SONDUREN.has(ad) || Z.YATAK.has(ad)) kes(s, t, 0.3); else if (Z.BASTIRAN.has(ad)) { s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(s.guc * 0.4, t, 0.012); s.g.gain.setTargetAtTime(s.guc, t + 0.16, 0.22); } }
+    const n = kacinci[ad] = (kacinci[ad] || 0) + 1, r = Z.rastYap(ad.length * 7919 + ad.charCodeAt(0) * 131 + n * 104729); r(); r(); // aynı ad her çağrıda hafif farklı
+    const S = ses(t, pan, (E[2] ? E[2](guc) : guc) * (DENGE[ad] || 1), E[0]); S.ad = ad; calan.push(S); E[1](S, t, guc, r, n - 1); return true;
   }
-  return { cal, adlar: Object.keys(EF), sus() { const t = ctx.currentTime; for (const s of calan) s.g.gain.setTargetAtTime(0, t, 0.02); }, get sayi() { return calan.length; } };
+  return { cal, adlar: Object.keys(EF), sus() { const t = ctx.currentTime; for (const s of [...calan]) kes(s, t, 0.02); }, get sayi() { return calan.length; } };
 }

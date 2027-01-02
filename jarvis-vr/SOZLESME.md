@@ -118,3 +118,24 @@ Her yeni özellik kendi klasöründedir; adı yalnız a-z, en çok 20 harf. Sayf
 - Ülke sınırları: Natural Earth (kamu malı), world-atlas 2.0.2 üzerinden; veri/ulkeler.json.
 - Renk temaları: js/palet.js; açıkken değişim `J.temaSec(ad)`, tuval çizen modüller `tema:degisti` olayını dinler.
 - `J.perde`: el isteyen bir sahne açık, paneller/modeller soluk. `J.odak`: odak modu, saat dışında her şey gizli.
+
+## Zırh ve yeni giriş (2 Ocak 2027)
+Amaç: Mali gözlüğü takınca zırhın üstüne kapandığını, kaskın indiğini, sistemlerin tek tek açıldığını hissetsin; sonra içeride canlı, derin, başına tepki veren bir kask ekranı ve ellerinde zırh eldiveni olsun. Tasarım BİZİM: koyu grafit + buz mavisi damar + az amber, köşeli/pahlı plakalar. Kırmızı-altın zırh, göğüste/avuçta yuvarlak reaktör, filmdeki kask yüzü, film sesi YOK.
+- Ortak kalıp: `js/zirh/plaka.js` (plakaMalzeme, levha, YOL, TON, birlestir, boya). Bütün zırh parçaları bunu kullanır. Değişiklik gerekiyorsa raporuna yaz (ek parametreyle çözebiliyorsan kendi dosyanda çöz).
+- `J.zirh` (js/zirh.js): `{ tick, acik(), goster(bool), yayici(el) → {nokta:Vector3, yon:Vector3}|null avuç yayıcısının yeri/yönü, parla(el, guc) yayıcı ve damarlar parlar, bilek(el) → {nokta, normal, ileri, sag}|null }`. Ayar `zirh` (varsayılan true) eldiveni aç/kapat.
+- Olaylar: `zirh:kur {sure}` eldiven parçaları uçup elin üstüne kilitlenir · `zirh:tak {}` animasyonsuz · `zirh:cikar {}`. El o an görünmüyorsa görününce kurulur.
+- Giriş aşamaları (`acilis:ilerleme` asama): eldiven → govde → kask → kapanis → guc → uyanis → sistem → plaka → tarama → odak → cekilme. Tam giriş 15–18 sn; ilk seferden sonra çimdikle geçilir; ayar `kisaAcilis` ile ~2 sn.
+- Yeni efekt sesleri (`efekt {ad, nokta, guc}`): `zirh-ucus` (parça uçuşu, 0.5 sn), `zirh-kilit` (kenet + küçük servo), `zirh-servo` (parmak/eklem motoru, çok kısık), `govde-kapan` (göğüs plakaları, tok), `kask-in` (kask iner, 1.2 sn), `kask-kilit` (yüz kapanır: ağır kenet + basınç), `sistem-ac` (tek sistemin açılışı, kısa; guc ile perde), `tam-guc` (hepsi açıldı: derin yükseliş + akor, 2 sn), `hedef-ara`, `hedef-kilit`, `ucus-ac`, `ucus-kapa`, `enerji-dol` (1 sn yükselen), `enerji-at`.
+- Konfor: dünya/kafa kendiliğinden hareket etmez; karartma ve açılış yumuşak; saniyede 3'ten fazla parlama yok; baş kilitli parçalar 0.5 m'den yakın DEĞİL (göz yorulur), yalnız çevrede.
+- Ek: `zirh:kuruldu {el}` · `J.zirh.acik(el?)`, `hazir()`, `sira(n)` (çizim sırası) · `J.hud.ucus(bool)`, `ucusVeri({hiz m/sn, yukseklik m, egim rad}|null)`, `hedef(nesne|Vector3|null, {ad, renk, boy})`, `parca(ad, bool)`, `parcalar()`, `olcum()`; ayar `hud:gizli` [pusula, saat, hava, ucus, hedef, medya, baglanti, kask]; etkileşim kaydında `etiket:'Görünen ad'` → bakınca HUD hedef adı.
+
+## Aileler (100 yeni özellik)
+Yakın özellikler tek klasörde "aile"dir: `js/ozellik/<aile>/{komut.js, ana.js, <özellik>.js…}`. Sayfa açılışında yalnız komut.js iner (≤ 14 KB); ana.js küçük kalır, her özelliğin gövdesini ilk kullanımda `import('./<özellik>.js')` ile alır.
+- `bilgi = { ad, baslik, sahne:true|false, simge, aciklama, ornekler:[…], alt:[{ ad, baslik, aciklama, ornekler:[2–4 gerçek söz], grup }] }`. `grup`: 'Zırh' | 'Odan' | 'Oyun' | 'Okul' | 'Günlük' | 'Müzik' | 'Kişisel'. "Ne yapabilirsin" yalnız `alt`ları listeler.
+- `coz(s, d)` → `{is, oz:'<özellik>', …}`. Ailede sahne olan ve olmayan özellik karışıksa sahne olmayan iş `sahnesiz:true` döndürür (açık sahneyi kapatmaz). Yalnız görüntü olan sahne `elSerbest:true` (HUD el hareketleri açık kalır), panelleri soluklaştırması gereken `perde:true`.
+- `acik()` ailede herhangi bir özellik açıkken doğru; `kapat()` açık olanı temizler. Sahne olmayan ama ekranda kalan özellik kendi "kapat" sözünü tanır ve `xr:bitti`/`onizleme:bitti`de kendini temizler.
+- Söz: `node arac/soz-test.mjs <aile>` sorunsuz olmalı; ayrıca her özellik için ≥ 12 doğal söyleyiş (ekli, devrik, "… yapalım", "… istiyorum", yanlış duyulmuş) ve ≥ 15 çalmaması gereken söz (öbür özelliklerinki ve genel sorular) kendi denemende olsun: `arac/ozellik/<aile>.mjs` (arac/ozellik/cizim.mjs'deki `yardim`, `sozDene` kullan).
+- Kalıcı veri `J.ayar` ile, anahtar `<aile>:…`; büyük veri `veri/` altında ve ilk kullanımda iner (≤ 300 KB). Dış kaynaklı veri/model varsa lisansı `KAYNAK.md`ye (kamu malı, CC0, CC-BY, MIT/BSD dışında alınmaz).
+- Aynı anda açık kalan işler (arka plan sesi, duvar notu, dron) toplam ≤ 4 çizim çağrısı.
+- Claude'a, sunucuya, bilgisayara istek YOK (her şey gözlükte). Birine ulaşan, satın alan, silen iş yok. Kullanıcı verisini silmeden önce sözlü onay iste.
+- Zırhla bağ: `J.zirh.yayici(el)`, `J.zirh.parla(el, guc)`, `J.zirh.bilek(el)`; yoksa (fare/kumanda/eldiven kapalı) `O.avuc`/`O.uc` ile çalış. Sesler: SOZLESME'deki efekt adları; kendi sesin gerekiyorsa `J.ses.baglam()` ve `J.ses.cikis` ile kısa üret.

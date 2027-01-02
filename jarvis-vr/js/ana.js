@@ -4,6 +4,7 @@ await yaziTipleriniYukle();
 await modulEkle('ses', () => import('./ses.js'));
 await modulEkle('kulak', () => import('./kulak.js'));
 await modulEkle('el', () => import('./el.js'));
+await modulEkle('zirh', () => import('./zirh.js'));
 await modulEkle('elEfekt', () => import('./el-efekt.js'));
 await modulEkle('acilis', () => import('./acilis.js'));
 await modulEkle('hud', () => import('./hud.js'));

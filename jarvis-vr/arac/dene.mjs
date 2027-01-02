@@ -13,6 +13,7 @@ export async function ac({ param = '', gen = 1280, yuk = 720, iwer = true, kok =
   const sayfa = await tarayici.newPage(); const gunluk = [];
   sayfa.on('console', m => gunluk.push(m.type() + ': ' + m.text())); sayfa.on('pageerror', e => gunluk.push('SAYFA HATASI: ' + e.message));
   await sayfa.evaluateOnNewDocument(() => { window.__olaylar = []; window.__hatalar = []; });
+  if (!/\btam\b/.test(param)) await sayfa.evaluateOnNewDocument(() => { try { localStorage.setItem('jarvisvr:kisaAcilis', 'true'); } catch {} }); // 17 sn'lik zırhlı giriş yalnız --param tam ile oynar
   if (iwer) { await sayfa.evaluateOnNewDocument(fs.readFileSync(LAB + '/node_modules/iwer/build/iwer.min.js', 'utf8') + `;(()=>{const I=window.IWER;const d=new I.XRDevice(I.metaQuest3);d.installRuntime({forceInstall:true});d.primaryInputMode='hand';d.stereoEnabled=false;d.position.set(0,1.6,0);window.__xr=d;})();`); }
   await sayfa.goto(adres, { waitUntil: 'load' }); await sayfa.waitForFunction(() => window.__hazir, { timeout: 60000 }).catch(() => gunluk.push('UYARI: __hazir gelmedi'));
   const bekle = ms => new Promise(c => setTimeout(c, ms));

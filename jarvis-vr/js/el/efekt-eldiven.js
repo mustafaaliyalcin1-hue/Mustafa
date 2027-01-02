@@ -14,7 +14,7 @@ export function eldivenKur(J, H, renk) {
   function eksen(n, u, v) { u.set(0, 1, 0); if (Math.abs(n.y) > 0.85) u.set(1, 0, 0); u.cross(n).normalize(); v.crossVectors(n, u); }
 
   function el(e, dt) { // e: el-efekt.js'teki el kaydı
-    const j = e.j, c = e.canli, t = J.zaman, g = e.var; if (g < 0.01) return;
+    const j = e.j, c = e.canli, t = J.zaman, g = e.var; if (g < 0.01 || J.zirh?.acik?.(e.ad)) return; // zırh eldiveni varken ince kemik çizgileri fazlalık
     const dus = J.durum.kalite === 0, R = renk.buz, W = H.karis(renk.buz, renk.amber, e.sicak, e.renk), nab = (t * 0.85 + (e.sag ? 0.4 : 0)) % 1.5 * 5 - 0.5;
     const kem = (0.085 + 0.5 * c) * g, dug = (0.16 + 0.62 * c) * g;
     for (let f = 0; f < 5; f++) {

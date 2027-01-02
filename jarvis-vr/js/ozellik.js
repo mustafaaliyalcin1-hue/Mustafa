@@ -29,7 +29,8 @@ export default async function kur(J) {
     onde(h, uz = 0.75, asagi = 0.15) { h.set(bas.ileri.x, 0, bas.ileri.z); if (h.lengthSq() < 1e-4) h.set(0, 0, -1); return h.normalize().multiplyScalar(uz).add(bas.konum).setY(Math.max(0.3, bas.konum.y - asagi)); },
     gorunur: () => durum.xr || durum.mod === 'onizleme', bitti: ad => { if (aktif === ad) aktifYap(null); },
   };
-  function aktifYap(ad) { if (aktif !== ad) cimdikte.sol = cimdikte.sag = false; aktif = ad; J.perde = PERDE.has(ad); if (J.el) J.el.sahne = !!ad && ad !== 'hava'; } // hava yalnız görüntüdür, eller serbest kalır
+  // is.perde/is.elSerbest ya da bilgi.perde/bilgi.elSerbest: paneller soluklaşsın mı, HUD el hareketleri açık kalsın mı (yalnız görüntü olan sahneler)
+  function aktifYap(ad, is = {}) { if (aktif !== ad) cimdikte.sol = cimdikte.sag = false; aktif = ad; const b = (ad && bul(ad)?.bilgi) || {}; J.perde = PERDE.has(ad) || !!(is.perde ?? b.perde); if (J.el) J.el.sahne = !!ad && ad !== 'hava' && !(is.elSerbest ?? b.elSerbest); }
 
   const yukle = o => o.m ? Promise.resolve(o.m) : o.yukleniyor ||= import(`./ozellik/${o.ad}/ana.js`).then(async m => { o.m = await m.default(J, O) || {}; return o.m; }).finally(() => { o.yukleniyor = null; });
   function kapat(ad = aktif) { const o = ad && bul(ad); if (!o?.m) return; try { o.m.kapat?.(); } catch (h) { J.hataYaz('özellik ' + ad, h); } if (aktif === ad) aktifYap(null); }
@@ -37,7 +38,7 @@ export default async function kur(J) {
     const o = bul(ad); if (!o) return false; const no = is.is === 'izle' ? -1 : ++istekNo; if (o.bilgi.sahne && !is.sahnesiz && !O.gorunur()) { O.de('Bu gözlüğün içinde görünür. Önce Başlat’a bas.'); return false; }
     let z; try {
       const m = await Promise.race([yukle(o), new Promise((_, r) => { z = setTimeout(() => r(new Error('süre')), SURE); })]);
-      const sahnede = o.bilgi.sahne && !is.sahnesiz && is.is !== 'kapat'; if (sahnede && aktif && aktif !== ad) kapat(aktif); if (sahnede) aktifYap(ad); const s = await m.yap(is); if (o.bilgi.sahne && m.acik && !m.acik() && aktif === ad) aktifYap(null);
+      const sahnede = o.bilgi.sahne && !is.sahnesiz && is.is !== 'kapat'; if (sahnede && aktif && aktif !== ad) kapat(aktif); if (sahnede) aktifYap(ad, is); const s = await m.yap(is); if (o.bilgi.sahne && m.acik && !m.acik() && aktif === ad) aktifYap(null);
       if (s?.soz && no === istekNo) O.de(s.soz); return s?.tamam !== false;
     } catch (h) { J.hataYaz('özellik ' + ad, h); if (aktif === ad) aktifYap(null); o.hata++; O.de(`${o.bilgi.baslik} açılmadı Mali. Bir daha söyler misin?`); return false; } finally { clearTimeout(z); }
   }

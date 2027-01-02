@@ -17,11 +17,11 @@ export function camKenari(U, tema, r) {
     const ul = Math.hypot(x, y); for (const s of S) { const f = Math.min(1, Math.max(0, (s - 1) / 4)), ox = nx + (x / ul - nx) * f, oy = ny + (y / ul - ny) * f; yer.push(x + ox * s, y + oy * s, 0); bil.push(s, t); } }
   const M = S.length; for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { const a = i * M + j, b = a + M; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(yer, 3)); g.setAttribute('aBil', new THREE.Float32BufferAttribute(bil, 2)); g.setIndex(idx);
-  const u = { uAc: U.uAc, uR: { value: r }, uBas: { value: new THREE.Vector2() }, uBuz: { value: ham(tema.buz) }, uNokta: U.uNokta };
+  const u = { uAc: U.uAc, uR: { value: r }, uBas: { value: new THREE.Vector2() }, uBuz: { value: ham(tema.buz) }, uNokta: U.uNokta, uCan: { value: 0 }, uRenk: { value: ham(tema.buz) } }; // uCan: Jarvis'in canlılığı + gerçek ses düzeyi
   const m = orgu(g, malzeme({ uniforms: u,
     vertexShader: UCUS + `uniform float uR; attribute vec2 aBil; varying vec2 vB; varying float vK;
       void main(){ vB = aBil; vec2 q = clamp(position.xy, vec2(-75.0, -58.0), vec2(75.0, 58.0)) * DER; vec3 s = uR * vec3(sin(q.x) * cos(q.y), sin(q.y), -cos(q.x) * cos(q.y)); vK = sira(s, 0.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(s, 1.0); }`,
-    fragmentShader: `uniform vec2 uBas; uniform vec3 uBuz; varying vec2 vB; varying float vK;
+    fragmentShader: `uniform vec2 uBas; uniform vec3 uBuz, uRenk; uniform float uCan; varying vec2 vB; varying float vK;
       float serit(float d, float w){ float aa = max(fwidth(d), 1e-4); return 1.0 - smoothstep(w - aa * 0.5, w + aa, abs(d)); }
       void main(){ float s = vB.x, t = vB.y, k = smoothstep(0.1, 1.0, vK), p = smoothstep(0.5, 1.0, vK) * (1.0 - smoothstep(1.0, 1.5, vK));
         // baş döndükçe cam kenarında kayan yansımalar
@@ -30,8 +30,9 @@ export function camKenari(U, tema, r) {
         float kenar = serit(s, 0.085) * yan + serit(s - 1.35, 0.05) * yan * 0.45;
         float pah = smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.7, 1.35, s)) * (0.05 + 0.16 * a + 0.1 * b);
         float ic = smoothstep(-3.5, 0.0, s) * step(s, 0.0) * (0.015 + 0.05 * a);
+        float nef = uCan * (serit(s, 0.13) * 0.55 + exp(-max(0.0, -s) * 1.3) * smoothstep(-3.5, -1.5, s) * step(s, 0.0) * 0.20); // kenar ışığı sesle nefes alır
         float koyu = smoothstep(0.0, 1.35, s) * 0.08 + smoothstep(1.2, 14.0, s) * 0.2;
-        gl_FragColor = vec4(mix(uBuz, vec3(1.0), 0.35) * (kenar + pah + ic), clamp(koyu + kenar * 0.5, 0.0, 1.0)) * k; if (gl_FragColor.a + gl_FragColor.r < 0.003) discard; }` }), 100);
+        gl_FragColor = vec4(mix(uBuz, vec3(1.0), 0.35) * (kenar + pah + ic) + uRenk * nef, clamp(koyu + kenar * 0.5 + nef * 0.4, 0.0, 1.0)) * k; if (gl_FragColor.a + gl_FragColor.r < 0.003) discard; }` }), 100);
   return { mesh: m, u };
 }
 // Açılırken elden yayılan dalga cephesi: cam kaplaması yalnız ışık geçerken görünür.
