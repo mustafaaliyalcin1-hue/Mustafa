@@ -62,7 +62,7 @@ export function yerelCoz(ham) {
 
 // ---------------------------------------------------------------- modül
 export default function kur(J) {
-  const { bus, durum, misafir } = J, api = {}, MISAFIRDE = 'Bu, misafir modunda yok. Modeller, çizim, piyano ve oyunlar açık; “neler yapabilirsin” yaz, hepsini göstereyim.';
+  const { bus, durum, misafir } = J, api = {}, MISAFIRDE = 'Bu, misafir modunda yok. “Neler yapabilirsin” de, yapabildiklerimi göstereyim.';
   const sunucu = sunucuSec(J.PARAM?.get('sunucu'), J.ayar?.get('sunucu'), location.hostname); J.sunucuAdresi = sunucu;
   const bildir = (metin, tur = 'bilgi', sure) => bus.emit('bildirim', { metin, tur, ...(sure ? { sure } : {}) });
 
@@ -186,7 +186,7 @@ export default function kur(J) {
     const oz = J.ozellik?.komut?.(metin); if (oz) { if (durum.jarvis !== 'konusuyor') bosal(); return; } // gözlükteki özellikler (js/ozellik.js)
     const mk = J.model?.komut?.(metin); if (mk) { mk.soz ? jarvisDer(mk.soz) : bosal(); return; } // ekrandaki 3B modeller (js/model.js)
     const yerel = yerelCoz(metin); if (yerel) { await yerelYap(yerel); return; }
-    if (misafir) return jarvisDer(MISAFIRDE);
+    if (misafir) return J.misafirCevap?.cevap ? J.misafirCevap.cevap(metin) : jarvisDer(MISAFIRDE); // yapay zekâ yok: saat, tarih, hava ve selam yerelde
     if (!jeton) { bildir('Bilgisayar eşleşmedi: önce hesabına bağla', 'uyari', 6); bosal(); bus.emit('esles:gerekli', {}); return; }
     const ben = akis = { k: new AbortController(), klip: 0 }; J.durumAyarla('dusunuyor');
     ben.klip = setTimeout(() => { if (akis === ben) { konusBekler = true; bus.emit('konus:klip', { ad: 'bakiyorum' }); } }, 1200);

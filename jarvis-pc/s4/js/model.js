@@ -127,6 +127,10 @@ export default function kur(J) {
     a.copy(m.konum).sub(bas.konum); const u = a.length(); if (!m.gercek && (u < 0.24 || u > 4)) m.konum.copy(bas.konum).addScaledVector(a.multiplyScalar(1 / (u || 1)), kis(u, 0.24, 4));
   }
   // ---- iki parmak bitişik, eller uzaklaştıkça ayrılır / yaklaştıkça birleşir (js/model/ikiparmak.js). Çimdikle büyütme değişmedi.
+  // Bilgisayarda ekran küçük: model açıkken üstüne panel açılırsa model geri çekilir, yazı okunur. Panel kapanınca, kenara çekilince ya da modele yeniden iş verilince geri gelir.
+  bus.on('panel:acildi', ({ id }) => { for (const m of liste) { m.arkada = id; m.arkT = m.sonT; } });
+  const oA = V(), oB = V();
+  function ortulu(m) { const p = m.arkada && J.panel?._acik?.get?.(m.arkada); if (!p || p.onay || m.sonT !== m.arkT || !p.konum || !m.konum) return false; oA.copy(p.konum).sub(bas.konum); oB.copy(m.konum).sub(bas.konum); const a = p.gen * p.taban * (p.olcek || 1) / 2000 / Math.max(0.3, oA.length()) + (m.enUzun || 0.5) * m.olcek * 0.42 / Math.max(0.3, oB.length()); return oA.angleTo(oB) < a; }
   const IP = new IkiParmak(); let ipM = null, ipIsik = null, ipSonK = 0;
   const ipEl = { sol: { kivrim: null, isaret: V(), orta: V(), bas: V(), olcek: 1 }, sag: { kivrim: null, isaret: V(), orta: V(), bas: V(), olcek: 1 } };
   function ipOku(ad) { const el = J.el; if (!el || el.kaynak?.(ad) !== 'el' || eller[ad].m) return null; const A = el.avuc(ad); if (!A) return null; const h = ipEl[ad], i = el.eklem(ad, 'index-finger-tip'), o = el.eklem(ad, 'middle-finger-tip'), b = el.eklem(ad, 'thumb-tip'); if (!i || !o || !b) return null; h.kivrim = A.kivrim; h.isaret.copy(i); h.orta.copy(o); h.bas.copy(b); h.olcek = el.olcek?.(ad) || 1; return h; }
@@ -184,8 +188,8 @@ export default function kur(J) {
     const s = m.olcek * (1 + ((m.v.ayirOlcek || 1) - 1) * m.patla); k.scale.setScalar(k.scale.x + (s - k.scale.x) * yari(dt, el > 1 ? 0.018 : 0.1)); k.updateMatrixWorld(); for (const ad of IKI) if (eller[ad].m === m && eller[ad].par >= 0) parcaTasi(m, eller[ad], dt); parcalar(m, dt);
     // isabet kutusu ayrılmış hâli de kapsar
     const p = kis(m.patla, 0, 1); m.kutu.position.copy(m.aMerkez).multiplyScalar(p); m.kutu.scale.copy(m.v.yari).lerp(m.aYari, p).multiplyScalar(2); if (m.pr?.oynadi) { m.pr.kutu(g.mat, K1); K1.getCenter(m.kutu.position); K1.getSize(m.kutu.scale); } const enAz = 0.05 / k.scale.x; m.kutu.scale.set(Math.max(enAz, m.kutu.scale.x), Math.max(enAz, m.kutu.scale.y), Math.max(enAz, m.kutu.scale.z));
-    m.kutu.geometry = m.gercek ? kutuGeoUzak : kutuGeo; m.ol.etkin = !onayVar && !J.perde && !J.el?.sahne && !J.odak && m.tar > 0.3;
-    const ust = el ? 1 : m.ustH * 0.55 + (eller.sol.hedef === m || eller.sag.hedef === m ? 0.45 : 0); m.ust += (kis(ust, 0, 1) - m.ust) * yari(dt, 0.06); m.alfa += ((onayVar ? 0.15 : J.odak ? 0 : J.perde ? 0.2 : 1) - m.alfa) * yari(dt, 0.08);
+    m.kutu.geometry = m.gercek ? kutuGeoUzak : kutuGeo; m.ol.etkin = !onayVar && !J.perde && !ortulu(m) && !J.el?.sahne && !J.odak && m.tar > 0.3;
+    const ust = el ? 1 : m.ustH * 0.55 + (eller.sol.hedef === m || eller.sag.hedef === m ? 0.45 : 0); m.ust += (kis(ust, 0, 1) - m.ust) * yari(dt, 0.06); m.alfa += ((onayVar ? 0.15 : J.odak ? 0 : J.perde ? 0.2 : ortulu(m) ? 0.07 : 1) - m.alfa) * yari(dt, 0.08);
     const u = g.u; u.uTar.value = m.tar; u.uT.value = J.zaman; u.uParla.value = m.ust; u.uAlfa.value = m.alfa; g.adim(dt, m.renkli); if (m.pr) { secili(m, u.uSec.value); m.pr.adim(dt, J.zaman, m, g.mat, bas, m.patlaH > 0 && m.patla > 0.6 && !onayVar, g.holo.renderOrder + 1); }
   }
   function halkaAdim(m, dt, el) {

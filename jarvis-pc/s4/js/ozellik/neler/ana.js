@@ -9,7 +9,7 @@ const CEKIRDEK = [
   ['Bilgisayarın', [['Ses', 'Bilgisayar bağlantın açık olmalı.', ['Bilgisayarın sesini kıs', 'Bilgisayarın sesini aç']]]],
   ['3B modeller', [['Hologramlar', 'Tut, çevir, büyüt, parçalarını tek tek al.', ['Modelleri göster', 'Spor arabayı getir', 'Arabayı parçalarına ayır', 'Rengini göster']]]],
 ];
-const MISAFIR_CEKIRDEK = [['Müzik', [['Radyo', 'Bu sayfada çalar.', ['Radyo aç', 'Sonraki istasyon', 'Müziği durdur']]]], CEKIRDEK.at(-1)];
+const MISAFIR_CEKIRDEK = [['Bilgi', [['Saat, tarih, hava', 'Havayı şehir adıyla sor.', ['Saat kaç?', 'Bugün günlerden ne?', 'Ankara’da hava nasıl?']]]], ['Müzik', [['Radyo', 'Bu sayfada çalar.', ['Radyo aç', 'Sonraki istasyon', 'Müziği durdur']]]], CEKIRDEK.at(-1)];
 // Dokununca denenmeyen örnekler: başkasına ulaşan, silen, kapatan ya da boşluk bırakılan sözler yalnız okunur.
 export const denenir = m => !/…|\.\.\.|whatsapp|mesaj|mail|e-posta|gönder|(?:^|\s)ara(?:\s|$|[.!?])|\bsil|temizle|sıfırla|uygulama|satın|sipariş|kapat(?:$|[.!?])|\bçık/iu.test(m);
 export default function kur(J, O) {

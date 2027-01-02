@@ -2,7 +2,8 @@ import { J, modulEkle, basla, yaziTipleriniYukle, PARAM } from './cekirdek.js';
 await yaziTipleriniYukle();
 // Sıra önemli: önce girdi ve ses, sonra görünenler.
 await modulEkle('ses', () => import('./ses.js'));
-await modulEkle('kulak', () => import('./kulak.js'));
+await modulEkle('kulak', () => J.misafir ? import('./misafir/kulak.js') : import('./kulak.js')); // misafirde sesi tarayıcı yazıya çevirir
+if (J.misafir) await modulEkle('misafirCevap', () => import('./misafir/cevap.js'));
 await modulEkle('kameraEl', () => import('./kamera-el.js'));
 await modulEkle('el', () => import('./el.js'));
 await modulEkle('elEfekt', () => import('./el-efekt.js'));

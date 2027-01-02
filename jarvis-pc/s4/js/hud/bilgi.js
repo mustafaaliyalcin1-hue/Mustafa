@@ -33,8 +33,9 @@ export function bilgi(J, U, r, cizgi) {
       yaz(x, dakika, 0.9 * P, 4.3 * P, 'baslik', 4.7 * P, T.yazi);
       const gun = fGun.format(s), gg = (yaz(x, fTarih.format(s), 0.95 * P, 6.35 * P, 'dar', 1.55 * P, T.yazi), x.measureText(fTarih.format(s)).width); yaz(x, gun, 0.95 * P + gg + 0.5 * P, 6.35 * P, 'dar', 1.55 * P, T.amber);
       if (hava) { havaSimge(x, hava.simge, hava.gece, 1.85 * P, 8.5 * P, 0.95 * P, T); const d = `${hava.derece}°`; yaz(x, d, 3.4 * P, 9.05 * P, 'baslik', 1.75 * P, T.yazi); const w = x.measureText(d).width; x.font = ''; yaz(x, hava.ad, 3.4 * P + w + 0.45 * P, 9.02 * P, 'dar', 1.42 * P, T.soluk); } }); }
-  async function havaCek() { havaZaman = Date.now(); if (J.misafir) return;
-    try { const c = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.67&longitude=39.22&current=temperature_2m,weather_code,is_day&timezone=Europe%2FIstanbul', { signal: AbortSignal.timeout?.(9000) }); if (!c.ok) throw 0;
+  const yer = () => J.misafir ? J.ayar.get('sehir', null) : { en: 38.67, boy: 39.22 }; J.bus.on('sehir', () => havaCek()); // misafir kendi şehrini sorana kadar hava gösterilmez
+  async function havaCek() { havaZaman = Date.now(); const Y = yer(); if (!Y) return;
+    try { const c = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + Y.en + '&longitude=' + Y.boy + '&current=temperature_2m,weather_code,is_day&timezone=Europe%2FIstanbul', { signal: AbortSignal.timeout?.(9000) }); if (!c.ok) throw 0;
       const v = (await c.json()).current, a = havaAdi(v?.weather_code); if (typeof v?.temperature_2m !== 'number' || !a) throw 0;
       hava = J.hava = { derece: String(Math.round(v.temperature_2m) || 0).replace('-', '−'), simge: a[0], ad: a[1], gece: v.is_day === 0, zaman: Date.now() }; solCiz(); }
     catch { havaZaman = Date.now() - 13 * 60e3; if (hava && Date.now() - hava.zaman > 2 * 3600e3) { hava = null; solCiz(); } } } // hata: 2 dk sonra yeniden; eskiyen veri gizlenir

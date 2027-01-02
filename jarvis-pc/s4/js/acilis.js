@@ -90,7 +90,7 @@ export default function kur(J) {
       const [, ad, veri, kisada] = CIZELGE[o.sira];
       if ((o.kisa || o.hizli) && !kisada) continue;
       if (o.hizli && veri.ad === 'acilis-plaka') continue;
-      if (J.misafir && ad === 'konus:klip') { if (veri.ad === 'hosgeldin') { const metin = 'Hoş geldin. Ne istediğini yaz, ya da “neler yapabilirsin” de.'; bus.emit('altyazi', { kim: 'jarvis', metin, bitti: true }); bus.emit('konus', { metin, sira: true }); } continue; } // hazır sözler Mali'ye sesleniyor
+      if (J.misafir && ad === 'konus:klip') { if (veri.ad === 'hosgeldin') { const metin = 'Hoş geldin. “Konuş”a bas ya da yaz. “Neler yapabilirsin” dersen hepsini gösteririm.'; bus.emit('altyazi', { kim: 'jarvis', metin, bitti: true }); bus.emit('konus', { metin, sira: true }); } continue; } // hazır sözler Mali'ye sesleniyor
       bus.emit(ad, { ...veri });
     }
     return i;

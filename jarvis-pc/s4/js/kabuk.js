@@ -20,7 +20,7 @@ const SAYFA = sunucu => `
         <button class="ana" data-basla disabled><span>Hazırlanıyor</span></button>
       </div>
       <p class="misafir-not" data-misafir-gir><a class="ikinci" href="?misafir&gir">Misafir olarak gir</a><span>Jarvis senin değilse bunu kullan: kod ve hesap gerekmez.</span></p>
-      <p class="misafir-not" data-misafir-not hidden>Modeller, çizim, piyano, oyunlar ve zamanlayıcılar açık. Sohbet, WhatsApp ve bilgisayar kumandası misafir modunda yok. <a href="./">Kendi Jarvis’ine dön</a></p>
+      <p class="misafir-not" data-misafir-not hidden><span>Modeller, çizim, piyano, oyunlar, zamanlayıcılar ve hava durumu açık. Sohbet, WhatsApp ve bilgisayar kumandası misafir modunda yok.</span><span data-misafir-ses></span><a href="./">Kendi Jarvis’ine dön</a></p>
       <section class="esles" data-esles hidden aria-label="Bu sayfayı hesabına bağla">
         <p class="durum-yazi" data-esles-mesaj role="status" aria-live="polite"></p>
         <div data-esles-kod hidden>
@@ -141,7 +141,8 @@ export default function kur(J) {
 
   // ---- klavye
   const onayVar = () => J.panel?.onay != null, hudGecis = () => bus.emit(durum.hud ? 'hud:kapa' : 'hud:ac', { kaynak: 'tus' });
-  const dinleGecis = () => { if (M && !J.acilis?.oynuyor) return sorG.focus(); if (J.acilis?.oynuyor) return bus.emit('acilis:gec', {}); bus.emit(J.kulak?.dinliyor?.() ? 'dinle:bitir' : 'dinle:basla', { kaynak: 'dugme' }); };
+  const sesli = !M || !!J.kulak?.sesVar?.(); // misafir: tarayıcı sesi yazıya çevirebiliyorsa konuşur, yoksa yazar
+  const dinleGecis = () => { if (!sesli && !J.acilis?.oynuyor) return sorG.focus(); if (J.acilis?.oynuyor) return bus.emit('acilis:gec', {}); bus.emit(J.kulak?.dinliyor?.() ? 'dinle:bitir' : 'dinle:basla', { kaynak: 'dugme' }); };
   const tamEkran = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
   addEventListener('keydown', e => {
     if (!durum.xr || e.ctrlKey || e.altKey || e.metaKey) return; const yaziyor = e.target.matches?.('input,textarea'), dugmede = e.target.closest?.('button,a');
@@ -195,7 +196,7 @@ export default function kur(J) {
   function baglantiYaz() {
     const var_ = beyinVar(), e = !!durum.eslesti; es.hidden = !var_ || e; if (e) { clearInterval(kodSay); $('esles-kod').hidden = true; $('tanim').hidden = false; $('kod-al').hidden = true; } else { $('kod-al').hidden = !var_ || !$('esles-kod').hidden; if (!$('esles-kod').hidden) pcYolu(); } baslaAyar();
     $('misafir-gir').hidden = M; $('misafir-not').hidden = !M;
-    $('tanim').textContent = M ? 'Misafir modu. Kod ve hesap gerekmez, yazıp fareyle kullanırsın.' : e ? 'Bilgisayar sürümü. “Hey Jarvis” de, yaz, fareyle tıkla ya da elini kameraya göster.' : durum.sunucuBakildi && !durum.sunucu ? 'Sunucuya ulaşılamıyor. İnternetini kontrol et, birazdan yeniden denenecek.' : 'Bu sayfa henüz eşleşmedi. Bir kez hesabına bağla, yoksa Jarvis sana cevap veremez.';
+    $('tanim').textContent = M ? 'Misafir modu. Kod ve hesap gerekmez: konuş, yaz ya da fareyle tıkla.' : e ? 'Bilgisayar sürümü. “Hey Jarvis” de, yaz, fareyle tıkla ya da elini kameraya göster.' : durum.sunucuBakildi && !durum.sunucu ? 'Sunucuya ulaşılamıyor. İnternetini kontrol et, birazdan yeniden denenecek.' : 'Bu sayfa henüz eşleşmedi. Bir kez hesabına bağla, yoksa Jarvis sana cevap veremez.';
     const b = $('bagli'); b.hidden = !var_ || !e; b.dataset.iyi = String(!!durum.kopru); b.textContent = durum.kopru ? 'Hesabın bağlı, Jarvis köprüsü çalışıyor.' : durum.sunucu ? 'Hesabın bağlı ama Jarvis köprüsü çalışmıyor. Köprüyü başlat, yoksa Claude, WhatsApp ve Spotify çalışmaz.' : 'Hesabın bağlı. Sunucuya ulaşılıyor.';
     $('kaldir-satir').hidden = !e || typeof J.beyin?.eslesKaldir !== 'function';
   }
@@ -211,7 +212,7 @@ export default function kur(J) {
   const sesG = $('ses'), sesYaz = () => { $('ses-yazi').textContent = +sesG.value ? `Yüzde ${sesG.value}` : 'Kapalı'; sesG.style.setProperty('--dolu', sesG.value + '%'); };
   sesG.value = Math.round(ayar.get('sesDuzeyi', 0.9) * 100); sesYaz(); sesG.addEventListener('input', sesYaz); sesG.addEventListener('change', () => ayar.set('sesDuzeyi', sesG.value / 100));
   bus.on('ayar:degisti', v => { const k = kok.querySelector(`[data-ayar="${v.ad}"]`); if (k) k.checked = al(v.ad); if (v.ad === 'kameraArka') elYaz(); if (v.ad === 'sesDuzeyi' && document.activeElement !== sesG) { sesG.value = Math.round(Math.min(1, v.deger) * 100); sesYaz(); } });
-  if (M) { for (const n of kok.querySelectorAll('[data-sahip]')) n.hidden = true; $('dinle').hidden = true; if (J.PARAM.has('gir')) { history.replaceState(null, '', '?misafir'); bus.once('hazir', () => setTimeout(gir, 150)); } }
+  if (M) { for (const n of kok.querySelectorAll('[data-sahip]')) n.hidden = true; $('dinle').hidden = !sesli; $('misafir-ses').textContent = sesli ? '“Konuş”a basarsan sesini tarayıcının kendi konuşma hizmeti yazıya çevirir (Chrome’da Google). Yazarsan mikrofon hiç açılmaz.' : 'Bu tarayıcı sesi yazıya çeviremiyor, komutlarını yazarak ver.'; if (J.PARAM.has('gir')) { history.replaceState(null, '', '?misafir'); bus.once('hazir', () => setTimeout(gir, 150)); } }
   baglantiYaz(); manzaraCiz();
 
   return {
