@@ -43,6 +43,16 @@ const SAYFA = (sunucu, adres) => `
     <p class="kucuk">Avucun yüzüne dönükken çimdiklersen gözlüğün kendi menüsü açılır, Jarvis o sırada bekler.</p>
   </section>
 
+  <section class="bolum" aria-labelledby="b-muzik">
+    <h2 id="b-muzik">Spotify gözlükten çalsın</h2>
+    <ol class="yollar">
+      <li><b>Spotify’ı gözlükte aç:</b> Meta Horizon Store’daki ücretsiz Spotify uygulaması en iyisi. Kurmak istemezsen <a href="https://open.spotify.com/" target="_blank" rel="noopener">tarayıcıda aç</a>.</li>
+      <li><b>Bir şarkı başlat,</b> Spotify penceresini kapatma.</li>
+      <li><b>Bu sayfaya dön,</b> Başlat’a bas. Müzik arkada sürer, ücretsiz hesap da olur.</li>
+    </ol>
+    <p class="kucuk" style="margin-top:14px">Sonra “Spotify’dan … çal”, “Müziği durdur”, “Sonraki şarkı” de. Bunun için bilgisayarın açık ve oradaki Jarvis köprüsü güncel olmalı.</p>
+  </section>
+
   <section class="bolum" aria-labelledby="b-model">
     <h2 id="b-model">3D modeller</h2>
     <p>“Modelleri göster” ya da “Sedanı göster” de. Model odanda belirince çimdikleyip taşı, iki elinle büyüt, hızla fırlatınca dağılır. “Ayır” dersen parçalarına açılır, “birleştir” toplar, “rengini göster” gerçek rengine çevirir.</p>

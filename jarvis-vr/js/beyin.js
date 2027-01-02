@@ -34,6 +34,7 @@ const KALIP = [
   [/^bilgisayar(in|imin) sesini (biraz |iyice )?(kis|azalt|dusur|ac|yukselt|arttir|artir)$/, m => ({ pcSes: /kis|azalt|dusur/.test(m[3]) ? -15 : 15 })],
   [/^(muzigin |radyonun |sarkinin |videonun )?(sesi|sesini) (biraz |iyice |cok )?(kis|azalt|dusur|ac|yukselt|arttir|artir)$/, m => ({ ses: (/kis|azalt|dusur/.test(m[4]) ? -1 : 1) * (/iyice|cok/.test(m[3] || '') ? 0.4 : 0.2), medya: !!m[1] })],
   [/^(muzigin |radyonun |sarkinin )?(sesi|sesini) (yuzde|%) ?(\d{1,3})( yap| olsun)?$/, m => +m[4] <= 100 ? ({ sesAyar: +m[4] / 100, medya: !!m[1] }) : null],
+  [/^spotify(yi|i|yu|dan|ta)? ?(muzik |sarki |sesi )?(gozlukte|gozlukten|gozlugumde|gozlugumden|gozluge|vrda|vr da|vrdan|vr dan|burada|buradan)( muzik| sarki)? ?(ac|cal|calsin|acilsin|gelsin|oynat|nasil acilir|nasil calar|nasil calinir)?$|^(gozlukte|gozlukten|vrda|vr da|burada|buradan) spotify(yi|i|dan)? (ac|cal|calsin)$/, { is: 'spotifyGozluk' }],
   [/^(radyo|radyoyu) (ac|cal)$/, { eylem: 'radyo_ac', veri: { sorgu: '' } }],
   [/^(saat|notlar|medya|yardim) (panelini|ekranini) (ac|goster)$|^(notlari|notlarimi) (ac|goster)$/, m => ({ eylem: 'panel_ac', veri: { tur: m[1] || 'notlar' } })],
   [/^(zamanlayiciyi|zamanlayicilari|sayaci|geri sayimi|alarmi) (iptal et|durdur|kapat|sil)$/, { eylem: 'zamanlayici', veri: { saniye: 0, ad: '' }, soz: 'Zamanlayıcıyı iptal ettim.' }],
@@ -103,7 +104,7 @@ export default function kur(J) {
       if (r.ok) { const v = await r.json(); hata = 0; yetenek = v.kopru?.yetenek || {}; motor = { yazi: v.yazi ?? null, ses: v.ses ?? null }; const once = durum.kopru, ilk = !durum.sunucu;
         baglanti({ sunucu: true, kopru: !!v.kopru?.bagli, kopruSurum: v.kopru?.surum || '', eslesti: true });
         if (!ilk && once !== durum.kopru) bildir(durum.kopru ? 'Bilgisayarın bağlandı' : 'Bilgisayarının bağlantısı gitti', durum.kopru ? 'iyi' : 'uyari');
-        for (const m of Array.isArray(v.haberler) ? v.haberler : []) { haberSon = 0; bildir(String(m), 'bilgi', 10); jarvisDer(String(m)); } }
+        for (const m of Array.isArray(v.haberler) ? v.haberler : []) { haberSon = 0; spotifyGeldi(String(m)); bildir(String(m), 'bilgi', 10); jarvisDer(String(m)); } }
       else if (r.status !== 401 && ++hata >= 2) baglanti({ sunucu: false, kopru: false });
     } catch { if (++hata >= 2 || !durum.sunucu) baglanti({ sunucu: false, kopru: false }); }
     finally { clearTimeout(z); yokta = false; clearTimeout(yokZ); if (jeton && etkin()) yokZ = setTimeout(yokla, Date.now() < haberSon ? 3000 : hata ? 8000 : durum.xr ? 20000 : 60000); }
@@ -159,6 +160,7 @@ export default function kur(J) {
     const say = m => m ? jarvisDer(m) : bosal();
     if (k.eylem) { eylem(k.eylem, k.veri); return say(k.soz); }
     if (k.is === 'sus') return bosal();
+    if (k.is === 'spotifyGozluk') return say(`Gözlüğün menüsünden Spotify’ı aç, bir şarkı başlat, sonra bana dön. Ses gözlükten gelir.${yeniKopru() ? ' Ondan sonra şarkıları bana söylemen yeter.' : ' Şarkıyı şimdilik Spotify’ın kendi penceresinden değiştir.'}`);
     if (k.is === 'cik') { jarvisDer('Görüşürüz Mali.'); eylem('cikis'); return; }
     if (k.pcSes) return pcDe('ses', { degisim: k.pcSes });
     if ('ses' in k || 'sesAyar' in k) {
@@ -170,6 +172,9 @@ export default function kur(J) {
     if (durum.kopru) return pcDe('medya', { komut });
     say('Şu an çalan bir şey yok.');
   }
+  const yeniKopru = () => { const [a, b, c] = String(durum.kopruSurum || '').split('.').map(Number); return !!durum.kopru && (a > 2 || (a === 2 && (b > 1 || (b === 1 && c >= 2)))); }; // 2.1.2: Spotify'ı gözlükte de başlatıp durdurur
+  // Spotify gözlükte başladıysa radyo üstüne binmesin (söz köprüden gelir: kopru/spotify.mjs)
+  const spotifyGeldi = m => { if (/^Spotify gözlüğünde (benzer bir karışık )?çalıyor/.test(m) && medya?.tur === 'radyo') eylem('radyo_dur'); };
   async function pcDe(ad, veri) { const r = await bilgisayar(ad, veri, true); r.tamam ? bosal() : jarvisDer(r.metin || 'Olmadı efendim.'); }
 
   // ---- soru
@@ -191,7 +196,7 @@ export default function kur(J) {
     const bekci = ms => { clearTimeout(kopek); kopek = setTimeout(() => ben.k.abort('sure'), ms); };
     const isle = v => {
       if (akis !== ben) return;
-      if (v.tip === 'parca' && v.metin) { clearTimeout(ben.klip); tum += (tum ? ' ' : '') + v.metin; konusBekler = true; bus.emit('altyazi', { kim: 'jarvis', metin: tum, bitti: false }); bus.emit('konus', { metin: v.metin, sira: true }); }
+      if (v.tip === 'parca' && v.metin) { spotifyGeldi(v.metin); clearTimeout(ben.klip); tum += (tum ? ' ' : '') + v.metin; konusBekler = true; bus.emit('altyazi', { kim: 'jarvis', metin: tum, bitti: false }); bus.emit('konus', { metin: v.metin, sira: true }); }
       else if (v.tip === 'sahne') { clearTimeout(ben.klip); try { J.panel?.sahneyiAc?.({ sahne: v.sahne, veri: v.veri }); } catch (e) { J.hataYaz('sahne ' + v.sahne, e); } }
       else if (v.tip === 'eylem') { clearTimeout(ben.klip); eylem(v.ad, v.veri); }
       else if (v.tip === 'onay' && v.id) { clearTimeout(ben.klip); onayVar = true; onaySor(v); }

@@ -3,7 +3,7 @@ import { HAREKET } from '../../panel/turler.js';
 const ID = 'neler';
 // [başlık, açıklama, örnekler]
 const CEKIRDEK = [
-  ['Müzik ve video', [['Müzik', 'Radyo gözlükte, Spotify bilgisayarında çalar.', ['Radyo aç', 'Sonraki istasyon', 'Müziği durdur', 'Spotify’dan Duman çal']], ['YouTube', 'Videoyu odandaki ekranda açar.', ['YouTube’dan uzay belgeseli aç']]]],
+  ['Müzik ve video', [['Müzik', 'Radyo ve Spotify. Spotify’ın gözlükten çalması için önce onu gözlükte aç.', ['Radyo aç', 'Müziği durdur', 'Spotify’dan Duman çal', 'Spotify gözlükte çalsın']], ['YouTube', 'Videoyu odandaki ekranda açar.', ['YouTube’dan uzay belgeseli aç']]]],
   ['Mesaj', [['WhatsApp', 'Göndermeden önce mutlaka sana okur ve “gönder” demeni bekler.', ['WhatsApp’tan … kişisine … yaz']]]],
   ['Bilgi', [['Hava, maç, piyasa, haber', 'Sor, cevabı panelde de görürsün.', ['Bugün hava nasıl?', 'Fenerbahçe maçı kaç kaç?', 'Dolar ve altın ne kadar?', 'Son haberler neler?']], ['Hesap, çeviri, tarif, araştırma', 'Aklına geleni doğrudan sorabilirsin.', ['145 çarpı 12 kaç eder?', '“Nasılsın”ı İngilizceye çevir', 'Menemen tarifi ver']]]],
   ['Bilgisayarın', [['Ekran ve ses', 'Bilgisayarın açık ve bağlı olmalı.', ['Bilgisayar ekranımı göster', 'Bilgisayarın sesini kıs']]]],
