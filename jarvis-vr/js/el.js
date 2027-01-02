@@ -32,15 +32,15 @@ export default function kur(J) {
   const hudAcik = () => hudSoz !== null && t < tSoz ? hudSoz : !!durum.hud;
   const tan = new Tanici({
     yay(ad, el, n, y, guc, ek) {
-      if (api.ikiParmak || (api.sahne && ad !== 'dinle')) return; // bir özellik (çizim, oyun, piyano…) elleri kullanıyor: HUD/panel hareketleri susar
+      if (api.ikiParmak || (api.sahne && ad !== 'dinle' && ad !== 'tamam')) return; // bir özellik (çizim, oyun, piyano…) elleri kullanıyor: HUD/panel hareketleri susar
       const nokta = new V3(n[0], n[1], n[2]), yon = new V3(y[0], y[1], y[2]), o = { ad, el, nokta, yon, guc };
       if (ad === 'savur') { const k = secim.savurHedef(ek.p0, ek.p1); o.veri = { hedef: k ? k.obj : null, hiz: ek.tepe }; }
       bus.emit('el:hareket', o);
       if (ad === 'ac') { hudSoz = true; tSoz = t + 2.5; tan.hudDegisti(true, t); bus.emit('hud:ac', { kaynak: 'el', nokta, el }); }
       if (ad === 'kapa') { hudSoz = false; tSoz = t + 2.5; tan.hudDegisti(false, t); bus.emit('hud:kapa', { kaynak: 'el', nokta, el }); }
-      if (ad === 'dinle') bus.emit('dinle:basla', { kaynak: 'el' });
+      if (ad === 'dinle' || ad === 'tamam') bus.emit('dinle:basla', { kaynak: 'el' });
     },
-    hazir(ad, el, k, n) { if (api.ikiParmak || (api.sahne && ad !== 'dinle')) k = 0; const o = el === 'iki' ? ikiHaz : taraf[el].haz; o.ad = ad; o.k = k; o.nokta.set(n[0], n[1], n[2]); bus.emit('el:hazirlik', o); },
+    hazir(ad, el, k, n) { if (api.ikiParmak || (api.sahne && ad !== 'dinle' && ad !== 'tamam')) k = 0; const o = el === 'iki' ? ikiHaz : taraf[el].haz; o.ad = ad; o.k = k; o.nokta.set(n[0], n[1], n[2]); bus.emit('el:hazirlik', o); },
   });
   const tanDurum = { hud: false, mesgul: { sol: false, sag: false } };
   bus.on('hud:acildi', () => { hudSoz = null; tan.hudDegisti(true, t); }); bus.on('hud:kapandi', () => { hudSoz = null; tan.hudDegisti(false, t); });
@@ -88,12 +88,21 @@ export default function kur(J) {
     else if (p.bitti && s.cimdikYayildi) { s.cimdikYayildi = false; bus.emit('el:cimdik', { el: s.ad, basladi: false, nokta: (s.kaynak === 'el' ? p.kavra : p.o).clone() }); }
   }
 
+  const isaretO = { izin: false, sahne: false, tutuyor: false, yakin: false, basili: false, diger: false };
+  function isaretBak(s, dt) { // yuvarlak işaret: Jarvis'i uyandırır, uyandırırken hiçbir şeye basmaz, hiçbir şeyi tutmaz
+    const { h, p, cimdik } = s, o = isaretO, b = s === taraf.sol ? taraf.sag : taraf.sol;
+    o.izin = !acilista && !api.ikiParmak && !cimdik.menu; o.sahne = api.sahne; o.basili = cimdik.acik; o.tutuyor = !!(p.tut || p.bekleyen);
+    o.diger = !!(b.p.tut || b.p.bekleyen) || (b.kaynak === 'el' && b.h.var && b.h.basAci < E.tamam.gorusKal && (b.cimdik.acik || tan.m[b.ad].tamam.d === 1)); // iki elle büyütme
+    if (h.var) { const e = h.p; p.kavra.set((e[27] + e[12]) / 2, (e[28] + e[13]) / 2, (e[29] + e[14]) / 2); }
+    o.yakin = h.var && h.cimdikAra < E.tamam.kal * h.olcek && tan.m[s.ad].tamam.d < 2 && secim.yakinMi(p);
+    return tan.isaret(h, t, dt, o);
+  }
   function elAdim(s, kare, ref, dt) {
     const { h, p, cimdik } = s, var_ = !!(kare && s.giris?.hand && eklemOku(kare, s.giris.hand, ref, s.ham));
     h.tutarken = !!p.tut && !p.tut.ol.basiliTut; // 'Gönder' gibi basılı tutulan düğme, el kaybolunca sürmesin
     h.guncelle(var_ ? s.ham : null, t, dt, basD);
     if (h.var && !h.kopruleme) cimdik.menu = !!s.giris.gamepad?.buttons?.[4]?.pressed; // Meta sistem çimdiği
-    const c = cimdik.adim(h, t, tan.cimdikBekle(h) || cimdik.menu);
+    const i = isaretBak(s, dt), c = i === 3 ? cimdik.kes() : i === 2 && !cimdik.acik && !cimdik.menu ? cimdik.tikla() : cimdik.adim(h, t, tan.cimdikBekle(h) || cimdik.menu || i === 1);
     if (!h.var) { if (s.kaynak === 'el' && (p.basili || p.ustu || p.aktif || s.isinVar)) kes(s); return; }
     p.kaynak = 'el'; const e = h.p;
     elIsini(s, dt); s.isinVar = true;
@@ -102,6 +111,7 @@ export default function kur(J) {
     p.aktif = gorunen > 0 && !h.yuzeDonuk && h.basAci < E.isin.gorus && (p.basili || h.kivrim4 < 0.85) && !harekette;
     if (p.basili && !p.aktif && !h.yuzeDonuk) p.aktif = true; // basılıyken sınırda kesilmesin
     p.ucVar = gorunen > 0 && h.kivrim[1] < E.dokun.kivrim && !harekette; p.kavraVar = gorunen > 0 && !h.yuzeDonuk;
+    if (tan.m[s.ad].tamam.d === 3) p.aktif = p.ucVar = p.kavraVar = false; // uyandırdı: bırakılana dek el bir şeye değmez
     v.fromArray(h.normal); v2.fromArray(h.ileri); m4.makeBasis(omuz.crossVectors(v, v2), v.negate(), v2.negate()); // x sağ, y el sırtı, z geriye
     p.matris.copy(m4).setPosition(h.nokta[0], h.nokta[1], h.nokta[2]);
     basma(s, cimdik.acik, false, c === -1 && cimdik.iptal); p.kaydet(t); cimdikYay(s, p.aktif || (api.sahne && !h.yuzeDonuk) || (acilista && h.goruste && !h.yuzeDonuk)); p.isin.cimdik = cimdik.guc;
@@ -161,7 +171,7 @@ export default function kur(J) {
         if (kay === 'kol') yeniGirdi = 'kol'; else if (kay === 'el' && yeniGirdi === 'yok') yeniGirdi = 'el';
       }
       tanDurum.hud = hudAcik();
-      for (const ad of IKI) { const s = taraf[ad]; tanDurum.mesgul[ad] = s.kaynak === 'el' && (s.p.basili || s.p.yakin); }
+      for (const ad of IKI) { const s = taraf[ad]; tanDurum.mesgul[ad] = s.kaynak === 'el' && (s.p.basili || s.p.yakin || tan.isarette(ad)); }
       if (!acilista) tan.adim(t, dt, basD, taraf.sol.h, taraf.sag.h, tanDurum);
     } else {
       if (taraf.sol.kaynak !== 'yok') { kes(taraf.sol); taraf.sol.kaynak = 'yok'; }

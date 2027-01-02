@@ -117,7 +117,8 @@ export function secimKur(J, { ses, titres }) {
     a.copy(yN).applyMatrix4(k.ters); const s = k.olcek, kx = (yTut ? E.dokun.tut : E.dokun.kenar) / s.x, ky = (yTut ? E.dokun.tut : E.dokun.kenar) / s.y;
     if (a.x < B.min.x - kx || a.x > B.max.x + kx || a.y < B.min.y - ky || a.y > B.max.y + ky) return;
     if (a.z > B.max.z + 0.12 / s.z || a.z < B.min.z - 0.12 / s.z) return;
-    const z = (a.z - yuzeyZ(k, sinirla(a.x, B.min.x, B.max.x), sinirla(a.y, B.min.y, B.max.y))) * s.z; let m = Math.abs(z); if (!yTut && k.ol.tutulabilir && !k.ol.basiliTut) m += 0.012; // üstündeki düğme öncelikli if (yTut ? m > E.dokun.tut : z > E.dokun.ustunde || z < -E.dokun.arka) return;
+    const z = (a.z - yuzeyZ(k, sinirla(a.x, B.min.x, B.max.x), sinirla(a.y, B.min.y, B.max.y))) * s.z; let m = Math.abs(z); if (!yTut && k.ol.tutulabilir && !k.ol.basiliTut) m += 0.012; // üstündeki düğme öncelikli
+    if (yTut ? m > E.dokun.tut : z > E.dokun.ustunde || z < -E.dokun.arka) return;
     if (k === p0.dNesne) m -= 0.01; // komşu düğmeler arasında titremesin
     if (m < yEn) { yEn = m; yK = k; }
   }
@@ -225,6 +226,7 @@ export function secimKur(J, { ses, titres }) {
 
   return {
     ekle: p => imlecler.push(p), adim, savurHedef,
+    yakinMi: p => p.yakin || !!yakinAra(p, p.kavra, true), // el bir şeyin içinde ya da hemen yanında mı
     kare(t) { kareNo++; simdi = t; gorunenSayi = 0; liste.forEach(hazirla); return gorunenSayi; },
     // kumanda çubuğu / fare tekerleği: imlecin altındaki kaydırılabilir içeriği oynatır (mm, yukarı +)
     kaydir(p, mm) { for (let o = p.ustu?.obj; o; o = o.parent) { const ol = liste.get(o); if (ol?.kaydir) return cagir(bilgi.get(o), 'kaydir', mm); } },

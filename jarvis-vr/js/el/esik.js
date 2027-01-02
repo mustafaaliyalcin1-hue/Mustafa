@@ -60,6 +60,17 @@ export const ESIK = {
     isaret: 0.40, diger: 0.55, yon: 0.15,
     korYakin: 0.20, korHiz: 0.15, korSure: 0.60, // kulağın yanı kamera dışında kalabilir: oraya giderken kaybolan el sayılır
   },
+  tamam: { // Jarvis'i çağıran yuvarlak işaret: baş + işaret parmağı halka, öbür üçü dik
+    gir: 0.030, tam: 0.024, kal: 0.034,        // başparmak–işaret ucu (× olcek): aday, sayılır, bırakıldı
+    parmak: 0.40, ort: 0.25, pay: 0.07,        // orta, yüzük, serçe: her biri ve ortalaması en çok bu kadar kıvrık (rahat çimdik ~0.35); sürerken pay kadar gevşek
+    dik: 0.50, dikKal: 0.35,                   // parmaklar yukarı baksın (ileri.y): sıradan çimdik öne bakar
+    gorus: 54, gorusKal: 62,                   // baktığın yönden en çok bu kadar uzakta (kameralar görür, kucaktaki el sayılmaz)
+    surat: 0.35, sakin: 0.06, dur: 0.14,       // el bu hızın altına inince durmuş; süre yalnız neredeyse hareketsizken sayılır
+    yol: 0.040,                                // durduktan sonra bu kadar giderse bir şey sürüklüyordur: sıradan çimdik
+    sure: 0.50, sahneSure: 0.80,               // çizim/oyun sırasında ya da bir modelin dibinde daha uzun
+    tik: 0.25,                                 // bundan kısa sürdüyse dokunuştu: geç de olsa basılır
+    gevsek: 0.10,                              // şekil bu kadar kısa bozulursa gürültüdür
+  },
   imha: {
     karsi: 0.55, karsiGevsek: 0.30, enAz: 0.20, enCok: 0.80, acik: 0.50, sure: 0.12,
     hizEnCok: 2.8, gorus: 56,

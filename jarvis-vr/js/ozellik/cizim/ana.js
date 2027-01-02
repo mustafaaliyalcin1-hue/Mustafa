@@ -136,5 +136,6 @@ export default function kur(J, O) {
     }
     uc.u.uS.value = arac === 'silgi' ? 1 : 0; uc.mesh.visible = gor;
   }
+  J.bus.on('el:hareket', h => { if (h.ad === 'tamam' && S && el[h.el]?.ciz) cizIptal(el[h.el]); }); // yuvarlak işaretle Jarvis çağrıldı: çizgi sayılmaz
   return { yap, acik: () => mod, kapat, tick, _: { get L() { return L; }, get S() { return S; }, get tab() { return tab; }, get uc() { return uc; }, el, get arac() { return arac; }, get renk() { return renk; }, get kal() { return kal; }, get gecmis() { return gecmis.length; } } };
 }

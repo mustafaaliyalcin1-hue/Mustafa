@@ -117,11 +117,12 @@ export class El {
 
 // Çimdik: mesafe + tarayıcının kendi seçimi, histerezisli. adim() → 1 başladı, -1 bitti, 0 değişmedi
 export class Cimdik {
-  constructor() { this.acik = false; this.tAsim = 0; this.xr = false; this.xrBitti = false; this.guc = 0; this.iptal = false; }
+  constructor() { this.acik = false; this.tek = false; this.tAsim = 0; this.xr = false; this.xrBitti = false; this.guc = 0; this.iptal = false; }
   adim(el, t, bekle = false) {
     const o = el.olcek, c = E.cimdik; this.iptal = false;
-    if (!el.var) { this.guc = 0; if (this.acik) { this.acik = false; this.iptal = true; return -1; } return 0; }
+    if (!el.var) { this.guc = 0; this.tek = false; if (this.acik) { this.acik = false; this.iptal = true; return -1; } return 0; }
     const ara = el.cimdikAra; this.guc = sinirla(1 - (ara / o - 0.012) / 0.05, 0, 1);
+    if (this.tek) { this.tek = this.acik = this.xrBitti = false; return -1; }
     if (el.kopruleme) return 0;
     if (!this.acik) {
       if (bekle || el.yuzeDonuk || t - el.tGelis < E.takip.donusCimdik || el.yumrukOrani < c.yumruk || Math.abs(el.digerHiz) > c.digerHiz || (el.kivrim[1] > c.kavrama[0] && el._diger > c.kavrama[1])) { this.xrBitti = false; return 0; }
@@ -135,6 +136,8 @@ export class Cimdik {
     if (t - this.tAsim >= c.birakSure || ara > c.cik * o * 1.5) { this.acik = false; this.xrBitti = false; return -1; }
     return 0;
   }
+  tikla() { this.acik = this.tek = true; return 1; }               // bekletilmiş kısa dokunuş: bu kare bas, gelecek kare bırak
+  kes() { this.acik = this.tek = this.xrBitti = false; this.iptal = true; return -1; } // el başka bir işarete döndü: basılan şeyi geri al
   xrBasla() { this.xr = true; this.xrBitti = false; } xrBitir() { this.xr = false; this.xrBitti = true; }
 }
 
@@ -146,7 +149,8 @@ class Makine { // bir elin hareket durumu
     this.kapa = { d: 0, sure: 0, tAcik: 0, tYum: 0, p: new Float64Array(3) };
     this.savur = { d: 0, tSakin: -9, sakinP: new Float64Array(3), p0: new Float64Array(3), son: new Float64Array(3), yon: new Float64Array(3), t0: 0, tepe: 0, enYol: 0, tBit: 0, duz: false, nAvuc: 0, nKare: 0 };
     this.dinle = { d: 0, sure: 0, kilit: false, kor: false, tKor: 0, sekilT: -9, yakinlik: 9 };
-    this.haz = { ac: 0, kapa: 0, savur: 0, dinle: 0 };
+    this.tamam = { d: 0, sure: 0, sakin: 0, t0: 0, tSekil: 0, canli: false, kes: false, p: new Float64Array(3) }; // d: 0 yok, 1 aday, 2 sıradan çimdik, 3 uyandırdı (bırakılana dek kilitli)
+    this.haz = { ac: 0, kapa: 0, savur: 0, dinle: 0, tamam: 0 };
   }
 }
 
@@ -173,10 +177,39 @@ export class Tanici {
   _haz(m, ad, el, k, n) { const e = m.haz[ad]; if (k <= 0 ? e > 0 : Math.abs(k - e) >= 0.03 || (k >= 1 && e < 1)) { m.haz[ad] = k <= 0 ? 0 : k; this.hazirYay(ad, el, m.haz[ad], n); } }
   _tetik(m, ad, h, yon, guc, t, ek) {
     this._haz(m, ad, h.ad, 1, h.nokta); m.haz[ad] = 0; m.soguma = t + E.soguma; this._sil(m, h, ad);
-    this.yay(ad, h.ad, ad === 'dinle' ? this.ucNokta(h) : h.nokta, yon, guc, ek);
+    this.yay(ad, h.ad, ad === 'dinle' ? this.ucNokta(h) : ad === 'tamam' ? this.halkaNokta(h) : h.nokta, yon, guc, ek);
   }
   ucNokta(h) { for (let i = 0; i < 3; i++) this.orta[i] = h.p[27 + i]; return this.orta; }
-  _sil(m, h, haric) { m.ac.d = m.ac.sure = 0; m.kapa.d = m.kapa.sure = 0; m.savur.d = 0; for (const ad in m.haz) if (ad !== haric && !(ad === 'dinle' && haric === 'yerel')) this._haz(m, ad, h.ad, 0, h.nokta); }
+  halkaNokta(h) { // baş ve işaret parmağının çevrelediği halkanın ortası (eklem 2–4 ve 6–9)
+    const o = this.orta, p = h.p; for (let i = 0; i < 3; i++) o[i] = (p[6 + i] + p[9 + i] + p[12 + i] + p[18 + i] + p[21 + i] + p[24 + i] + p[27 + i]) / 7; return o;
+  }
+  // Yuvarlak işaret, çimdikten ÖNCE çağrılır. o: {izin, sahne, tutuyor, yakin, basili, diger}. Dönüş: 0 karışma, 1 çimdiği beklet, 2 kısa dokunuştu (şimdi bas), 3 uyandı ve açık çimdiği geri al
+  isaret(h, t, dt, o) {
+    const m = this.m[h.ad], s = m.tamam, e = E.tamam, k = h.kivrim, ara = h.cimdikAra / h.olcek;
+    const sus = () => { s.sure = 0; this._haz(m, 'tamam', h.ad, 0, h.nokta); };
+    if (!h.var) { s.d = 0; sus(); return 0; }
+    if (h.kopruleme) return s.d === 3 || (s.d === 1 && !s.canli) ? 1 : 0;
+    if (ara > (s.d ? e.kal : e.gir)) { const kisa = s.d === 1 && !s.canli && s.sakin >= e.sakin && t - s.t0 < e.tik; s.d = 0; sus(); return kisa ? 2 : 0; }
+    if (s.d > 1) return s.d === 3 ? 1 : 0;
+    const pay = s.d ? e.pay : 0, sekil = Math.max(k[2], k[3], k[4]) < e.parmak + pay && (k[2] + k[3] + k[4]) / 3 < e.ort + pay && h.ileri[1] > (s.d ? e.dikKal : e.dik) && !h.yuzeDonuk && h.basAci < (s.d ? e.gorusKal : e.gorus) && h.basUzak > E.gorus.yakin && h.basUzak < E.gorus.uzak;
+    const engel = !o.izin || o.diger || o.tutuyor || t < m.soguma || t - h.tGelis < E.takip.donusCimdik;
+    if (sekil) s.tSekil = t;
+    if (s.d === 0) {
+      if (!sekil || engel) return 0;
+      s.d = 1; s.canli = o.basili || o.sahne; s.t0 = t; s.sure = s.sakin = 0; s.p.set(h.nokta);
+    } else if (engel) { s.d = 2; sus(); return 0; } else if (t - s.tSekil > e.gevsek) { s.d = 0; sus(); return 0; }
+    // el kalkarken parmaklar çoktan birleşmiş olabilir: durana dek bekle, sonra yeri işaretle
+    if (h.surat < e.surat) s.sakin += dt; else if (s.sakin < e.sakin) s.sakin = 0;
+    if (s.sakin < e.sakin) { s.p.set(h.nokta); s.t0 = t; } else if (Math.hypot(h.nokta[0] - s.p[0], h.nokta[1] - s.p[1], h.nokta[2] - s.p[2]) > e.yol) {
+      if (!s.canli) { s.d = 2; sus(); return 0; } s.sakin = 0; sus(); return 0;
+    }
+    if (ara < e.tam && h.surat < e.dur && sekil) s.sure += dt;
+    const uzun = o.sahne || o.yakin, q = s.sure / (uzun ? e.sahneSure : e.sure); // bir modelin dibindeyken de uzun: tutup duruyor olabilir
+    if (q < 1) { if (q > (uzun ? 0.3 : 0.12)) this._haz(m, 'tamam', h.ad, q, this.halkaNokta(h)); return s.canli ? 0 : 1; }
+    const kes = s.canli && o.basili; s.sure = 0; s.d = 3; this._tetik(m, 'tamam', h, h.normal, 1, t); return kes ? 3 : 1;
+  }
+  isarette(ad) { const d = this.m[ad].tamam.d; return d === 1 || d === 3; }
+  _sil(m, h, haric) { m.ac.d = m.ac.sure = 0; m.kapa.d = m.kapa.sure = 0; m.savur.d = 0; for (const ad in m.haz) if (ad !== haric && !((ad === 'dinle' || ad === 'tamam') && haric === 'yerel')) this._haz(m, ad, h.ad, 0, h.nokta); }
 
   _el(t, dt, bas, h, hud, mesgul) {
     const m = this.m[h.ad];

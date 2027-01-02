@@ -3,7 +3,7 @@ import { mikrofonKur } from './kulak/mikrofon.js';
 import { onayCoz, uyandirmaAyikla, uydurmaMi } from './kulak/metin.js';
 const HATA = { // neden → ekranda gösterilecek söz
   izin: 'Mikrofon izni kapalı. Tarayıcı ayarlarından bu siteye mikrofon izni ver.', mikrofon: 'Mikrofondan ses gelmiyor.', yok: 'Mikrofon bulunamadı.',
-  esles: 'Bu gözlük henüz eşleşmedi. Önce eşleştirmeyi tamamla.', servis: 'Sunucu şu an sesi yazıya çeviremiyor. Yazarak sorabilirsin.', ag: 'Sunucuya ulaşılamadı. İnternet bağlantını denetle.', uyandirma: '“Hey Jarvis” dinlemesi açılamadı. Elini kulağına götürerek konuşabilirsin.',
+  esles: 'Bu gözlük henüz eşleşmedi. Önce eşleştirmeyi tamamla.', servis: 'Sunucu şu an sesi yazıya çeviremiyor. Yazarak sorabilirsin.', ag: 'Sunucuya ulaşılamadı. İnternet bağlantını denetle.', uyandirma: '“Hey Jarvis” dinlemesi açılamadı. Parmaklarınla yuvarlak yaparak konuşabilirsin.',
 };
 const bekle = ms => new Promise(c => setTimeout(c, ms));
 
