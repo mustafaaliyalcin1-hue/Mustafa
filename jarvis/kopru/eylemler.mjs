@@ -5,7 +5,7 @@
 import dns from 'node:dns/promises'
 import net from 'node:net'
 import { sade } from './ayar.mjs'
-import { spotifyCal } from './spotify.mjs'
+import { spotifyCal, spotifyCalan, spotifyDenetle, spotifyGozlukte, spotifyUnut } from './spotify.mjs'
 import { ps as winPs } from './win.mjs'
 
 /** Ad → program ya da uygulama adresi. ayar.json `uygulamalar` ile eklenir/değiştirilir; sunucu yalnız AD gönderebilir. */
@@ -80,8 +80,8 @@ export function planla(ad, veri, ayar = {}) {
       const s = metin(v.sorgu)
       if (!s) return { hata: 'Hangi müzik olduğu anlaşılmadı.' }
       // Mali kaynağı kendisi söylediyse o; yoksa ayar; "otomatik" ise Spotify kuruluysa Spotify
-      const kaynak = ['spotify', 'youtube'].includes(v.kaynak) ? v.kaynak : ayar.muzik === 'otomatik' ? (ayar.spotifyVar ? 'spotify' : 'youtube') : ayar.muzik
-      if (kaynak === 'spotify') return ayar.spotifyVar === false ? { hata: 'Bilgisayarında Spotify uygulaması yok. Microsoft Store’dan kurup giriş yapınca oradan çalarım; istersen şimdi YouTube’dan açayım.' } : { plan: { tur: 'spotify', sorgu: s } }
+      const kaynak = ['spotify', 'youtube'].includes(v.kaynak) ? v.kaynak : ayar.muzik === 'otomatik' ? (ayar.spotifyVar || ayar.spotifyGozlukte ? 'spotify' : 'youtube') : ayar.muzik
+      if (kaynak === 'spotify') return { plan: { tur: 'spotify', sorgu: s, ...(ayar.spotifyVar === false ? { pcVar: false } : {}) } }
       return { plan: kaynak === 'ytmusic' ? { tur: 'ac', hedef: `https://music.youtube.com/search?q=${kodla(s)}`, arama: true } : { tur: 'youtube', hedef: youtubeAdresi({ sorgu: s }), arama: true } }
     }
     case 'medya':
@@ -120,12 +120,24 @@ function calanOku(s) {
 }
 
 /** Planı uygula → { tamam, veri?, hata? } */
-export async function eylemYap(ad, veri, { ayar = {}, ekran, ps = winPs, dnsCoz, signal, spotify = spotifyCal } = {}) {
-  const { plan, hata } = planla(ad, veri, ayar)
+export async function eylemYap(ad, veri, { ayar = {}, ekran, ps = winPs, dnsCoz, signal, spotify = spotifyCal, denetle = spotifyDenetle } = {}) {
+  const { plan, hata } = planla(ad, veri, { ...ayar, spotifyGozlukte: spotifyGozlukte() })
   if (hata) return { tamam: false, hata }
   if (plan.agDenetle && !(await agdaGenelMi(plan.hedef, dnsCoz).catch(() => false))) return { tamam: false, hata: 'Bu adres bulunamadı ya da yerel ağa çıkıyor; açmadım.' }
-  if (plan.tur === 'spotify') return spotify(plan.sorgu, { ps, signal })
-  if (plan.tur === 'calan') return calanOku(await ps('medya', { IS: 'oku' }, { sure: 6000 }))
+  if (plan.tur === 'spotify') return spotify(plan.sorgu, { ps, signal, ...(plan.pcVar === false ? { pcVar: false } : {}) })
+  const pcCalan = async () => calanOku(await ps('medya', { IS: 'oku' }, { sure: 6000 }))
+  if (plan.tur === 'calan') {
+    const pc = await pcCalan()
+    return pc.veri?.caliyor ? pc : spotifyCalan() ? { tamam: true, veri: spotifyCalan() } : pc
+  }
+  // Spotify en son gözlükte çaldıysa ve bilgisayar susuyorsa komut gözlüğe gider
+  if ((plan.tur === 'tus' || plan.tur === 'ses') && spotifyGozlukte() && !(await pcCalan()).veri?.caliyor) {
+    const d = (await denetle(plan.tur === 'ses' ? 'ses' : plan.tus, { signal, seviye: plan.SEVIYE, degisim: plan.DEGISIM })).durum
+    if (d === 'tamam' || d === 'suruyor') return { tamam: true, veri: {} }
+    if (d === 'izin_yok') return { tamam: false, hata: 'Spotify buna izin vermedi; ücretsiz hesapta atlama sınırı olabilir.' }
+    if (d !== 'baska') return { tamam: false, hata: 'Gözlükteki Spotify’a ulaşamadım.' }
+    spotifyUnut()
+  }
   let s
   // Ekran gözlüğe yansıtılıyorsa video o pencerede açılır, yoksa varsayılan tarayıcıda
   if (plan.tur === 'youtube' && (await ekran?.youtube(plan.hedef))) return { tamam: true, veri: { arama: plan.arama, ekran: true } }

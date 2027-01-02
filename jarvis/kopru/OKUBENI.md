@@ -35,7 +35,7 @@ Onaylı görevler yalnız Chrome'u, web aramasını ve `Belgeler\Jarvis` klasör
 |---|---|
 | `model` | Claude modeli. Varsayılan `claude-opus-5-6`; hesabında yoksa hesabın kendi modeli kullanılır. `""` = hesabın varsayılanı |
 | `efor` | `low` (varsayılan, en hızlı cevap), `medium`, `high` |
-| `muzik` | Yazılmazsa: Spotify uygulaması kuruluysa Spotify, değilse YouTube. Sabitlemek için `spotify`, `youtube` ya da `ytmusic`. Spotify, Claude hesabındaki Spotify bağlantısıyla çalar (anahtar gerekmez; ücretsiz hesapta Spotify benzer bir karışık çalabilir) |
+| `muzik` | Yazılmazsa: Spotify uygulaması kuruluysa Spotify, değilse YouTube. Sabitlemek için `spotify`, `youtube` ya da `ytmusic`. Spotify, Claude hesabındaki Spotify bağlantısıyla çalar (anahtar gerekmez; ücretsiz hesapta Spotify benzer bir karışık çalabilir). Spotify VR gözlüğünde açıksa (mağazadaki uygulama ya da tarayıcı) orada, değilse bu bilgisayarda çalar |
 | `uygulamalar` | `{"oyunum": "D:\\Oyunlar\\oyun.exe"}` — Jarvis'in açabileceği ek uygulamalar. Hazır gelenler: spotify, chrome, edge, hesap makinesi, not defteri, paint, dosya gezgini, ayarlar, steam, discord |
 | `rehber` | `{"takma ad": "WhatsApp'ta kayıtlı ad"}` — "abime yaz" gibi sözler için |
 | `chrome` | Chrome başka yerdeyse `chrome.exe`'nin tam yolu |

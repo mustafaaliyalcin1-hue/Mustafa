@@ -24,7 +24,7 @@ const { ciktiyiYorumla, kopruAdresi, claudeyaSor, baslat, ayarlariOku, SURUM } =
 const { hizliClaude, modelSec, kromKomutu, akisKomutu } = await import('./claude.mjs')
 const { planla, eylemYap, adresGecerli, ozelIp } = await import('./eylemler.mjs')
 const { onayDefteri, whatsappGonder, whatsappSonucu, whatsappBekcisi, whatsappDogrula, whatsappIstemi, gorevBekcisi, gorevYap } = await import('./whatsapp.mjs')
-const { SPOTIFY, spotifyBekcisi, spotifyCal, spotifyKomutu } = await import('./spotify.mjs')
+const { SPOTIFY, denetimBekcisi, denetimIstemi, spotifyBekcisi, spotifyCal, spotifyCalan, spotifyDenetle, spotifyGozlukte, spotifyKomutu, spotifyUnut } = await import('./spotify.mjs')
 const { yerelSunucu, ekranAynasi } = await import('./yerel.mjs')
 const { eslesmeSorucu } = await import('./esles.mjs')
 const { seslendir } = await import('./ses-pc.mjs')
@@ -205,7 +205,9 @@ test('arama metni kodlanır, başka yere kaçamaz', () => {
   assert.equal(p('muzik', { sorgu: 'x' }, { muzik: 'otomatik', spotifyVar: false }).tur, 'youtube')
   assert.equal(p('muzik', { sorgu: 'x' }, { muzik: 'otomatik' }).tur, 'youtube')
   assert.equal(p('muzik', { sorgu: 'x', kaynak: 'youtube' }, { muzik: 'spotify', spotifyVar: true }).tur, 'youtube')
-  assert.match(planla('muzik', { sorgu: 'x', kaynak: 'spotify' }, { muzik: 'otomatik', spotifyVar: false }).hata, /Spotify uygulaması yok/)
+  // Bilgisayarda Spotify yoksa da gözlükte açık olabilir: denenir, bilgisayara dokunulmaz
+  assert.deepEqual(p('muzik', { sorgu: 'x', kaynak: 'spotify' }, { muzik: 'otomatik', spotifyVar: false }), { tur: 'spotify', sorgu: 'x', pcVar: false })
+  assert.equal(p('muzik', { sorgu: 'x' }, { muzik: 'otomatik', spotifyVar: false, spotifyGozlukte: true }).tur, 'spotify')
   assert.match(p('muzik', { sorgu: 'x' }, { muzik: 'ytmusic' }).hedef, /^https:\/\/music\.youtube\.com\/search\?q=x$/)
   assert.ok(p('muzik', { sorgu: 'tek vekil \ud800' }))
   assert.ok(planla('muzik', { sorgu: '  ' }).hata && planla('youtube', {}).hata)
@@ -227,10 +229,10 @@ test('Spotify: bağlantıyla başlatır, yalan söylemez, olmazsa sayfayı açar
   }
   const uri = 'spotify:track:15xj7p5uDk9sDnNbQtgZ8Y'
   let r = await dene({ durum: 'caliyor', sarki: 'Dudu', sanatci: 'Tarkan', uri })
-  assert.deepEqual(r.s.veri, { calan: true, soz: 'Spotify’da çalıyor: Dudu, Tarkan.' })
+  assert.deepEqual(r.s.veri, { calan: true, soz: 'Spotify bilgisayarında çalıyor: Dudu, Tarkan.' })
   assert.deepEqual(r.acilan, ['spotify:'])
   r = await dene({ durum: 'karisik', sarki: 'Kuzu Kuzu', sanatci: 'Tarkan', uri })
-  assert.match(r.s.veri.soz, /^Ücretsiz hesapta.*Kuzu Kuzu/)
+  assert.match(r.s.veri.soz, /^Spotify bilgisayarında benzer bir karışık.*ücretsiz hesapta.*Kuzu Kuzu/)
   // "çalıyor" dedi ama başlatma aracı hiç çağrılmadı → inanma, sayfayı aç
   r = await dene({ durum: 'caliyor', sarki: 'Dudu', uri }, { basla: false })
   assert.ok(r.s.veri.arama && !r.s.veri.calan)
@@ -245,6 +247,72 @@ test('Spotify: bağlantıyla başlatır, yalan söylemez, olmazsa sayfayı açar
   for (const a of ['Bash', 'mcp__claude_ai_Gmail__send_message', SPOTIFY + 'create_playlist', 'WebFetch']) assert.ok(b.izle(a), a)
   assert.equal(b.izle('ToolSearch'), undefined)
   assert.ok(!spotifyKomutu({ model: 'claude-sonnet-5-6' }).includes('strict'))
+})
+
+test('Spotify gözlükte: orada başlar, durdurma ve atlama gözlüğe gider, telefona dokunulmaz', async () => {
+  spotifyUnut()
+  const acilan = []
+  const cal = (son, ek = {}) =>
+    spotifyCal('Duman', {
+      makine: 'MUSTAFA',
+      ps: async (ad, d) => (acilan.push(d.HEDEF), { kod: 0, cikti: '' }),
+      isci: async (o) => (son.durum !== 'cihaz_yok' && o.izle(SPOTIFY + 'start_playback'), { metin: JSON.stringify(son) }),
+      ...ek,
+    })
+  let s = await cal({ durum: 'caliyor', sarki: 'Senden Daha Güzel', sanatci: 'Duman', cihaz: 'gozluk' })
+  assert.equal(s.veri.soz, 'Spotify gözlüğünde çalıyor: Senden Daha Güzel, Duman.')
+  assert.ok(spotifyGozlukte())
+  // İkinci şarkıda bilgisayardaki Spotify öne çıkmaz
+  acilan.length = 0
+  await cal({ durum: 'caliyor', sarki: 'Yürek', sanatci: 'Duman', cihaz: 'gozluk' })
+  assert.deepEqual(acilan, [])
+
+  // Denetim: bilgisayar susuyorsa gözlüğe; bilgisayarda bir şey çalıyorsa ona
+  const tus = []
+  const ps = (caliyor) => async (ad, d) => (ad !== 'medya' || d.IS !== 'oku' ? tus.push(d.IS || d.TUS || ad) : 0, { kod: 0, cikti: d.IS === 'oku' ? JSON.stringify(caliyor ? { baslik: 'Video', uygulama: 'chrome', caliyor } : {}) : '50' })
+  const gelen = []
+  const denetle = (durum) => async (is, v) => (gelen.push([is, v.degisim]), { durum })
+  assert.deepEqual(await eylemYap('calan', {}, { ps: ps(false) }), { tamam: true, veri: { baslik: 'Yürek', sanatci: 'Duman', uygulama: 'Spotify · gözlük', caliyor: true } })
+  assert.equal((await eylemYap('calan', {}, { ps: ps(true) })).veri.baslik, 'Video')
+  assert.ok((await eylemYap('medya', { komut: 'duraklat' }, { ps: ps(false), denetle: denetle('tamam') })).tamam)
+  await eylemYap('ses', { degisim: -20 }, { ps: ps(false), denetle: denetle('suruyor') })
+  assert.match((await eylemYap('medya', { komut: 'sonraki' }, { ps: ps(false), denetle: denetle('izin_yok') })).hata, /atlama sınırı/)
+  assert.deepEqual(gelen, [['duraklat', undefined], ['ses', -20], ['sonraki', undefined]])
+  assert.deepEqual(tus, [])
+  await eylemYap('medya', { komut: 'duraklat' }, { ps: ps(true), denetle: denetle('tamam') })
+  assert.deepEqual(tus, ['duraklat'])
+
+  // Denetim işinin kendisi
+  const isci = (son, arac = []) => async (o) => (arac.forEach((a) => assert.equal(o.izle(SPOTIFY + a), undefined)), { metin: JSON.stringify(son) })
+  assert.deepEqual(await spotifyDenetle('sonraki', { isci: isci({ durum: 'tamam', sarki: 'Bu Akşam', sanatci: 'Duman' }, ['get_devices', 'skip_to_next', 'get_playback_state']) }), { durum: 'tamam' })
+  assert.equal(spotifyCalan().baslik, 'Bu Akşam')
+  await spotifyDenetle('duraklat', { isci: isci({ durum: 'tamam', sarki: '', sanatci: '' }, ['pause_playback']) })
+  assert.deepEqual([spotifyCalan().baslik, spotifyCalan().sanatci, spotifyCalan().caliyor], ['Bu Akşam', 'Duman', false])
+  // "tamam" dedi ama aracı hiç çağırmadı → inanma
+  assert.equal((await spotifyDenetle('oynat', { isci: isci({ durum: 'tamam' }) })).durum, 'hata')
+  assert.equal((await spotifyDenetle('oynat', { isci: () => new Promise((c) => setTimeout(c, 60, { metin: '{}' })), bekle: 10 })).durum, 'suruyor')
+  const b = denetimBekcisi('sonraki')
+  assert.equal(b.izle(SPOTIFY + 'skip_to_next'), undefined)
+  for (const a of ['skip_to_next', 'start_playback', 'transfer_playback', 'pause_playback']) assert.ok(b.izle(SPOTIFY + a), a)
+  assert.match(denetimIstemi('ses', { makine: 'MUSTAFA', degisim: -20 }), /"degisim":-20[\s\S]*GÖZLÜK değilse HİÇBİR ŞEY yapma/)
+
+  // Gözlükteki kapandıysa komut bilgisayara döner; yeni şarkı bilgisayarda yeniden denenir
+  await new Promise((c) => setTimeout(c, 80))
+  await eylemYap('medya', { komut: 'duraklat' }, { ps: ps(false), denetle: denetle('baska') })
+  assert.deepEqual(tus, ['duraklat', 'duraklat'])
+  assert.ok(!spotifyGozlukte())
+  await cal({ durum: 'caliyor', sarki: 'A', cihaz: 'gozluk' })
+  let n = 0
+  acilan.length = 0
+  s = await cal({}, { isci: async (o) => (n++ ? (o.izle(SPOTIFY + 'start_playback'), { metin: '{"durum":"caliyor","sarki":"A","cihaz":"bilgisayar"}' }) : { metin: '{"durum":"cihaz_yok"}' }) })
+  assert.equal(s.veri.soz, 'Spotify bilgisayarında çalıyor: A.')
+  assert.deepEqual(acilan, ['spotify:'])
+  assert.ok(!spotifyGozlukte())
+  // Bilgisayarda kurulu değil, gözlükte de açık değil
+  s = await cal({ durum: 'cihaz_yok' }, { pcVar: false })
+  assert.match(s.hata, /Gözlükte Spotify’ı açıp/)
+  assert.deepEqual(acilan, ['spotify:'])
+  spotifyUnut()
 })
 
 test('medya: önce Windows medya denetimi, olmazsa tuş; ne çaldığı okunur', async () => {

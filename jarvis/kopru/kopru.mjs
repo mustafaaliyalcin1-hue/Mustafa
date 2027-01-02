@@ -33,7 +33,7 @@ import { chromeBul, ekranAynasi } from './yerel.mjs'
 export { ayarKlasoru, ayarlariOku, log } from './ayar.mjs'
 export { CLAUDE_KOMUTU, ciktiyiYorumla, claudeyaSor } from './claude.mjs'
 
-export const SURUM = '2.1.1'
+export const SURUM = '2.1.2'
 const YENIDEN_DENE_MS = Number(process.env.KOPRU_YENIDEN_MS) || 10_000
 const EN_UZUN_ISTEM = 400_000
 
